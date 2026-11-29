@@ -912,6 +912,124 @@ class AgentModelClientLoopTest {
         assertEquals(1, events.filterIsInstance<AgentEvent.ToolStarted>().size)
     }
 
+    /** 10 号方案第一期：工具失败后模型说「做不到」，运行时先让它复核一次；复核提示不进对话记录。 */
+    @Test
+    fun completionReviewAsksOnceBeforeAcceptingAGiveUpAfterAFailedTool() {
+        val provider = ScriptedProvider(listOf(
+            { _, _ -> assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("run-1", "get_current_context", "{}"))) },
+            { _, _ -> assistant(content = "运行失败了，这个做不到。", finishReason = "stop") },
+            { request, _ ->
+                val last = request.messages.getJSONObject(request.messages.length() - 1)
+                assertEquals("user", last.getString("role"))
+                assertTrue(last.toString().contains("交卷前复核"))
+                assertTrue(last.toString().contains("FILE_NOT_FOUND"))
+                assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("run-2", "get_current_context", "{}")))
+            },
+            { _, _ -> assistant(content = "路径少了一个字母，改过来后读到了：一切正常。", finishReason = "stop") },
+        ))
+        val events = mutableListOf<AgentEvent>()
+        var calls = 0
+        val response = AgentModelClient.complete(
+            config = modelConfig(), prompt = "读一下配置", provider = provider, onEvent = events::add,
+            completionReview = true,
+            toolExecutor = AgentModelClient.ToolExecutor {
+                calls++
+                if (calls == 1) AgentModelClient.ToolResult("""{"ok":false,"code":"FILE_NOT_FOUND","message":"no such file: confg.json"}""")
+                else AgentModelClient.ToolResult("""{"ok":true}""")
+            },
+        )
+        assertEquals("路径少了一个字母，改过来后读到了：一切正常。", response.content)
+        val review = events.filterIsInstance<AgentEvent.CompletionReview>().single()
+        assertEquals("last_tool_failed", review.reason)
+        assertEquals(1, review.failures)
+        // 复核提示只在请求上下文里，不进对话记录（不会被算成一轮用户消息）。
+        assertTrue(response.transcript.none { it.content.contains("交卷前复核") })
+        assertEquals(0, response.transcript.count { it.role == "user" && it.messageId.contains("supplement") })
+    }
+
+    @Test
+    fun completionReviewHappensAtMostOncePerRunAndIsOffByDefault() {
+        fun failingRun(review: Boolean): Pair<Int, Int> {
+            val provider = ScriptedProvider(listOf(
+                { _, _ -> assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("a", "get_current_context", "{}"))) },
+                { _, _ -> assistant(content = "失败了，无法完成。", finishReason = "stop") },
+                { _, _ -> assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("b", "get_current_context", "{}"))) },
+                { _, _ -> assistant(content = "还是失败，无法完成：权限不足。", finishReason = "stop") },
+            ))
+            val events = mutableListOf<AgentEvent>()
+            AgentModelClient.complete(
+                config = modelConfig(), prompt = "试试", provider = provider, onEvent = events::add, completionReview = review,
+                toolExecutor = AgentModelClient.ToolExecutor { AgentModelClient.ToolResult("""{"ok":false,"code":"PERMISSION_DENIED"}""") },
+            )
+            return provider.requests.size to events.filterIsInstance<AgentEvent.CompletionReview>().size
+        }
+        assertEquals(4 to 1, failingRun(review = true))
+        assertEquals(2 to 0, failingRun(review = false))
+    }
+
+    /** 10 号方案第二期：工具抛异常时，给模型的结果带异常类名、retryable、hint；同样的调用第二次失败加重复提醒。 */
+    @Test
+    fun failedToolResultsCarryHintsAndRepeatWarnings() {
+        val provider = ScriptedProvider(
+            assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("a", "get_current_context", """{"x":1}"""))),
+            assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("b", "get_current_context", """{"x":1}"""))),
+            assistant(content = "两次都超时，先到这里。", finishReason = "stop"),
+        )
+        AgentModelClient.complete(
+            config = modelConfig(), prompt = "查一下", provider = provider,
+            toolExecutor = AgentModelClient.ToolExecutor { throw java.net.SocketTimeoutException("read timed out") },
+        )
+        val toolMessages = (0 until provider.requests.last().length()).map(provider.requests.last()::getJSONObject)
+            .filter { it.optString("role") == "tool" }.map { JSONObject(it.getString("content")) }
+        assertEquals(2, toolMessages.size)
+        assertEquals("SocketTimeoutException: read timed out", toolMessages[0].getString("message"))
+        assertTrue(toolMessages[0].getBoolean("retryable"))
+        assertTrue(toolMessages[0].getString("hint").isNotBlank())
+        assertFalse(toolMessages[0].has("repeat_failures"))
+        assertEquals(2, toolMessages[1].getInt("repeat_failures"))
+        assertTrue(toolMessages[1].getString("hint").startsWith(ToolFailureAnnotator.REPEAT_HINT))
+    }
+
+    /** 10 号方案第三期：同一轮里连续的只读查询一起跑，结果按原顺序回到上下文；中间夹着写操作就分成两批。 */
+    @Test
+    fun consecutiveReadOnlyCallsRunInParallelAndKeepTheirOrder() {
+        val provider = ScriptedProvider(
+            assistant(finishReason = "tool_calls", toolCalls = listOf(
+                toolCall("r1", "read_file", """{"path":"a"}"""),
+                toolCall("r2", "read_file", """{"path":"b"}"""),
+                toolCall("r3", "list_directory", """{"path":"."}"""),
+                toolCall("w1", "write_file", """{"path":"c","content":"x"}"""),
+                toolCall("r4", "read_file", """{"path":"c"}"""),
+            )),
+            assistant(content = "读完了。", finishReason = "stop"),
+        )
+        val running = java.util.concurrent.atomic.AtomicInteger(0)
+        val peak = java.util.concurrent.atomic.AtomicInteger(0)
+        val order = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val started = System.nanoTime()
+        AgentModelClient.complete(
+            config = modelConfig().copy(terminalTools = true), prompt = "读几个文件", provider = provider,
+            capabilitiesProvider = { AgentToolCapabilities(rootAvailable = true) },
+            toolExecutor = AgentModelClient.ToolExecutor { call ->
+                val now = running.incrementAndGet()
+                peak.accumulateAndGet(now) { a, b -> maxOf(a, b) }
+                Thread.sleep(300)
+                order += call.id
+                running.decrementAndGet()
+                AgentModelClient.ToolResult("""{"ok":true,"id":"${call.id}"}""")
+            },
+        )
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        // 前三个只读并行（约 300ms），写一个（300ms），最后一个读（300ms）：远小于串行的 1500ms。
+        assertEquals(3, peak.get())
+        assertTrue("elapsed=$elapsedMs", elapsedMs < 1_300)
+        // 写操作在前三个读之后、最后一个读之前执行。
+        assertEquals(listOf("w1", "r4"), order.takeLast(2))
+        val toolIds = (0 until provider.requests.last().length()).map(provider.requests.last()::getJSONObject)
+            .filter { it.optString("role") == "tool" }.map { it.getString("tool_call_id") }
+        assertEquals(listOf("r1", "r2", "r3", "w1", "r4"), toolIds)
+    }
+
     private class ScriptedProvider(
         private val responses: List<(ProviderRequest, AgentRunController) -> JSONObject>,
     ) : AgentProviderClient {
@@ -995,4 +1113,98 @@ class AgentModelClientLoopTest {
 
     private fun JSONArray.getJSONObjectFromEnd(offset: Int): JSONObject =
         getJSONObject(length() - offset)
+
+    @Test
+    fun steeringMarksInternalFlagAndOpenAiProjectionStripsIt() {
+        val controller = AgentRunController()
+        val provider = ScriptedProvider(
+            responses = listOf(
+                { _, _ ->
+                    controller.steer("继续核对日志")
+                    assistant(content = "第一阶段", finishReason = "stop")
+                },
+                { _, _ -> assistant(content = "已完成", finishReason = "stop") },
+            ),
+        )
+
+        AgentModelClient.complete(
+            config = modelConfig(),
+            prompt = "开始",
+            toolExecutor = AgentModelClient.ToolExecutor { error("不应调用工具") },
+            provider = provider,
+            runController = controller,
+        )
+
+        val steered = provider.requests[1].getJSONObjectFromEnd(1)
+        assertEquals("user", steered.getString("role"))
+        assertTrue(steered.optBoolean("_eta_steering"))
+        val projected = OpenAiRequestMessages.forChatCompletions(provider.requests[1])
+        assertFalse(projected.toString().contains("_eta_steering"))
+    }
+
+    @Test
+    fun steeringDuringScreenshotObservationStaysBeforeTransientImageForPrefixCache() {
+        val controller = AgentRunController()
+        val screenshot = AgentModelClient.ModelImage(
+            reference = "data:image/png;base64,iVBORw0KGgo=",
+            mimeType = "image/png",
+            bytes = 8,
+            width = 1,
+            height = 1,
+            source = "screen",
+            preserveOriginal = true,
+        )
+        val provider = ScriptedProvider(
+            responses = listOf(
+                { _, _ ->
+                    assistant(
+                        finishReason = "tool_calls",
+                        toolCalls = listOf(toolCall("obs_1", "observe_screen", """{"include_screenshot":true}""")),
+                    )
+                },
+                { _, _ ->
+                    assistant(
+                        finishReason = "tool_calls",
+                        toolCalls = listOf(toolCall("tap_1", "tap", """{"x":100,"y":200,"coordinate_space":"normalized"}""")),
+                    )
+                },
+                { _, _ -> assistant(content = "操作完成", finishReason = "stop") },
+            ),
+        )
+
+        AgentModelClient.complete(
+            config = modelConfig(),
+            prompt = "帮我看屏幕",
+            toolExecutor = AgentModelClient.ToolExecutor { call ->
+                if (call.name == "observe_screen") {
+                    controller.steer("顺便点一下确认按钮")
+                    AgentModelClient.ToolResult(
+                        content = """{"ok":true,"observation_id":"o1"}""",
+                        images = listOf(screenshot),
+                    )
+                } else {
+                    AgentModelClient.ToolResult(content = """{"ok":true}""")
+                }
+            },
+            provider = provider,
+            runController = controller,
+        )
+
+        val round2 = provider.requests[1]
+        val round3 = provider.requests[2]
+        // Round 2 尾部顺序必须为 [tool, _eta_steering, _eta_observation]，瞬态截图留在最末位。
+        assertEquals("tool", round2.getJSONObjectFromEnd(3).getString("role"))
+        assertTrue(round2.getJSONObjectFromEnd(2).optBoolean("_eta_steering"))
+        assertTrue(round2.getJSONObjectFromEnd(1).optBoolean("_eta_observation"))
+        // Round 3 摘除瞬态截图后，到 _eta_steering 为止的整个前缀与 Round 2 逐条完全一致。
+        val stablePrefixLength = round2.length() - 1
+        assertTrue(round3.length() > stablePrefixLength)
+        for (index in 0 until stablePrefixLength) {
+            assertEquals(
+                "第 $index 条消息前缀应保持逐字节稳定以命中缓存",
+                round2.getJSONObject(index).toString(),
+                round3.getJSONObject(index).toString(),
+            )
+        }
+    }
 }

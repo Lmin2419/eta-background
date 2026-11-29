@@ -35,7 +35,7 @@ internal fun Stage3ChatFixture(messages: List<AgentChatMessageUi> = emptyList(),
     CompositionLocalProvider(LocalChatHomeShortcuts provides shortcuts, LocalChatToast provides onToast) {
         Scaffold(contentWindowInsets = WindowInsets(0.dp)) {
             Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
-                HomeConversationTopBar(Stage3Models, streaming, false, AgentContextUsageUi(12500, 128000), true, messages.isNotEmpty(), null, 0,
+                HomeConversationTopBar(Stage3Models, streaming, false, AgentContextUsageUi(12500, 128000), true, messages.isNotEmpty(), null,
                     {}, {}, {}, {}, {}, {}, {}, {})
                 AgentChatBody(messages, Stage3Models, false, "", streaming, ReasoningEffort.OFF, listOf(ReasoningEffort.OFF, ReasoningEffort.HIGH),
                     emptyList(), emptyList(), messageEdit = null, onReasoningEffortChange = {}, onCompactContext = {}, canCompactContext = true,
@@ -98,7 +98,7 @@ class HomeConversationPresentationTest {
             EtaAppOverlayHost {
                 HomeConversationTopBar(Stage3Models.copy(selectedModel = selected,
                     providerGroups = listOf(Stage3Models.providerGroups.single().copy(models = models))),
-                    false, false, AgentContextUsageUi(12500, 128000), true, true, null, 0,
+                    false, false, AgentContextUsageUi(12500, 128000), true, true, null,
                     {}, {}, {}, {}, { id -> actions += id; selected = models.first { it.id == id } },
                     { actions += "compact" }, { actions += "export" }, { actions += "manage" })
             }
@@ -126,6 +126,168 @@ class HomeConversationPresentationTest {
                 assertEquals(action, actions.last())
             }
         } finally { panel.close(); controller.pause().stop().destroy() }
+    }
+
+    /** 09 第二期 2.2：有标题时，标题胶囊菜单（小窗与半窗）里有「重命名」「导出」；新对话没有。 */
+    @Test fun titleCapsuleMenuRenamesAndExportsTheConversation() {
+        for (modelCount in listOf(2, 9)) {
+            val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+            val actions = mutableListOf<String>()
+            val base = Stage3Models.selectedModel!!
+            val models = (1..modelCount).map { base.copy(id = "m$it", displayName = "Model $it") }
+            var title by mutableStateOf<String?>("修复登录校验")
+            val panel = Stage3TestPanel(controller.get()) {
+                EtaAppOverlayHost {
+                    HomeConversationTopBar(Stage3Models.copy(selectedModel = models.first(),
+                        providerGroups = listOf(Stage3Models.providerGroups.single().copy(models = models))),
+                        false, false, AgentContextUsageUi(12500, 128000), true, true, null,
+                        {}, {}, {}, {}, {}, {}, { actions += "export" }, {},
+                        conversationTitle = title, onRename = { actions += "rename" })
+                }
+            }
+            val rename = controller.get().getString(R.string.action_rename)
+            val export = controller.get().getString(R.string.action_export)
+            fun texts() = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+            fun open() {
+                panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> "Model 1" in d } == true })
+                panel.advance(35)
+            }
+            fun clickText(text: String) {
+                panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true })
+                panel.advance(35)
+            }
+            try {
+                panel.advance(25)
+                open(); clickText(rename)
+                open(); clickText(export)
+                assertEquals("models=$modelCount", listOf("rename", "export"), actions)
+                title = null; panel.advance(10)
+                open()
+                assertFalse("models=$modelCount: new conversation has no rename", rename in texts())
+                assertFalse("models=$modelCount: new conversation has no export", export in texts())
+            } finally { panel.close(); controller.pause().stop().destroy() }
+        }
+    }
+
+    /** 09 第三期 3.1：标题胶囊菜单最上面一段是模型预设；点了走 onApplyPreset，模型停用的置灰。 */
+    @Test fun titleCapsuleMenuAppliesModelPresets() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val applied = mutableListOf<String>()
+        val base = Stage3Models.selectedModel!!
+        val models = listOf(base.copy(id = "m1", displayName = "Model 1"), base.copy(id = "m2", displayName = "Model 2"))
+        val presets = listOf(
+            io.github.mangi.eta.data.model.ModelPreset("p1", "Daily", "m1", io.github.mangi.eta.data.model.ReasoningEffort.OFF),
+            io.github.mangi.eta.data.model.ModelPreset("p2", "Deep", "m2", io.github.mangi.eta.data.model.ReasoningEffort.HIGH),
+            io.github.mangi.eta.data.model.ModelPreset("p3", "Gone", "removed", io.github.mangi.eta.data.model.ReasoningEffort.HIGH),
+        )
+        val panel = Stage3TestPanel(controller.get()) {
+            EtaAppOverlayHost {
+                HomeConversationTopBar(Stage3Models.copy(selectedModel = models.first(),
+                    providerGroups = listOf(Stage3Models.providerGroups.single().copy(models = models))),
+                    false, false, AgentContextUsageUi(12500, 128000), true, true, null,
+                    {}, {}, {}, {}, {}, {}, {}, {},
+                    presets = presets, reasoningEffort = io.github.mangi.eta.data.model.ReasoningEffort.OFF,
+                    onApplyPreset = { applied += it.id }, onSavePreset = {})
+            }
+        }
+        fun node(text: String) = panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true }
+        fun open() {
+            panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> "Model 1" in d } == true })
+            panel.advance(35)
+        }
+        try {
+            panel.advance(25)
+            open()
+            assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == controller.get().getString(R.string.model_presets_save) } == true })
+            panel.click(node("Deep")); panel.advance(35)
+            assertEquals(listOf("p2"), applied)
+            open()
+            // 模型已停用的预设不可点。
+            var target: SemanticsNode? = node("Gone")
+            while (target != null && target.config.getOrNull(SemanticsActions.OnClick) == null) target = target.parent
+            assertTrue("unavailable preset must be disabled", target == null || target.config.contains(SemanticsProperties.Disabled))
+        } finally { panel.close(); controller.pause().stop().destroy() }
+    }
+
+    /** 09 第三期 3.2：长按回答 →「换模型重答…」→ 在原位置选模型，回调带上这条回答和选的模型；不提供时没有这一项。 */
+    @Test fun assistantLongPressRegeneratesWithAnotherModel() {
+        for (supported in listOf(true, false)) {
+            val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+            val picked = mutableListOf<Pair<String, String>>()
+            val base = Stage3Models.selectedModel!!
+            val models = Stage3Models.copy(selectedModel = base.copy(id = "m1", displayName = "Model 1"),
+                providerGroups = listOf(Stage3Models.providerGroups.single().copy(models = listOf(
+                    base.copy(id = "m1", displayName = "Model 1"), base.copy(id = "m2", displayName = "Model 2")))))
+            val support = RegenerateWithModelSupport(models) { id, model -> picked += id to model }
+            val panel = Stage3TestPanel(controller.get()) {
+                EtaAppOverlayHost {
+                    CompositionLocalProvider(LocalRegenerateWithModel provides support.takeIf { supported }) {
+                        Box(Modifier.padding(top = 64.dp)) {
+                            ChatMessageItem(AgentMessageUi("answer", "A completed answer"), {}, {}, {}, false, showMessageActions = true)
+                        }
+                    }
+                }
+            }
+            val label = controller.get().getString(R.string.regenerate_with_model_ellipsis)
+            fun clickText(text: String) {
+                panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true })
+                panel.advance(35)
+            }
+            try {
+                panel.advance(25)
+                val point = panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "A completed answer" } == true }.boundsInRoot.center
+                val down = android.os.SystemClock.uptimeMillis()
+                panel.touch(android.view.MotionEvent.ACTION_DOWN, point.x, point.y, down)
+                panel.advance(45)
+                panel.touch(android.view.MotionEvent.ACTION_UP, point.x, point.y, down)
+                panel.advance(35)
+                if (!supported) {
+                    assertFalse("desktop sessions must not offer it", label in popupTexts())
+                    continue
+                }
+                assertTrue("missing $label in ${popupTexts()}", label in popupTexts())
+                clickText(label)
+                clickText("Model 2")
+                assertEquals(listOf("answer" to "m2"), picked)
+            } finally { panel.close(); controller.pause().stop().destroy() }
+        }
+    }
+
+    /** 09 第四期 4.1：新对话页工作台的每一行都走对应的回调；没有任务和最近对话时不出现。 */
+    @Test fun homeWorkbenchRowsOpenTheirTargets() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val context = controller.get()
+        val opened = mutableListOf<String>()
+        io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, listOf(
+            io.github.mangi.eta.agent.runtime.TaskNotificationState("wb-run", "other", "Running elsewhere",
+                io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Reasoning)))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        val recent = listOf(ConversationSummaryUi("r1", "Recent one", "", "13:20", 2L, ConversationModeUi.Chat),
+            ConversationSummaryUi("r2", "Recent two", "", "Yesterday", 1L, ConversationModeUi.Chat))
+        var shortcuts by mutableStateOf(ChatHomeShortcuts(recent = recent, onOpenConversation = { opened += "conv:$it" },
+            onOpenDesktopSession = { opened += "desk:$it" }, onOpenTasks = { opened += "tasks" }))
+        val panel = Stage3TestPanel(context) {
+            EtaAppOverlayHost { CompositionLocalProvider(LocalChatHomeShortcuts provides shortcuts) { HomeEmptyState(true, {}) } }
+        }
+        fun texts() = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+        fun clickText(text: String) { panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == text } == true }); panel.advance(5) }
+        try {
+            panel.advance(40)
+            assertTrue(context.getString(R.string.home_workbench_running) in texts())
+            clickText("Running elsewhere"); clickText("Recent two")
+            assertEquals(listOf("conv:other", "conv:r2"), opened)
+            // 没有任务、没有最近对话：保持原来的空白页（不出现两段标题）。
+            io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, emptyList())
+            io.github.mangi.eta.agent.runtime.dismissRetainedTaskCardsForTest(context)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            shortcuts = shortcuts.copy(recent = emptyList()); panel.advance(20)
+            assertFalse(context.getString(R.string.home_workbench_running) in texts())
+            assertFalse(context.getString(R.string.home_workbench_recent) in texts())
+        } finally {
+            io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, emptyList())
+            io.github.mangi.eta.agent.runtime.dismissRetainedTaskCardsForTest(context)
+            panel.close(); controller.pause().stop().destroy()
+        }
     }
 
     @Test fun assistantLongPressExposesCopyRegenerateAndDelete() {

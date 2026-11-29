@@ -7,12 +7,13 @@ import io.github.mangi.eta.agent.context.PersonalSearchTools
 import io.github.mangi.eta.agent.model.AgentFileToolCatalog
 import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
 import io.github.mangi.eta.agent.model.AgentTerminalToolCatalog
+import io.github.mangi.eta.data.model.ReasoningEffort
 import org.json.JSONArray
 
 /**
  * 模块配置中枢。
  *
- * - Hook 进程（system_server / SystemUI / Google / 系统助手等）在模块加载时调用
+ * - Hook 进程（system_server / SystemUI / Google / 识屏与系统记忆等）在模块加载时调用
  *   [attachRemote]，缓存框架提供的只读 [SharedPreferences]；之后所有拦截回调用 [isEnabled]
  *   读取当前进程持有的 remote preferences。
  * - Eta Runtime 自己消费的开关保存在 App 私有配置中，不依赖 Xposed Service。
@@ -35,21 +36,22 @@ internal object Prefs {
         // 兼容旧版布尔协议；新 UI 不再写入，缺少三态配置时 true 仍表示 Gemini。
         const val POWER_KEY_TAKEOVER = "power_key_takeover"
         const val ASSISTANT_AUTO_CONFIG = "assistant_auto_config"
-        const val HOTWORD_SELF_HEAL = "hotword_self_heal"
         const val GESTURE_BAR_CIRCLE_TO_SEARCH = "gesture_bar_circle_to_search"
         const val DOUBLE_FINGER_CIRCLE_TO_SEARCH = "double_finger_circle_to_search"
-        const val LOCKSCREEN_VOICE_COMMAND = "lockscreen_voice_command"
-        const val SCREEN_ON_VOICE_COMMAND = "screen_on_voice_command"
-        const val AGENT_CUSTOM_MODEL = "agent_custom_model"
-        const val AGENT_REQUIRE_PREFIX = "agent_require_prefix"
         const val AGENT_TERMINAL_TOOLS = "agent_terminal_tools"
         const val AGENT_BROWSER_TOOLS = "agent_browser_tools"
         const val AGENT_DEVICE_DIRECT_TOOLS = "agent_device_direct_tools"
         const val AGENT_DEVICE_SENSITIVE_READ_TOOLS = "agent_device_sensitive_read_tools"
         const val AGENT_DEVICE_SENSITIVE_ACTION_TOOLS = "agent_device_sensitive_action_tools"
         const val AGENT_THINKING_ENABLED = "agent_thinking_enabled"
+        const val AGENT_DEFAULT_REASONING_EFFORT = "agent_default_reasoning_effort"
         const val AGENT_AUTO_COMPACTION_ENABLED = "agent_auto_compaction_enabled"
         const val AGENT_SUBAGENT_ENABLED = "agent_subagent_enabled"
+        // 旧布尔开关：只在还没选过三档时用来推断档位（关 → 关，开 → 前台）。
+        const val AGENT_KEEP_SCREEN_ON_ENABLED = "agent_keep_screen_on_enabled"
+        /** 常亮三档，值见 [KeepScreenOnMode.wireValue]。 */
+        const val AGENT_KEEP_SCREEN_ON_MODE = "agent_keep_screen_on_mode"
+        const val BG_SCREEN_MAIN_WAKE = "bg_screen_main_wake"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_DISABLED_TOOLS_JSON = "agent_disabled_tools_json"
 
@@ -57,13 +59,8 @@ internal object Prefs {
         val BOOLEAN_DEFAULTS: Map<String, Boolean> = mapOf(
             POWER_KEY_TAKEOVER to false,
             ASSISTANT_AUTO_CONFIG to false,
-            HOTWORD_SELF_HEAL to false,
             GESTURE_BAR_CIRCLE_TO_SEARCH to true,
             DOUBLE_FINGER_CIRCLE_TO_SEARCH to false,
-            LOCKSCREEN_VOICE_COMMAND to false,
-            SCREEN_ON_VOICE_COMMAND to false,
-            AGENT_CUSTOM_MODEL to true,
-            AGENT_REQUIRE_PREFIX to false,
             AGENT_TERMINAL_TOOLS to true,
             AGENT_BROWSER_TOOLS to true,
             AGENT_DEVICE_DIRECT_TOOLS to true,
@@ -72,6 +69,7 @@ internal object Prefs {
             AGENT_THINKING_ENABLED to true,
             AGENT_AUTO_COMPACTION_ENABLED to true,
             AGENT_SUBAGENT_ENABLED to true,
+            AGENT_KEEP_SCREEN_ON_ENABLED to true,
         )
 
         /** 由 Eta Runtime 最终裁决、不要求 Xposed 框架在线的开关。 */
@@ -84,6 +82,7 @@ internal object Prefs {
             AGENT_THINKING_ENABLED,
             AGENT_AUTO_COMPACTION_ENABLED,
             AGENT_SUBAGENT_ENABLED,
+            AGENT_KEEP_SCREEN_ON_ENABLED,
         )
     }
 
@@ -134,6 +133,44 @@ internal object Prefs {
         return remote?.getString(key, "") ?: ""
     }
 
+    fun defaultReasoningEffort(
+        preferences: SharedPreferences? = localAgent ?: remote,
+    ): ReasoningEffort {
+        val raw = runCatching {
+            preferences?.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, null)
+        }.getOrNull()
+        val parsed = ReasoningEffort.fromWireValue(raw)
+        return if (parsed != null && parsed != ReasoningEffort.OFF) parsed else ReasoningEffort.DEFAULT
+    }
+
+    fun keepScreenOnMode(preferences: SharedPreferences? = localAgent ?: remote): KeepScreenOnMode {
+        val raw = runCatching { preferences?.getString(Keys.AGENT_KEEP_SCREEN_ON_MODE, null) }.getOrNull()
+        val legacy = runCatching {
+            preferences?.takeIf { it.contains(Keys.AGENT_KEEP_SCREEN_ON_ENABLED) }
+                ?.getBoolean(Keys.AGENT_KEEP_SCREEN_ON_ENABLED, true)
+        }.getOrNull()
+        return KeepScreenOnMode.resolve(raw, legacy)
+    }
+
+    /** 写入三档；旧布尔开关同步成「是否会常亮」，备份和旧版本读到的含义不变。 */
+    fun setKeepScreenOnMode(mode: KeepScreenOnMode, preferences: SharedPreferences? = localAgent): Boolean {
+        val target = preferences ?: return false
+        return runCatching {
+            target.edit()
+                .putString(Keys.AGENT_KEEP_SCREEN_ON_MODE, mode.wireValue)
+                .putBoolean(Keys.AGENT_KEEP_SCREEN_ON_ENABLED, mode != KeepScreenOnMode.OFF)
+                .commit()
+        }.getOrDefault(false)
+    }
+
+    fun bgScreenMainWake(preferences: SharedPreferences? = localAgent ?: remote): BgScreenMainWake =
+        BgScreenMainWake.fromWireValue(runCatching { preferences?.getString(Keys.BG_SCREEN_MAIN_WAKE, null) }.getOrNull())
+
+    fun setBgScreenMainWake(mode: BgScreenMainWake, preferences: SharedPreferences? = localAgent): Boolean {
+        val target = preferences ?: return false
+        return runCatching { target.edit().putString(Keys.BG_SCREEN_MAIN_WAKE, mode.wireValue).commit() }.getOrDefault(false)
+    }
+
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)
 
     fun powerAssistantTarget(preferences: SharedPreferences?): PowerAssistantTarget {
@@ -147,14 +184,40 @@ internal object Prefs {
         return PowerAssistantTarget.resolve(persistedValue, legacyTakeover)
     }
 
+    @Volatile
+    private var cachedRemoteService: XposedService? = null
+
+    @Volatile
+    private var cachedRemotePrefs: SharedPreferences? = null
+
+    /**
+     * 仅从进程内缓存读取已绑定服务的 RemotePreferences，避免 UI 首帧在主线程触发同步 Binder。
+     */
+    fun cachedRemotePreferencesForUi(service: XposedService?): SharedPreferences? {
+        if (service == null) return null
+        return cachedRemotePrefs?.takeIf { cachedRemoteService === service }
+    }
+
     /**
      * UI 进程获取可写的 RemotePreferences。
      *
      * [XposedService.getRemotePreferences] 的 commit 会同步等待 binder 提交到 LSPosed
      * 数据库，失败返回 false；service 未就绪时返回 null，让 UI 保持不可写。
      */
-    fun remotePreferencesForUi(service: XposedService?): SharedPreferences? =
-        runCatching { service?.getRemotePreferences(GROUP) }.getOrNull()
+    fun remotePreferencesForUi(service: XposedService?): SharedPreferences? {
+        if (service == null) {
+            cachedRemoteService = null
+            cachedRemotePrefs = null
+            return null
+        }
+        cachedRemotePrefs?.takeIf { cachedRemoteService === service }?.let { return it }
+        return runCatching { service.getRemotePreferences(GROUP) }
+            .getOrNull()
+            ?.also { resolved ->
+                cachedRemoteService = service
+                cachedRemotePrefs = resolved
+            }
+    }
 
     /** Eta 设置页与 Runtime 使用的本地 Agent 配置，不依赖 LSPosed。 */
     fun localAgentPreferences(): SharedPreferences? = localAgent

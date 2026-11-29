@@ -68,6 +68,23 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.mangi.eta.R
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalHapticFeedback
+import io.github.mangi.eta.agent.imagegen.GeneratedImageStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -86,6 +103,7 @@ internal class ChatImagePreviewer {
         groupKey: Any? = null,
         sourceBoundsProvider: ((Int) -> Rect?)? = null,
         sourceCornerRadius: Dp = 16.dp,
+        onEditImage: ((String) -> Unit)? = null,
     ) {
         if (images.isEmpty()) return
         val safeIndex = initialIndex.coerceIn(0, images.lastIndex)
@@ -98,12 +116,19 @@ internal class ChatImagePreviewer {
             groupKey = groupKey,
             sourceBoundsProvider = sourceBoundsProvider,
             sourceCornerRadius = sourceCornerRadius,
+            onEditImage = onEditImage,
         )
         targetOpen = true
     }
 
     fun dismiss() {
         targetOpen = false
+    }
+
+    /** 路由切换或导航重置时立即关闭，避免飞回已销毁页面的旧缩略图位置。 */
+    fun closeImmediately() {
+        targetOpen = false
+        request = null
     }
 
     /** 绘制阶段读取：当前正在飞行或全屏展示的缩略图隐藏原位，避免开合过渡出现重影。 */
@@ -126,6 +151,7 @@ internal class ChatImagePreviewRequest(
     val groupKey: Any?,
     val sourceBoundsProvider: ((Int) -> Rect?)?,
     val sourceCornerRadius: Dp,
+    val onEditImage: ((String) -> Unit)? = null,
 )
 
 internal val LocalChatImagePreviewer = compositionLocalOf<ChatImagePreviewer?> { null }
@@ -208,6 +234,23 @@ private fun ChatImageViewerOverlay(
 
     var zoomedPage by remember { mutableIntStateOf(-1) }
     val sourceCornerPx = with(LocalDensity.current) { request.sourceCornerRadius.toPx() }
+    // 电脑会话的图片地址是 `dsh-image:`：先向电脑取回原图（data URL）再显示，保存、分享也用取回的原图。
+    val remoteLoader = LocalRemoteImageLoader.current
+    val resolved = remember(request.id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
+    val failed = remember(request.id) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    fun viewSource(source: String): String = if (source.startsWith(REMOTE_IMAGE_SCHEME)) resolved[source].orEmpty() else source
+    if (remoteLoader != null) {
+        val page = previewer.activePage
+        LaunchedEffect(request.id, page) {
+            // 当前页和左右各一页，翻页时不再等。
+            for (index in listOf(page, page + 1, page - 1)) {
+                val source = request.images.getOrNull(index) ?: continue
+                if (!source.startsWith(REMOTE_IMAGE_SCHEME) || source in resolved) continue
+                val url = runCatching { remoteLoader(source) }.getOrNull()
+                if (url != null) resolved[source] = url else if (index == page) failed[source] = true
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -217,7 +260,7 @@ private fun ChatImageViewerOverlay(
             },
     ) {
         if (request.images.size == 1) {
-            val bitmap = rememberDataUrlBitmap(request.images[0])
+            val bitmap = rememberChatImageBitmap(viewSource(request.images[0]), maxDimensionPx = 2560)
             val sourceRect = request.sourceBoundsProvider?.invoke(0)?.translate(
                 translateX = -hostWindowOffset.x,
                 translateY = -hostWindowOffset.y,
@@ -250,7 +293,7 @@ private fun ChatImageViewerOverlay(
                 userScrollEnabled = pagerScrollEnabled,
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
-                val bitmap = rememberDataUrlBitmap(request.images[page])
+                val bitmap = rememberChatImageBitmap(viewSource(request.images[page]), maxDimensionPx = 2560)
                 val sourceRect = if (pagerState.currentPage == page) {
                     request.sourceBoundsProvider?.invoke(page)?.translate(
                         translateX = -hostWindowOffset.x,
@@ -301,6 +344,130 @@ private fun ChatImageViewerOverlay(
                 )
             }
         }
+
+        val rawSource = request.images.getOrNull(previewer.activePage)
+        if (rawSource != null && failed[rawSource] == true && rawSource !in resolved) {
+            Text(
+                text = stringResource(R.string.chat_image_remote_failed),
+                style = MiuixTheme.textStyles.footnote1,
+                color = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)
+                    .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) },
+            )
+        }
+        val currentSource = rawSource?.let(::viewSource)
+        if (!currentSource.isNullOrBlank()) {
+            val viewerContext = LocalContext.current
+            val viewerResources = LocalResources.current
+            val viewerScope = rememberCoroutineScope()
+            val viewerHaptic = LocalHapticFeedback.current
+            var saving by remember { mutableStateOf(false) }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer {
+                        alpha = ((progress.value - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                    }
+                    .navigationBarsPadding()
+                    .padding(bottom = 20.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ViewerActionPill(
+                    icon = Icons.Rounded.Download,
+                    label = stringResource(if (saving) R.string.ui_misc_saving else R.string.action_save),
+                    enabled = !saving,
+                    onClick = {
+                        if (saving) return@ViewerActionPill
+                        saving = true
+                        viewerScope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                GeneratedImageStore.saveToSystemGallery(viewerContext, currentSource)
+                            }
+                            saving = false
+                            if (result.isSuccess) {
+                                viewerHaptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                Toast.makeText(
+                                    viewerContext,
+                                    viewerResources.getString(R.string.ui_misc_image_saved_gallery),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    viewerContext,
+                                    viewerResources.getString(R.string.ui_misc_save_failed_retry),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    },
+                )
+                ViewerActionPill(
+                    icon = Icons.Rounded.Share,
+                    label = stringResource(R.string.ui_misc_share),
+                    onClick = {
+                        viewerScope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                GeneratedImageStore.shareImage(viewerContext, currentSource)
+                            }
+                            if (result.isFailure) {
+                                Toast.makeText(
+                                    viewerContext,
+                                    viewerResources.getString(R.string.ui_misc_share_failed),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    },
+                )
+                request.onEditImage?.let { onEdit ->
+                    ViewerActionPill(
+                        icon = Icons.Rounded.AutoFixHigh,
+                        label = stringResource(R.string.ui_misc_continue_editing),
+                        onClick = {
+                            viewerHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            previewer.dismiss()
+                            onEdit(currentSource)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewerActionPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White.copy(alpha = if (enabled) 0.94f else 0.45f),
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote1.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = Color.White.copy(alpha = if (enabled) 0.94f else 0.45f),
+        )
     }
 }
 
@@ -548,3 +715,6 @@ private const val ZOOM_SPRING_STIFFNESS = 520f
 private const val DOUBLE_TAP_ZOOM_SCALE = 2.5f
 private const val MIN_PINCH_SCALE = 0.85f
 private const val MAX_ZOOM_SCALE = 4f
+
+/** 电脑会话图片地址的前缀（与 DesktopBridge.IMAGE_SCHEME 相同）；组件层不依赖电脑同步模块。 */
+private const val REMOTE_IMAGE_SCHEME = "dsh-image:"

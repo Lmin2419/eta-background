@@ -47,6 +47,7 @@ class VDriveWorker implements VDrive.Worker {
     /** Build stamp: lets status() prove which dex is actually running. */
     final String BUILD = VDrive.BUILD;
     final long ORPHAN_EMPTY_MS = 20_000;   // task left the display -> release it
+    static final long HANDOFF_GIVE_UP_MS = 4_000; // task moved away but its new window never settled
     final long IDLE_MS = 300_000;    // screen exists but no commands at all
     final long EMPTY_MS = 20_000;    // display held but no session and no task
     final long EXIT_MS = 0;           // 0 = resident: never exit on idle
@@ -54,6 +55,10 @@ class VDriveWorker implements VDrive.Worker {
     long emptySince = 0;   // when the current display first became empty (attached-display state)
 
     Context ctx;
+    /** 息屏时后台屏的电源处理（e52），见 BgPower。 */
+    final BgPower bgPower;
+    /** 这条命令里 App 是否允许在后台屏醒不过来时点亮主屏（请求里的 wakeMain）。 */
+    boolean requestWakeMain;
     Handler work;
     DisplayManager dm;
     VirtualDisplay vd;
@@ -289,6 +294,7 @@ class VDriveWorker implements VDrive.Worker {
 
     VDriveWorker(Context systemContext) throws Exception {
         ctx = systemContext;
+        bgPower = new BgPower(ctx, this::injectMotion, this::log);
         dm = ctx.getSystemService(DisplayManager.class);
 
         Class<?> imc = Class.forName("android.hardware.input.InputManager");
@@ -503,7 +509,12 @@ class VDriveWorker implements VDrive.Worker {
             // toggles the old display before the destination has a ready window.
             // Retire only after the same destination window/layout has settled.
             if (x.handoffAt <= 0) x.handoffAt = now;
-            if (!confirmHandoffWindow(x, movedTo, now)) return;
+            // The user may leave the app (back to Home or Eta) before its new window settles;
+            // that window then never becomes focused again and the old display would be kept
+            // forever, so every later background launch of this app got CLEANUP_PENDING.
+            // The task has demonstrably left and the old display is empty: stop waiting after
+            // HANDOFF_GIVE_UP_MS. Never move, resize or restart the App here.
+            if (!confirmHandoffWindow(x, movedTo, now) && now - x.handoffAt < HANDOFF_GIVE_UP_MS) return;
             // The actual tracked task left; its old display can go without touching its new window.
             retireFromPatrol(x);
             return;
@@ -945,9 +956,14 @@ class VDriveWorker implements VDrive.Worker {
             return dispatch(cmd0, req);
         }
         lastCmdAt = SystemClock.elapsedRealtime();
+        requestWakeMain = req.optBoolean("wakeMain", false);
         if (target != null) {
             load(target);
             target.lastCmdAt = lastCmdAt;
+            // 任务进行中屏幕熄了：后台屏有画面时先确认它醒着（醒着时只记一次「有操作」）（e52）。
+            if (!"launch".equals(cmd0) && !"finish".equals(cmd0) && target.displayId > 0 && target.reader != null) {
+                bgPower.ensureAwake(target.vd, target.displayId, requestWakeMain, cmd0, false);
+            }
             // A command aimed at a parked session brings it back into use. "launch" is
             // excluded: it picks its own package and must not revive (or clear the parked
             // flag of) whatever happens to be the cursor.
@@ -991,6 +1007,15 @@ class VDriveWorker implements VDrive.Worker {
                 String component = req.optString("component");
                 String pkg = component.contains("/") ? component.substring(0, component.indexOf('/')) : component;
                 JSONObject readiness = awaitInputReady(out.getInt("displayId"), pkg, new JSONObject(), 2500);
+                if (!readiness.optBoolean("ready") && !bgPower.deviceInteractive()) {
+                    // 息屏：窗口在但没有画面（应用被系统按睡眠停住）。叫醒后台屏再看一次（e52）。
+                    int did = out.getInt("displayId");
+                    JSONObject asleep = bgPower.ensureAwake(current != null ? current.vd : vd, did, requestWakeMain, "launch-not-ready", true);
+                    if (asleep == null) readiness = awaitInputReady(did, pkg, new JSONObject(), 2500);
+                    out.put("screenOff", true).put("bgPower", bgPower.snapshot(did));
+                    if (asleep != null) out.put("bgScreenAsleep", asleep);
+                    else out.put("bgWake", bgPower.lastMethod);
+                }
                 out.put("inputReady", readiness.optBoolean("ready")).put("inputState", readiness);
                 inputLog("launch input_state via=" + out.optString("via", out.optBoolean("reused") ? "reused" : "unknown") + " " + readiness);
             }
@@ -1496,6 +1521,8 @@ class VDriveWorker implements VDrive.Worker {
         if (existing != null && existing.vd != null && existing.displayId >= 0) {
             existing.orphanAt = 0;
             resumeCapture(existing);
+            // 息屏时后台屏可能睡着：先把它叫醒再复用（e52）。
+            bgPower.ensureAwake(existing.vd, existing.displayId, requestWakeMain, "launch-reuse", false);
             return reuseSession(existing, comp);
         }
         if (existing != null) {
@@ -1626,6 +1653,8 @@ class VDriveWorker implements VDrive.Worker {
             if (!front.isEmpty() && !front.startsWith(pkg)) homeFront = front;
         }
         int did = displayId;
+        // 新建的后台屏在息屏时可能一出生就睡着：先叫醒再启动应用（e52）。
+        bgPower.ensureAwake(vd, did, requestWakeMain, "launch-new", false);
         Integer beforeTask = taskOfPackage(pkg);
         int beforeDisplay = beforeTask != null ? displayOfTask(beforeTask) : -1;
         // From here on the fresh display must not leak: every failure path below cleans
@@ -1727,7 +1756,15 @@ class VDriveWorker implements VDrive.Worker {
             if (optSetLaunchDisplay == null) throw new IllegalStateException("NO_ACTIVITY_OPTIONS");
             ActivityOptions o = ActivityOptions.makeBasic();
             optSetLaunchDisplay.invoke(o, did);
-            ctx.startActivity(i, o.toBundle());
+            try {
+                ctx.startActivity(i, o.toBundle());
+            } catch (SecurityException refused) {
+                // 息屏时系统不让应用在睡着的后台屏上启动：叫醒后台屏后再试一次（e52）。
+                if (did <= 0 || bgPower.deviceInteractive()) throw refused;
+                log("atms launch refused while screen off (" + refused.getMessage() + "), waking bg screen and retrying");
+                if (bgPower.ensureAwake(vd, did, requestWakeMain, "atms-refused", true) != null) throw refused;
+                ctx.startActivity(i, o.toBundle());
+            }
         } catch (Throwable direct) {
             log("atms launch failed (" + direct + "), trying am start --display");
             via = "am";
@@ -1779,6 +1816,15 @@ class VDriveWorker implements VDrive.Worker {
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", 0)); // A short injected hold is still a tap, not ACTION_LONG_CLICK.
         if (a != null && a.optBoolean("ok")) {
+            if (nodeClickIgnored(a)) {
+                // Self-drawn controls (map route panels, canvas lists) accept ACTION_CLICK and
+                // do nothing. Follow up with a real touch at the same point; text fields stay
+                // node-only so the user's keyboard is not pulled to the hidden display.
+                injectTouch(did, x, y, x, y, hold, 0);
+                return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
+                        .put("target", a.optString("target", ""))
+                        .put("viewId", a.optString("viewId", ""));
+            }
             return new JSONObject().put("ok", true).put("via", "a11y")
                     .put("changed", a.optBoolean("changed", false))
                     .put("target", a.optString("target", ""))
@@ -1788,6 +1834,15 @@ class VDriveWorker implements VDrive.Worker {
         if (stale != null) return stale;
         injectTouch(did, x, y, x, y, hold, 0);
         return new JSONObject().put("ok", true).put("via", "inject");
+    }
+
+    /**
+     * The observer clicked a node but the scene did not change within its window. Older
+     * observers do not report "editable"; without it, keep the node-only behaviour.
+     */
+    static boolean nodeClickIgnored(JSONObject nodeClick) {
+        return nodeClick.optBoolean("ok") && !nodeClick.optBoolean("changed", true)
+                && nodeClick.has("editable") && !nodeClick.optBoolean("editable");
     }
 
     /** Long press: hold the finger down for real, then release. */
@@ -1803,6 +1858,11 @@ class VDriveWorker implements VDrive.Worker {
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", hold));
         if (a != null && a.optBoolean("ok")) {
+            if (nodeClickIgnored(a)) {
+                injectTouch(did, x, y, x, y, hold, 0);
+                return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
+                        .put("holdMs", hold).put("target", a.optString("target", ""));
+            }
             return new JSONObject().put("ok", true).put("via", "a11y").put("holdMs", hold)
                     .put("changed", a.optBoolean("changed", false))
                     .put("target", a.optString("target", ""));
@@ -2326,6 +2386,7 @@ class VDriveWorker implements VDrive.Worker {
      * keep working.
      */
     JSONObject finish(JSONObject req) throws Exception {
+        bgPower.releaseMain();
         String mode = req.optString("mode", "notify");
         if ("background".equals(mode)) mode = "handover";   // old name kept working
         if (!"notify".equals(mode) && !"handover".equals(mode) && !"destroy".equals(mode)) {

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
+import io.github.mangi.eta.ui.components.coui.etaBackdrop
 import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -13,7 +15,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import com.itos.coui.backdrop.couiBackdrop
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
@@ -88,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.browser.BrowserSessionSnapshot
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.repository.ConversationBranchBoundary
@@ -242,6 +244,13 @@ internal fun AgentChatBody(
 
     // 一轮回复完整结束时轻轻振动一下（只在从「生成中」变为结束时，不在打开旧会话时）。
     val haptics = rememberEtaHaptics()
+    // 09 第五期 5.1：消息多选。切换对话、开始回复、离开这一页时清掉；返回键先退出多选。
+    val selection = LocalMessageSelection.current ?: remember { MessageSelectionState() }
+    val selectionKey = LocalChatHomeShortcuts.current.conversationId
+    LaunchedEffect(selectionKey) { selection.clear() }
+    LaunchedEffect(isStreaming) { if (isStreaming) selection.clear() }
+    androidx.compose.runtime.DisposableEffect(selection) { onDispose { selection.clear() } }
+    EtaOverlayBackHandler(selection.active) { selection.clear() }
     var wasStreaming by remember { mutableStateOf(false) }
     LaunchedEffect(isStreaming) {
         if (wasStreaming && !isStreaming) haptics.confirm()
@@ -264,11 +273,13 @@ internal fun AgentChatBody(
     val inlineEditor = messageEdit?.takeIf { edit -> messages.any { it.id == edit.targetMessageId && it is io.github.mangi.eta.ui.model.UserMessageUi } }
         ?.let { ChatInlineEditor(it.targetMessageId, input, it.preserveFollowingMessages, { text -> keepBottomAnchored = true; onSubmit(text) }, onCancelMessageEdit) }
     val latestAnswerId = remember(messages) { messages.lastOrNull { it is io.github.mangi.eta.ui.model.AgentMessageUi }?.id }
-    val recheck = RecheckAction(latestAnswerId, enabled = !isStreaming && !isCompacting, submit = onSubmit)
+    val toolSignal = remember(messages, latestAnswerId) { turnToolSignal(messages, latestAnswerId) }
+    val recheck = RecheckAction(latestAnswerId, enabled = !isStreaming && !isCompacting, submit = onSubmit,
+        turnUsedTools = toolSignal.first, lastToolFailed = toolSignal.second)
     // 「选择文字」取整轮的思考与回答（可以跨思考选段、一次复制）。
     val segmentsOf = remember(messages) { { answerId: String -> turnSegments(messages, answerId) } }
     CompositionLocalProvider(LocalChatDraftRequest provides draftRequest, LocalChatInlineEditor provides inlineEditor,
-        LocalRecheckAction provides recheck, LocalTurnSegments provides segmentsOf) {
+        LocalRecheckAction provides recheck, LocalTurnSegments provides segmentsOf, LocalMessageSelection provides selection) {
     SpeechPlaybackHost {
         SpeechAutoReadAloud(messages = messages, isStreaming = isStreaming)
         AgentChatScaffold(
@@ -409,7 +420,7 @@ private fun AgentChatScaffold(
     // 首页由外壳创建并传入，顶部控件共用；其他页面用自己的。
     val sharedSource = io.github.mangi.eta.ui.components.coui.LocalChatCouiSource.current
     val ownSource = trackRenderSource("消息区(COUI)", if (sharedSource == null && LocalBlurEnabled.current)
-        com.itos.coui.backdrop.rememberCouiBackdrop(diagnosticName = "chat-messages") else null)
+        rememberEtaBackdrop(diagnosticName = "chat-messages") else null)
     val messageCouiBackdrop = sharedSource ?: ownSource
     // 07 第四期·采样源精简：Android 14+ 走 COUI 液态玻璃时，输入框和顶部控件都从 COUI 源采样，
     // 消息区不再额外录一份 Miuix 模糊层（只给 Android 13 及以下的旧玻璃用）。
@@ -428,7 +439,9 @@ private fun AgentChatScaffold(
         bottomBar = {
             androidx.compose.runtime.CompositionLocalProvider(LocalEtaGlassBackdrop provides glassBackdrop,
                 io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides messageCouiBackdrop) {
-            if (LocalChatInlineEditor.current == null) AgentChatBottomBar(
+            val selected = LocalMessageSelection.current?.selected
+            if (selected != null) MessageSelectionBottomBar(visibleMessages, selected, hasMessages)
+            else if (LocalChatInlineEditor.current == null) AgentChatBottomBar(
                 showFade = hasMessages,
                 messageBackdrop = null,
                 input = input,
@@ -471,7 +484,7 @@ private fun AgentChatScaffold(
         val bottomPadding = innerPadding.calculateBottomPadding()
         // 发出第一条消息时问候语与建议淡出上移，消息随后升起，不再硬切。
         Box(Modifier.fillMaxSize().then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
-            .then(if (messageCouiBackdrop != null) Modifier.couiBackdrop(messageCouiBackdrop) else Modifier)
+            .then(if (messageCouiBackdrop != null) Modifier.etaBackdrop(messageCouiBackdrop) else Modifier)
             .background(EtaTheme.colors.canvas)) {
         AnimatedVisibility(
             visible = !hasMessages,
@@ -513,6 +526,7 @@ private fun AgentChatScaffold(
                 historyLoadState = historyLoadState,
                 onLoadEarlierMessages = onLoadEarlierMessages,
                 onHistoryViewportChanged = onHistoryViewportChanged,
+                onEditGeneratedImage = onAttachImage,
                 modifier = Modifier
                     .fillMaxSize(),
             )
@@ -540,6 +554,7 @@ internal fun AgentConversationMessages(
     onRegenerateMessage: (String) -> Unit = {},
     onBranchMessage: (String) -> Unit = {},
     onSelectReplyCandidate: (String, Int) -> Unit = { _, _ -> },
+    onEditGeneratedImage: ((String) -> Unit)? = null,
     messageActionsEnabled: Boolean = false,
     editTargetMessageId: String? = null,
     currentBrowserMessageId: String? = null,
@@ -552,14 +567,26 @@ internal fun AgentConversationMessages(
 ) {
     // 上一版条目只作复用比对，不参与组合观察。
     val previousTimelineEntries = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
-    val timelineEntries = remember(visibleMessages) {
+    val rawTimelineEntries = remember(visibleMessages) {
         visibleMessages.toTimelineEntries(previous = previousTimelineEntries[0])
     }
-    SideEffect { previousTimelineEntries[0] = timelineEntries }
+    SideEffect { previousTimelineEntries[0] = rawTimelineEntries }
+    // 09 第二期 2.1：已完成的回合，最终回答之前的思考与步骤收成一行（外观设置可关）。
+    // 下面的滚动定位、历史翻页、列表条目都用折叠后的同一个列表，条目 key 保持稳定。
+    val foldProcess = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.foldFinishedProcess && !assistantOverlay
+    var expandedTurns by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val previousFolded = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
+    val timelineEntries = remember(rawTimelineEntries, isStreaming, expandedTurns, foldProcess) {
+        if (!foldProcess) rawTimelineEntries
+        else foldFinishedTurns(rawTimelineEntries, latestTurnRunning = isStreaming, expandedKeys = expandedTurns, previous = previousFolded[0])
+    }
+    SideEffect { previousFolded[0] = timelineEntries }
     // 新发出的消息（以及紧随其后的回复开头）从下方升起；首屏和历史消息不动。
     val seenTimelineKeys = remember { HashSet<Any>() }
     val freshTimelineKeys: Set<Any> = if (seenTimelineKeys.isEmpty()) emptySet()
-        else timelineEntries.takeLast(2).map<AgentTimelineEntry, Any> { it.key }.filterNotTo(HashSet()) { it in seenTimelineKeys }
+        // 回复完成时出现的过程摘要行替换的是原地的过程，不算新消息，不升起。
+        else timelineEntries.takeLast(2).filterNot { it is AgentTimelineEntry.TurnProcess }
+            .map<AgentTimelineEntry, Any> { it.key }.filterNotTo(HashSet()) { it in seenTimelineKeys }
     SideEffect { timelineEntries.forEach { seenTimelineKeys += it.key } }
     val activeWorkProcessKey = if (isStreaming) {
         (timelineEntries.lastOrNull() as? AgentTimelineEntry.WorkProcess)?.key
@@ -576,7 +603,8 @@ internal fun AgentConversationMessages(
     val latestAnswerId = remember(visibleMessages, finalResultMessageIds) {
         visibleMessages.lastOrNull { it is AgentMessageUi && (it.characterEditable || it.id in finalResultMessageIds) }?.id
     }
-    val branchMessageIds = remember(visibleMessages, isStreaming) {
+    val branchOverride = LocalBranchableMessageIds.current
+    val branchMessageIds = branchOverride ?: remember(visibleMessages, isStreaming) {
         ConversationBranchBoundary.eligibleMessageIds(visibleMessages.branchMessageOutline(), running = isStreaming)
     }
     // 流式消息的渲染会话按 id 提升到列表层持有：item 滚出视口被 LazyColumn 销毁后，
@@ -913,9 +941,17 @@ internal fun AgentConversationMessages(
                             onDeleteMessage = onDeleteMessage,
                             onRegenerateMessage = onRegenerateMessage,
                             onSelectReplyCandidate = onSelectReplyCandidate,
+                            onEditGeneratedImage = if (!assistantOverlay) onEditGeneratedImage else null,
                             modifier = itemModifier,
                         )
                     }
+
+                    is AgentTimelineEntry.TurnProcess -> TurnProcessRow(
+                        summary = entry.summary,
+                        expanded = entry.expanded,
+                        onClick = { expandedTurns = if (entry.expanded) expandedTurns - entry.key else expandedTurns + entry.key },
+                        modifier = itemModifier,
+                    )
 
                     is AgentTimelineEntry.WorkProcess -> {
                         entry.messages.forEach { message ->
@@ -1070,6 +1106,13 @@ internal sealed interface AgentTimelineEntry {
         override val key: String,
         val messages: List<AgentChatMessageUi>,
     ) : AgentTimelineEntry
+
+    /** 已完成一轮的过程摘要行（[foldFinishedTurns]）。 */
+    data class TurnProcess(
+        override val key: String,
+        val summary: TurnProcessSummary,
+        val expanded: Boolean,
+    ) : AgentTimelineEntry
 }
 
 /**
@@ -1113,11 +1156,14 @@ internal fun List<AgentChatMessageUi>.toTimelineEntries(
 
 private fun AgentTimelineEntry.contentType(): Any = when (this) {
     is AgentTimelineEntry.WorkProcess -> AgentTimelineEntry.WorkProcess::class
+    is AgentTimelineEntry.TurnProcess -> AgentTimelineEntry.TurnProcess::class
     is AgentTimelineEntry.Message -> message::class
 }
 
 private fun AgentChatMessageUi.isWorkProcessMessage(): Boolean =
-    this is ThinkingMessageUi || this is ToolActivityMessageUi || this is ToolSummaryMessageUi
+    this is ThinkingMessageUi ||
+        this is ToolSummaryMessageUi ||
+        (this is ToolActivityMessageUi && toolName != ImageGenToolCatalog.TOOL_NAME)
 
 /**
  * 一轮对话（两条用户消息之间）里最后一条 Agent 正文视为最终结果，其余为中间步骤。
@@ -1144,6 +1190,38 @@ internal fun resolveFinalResultMessageIds(
         lastAgentMessageId?.let(ids::add)
     }
     return ids
+}
+
+/** 多选时替换输入框：玻璃栏放在输入框的位置，同一个采样源、同样的底部留白。 */
+@Composable
+private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, selected: Set<String>, showFade: Boolean) {
+    val selection = LocalMessageSelection.current ?: return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    @Suppress("DEPRECATION")
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val userName = stringResource(R.string.message_selection_user)
+    val assistantName = LocalRoleplayChat.current?.characterName ?: stringResource(R.string.app_name)
+    val copied = androidx.compose.ui.res.pluralStringResource(R.plurals.message_selection_copied, selected.size, selected.size)
+    val shareTitle = stringResource(R.string.message_selection_share)
+    fun text() = selectionPlainText(messages, selected, userName, assistantName)
+    ChatComposerSurface(showFade = showFade) {
+        MessageSelectionBar(selected.size,
+            onCopy = {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(text()))
+                EtaToastCenter.show(context, copied)
+                selection.clear()
+            },
+            onShare = {
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, text())
+                runCatching { context.startActivity(android.content.Intent.createChooser(send, shareTitle)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                selection.clear()
+            },
+            onCancel = selection::clear,
+            modifier = Modifier.padding(horizontal = 12.dp).padding(top = 8.dp, bottom = 12.dp).navigationBarsPadding(),
+        )
+    }
 }
 
 @Composable

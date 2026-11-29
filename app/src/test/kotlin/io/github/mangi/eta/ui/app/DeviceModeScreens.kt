@@ -60,7 +60,7 @@ internal object DeviceModeScreens {
      * 设置类页面只能这样截；页面内容（行、开关、卡片）仍是真机那套。
      */
     fun capture(name: String, dark: Boolean = false, fontScale: Float = 1f, deviceMode: Boolean = true,
-        content: @Composable () -> Unit): Shot {
+        act: (Stage3TestPanel) -> Unit = {}, content: @Composable () -> Unit): Shot {
         val previous = EtaCouiSupport.shaders
         EtaCouiSupport.shaders = deviceMode
         System.setProperty("robolectric.pixelCopyRenderMode", "hardware")
@@ -68,6 +68,8 @@ internal object DeviceModeScreens {
         val panel = Stage3TestPanel(controller.get(), dark = dark, fontScale = fontScale, blur = false, content = content)
         try {
             panel.advance(45)
+            act(panel)
+            panel.advance(20)
             val window = controller.get().window
             val decor = window.decorView
             val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
@@ -124,7 +126,22 @@ internal object DeviceModeScreens {
     /** 最后一条回答像是放弃了：消息下方应出现「复核报错再试」（第三期）。 */
     val gaveUpMessages: List<AgentChatMessageUi> = listOf(
         UserMessageUi("u1", "帮我在终端里装一下 requests。"),
+        // 09 第一期 1.4：「复核报错再试」只在用过工具的回合出现。
+        io.github.mangi.eta.ui.model.ToolActivityMessageUi("t1", "run_command", io.github.mangi.eta.ui.model.ToolActivityStatusUi.Failed, "pip install requests"),
         AgentMessageUi("a1", "试了两次都报错：pip 提示 externally-managed-environment，这个环境里暂时无法完成安装。"),
+    )
+
+    /** 用过工具的一轮（09 第二期 2.1）：完成后思考、步骤、中间说明收成一行「过程 · …」。 */
+    val processMessages: List<AgentChatMessageUi> = listOf(
+        UserMessageUi("u1", "登录页输入带空格的密码总是提示格式错误，帮我修一下。"),
+        io.github.mangi.eta.ui.model.ThinkingMessageUi("k1", "先看一下登录页的报错：密码框校验把空格也算成了字符。", isStreaming = false, elapsedSeconds = 18),
+        io.github.mangi.eta.ui.model.ToolActivityMessageUi("t1", "read_file", io.github.mangi.eta.ui.model.ToolActivityStatusUi.Success, "LoginValidator.kt"),
+        io.github.mangi.eta.ui.model.ToolActivityMessageUi("t2", "edit_file", io.github.mangi.eta.ui.model.ToolActivityStatusUi.Success, "LoginValidator.kt"),
+        AgentMessageUi("n1", "改好了校验函数，接着跑一遍测试。"),
+        io.github.mangi.eta.ui.model.ThinkingMessageUi("k2", "确认没有别的地方依赖原来的行为。", isStreaming = false, elapsedSeconds = 116),
+        io.github.mangi.eta.ui.model.ToolActivityMessageUi("t3", "run_command", io.github.mangi.eta.ui.model.ToolActivityStatusUi.Failed, "./gradlew test"),
+        io.github.mangi.eta.ui.model.ToolActivityMessageUi("t4", "run_command", io.github.mangi.eta.ui.model.ToolActivityStatusUi.Success, "./gradlew test --offline"),
+        AgentMessageUi("a1", "修好了：密码去掉首尾空格后再校验，中间的空格照常算字符。测试 12 项全部通过（第一次因为没联网失败，离线重跑通过）。"),
     )
 
     val sampleConversations: List<ConversationSummaryUi> = listOf(
@@ -148,13 +165,15 @@ internal object DeviceModeScreens {
             conversationPaneState = ConversationPaneUiState(sampleConversations, if (title != null) "c1" else null, ""),
             isConversationPaneOpen = paneOpen, onBack = {}, onOpenConversationPane = {}, onDismissConversationPane = {},
             onSearchConversations = {}, onNewConversation = {}, onOpenCommonTasks = {}, onOpenTerminal = {},
-            onLaunchKimiWeb = {}, kimiWebLabel = "", canStopKimiWeb = false, onStopKimiWeb = {}, onRefreshKimiWeb = {},
+
             onOpenBrowser = {}, onSelectConversation = {}, onConversationRename = {}, onConversationExport = {},
             onConversationDelete = {}, onOpenTools = {}, onOpenSkills = {}, onOpenCharacters = {},
             onOpenPermissions = {}, onOpenSettings = {}, onOpenModelProviders = {},
             homeTopBar = {
-                HomeConversationTopBar(models, streaming, false, AgentContextUsageUi(12500, 128000), true, messages.isNotEmpty(), null, 0,
-                    {}, {}, {}, {}, {}, {}, {}, {}, conversationTitle = title, currentConversationId = if (title != null) "c1" else null)
+                HomeConversationTopBar(models, streaming, false, AgentContextUsageUi(12500, 128000), true, messages.isNotEmpty(), null,
+                    {}, {}, {}, {}, {}, {}, {}, {}, conversationTitle = title, currentConversationId = if (title != null) "c1" else null,
+                    // 与 AgentAppRoot 一致：新对话页（没有消息）不显示顶部任务胶囊，工作台里已经列出。
+                    showBackgroundCapsule = messages.isNotEmpty())
             },
         ) { padding ->
             AgentChatBody(messages, Stage3Models, false, "", false, ReasoningEffort.OFF, listOf(ReasoningEffort.OFF, ReasoningEffort.HIGH),
@@ -164,6 +183,31 @@ internal object DeviceModeScreens {
                 onRegenerateMessage = {}, onSelectReplyCandidate = { _, _ -> }, onSuggestionClick = {}, onRunTraceClick = {}, onOpenBrowser = {},
                 modifier = Modifier.fillMaxSize().padding(padding))
         }
+    }
+
+    /** 09 第四期 4.1：新对话页工作台——注入两条进行中的任务（先调 [seedWorkbenchTasks]）和两条最近对话。 */
+    @Composable
+    fun HomeWorkbench() {
+        val recent = sampleConversations.drop(1).take(2).mapIndexed { i, c -> c.copy(timeLabel = if (i == 0) "13:20" else "昨天") }
+        androidx.compose.runtime.CompositionLocalProvider(
+            io.github.mangi.eta.ui.components.LocalChatHomeShortcuts provides io.github.mangi.eta.ui.components.ChatHomeShortcuts(recent = recent),
+        ) { Home(emptyList(), title = null) }
+    }
+
+    fun seedWorkbenchTasks(context: android.content.Context) {
+        io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, listOf(
+            io.github.mangi.eta.agent.runtime.TaskNotificationState("wb-a", "c5", "整理本周工作进展",
+                io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Reasoning),
+            io.github.mangi.eta.agent.runtime.TaskNotificationState("wb-b", "c6", "旅行行程规划",
+                io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Reasoning),
+        ))
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+    }
+
+    fun clearWorkbenchTasks(context: android.content.Context) {
+        io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, emptyList())
+        io.github.mangi.eta.agent.runtime.dismissRetainedTaskCardsForTest(context)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     }
 
     /** 电脑会话页：与首页同一套——顶部玻璃控件浮在消息上（2026111603）。 */
@@ -187,6 +231,16 @@ internal object DeviceModeScreens {
         }
     }
 
+    /** 首页左上角历史按钮带「完成未读」圆点（09 第一期 1.1）：先记一个别的对话跑完了。 */
+    @Composable
+    fun HomeWithUnseen() {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            io.github.mangi.eta.agent.runtime.FinishedUnseen.record(io.github.mangi.eta.agent.runtime.TaskNotificationState(
+                "r-unseen", "c2", "查一下明天的天气", io.github.mangi.eta.agent.overlay.AgentOverlayStatus.ResultReady, completed = true))
+        }
+        Home(sampleMessages, title = "整理本周工作进展", paneOpen = false)
+    }
+
     /** 终端页外壳：顶部是与对话页同一套玻璃控件（2026111602）；终端本体用一块深色占位。 */
     @Composable
     fun TerminalShell() {
@@ -195,7 +249,7 @@ internal object DeviceModeScreens {
             conversationPaneState = ConversationPaneUiState(emptyList(), null, ""),
             isConversationPaneOpen = false, onBack = {}, onOpenConversationPane = {}, onDismissConversationPane = {},
             onSearchConversations = {}, onNewConversation = {}, onOpenCommonTasks = {}, onOpenTerminal = {},
-            onLaunchKimiWeb = {}, kimiWebLabel = "", canStopKimiWeb = false, onStopKimiWeb = {}, onRefreshKimiWeb = {},
+
             onOpenBrowser = {}, onSelectConversation = {}, onConversationRename = {}, onConversationExport = {},
             onConversationDelete = {}, onOpenTools = {}, onOpenSkills = {}, onOpenCharacters = {},
             onOpenPermissions = {}, onOpenSettings = {}, onOpenModelProviders = {},
@@ -218,5 +272,10 @@ internal object DeviceModeScreens {
     @Composable
     fun Appearance() {
         SettingsProviders { AppearanceSettingsScreen(onBack = {}) }
+    }
+
+    @Composable
+    fun CameraRing() {
+        SettingsProviders { io.github.mangi.eta.ui.screens.settings.CameraRingSettingsScreen(onBack = {}) }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -21,7 +23,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import com.itos.coui.menu.couiMenuAnchor
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,6 +58,10 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.Composable
@@ -96,6 +101,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.model.looksLikeGaveUp
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import androidx.compose.ui.focus.focusRequester
@@ -112,6 +118,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.foundation.layout.BoxWithConstraints
+import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
 import io.github.mangi.eta.agent.runtime.RunPerformanceSummary
 import io.github.mangi.eta.agent.overlay.toolDisplayName
@@ -131,7 +138,10 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import io.github.mangi.eta.ui.voice.SpeechReadAloudButton
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.RichTooltip
@@ -147,7 +157,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun rememberDataUrlBitmap(dataUrl: String): ImageBitmap? {
     val loader = LocalRemoteImageLoader.current
-    if (loader == null || !dataUrl.startsWith("dsh-image:")) return remember(dataUrl) { decodeDataUrlBitmap(dataUrl) }
+    if (loader == null || !dataUrl.startsWith("dsh-image:")) return rememberChatImageBitmap(source = dataUrl, maxDimensionPx = 1600)
     // 电脑会话的图片：按需向电脑取图，在后台线程解码。
     val bitmap by produceState<ImageBitmap?>(null, dataUrl) {
         value = loader(dataUrl)?.let { url -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { decodeDataUrlBitmap(url) } }
@@ -155,8 +165,44 @@ internal fun rememberDataUrlBitmap(dataUrl: String): ImageBitmap? {
     return bitmap
 }
 
+/** 聊天图片解码缓存：同一张图（按采样尺寸区分）只解码一次。 */
+private val chatImageBitmapCache = android.util.LruCache<String, ImageBitmap>(48)
+
 /** 电脑会话提供的取图函数：把 `dsh-image:` 地址换成 data URL。本机会话为空。 */
 internal val LocalRemoteImageLoader = androidx.compose.runtime.staticCompositionLocalOf<(suspend (String) -> String?)?> { null }
+
+/**
+ * 统一聊天图片解码器：
+ * - `data:image/...;base64,...` 同步命中/写入 LRU 缓存，保持现有用户预览图零首帧闪烁；
+ * - 本地原图文件（含 AI 生图 1K~4K 高清图）在 IO 线程按 [maxDimensionPx] 采样解码，避免主线程卡顿与 OOM。
+ */
+@Composable
+internal fun rememberChatImageBitmap(
+    source: String,
+    maxDimensionPx: Int = 1600,
+): ImageBitmap? {
+    val cacheKey = remember(source, maxDimensionPx) { "$maxDimensionPx|$source" }
+    val cached = remember(cacheKey) {
+        chatImageBitmapCache.get(cacheKey)
+            ?: if (source.startsWith("data:", ignoreCase = true)) {
+                decodeDataUrlBitmap(source)?.also { chatImageBitmapCache.put(cacheKey, it) }
+            } else {
+                null
+            }
+    }
+    var asyncBitmap by remember(cacheKey) { mutableStateOf(cached) }
+    LaunchedEffect(cacheKey) {
+        if (asyncBitmap != null || source.isBlank() || source.startsWith("data:", ignoreCase = true)) return@LaunchedEffect
+        val decoded = withContext(Dispatchers.IO) {
+            decodeLocalFileBitmap(source, maxDimensionPx)
+        }
+        if (decoded != null) {
+            chatImageBitmapCache.put(cacheKey, decoded)
+            asyncBitmap = decoded
+        }
+    }
+    return asyncBitmap
+}
 
 internal fun decodeDataUrlBitmap(dataUrl: String): ImageBitmap? {
     val base64 = dataUrl.substringAfter("base64,", "")
@@ -164,6 +210,27 @@ internal fun decodeDataUrlBitmap(dataUrl: String): ImageBitmap? {
     return runCatching {
         val bytes = Base64.decode(base64, Base64.NO_WRAP)
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+    }.getOrNull()
+}
+
+private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBitmap? {
+    val file = File(source.removePrefix("file://").trim())
+    if (!file.isFile) return null
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        val w = bounds.outWidth
+        val h = bounds.outHeight
+        if (w <= 0 || h <= 0) return null
+        var sample = 1
+        val limit = maxDimensionPx.coerceAtLeast(256)
+        while ((w / sample) > limit || (h / sample) > limit) {
+            sample *= 2
+        }
+        BitmapFactory.decodeFile(
+            file.absolutePath,
+            BitmapFactory.Options().apply { inSampleSize = sample },
+        )?.asImageBitmap()
     }.getOrNull()
 }
 
@@ -220,6 +287,7 @@ internal fun ChatMessageItem(
     onRegenerateMessage: (String) -> Unit = {},
     onBranchMessage: (String) -> Unit = {},
     onSelectReplyCandidate: (String, Int) -> Unit = { _, _ -> },
+    onEditGeneratedImage: ((String) -> Unit)? = null,
 ) {
     when (message) {
         is UserMessageUi -> UserMessageBubble(
@@ -295,13 +363,22 @@ internal fun ChatMessageItem(
             compact = compact,
         )
         is RunTraceMessageUi -> RunTraceRow(message = message, onClick = onRunTraceClick, modifier = modifier)
-        is ToolActivityMessageUi -> ToolActivityInline(
-            message = message,
-            onOpenBrowser = onOpenBrowser,
-            showBrowserShortcut = showBrowserShortcut,
-            modifier = modifier,
-            compact = compact,
-        )
+        is ToolActivityMessageUi -> if (message.toolName == ImageGenToolCatalog.TOOL_NAME) {
+            GeneratedImageMessageCard(
+                message = message,
+                assistantOverlay = assistantOverlay,
+                onEditImage = onEditGeneratedImage,
+                modifier = modifier,
+            )
+        } else {
+            ToolActivityInline(
+                message = message,
+                onOpenBrowser = onOpenBrowser,
+                showBrowserShortcut = showBrowserShortcut,
+                modifier = modifier,
+                compact = compact,
+            )
+        }
         is ToolSummaryMessageUi -> ToolSummaryInline(message = message, modifier = modifier, compact = compact)
         is SuggestionChipsMessageUi -> SuggestionChipsRow(message = message, onSuggestionClick = onSuggestionClick, modifier = modifier)
     }
@@ -322,7 +399,7 @@ private fun UserMessageBubble(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var menu by remember(message.id) { mutableStateOf(false) }
-    val couiAnchor = com.itos.coui.menu.rememberCouiMenuAnchor()
+    val couiAnchor = rememberEtaMenuAnchor()
     // 菜单打开时被按的气泡轻轻放大，提示「操作的是这一条」。
     val pressScale = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.03f else 1f,
         androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f), label = "userBubbleMenu")
@@ -330,9 +407,15 @@ private fun UserMessageBubble(
     LaunchedEffect(actionsEnabled) { if (!actionsEnabled) menu = false }
     val visiblePrompt = remember(message.content) { AgentFileReferencePromptCodec.parse(message.content) }
     val editor = LocalChatInlineEditor.current?.takeIf { it.messageId == message.id }
+    // 09 第五期 5.1：多选中点一下切换选中，长按菜单不响应；选中的铺一层浅色底、右上角对勾（不改布局）。
+    val selection = LocalMessageSelection.current
+    val selecting = selection?.active == true
+    val isSelected = selection?.selected?.contains(message.id) == true
     // 用户消息：统一 18dp 圆角、不带尾角，字号略小于回复正文，退到次要层级。
     val shape = RoundedCornerShape(18.dp)
-    BoxWithConstraints(modifier.fillMaxWidth().padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().selectionHighlight(isSelected)
+        .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) } else Modifier)
+        .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
         Column(Modifier.align(Alignment.CenterEnd).widthIn(max = maxWidth * 0.85f), horizontalAlignment = Alignment.End) {
             if (message.images.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 点图片在原位放大到全屏，可左右翻页、双指缩放，下滑关闭。
@@ -349,13 +432,15 @@ private fun UserMessageBubble(
                         }, contentScale = ContentScale.Crop)
                 } }
             }
-            Column(Modifier.couiMenuAnchor(couiAnchor)
+            Column(Modifier.etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
                 .background(EtaTheme.colors.surfaceSunken, shape)
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
-                .combinedClickable(enabled = actionsEnabled, onClick = {}, onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menu = true }
-                }).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
+                    onLongClick = {
+                        if (selecting) return@combinedClickable
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menu = true }
+                    }).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
@@ -370,7 +455,9 @@ private fun UserMessageBubble(
             clipboardManager.setText(AnnotatedString(message.content)); menu = false
         })
         EtaMenuItem(stringResource(R.string.ui_edit_a7f814), icon = Icons.Outlined.Edit, onClick = { menu = false; onEdit() })
-        EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = Icons.Outlined.Delete, onClick = { menu = false; onDelete() }, destructive = true)
+        if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = Icons.Outlined.Checklist,
+            onClick = { menu = false; selection.start(message.id) })
+        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = Icons.Outlined.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
 }
 
@@ -482,6 +569,8 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
         "usage" -> Icons.Outlined.Speed
         "subagent" -> Icons.Outlined.Hub
         "schedule" -> Icons.Outlined.Schedule
+        "review" -> Icons.Outlined.FactCheck
+        "command" -> Icons.Outlined.Terminal
         else -> Icons.Outlined.Bolt
     }
     var expanded by rememberSaveable(message.id) { mutableStateOf(false) }
@@ -562,27 +651,27 @@ private fun AgentMessageBlock(
         }
     }
 
-    val character = LocalRoleplayChat.current.takeUnless { assistantOverlay }
-    val isGreeting = character != null && message.id.startsWith(GreetingMessagePrefix)
-    val couiAnchor = com.itos.coui.menu.rememberCouiMenuAnchor()
+    val couiAnchor = rememberEtaMenuAnchor()
+    val selection = LocalMessageSelection.current
+    val selecting = selection?.active == true
+    val isSelected = selection?.selected?.contains(message.id) == true
     // 长按出菜单时，这条回复轻轻「浮起」，菜单收起后落回。
     val lift = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.015f else 1f,
         androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "answerLift")
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .couiMenuAnchor(couiAnchor)
+            .etaMenuAnchor(couiAnchor)
             .graphicsLayer { val s = lift.value; scaleX = s; scaleY = s }
-            .combinedClickable(enabled = showMessageActions && messageActionsEnabled && revealComplete,
-                onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } })
+            .selectionHighlight(isSelected)
+            .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) }
+                else Modifier.combinedClickable(enabled = showMessageActions && messageActionsEnabled && revealComplete,
+                    onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } }))
             .padding(
                 horizontal = if (assistantOverlay) 16.dp else 20.dp,
                 vertical = if (assistantOverlay) 8.dp else 0.dp,
             ),
     ) {
-        if (character != null) {
-            CharacterReplyHeader(character = character, isGreeting = isGreeting)
-        }
         when {
             message.content.isBlank() && message.isStreaming -> {
                 AITypingIndicator(
@@ -648,13 +737,13 @@ private fun AgentMessageBlock(
                         clipboardManager.setText(AnnotatedString(message.content)); copied = true
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     }, tint = if (copied) EtaTheme.colors.textPrimary else null)
-                if (showMessageActions) AnswerActionButton(Icons.Outlined.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled)
+                if (showMessageActions) AnswerActionButton(Icons.Outlined.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled && !selecting)
                 if (allowSpeech) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions) AnswerActionButton(Icons.Outlined.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled)
+                if (showMessageActions) AnswerActionButton(Icons.Outlined.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
                 // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
                 val recheck = LocalRecheckAction.current
                 val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
-                if (recheck != null && showMessageActions && recheck.latestAnswerId == message.id && gaveUp) {
+                if (recheck != null && showMessageActions && recheck.latestAnswerId == message.id && recheck.offers(gaveUp)) {
                     val prompt = stringResource(R.string.eta_recheck_prompt)
                     RecheckChip(enabled = recheck.enabled && messageActionsEnabled) { recheck.submit(prompt) }
                 }
@@ -670,6 +759,12 @@ private fun AgentMessageBlock(
         }
         TurnSelectionContent(segments)
     }
+    // 09 第三期 3.2：换模型重答——在长按菜单原来的位置再弹一个模型列表（模型多时是半窗）。
+    val regenerateWith = LocalRegenerateWithModel.current
+    var choosingModel by remember(message.id) { mutableStateOf(false) }
+    if (regenerateWith != null) RegenerateModelChooser(choosingModel, couiAnchor, regenerateWith.models,
+        onPick = { modelId -> choosingModel = false; regenerateWith.onRegenerate(message.id, modelId) },
+        onDismiss = { choosingModel = false })
     EtaContextMenu(menu && !selectingText, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
         EtaMenuItem(stringResource(R.string.eta_select_text), icon = Icons.Outlined.TextFields, onClick = { selectingText = true })
         EtaMenuItem(stringResource(R.string.copy_answer), icon = Icons.Outlined.ContentCopy, onClick = {
@@ -678,56 +773,19 @@ private fun AgentMessageBlock(
         if (allowSpeech) SpeechReadAloudMenuItem(message.id, message.content) { menu = false }
         EtaMenuItem(stringResource(R.string.ui_regenerate_reply_84a7d9), icon = Icons.Outlined.Refresh, enabled = messageActionsEnabled,
             onClick = { menu = false; onRegenerate() })
+        if (regenerateWith != null && regenerateWith.models.providerGroups.any { it.models.isNotEmpty() }) {
+            EtaMenuItem(stringResource(R.string.regenerate_with_model_ellipsis), icon = Icons.Outlined.SwapHoriz,
+                enabled = messageActionsEnabled && !regenerateWith.models.isChanging,
+                onClick = { menu = false; choosingModel = true })
+        }
         if (message.characterEditable) EtaMenuItem(stringResource(R.string.chat_edit_character_reply), icon = Icons.Outlined.Edit, onClick = { menu = false; onEdit() })
         // 上游 3.4.1：从这条已完成的回复另开一个独立对话，原对话不受影响。
         if (showBranchAction) EtaMenuItem(stringResource(R.string.conversation_branch), icon = Icons.AutoMirrored.Outlined.CallSplit, enabled = messageActionsEnabled,
             onClick = { menu = false; onBranch() })
+        if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = Icons.Outlined.Checklist,
+            enabled = messageActionsEnabled, onClick = { menu = false; selection.start(message.id) })
         EtaMenuItem(stringResource(R.string.action_export), icon = Icons.Outlined.IosShare, onClick = { menu = false; export() })
-        EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = Icons.Outlined.Delete, onClick = { menu = false; onDelete() }, destructive = true)
-    }
-}
-
-/** 开场白消息由开始对话时写入，标识前缀与写入方保持一致。 */
-private const val GreetingMessagePrefix = "greeting-"
-
-/**
- * 角色回复的署名行：小头像加角色名，开场白额外标注“故事开始”。
- * 正文保持与普通回答同宽，避免为头像缩进后长段落在窄屏上过于拥挤。
- */
-@Composable
-private fun CharacterReplyHeader(character: RoleplayChatUi, isGreeting: Boolean) {
-    Row(
-        modifier = Modifier.padding(bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CharacterAvatar(
-            name = character.characterName,
-            avatarPath = character.avatarPath,
-            size = 28.dp,
-            shape = CircleShape,
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = character.characterName,
-            style = MiuixTheme.textStyles.body2,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (isGreeting) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.chat_character_story_start),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.1f))
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
+        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = Icons.Outlined.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
 }
 

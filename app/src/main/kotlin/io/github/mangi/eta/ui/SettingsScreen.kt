@@ -1,11 +1,20 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
+import io.github.mangi.eta.ui.model.AgentModelPickerProjector
+import io.github.mangi.eta.data.model.enabledModel
+import io.github.mangi.eta.data.model.ReasoningEffort
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NotificationsActive
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.ui.app.LocalAppearanceSettings
@@ -15,11 +24,15 @@ import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.PermissionHealthCard
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.components.StatusSuccess
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.database.ContentObserver
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,19 +94,24 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
+import io.github.mangi.eta.data.model.ImageGenSettings
+import androidx.compose.material.icons.outlined.Image
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.agent.voice.AssistantRoleHelper
+import io.github.mangi.eta.core.ModuleConfig
+import io.github.mangi.eta.agent.voice.DefaultAssistantOwner
+import io.github.mangi.eta.agent.voice.AssistantRoleStatus
 import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
+import io.github.mangi.eta.config.KeepScreenOnMode
 import io.github.mangi.eta.config.PowerAssistantTarget
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.data.update.AppLatestRelease
 import io.github.mangi.eta.data.update.AppUpdateChecker
-import io.github.mangi.eta.systemizer.GoogleAppSystemizerInstaller
-import io.github.mangi.eta.systemizer.RootManager
-import io.github.mangi.eta.systemizer.SystemizerInstallResult
 import io.github.mangi.eta.ui.app.EnhancementSettingsHistory
 import io.github.mangi.eta.ui.app.rememberDeviceCapabilities
 import io.github.mangi.eta.ui.components.EtaArrowPreference
@@ -108,7 +126,10 @@ import io.github.mangi.eta.ui.components.LanguagePreference
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.navigation.AppRoute
+import io.github.mangi.eta.ui.screens.imagegen.shortName
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.DropdownItem
@@ -162,9 +183,6 @@ private fun SettingsPageContent(
     val capabilities = rememberDeviceCapabilities()
     val enhancementHistory = remember(context.applicationContext) { EnhancementSettingsHistory(context) }
     var hasConnectedFramework by remember { mutableStateOf(enhancementHistory.hasConnected) }
-    var hasUsedSystemizer by remember { mutableStateOf(enhancementHistory.hasUsedSystemizer) }
-    var showSystemizerDialog by remember { mutableStateOf(false) }
-    var installingSystemizer by remember { mutableStateOf(false) }
 
     // 悬浮窗权限状态：授权后从系统设置返回时（ON_RESUME）刷新。
     var overlayGranted by remember {
@@ -177,21 +195,9 @@ private fun SettingsPageContent(
         mutableStateOf(AccessibilityProtectionClient.isEnabled(context))
     }
     var accessibilityProtectionPending by remember { mutableStateOf(false) }
-    val openAssistantSettings: () -> Unit = {
-        val failed = runCatching {
-            context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-        }.isFailure
-        if (failed) {
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
-        }
-    }
-
     // 关于组：版本信息与更新检查。结果对话框在列表外渲染，状态需要页面级 owner。
-    val appPackageInfo = remember {
-        context.packageManager.getPackageInfo(context.packageName, 0)
-    }
-    val appVersionName = appPackageInfo.versionName.orEmpty()
-    val appVersionSummary = "${appPackageInfo.versionName} (${appPackageInfo.longVersionCode})"
+    val appVersionName = io.github.mangi.eta.BuildConfig.VERSION_NAME
+    val appVersionSummary = "${io.github.mangi.eta.BuildConfig.VERSION_NAME} (${io.github.mangi.eta.BuildConfig.VERSION_CODE})"
     val openUrl: (String) -> Unit = { url ->
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
@@ -221,27 +227,17 @@ private fun SettingsPageContent(
             }
         }
     }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                taskNotificationsEnabled = AgentExecutionService.taskNotificationsEnabled(context)
-                overlayGranted = android.provider.Settings.canDrawOverlays(context)
-                accessibilityGranted = isAgentAccessibilityEnabled(context)
-                accessibilityProtectionEnabled =
-                    AccessibilityProtectionClient.isEnabled(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     // Provider / Model 选中状态展示
-    val providers by ProviderRepository.providersFlow().collectAsState(initial = emptyList())
+    // 首帧用进程内缓存，避免设置页打开时先闪「未配置」再跳到真实模型。
+    val initialProviders = remember { ProviderRepository.cachedProviders() }
+    val initialProviderId = remember { RuntimeConfigRepository.cachedSelectedProviderId() }
+    val initialModelId = remember { RuntimeConfigRepository.cachedSelectedModelId() }
+    val providers by ProviderRepository.providersFlow().collectAsState(initial = initialProviders)
     val selectedProviderId by RuntimeConfigRepository.selectedProviderIdFlow()
-        .collectAsState(initial = null)
+        .collectAsState(initial = initialProviderId)
     val selectedModelId by RuntimeConfigRepository.selectedModelIdFlow()
-        .collectAsState(initial = null)
+        .collectAsState(initial = initialModelId)
     val selectedProvider = remember(providers, selectedProviderId) {
         providers.find { it.id == selectedProviderId }
     }
@@ -256,16 +252,189 @@ private fun SettingsPageContent(
     // LSPosed 数据库）；未就绪时保持 null，UI 禁止修改。
     var prefs by remember { mutableStateOf(Prefs.remotePreferencesForUi(EtaApp.serviceInstance)) }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
+    val pickerState = remember(providers, selectedProviderId, selectedModelId) {
+        AgentModelPickerProjector.project(providers, selectedProviderId, selectedModelId)
+    }
+    val effectivePrimary = remember(providers, pickerState.selectedModel?.id) {
+        providers.enabledModel(pickerState.selectedModel?.id)
+    }
+    val effectiveCapabilities = remember(effectivePrimary) {
+        effectivePrimary?.let { (provider, model) ->
+            RuntimeConfigRepository.reasoningCapabilities(provider, model)
+        }
+    }
+    val effortOptions = remember(effectiveCapabilities) {
+        effectiveCapabilities?.selectableEfforts
+            ?.filter { it != ReasoningEffort.OFF }
+            .orEmpty()
+    }
+    val providerDefaultLabel = stringResource(R.string.conversation_title_settings_reasoning_provider_default)
+    val effortLabels = remember(effortOptions, providerDefaultLabel) {
+        effortOptions.map { effort ->
+            when (effort) {
+                ReasoningEffort.DEFAULT -> providerDefaultLabel
+                else -> effort.displayName
+            }
+        }
+    }
+    val defaultThinkingKey = Prefs.Keys.AGENT_THINKING_ENABLED
+    val defaultThinkingFallback = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(defaultThinkingKey)
+    var defaultThinkingEnabled by remember(agentPrefs) {
+        mutableStateOf(
+            agentPrefs?.getBoolean(defaultThinkingKey, defaultThinkingFallback)
+                ?: enhancementHistory.checked(defaultThinkingKey, defaultThinkingFallback),
+        )
+    }
+    var savedDefaultEffort by remember(agentPrefs) {
+        mutableStateOf(Prefs.defaultReasoningEffort(agentPrefs))
+    }
+    DisposableEffect(agentPrefs) {
+        val targetPrefs = agentPrefs ?: return@DisposableEffect onDispose {}
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changedPrefs, key ->
+            when (key) {
+                defaultThinkingKey -> {
+                    defaultThinkingEnabled = changedPrefs.getBoolean(defaultThinkingKey, defaultThinkingFallback)
+                }
+                Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT -> {
+                    savedDefaultEffort = Prefs.defaultReasoningEffort(changedPrefs)
+                }
+            }
+        }
+        targetPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { targetPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val effectiveSelectedEffort = remember(effectiveCapabilities, savedDefaultEffort) {
+        effectiveCapabilities?.normalize(savedDefaultEffort) ?: ReasoningEffort.DEFAULT
+    }
+    val selectedEffortIndex = remember(effortOptions, effectiveSelectedEffort) {
+        effortOptions.indexOf(effectiveSelectedEffort).takeIf { it >= 0 } ?: 0
+    }
+    val onDefaultEffortSelect: (Int) -> Unit = { index ->
+        val chosen = effortOptions.getOrNull(index)
+        val targetPrefs = agentPrefs
+        if (chosen != null && targetPrefs != null) {
+            if (putStringSync(targetPrefs, Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, chosen.wireValue)) {
+                savedDefaultEffort = chosen
+            } else {
+                Toast.makeText(
+                    context.applicationContext,
+                    context.getString(R.string.settings_write_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+    val defaultEffortTitle = stringResource(R.string.settings_default_reasoning_effort)
+    val defaultEffortUnsupported = stringResource(R.string.conversation_title_settings_reasoning_unsupported)
+    val defaultEffortEnabled = agentPrefs != null && defaultThinkingEnabled && effortOptions.size > 1
     var powerAssistantTarget by remember(prefs) {
         mutableStateOf(prefs?.let(Prefs::powerAssistantTarget) ?: enhancementHistory.powerTarget())
+    }
+    var assistantRoleStatus by remember(context) {
+        mutableStateOf(AssistantRoleHelper.queryStatus(context))
+    }
+    var assistantRefreshJob by remember { mutableStateOf<Job?>(null) }
+    val scheduleAssistantRoleRefresh: () -> Unit = {
+        assistantRoleStatus = AssistantRoleHelper.queryStatus(context)
+        assistantRefreshJob?.cancel()
+        assistantRefreshJob = coroutineScope.launch {
+            delay(450L)
+            assistantRoleStatus = AssistantRoleHelper.queryStatus(context)
+        }
+    }
+    DisposableEffect(context) {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                scheduleAssistantRoleRefresh()
+            }
+        }
+        runCatching {
+            resolver.registerContentObserver(
+                Settings.Secure.getUriFor(ModuleConfig.SECURE_ASSISTANT),
+                false,
+                observer,
+            )
+            resolver.registerContentObserver(
+                Settings.Secure.getUriFor(ModuleConfig.SECURE_VOICE_INTERACTION_SERVICE),
+                false,
+                observer,
+            )
+        }
+        onDispose {
+            assistantRefreshJob?.cancel()
+            runCatching { resolver.unregisterContentObserver(observer) }
+        }
+    }
+    val syncPowerTargetAfterManualAssistantChange: (AssistantRoleStatus) -> Unit = { updated ->
+        val targetPrefs = prefs
+        val autoConfigDefault = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.ASSISTANT_AUTO_CONFIG)
+        if (targetPrefs != null &&
+            targetPrefs.getBoolean(Prefs.Keys.ASSISTANT_AUTO_CONFIG, autoConfigDefault)
+        ) {
+            val mappedTarget = when (updated.owner) {
+                DefaultAssistantOwner.ETA -> PowerAssistantTarget.ETA
+                DefaultAssistantOwner.GEMINI -> PowerAssistantTarget.GEMINI
+                DefaultAssistantOwner.OTHER,
+                DefaultAssistantOwner.NONE -> PowerAssistantTarget.OEM
+            }
+            if (powerAssistantTarget != mappedTarget &&
+                putStringSync(
+                    prefs = targetPrefs,
+                    key = Prefs.Keys.POWER_KEY_ASSISTANT_TARGET,
+                    value = mappedTarget.persistedValue,
+                )
+            ) {
+                powerAssistantTarget = mappedTarget
+                enhancementHistory.recordCommittedTarget(mappedTarget)
+            }
+        }
+    }
+    var ownerBeforeAssistantSettings by remember { mutableStateOf<DefaultAssistantOwner?>(null) }
+    val openAssistantSettings: () -> Unit = {
+        val currentStatus = AssistantRoleHelper.queryStatus(context)
+        assistantRoleStatus = currentStatus
+        if (AssistantRoleHelper.openSystemSettings(context)) {
+            ownerBeforeAssistantSettings = currentStatus.owner
+        } else {
+            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                taskNotificationsEnabled = AgentExecutionService.taskNotificationsEnabled(context)
+                overlayGranted = android.provider.Settings.canDrawOverlays(context)
+                accessibilityGranted = isAgentAccessibilityEnabled(context)
+                accessibilityProtectionEnabled =
+                    AccessibilityProtectionClient.isEnabled(context)
+                val updated = AssistantRoleHelper.queryStatus(context)
+                assistantRoleStatus = updated
+                val previousOwner = ownerBeforeAssistantSettings
+                if (previousOwner != null) {
+                    ownerBeforeAssistantSettings = null
+                    if (updated.owner != previousOwner) {
+                        syncPowerTargetAfterManualAssistantChange(updated)
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     DisposableEffect(prefs) {
         val targetPrefs = prefs ?: return@DisposableEffect onDispose {}
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { changedPrefs, key ->
-            if (key == Prefs.Keys.POWER_KEY_ASSISTANT_TARGET ||
-                key == Prefs.Keys.POWER_KEY_TAKEOVER
-            ) {
-                powerAssistantTarget = Prefs.powerAssistantTarget(changedPrefs)
+            when (key) {
+                Prefs.Keys.POWER_KEY_ASSISTANT_TARGET,
+                Prefs.Keys.POWER_KEY_TAKEOVER -> {
+                    powerAssistantTarget = Prefs.powerAssistantTarget(changedPrefs)
+                    scheduleAssistantRoleRefresh()
+                }
+                Prefs.Keys.ASSISTANT_AUTO_CONFIG -> {
+                    scheduleAssistantRoleRefresh()
+                }
             }
         }
         targetPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -326,6 +495,25 @@ private fun SettingsPageContent(
                         iconTint = EtaPreferenceColors.Blue,
                     )
                     EtaPreferenceDivider()
+                    // 上游：新对话默认用的思考深度（只列当前默认模型支持的档位；关了默认深度思考时不可选）。
+                    if (effortOptions.size > 1) {
+                        EtaOverlayDropdownPreference(
+                            title = defaultEffortTitle,
+                            items = effortLabels,
+                            selectedIndex = selectedEffortIndex,
+                            enabled = defaultEffortEnabled,
+                            onSelectedIndexChange = onDefaultEffortSelect,
+                            startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                        )
+                    } else {
+                        EtaPreference(
+                            title = defaultEffortTitle,
+                            summary = defaultEffortUnsupported,
+                            enabled = false,
+                            startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                        )
+                    }
+                    EtaPreferenceDivider()
                     // 自动压缩开关挪进「上下文压缩」页（与后台压缩、压缩模型放在一起）。
                     EtaArrowPreference(
                         title = stringResource(R.string.compaction_settings_title),
@@ -337,6 +525,14 @@ private fun SettingsPageContent(
                         title = stringResource(R.string.conversation_title_settings_title),
                         startAction = { EtaPreferenceIcon(Icons.Outlined.AutoAwesome, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ConversationTitleSettings) },
+                    )
+                    EtaPreferenceDivider()
+                    // 09 第三期 3.1：存好的「模型 + 思考强度」组合，标题胶囊菜单里一键切换。
+                    EtaArrowPreference(
+                        title = stringResource(R.string.model_presets_title),
+                        summary = stringResource(R.string.model_presets_summary),
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                        onClick = { onNavigate(AppRoute.ModelPresets) },
                     )
                     EtaPreferenceDivider()
                     EtaArrowPreference(
@@ -487,6 +683,30 @@ private fun SettingsPageContent(
                     )
                     EtaPreferenceDivider()
                     EtaArrowPreference(
+                        title = stringResource(R.string.route_scheduled_tasks),
+                        startAction = {
+                            EtaPreferenceIcon(
+                                icon = Icons.Outlined.Schedule,
+                                tint = EtaPreferenceColors.Blue,
+                            )
+                        },
+                        onClick = { onNavigate(AppRoute.ScheduledTasks) },
+                    )
+                    EtaPreferenceDivider()
+                    val imageGenSettings by remember { ImageGenSettingsRepository.settingsFlow() }
+                        .collectAsState(initial = ImageGenSettings())
+                    EtaArrowPreference(
+                        title = stringResource(R.string.image_gen_settings_title),
+                        summary = if (imageGenSettings.enabled) {
+                            stringResource(R.string.image_gen_enabled_with_backend, imageGenSettings.backend.shortName())
+                        } else {
+                            stringResource(R.string.ui_misc_not_enabled)
+                        },
+                        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Image, tint = EtaPreferenceColors.Orange) },
+                        onClick = { onNavigate(AppRoute.ImageGenSettings) },
+                    )
+                    EtaPreferenceDivider()
+                    EtaArrowPreference(
                         title = stringResource(R.string.eta_characters),
                         startAction = {
                             EtaPreferenceIcon(
@@ -517,6 +737,30 @@ private fun SettingsPageContent(
                             AppearanceSettingsRepository.update { it.copy(taskCompletionAlertsEnabled = enabled) }
                         } })
                     EtaPreferenceDivider()
+                    // 14.1：上游的常亮开关拆成三档，默认「前台操作和对话时」。
+                    KeepScreenOnModePreference(context = context, prefs = agentPrefs)
+                    EtaPreferenceDivider()
+                    // e52：息屏时后台屏醒不过来，能不能点亮主屏（默认只对定时任务）。
+                    BgScreenMainWakePreference(context = context, prefs = agentPrefs)
+                    EtaPreferenceDivider()
+                    // 10 号方案第一期：回答前还有没解决的失败时，先让 Agent 复核一次再交卷。
+                    EtaSwitchPreference(title = stringResource(R.string.completion_review_setting),
+                        summary = stringResource(R.string.completion_review_setting_summary),
+                        checked = appearance.completionReviewEnabled,
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.FactCheck, tint = EtaPreferenceColors.Indigo) },
+                        onCheckedChange = { enabled -> coroutineScope.launch {
+                            AppearanceSettingsRepository.update { it.copy(completionReviewEnabled = enabled) }
+                        } })
+                    EtaPreferenceDivider()
+                    // 11 号方案实验：点完、等完之后看结果那一轮少想一点，默认关。
+                    EtaSwitchPreference(title = stringResource(R.string.light_gui_round_effort_setting),
+                        summary = stringResource(R.string.light_gui_round_effort_setting_summary),
+                        checked = appearance.lightGuiRoundEffort,
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.Speed, tint = EtaPreferenceColors.Indigo) },
+                        onCheckedChange = { enabled -> coroutineScope.launch {
+                            AppearanceSettingsRepository.update { it.copy(lightGuiRoundEffort = enabled) }
+                        } })
+                    EtaPreferenceDivider()
                     EtaArrowPreference(
                         title = stringResource(R.string.background_diagnostics_title),
                         summary = stringResource(R.string.background_diagnostics_summary),
@@ -534,6 +778,17 @@ private fun SettingsPageContent(
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.SupportAgent,
                                 tint = EtaPreferenceColors.Orange,
+                            )
+                        },
+                        endActions = {
+                            Text(
+                                text = assistantRoleStatus.displayValue(),
+                                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                color = if (assistantRoleStatus.isDefaultAssistant) {
+                                    StatusSuccess
+                                } else {
+                                    MiuixTheme.colorScheme.onSurfaceVariantActions
+                                },
                             )
                         },
                         onClick = openAssistantSettings,
@@ -821,90 +1076,6 @@ private fun SettingsPageContent(
                     style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
             }
             if (prefs != null || hasConnectedFramework) {
-                item(key = "assistant_vendor") {
-                    EtaListGroup(title = stringResource(R.string.ui_xiaobu_xiaoai_compatible_entrance_ae918a)) {
-                        SwitchPref(
-                            context = context,
-                            prefs = prefs,
-                            title = stringResource(R.string.ui_enable_vendor_assistant_custom_models_c8e465),
-                            key = Prefs.Keys.AGENT_CUSTOM_MODEL,
-                            icon = Icons.Outlined.Cloud,
-                            iconTint = EtaPreferenceColors.Orange,
-                        )
-                        EtaPreferenceDivider()
-                        SwitchPref(
-                            context = context,
-                            prefs = prefs,
-                            title = stringResource(R.string.ui_only_take_over_with_agent_prefix_d17556),
-                            key = Prefs.Keys.AGENT_REQUIRE_PREFIX,
-                            icon = Icons.Outlined.FilterAlt,
-                            iconTint = EtaPreferenceColors.Orange,
-                        )
-                    }
-                }
-            }
-            if (prefs != null || hasConnectedFramework || capabilities.root.isGranted || hasUsedSystemizer) {
-                item(key = "assistant_google") {
-                    EtaListGroup(title = "Gemini") {
-                        if (prefs != null || hasConnectedFramework) {
-                            SwitchPref(
-                                context = context,
-                                prefs = prefs,
-                                title = stringResource(R.string.ui_maintain_hey_google_detection_after_screen_rest_9d6877),
-                                key = Prefs.Keys.HOTWORD_SELF_HEAL,
-                                icon = Icons.Outlined.Hearing,
-                                iconTint = EtaPreferenceColors.Orange,
-                            )
-                        }
-                        if (prefs != null || hasConnectedFramework) {
-                            EtaPreferenceDivider()
-                            SwitchPref(
-                                context = context,
-                                prefs = prefs,
-                                title = stringResource(R.string.ui_lock_screen_evokes_automatic_voice_input_1cde18),
-                                key = Prefs.Keys.LOCKSCREEN_VOICE_COMMAND,
-                                icon = Icons.Outlined.Lock,
-                                iconTint = EtaPreferenceColors.Orange,
-                            )
-                        }
-                        if (prefs != null || hasConnectedFramework) {
-                            EtaPreferenceDivider()
-                            SwitchPref(
-                                context = context,
-                                prefs = prefs,
-                                title = stringResource(R.string.ui_bright_screen_evokes_automatic_voice_input_4358fe),
-                                key = Prefs.Keys.SCREEN_ON_VOICE_COMMAND,
-                                icon = Icons.Outlined.SettingsVoice,
-                                iconTint = EtaPreferenceColors.Orange,
-                            )
-                        }
-                        if (capabilities.root.isGranted || hasUsedSystemizer) {
-                            if (prefs != null || hasConnectedFramework) EtaPreferenceDivider()
-                            EtaArrowPreference(
-                                title = stringResource(R.string.ui_convert_google_apps_to_system_apps_0f6d89),
-                                startAction = {
-                                    EtaPreferenceIcon(
-                                        icon = Icons.Outlined.Inventory,
-                                        tint = EtaPreferenceColors.Orange,
-                                        enabled = !installingSystemizer,
-                                    )
-                                },
-                                summary = if (capabilities.root.isGranted) null else stringResource(R.string.capability_root_required),
-                                enabled = !installingSystemizer,
-                                holdDownState = showSystemizerDialog,
-                                onClick = {
-                                    if (!capabilities.root.isGranted) {
-                                        onNavigate(AppRoute.SystemEnhance)
-                                    } else if (!installingSystemizer) {
-                                        showSystemizerDialog = true
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-            if (prefs != null || hasConnectedFramework) {
                 item(key = "assistant_circle") {
                     EtaListGroup(title = stringResource(R.string.ui_search_in_one_turn_179584)) {
                         SwitchPref(
@@ -927,7 +1098,7 @@ private fun SettingsPageContent(
                     }
                 }
             }
-            if (!(prefs != null || hasConnectedFramework || capabilities.root.isGranted || hasUsedSystemizer)) {
+            if (!(prefs != null || hasConnectedFramework)) {
                 item(key = "assistant_details_empty") {
                     ListEmptyState(title = stringResource(R.string.eta_assistant_details_unavailable),
                         icon = Icons.Outlined.SettingsVoice,
@@ -937,39 +1108,6 @@ private fun SettingsPageContent(
         }
         item(key = "settings_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
-
-        SystemizerConfirmDialog(
-            show = showSystemizerDialog,
-            installing = installingSystemizer,
-            onDismissRequest = {
-                if (!installingSystemizer) {
-                    showSystemizerDialog = false
-                }
-            },
-            onConfirm = {
-                if (installingSystemizer) return@SystemizerConfirmDialog
-                if (!capabilities.root.isGranted) {
-                    showSystemizerDialog = false
-                    onNavigate(AppRoute.SystemEnhance)
-                    return@SystemizerConfirmDialog
-                }
-                enhancementHistory.recordSystemizerUse()
-                hasUsedSystemizer = true
-                showSystemizerDialog = false
-                installingSystemizer = true
-                coroutineScope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        GoogleAppSystemizerInstaller(context.applicationContext).install()
-                    }
-                    installingSystemizer = false
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(
-                        context.applicationContext,
-                        result.toToastMessage(context),
-                        Toast.LENGTH_LONG,
-                    )
-                }
-            },
-        )
 
         availableUpdate?.let { update ->
             EtaWindowDialog(
@@ -990,33 +1128,97 @@ private fun SettingsPageContent(
         }
 }
 
-// ── 系统化确认对话框 ─────────────────────────────────────────────────────────
+@Composable
+private fun AssistantRoleStatus.displayValue(): String = when (owner) {
+    DefaultAssistantOwner.ETA -> stringResource(R.string.app_name)
+    DefaultAssistantOwner.GEMINI -> "Gemini"
+    DefaultAssistantOwner.OTHER -> ownerLabel ?: stringResource(R.string.assistant_role_status_other)
+    DefaultAssistantOwner.NONE -> stringResource(R.string.assistant_role_status_unset)
+}
+
+// ── 运行期间保持屏幕常亮（三档） ─────────────────────────────────────────────
+
+/** 14.1：关 / 前台操作和对话时 / 所有任务。写入失败时回滚并提示，和 [SwitchPref] 一致。 */
+@Composable
+private fun KeepScreenOnModePreference(context: Context, prefs: SharedPreferences?) {
+    val modes = KeepScreenOnMode.entries
+    var mode by remember(prefs) { mutableStateOf(Prefs.keepScreenOnMode(prefs)) }
+    DisposableEffect(prefs) {
+        val target = prefs ?: return@DisposableEffect onDispose {}
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+            if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_MODE || key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED) {
+                mode = Prefs.keepScreenOnMode(changed)
+            }
+        }
+        target.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { target.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.settings_keep_screen_on),
+        summary = stringResource(mode.summaryRes()),
+        items = modes.map { stringResource(it.labelRes()) },
+        selectedIndex = modes.indexOf(mode),
+        enabled = prefs != null,
+        startAction = { EtaPreferenceIcon(Icons.Outlined.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
+        onSelectedIndexChange = { index ->
+            val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
+            if (Prefs.setKeepScreenOnMode(selected, prefs)) {
+                mode = selected
+            } else {
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    context.applicationContext,
+                    R.string.settings_write_failed,
+                    Toast.LENGTH_SHORT,
+                )
+            }
+        },
+    )
+}
 
 @Composable
-private fun SystemizerConfirmDialog(
-    show: Boolean,
-    installing: Boolean,
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit,
-) {
-    EtaWindowDialog(
-        show = show,
-        title = stringResource(R.string.ui_convert_google_apps_to_system_apps_0f6d89),
-        summary = stringResource(R.string.ui_system_applications_have_voice_wake_up_permissions_f_0190f2),
-        onDismissRequest = onDismissRequest,
-    ) {
-        MiuixDialogActions(
-            confirmText = if (installing) {
-                stringResource(R.string.status_processing)
+private fun BgScreenMainWakePreference(context: Context, prefs: SharedPreferences?) {
+    val modes = io.github.mangi.eta.config.BgScreenMainWake.entries
+    var mode by remember(prefs) { mutableStateOf(Prefs.bgScreenMainWake(prefs)) }
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.bg_screen_main_wake_title),
+        summary = stringResource(when (mode) {
+            io.github.mangi.eta.config.BgScreenMainWake.NEVER -> R.string.bg_screen_main_wake_never_summary
+            io.github.mangi.eta.config.BgScreenMainWake.SCHEDULED -> R.string.bg_screen_main_wake_scheduled_summary
+            io.github.mangi.eta.config.BgScreenMainWake.ALWAYS -> R.string.bg_screen_main_wake_always_summary
+        }),
+        items = listOf(
+            stringResource(R.string.bg_screen_main_wake_never),
+            stringResource(R.string.bg_screen_main_wake_scheduled),
+            stringResource(R.string.bg_screen_main_wake_always),
+        ),
+        selectedIndex = modes.indexOf(mode),
+        enabled = prefs != null,
+        startAction = { EtaPreferenceIcon(Icons.Outlined.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
+        onSelectedIndexChange = { index ->
+            val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
+            if (Prefs.setBgScreenMainWake(selected, prefs)) {
+                mode = selected
             } else {
-                stringResource(R.string.action_confirm)
-            },
-            cancelEnabled = !installing,
-            confirmEnabled = !installing,
-            onCancel = onDismissRequest,
-            onConfirm = onConfirm,
-        )
-    }
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    context.applicationContext,
+                    R.string.settings_write_failed,
+                    Toast.LENGTH_SHORT,
+                )
+            }
+        },
+    )
+}
+
+private fun KeepScreenOnMode.labelRes(): Int = when (this) {
+    KeepScreenOnMode.OFF -> R.string.keep_screen_on_mode_off
+    KeepScreenOnMode.FOREGROUND -> R.string.keep_screen_on_mode_foreground
+    KeepScreenOnMode.ALL -> R.string.keep_screen_on_mode_all
+}
+
+private fun KeepScreenOnMode.summaryRes(): Int = when (this) {
+    KeepScreenOnMode.OFF -> R.string.keep_screen_on_mode_off_summary
+    KeepScreenOnMode.FOREGROUND -> R.string.keep_screen_on_mode_foreground_summary
+    KeepScreenOnMode.ALL -> R.string.keep_screen_on_mode_all_summary
 }
 
 // ── 带图标的布尔开关 ─────────────────────────────────────────────────────────
@@ -1119,23 +1321,3 @@ private fun isAgentAccessibilityEnabled(context: Context): Boolean {
     ).orEmpty()
     return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
 }
-
-private fun SystemizerInstallResult.toToastMessage(context: Context): String =
-    when (this) {
-        SystemizerInstallResult.AlreadySystemized -> context.getString(R.string.systemizer_already_system)
-        SystemizerInstallResult.GoogleAppMissing -> context.getString(R.string.systemizer_google_missing)
-        SystemizerInstallResult.UnsupportedRootManager -> context.getString(R.string.systemizer_root_manager_missing)
-        SystemizerInstallResult.KernelSuMetamoduleMissing -> context.getString(R.string.systemizer_metamodule_missing)
-        is SystemizerInstallResult.RootPermissionUnavailable -> when (rootManager) {
-            RootManager.KERNEL_SU -> context.getString(R.string.systemizer_grant_kernelsu)
-            RootManager.MAGISK -> context.getString(R.string.systemizer_grant_magisk)
-            RootManager.UNSUPPORTED -> context.getString(R.string.systemizer_root_denied)
-        }
-        is SystemizerInstallResult.InstalledRebootRequired -> context.getString(R.string.systemizer_installed)
-        is SystemizerInstallResult.Failed -> commandOutput
-            .lineSequence()
-            .map { it.trim() }
-            .lastOrNull { it.isNotEmpty() }
-            ?.let { "$message：$it" }
-            ?: message
-    }

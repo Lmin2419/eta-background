@@ -111,10 +111,16 @@ internal class AgentExecutionService : Service() {
             foregroundActive = true
             foregroundId = id
             if (task != null) posted[id] = task
+            if (task != null) checkLiveUpdate(this, task, id)
             // Refresh the detached card in place with its final state.
             if (oldId != id) {
-                posted.remove(oldId)
-                if (oldId != 0 && oldId !in notificationIds.values) getSystemService(NotificationManager::class.java).cancel(oldId)
+                val oldPosted = posted.remove(oldId)
+                val oldOwner = cards.values.firstOrNull { notificationIds[it.runId] == oldId }
+                // 没有卡片认领的旧编号直接撤掉；认领它的卡片已经完成而旧通知还是实况（流体云）时也先撤掉，
+                // 由下面的 publishCards 重新发一条普通的「已完成」（见 [mustRepostFresh]）。
+                if (oldId != 0 && (oldOwner == null || mustRepostFresh(oldPosted, oldOwner))) {
+                    getSystemService(NotificationManager::class.java).cancel(oldId)
+                }
             }
         }
         publishCards(this, exceptId = id)
@@ -124,8 +130,12 @@ internal class AgentExecutionService : Service() {
         if (intent?.action == ACTION_REPLY) {
             receiveReply(intent)
         } else if (intent?.action in RUN_ACTIONS) {
-            intent?.getStringExtra(EXTRA_RUN_ID)?.let {
-                AgentRuntimeService.dispatchNotificationAction(intent.action.orEmpty(), it)
+            intent?.getStringExtra(EXTRA_RUN_ID)?.let { runId ->
+                // 运行早已结束（或运行时服务已退出）却还挂着的卡片：暂停、停止都不会有人处理，
+                // 以前就一直卡在「运行中」。这种情况直接收掉这张卡片。
+                if (AgentRuntimeService.hasActiveRun(runId)) {
+                    AgentRuntimeService.dispatchNotificationAction(intent.action.orEmpty(), runId)
+                } else retireStaleCard(this, runId, intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0))
             }
             refreshNotification()
         } else if (intent?.action == ACTION_STOP) stopTasks()
@@ -194,7 +204,13 @@ internal class AgentExecutionService : Service() {
         if (leases.closeOwnerIfIdle(owner)) {
             if (foregroundActive) {
                 foregroundActive = false
-                stopForeground(STOP_FOREGROUND_DETACH)
+                // 前台这条通知现在属于一张已完成的卡就留着；没有卡片认领它（任务已结束、卡片被撤掉），
+                // 留下来就成了永远停在「生成回答中」的陈旧卡片，所以连通知一起撤掉。
+                // 认领它的卡片已完成、但前台这条还是实况（流体云）时也撤掉，随后 publishCards 重新发「已完成」：
+                // ColorOS 不会收起被原地改回普通的实况通知，旧的「生成回答中」会一直挂着，要手动点停止。
+                val owner = cards.values.firstOrNull { notificationIds[it.runId] == foregroundId }
+                val keep = owner?.completed == true && !mustRepostFresh(posted[foregroundId], owner)
+                stopForeground(if (keep) STOP_FOREGROUND_DETACH else STOP_FOREGROUND_REMOVE)
                 posted.remove(foregroundId)
             }
             publishCards(this, completedOnly = true)
@@ -241,6 +257,8 @@ internal class AgentExecutionService : Service() {
             }
         }
         private val notificationIds = mutableMapOf<String, Int>()
+        /** 运行卡片被撤掉时的编号，留给紧随其后的「已完成」原地更新（见 [idFor]）。 */
+        private val tombstones = linkedMapOf<String, Int>()
         private val posted = mutableMapOf<Int, TaskNotificationState>()
         private var phoneIcon: Icon? = null
 
@@ -269,8 +287,74 @@ internal class AgentExecutionService : Service() {
             if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
         }
 
+        /**
+         * 任务卡片的编号。任务结束时会有先后顺序的竞态：任务列表先把卡片撤掉，「已完成」随后才到。
+         * 撤掉时记下编号（[tombstones]），「已完成」回来就落在同一条通知上原地更新，
+         * 不会另开一条、把旧的「生成回答中」留在通知栏里。
+         */
         private fun idFor(runId: String): Int = notificationIds.getOrPut(runId) {
-            if (notificationIds.isEmpty()) NOTIFICATION_ID else nextId++
+            tombstones.remove(runId)
+                ?: if (notificationIds.isEmpty() && NOTIFICATION_ID !in tombstones.values) NOTIFICATION_ID else nextId++
+        }
+
+        /** 每个任务只查一次实况提升结果，避免诊断记录刷屏。 */
+        private val liveUpdateChecked = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+        /**
+         * 运行中的卡片发出约 1 秒后看一眼系统有没有把它提升成实况通知（流体云），记进诊断：
+         * 申请了没有、卡片本身合不合格（Android 16 的 hasPromotableCharacteristics）、系统实际提升了没有、
+         * 系统设置里是否允许本应用发实况通知。只在 Android 16 起、每个任务第一次运行中时记一次。
+         */
+        private fun checkLiveUpdate(context: Context, task: TaskNotificationState, id: Int) {
+            if (!usesSystemTaskSurface() || !wasLive(task) || !liveUpdateChecked.add(task.runId)) return
+            val app = context.applicationContext
+            mainHandler.postDelayed({
+                runCatching {
+                    val info = liveUpdateState(app, id) ?: "id=$id not_active"
+                    RuntimeDiagnostics.record("live_update", info)
+                    io.github.mangi.eta.core.AndroidAgentLogger.info("Live update check: $info")
+                }
+            }, 1_000L)
+        }
+
+        /** 当前这条通知的实况状态（诊断用）；通知已不在时返回 null。 */
+        internal fun liveUpdateState(context: Context, id: Int): String? {
+            if (Build.VERSION.SDK_INT < 36) return null
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val active = manager.activeNotifications.firstOrNull { it.id == id } ?: return null
+            val n = active.notification
+            val requested = n.extras.getBoolean("android.requestPromotedOngoing", false)
+            val promotable = runCatching { n.hasPromotableCharacteristics() }.getOrNull()
+            val promoted = n.flags and Notification.FLAG_PROMOTED_ONGOING != 0
+            val allowed = runCatching { manager.canPostPromotedNotifications() }.getOrNull()
+            val importance = manager.getNotificationChannel(n.channelId)?.importance
+            return "id=$id requested=$requested promotable=$promotable promoted=$promoted allowed=$allowed " +
+                "ongoing=${n.flags and Notification.FLAG_ONGOING_EVENT != 0} fgs=${n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0} " +
+                "channel=${n.channelId} importance=$importance"
+        }
+
+        /** 这条通知上次发出时是不是实况卡片（Android 16 起请求提升为流体云 / 实况通知）。 */
+        internal fun wasLive(posted: TaskNotificationState?): Boolean =
+            posted != null && !posted.completed && !posted.paused && posted.status != AgentOverlayStatus.Queued
+
+        /**
+         * 同一条通知从实况（运行中）变成已完成时，要先撤掉再重新发，而不是原地更新：
+         * ColorOS 不会收起被原地改回普通的实况通知，流体云和通知栏里会一直留着旧的「运行中」，
+         * 只有手动点「停止」才消失（2026111620 修过一次，后来为了让「已完成」落回同一条通知改回了原地更新）。
+         * 编号不变，所以一个任务仍然只有一条通知。
+         */
+        internal fun mustRepostFresh(previous: TaskNotificationState?, next: TaskNotificationState): Boolean =
+            next.completed && wasLive(previous)
+
+        /** 通知上点了暂停 / 停止，但运行时已经没有这个任务：收掉它的卡片和那条通知。 */
+        private fun retireStaleCard(context: Context, runId: String, notificationId: Int) {
+            if (cards[runId]?.completed == false) removeCard(context, runId)
+            val service = instance
+            if (notificationId != 0 && notificationId !in notificationIds.values &&
+                (service == null || !service.foregroundActive || service.foregroundId != notificationId)) {
+                context.getSystemService(NotificationManager::class.java).cancel(notificationId)
+                posted.remove(notificationId)
+            }
         }
 
         private fun ensureChannel(context: Context) {
@@ -287,7 +371,7 @@ internal class AgentExecutionService : Service() {
                 })
         }
 
-        private fun removeCard(context: Context, runId: String) {
+        private fun removeCard(context: Context, runId: String, tombstone: Boolean = false) {
             completionJobs.remove(runId)?.cancel()
             completionAlertCards.remove(runId)
             cards.remove(runId)
@@ -295,6 +379,10 @@ internal class AgentExecutionService : Service() {
             notificationIds.remove(runId)?.let { id ->
                 context.getSystemService(NotificationManager::class.java).cancel(id)
                 posted.remove(id)
+                if (tombstone) {
+                    tombstones[runId] = id
+                    while (tombstones.size > 16) tombstones.remove(tombstones.keys.first())
+                }
             }
         }
 
@@ -302,7 +390,8 @@ internal class AgentExecutionService : Service() {
         fun updateTasks(context: Context, snapshot: List<TaskNotificationState>) = onMain {
             val liveIds = snapshot.map { it.runId }.toSet()
             val removed = cards.values.filter { !it.completed && it.runId !in liveIds }.map { it.runId }
-            removed.forEach { removeCard(context, it) }
+            // 「已完成」可能紧跟着到：记下编号，让它回到同一条通知上。
+            removed.forEach { removeCard(context, it, tombstone = true) }
             var changed = removed.isNotEmpty()
             snapshot.forEach { task ->
                 if (task.runId !in completedRuns && cards[task.runId]?.completed != true && cards[task.runId] != task) {
@@ -333,7 +422,11 @@ internal class AgentExecutionService : Service() {
             refreshPending = false
             val service = instance
             if (service != null) service.refreshNotification() else publishCards(context, completedOnly = true)
-            if (firstCompletion) scheduleCompletionAlert(context.applicationContext, task.runId)
+            if (firstCompletion) {
+                // 侧栏与首页的「完成未读」圆点（提示条只停 6 秒，错过了靠它找回来）。不受「完成提示」开关影响。
+                cards[task.runId]?.let(FinishedUnseen::record)
+                scheduleCompletionAlert(context.applicationContext, task.runId)
+            }
         }
 
         internal fun onNotificationDismissed(context: Context, intent: Intent) = onMain {
@@ -403,8 +496,10 @@ internal class AgentExecutionService : Service() {
             cards.values.forEach { task ->
                 val id = idFor(task.runId)
                 if (id != exceptId && (!completedOnly || task.completed) && posted[id] != task) {
+                    if (mustRepostFresh(posted[id], task)) manager.cancel(id)
                     manager.notify(id, notification(context, task, id))
                     posted[id] = task
+                    checkLiveUpdate(context, task, id)
                 }
             }
         }
@@ -496,11 +591,11 @@ internal class AgentExecutionService : Service() {
                         task.targetPackage.isNullOrBlank() -> destination(context, task, id)
                         else -> TaskPreviewActivity.pendingIntent(context, task, id)
                     }).build())
-                builder.addAction(runAction(context, task.runId,
+                builder.addAction(runAction(context, task.runId, id,
                     if (task.paused) ACTION_RESUME_RUN else ACTION_PAUSE_RUN,
                     if (task.paused) R.string.overlay_resume else R.string.overlay_pause,
                     if (task.paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause))
-                builder.addAction(runAction(context, task.runId, ACTION_STOP_RUN, R.string.overlay_stop_task, R.drawable.ic_assistant_stop))
+                builder.addAction(runAction(context, task.runId, id, ACTION_STOP_RUN, R.string.overlay_stop_task, R.drawable.ic_assistant_stop))
             } else if (completed) {
                 if (!task.conversationId.isNullOrBlank()) {
                     builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
@@ -538,10 +633,10 @@ internal class AgentExecutionService : Service() {
             return builder.build()
         }
 
-        private fun runAction(context: Context, runId: String, action: String, label: Int, icon: Int): Notification.Action {
+        private fun runAction(context: Context, runId: String, id: Int, action: String, label: Int, icon: Int): Notification.Action {
             val intent = Intent(context, AgentExecutionService::class.java).setAction(action)
                 .setData(Uri.Builder().scheme("eta-task").authority("control").appendPath(runId).appendPath(action).build())
-                .putExtra(EXTRA_RUN_ID, runId)
+                .putExtra(EXTRA_RUN_ID, runId).putExtra(EXTRA_NOTIFICATION_ID, id)
             val pending = PendingIntent.getService(context, 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), pending).build()
         }

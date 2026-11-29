@@ -21,10 +21,17 @@ class TaskScreenSessionTest {
         val result = JSONObject(tools.execute(call("press_key", JSONObject().put("button", "BACK")
             .put("observation_id", observed.getString("observation_id")).toString()))!!.content)
         assertTrue(result.getBoolean("ok"))
-        assertEquals(listOf("screen_open", "screen_dump", "screen_dump", "screen_key"), backend.names())
-        assertEquals(4, backend.calls.last().arguments.getInt("code"))
-        assertFalse(JSONObject(tools.execute(call("press_key", """{"button":"BACK","observation_id":"old"}"""))!!.content).getBoolean("ok"))
-        assertEquals(1, backend.names().count { it == "screen_key" })
+        // 按键后自动回看一次（等页面静下来 + 读树），模型不用再调 observe_screen。
+        // 启动后自动回看（等静 + 读树），observe_screen 读树，按键前核对，按键，按键后回看。
+        assertEquals(listOf("screen_open", "screen_wait", "screen_dump", "screen_dump", "screen_dump", "screen_key", "screen_wait", "screen_dump"),
+            backend.names())
+        assertTrue(result.getJSONObject("after").getString("observation_id") != observed.getString("observation_id"))
+        assertEquals(4, backend.calls.last { it.name == "screen_key" }.arguments.getInt("code"))
+        // 2026111623：返回键不点任何元素，带了旧编号也不拦（只核对屏幕和应用没变）；回车带旧编号仍被拒。
+        assertTrue(JSONObject(tools.execute(call("press_key", """{"button":"BACK","observation_id":"old"}"""))!!.content).getBoolean("ok"))
+        assertEquals(2, backend.names().count { it == "screen_key" })
+        assertFalse(JSONObject(tools.execute(call("press_key", """{"button":"ENTER","observation_id":"old"}"""))!!.content).getBoolean("ok"))
+        assertEquals(2, backend.names().count { it == "screen_key" })
     }
 
     @Test fun backCannotUseAnotherTasksObservationOrFallThroughToTheMainScreen() {
@@ -95,7 +102,7 @@ class TaskScreenSessionTest {
                 .put("coordinate_space", "display").put("hold_ms", hold)
                 .put("observation_id", observed.getString("observation_id"))
             assertTrue(JSONObject(task.execute(call("swipe", args.toString()))!!.content).getBoolean("ok"))
-            val gesture = backend.calls.last()
+            val gesture = backend.calls.last { it.name == "screen_swipe" || it.name == "screen_drag" }
             assertEquals(if (hold > 0) "screen_drag" else "screen_swipe", gesture.name)
             assertEquals(hold, gesture.arguments.optInt("hold_ms", 0))
             assertFalse(JSONObject(task.execute(call("swipe", args.toString()))!!.content).getBoolean("ok"))
@@ -187,6 +194,7 @@ class TaskScreenSessionTest {
         backend: FakeBackend,
         controller: AgentRunController = AgentRunController(),
         rootAvailable: Boolean = true,
+        locked: () -> Boolean = { false },
     ): TaskScreenSession = TaskScreenSession(
         runId = "run-${System.nanoTime()}",
         controller = controller,
@@ -204,6 +212,7 @@ class TaskScreenSessionTest {
             )
         },
         rootAvailable = { rootAvailable },
+        mainDisplayLocked = locked,
     )
 
     @Test
@@ -278,7 +287,8 @@ class TaskScreenSessionTest {
         val tappedJson = JSONObject(tapped.content)
         assertTrue(tappedJson.getBoolean("ok"))
         assertEquals("background", tappedJson.getString("execution_location"))
-        assertEquals(listOf(10, 10), backend.calls.filter { it.name == "screen_dump" }.map { it.arguments.getInt("limit") })
+        // 第一次是启动后的自动回看（默认上限）；之后都沿用观察时的 limit。
+        assertEquals(listOf(60, 10, 10, 10), backend.calls.filter { it.name == "screen_dump" }.map { it.arguments.getInt("limit") })
         val tapCall = backend.calls.last { it.name == "screen_tap" }
         assertEquals(10, tapCall.arguments.getInt("x"))
         assertEquals(20, tapCall.arguments.getInt("y"))
@@ -288,7 +298,8 @@ class TaskScreenSessionTest {
             "tap",
             """{"x":10,"y":20,"coordinate_space":"display","observation_id":"$observationId"}""",
         ))!!
-        assertEquals("BACKGROUND_OBSERVATION_REQUIRED", JSONObject(repeated.content).getString("code"))
+        // 点完已自动登记了新的观察，旧编号被拒、不重放。
+        assertEquals("OBSERVATION_MISMATCH", JSONObject(repeated.content).getString("code"))
         assertFalse(backend.calls.count { it.name == "screen_tap" } > 1)
     }
 
@@ -364,7 +375,8 @@ class TaskScreenSessionTest {
             "tap",
             """{"x":1,"y":1,"coordinate_space":"display","observation_id":"$id"}""",
         ))!!
-        assertEquals("BACKGROUND_OBSERVATION_REQUIRED", JSONObject(second.content).getString("code"))
+        // 结果不明也会自动回看、登记新的观察：旧编号被拒（不重放），换成 OBSERVATION_MISMATCH。
+        assertEquals("OBSERVATION_MISMATCH", JSONObject(second.content).getString("code"))
         assertEquals(1, backend.calls.count { it.name == "screen_tap" })
     }
 
@@ -395,6 +407,42 @@ class TaskScreenSessionTest {
         assertEquals("BACKGROUND_SESSION_ACTIVE", JSONObject(result.content).getString("code"))
         assertEquals(TaskExecutionLocation.BACKGROUND, tools.currentLocation())
         assertFalse(backend.calls.any { it.name == "screen_open" && it.arguments.optString("package") == "app.two" })
+    }
+
+    @Test
+    fun lockedMainScreenMovesAForegroundLaunchToTheBackgroundScreen() {
+        val backend = FakeBackend()
+        var locked = true
+        val tools = session(backend, locked = { locked })
+        val result = JSONObject(tools.execute(call("launch_app", """{"package_name":"com.tencent.mm"}"""))!!.content)
+        assertTrue(result.getBoolean("ok"))
+        assertTrue(result.getBoolean("moved_to_background"))
+        assertEquals(TaskExecutionLocation.BACKGROUND, tools.currentLocation())
+        assertEquals("com.tencent.mm", backend.calls.first { it.name == "screen_open" }.arguments.getString("package"))
+        // 解锁后不会自己跑回主屏：同一任务继续在后台。
+        locked = false
+        assertEquals(TaskExecutionLocation.BACKGROUND, tools.currentLocation())
+    }
+
+    @Test
+    fun lockedLaunchThatAlsoFailsInTheBackgroundStaysInTheForeground() {
+        val backend = FakeBackend().apply { openResult = """{"ok":false,"code":"ENGINE_DOWN","error":"engine"}""" }
+        val tools = session(backend, locked = { true })
+        val result = JSONObject(tools.execute(call("launch_app", """{"package_name":"com.tencent.mm"}"""))!!.content)
+        assertEquals("ENGINE_DOWN", result.getString("code"))
+        assertTrue(result.getString("note").contains("前台要等用户解锁"))
+        assertEquals(TaskExecutionLocation.FOREGROUND, tools.currentLocation())
+    }
+
+    @Test
+    fun unlockedOrRootlessLaunchesStayOnTheMainScreen() {
+        val backend = FakeBackend()
+        assertNull(session(backend, locked = { false }).execute(call("launch_app", """{"package_name":"com.tencent.mm"}""")))
+        assertNull(session(backend, rootAvailable = false, locked = { true })
+            .execute(call("launch_app", """{"package_name":"com.tencent.mm"}""")))
+        // 没给包名时没法在后台打开，交给前台（会按锁屏拒绝并说明怎么改后台）。
+        assertNull(session(backend, locked = { true }).execute(call("launch_app", """{"app_name":"微信"}""")))
+        assertTrue(backend.calls.isEmpty())
     }
 
     @Test
@@ -488,7 +536,12 @@ class TaskScreenSessionTest {
     fun cancellationOfOneTaskDoesNotTerminateAnother() {
         val firstController = AgentRunController()
         val secondController = AgentRunController()
-        val first = session(FakeBackend(), firstController)
+        // 页面一直没静下来（比如在放视频）：等待会一段一段地等，任务被停止时要马上结束。
+        val busy = FakeBackend().apply {
+            waitResult = """{"ok":false,"code":"UI_NOT_QUIET"}"""
+            onExecute = { name -> if (name == "screen_wait") Thread.sleep(20) }
+        }
+        val first = session(busy, firstController)
         val second = session(FakeBackend(), secondController)
         first.execute(call("launch_app", """{"package_name":"app.one","execution_location":"background"}"""))
         val entered = CountDownLatch(1)
@@ -612,7 +665,8 @@ class TaskScreenSessionTest {
             """{"x":10,"y":20,"coordinate_space":"display","observation_id":"$id"}""",
         ))!!
         assertTrue(JSONObject(tapped.content).getBoolean("ok"))
-        assertEquals(0, backend.calls.single { it.name == "screen_dump" }.arguments.getInt("limit"))
+        // 动作前核对只读几何（limit 0）；动作后的回看另读一次树。
+        assertEquals(0, backend.calls.dropWhile { it.name != "screen_shot" }.first { it.name == "screen_dump" }.arguments.getInt("limit"))
         assertTrue(backend.calls.any { it.name == "screen_tap" })
     }
 
@@ -688,7 +742,7 @@ class TaskScreenSessionTest {
             "tap",
             """{"x":10,"y":20,"coordinate_space":"display","observation_id":"$id"}""",
         ))!!
-        assertEquals("BACKGROUND_OBSERVATION_REQUIRED", JSONObject(retry.content).getString("code"))
+        assertEquals("OBSERVATION_MISMATCH", JSONObject(retry.content).getString("code"))
         assertEquals(1, backend.calls.count { it.name == "screen_tap" })
     }
 

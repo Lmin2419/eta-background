@@ -45,6 +45,7 @@ import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Slider
+import androidx.compose.runtime.collectAsState
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -52,8 +53,9 @@ import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
+internal fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCameraRing: () -> Unit = {}) {
     val appearance = LocalAppearanceSettings.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var scaleDraft by remember(appearance.interfaceScale) {
         mutableFloatStateOf(appearance.interfaceScale * 100f)
@@ -192,14 +194,100 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         }
         item(key = "appearance_interface_card") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-                EtaSwitchPreference(
+                // 流光：智能 / 整圈 / 关闭（关闭 = 原开关关）；开着时下面再选亮度。
+                val glowLabels = listOf(
+                    stringResource(R.string.appearance_glow_smart),
+                    stringResource(R.string.appearance_glow_full),
+                    stringResource(R.string.appearance_glow_off),
+                )
+                val glowSummaries = listOf(
+                    stringResource(R.string.appearance_glow_summary_smart),
+                    stringResource(R.string.appearance_glow_summary_full),
+                    stringResource(R.string.appearance_glow_summary_off),
+                )
+                val glowIndex = if (appearance.runtimeGlowEnabled) appearance.runtimeGlowStyle.ordinal else 2
+                EtaOverlayDropdownPreference(
                     title = stringResource(R.string.appearance_runtime_glow),
-                    summary = stringResource(R.string.appearance_runtime_glow_summary),
-                    checked = appearance.runtimeGlowEnabled,
-                    onCheckedChange = { enabled ->
-                        update { current -> current.copy(runtimeGlowEnabled = enabled) }
+                    summary = glowSummaries[glowIndex],
+                    items = glowLabels,
+                    selectedIndex = glowIndex,
+                    onSelectedIndexChange = { index ->
+                        update { current ->
+                            val style = io.github.mangi.eta.data.model.AppearanceGlowStyle.entries.getOrNull(index)
+                            if (style == null) current.copy(runtimeGlowEnabled = false)
+                            else current.copy(runtimeGlowEnabled = true, runtimeGlowStyle = style)
+                        }
                     },
                 )
+                AnimatedVisibility(
+                    visible = appearance.runtimeGlowEnabled,
+                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+                ) {
+                    Column {
+                        EtaPreferenceDivider(hasLeading = false)
+                        val brightnessLabels = listOf(
+                            stringResource(R.string.appearance_glow_soft),
+                            stringResource(R.string.appearance_glow_standard),
+                        )
+                        EtaOverlayDropdownPreference(
+                            title = stringResource(R.string.appearance_glow_brightness),
+                            summary = stringResource(if (appearance.runtimeGlowIntensity == io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT)
+                                R.string.appearance_glow_summary_soft else R.string.appearance_glow_summary_standard),
+                            items = brightnessLabels,
+                            selectedIndex = appearance.runtimeGlowIntensity.ordinal,
+                            onSelectedIndexChange = { index ->
+                                io.github.mangi.eta.data.model.AppearanceGlowIntensity.entries.getOrNull(index)?.let { intensity ->
+                                    update { current -> current.copy(runtimeGlowIntensity = intensity) }
+                                }
+                            },
+                        )
+                        // 电脑任务也亮流光（2026111620）：与「设置 → 电脑」里的开关是同一个；开了电脑同步才显示。
+                        val desktopPrefs by androidx.compose.runtime.remember {
+                            io.github.mangi.eta.agent.remote.DesktopLinkSettings.init(context)
+                        }.collectAsState()
+                        if (desktopPrefs.enabled) {
+                            EtaPreferenceDivider(hasLeading = false)
+                            EtaSwitchPreference(
+                                title = stringResource(R.string.desktop_link_glow),
+                                summary = stringResource(R.string.desktop_link_glow_summary),
+                                checked = desktopPrefs.glow,
+                                onCheckedChange = { on ->
+                                    io.github.mangi.eta.agent.remote.DesktopLinkSettings.update { it.copy(glow = on) }
+                                },
+                            )
+                        }
+                        if (appearance.runtimeGlowStyle == io.github.mangi.eta.data.model.AppearanceGlowStyle.SMART) {
+                            // 2026111624：后台干活时的提示可选摄像头小光圈或顶部流动光条。
+                            EtaPreferenceDivider(hasLeading = false)
+                            val mark = appearance.runtimeGlowBackgroundMark
+                            EtaOverlayDropdownPreference(
+                                title = stringResource(R.string.appearance_glow_mark),
+                                summary = stringResource(if (mark == io.github.mangi.eta.data.model.AppearanceGlowMark.TOP_BAR)
+                                    R.string.appearance_glow_mark_summary_top_bar else R.string.appearance_glow_mark_summary_camera),
+                                items = listOf(
+                                    stringResource(R.string.appearance_glow_mark_camera),
+                                    stringResource(R.string.appearance_glow_mark_top_bar),
+                                ),
+                                selectedIndex = mark.ordinal,
+                                onSelectedIndexChange = { index ->
+                                    io.github.mangi.eta.data.model.AppearanceGlowMark.entries.getOrNull(index)?.let { picked ->
+                                        update { current -> current.copy(runtimeGlowBackgroundMark = picked) }
+                                    }
+                                },
+                            )
+                            // 摄像头小光圈：各家机型报的开孔不一定准，可以自己对齐。
+                            if (mark == io.github.mangi.eta.data.model.AppearanceGlowMark.CAMERA) {
+                                EtaPreferenceDivider(hasLeading = false)
+                                EtaArrowPreference(
+                                    title = stringResource(R.string.camera_ring_title),
+                                    summary = stringResource(R.string.camera_ring_entry_summary),
+                                    onClick = onOpenCameraRing,
+                                )
+                            }
+                        }
+                    }
+                }
                 EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(
                     title = stringResource(R.string.appearance_turn_stats),
@@ -207,6 +295,15 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     checked = appearance.showTurnStats,
                     onCheckedChange = { enabled ->
                         update { current -> current.copy(showTurnStats = enabled) }
+                    },
+                )
+                EtaPreferenceDivider(hasLeading = false)
+                EtaSwitchPreference(
+                    title = stringResource(R.string.appearance_fold_process),
+                    summary = stringResource(R.string.appearance_fold_process_summary),
+                    checked = appearance.foldFinishedProcess,
+                    onCheckedChange = { enabled ->
+                        update { current -> current.copy(foldFinishedProcess = enabled) }
                     },
                 )
                 EtaPreferenceDivider(hasLeading = false)
@@ -268,6 +365,15 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         )
                     }
                 }
+                EtaPreferenceDivider(hasLeading = false)
+                EtaSwitchPreference(
+                    title = stringResource(R.string.appearance_high_refresh_rate),
+                    summary = stringResource(R.string.appearance_high_refresh_rate_summary),
+                    checked = io.github.mangi.eta.ui.app.EtaRefreshRate.enabled(appearance),
+                    onCheckedChange = { enabled ->
+                        update { current -> current.copy(highRefreshRate = enabled) }
+                    },
+                )
                 EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(
                     title = stringResource(R.string.appearance_swipe_dismiss),

@@ -5,9 +5,11 @@ import android.graphics.BitmapFactory
 import android.os.Parcel
 import android.util.Base64
 import io.github.mangi.eta.agent.media.AgentImageCodec
+import io.github.mangi.eta.agent.media.ModelImageBudget
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
 import io.github.mangi.eta.data.model.ProviderAuthModes
+import io.github.mangi.eta.data.model.ProviderTypes
 import io.github.mangi.eta.data.model.ReasoningEffort
 import java.io.File
 import java.io.FileOutputStream
@@ -438,6 +440,59 @@ class AgentRuntimeWireTest {
     }
 
     @Test
+    fun stagedAttachmentUsesZeroCopyDescriptorAndRespectsAnthropicBudget() {
+        val context = RuntimeEnvironment.getApplication()
+        val sourceFile = File(context.cacheDir, "anthropic-stage-src-${System.nanoTime()}.png")
+        val random = kotlin.random.Random(19)
+        val bitmap = Bitmap.createBitmap(
+            IntArray(512 * 512) { random.nextInt() or 0xff000000.toInt() },
+            512,
+            512,
+            Bitmap.Config.ARGB_8888,
+        )
+        try {
+            FileOutputStream(sourceFile).use { output ->
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        val staged = AgentImageCodec.stageAttachment(context, sourceFile.absolutePath, "user_attach")
+            as AgentImageCodec.StageResult.Success
+        sourceFile.delete()
+        val stagedFile = File(staged.image.reference)
+        try {
+            val request = AgentRuntimeWire.RunRequest(
+                runId = "run-anthropic-image",
+                prompt = "分析图片",
+                config = AgentModelClient.ModelConfig(
+                    providerType = ProviderTypes.ANTHROPIC,
+                    baseUrl = "https://example.invalid/v1",
+                    apiKey = "test-key",
+                    model = "claude-sonnet-5",
+                    systemPrompt = "",
+                ),
+                images = listOf(staged.image),
+            )
+            AgentRuntimeImageTransfer.prepare(context, request.images).use { prepared ->
+                assertTrue(prepared.images.single().fileDescriptor != null)
+                val materialized = AgentRuntimeImageTransfer.materialize(
+                    AgentRuntimeWire.incomingRunRequestFromBundle(
+                        AgentRuntimeWire.toBundle(request, prepared.images),
+                    ),
+                )
+                val received = materialized.images.single()
+                assertEquals("image/jpeg", received.mimeType)
+                assertEquals(512, received.width)
+                assertEquals(512, received.height)
+                assertTrue(received.bytes <= ModelImageBudget.ANTHROPIC.maxEncodedBytes)
+            }
+        } finally {
+            stagedFile.delete()
+        }
+    }
+
+    @Test
     fun completedRunDrainStaysUnderBinderTransactionBudget() {
         val runs = List(8) { index ->
             AgentRuntimeWire.CompletedRun(
@@ -624,7 +679,7 @@ class AgentRuntimeWireTest {
             """{"action":"type","url":"https://user:password@example.com/private?q=token#fragment","text":"secret input"}"""
         )
 
-        assertEquals("输入内容 · example.com", summary)
+        assertEquals("Enter content · example.com", summary)
     }
 
     @Test
@@ -635,13 +690,13 @@ class AgentRuntimeWireTest {
             toolName = "browser_use",
             result = AgentModelClient.ToolResult(content = content.format("false")),
         )
-        assertEquals("失败", failure)
+        assertEquals("Failed", failure)
 
         val success = AgentModelClient.summarizeToolResult(
             toolName = "browser_use",
             result = AgentModelClient.ToolResult(content = content.format("true")),
         )
-        assertEquals("已提取正文 · example.com · 《Example》 · 约 11 字 · 2 个元素 · 已截断", success)
+        assertEquals("Article extracted · example.com · \"Example\" · ~11 chars · 2 elements · Truncated", success)
 
         listOf("user:password", "secret body", "private", "token", "ok=").forEach { leaked ->
             assertTrue("$leaked leaked: $success", !success.contains(leaked))
@@ -655,7 +710,7 @@ class AgentRuntimeWireTest {
             """{"uri":"https://user:password@example.com/private/access_token/value?q=secret#fragment"}"""
         )
 
-        assertEquals("交给外部应用 · https · example.com", summary)
+        assertEquals("Open in external app · https · example.com", summary)
     }
 
     @Test
@@ -665,6 +720,7 @@ class AgentRuntimeWireTest {
                 round = 2,
                 kind = AgentEvent.AssistantBlockKind.THINKING,
                 index = 0,
+                startedAtEpochMs = 1_760_000_000_000L,
             ),
             AgentEvent.AssistantBlockDelta(
                 round = 2,
@@ -679,6 +735,7 @@ class AgentRuntimeWireTest {
                 index = 0,
                 contentChars = 4,
                 replacementContent = "思考",
+                elapsedMs = 4_200L,
             ),
             AgentEvent.AssistantReceived(
                 round = 2,
@@ -727,7 +784,16 @@ class AgentRuntimeWireTest {
 
         events.forEach { event ->
             assertEquals(event, AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(event)))
+            assertEquals(event, AgentEventJsonCodec.decode(AgentEventJsonCodec.encode(event)))
         }
+        val shortEnd = AgentEvent.AssistantBlockEnd(
+            round = 1,
+            kind = AgentEvent.AssistantBlockKind.THINKING,
+            index = 0,
+            contentChars = 2,
+            elapsedMs = 500L,
+        )
+        assertEquals(shortEnd, AgentEventJsonCodec.decode(AgentEventJsonCodec.encode(shortEnd)))
     }
 
     @Test
@@ -755,7 +821,7 @@ class AgentRuntimeWireTest {
     fun entryHandoffBundleRoundTripPreservesEntrySurfacePolicy() {
         val handoff = AgentRuntimeWire.EntryHandoff(
             id = "handoff-1",
-            source = "breeno",
+            source = AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE,
             payload = """{"userText":"打开微信"}""",
             dismissEntrySurfaceOnForegroundOperation = true,
         )
@@ -781,28 +847,11 @@ class AgentRuntimeWireTest {
     }
 
     @Test
-    fun legacyBreenoHandoffDefaultsToDismissingEntrySurface() {
+    fun missingDismissFlagDefaultsToKeepingEntrySurfaceVisible() {
         val bundle = AgentRuntimeWire.toBundle(
             AgentRuntimeWire.EntryHandoff(
                 id = "handoff-1",
-                source = "breeno",
-                payload = "{}",
-            )
-        ).apply {
-            remove("handoff_dismiss_entry_surface_on_foreground_operation")
-        }
-
-        val handoff = AgentRuntimeWire.entryHandoffFromBundle(bundle)
-
-        assertEquals(true, handoff.dismissEntrySurfaceOnForegroundOperation)
-    }
-
-    @Test
-    fun legacyNonBreenoHandoffDefaultsToKeepingEntrySurfaceVisible() {
-        val bundle = AgentRuntimeWire.toBundle(
-            AgentRuntimeWire.EntryHandoff(
-                id = "handoff-1",
-                source = "app",
+                source = AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE,
                 payload = "{}",
             )
         ).apply {
@@ -812,5 +861,21 @@ class AgentRuntimeWireTest {
         val handoff = AgentRuntimeWire.entryHandoffFromBundle(bundle)
 
         assertEquals(false, handoff.dismissEntrySurfaceOnForegroundOperation)
+    }
+
+    @Test
+    fun steerBundlesRoundTripTextAndAcceptanceStatus() {
+        val requestBundle = AgentRuntimeWire.steerBundle("run-steer", "改用另一种实现")
+        assertEquals("run-steer", AgentRuntimeWire.runIdFromBundle(requestBundle))
+        assertEquals("改用另一种实现", AgentRuntimeWire.steerTextFromBundle(requestBundle))
+
+        val acceptedBundle = AgentRuntimeWire.steerResponseBundle("run-steer", accepted = true, supplementIndex = 3)
+        assertEquals("run-steer", AgentRuntimeWire.runIdFromBundle(acceptedBundle))
+        assertEquals(true, AgentRuntimeWire.steerAcceptedFromBundle(acceptedBundle))
+        assertEquals(3, AgentRuntimeWire.steerSupplementIndexFromBundle(acceptedBundle))
+
+        val rejectedBundle = AgentRuntimeWire.steerResponseBundle("run-steer", accepted = false)
+        assertEquals(false, AgentRuntimeWire.steerAcceptedFromBundle(rejectedBundle))
+        assertEquals(0, AgentRuntimeWire.steerSupplementIndexFromBundle(rejectedBundle))
     }
 }

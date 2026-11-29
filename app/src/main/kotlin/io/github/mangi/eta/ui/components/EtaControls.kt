@@ -37,7 +37,7 @@ internal fun EtaWindowDialog(
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    // 与上游一致：COUI 对话框（从底部升起，材质模糊背后的页面），按钮在底部按钮栏。
+    // 与上游一致：COUI 2.1.0 对话框（手机上从底部升起，材质模糊背后的页面），按钮在底部按钮栏。
     io.github.mangi.eta.ui.components.coui.EtaCouiDialog(
         show = show,
         title = title,
@@ -45,10 +45,8 @@ internal fun EtaWindowDialog(
         onDismissRequest = { onDismissRequest?.invoke() },
         closeText = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_close),
         modifier = modifier,
+        onDismissFinished = onDismissFinished,
     ) { content() }
-    if (onDismissFinished != null) androidx.compose.runtime.LaunchedEffect(show) {
-        if (!show) { kotlinx.coroutines.delay(320); onDismissFinished() }
-    }
 }
 
 
@@ -62,7 +60,7 @@ internal fun EtaOverlayDialog(
     onDismissFinished: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    // 与上游一致：COUI 对话框（从底部升起，材质模糊背后的页面），按钮在底部按钮栏。
+    // 与上游一致：COUI 2.1.0 对话框（手机上从底部升起，材质模糊背后的页面），按钮在底部按钮栏。
     io.github.mangi.eta.ui.components.coui.EtaCouiDialog(
         show = show,
         title = title,
@@ -70,10 +68,8 @@ internal fun EtaOverlayDialog(
         onDismissRequest = { onDismissRequest?.invoke() },
         closeText = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_close),
         modifier = modifier,
+        onDismissFinished = onDismissFinished,
     ) { content() }
-    if (onDismissFinished != null) androidx.compose.runtime.LaunchedEffect(show) {
-        if (!show) { kotlinx.coroutines.delay(320); onDismissFinished() }
-    }
 }
 
 
@@ -85,16 +81,16 @@ internal fun EtaSwitch(
     enabled: Boolean = true,
 ) {
     // 与上游一致的 COUI 开关（拖动、回弹和触感都由它处理）。打开时轨道用正文色：浅色是黑、深色是浅色，不再满屏珊瑚橘。
-    val dark = com.itos.coui.theme.CouiTheme.isDark
-    com.itos.coui.switch.Switch(
-        modifier = modifier,
+    val dark = EtaTheme.colors.isDark
+    io.github.mangi.eta.ui.components.coui.EtaCouiSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        dark = dark,
-        // 圆点用页面底色：浅色模式白点配黑轨道，深色模式深色圆点配浅色轨道，两种状态都看得清。
-        colors = com.itos.coui.switch.CouiSwitchDefaults.colors(EtaTheme.colors.textPrimary, dark)
-            .copy(thumb = if (dark) EtaTheme.colors.canvas else Color.White),
+        modifier = modifier,
         enabled = enabled,
+        dark = dark,
+        trackOn = EtaTheme.colors.textPrimary,
+        // 圆点用页面底色：浅色模式白点配黑轨道，深色模式深色圆点配浅色轨道，两种状态都看得清。
+        thumb = if (dark) EtaTheme.colors.canvas else Color.White,
     )
 }
 

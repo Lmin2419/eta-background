@@ -4,6 +4,8 @@ import android.os.SystemClock
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
 import io.github.mangi.eta.agent.runtime.SearchSuggestionsBudget
+import io.github.mangi.eta.agent.subagent.AgentSubagentToolCatalog
+import io.github.mangi.eta.agent.subagent.SubagentActivitySnapshot
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
@@ -15,6 +17,10 @@ import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 
 internal class AgentRunMessageProjector(
+    /** 「已自动复核」小胶囊的标题与详情（etax/design/10 第一期）；App 里从字符串资源取，测试用默认中文。 */
+    private val reviewLabels: (failures: Int) -> Pair<String, String> = { failures ->
+        "已自动复核" to "回答前发现 $failures 个没解决的失败，已让它先排查、能修就修，再给结论。"
+    },
     private val nowElapsedRealtime: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
     private val thinkingStartedAt = mutableMapOf<String, Long>()
@@ -27,6 +33,7 @@ internal class AgentRunMessageProjector(
         runId: String,
         event: AgentEvent,
         messages: List<AgentChatMessageUi>,
+        replayEpochMs: Long? = null,
     ): List<AgentChatMessageUi> = when (event) {
         is AgentEvent.RunPerformance -> {
             val notice = SystemNoticeMessageUi(
@@ -36,7 +43,18 @@ internal class AgentRunMessageProjector(
             if (messages.any { it == notice }) messages else messages.filterNot { it.id == notice.id } + notice
         }
         is AgentEvent.GuiControlChanged -> messages
-        is AgentEvent.AssistantBlockStart -> startAssistantBlock(runId, event, messages)
+        is AgentEvent.CompletionReview -> {
+            val (title, details) = reviewLabels(event.failures)
+            val notice = SystemNoticeMessageUi(
+                id = "assistant-$runId-review-${event.round}", code = SystemNoticeCode.Marker,
+                detail = org.json.JSONObject().put("icon", "review").put("title", title).put("details", details).toString(),
+            )
+            // 复核前那段回答已经显示出来了，先把它定稿，复核后的新回答接在胶囊下面。
+            val settled = finalizeText(runId, finalizeThinking(runId, messages))
+            if (settled.any { it.id == notice.id }) settled else settled + notice
+        }
+        is AgentEvent.AssistantBlockStart ->
+            startAssistantBlock(runId, event, messages, replayEpochMs = replayEpochMs)
         is AgentEvent.AssistantBlockDelta -> when (event.kind) {
             AgentEvent.AssistantBlockKind.TEXT ->
                 appendTextDelta(runId, event.round, event.index, event.delta, messages)
@@ -48,7 +66,14 @@ internal class AgentRunMessageProjector(
             AgentEvent.AssistantBlockKind.TEXT ->
                 finalizeTextBlock(runId, event.round, event.index, event.replacementContent, messages)
             AgentEvent.AssistantBlockKind.THINKING ->
-                finalizeThinkingBlock(runId, event.round, event.index, event.replacementContent, messages)
+                finalizeThinkingBlock(
+                    runId = runId,
+                    round = event.round,
+                    index = event.index,
+                    replacementContent = event.replacementContent,
+                    messages = messages,
+                    elapsedMs = event.elapsedMs,
+                )
             AgentEvent.AssistantBlockKind.TOOL_CALL -> messages
         }
         is AgentEvent.SearchSuggestions -> attachSearchSuggestions(runId, event, messages)
@@ -196,13 +221,23 @@ internal class AgentRunMessageProjector(
         runId: String,
         event: AgentEvent.AssistantBlockStart,
         messages: List<AgentChatMessageUi>,
-    ): List<AgentChatMessageUi> = transitionVisibleBlock(
-        runId = runId,
-        round = event.round,
-        kind = event.kind,
-        index = event.index,
-        messages = messages,
-    )
+        replayEpochMs: Long? = null,
+    ): List<AgentChatMessageUi> {
+        if (event.kind == AgentEvent.AssistantBlockKind.THINKING) {
+            recordThinkingStart(
+                thinkingId = thinkingMessageId(runId, event.round, event.index),
+                startedAtEpochMs = event.startedAtEpochMs,
+                replayEpochMs = replayEpochMs,
+            )
+        }
+        return transitionVisibleBlock(
+            runId = runId,
+            round = event.round,
+            kind = event.kind,
+            index = event.index,
+            messages = messages,
+        )
+    }
 
     fun appendTextDelta(
         runId: String,
@@ -308,20 +343,24 @@ internal class AgentRunMessageProjector(
                 id = thinkingId,
                 content = content,
                 isStreaming = false,
-                elapsedSeconds = elapsedSeconds(thinkingId),
+                elapsedSeconds = 0,
                 collapsed = true,
             )
         )
     }
 
-    fun finalizeThinking(runId: String, messages: List<AgentChatMessageUi>): List<AgentChatMessageUi> =
-        messages.map { message ->
-            if (message is ThinkingMessageUi && message.id.startsWith("$runId-thinking-")) {
+    fun finalizeThinking(runId: String, messages: List<AgentChatMessageUi>): List<AgentChatMessageUi> {
+        if (messages.none { it is ThinkingMessageUi && it.isStreaming && it.id.startsWith("$runId-thinking-") }) {
+            return messages
+        }
+        return messages.map { message ->
+            if (message is ThinkingMessageUi && message.isStreaming && message.id.startsWith("$runId-thinking-")) {
                 message.finished()
             } else {
                 message
             }
         }
+    }
 
     /** 终态不依赖各块结束事件全部到齐；缺少工具结果时只能标为未知，不能推断执行成功。 */
     fun finalizeRun(runId: String, messages: List<AgentChatMessageUi>): List<AgentChatMessageUi> =
@@ -342,8 +381,11 @@ internal class AgentRunMessageProjector(
         round: Int,
         messages: List<AgentChatMessageUi>,
     ): List<AgentChatMessageUi> {
+        if (messages.none { it is ThinkingMessageUi && it.isStreaming && isThinkingMessageForRound(it.id, runId, round) }) {
+            return messages
+        }
         return messages.map { message ->
-            if (message is ThinkingMessageUi && isThinkingMessageForRound(message.id, runId, round)) {
+            if (message is ThinkingMessageUi && message.isStreaming && isThinkingMessageForRound(message.id, runId, round)) {
                 message.finished()
             } else {
                 message
@@ -357,15 +399,33 @@ internal class AgentRunMessageProjector(
         index: Int,
         replacementContent: String?,
         messages: List<AgentChatMessageUi>,
+        elapsedMs: Long? = null,
     ): List<AgentChatMessageUi> {
         val thinkingId = thinkingMessageId(runId, round, index)
-        return messages.map { message ->
+        var changed = false
+        val next = messages.map { message ->
             if (message is ThinkingMessageUi && message.id == thinkingId) {
-                message.finished(replacementContent)
+                val updated = if (message.isStreaming) {
+                    message.finished(replacementContent, elapsedMs)
+                } else {
+                    thinkingStartedAt.remove(thinkingId)
+                    val nextContent = replacementContent ?: message.content
+                    val nextElapsed = elapsedMs
+                        ?.let { (it / 1000L).toInt().coerceAtLeast(0) }
+                        ?: message.elapsedSeconds
+                    if (nextContent != message.content || nextElapsed != message.elapsedSeconds) {
+                        message.copy(content = nextContent, elapsedSeconds = nextElapsed)
+                    } else {
+                        message
+                    }
+                }
+                if (updated !== message) changed = true
+                updated
             } else {
                 message
             }
         }
+        return if (changed) next else messages
     }
 
     fun finalizeText(
@@ -464,9 +524,19 @@ internal class AgentRunMessageProjector(
 
         return messages.mapIndexed { index, message ->
             if (index == targetIndex && message is ToolActivityMessageUi) {
+                val nextCommand = if (message.toolName == AgentSubagentToolCatalog.TOOL_NAME) {
+                    val incoming = event.command
+                    when {
+                        incoming == null -> message.command
+                        SubagentActivitySnapshot.decode(incoming) != null -> incoming
+                        else -> message.command
+                    }
+                } else {
+                    event.command ?: message.command
+                }
                 message.copy(
                     status = status,
-                    command = event.command ?: message.command,
+                    command = nextCommand,
                     resultSummary = event.resultSummary,
                     imageCount = event.imageCount,
                 )
@@ -484,6 +554,11 @@ internal class AgentRunMessageProjector(
         val targetId = toolActivityMessageId(runId, event.round, event.toolCallId)
         val targetIndex = messages.indexOfLast { it is ToolActivityMessageUi && it.id == targetId }
         if (targetIndex < 0) return messages
+        val target = messages[targetIndex] as? ToolActivityMessageUi ?: return messages
+        // 忽略终态后迟到进度、重复进度与损坏快照，避免把正常详情覆盖回退态。
+        if (target.status != ToolActivityStatusUi.Running) return messages
+        if (target.command == event.snapshotJson) return messages
+        if (SubagentActivitySnapshot.decode(event.snapshotJson) == null) return messages
         return messages.mapIndexed { index, message ->
             if (index == targetIndex && message is ToolActivityMessageUi) {
                 message.copy(command = event.snapshotJson)
@@ -559,15 +634,46 @@ internal class AgentRunMessageProjector(
         thinkingStartedAt.keys.removeAll { it.startsWith("$runId-thinking-") }
     }
 
-    private fun ThinkingMessageUi.finished(authoritativeContent: String? = null): ThinkingMessageUi =
-        copy(
+    /**
+     * 思考块结束：用时在结束那一刻定格。已经结束的块再被收尾（下一轮开始、整个运行结束都会对全部思考块收尾）
+     * 只更新正文和运行时给的权威用时，不再按「现在 − 开始」重算，也不再把用户展开的块重新收起
+     * （2026111623：越早的思考块显示的用时越长）。运行时带了权威用时（上游 e09b07a9，回放时也准）就用它。
+     */
+    private fun ThinkingMessageUi.finished(
+        authoritativeContent: String? = null,
+        authoritativeElapsedMs: Long? = null,
+    ): ThinkingMessageUi {
+        val authoritativeSeconds = authoritativeElapsedMs?.let { (it / 1000L).toInt().coerceAtLeast(0) }
+        if (!isStreaming) {
+            val text = authoritativeContent ?: content
+            val seconds = authoritativeSeconds ?: elapsedSeconds
+            return if (text == content && seconds == elapsedSeconds) this else copy(content = text, elapsedSeconds = seconds)
+        }
+        val startedAt = thinkingStartedAt.remove(id)
+        val settledElapsedSeconds = authoritativeSeconds
+            ?: startedAt?.let { ((nowElapsedRealtime() - it) / 1000L).toInt().coerceAtLeast(0) }
+            ?: elapsedSeconds
+        return copy(
             content = authoritativeContent ?: content,
             isStreaming = false,
-            elapsedSeconds = thinkingStartedAt[id]?.let { startedAt ->
-                ((nowElapsedRealtime() - startedAt) / 1000).toInt().coerceAtLeast(0)
-            } ?: elapsedSeconds,
+            elapsedSeconds = settledElapsedSeconds,
             collapsed = true,
         )
+    }
+
+    private fun recordThinkingStart(
+        thinkingId: String,
+        startedAtEpochMs: Long?,
+        replayEpochMs: Long?,
+    ) {
+        val nowElapsed = nowElapsedRealtime()
+        val startedElapsed = if (replayEpochMs != null && startedAtEpochMs != null) {
+            nowElapsed - (replayEpochMs - startedAtEpochMs).coerceAtLeast(0L)
+        } else {
+            nowElapsed
+        }
+        thinkingStartedAt.putIfAbsent(thinkingId, startedElapsed)
+    }
 
     private fun elapsedSeconds(thinkingId: String): Int {
         val startedAt = thinkingStartedAt.getOrPut(thinkingId, nowElapsedRealtime)

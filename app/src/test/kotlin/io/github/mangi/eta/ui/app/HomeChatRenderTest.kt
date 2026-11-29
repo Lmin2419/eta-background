@@ -101,12 +101,12 @@ class HomeChatRenderTest {
                 conversationPaneState = ConversationPaneUiState(emptyList(), null, ""),
                 isConversationPaneOpen = false, onBack = {}, onOpenConversationPane = {}, onDismissConversationPane = {},
                 onSearchConversations = {}, onNewConversation = {}, onOpenCommonTasks = {}, onOpenTerminal = {},
-                onLaunchKimiWeb = {}, kimiWebLabel = "", canStopKimiWeb = false, onStopKimiWeb = {}, onRefreshKimiWeb = {},
+
                 onOpenBrowser = {}, onSelectConversation = {}, onConversationRename = {}, onConversationExport = {},
                 onConversationDelete = {}, onOpenTools = {}, onOpenSkills = {}, onOpenCharacters = {},
                 onOpenPermissions = {}, onOpenSettings = {}, onOpenModelProviders = {},
                 homeTopBar = {
-                    HomeConversationTopBar(Stage3Models, false, false, AgentContextUsageUi(12500, 128000), true, true, null, 0,
+                    HomeConversationTopBar(Stage3Models, false, false, AgentContextUsageUi(12500, 128000), true, true, null,
                         {}, {}, {}, {}, {}, {}, {}, {})
                 },
             ) { padding ->

@@ -1,6 +1,11 @@
 package io.github.mangi.eta.ui.app
 
 import android.app.Application
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -33,6 +38,14 @@ class DeviceModeScreensTest {
 
     @Test fun homeNewConversation() = variants("home-new") { DeviceModeScreens.Home(emptyList(), title = null) }
 
+    /** 09 第四期 4.1：有在跑的任务、最近的对话时，新对话页是工作台（问候一行 +「正在进行」「接着做」）。 */
+    @Test fun homeWorkbench() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        DeviceModeScreens.seedWorkbenchTasks(context)
+        try { variants("home-workbench") { DeviceModeScreens.HomeWorkbench() } }
+        finally { DeviceModeScreens.clearWorkbenchTasks(context) }
+    }
+
     @Test fun homeConversation() = variants("home-chat") {
         DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
     }
@@ -48,8 +61,108 @@ class DeviceModeScreensTest {
             models = models.copy(queuedModel = models.providerGroups.single().models.last()), streaming = true)
     })
 
+    /** 09 第二期 2.1：完成的一轮，思考和步骤收成一行；点一下展开。 */
+    @Test fun processFolded() {
+        check("home-fold-light", DeviceModeScreens.capture("home-fold-light") {
+            DeviceModeScreens.Home(DeviceModeScreens.processMessages, title = "修复登录校验")
+        })
+        check("home-fold-expanded-light", DeviceModeScreens.capture("home-fold-expanded-light", act = { panel ->
+            val row = panel.nodes().first { node ->
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
+                    ?.any { it.text.startsWith("过程") || it.text.startsWith("Process") } == true
+            }
+            panel.click(row)
+        }) {
+            DeviceModeScreens.Home(DeviceModeScreens.processMessages, title = "修复登录校验")
+        })
+    }
+
+    /** 2026111610 真机反馈：点任务胶囊，详情固定在胶囊正下方居中弹出（以前跟着手指落点偏左偏右）。 */
+    @Test fun taskCapsuleDetails() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val tasks = listOf(
+            io.github.mangi.eta.agent.runtime.TaskNotificationState("capsule-a", "c2", "查一下明天的天气",
+                io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Reasoning),
+            io.github.mangi.eta.agent.runtime.TaskNotificationState("capsule-b", "c3", "把会议纪要改成待办清单",
+                io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Reasoning),
+        )
+        io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, tasks)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        try {
+            check("task-capsule-open-light", DeviceModeScreens.capture("task-capsule-open-light", act = { panel ->
+                // 故意点胶囊靠左的位置：详情仍应在胶囊正下方居中。
+                val capsule = panel.nodes().first { node ->
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick) != null &&
+                        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)
+                            ?.any { it.contains("2") } == true && node.boundsInRoot.height < 140f
+                }
+                val b = capsule.boundsInRoot
+                val down = android.os.SystemClock.uptimeMillis()
+                panel.touch(android.view.MotionEvent.ACTION_DOWN, b.left + 8f, b.center.y, down)
+                panel.advance(2)
+                panel.touch(android.view.MotionEvent.ACTION_UP, b.left + 8f, b.center.y, down)
+                panel.advance(40)
+            }) {
+                // 与 App 一样放在浮层宿主里：小窗画在宿主层，不另开窗口。
+                io.github.mangi.eta.ui.components.EtaAppOverlayHost {
+                    DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
+                }
+            })
+        } finally {
+            io.github.mangi.eta.agent.runtime.AgentExecutionService.updateTasks(context, emptyList())
+            io.github.mangi.eta.agent.runtime.dismissRetainedTaskCardsForTest(context)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        }
+    }
+
+    /** 09 第五期 5.1：消息多选——选中的消息浅色底 + 右上角对勾，输入框换成「已选 N 条 · 复制 · 分享 · 取消」。 */
+    @Test fun messageMultiSelect() {
+        for (dark in listOf(false, true)) {
+            val name = if (dark) "home-multiselect-dark" else "home-multiselect-light"
+            val state = io.github.mangi.eta.ui.components.MessageSelectionState()
+            check(name, DeviceModeScreens.capture(name, dark = dark, act = { state.start("u1"); state.toggle("a1") }) {
+                androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalMessageSelection provides state) {
+                    DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
+                }
+            })
+        }
+    }
+
+    /** 提示条跟随页面颜色：浅色页白色胶囊、深色页深灰胶囊（2026111606 用户反馈：浅色页上弹出黑胶囊不协调）。 */
+    @Test fun toastFollowsPage() {
+        for (dark in listOf(false, true)) {
+            val name = if (dark) "toast-dark" else "toast-light"
+            check(name, DeviceModeScreens.capture(name, dark = dark) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
+                    io.github.mangi.eta.ui.components.EtaToast("已切换到 Example Model", {},
+                        androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 120.dp),
+                        durationMillis = 60_000)
+                }
+            })
+        }
+    }
+
     /** 电脑会话页与首页统一：顶部玻璃控件浮在消息上，没有实底顶栏。 */
     @Test fun desktopChat() = variants("desktop-chat") { DeviceModeScreens.DesktopChat() }
+
+    @Test fun homeUnseenDot() {
+        try { check("home-unseen-light", DeviceModeScreens.capture("home-unseen-light") { DeviceModeScreens.HomeWithUnseen() }) }
+        finally { io.github.mangi.eta.agent.runtime.FinishedUnseen.resetForTest() }
+    }
+
+    /** 选择文字面板的内容：整轮思考与回答在同一个可选区域（09 第零期 0.4）。 */
+    @Test fun turnSelectionPanel() = variants("selection-panel", deviceMode = false) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
+            .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surface).padding(16.dp)) {
+            io.github.mangi.eta.ui.components.TurnSelectionContent(listOf(
+                io.github.mangi.eta.ui.components.TurnSegment("先看一下登录页的报错：密码框校验把空格也算成了字符。", thinking = true),
+                io.github.mangi.eta.ui.components.TurnSegment("我先读一下校验函数，再改。", thinking = false),
+                io.github.mangi.eta.ui.components.TurnSegment("改完要跑一遍测试，确认没有别的地方依赖原来的行为。", thinking = true),
+                io.github.mangi.eta.ui.components.TurnSegment("修好了：去掉首尾空格后再校验，测试 12 项全部通过。", thinking = false),
+            ))
+        }
+    }
 
     /** 终端页顶部换成玻璃控件（返回圆钮 + 标题胶囊）。 */
     // 终端占位是深色底、少量浅色字，深色模式下「反差像素」本来就少，门槛放低。
@@ -63,6 +176,25 @@ class DeviceModeScreensTest {
     @Test fun settings() = variants("settings", deviceMode = false) { DeviceModeScreens.Settings() }
 
     @Test fun appearanceSettings() = variants("appearance", deviceMode = false) { DeviceModeScreens.Appearance() }
+    /** 2026111619：摄像头光圈位置（本机测试没有开孔，光圈在顶边正中）。 */
+    @Test fun cameraRingSettings() = variants("camera-ring", deviceMode = false) { DeviceModeScreens.CameraRing() }
+
+    /** 09 第三期 3.1：设置 › 模型预设（改名、删除在点一行弹出的菜单里）。 */
+    @Test fun modelPresets() {
+        kotlinx.coroutines.runBlocking {
+            io.github.mangi.eta.data.repository.ModelPresetRepository.save(listOf(
+                io.github.mangi.eta.data.model.ModelPreset("p1", "日常", "missing-a", io.github.mangi.eta.data.model.ReasoningEffort.OFF),
+                io.github.mangi.eta.data.model.ModelPreset("p2", "深度", "missing-b", io.github.mangi.eta.data.model.ReasoningEffort.HIGH),
+            ))
+        }
+        try {
+            check("model-presets-light", DeviceModeScreens.capture("model-presets-light", deviceMode = false) {
+                DeviceModeScreens.SettingsProviders { io.github.mangi.eta.ui.screens.settings.ModelPresetsScreen(onBack = {}) }
+            })
+        } finally {
+            kotlinx.coroutines.runBlocking { io.github.mangi.eta.data.repository.ModelPresetRepository.save(emptyList()) }
+        }
+    }
 }
 
 /** 宽屏（平板、横屏）：侧栏常驻在左边。 */

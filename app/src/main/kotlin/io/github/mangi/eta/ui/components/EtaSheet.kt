@@ -1,25 +1,15 @@
 package io.github.mangi.eta.ui.components
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.ui.theme.*
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 
-/** Restyles the existing modal host; nested scrolling, back, drag and dismissal stay with Miuix. */
+/**
+ * 「半窗」：点开设置项、选项列表时弹出的小窗——居中的圆角卡片，背后的页面模糊，底部一个「关闭」，
+ * 点外面或返回键也能关。2026111635 起一度换成了 COUI 底部面板（贴底、带拖动条），2026111642 按反馈换回小窗。
+ * 调用处不变（名字仍叫 EtaSheet），所以全 App 一起换回。
+ */
 @Composable
 internal fun EtaSheet(
     show: Boolean, modifier: Modifier = Modifier, title: String? = null,
@@ -29,10 +19,10 @@ internal fun EtaSheet(
     allowDismiss: Boolean = true, enableNestedScroll: Boolean = true, renderInRootScaffold: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    // 半窗：与上游一致的 COUI 底部对话框（材质模糊背后的页面），底部「关闭」。
+    // 内容最高占屏幕 72%，里面的列表自己滚动（和换成底部面板之前一致）。
     val screen = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
     val maxHeight = with(androidx.compose.ui.platform.LocalDensity.current) { (screen * 0.72f).toDp() }
-    @Suppress("UNUSED_VARIABLE") val unusedHeader = startAction ?: endAction
+    @Suppress("UNUSED_VARIABLE") val unused = listOf(startAction, endAction, enableNestedScroll, renderInRootScaffold)
     io.github.mangi.eta.ui.components.coui.EtaCouiDialog(
         show = show,
         title = title,
@@ -43,9 +33,6 @@ internal fun EtaSheet(
         contentPadding = insideMargin.width,
         maxContentHeight = maxHeight,
         dismissible = allowDismiss,
+        onDismissFinished = onDismissFinished,
     ) { content() }
-    if (onDismissFinished != null) androidx.compose.runtime.LaunchedEffect(show) {
-        if (!show) { kotlinx.coroutines.delay(320); onDismissFinished() }
-    }
 }
-

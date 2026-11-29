@@ -31,7 +31,29 @@ internal class AgentRunTiming(
     private var firstDeltaSamples = 0
     private val toolTimingsMs = mutableMapOf<String, Long>()
     private var timedToolCalls = 0
+    private var completionReviews = 0
+    // 11 号方案第零期：失败原因、用到界面的轮数、只看不动的轮数。
+    private val failureCodes = linkedMapOf<String, Int>()
+    // 11 号方案第四期：每次请求的输入 token 和命中缓存的 token（量化系统提示瘦身的效果）。
+    // 每轮结束发来的用量是「这一轮用户请求到目前为止」的累计值，用户中途补充指令时从零重计；
+    // 所以按段记最后一次累计值，段落切换（步数没有增加）时把上一段并入总数。
+    private var stepsCommitted = 0
+    private var inputCommitted = 0L
+    private var cachedCommitted = 0L
+    private var segmentSteps = 0
+    private var segmentInput = 0L
+    private var segmentCached = 0L
+    private val roundTools = linkedMapOf<Int, MutableSet<String>>()
     private var finished: RunPerformanceSummary? = null
+
+    private fun commitUsageSegment() {
+        stepsCommitted += segmentSteps
+        inputCommitted += segmentInput
+        cachedCommitted += segmentCached
+        segmentSteps = 0
+        segmentInput = 0
+        segmentCached = 0
+    }
 
     @Synchronized fun preparationFinished(skillCount: Int) {
         if (finished != null) return
@@ -70,12 +92,17 @@ internal class AgentRunTiming(
             is AgentEvent.ToolStarted -> {
                 toolCalls++
                 inFlightTools++
+                if (roundTools.size < 512) roundTools.getOrPut(event.round) { linkedSetOf() } += safeName(event.name)
                 if (activeTools.size < 256) activeTools[event.round to event.toolCallId] = safeName(event.name) to lastAt
             }
             is AgentEvent.ToolFinished -> {
                 completedTools++
                 inFlightTools = (inFlightTools - 1).coerceAtLeast(0)
-                if (event.success == false) failedTools++
+                if (event.success == false) {
+                    failedTools++
+                    val code = event.failureCode?.takeIf { it.matches(Regex("[A-Z0-9_]{2,48}")) } ?: "UNKNOWN"
+                    if (code in failureCodes || failureCodes.size < 16) failureCodes[code] = (failureCodes[code] ?: 0) + 1
+                }
                 imageCount += event.imageCount.coerceAtLeast(0)
                 imageBytes += event.imageBytes.coerceAtLeast(0)
                 activeTools.remove(event.round to event.toolCallId)?.let { (name, start) ->
@@ -87,6 +114,20 @@ internal class AgentRunTiming(
                     slowTools += RunPerformanceSummary.SlowTool(name, lastAt - start)
                     slowTools.sortByDescending { it.elapsedMs }
                     if (slowTools.size > 3) slowTools.removeAt(3)
+                }
+            }
+            is AgentEvent.CompletionReview -> completionReviews++
+            is AgentEvent.UsageReceived -> {
+                val usage = event.usage
+                val steps = usage.stepCount
+                val input = usage.inputTokens
+                if ((usage.requestKind ?: AgentTokenUsage.REQUEST_KIND_CHAT) == AgentTokenUsage.REQUEST_KIND_CHAT &&
+                    steps != null && steps > 0 && input != null && input > 0
+                ) {
+                    if (steps <= segmentSteps) commitUsageSegment()
+                    segmentSteps = steps
+                    segmentInput = input.toLong()
+                    segmentCached = (usage.cachedTokens ?: 0).toLong().coerceIn(0L, segmentInput)
                 }
             }
             is AgentEvent.RunFinished, is AgentEvent.RunFailed -> { requestAt = null; preparing = false }
@@ -107,6 +148,14 @@ internal class AgentRunTiming(
             firstDeltaTotalMs = firstDeltaTotalMs, firstDeltaSamples = firstDeltaSamples, slowTools = slowTools.toList(),
             toolTimingsMs = toolTimingsMs.toMap(), timedToolCalls = timedToolCalls,
             firstDeltaIncludesTools = true,
+            completionReviews = completionReviews,
+            failureCodes = failureCodes.toMap(),
+            avgInputTokens = commitUsageSegment().let { if (stepsCommitted > 0) (inputCommitted / stepsCommitted).toInt() else 0 },
+            avgCachedTokens = if (stepsCommitted > 0) (cachedCommitted / stepsCommitted).toInt() else 0,
+            guiRounds = roundTools.values.count { tools -> tools.any(GuiRounds::isScreenTool) },
+            observeOnlyRounds = roundTools.values.count { tools ->
+                tools.any(GuiRounds::isScreenTool) && tools.filter(GuiRounds::isScreenTool).all(GuiRounds::isLookOnly)
+            },
         ).also { finished = it; activeTools.clear() }
     }
 
@@ -130,4 +179,14 @@ internal class AgentRunTiming(
     }
 
     private fun safeName(name: String): String = name.takeIf { it.matches(Regex("[A-Za-z0-9_.:-]{1,64}")) } ?: "tool"
+}
+
+/** 屏幕类工具的划分（只用于运行摘要统计）。 */
+internal object GuiRounds {
+    private val lookOnly = setOf("observe_screen", "wait", "wait_for_text", "wait_for_package")
+    fun isScreenTool(name: String): Boolean =
+        name in lookOnly || io.github.mangi.eta.agent.tool.AgentToolRequirements.requiresGuiControl(name)
+    fun isLookOnly(name: String): Boolean = name in lookOnly
+    fun isStale(code: String): Boolean = code.startsWith("OBSERVATION_") || code.endsWith("_STALE") ||
+        code == "OBSERVE_AFTER_RESUME" || code == "BACKGROUND_OBSERVATION_REQUIRED" || code == "BACKGROUND_OBSERVATION_CHANGED"
 }

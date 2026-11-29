@@ -97,7 +97,10 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         Thread(runnable, "EtaAssistantRuntimeCancel")
     }
     private val runtimeClient = AgentRuntimeClient(this, AndroidAgentLogger)
-    private val runMessageProjector = AgentRunMessageProjector()
+    private val runMessageProjector = AgentRunMessageProjector(reviewLabels = { failures ->
+        getString(io.github.mangi.eta.R.string.completion_review_marker) to
+            resources.getQuantityString(io.github.mangi.eta.R.plurals.completion_review_details, failures, failures)
+    })
     private val eventCoalescer = AgentRunEventCoalescer()
     private var deltaFlushJob: Job? = null
     private var speechLevel by mutableFloatStateOf(0f)
@@ -325,6 +328,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             AgentAppTheme(
                 appearance = appearance.copy(themeMode = io.github.mangi.eta.data.model.AppearanceThemeMode.SYSTEM),
                 applyInterfaceScale = false,
+                couiOverlayHost = false,
             ) {
                 // ColorOS 在 Overlay 窗口切换期间可能短暂使用软件画布；RuntimeShader
                 // 无法在该画布绘制，因此浮窗统一使用 Miuix 的圆角回退路径。
@@ -506,6 +510,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     config = config.copy(supportsSearchSuggestions = true),
                     images = runImages,
                     history = conversationHistory,
+                    modelSessionId = conversationKey,
                     handoff = AgentRuntimeWire.EntryHandoff(
                         id = "$conversationKey:$runId",
                         source = AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE,
@@ -643,7 +648,12 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
         val notice = when {
             result.ok && result.content.isBlank() -> SystemNoticeCode.EmptyResult
-            !result.ok && result.error == LEGACY_STOPPED_ERROR -> SystemNoticeCode.Stopped
+            !result.ok && (
+                result.error == LEGACY_STOPPED_ERROR ||
+                    result.error == SYNTHETIC_STOPPED ||
+                    result.error == "Stopped" ||
+                    result.error == getString(R.string.runtime_err_stopped)
+                ) -> SystemNoticeCode.Stopped
             !result.ok -> SystemNoticeCode.RuntimeFailed
             else -> null
         }

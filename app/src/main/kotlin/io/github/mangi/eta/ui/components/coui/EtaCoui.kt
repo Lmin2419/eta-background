@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,30 +50,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.itos.coui.backdrop.CouiBackdrop
-import com.itos.coui.backdrop.ProvideCouiBackdrop
-import com.itos.coui.dialog.CouiDialogDefaults
-import com.itos.coui.dialog.CouiDialogMaterial
-import com.itos.coui.effect.CouiContour
-import com.itos.coui.effect.CouiContourStyle
-import com.itos.coui.effect.CouiFloatingRenderer
-import com.itos.coui.effect.CouiFloatingSurface
-import com.itos.coui.effect.LocalCouiContourGlowEnabled
-import com.itos.coui.effect.SpotlightPreset
-import com.itos.coui.effect.couiButtonFeedback
-import com.itos.coui.effect.couiFloatingSurface
-import com.itos.coui.effect.couiToolbarFeedback
-import com.itos.coui.effect.rememberCouiSpotlight
-import com.itos.coui.menu.rememberCouiWindowBackdrop
-import com.itos.coui.motion.couiPressMotion
-import com.itos.coui.motion.couiTouchMotion
-import com.itos.coui.motion.rememberCouiPressMotion
-import com.itos.coui.motion.rememberCouiTouchMotion
-import com.itos.coui.shape.CouiCapsuleShape
-import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text
-import com.itos.coui.theme.CouiTheme
-import com.itos.coui.topappbar.CouiTopAppBarButtonDefaults
+import io.github.mangi.eta.thirdparty.coui.backdrop.CouiBackdrop
+import androidx.compose.ui.draw.dropShadow
+import io.github.mangi.eta.thirdparty.coui.backdrop.ProvideCouiBackdrop
+import io.github.mangi.eta.thirdparty.coui.effect.CouiContour
+import io.github.mangi.eta.thirdparty.coui.effect.CouiContourStyle
+import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
+import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingSurface
+import io.github.mangi.eta.thirdparty.coui.effect.LocalCouiContourGlowEnabled
+import io.github.mangi.eta.thirdparty.coui.effect.SpotlightPreset
+import io.github.mangi.eta.thirdparty.coui.effect.couiButtonFeedback
+import io.github.mangi.eta.thirdparty.coui.effect.couiFloatingSurface
+import io.github.mangi.eta.thirdparty.coui.effect.couiToolbarFeedback
+import io.github.mangi.eta.thirdparty.coui.effect.rememberCouiSpotlight
+import io.github.mangi.eta.thirdparty.coui.motion.couiPressMotion
+import io.github.mangi.eta.thirdparty.coui.motion.couiTouchMotion
+import io.github.mangi.eta.thirdparty.coui.motion.rememberCouiPressMotion
+import io.github.mangi.eta.thirdparty.coui.motion.rememberCouiTouchMotion
+import io.github.mangi.eta.thirdparty.coui.shape.CouiCapsuleShape
+import io.github.mangi.eta.thirdparty.coui.text.CouiTextKind
+import io.github.mangi.eta.thirdparty.coui.text.Text
+import io.github.mangi.eta.thirdparty.coui.theme.CouiTheme
+import io.github.mangi.eta.thirdparty.coui.topappbar.CouiTopAppBarButtonDefaults
 import io.github.mangi.eta.ui.components.etaGlass
 import io.github.mangi.eta.ui.theme.EtaElevation
 
@@ -88,9 +87,9 @@ import io.github.mangi.eta.ui.theme.EtaElevation
  * 对话页唯一的 COUI 背景源（与上游 COUI Scaffold 同一结构）：源挂在消息区上并带不透明底色，
  * 顶部控件和输入框作为它的兄弟节点采样；不再在整页外面再套一层源。
  */
-internal val LocalChatCouiSource = androidx.compose.runtime.staticCompositionLocalOf<CouiBackdrop?> { null }
+internal val LocalChatCouiSource = androidx.compose.runtime.staticCompositionLocalOf<EtaBackdrop?> { null }
 
-internal val LocalEtaCouiBackdrop = staticCompositionLocalOf<CouiBackdrop?> { null }
+internal val LocalEtaCouiBackdrop = staticCompositionLocalOf<EtaBackdrop?> { null }
 
 /**
  * 浮在内容上的液态玻璃控件（圆钮或胶囊）。[capsule] 为真时是胶囊形（宽大于高）。
@@ -103,7 +102,7 @@ internal fun EtaFloatingSurface(
     contentDescription: String? = null,
     onClick: (() -> Unit)?,
     focused: Boolean = false,
-    backdrop: CouiBackdrop? = LocalEtaCouiBackdrop.current,
+    backdrop: EtaBackdrop? = LocalEtaCouiBackdrop.current,
     wrapContent: Boolean = false,
     /** 圆角半径；不传时是胶囊（短边的一半）。输入框这类圆角矩形必须传。 */
     cornerRadius: Dp? = null,
@@ -113,18 +112,21 @@ internal fun EtaFloatingSurface(
 ) {
     val dark = CouiTheme.isDark
     val fill = io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceRaised.copy(alpha = fillAlpha)
+    val legacySource = backdrop?.legacy
     val filledContent: @Composable () -> Unit = if (fillAlpha > 0f) ({
         Box(Modifier.then(if (wrapContent) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).background(fill, shape),
             contentAlignment = Alignment.Center) { content() }
     }) else content
     val view = LocalView.current
-    val renderer = remember {
-        if (Build.VERSION.SDK_INT >= 34 && io.github.mangi.eta.ui.components.EtaCouiSupport.shaders) runCatching { CouiFloatingRenderer.standalone() }.getOrNull() else null
-    }
+    // 玻璃能不能画要看三件事：有背景源、着色器渲染器建好了、视图已经挂到屏幕上。
+    // 以前后两件只在第一次组合时看一眼：那一刻没就绪（冷启动、页面刚切换），控件就一直是退回的实色样式，
+    // 直到整页重建。现在都做成可观察的状态，就绪后自动换回液态玻璃。
+    val hasDisplay = rememberViewHasDisplay(view)
+    val renderer = rememberFloatingRenderer()
     val accent = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent
-    if (Build.VERSION.SDK_INT >= 34 && backdrop != null && renderer != null && view.display != null) {
-        ProvideCouiBackdrop(backdrop) {
-            EtaApi34FloatingSurface(modifier, shape, capsule, backdrop, renderer, dark, focused, accent,
+    if (Build.VERSION.SDK_INT >= 34 && legacySource != null && renderer != null && hasDisplay) {
+        ProvideCouiBackdrop(legacySource) {
+            EtaApi34FloatingSurface(modifier, shape, capsule, legacySource, renderer, dark, focused, accent,
                 contentDescription, onClick, filledContent, wrapContent, cornerRadius)
         }
     } else {
@@ -140,6 +142,51 @@ internal fun EtaFloatingSurface(
         ) { filledContent() }
     }
 }
+
+/** 视图是否已挂到某个屏幕上；挂上之后会触发重组。 */
+@Composable
+private fun rememberViewHasDisplay(view: android.view.View): Boolean {
+    val state = remember(view) { mutableStateOf(view.display != null) }
+    androidx.compose.runtime.DisposableEffect(view) {
+        val listener = object : android.view.View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: android.view.View) { state.value = v.display != null }
+            override fun onViewDetachedFromWindow(v: android.view.View) = Unit
+        }
+        view.addOnAttachStateChangeListener(listener)
+        // 组合提交时再看一次：第一次组合和挂上屏幕之间的空档里，监听器可能已经错过了。
+        state.value = view.display != null
+        onDispose { view.removeOnAttachStateChangeListener(listener) }
+    }
+    return state.value
+}
+
+private fun newFloatingRenderer(): CouiFloatingRenderer? =
+    if (Build.VERSION.SDK_INT >= 34 && io.github.mangi.eta.ui.components.EtaCouiSupport.shaders) {
+        runCatching { CouiFloatingRenderer.standalone() }
+            .onFailure { error ->
+                io.github.mangi.eta.core.AndroidAgentLogger.warnThrottled("coui_floating_renderer_failed") {
+                    "COUI floating renderer unavailable: ${error.javaClass.simpleName}"
+                }
+            }
+            .getOrNull()
+    } else null
+
+/** 着色器渲染器；偶尔建失败（如 GPU 正忙）时，接下来几帧再试，不让控件永久退回实色。 */
+@Composable
+private fun rememberFloatingRenderer(): CouiFloatingRenderer? {
+    val state = remember { mutableStateOf(newFloatingRenderer()) }
+    if (state.value == null && Build.VERSION.SDK_INT >= 34 && io.github.mangi.eta.ui.components.EtaCouiSupport.shaders) {
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            repeat(RENDERER_RETRY_FRAMES) {
+                androidx.compose.runtime.withFrameNanos { }
+                newFloatingRenderer()?.let { state.value = it; return@LaunchedEffect }
+            }
+        }
+    }
+    return state.value
+}
+
+private const val RENDERER_RETRY_FRAMES = 3
 
 @RequiresApi(34)
 @Composable
@@ -288,12 +335,7 @@ internal fun EtaApi34FloatingSurface(
     }
 }
 
-/** 半窗、对话框的 COUI 材质：有窗口背景源且设备支持时启用（背后的页面被模糊），否则为实色。 */
-@Composable
-internal fun rememberEtaDialogMaterial(dark: Boolean = CouiTheme.isDark): CouiDialogMaterial? {
-    val backdrop = rememberCouiWindowBackdrop()
-    return if (CouiDialogDefaults.isMaterialSupported() && backdrop != null) CouiDialogDefaults.material(dark) else null
-}
+private class EtaCouiButtonColors(val destructive: Color, val disabledAction: Color)
 
 internal enum class EtaCouiButtonRole { Primary, Secondary, Destructive, DestructiveFilled }
 
@@ -308,12 +350,16 @@ internal fun EtaCouiButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     role: EtaCouiButtonRole = EtaCouiButtonRole.Secondary,
-    minHeight: Dp = CouiDialogDefaults.buttonHeight,
+    minHeight: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
 ) {
     val dark = CouiTheme.isDark
     val scheme = CouiTheme.colorSchemeFor(dark)
-    val dialogColors = CouiDialogDefaults.themeColors(dark)
+    // 原 COUI 对话框配色里的警示色和不可用文字色（旧库去掉后写成常量，数值不变）。
+    val dialogColors = EtaCouiButtonColors(
+        destructive = if (dark) Color(0xFFFF6C61) else Color(0xFFDB382C),
+        disabledAction = if (dark) Color(0x28FFFFFF) else Color(0x42000000),
+    )
     val isPrimaryLike = role == EtaCouiButtonRole.Primary || role == EtaCouiButtonRole.DestructiveFilled
     val fillColor = when (role) {
         EtaCouiButtonRole.Primary -> if (enabled) scheme.accent else scheme.accent.copy(alpha = 0.3f)
@@ -396,197 +442,4 @@ internal fun EtaCouiButton(
     ) {
         Text(text = text, kind = CouiTextKind.ItemTitle, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
-
-/** 主操作（填充强调色；危险操作红色）。 */
-@Composable
-internal fun etaPrimaryDialogAction(
-    text: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    destructive: Boolean = false,
-    dark: Boolean = CouiTheme.isDark,
-): com.itos.coui.dialog.CouiDialogAction {
-    val accent = if (destructive) CouiDialogDefaults.themeColors(dark).destructive else CouiTheme.colorSchemeFor(dark).accent
-    return com.itos.coui.dialog.CouiDialogAction(
-        text = text, onClick = onClick, enabled = enabled,
-        style = com.itos.coui.dialog.CouiDialogActionStyle.Primary,
-        colors = CouiDialogDefaults.primaryActionColors(accent),
-    )
-}
-
-/**
- * 对话框里 [io.github.mangi.eta.ui.components.MiuixDialogActions] 声明的按钮，交给 COUI 对话框底部的按钮栏绘制
- * （与上游一致的并排 / 竖排规则）。只把可比较的文案与开关放进状态，点击回调走普通字段，避免反复重组。
- */
-internal class EtaDialogActionSink {
-    data class Spec(
-        val confirmText: String,
-        val confirmEnabled: Boolean,
-        val destructive: Boolean,
-        val cancelText: String,
-        val cancelEnabled: Boolean,
-    )
-    var spec by mutableStateOf<Spec?>(null)
-    var onConfirm: () -> Unit = {}
-    var onCancel: () -> Unit = {}
-}
-
-internal val LocalEtaDialogActionSink = staticCompositionLocalOf<EtaDialogActionSink?> { null }
-
-/**
- * 上游样式的弹窗（半窗）：从底部升起的 COUI 对话框，材质模糊背后的页面；标题、说明、内容，底部按钮栏。
- * 内容里的 MiuixDialogActions 会变成底部按钮；没有声明按钮时底部是「关闭」。
- */
-@Composable
-internal fun EtaCouiDialog(
-    show: Boolean,
-    title: String?,
-    message: String?,
-    onDismissRequest: () -> Unit,
-    closeText: String,
-    modifier: Modifier = Modifier,
-    placement: com.itos.coui.dialog.CouiDialogPlacement = com.itos.coui.dialog.CouiDialogPlacement.Bottom,
-    contentPadding: Dp = CouiDialogDefaults.contentPadding,
-    maxContentHeight: Dp = Dp.Unspecified,
-    dismissible: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val dark = CouiTheme.isDark
-    val sink = remember { EtaDialogActionSink() }
-    val spec = sink.spec
-    val confirm = if (spec != null) etaPrimaryDialogAction(spec.confirmText, { sink.onConfirm() }, spec.confirmEnabled, spec.destructive, dark)
-        else com.itos.coui.dialog.CouiDialogAction(closeText, onDismissRequest, enabled = dismissible)
-    val dismiss = spec?.let { com.itos.coui.dialog.CouiDialogAction(it.cancelText, { sink.onCancel() }, it.cancelEnabled) }
-    com.itos.coui.dialog.Dialog(
-        modifier = modifier.semantics { title?.let { paneTitle = it } },
-        visible = show,
-        onDismissRequest = { if (dismissible) onDismissRequest() },
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false,
-            dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible),
-        dark = dark,
-        title = title,
-        message = message,
-        confirmAction = confirm,
-        dismissAction = dismiss,
-        placement = placement,
-        material = rememberEtaDialogMaterial(dark),
-        backdrop = rememberCouiWindowBackdrop(),
-    ) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalEtaDialogActionSink provides sink) {
-            // 内容按列排布（与原来的对话框一致）；限制最大高度，里面的列表可以自己滚动。
-            androidx.compose.foundation.layout.Column(
-                Modifier.fillMaxWidth()
-                    .then(if (maxContentHeight != Dp.Unspecified) Modifier.heightIn(max = maxContentHeight) else Modifier)
-                    .padding(horizontal = contentPadding)
-                    .padding(top = 4.dp, bottom = 8.dp),
-            ) { content() }
-        }
-    }
-}
-
-/**
- * 上游的 COUI 输入对话框（CouiInputDialog）：标题、输入框（带清除钮）、底部「取消 / 确定」，材质模糊背后页面。
- * [error] 不为空时显示在输入框下方（红色）。
- */
-@Composable
-internal fun EtaCouiInputDialog(
-    visible: Boolean,
-    title: String?,
-    value: String,
-    onValueChange: (String) -> Unit,
-    confirmText: String,
-    onConfirm: () -> Unit,
-    onDismissRequest: () -> Unit,
-    message: String? = null,
-    placeholder: String? = null,
-    confirmEnabled: Boolean = true,
-    error: String? = null,
-    cancelText: String = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_cancel),
-) {
-    val dark = CouiTheme.isDark
-    var fieldValue by remember {
-        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length)))
-    }
-    if (fieldValue.text != value) {
-        fieldValue = fieldValue.copy(text = value, selection = androidx.compose.ui.text.TextRange(value.length))
-    }
-    com.itos.coui.dialog.InputDialog(
-        visible = visible,
-        title = title,
-        message = message,
-        value = fieldValue,
-        onValueChange = { next -> fieldValue = next; if (next.text != value) onValueChange(next.text) },
-        placeholder = placeholder,
-        counter = error,
-        counterIsError = error != null,
-        clearContentDescription = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.page_clear_84fcd7),
-        confirmAction = etaPrimaryDialogAction(confirmText, onConfirm, confirmEnabled, false, dark),
-        dismissAction = com.itos.coui.dialog.CouiDialogAction(cancelText, onDismissRequest),
-        onDismissRequest = onDismissRequest,
-        dark = dark,
-        material = rememberEtaDialogMaterial(dark),
-        backdrop = rememberCouiWindowBackdrop(),
-    )
-}
-
-/** 上游的系统顶栏按钮样式：流体材质、阴影与轮廓光（Android 14+）。 */
-@Composable
-internal fun rememberEtaToolbarStyle(dark: Boolean = CouiTheme.isDark): com.itos.coui.topappbar.CouiToolbarStyle {
-    val density = LocalDensity.current.density
-    val contour = LocalCouiContourGlowEnabled.current
-    val textStyle = com.itos.coui.text.rememberCouiTextStyle(CouiTextKind.TopBar)
-    val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
-    return CouiTopAppBarButtonDefaults.style(dark).copy(
-        contentColor = colors.textPrimary,
-        textStyle = textStyle,
-        cursorColor = colors.accent,
-        material = { CouiTopAppBarButtonDefaults.systemMaterial(dark, it) },
-        shadow = { CouiTopAppBarButtonDefaults.shadow(dark, it, density, contour, alphaScale = 1f) },
-    )
-}
-
-/**
- * COUI 顶栏图标按钮：Android 14+ 是浮动的液态玻璃圆钮（与上游一致），更低版本是带按压反馈的圆形按钮。
- * 必须放在 COUI 顶栏（TopAppBar / LargeTopAppBar）里。
- */
-@Composable
-internal fun EtaCouiTopBarIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val dark = CouiTheme.isDark
-    val renderer = remember { if (Build.VERSION.SDK_INT >= 34 && io.github.mangi.eta.ui.components.EtaCouiSupport.shaders) runCatching { CouiFloatingRenderer.standalone() }.getOrNull() else null }
-    val tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textPrimary
-    if (Build.VERSION.SDK_INT >= 34 && renderer != null) {
-        com.itos.coui.topappbar.TopAppBarButton(
-            modifier = modifier.then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier),
-            onClick = onClick, enabled = enabled, renderer = renderer, style = rememberEtaToolbarStyle(dark),
-        ) {
-            top.yukonga.miuix.kmp.basic.Icon(icon, null, Modifier.size(22.dp), tint = tint)
-        }
-    } else {
-        val source = remember { MutableInteractionSource() }
-        Box(
-            modifier.size(48.dp).clip(com.itos.coui.shape.CouiShape(24.dp, 2f))
-                .couiButtonFeedback(dark, source, enabled)
-                .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-                .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier),
-            contentAlignment = Alignment.Center,
-        ) { top.yukonga.miuix.kmp.basic.Icon(icon, null, Modifier.size(22.dp), tint = tint) }
-    }
-}
-
-/** 二级页的返回键（浮动液态玻璃圆钮）。 */
-@Composable
-internal fun EtaCouiBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    EtaCouiTopBarIconButton(
-        icon = androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowBackIos,
-        contentDescription = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_back),
-        onClick = onClick,
-        modifier = modifier,
-    )
 }

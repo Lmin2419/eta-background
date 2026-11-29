@@ -5,6 +5,7 @@ import io.github.mangi.eta.R
 
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import android.annotation.SuppressLint
 import android.app.Service
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -12,14 +13,17 @@ import io.github.mangi.eta.ui.MainActivity
 import android.os.Build
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import android.view.Gravity
@@ -46,6 +50,8 @@ import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.overlay.AgentHapticFeedback
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
+import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
+import io.github.mangi.eta.agent.overlay.cameraRingAdjust
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.agent.overlay.AgentOverlayCapsule
 import io.github.mangi.eta.agent.overlay.AgentOverlayClearance
@@ -55,9 +61,12 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.overlay.AgentOverlayVisibilityPolicy
 import io.github.mangi.eta.agent.overlay.applyEvent
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunContext
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
+import io.github.mangi.eta.config.KeepScreenOnPolicy
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
-import io.github.mangi.eta.core.ModuleConfig
+import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
@@ -106,10 +115,26 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private var displayedRun: RuntimeRunRegistry.Run? = null
     private val pendingStarts = linkedMapOf<String, () -> Unit>()
     private val pendingNotificationReplies = mutableSetOf<String>()
+    private var localPrefsListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     private var windowManager: WindowManager? = null
     private var glowView: ComposeView? = null
     private var runtimeGlowEnabled = true
+    private val runtimeGlowIntensity = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT)
+    private var runtimeGlowStyle = io.github.mangi.eta.data.model.AppearanceGlowStyle.SMART
+    private var runtimeGlowMark = io.github.mangi.eta.data.model.AppearanceGlowMark.CAMERA
+    // 智能流光：AI 在操作屏幕时四周细光，后台干活时摄像头小光圈（AmbientGlowPolicy）。
+    private val glowPresence = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.agent.overlay.GlowPresence.CAMERA)
+    // 当前光效窗口是真的在画流光（而不是只为保持亮屏的 1×1 空窗口）。
+    private var glowWindowVisual = false
+    /** 摄像头开孔位置；横竖屏切换后重新取（2026111625）。 */
+    private val glowCutout = androidx.compose.runtime.mutableStateOf<android.graphics.RectF?>(null)
+    private var endPulseParams: WindowManager.LayoutParams? = null
+    private val rotationWatcher by lazy {
+        io.github.mangi.eta.agent.overlay.DisplayRotationWatcher(this) { refitGlowWindows() }
+    }
+    private var endPulseView: ComposeView? = null
+    private val cameraRingAdjust = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.agent.overlay.CameraRingAdjust.AUTO)
     // Fail closed until the persisted preference is loaded; this controls only the legacy fallback.
     private var taskCompletionAlertsEnabled = false
     private var capsuleView: ComposeView? = null
@@ -162,6 +187,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     override fun onCreate() {
         super.onCreate()
         notificationOwner = this
+        // e52：后台屏在息屏时醒不过来，能不能点亮主屏——按设置和这次运行是不是定时任务决定。
+        com.eta.shadow.ShadowTools.mainWakePolicy = java.util.function.Predicate { sessionId ->
+            val run = runs.get(io.github.mangi.eta.config.BgScreenMainWake.runIdOf(sessionId))
+            val scheduled = run?.request?.handoff?.source == AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE
+            Prefs.bgScreenMainWake().allows(scheduled)
+        }
         savedStateRegistryController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
@@ -170,10 +201,26 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
         }, Context.RECEIVER_NOT_EXPORTED)
         AgentOverlayClearance.attach(clearanceHost)
+        Prefs.localAgentPreferences()?.let { prefs ->
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED || key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_MODE) {
+                    mainHandler.post(::updateKeepScreenOn)
+                }
+            }
+            localPrefsListener = listener
+            prefs.registerOnSharedPreferenceChangeListener(listener)
+        }
         serviceScope.launch { guiControl.state.collect(::applyGuiControlState) }
         serviceScope.launch {
             AppearanceSettingsRepository.settingsFlow().collect { appearance ->
                 taskCompletionAlertsEnabled = appearance.taskCompletionAlertsEnabled
+                runtimeGlowIntensity.value = appearance.runtimeGlowIntensity
+                cameraRingAdjust.value = appearance.cameraRingAdjust()
+                if (runtimeGlowStyle != appearance.runtimeGlowStyle || runtimeGlowMark != appearance.runtimeGlowBackgroundMark) {
+                    runtimeGlowStyle = appearance.runtimeGlowStyle
+                    runtimeGlowMark = appearance.runtimeGlowBackgroundMark
+                    publishExecutionState()
+                }
                 if (runtimeGlowEnabled != appearance.runtimeGlowEnabled) {
                     runtimeGlowEnabled = appearance.runtimeGlowEnabled
                     glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
@@ -207,15 +254,23 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     override fun onDestroy() {
+        com.eta.shadow.ShadowTools.mainWakePolicy = java.util.function.Predicate { false }
+        rotationWatcher.stop()
         destroyed = true
         pendingStarts.clear()
         taskStates.value = emptyList()
         if (notificationOwner === this) notificationOwner = null
+        localPrefsListener?.let { listener ->
+            Prefs.localAgentPreferences()?.unregisterOnSharedPreferenceChangeListener(listener)
+        }
+        localPrefsListener = null
         runCatching { unregisterReceiver(screenReceiver) }
         setKeepScreenOn(false)
         runs.all().forEach { run ->
             run.releaseIncoming()
-            run.session.cancel("Agent Runtime 服务已停止")
+            run.session.cancel(
+                AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime 服务已停止")
+            )
         }
         displayedRun = null
         serviceScope.cancel()
@@ -227,6 +282,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        removeEndPulse()
         resultCardView = null
         capsuleView = null
         glowView = null
@@ -243,6 +299,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             if (!isMessageSenderAllowed(msg)) {
                 if (msg.what == AgentRuntimeWire.MSG_START_RUN) {
                     AgentRuntimeWire.closeImageDescriptors(msg.data)
+                } else if (msg.what == AgentRuntimeWire.MSG_STEER) {
+                    AgentWireText.close(msg.data)
                 }
                 return
             }
@@ -250,7 +308,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 AgentRuntimeWire.MSG_START_RUN -> {
                     val data = msg.data
                     if (data == null) {
-                        finishWithFailure("Agent Runtime 请求缺少消息体", msg.replyTo)
+                        finishWithFailure(
+                            AppStrings.get(R.string.runtime_err_missing_body, "Agent Runtime 请求缺少消息体"),
+                            msg.replyTo,
+                        )
                         return
                     }
                     val incoming = runCatching {
@@ -259,13 +320,22 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         AndroidAgentLogger.warnThrottled("runtime_invalid_start_request") {
                             "Agent runtime rejected invalid start request: type=${throwable.safeLogType()}"
                         }
-                        finishWithFailure("Agent Runtime 请求格式无效", msg.replyTo)
+                        finishWithFailure(
+                            AppStrings.get(R.string.runtime_err_invalid_format, "Agent Runtime 请求格式无效"),
+                            msg.replyTo,
+                        )
                         return
                     }
                     val request = incoming.request
                     if (request.runId.isBlank() || (request.operation != AgentRuntimeWire.OP_COMPACT && request.prompt.isBlank() && incoming.images.isEmpty() && !incoming.hasDeferredPrompt)) {
                         incoming.close()
-                        finishWithFailure("Agent Runtime 请求缺少 runId 或用户输入", msg.replyTo)
+                        finishWithFailure(
+                            AppStrings.get(
+                                R.string.runtime_err_missing_input,
+                                "Agent Runtime 请求缺少 runId 或用户输入",
+                            ),
+                            msg.replyTo,
+                        )
                         return
                     }
                     ingestRunRequest(incoming, msg.replyTo, msg.sendingUid == android.os.Process.myUid())
@@ -274,6 +344,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 AgentRuntimeWire.MSG_CANCEL -> {
                     val runId = msg.data?.let(AgentRuntimeWire::runIdFromBundle).orEmpty()
                     if (runId.isNotBlank()) cancelRun(runId)
+                }
+
+                AgentRuntimeWire.MSG_STEER -> {
+                    steerRun(msg.data, msg.replyTo)
                 }
 
                 AgentRuntimeWire.MSG_ACK_RESULT -> {
@@ -287,9 +361,19 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                     val replyTo = msg.replyTo
                     dispatchResultIo {
                         val target = AgentRuntimeResultStore.readOwned(this@AgentRuntimeService, runId, owner)
-                        sendResultNow(replyTo, target?.result ?: AgentRuntimeWire.RunResult(
-                            runId, false, "", "完整运行结果不可用", contextSnapshotRef = runId,
-                        ))
+                        sendResultNow(
+                            replyTo,
+                            target?.result ?: AgentRuntimeWire.RunResult(
+                                runId,
+                                false,
+                                "",
+                                AppStrings.get(
+                                    R.string.runtime_err_full_result_unavailable,
+                                    "完整运行结果不可用",
+                                ),
+                                contextSnapshotRef = runId,
+                            ),
+                        )
                     }
                 }
 
@@ -445,7 +529,15 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (destroyed) {
             incoming?.close()
             sendRequestIngestedTo(replyTo, request.runId)
-            sendResultTo(replyTo, AgentRuntimeWire.RunResult(request.runId, false, "", "Agent Runtime 服务已停止"))
+            sendResultTo(
+                replyTo,
+                AgentRuntimeWire.RunResult(
+                    request.runId,
+                    false,
+                    "",
+                    AppStrings.get(R.string.runtime_err_service_stopped, "Agent Runtime 服务已停止"),
+                ),
+            )
             return null
         }
         val admission = runs.admit(request) {
@@ -490,10 +582,20 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         eventSink = { event -> sendEventTo(replyTo, event) },
                         resultSink = { result -> sendResultTo(replyTo, result) },
                     )
-                    if (!attached) sendResultTo(replyTo, AgentRuntimeWire.RunResult(
-                        request.runId, false, "", "任务已结束，请恢复完整结果",
-                        contextSnapshotRef = request.runId, operation = request.operation,
-                    ))
+                    if (!attached) sendResultTo(
+                        replyTo,
+                        AgentRuntimeWire.RunResult(
+                            request.runId,
+                            false,
+                            "",
+                            AppStrings.get(
+                                R.string.runtime_err_finished_recover,
+                                "任务已结束，请恢复完整结果",
+                            ),
+                            contextSnapshotRef = request.runId,
+                            operation = request.operation,
+                        ),
+                    )
                 }
                 return null
             }
@@ -509,13 +611,25 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             }
         }
         // Root 入口保留原有绑定服务生命周期；新增 FGS 不能成为厂商后台入口的新前置权限。
-        val allowBoundFallback = RootAccess.isGranted
-        val executionHeld = AgentExecutionService.acquire(
-            this, "run:${request.runId}", allowBoundFallback = allowBoundFallback,
-        ) { mainHandler.post { cancelRun(request.runId) } }
-        if (!executionHeld && !allowBoundFallback) {
-            failBeforeExecution(run, "无法启动后台执行服务，请返回胖小胖后重试")
-            return null
+        // 定时任务显式关闭运行进度通知且设备具备后台豁免时，同样跳过 FGS，做到运行时 0 通知。
+        val silentScheduledRun = isSilentScheduledRun(request)
+        val skipForegroundLease = silentScheduledRun &&
+            ScheduledTaskRunner.canRunSilentlyWithoutForegroundService(this)
+        if (!skipForegroundLease) {
+            val allowBoundFallback = RootAccess.isGranted
+            val executionHeld = AgentExecutionService.acquire(
+                this, "run:${request.runId}", allowBoundFallback = allowBoundFallback,
+            ) { mainHandler.post { cancelRun(request.runId) } }
+            if (!executionHeld && !allowBoundFallback) {
+                failBeforeExecution(
+                    run,
+                    AppStrings.get(
+                        R.string.runtime_err_fgs_start_failed,
+                        "无法启动后台执行服务，请返回 Eta 后重试",
+                    ),
+                )
+                return null
+            }
         }
         admission.replacedRuns.forEach { cancelRun(it.runId) }
         runCatching {
@@ -532,6 +646,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             }, entryPersistenceIo)
         }
         publishExecutionState()
+        updateKeepScreenOn()
         return run
     }
 
@@ -714,15 +829,20 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         ),
                     )
                 } else {
+                    val stopped = run.session.controller.isCancelled || isStoppedError(result.error)
                     enterFinalState(
                         AgentOverlayState(
                             phase = AgentOverlayPhase.FAILED,
-                            status = if (result.error == "已停止") {
+                            status = if (stopped) {
                                 AgentOverlayStatus.Stopped
                             } else {
                                 AgentOverlayStatus.RunFailed
                             },
-                            detailText = result.error.orEmpty(),
+                            detailText = if (stopped) {
+                                AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR)
+                            } else {
+                                result.error.orEmpty()
+                            },
                         ),
                     )
                 }
@@ -780,9 +900,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 "Agent runtime result delivery failed: type=${throwable.safeLogType()}"
             }
             // 不把传输失败伪装成已交付终态；引用使新客户端保留 outbox，等待完整恢复。
-            val fallback = AgentRuntimeWire.RunResult(result.runId, false, "",
-                "完整结果传输失败，已保存的历史未删除。请重新打开会话恢复。",
-                contextSnapshotRef = result.runId, operation = result.operation)
+            val fallback = AgentRuntimeWire.RunResult(
+                result.runId,
+                false,
+                "",
+                AppStrings.get(
+                    R.string.runtime_err_result_transfer_failed,
+                    "完整结果传输失败，已保存的历史未删除。请重新打开会话恢复。",
+                ),
+                contextSnapshotRef = result.runId,
+                operation = result.operation,
+            )
             try {
                 target?.send(Message.obtain(null, AgentRuntimeWire.MSG_RESULT).apply {
                     data = AgentRuntimeWire.toBundle(fallback)
@@ -951,7 +1079,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val run = runs.get(runId) ?: return
         if (run.preparing) {
             run.session.controller.cancel()
-            failBeforeExecution(run, "已停止")
+            failBeforeExecution(
+                run,
+                AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR),
+            )
             return
         }
         val session = run.session
@@ -961,6 +1092,56 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             if (displayedRun === run && !guiControl.state.value.userPaused) state.value = run.overlayState
             updateKeepScreenOn()
             publishExecutionState()
+        }
+    }
+
+    private fun steerRun(data: Bundle?, replyTo: Messenger?) {
+        if (data == null) {
+            sendSteerResponse("", replyTo, accepted = false)
+            return
+        }
+        var runId = ""
+        val text = try {
+            runId = AgentRuntimeWire.runIdFromBundle(data)
+            AgentRuntimeWire.steerTextFromBundle(data).trim()
+        } catch (throwable: Throwable) {
+            AndroidAgentLogger.warnThrottled("runtime_invalid_steer_request") {
+                "Agent runtime rejected invalid steer request: type=${throwable.safeLogType()}"
+            }
+            ""
+        } finally {
+            AgentWireText.close(data)
+        }
+        val run = runId.takeIf(String::isNotBlank)?.let(runs::get)
+        val event = if (run != null && text.isNotBlank()) run.supplement(text) else null
+        if (run == null || event == null) {
+            sendSteerResponse(runId, replyTo, accepted = false)
+            return
+        }
+        AndroidAgentLogger.info(
+            "Agent runtime supplement received: index=${event.index}, chars=${event.text.length}"
+        )
+        run.overlayState = run.overlayState.applyEvent(event)
+        if (displayedRun === run && guiControl.state.value.ownerRunId == run.runId && !guiControl.state.value.userPaused) {
+            state.value = run.overlayState
+        }
+        sendSteerResponse(runId, replyTo, accepted = true, supplementIndex = event.index)
+    }
+
+    private fun sendSteerResponse(
+        runId: String,
+        replyTo: Messenger?,
+        accepted: Boolean,
+        supplementIndex: Int = 0,
+    ) {
+        runCatching {
+            val msg = Message.obtain(null, AgentRuntimeWire.MSG_STEER_RESPONSE)
+            msg.data = AgentRuntimeWire.steerResponseBundle(runId, accepted, supplementIndex)
+            replyTo?.send(msg)
+        }.onFailure { throwable ->
+            AndroidAgentLogger.warnThrottled("runtime_steer_response_delivery_failed") {
+                "Agent runtime steer response failed: type=${throwable.safeLogType()}"
+            }
         }
     }
 
@@ -1062,6 +1243,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun handleEtaUiVisibilityChanged() {
         if (destroyed) return
+        // 「前台」档：你正看着胖小胖时，用后台虚拟屏的对话也常亮；离开界面就恢复按系统息屏。
+        updateKeepScreenOn()
         val run = displayedRun ?: return
         val suppress = AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(
             handoffSource = run.request.handoff?.source,
@@ -1084,13 +1267,24 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
+    /** 14.1 常亮三档：关 / 前台操作和对话时（默认）/ 所有任务。判定规则见 [KeepScreenOnPolicy]。 */
     private fun updateKeepScreenOn() {
-        val guiState = guiControl.state.value
-        val session = guiState.ownerRunId?.let(runs::get)?.session
-        setKeepScreenOn(
-            !guiState.userPaused && session != null && !session.isTerminal &&
-                !session.controller.isCancelled && !session.controller.isPaused,
-        )
+        if (destroyed) {
+            setKeepScreenOn(false)
+            return
+        }
+        val ownerRunId = guiControl.state.value.ownerRunId
+        val facts = runs.all().map { run ->
+            KeepScreenOnPolicy.RunFacts(
+                active = !run.session.isTerminal &&
+                    !run.session.controller.isCancelled &&
+                    !run.session.controller.isPaused,
+                ownsGui = run.runId == ownerRunId,
+                scheduled = run.request.handoff?.source == AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE,
+                usesBackgroundScreen = run.backgroundScreenPhase != null || run.lastBackgroundApp != null,
+            )
+        }
+        setKeepScreenOn(KeepScreenOnPolicy.shouldKeepOn(Prefs.keepScreenOnMode(), facts, MainActivity.isInForeground))
     }
 
     private fun applyGuiControlState(guiState: GuiControlCoordinator.State) {
@@ -1105,7 +1299,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 state.value = (owner?.overlayState ?: AgentOverlayState.Initial).copy(
                     phase = AgentOverlayPhase.PAUSED,
                     status = AgentOverlayStatus.Paused,
-                    detailText = "手机操作已暂停",
+                    detailText = AppStrings.get(R.string.runtime_detail_gui_paused, "手机操作已暂停"),
                 )
                 owner?.overlayState = state.value
                 syncActiveRunOverlayVisibility(owner ?: displayedRun)
@@ -1143,6 +1337,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
         val selected = active.firstOrNull { it.runId == guiControl.state.value.ownerRunId }
             ?: displayedRun?.takeIf { it in active } ?: active.lastOrNull()
+        val guiNow = guiControl.state.value
+        val operatingScreen = !guiNow.userPaused && guiNow.ownerRunId?.let(runs::get)?.session
+            ?.let { !it.isTerminal && !it.controller.isPaused && !it.controller.isCancelled } == true
+        glowPresence.value = io.github.mangi.eta.agent.overlay.AmbientGlowPolicy.presence(runtimeGlowStyle, operatingScreen, runtimeGlowMark)
         if (selected != null) {
             if (displayedRun !== selected) bindDisplayedRun(selected)
             state.value = selected.overlayState.copy(status = taskStatus(selected),
@@ -1165,6 +1363,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             // Foreground history may keep the legacy result context, never a running
             // glow. Background tools can also share names with foreground tools.
             ambientState.value = ambientState.value.copy(phase = AgentOverlayPhase.FINISHED)
+            // 流光正亮着时任务全部结束：四周细光亮起再暗下去一次，作为「结束」提示。
+            if (glowView != null && glowWindowVisual && runtimeGlowEnabled && isMainDisplayOn() &&
+                !MainActivity.isInForeground) showEndPulse()
             glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
             glowView = null
             glowParams = null
@@ -1173,7 +1374,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 if (displayedRun?.hasExecutedForegroundTool != true) displayedRun = null
             }
         }
-        val snapshots = active.map(::notificationState)
+        // 定时任务关了「运行时显示进度通知」时不出任务通知（上游 90d21919），只在完成时按任务设置推结果。
+        val snapshots = active.filterNot { isSilentScheduledRun(it.request) }.map(::notificationState)
         taskStates.value = snapshots
         AgentExecutionService.updateTasks(this, snapshots)
         if (!capsuleExpanded.value) setCapsuleWindowHeight(CAPSULE_COLLAPSED_HEIGHT_DP)
@@ -1201,6 +1403,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (expanded) setCapsuleWindowHeight(CAPSULE_CONTROLS_HEIGHT_DP)
     }
 
+    private fun isSilentScheduledRun(request: AgentRuntimeWire.RunRequest): Boolean {
+        val handoff = request.handoff ?: return false
+        if (handoff.source != AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE) return false
+        val scheduled = AgentExternalArchivePayload.from(handoff.payload)
+            ?.adapterPayload
+            ?.let(ScheduledTaskRunContext::fromAdapterPayload)
+            ?: return false
+        return !scheduled.showRunningNotification
+    }
+
+    @SuppressLint("WakelockTimeout")
     private fun setKeepScreenOn(enabled: Boolean) {
         keepScreenOnState.value = enabled
         capsuleView?.keepScreenOn = enabled
@@ -1227,8 +1440,19 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             !it.session.isTerminal && !it.queued && !it.session.controller.isPaused && !it.session.controller.isCancelled
         }
         if ((showGlow || keepScreenOn.value) && glowView == null) {
+            val corners = screenCornerRadii()
+            glowCutout.value = io.github.mangi.eta.agent.overlay.CameraCutoutLocator.bounds(overlayContext())
+            rotationWatcher.start()
+            val sweep = runtimeGlowStyle == io.github.mangi.eta.data.model.AppearanceGlowStyle.SMART
             val glow = createOverlayComposeView {
-                if (showGlow) AgentOverlayGlow(state = ambientState.value, corners = screenCornerRadii())
+                if (showGlow) {
+                    androidx.compose.runtime.DisposableEffect(Unit) {
+                        io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing.value = true
+                        onDispose { io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing.value = false }
+                    }
+                    AgentOverlayGlow(state = ambientState.value, corners = corners, intensity = runtimeGlowIntensity.value,
+                        presence = glowPresence.value, cameraCutout = glowCutout.value, startSweep = sweep, ringAdjust = cameraRingAdjust.value)
+                }
             }
             val glowLp = glowLayoutParams().apply {
                 // Keep the existing foreground-only screen-on behavior when visuals are off.
@@ -1243,6 +1467,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             }.onSuccess {
                 glowView = glow
                 glowParams = glowLp
+                glowWindowVisual = showGlow
             }
         }
 
@@ -1539,6 +1764,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun overlayContext(): Context =
         AgentAccessibilityService.current() ?: this
 
+    /** 横竖屏切换后：光效窗口按新的屏幕大小铺满，开孔位置重新取。 */
+    private fun refitGlowWindows() {
+        val wm = windowManager ?: return
+        glowCutout.value = io.github.mangi.eta.agent.overlay.CameraCutoutLocator.bounds(overlayContext())
+        io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowParams)
+        io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
+    }
+
     @Suppress("DEPRECATION")
     private fun glowLayoutParams(): WindowManager.LayoutParams {
         // 真实屏幕高度（含状态栏 + 导航栏），MATCH_PARENT 在部分设备不含系统栏
@@ -1569,6 +1802,30 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             setFitInsetsTypes(0)
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
+    }
+
+    /** 「结束」提示：单独一个触摸穿透的全屏窗口，播完一次呼吸就自己收起。 */
+    private fun showEndPulse() {
+        if (endPulseView != null) return
+        val wm = windowManager ?: return
+        val corners = screenCornerRadii()
+        val intensity = runtimeGlowIntensity.value
+        val view = createOverlayComposeView {
+            AgentOverlayEndPulse(corners, intensity) { mainHandler.post { removeEndPulse() } }
+        }
+        val params = glowLayoutParams()
+        runCatching { wm.addView(view, params) }
+            .onSuccess { endPulseView = view; endPulseParams = params }
+            .onFailure { throwable ->
+                AndroidAgentLogger.warnThrottled("runtime_end_pulse_add_view_failed") {
+                    "Agent runtime end pulse addView failed: type=${throwable.safeLogType()}"
+                }
+            }
+    }
+
+    private fun removeEndPulse() {
+        endPulseView?.let { view -> runCatching { (windowManager ?: (overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager))?.removeView(view) } }
+        endPulseView = null
     }
 
     /**
@@ -1667,6 +1924,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeOverlayWindows() {
+        removeEndPulse()
         mainHandler.removeCallbacksAndMessages(hideToken)
         mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = false
@@ -1684,18 +1942,20 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         windowManager = null
     }
 
-    private fun isMessageSenderAllowed(msg: Message): Boolean {
-        val uid = msg.sendingUid
-        if (uid == Process.myUid()) return true
-        val packages = runCatching {
-            packageManager.getPackagesForUid(uid)
-        }.getOrNull().orEmpty()
-        return packages.any { it in ModuleConfig.AGENT_RUNTIME_ENTRY_PACKAGES }
-    }
+    private fun isMessageSenderAllowed(msg: Message): Boolean =
+        msg.sendingUid == Process.myUid()
 
     private fun isNightMode(): Boolean {
         val mode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         return mode == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun isStoppedError(error: String?): Boolean {
+        if (error.isNullOrBlank()) return false
+        return error == LEGACY_STOPPED_ERROR ||
+            error == SYNTHETIC_STOPPED_ERROR ||
+            error == "Stopped" ||
+            error == AppStrings.get(R.string.runtime_err_stopped, LEGACY_STOPPED_ERROR)
     }
 
     private fun currentRuntimePermissions(): AgentRuntimePolicy.Permissions =
@@ -1718,6 +1978,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             owner.prepareNotificationReply(sourceRunId, conversationId, text, pending, complete)
         }
 
+        /** 运行时是否还有这个没结束的任务（通知按钮判断卡片是不是陈旧的）。主线程调用。 */
+        internal fun hasActiveRun(runId: String): Boolean {
+            val owner = notificationOwner ?: return false
+            return !owner.destroyed && owner.runs.get(runId)?.session?.isTerminal == false
+        }
+
         internal fun dispatchNotificationAction(action: String, runId: String) {
             val owner = notificationOwner ?: return
             owner.mainHandler.post {
@@ -1725,7 +1991,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             }
         }
 
-        // 只投影到 App 与 GUI 浮层的现有窗口，窗口不可见时由系统恢复息屏。
+        // 有活跃任务且开启常亮开关时为 true；同步投影到 App 前台窗口、悬浮窗并持有屏幕唤醒锁。
         private val keepScreenOnState = MutableStateFlow(false)
         val keepScreenOn = keepScreenOnState.asStateFlow()
 
@@ -1735,6 +2001,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
 
         private const val ACTION_KEEP_ALIVE = "io.github.mangi.eta.agent.runtime.KEEP_ALIVE"
+        private const val WAKE_LOCK_TAG = "Eta:AgentRun"
+        private const val LEGACY_STOPPED_ERROR = "已停止"
+        private const val SYNTHETIC_STOPPED_ERROR = "eta_status:stopped"
         private const val HIDE_DELAY_MS = 2_500L
         private const val RESULT_REVIEW_DELAY_MS = 120_000L
         private const val RESULT_CARD_HEIGHT_RATIO = 0.5f

@@ -22,8 +22,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.data.model.GeminiProviderSetting
 import io.github.mangi.eta.data.model.AnthropicProviderSetting
+import io.github.mangi.eta.data.model.GeminiEndpointMode
+import io.github.mangi.eta.data.model.GeminiProviderSetting
 import io.github.mangi.eta.data.model.OpenAiEndpointMode
 import io.github.mangi.eta.data.model.ProviderAuthModes
 import io.github.mangi.eta.data.model.ProviderSetting
@@ -54,6 +55,8 @@ internal fun ProviderConnectionFields(
     val oauth = ProviderAuthModes.isOAuth(draft.authMode)
     val accountMode = providerAccountAuthMode(provider)
 
+    val isGeminiVertex = provider is GeminiProviderSetting &&
+        GeminiEndpointMode.normalize(draft.endpointMode) == GeminiEndpointMode.VERTEX_AI
     Column(modifier = Modifier.padding(16.dp)) {
         TextField(
             value = draft.name,
@@ -64,11 +67,32 @@ internal fun ProviderConnectionFields(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+    if (provider is GeminiProviderSetting) {
+        EtaPreferenceDivider(hasLeading = false)
+        EtaWindowSpinnerPreference(
+            title = stringResource(R.string.provider_i18n_gemini_platform),
+            items = listOf(DropdownItem(text = "Google AI Studio"), DropdownItem(text = "Google Cloud Vertex AI")),
+            selectedIndex = if (isGeminiVertex) 1 else 0,
+            enabled = enabled,
+            summary = if (isGeminiVertex) {
+                stringResource(R.string.provider_i18n_gemini_vertex_summary)
+            } else {
+                stringResource(R.string.provider_i18n_gemini_ai_studio_summary)
+            },
+            onSelectedIndexChange = { index ->
+                onDraftChange(
+                    draft.withGeminiEndpointMode(
+                        if (index == 1) GeminiEndpointMode.VERTEX_AI else GeminiEndpointMode.AI_STUDIO,
+                    ),
+                )
+            },
+        )
+    }
     if (accountMode != null) {
         EtaPreferenceDivider(hasLeading = false)
         EtaWindowSpinnerPreference(
-            title = "认证方式",
-            items = listOf(DropdownItem(text = "API Key"), DropdownItem(text = "账号登录")),
+            title = stringResource(R.string.provider_i18n_auth_method),
+            items = listOf(DropdownItem(text = "API Key"), DropdownItem(text = stringResource(R.string.provider_i18n_auth_account_login))),
             selectedIndex = if (oauth) 1 else 0,
             enabled = enabled,
             onSelectedIndexChange = { index ->
@@ -128,6 +152,26 @@ internal fun ProviderConnectionFields(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            if (isGeminiVertex) {
+                Spacer(modifier = Modifier.height(12.dp))
+                TextField(
+                    value = draft.vertexProject,
+                    onValueChange = { onDraftChange(draft.copy(vertexProject = it)) },
+                    label = stringResource(R.string.provider_vertex_project_label),
+                    singleLine = true,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                TextField(
+                    value = draft.vertexLocation,
+                    onValueChange = { onDraftChange(draft.copy(vertexLocation = it)) },
+                    label = "Location",
+                    singleLine = true,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         if (provider !is AnthropicProviderSetting && provider !is GeminiProviderSetting) {
             EtaPreferenceDivider(hasLeading = false)
@@ -146,7 +190,7 @@ internal fun ProviderConnectionFields(
             )
         }
     }
-    if (provider is GeminiProviderSetting || (draft.endpointMode == OpenAiEndpointMode.RESPONSES && provider !is AnthropicProviderSetting)) {
+    if ((provider is GeminiProviderSetting && !isGeminiVertex) || (draft.endpointMode == OpenAiEndpointMode.RESPONSES && provider !is AnthropicProviderSetting)) {
         EtaPreferenceDivider(hasLeading = false)
         EtaSwitchPreference(
             title = if (provider is GeminiProviderSetting) "Google Search" else stringResource(R.string.ui_server_side_web_search_ddb8e0),

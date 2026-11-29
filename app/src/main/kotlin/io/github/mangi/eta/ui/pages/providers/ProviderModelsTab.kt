@@ -2,6 +2,7 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -131,7 +132,7 @@ private val editableReasoningEfforts = listOf(
  * 常见上下文窗口档位。取十进制整数：标称 262,144、1,048,576 的模型按 256K、1M 填写只会略早压缩，
  * 不会越过真实上限。
  */
-internal val contextWindowPresets = listOf(128_000, 200_000, 256_000, 1_000_000)
+internal val contextWindowPresets = listOf(128_000, 200_000, 256_000, 512_000, 1_000_000)
 
 private val modelDialogBodyMaxHeight = 520.dp
 private val modelDialogChromeHeight = 112.dp
@@ -296,7 +297,13 @@ internal fun ProviderModelsTab(
                                         if (ProviderAuthModes.isOAuth(provider.authMode)) {
                                             val sync = ModelRepository.syncRemoteCatalog(catalog)
                                             RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
-                                            message = "已同步 ${sync.fetchedCount} 个远端模型"
+                                            message = AppStrings.quantity(
+                                                R.plurals.provider_i18n_synced_remote_models,
+                                                sync.fetchedCount,
+                                                "已同步 %d 个远端模型",
+                                                "已同步 %d 个远端模型",
+                                                sync.fetchedCount,
+                                            )
                                             return@launch
                                         }
                                         val candidates = ModelRepository.newRemoteModels(provider.id, catalog.models)
@@ -497,6 +504,7 @@ internal fun ProviderModelsTab(
     editingModel?.let { model ->
         ModelEditDialog(
             nativeGemini = provider is GeminiProviderSetting,
+            vertexGemini = (provider as? GeminiProviderSetting)?.isVertexAi == true,
             model = model,
             isNew = isCreatingModel,
             isSaving = isMutatingModel,
@@ -875,6 +883,7 @@ private fun ModelListItem(
 @Composable
 private fun ModelEditDialog(
     nativeGemini: Boolean,
+    vertexGemini: Boolean,
     model: Model,
     isNew: Boolean,
     isSaving: Boolean,
@@ -884,8 +893,18 @@ private fun ModelEditDialog(
     onDelete: (() -> Unit)?,
 ) {
     val context = LocalContext.current
+    val initialCapabilities = when {
+        vertexGemini -> GeminiModelCapabilities.resolveVertexReasoning(model)
+        nativeGemini -> GeminiModelCapabilities.resolveReasoning(model)
+        else -> model.effectiveReasoningCapabilities
+    }
     var displayName by remember(model.id, isNew) { mutableStateOf(model.displayName) }
     var modelId by remember(model.id, isNew) { mutableStateOf(model.modelId) }
+    val availableEfforts = when {
+        vertexGemini -> GeminiModelCapabilities.requestReasoningCapabilities(modelId).supportedEfforts
+        nativeGemini -> GeminiModelCapabilities.configurableEfforts
+        else -> editableReasoningEfforts
+    }
     var contextWindowOverrideText by remember(model.id, isNew) {
         // 早先拉取、未写入窗口的模型也带着远端标注，打开编辑时直接预填。
         mutableStateOf((model.contextWindowOverride ?: model.contextWindow)?.toString().orEmpty())
@@ -895,10 +914,7 @@ private fun ModelEditDialog(
             model.reasoningOverride != null || model.reasoningCapabilitiesOverride != null
         )
     }
-    // 上游 3.4.2：Gemini 原生连接也可手动开关并选择思考档位，是否支持交给服务端校验。
-    val initialCapabilities = if (nativeGemini) GeminiModelCapabilities.resolveReasoning(model)
-        else model.effectiveReasoningCapabilities
-    val availableEfforts = if (nativeGemini) GeminiModelCapabilities.configurableEfforts else editableReasoningEfforts
+    // 上游 3.4.2：Gemini 原生连接也可手动开关并选择思考档位，是否支持交给服务端校验；Vertex 按 Gemini 4 档位（a8ad5a5d）。
     var reasoningEnabled by remember(model.id, isNew) {
         mutableStateOf(
             if (nativeGemini) model.reasoningOverride ?: initialCapabilities?.supportedEfforts.orEmpty().isNotEmpty()
@@ -914,6 +930,9 @@ private fun ModelEditDialog(
         )
     }
     val contextError = contextWindowInputError(contextWindowOverrideText)
+    val modelIdError = if (vertexGemini && modelId.isNotBlank() && !GeminiModelCapabilities.isGemini4(modelId)) {
+        stringResource(R.string.provider_i18n_vertex_gemini4_only)
+    } else null
 
     fun resetAutomaticReasoning() {
         reasoningOverrideActive = false
@@ -1046,13 +1065,13 @@ private fun ModelEditDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (nativeGemini) "配置思考档位" else stringResource(R.string.ui_support_thinking_5b9e4c),
+                            text = if (nativeGemini) stringResource(R.string.provider_i18n_gemini_thinking_levels) else stringResource(R.string.ui_support_thinking_5b9e4c),
                             style = MiuixTheme.textStyles.body1,
                             color = MiuixTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = if (nativeGemini) {
-                                "关闭时仅使用 Default，不发送档位参数；不会关闭模型自身的思考。"
+                                stringResource(R.string.provider_i18n_gemini_thinking_summary)
                             } else if (reasoningOverrideActive) {
                                 stringResource(R.string.page_covered_model_automatic_capabilities_3fa7d4)
                             } else {
@@ -1105,13 +1124,16 @@ private fun ModelEditDialog(
                     }
                 }
                 Text(
-                    text = if (nativeGemini) "可手动选择档位，是否支持由服务端校验。Default 始终可用。"
-                        else stringResource(R.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d),
+                    text = when {
+                        vertexGemini -> stringResource(R.string.provider_i18n_vertex_effort_help)
+                        nativeGemini -> stringResource(R.string.provider_i18n_gemini_effort_help)
+                        else -> stringResource(R.string.ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d)
+                    },
                     style = MiuixTheme.textStyles.footnote2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
-                error?.let { message ->
+                (modelIdError ?: error)?.let { message ->
                     Text(
                         text = message,
                         style = MiuixTheme.textStyles.footnote2,
@@ -1160,6 +1182,7 @@ private fun ModelEditDialog(
             confirmEnabled = !isSaving &&
                 displayName.isNotBlank() &&
                 modelId.isNotBlank() &&
+                modelIdError == null &&
                 contextError == null,
             cancelEnabled = !isSaving,
             onCancel = onDismiss,

@@ -60,6 +60,10 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_23_24,
                 EtaDatabase.MIGRATION_24_25,
                 EtaDatabase.MIGRATION_25_26,
+                EtaDatabase.MIGRATION_26_27,
+                EtaDatabase.MIGRATION_27_28,
+                EtaDatabase.MIGRATION_28_29,
+                EtaDatabase.MIGRATION_29_30,
             )
             .build()
         try {
@@ -132,6 +136,27 @@ class EtaDatabaseMigrationTest {
             assertEquals(emptyList<RuntimeInFlightRunWithEvents>(), inFlightRuns)
             assertEquals(listOf("mcp-1"), mcpServers.map { it.id })
             assertEquals(null, mcpServers.single().toolsExpireAt)
+            assertEquals(null, mcpServers.single().toolsTruncationReason)
+
+            // 验证超大 MCP 工具目录通过分块表存储与恢复，且删除服务器后触发器自动清理分块。
+            val hugeToolsJson = "[\"${"x".repeat(40_000)}\"]"
+            runBlocking(Dispatchers.IO) {
+                database.mcpServerDao().insert(
+                    mcpServers.single().copy(
+                        id = "mcp-oversized",
+                        toolsJson = hugeToolsJson,
+                        toolsTruncationReason = "tool_limit",
+                    ),
+                )
+                val restored = database.mcpServerDao().serverById("mcp-oversized")!!
+                assertEquals(hugeToolsJson, restored.toolsJson)
+                assertEquals("tool_limit", restored.toolsTruncationReason)
+                assertEquals(1, database.mcpServerDao().delete("mcp-oversized"))
+                assertEquals(
+                    0,
+                    database.mcpServerDao().textChunks("mcp_servers", "mcp-oversized", "tools", 10, 0).size,
+                )
+            }
             assertEquals(null, provider.models.first().contextWindowOverride)
             assertEquals(null, provider.models.first().reasoningOverride)
             assertEquals(null, provider.models.first().reasoningCapabilitiesOverride)
@@ -171,7 +196,7 @@ class EtaDatabaseMigrationTest {
             }
             return tables.associateWith { table ->
                 db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id") }
+                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location") }
                     buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
                 }
             }
@@ -184,11 +209,14 @@ class EtaDatabaseMigrationTest {
             snapshot(db)
         }
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
-            .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26).build()
+            .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
+                EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
+                EtaDatabase.MIGRATION_29_30).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
-            assertEquals(26, migrated.version)
-            assertEquals(before, snapshot(migrated))
+            assertEquals(LATEST_DB_VERSION, migrated.version)
+            // 之后版本新建的空表不参与比较，只核对迁移前已有的表。
+            assertEquals(before, snapshot(migrated).filterKeys { it in before.keys })
             runBlocking(Dispatchers.IO) {
                 val dao = db.conversationDao()
                 dao.conversationEntities().forEach { assertEquals(null, it.archivedAt) }
@@ -222,7 +250,7 @@ class EtaDatabaseMigrationTest {
                 buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
             }
             return tables.associateWith { table -> db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id") }
+                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location") }
                 buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
             } }
         }
@@ -245,8 +273,8 @@ class EtaDatabaseMigrationTest {
         try {
             // Exercise production registration AND its existing destructive fallback, not a hand-built migration list.
             val db = EtaDatabase.get(context).openHelper.writableDatabase
-            assertEquals(26, db.version)
-            assertEquals("Missing production migration must never erase existing rows", before, snapshot(db))
+            assertEquals(LATEST_DB_VERSION, db.version)
+            assertEquals("Missing production migration must never erase existing rows", before, snapshot(db).filterKeys { it in before.keys })
             db.query("SELECT archived_at, pinned_at, group_id, model_id FROM conversations WHERE id='conv-1'").use {
                 org.junit.Assert.assertTrue(it.moveToFirst()); assertEquals(1234L, it.getLong(0))
                 org.junit.Assert.assertTrue(it.isNull(1)); org.junit.Assert.assertTrue(it.isNull(2))
@@ -381,3 +409,6 @@ class EtaDatabaseMigrationTest {
         )
     }
 }
+
+/** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
+private const val LATEST_DB_VERSION = 30

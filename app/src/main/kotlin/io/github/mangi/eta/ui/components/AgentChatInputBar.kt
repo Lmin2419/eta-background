@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.animation.animateContentSize
@@ -17,6 +19,7 @@ import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -85,7 +88,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
-import com.itos.coui.menu.couiMenuAnchor
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.ui.layout.positionInWindow
@@ -224,12 +226,39 @@ internal fun AgentChatInputBar(
     }
     val speechSettings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsState(initial = null)
     val recognitionEnabled = speechSettings?.recognitionEnabled == true
-    val dictation = rememberSpeechInput { recognized ->
-        textFieldState.edit {
-            val range = selection
-            replace(range.min, range.max, recognized)
-            selection = TextRange(range.min + recognized.length)
-        }
+    val dictation = rememberSpeechInput(
+        onHoldResult = { recognized ->
+            val spoken = recognized.trim()
+            if (spoken.isEmpty()) return@rememberSpeechInput
+            val draft = textFieldState.text.toString()
+            val toSubmit = if (draft.isBlank()) {
+                spoken
+            } else {
+                textFieldState.edit {
+                    val range = selection
+                    replace(range.min, range.max, spoken)
+                    selection = TextRange(range.min + spoken.length)
+                }
+                textFieldState.text.toString().trim()
+            }
+            textFieldState.clearText()
+            onSubmit(toSubmit)
+        },
+        onResult = { recognized ->
+            textFieldState.edit {
+                val range = selection
+                replace(range.min, range.max, recognized)
+                selection = TextRange(range.min + recognized.length)
+            }
+        },
+    )
+    val dictationState by dictation.state.collectAsState()
+    var holdCancelling by remember { mutableStateOf(false) }
+    val isHoldingSpeech =
+        dictationState.active && dictationState.holdToTalk &&
+            dictationState.phase != io.github.mangi.eta.agent.voice.EtaSpeechPhase.RECOGNIZING
+    LaunchedEffect(isHoldingSpeech) {
+        if (!isHoldingSpeech) holdCancelling = false
     }
     LaunchedEffect(isEditingMessage, recognitionEnabled) { dictation.cancel() }
     val draftRequest = LocalChatDraftRequest.current?.value
@@ -283,7 +312,7 @@ internal fun AgentChatInputBar(
     ) {
         ConversationLiveTasks(shortcuts.conversationId, shortcuts.onOpenTasks)
         remoteComposer?.aboveInput?.invoke()
-        if (recognitionEnabled) SpeechInputFeedback(dictation)
+        if (recognitionEnabled) SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
         AnimatedVisibility(
             visible = queuedMessages.isNotEmpty(),
             enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
@@ -396,8 +425,20 @@ internal fun AgentChatInputBar(
                     val inputTextStyle = EtaTheme.type.body
                     val character = LocalRoleplayChat.current
                     if (textFieldState.text.isBlank()) {
+                        val hintColor by animateColorAsState(
+                            targetValue = when {
+                                isHoldingSpeech && holdCancelling -> StatusError
+                                isHoldingSpeech -> MiuixTheme.colorScheme.primary
+                                else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            },
+                            animationSpec = tween(durationMillis = 150),
+                            label = "input_hint_color",
+                        )
                         Text(
                             text = when {
+                                isHoldingSpeech && holdCancelling ->
+                                    stringResource(R.string.speech_hold_release_to_cancel)
+                                isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
                                 // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
                                 character != null && isStreaming ->
                                     stringResource(R.string.chat_character_typing, character.characterName)
@@ -585,23 +626,17 @@ private fun ThinkingEffortChip(
     modifier: Modifier = Modifier,
 ) {
     var showPopup by remember { mutableStateOf(false) }
-    val anchor = com.itos.coui.menu.rememberCouiMenuAnchor()
+    val anchor = rememberEtaMenuAnchor()
     val menuEnabled = enabled && options.size > 1
     LaunchedEffect(menuEnabled) {
         if (!menuEnabled) showPopup = false
     }
-    val level = stringResource(when (effort) {
-        ReasoningEffort.OFF -> R.string.eta_effort_off
-        ReasoningEffort.MINIMAL, ReasoningEffort.LOW -> R.string.eta_effort_quick
-        ReasoningEffort.HIGH, ReasoningEffort.XHIGH, ReasoningEffort.MAX -> R.string.eta_effort_deep
-        else -> R.string.eta_effort_standard
-    })
-    val label = stringResource(R.string.eta_effort_label, level)
+    val label = stringResource(R.string.eta_effort_label, reasoningEffortLevelText(effort))
     val colors = EtaTheme.colors
     Row(
         modifier
             .heightIn(min = ChatInputActionSize)
-            .couiMenuAnchor(anchor)
+            .etaMenuAnchor(anchor)
             .clip(EtaTheme.shapes.radiusFull)
             .clickable(enabled = menuEnabled, role = androidx.compose.ui.semantics.Role.Button) { anchor.open { showPopup = true } }
             .padding(horizontal = 8.dp),
@@ -688,3 +723,12 @@ private fun PendingImageStrip(
         }
     }
 }
+
+/** 思考强度的短名（关、快速、标准、深入）：输入框的「思考 · …」、模型预设的说明共用。 */
+@Composable
+internal fun reasoningEffortLevelText(effort: ReasoningEffort): String = stringResource(when (effort) {
+    ReasoningEffort.OFF -> R.string.eta_effort_off
+    ReasoningEffort.MINIMAL, ReasoningEffort.LOW -> R.string.eta_effort_quick
+    ReasoningEffort.HIGH, ReasoningEffort.XHIGH, ReasoningEffort.MAX -> R.string.eta_effort_deep
+    else -> R.string.eta_effort_standard
+})
