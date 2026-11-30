@@ -11,15 +11,16 @@ object EtaTypography {
     private fun style(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) =
         TextStyle(fontFamily = FontFamily.Default, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight)
 
-    // 阶段 11：问候语、页面标题、Markdown 标题用系统衬线体（中文为系统宋体，不打包字体），
-    // 正文与控件仍是无衬线；衬线体本身笔画重，字重降到 Medium。
-    private fun serif(size: Int, height: Int) =
-        TextStyle(fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = height.sp, fontWeight = FontWeight.Medium)
+    // 15 号方案（用户要求，参考上游 4.0）：全 App 只用系统无衬线体（小米上是 MiSans，ColorOS 上是 OPlus Sans），
+    // 不再用衬线体（宋体）做问候语、页面标题和 Markdown 标题；标题字重用 SemiBold。等宽字体只用于代码。
+    // 字号与 Miuix 的 textStyles 对齐：标题 32/24/20（title1/2/3）、标题行 17（headline1）、正文与行标题 16（body1/headline2）、
+    // 说明 14（body2）、脚注 13/11（footnote1/2）。只有标签小字 caption（12）和 Markdown 标题是胖小胖自己的字号。
+    private fun title(size: Int, height: Int) =
+        TextStyle(fontFamily = FontFamily.Default, fontSize = size.sp, lineHeight = height.sp, fontWeight = FontWeight.SemiBold)
 
-    val display = serif(30, 38)
-    val title1 = serif(26, 34)
-    val title2 = serif(20, 28)
-    // 小字号衬线发虚：顶栏小标题用无衬线。衬线只用于 display/title1/title2 与 Markdown H1/H2。
+    val display = title(32, 40)
+    val title1 = title(24, 32)
+    val title2 = title(20, 28)
     val topBarTitle = style(17, 24, FontWeight.SemiBold)
     val headline = style(17, 24, FontWeight.SemiBold)
     val body = style(16, 26)
@@ -31,8 +32,8 @@ object EtaTypography {
     val micro = style(11, 14)
     val mono = style(13, 20).copy(fontFamily = EtaMonospace)
     val inlineCode = mono.copy(fontSize = 14.sp)
-    val markdownH1 = serif(22, 30)
-    val markdownH2 = serif(19, 28)
+    val markdownH1 = title(22, 30)
+    val markdownH2 = title(19, 28)
     val markdownH3 = style(17, 26, FontWeight.SemiBold)
     fun tabular(style: TextStyle) = style.copy(fontFeatureSettings = "tnum")
 }

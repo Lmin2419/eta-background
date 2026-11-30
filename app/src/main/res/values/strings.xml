@@ -1570,13 +1570,12 @@
   <string name="eta_effort_deep">Deep</string>
   <string name="eta_work_process">Work process</string>
     <string name="eta_select_text">Select text</string>
-  <string name="eta_settings_models">Models and conversations</string>
-  <string name="eta_settings_capabilities">Capabilities</string>
+  <string name="eta_settings_models">Models</string>
+  <string name="eta_settings_capabilities">Tools</string>
   <string name="eta_settings_background">Background execution</string>
   <string name="eta_settings_assistant">System assistant</string>
   <string name="eta_settings_permissions">Permissions and enhancements</string>
-  <string name="eta_settings_personalization">Personalization</string>
-  <string name="eta_settings_data">Data</string>
+  <string name="eta_settings_personalization">General</string>
   <string name="eta_more_assistant_settings">More assistant settings</string>
   <string name="eta_assistant_details_summary">Configure vendor assistant handoff, voice wake and Circle to Search. Connect the required enhancements to change these options.</string>
   <string name="eta_assistant_details_unavailable">No assistant enhancements available</string>
@@ -2264,4 +2263,6 @@
   <string name="native_assistant_foreign_cleared">A power-key backup copied over from another phone was discarded; those settings never applied to this phone.</string>
   <string name="appearance_high_refresh_rate">Always use the highest refresh rate</string>
   <string name="appearance_high_refresh_rate_summary">Keeps 胖小胖 at the screen\'s highest refresh rate so transitions stay smooth; uses a little more battery. On by default on Xiaomi HyperOS, which otherwise holds apps at a low rate and only speeds up after a tap.</string>
+  <string name="settings_conversation_memory">Conversations &amp; memory</string>
+  <string name="settings_extensions">Extensions</string>
 </resources>

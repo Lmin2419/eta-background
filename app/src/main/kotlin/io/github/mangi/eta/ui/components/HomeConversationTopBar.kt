@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.NewMessage
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
@@ -127,7 +129,7 @@ internal fun HomeConversationTopBar(
                 if (character == null && !conversationTitle.isNullOrBlank()) ChatTitleCapsule(conversationTitle, models, locked, openModels)
                 else ModelPill(models, locked, character != null, openModels)
             }
-            Box(Modifier.etaChromeScale()) { CircleIconButton(Icons.Outlined.Add, stringResource(R.string.action_new_conversation), onNew) }
+            Box(Modifier.etaChromeScale()) { CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.action_new_conversation), onNew, iconSize = GlassIconSize) }
         }
         if (onOpenConversation != null) HomeDoneNotice(currentConversationId, onOpenConversation, onOpenDesktopSession ?: {})
         if (showBackgroundCapsule) HomeTaskCapsule(currentConversationId, onTasks, onOpenConversation ?: {}, onOpenDesktopSession ?: {})

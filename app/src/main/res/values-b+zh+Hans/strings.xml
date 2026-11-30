@@ -1554,13 +1554,12 @@
   <string name="eta_effort_deep">深入</string>
   <string name="eta_work_process">工作过程</string>
     <string name="eta_select_text">选择文本</string>
-  <string name="eta_settings_models">模型与对话</string>
-  <string name="eta_settings_capabilities">能力</string>
+  <string name="eta_settings_models">模型</string>
+  <string name="eta_settings_capabilities">工具</string>
   <string name="eta_settings_background">后台执行</string>
   <string name="eta_settings_assistant">系统助手</string>
   <string name="eta_settings_permissions">权限与增强</string>
-  <string name="eta_settings_personalization">个性化</string>
-  <string name="eta_settings_data">数据</string>
+  <string name="eta_settings_personalization">通用</string>
   <string name="eta_more_assistant_settings">更多系统助手设置</string>
   <string name="eta_assistant_details_summary">调整厂商助手接管、语音唤起和圈选搜索。连接所需增强后可修改这些选项。</string>
   <string name="eta_assistant_details_unavailable">暂无可用的助手扩展设置</string>
@@ -2237,4 +2236,6 @@
   <string name="native_assistant_foreign_cleared">发现从别的手机带过来的电源键配置备份，已作废（那些设置在这台手机上从没生效过）。</string>
   <string name="appearance_high_refresh_rate">界面始终用最高刷新率</string>
   <string name="appearance_high_refresh_rate_summary">胖小胖的界面固定用屏幕最高刷新率，过渡动画更顺，耗电略增。小米 HyperOS 默认把应用压在低刷新率、点了才临时提速，所以在小米上默认打开。</string>
+  <string name="settings_conversation_memory">对话与记忆</string>
+  <string name="settings_extensions">扩展</string>
 </resources>
