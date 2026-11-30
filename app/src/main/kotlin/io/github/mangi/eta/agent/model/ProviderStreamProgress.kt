@@ -42,7 +42,6 @@ private fun ProviderEvent.isStreamProgress(): Boolean = when (this) {
     is ProviderEvent.HostedToolStarted, is ProviderEvent.HostedToolFinished,
     is ProviderEvent.Completed -> true
     is ProviderEvent.BlockDelta -> delta.isNotEmpty()
-    is ProviderEvent.SearchSuggestions -> html.isNotEmpty()
     ProviderEvent.RequestStarted, is ProviderEvent.ResponseHeaders, is ProviderEvent.Usage -> false
 }
 

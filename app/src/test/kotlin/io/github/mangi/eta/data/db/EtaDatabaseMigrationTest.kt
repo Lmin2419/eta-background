@@ -64,6 +64,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_27_28,
                 EtaDatabase.MIGRATION_28_29,
                 EtaDatabase.MIGRATION_29_30,
+                EtaDatabase.MIGRATION_30_31,
             )
             .build()
         try {
@@ -196,7 +197,7 @@ class EtaDatabaseMigrationTest {
             }
             return tables.associateWith { table ->
                 db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location") }
+                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json") }
                     buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
                 }
             }
@@ -211,7 +212,7 @@ class EtaDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
             .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
                 EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
-                EtaDatabase.MIGRATION_29_30).build()
+                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
             assertEquals(LATEST_DB_VERSION, migrated.version)
@@ -250,7 +251,7 @@ class EtaDatabaseMigrationTest {
                 buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
             }
             return tables.associateWith { table -> db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location") }
+                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json") }
                 buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
             } }
         }
@@ -411,4 +412,4 @@ class EtaDatabaseMigrationTest {
 }
 
 /** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
-private const val LATEST_DB_VERSION = 30
+private const val LATEST_DB_VERSION = 31
