@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-11-30 · `3.3.5` 胖小胖 · versionCode `2026111646`**, engine `20261124-e52-bg-screen-wake`.
+**2026-11-30 · `3.3.5` 胖小胖 · versionCode `2026111647`**, engine `20261130-e53-recents-takeover`.
 
-New: Pangxiaopang 2.0, first cut — four spaces at the bottom (Chats, Tasks, Computer, Me), the side drawer becomes the Chats tab; the chat task strip shows a live view of the background screen; scheduled tasks live in Tasks; Me has quick entries and settings search.
+New: tapping the app the AI is driving in the system Recents screen now brings it to the main screen and pauses the AI (Continue hands it back). Pangxiaopang 2.0, first cut — four spaces at the bottom (Chats, Tasks, Computer, Me), the side drawer becomes the Chats tab; the chat task strip shows a live view of the background screen; scheduled tasks live in Tasks; Me has quick entries and settings search.
 
-APK: **`Pangxiaopang-3.3.5-2026111646.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111647.apk`**.
 
-**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111646)
+**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111647)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

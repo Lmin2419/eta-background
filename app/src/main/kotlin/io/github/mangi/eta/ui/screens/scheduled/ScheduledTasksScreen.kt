@@ -115,7 +115,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     val health = model.health
     val nowMs = model.nowMs
     val onToggleEnabled = model.onToggleEnabled
-        if (!health.allHealthy) {
+    if (!health.allHealthy) {
         item(key = "health") {
             val guidance = healthGuidance(health)
             EtaListGroup {

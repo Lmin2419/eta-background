@@ -165,6 +165,16 @@ class VDriveWorker implements VDrive.Worker {
     private volatile boolean observationRequired;
     private volatile boolean handingOver;
     private volatile boolean takenOver;
+    /**
+     * e53: a tap on this app's card in Recents only raises the task on the hidden display, so the user saw
+     * nothing happen. The system tells us the task was raised; when the engine itself did not just raise it,
+     * the app is brought to the main screen and the AI pauses (the same state as switching to it by hand).
+     */
+    private Object recentsListener;
+    private volatile boolean selfRaiseRunning;
+    private volatile long selfRaiseEndAt;
+    private long recentsTakeoverAt;
+    static final long RECENTS_QUIET_MS = 2500, RECENTS_DEBOUNCE_MS = 3000;
 
     /** Screenshots are confined here unless a caller explicitly opts out (P2). */
     final String SHOT_DIR = "/data/local/tmp/eta/shots/" + java.util.UUID.randomUUID();
@@ -332,6 +342,7 @@ class VDriveWorker implements VDrive.Worker {
             workerThread.quitSafely();
             throw error;
         }
+        registerRecentsTap();
 
     }
 
@@ -730,6 +741,7 @@ class VDriveWorker implements VDrive.Worker {
                     runningCmd = id;
                     JSONObject request = new JSONObject(payload);
                     String command = request.optString("cmd");
+                    if (!"shot".equals(command) && !"tree".equals(command)) selfRaiseRunning = true;
                     if (observationRequired && isMutatingInput(command)) {
                         result = observeAfterTimeout();
                     } else {
@@ -755,6 +767,7 @@ class VDriveWorker implements VDrive.Worker {
             } finally {
                 CURRENT_CMD.remove();
                 runningCmd = -1;
+                if (selfRaiseRunning) { selfRaiseRunning = false; selfRaiseEndAt = SystemClock.elapsedRealtime(); }
             }
             try { result.put("ms", SystemClock.elapsedRealtime() - started); }
             catch (Exception ignored) { }
@@ -2666,14 +2679,120 @@ class VDriveWorker implements VDrive.Worker {
     }
 
     void moveTask(int taskId, int display) throws Exception {
-        if (atmGetService != null && atmMoveRootTask != null) {
-            try {
-                Object atm = atmGetService.invoke(null);
-                atmMoveRootTask.invoke(atm, taskId, display);
-                return;
-            } catch (Throwable ignored) { }
+        try {
+            if (atmGetService != null && atmMoveRootTask != null) {
+                try {
+                    Object atm = atmGetService.invoke(null);
+                    atmMoveRootTask.invoke(atm, taskId, display);
+                    return;
+                } catch (Throwable ignored) { }
+            }
+            exec("am display move-stack " + taskId + " " + display);
+        } finally {
+            selfRaiseEndAt = SystemClock.elapsedRealtime();   // our own move is not a Recents tap
         }
-        exec("am display move-stack " + taskId + " " + display);
+    }
+
+    // ---- e53: Recents card tap -> main screen ----
+
+    private void registerRecentsTap() {
+        try {
+            Object atm = atmGetService.invoke(null);
+            RecentsTapListener listener = new RecentsTapListener(this);
+            atm.getClass().getMethod("registerTaskStackListener", Class.forName("android.app.ITaskStackListener"))
+                    .invoke(atm, listener);
+            recentsListener = listener;
+            log("recents tap listener registered");
+        } catch (Throwable unavailable) {
+            log("recents tap listener unavailable: " + unavailable.getClass().getSimpleName());
+        }
+    }
+
+    private void unregisterRecentsTap() {
+        Object listener = recentsListener;
+        recentsListener = null;
+        if (listener == null) return;
+        try {
+            Object atm = atmGetService.invoke(null);
+            atm.getClass().getMethod("unregisterTaskStackListener", Class.forName("android.app.ITaskStackListener"))
+                    .invoke(atm, listener);
+        } catch (Throwable error) { log("recents tap listener cleanup: " + error.getClass().getSimpleName()); }
+    }
+
+    /** Binder thread: the system raised a task. Decide on the work thread, where commands also run. */
+    void onTaskRaised(Object info, int taskId) {
+        if (retired || taskId <= 0) return;
+        final long at = SystemClock.elapsedRealtime();
+        // Judged on arrival: a command that starts after the raise cannot have caused it.
+        final boolean engineBusy = selfRaiseRunning || !selfRaiseQuiet(at);
+        final int reportedDisplay = info == null ? -1 : readInt(info.getClass(), info, "displayId");
+        work.post(() -> {
+            try { recentsTap(taskId, reportedDisplay, at, engineBusy); }
+            catch (Throwable error) { log("recents tap: " + error); }
+        });
+    }
+
+    private boolean selfRaiseQuiet(long at) { return at - selfRaiseEndAt >= RECENTS_QUIET_MS; }
+
+    private void recentsTap(int taskId, int reportedDisplay, long at, boolean engineBusy) throws Exception {
+        int ownedDisplay = displayId;
+        if (retired || takenOver || ownedDisplay <= 0 || current == null) return;
+        int shown = displayOfTask(taskId);
+        if (shown < 0) shown = reportedDisplay;
+        if (shown != ownedDisplay) return;   // not ours, or already somewhere else (the patrol handles that)
+        // Our own launch/back/move raises the task too; only an engine that is not touching the app counts.
+        if (engineBusy || at - recentsTakeoverAt < RECENTS_DEBOUNCE_MS) {
+            log("event=recents_raise_ignored task=" + taskId + " busy=" + engineBusy
+                    + " sinceSelf=" + (at - selfRaiseEndAt));
+            return;
+        }
+        // A Recents card is tapped from Recents (or Home right as Recents closes): never pull an app over another app.
+        if (!mainScreenShowsLauncher()) {
+            log("event=recents_raise_ignored task=" + taskId + " reason=main_screen_in_app");
+            return;
+        }
+        recentsTakeoverAt = at;
+        boolean parked = orphanAt > 0;
+        log("event=recents_takeover task=" + taskId + " from=" + ownedDisplay + " parked=" + parked);
+        moveTask(taskId, Display.DEFAULT_DISPLAY);
+        try {
+            Object atm = atmGetService.invoke(null);
+            Method focus = atm.getClass().getMethod("setFocusedTask", int.class);
+            focus.setAccessible(true);
+            focus.invoke(atm, taskId);
+        } catch (Throwable focusFailure) { log("focus recents task: " + focusFailure.getClass().getSimpleName()); }
+        // An active run pauses exactly as if the user had switched to the app by hand; a finished
+        // (parked) page is simply handed over. The patrol then retires the empty hidden display.
+        if (!parked) markTakenOver(Display.DEFAULT_DISPLAY);
+        reconcileForeground();
+    }
+
+    /** Home or Recents is visible on the main screen (where a Recents card tap starts). */
+    boolean mainScreenShowsLauncher() {
+        try {
+            List<?> tasks = rootTasksSnapshot();
+            if (tasks == null) return false;
+            for (Object ti : tasks) {
+                if (readInt(ti.getClass(), ti, "displayId") != Display.DEFAULT_DISPLAY) continue;
+                int type = activityTypeOf(ti);
+                if (type != 2 && type != 3) continue;   // WindowConfiguration.ACTIVITY_TYPE_HOME / _RECENTS
+                Object visible = readField(ti, "visible");
+                if (visible == null) visible = readField(ti, "isVisible");
+                if (!(visible instanceof Boolean) || (Boolean) visible) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    int activityTypeOf(Object taskInfo) {
+        Object top = readField(taskInfo, "topActivityType");
+        if (top instanceof Integer && (Integer) top > 0) return (Integer) top;
+        try {
+            Object config = readField(taskInfo, "configuration");
+            Object window = config == null ? null : readField(config, "windowConfiguration");
+            if (window != null) return (Integer) window.getClass().getMethod("getActivityType").invoke(window);
+        } catch (Throwable ignored) { }
+        return -1;
     }
 
     /** taskId whose base activity belongs to pkg, or null. */
@@ -2947,6 +3066,7 @@ class VDriveWorker implements VDrive.Worker {
 
     void shutdown() {
         protection.restoreAll();
+        unregisterRecentsTap();
         // Local capture/thread cleanup must still run when unregister hits a dead proxy.
         try { if (dm != null) dm.unregisterDisplayListener(geometryListener); }
         catch (Throwable error) { log("display listener cleanup: " + error.getClass().getSimpleName()); }
