@@ -16,7 +16,7 @@ import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
  * 页面代码不用再动。
  */
 
-/* 菜单锚点、菜单、对话框、半窗在 EtaCouiOverlays.kt（14.4b 起用 COUI 2.1.0）。 */
+/* 菜单锚点、菜单、对话框在 EtaCouiOverlays.kt（15 号方案起用 Miuix 玻璃）。 */
 
 /**
  * 浮动控件（液态玻璃）的采样源：被它包住的内容会被上层的玻璃控件折射、模糊。
@@ -55,23 +55,18 @@ internal fun EtaCouiSwitch(
     trackOn: androidx.compose.ui.graphics.Color,
     thumb: androidx.compose.ui.graphics.Color,
 ) {
-    val colorScheme = if (dark) io.github.suqi8.coui.kmp.theme.darkColorScheme() else io.github.suqi8.coui.kmp.theme.lightColorScheme()
-    // 圆角（squircle）遮罩要用 RuntimeShader；软件绘制（单测截图、少数离屏位图）不支持，没有着色器时退回普通圆角。
-    io.github.suqi8.coui.kmp.theme.COUITheme(colors = colorScheme) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            io.github.suqi8.coui.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.shaders,
-        ) {
-        // 和旧库一样：开关自己处理点击时留出 48×48 的触控区域（整行可点时不留），行高因此不变。
-        val touchTarget = if (onCheckedChange != null) {
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-        } else {
-            Modifier
-        }
-        androidx.compose.foundation.layout.Box(modifier.then(touchTarget), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        io.github.suqi8.coui.kmp.basic.Switch(
+    // 15 号方案：换成 Miuix 开关；配色、尺寸与换库前一致（打开时轨道是正文色，圆点是页面底色）。
+    // 和以前一样：开关自己处理点击时留出 48×48 的触控区域（整行可点时不留），行高因此不变。
+    val touchTarget = if (onCheckedChange != null) {
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+    } else {
+        Modifier
+    }
+    androidx.compose.foundation.layout.Box(modifier.then(touchTarget), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        top.yukonga.miuix.kmp.basic.Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = io.github.suqi8.coui.kmp.basic.SwitchDefaults.switchColors(
+            colors = top.yukonga.miuix.kmp.basic.SwitchDefaults.switchColors(
                 checkedThumbColor = thumb,
                 uncheckedThumbColor = thumb,
                 disabledCheckedThumbColor = androidx.compose.ui.graphics.Color(if (dark) 0x29FFFFFF else 0x8AFFFFFF),
@@ -83,8 +78,6 @@ internal fun EtaCouiSwitch(
             ),
             enabled = enabled,
         )
-        }
-        }
     }
 }
 
@@ -97,7 +90,8 @@ internal data class EtaCouiPageColors(
 
 @Composable
 internal fun etaCouiPageColors(dark: Boolean): EtaCouiPageColors {
-    // 14.4d：旧库去掉后用新库 COUI 2.1.0 的配色（强调色是胖小胖的珊瑚色）。
-    val colors = etaCouiColors(dark)
-    return EtaCouiPageColors(accent = colors.primary, title = colors.labelPrimary, summary = colors.labelSecondary)
+    // 15 号方案：直接用胖小胖自己的配色（COUI 配色已退役）。
+    @Suppress("UNUSED_VARIABLE") val unused = dark
+    val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
+    return EtaCouiPageColors(accent = colors.accent, title = colors.textPrimary, summary = colors.textSecondary)
 }

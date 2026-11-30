@@ -16,13 +16,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.app.LocalBlurEnabled
+import io.github.mangi.eta.ui.components.coui.demandPageRecording
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.etaElevation
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 
@@ -36,6 +37,14 @@ import top.yukonga.miuix.kmp.blur.textureBlur
 
 /** 当前页面里可供玻璃元素模糊的背景层；由页面捕获内容后提供。 */
 internal val LocalEtaGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+/**
+ * 按需录制的背景层：[backdrop] 只在有玻璃元素取用它时才录（15 号方案第 0 期，整窗浮层宿主用）。
+ * [etaGlass] 用的层正好是 [backdrop] 时挂上 [demand]，界面上没有这类元素时宿主停止录制。
+ */
+internal class EtaGlassDemand(val backdrop: LayerBackdrop, val demand: io.github.mangi.eta.ui.components.coui.EtaPageRecordingDemand)
+
+internal val LocalEtaGlassDemand = staticCompositionLocalOf<EtaGlassDemand?> { null }
 
 /** 页面内容延伸到玻璃顶栏下方时，列表需要额外留出的顶部距离（顶栏高度）。 */
 internal val LocalTopBarInset = androidx.compose.runtime.compositionLocalOf { 0.dp }
@@ -120,6 +129,9 @@ internal fun Modifier.etaGlass(
     val sheen = etaGlassSheen()
     var m: Modifier = this
     if (elevation != null) m = m.etaElevation(elevation, shape)
+    if (layer != null && blurOn) {
+        LocalEtaGlassDemand.current?.takeIf { it.backdrop === layer }?.let { m = m.demandPageRecording(it.demand) }
+    }
     m = if (layer != null && blurOn) {
         m.textureBlur(
             backdrop = layer,

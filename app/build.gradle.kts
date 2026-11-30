@@ -31,7 +31,12 @@ val buildMetadataSuffix = buildMetadata?.let { "+$it" }.orEmpty()
 
 android {
     namespace = "io.github.mangi.eta"
-    compileSdk = 37
+    // Miuix 0.9.5（15 号方案）要求 compileSdk 37.2；targetSdk 仍是 37（与上游 4.0 一致）。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
@@ -179,6 +184,9 @@ dependencies {
     implementation(libs.coui.kmp.blur)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.glass.icons)
+    implementation(libs.miuix.material)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     implementation(libs.material.icons.extended)
