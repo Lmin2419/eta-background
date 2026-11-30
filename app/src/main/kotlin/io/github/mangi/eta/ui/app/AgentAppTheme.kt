@@ -98,28 +98,15 @@ fun AgentAppTheme(
             LocalPlatformDensity provides platformDensity,
             LocalDensity provides appDensity,
         ) {
-            // 旧 COUI 库（按钮、顶栏、液态玻璃）的主题：强调色沿用胖小胖的珊瑚色。
-            // 菜单、对话框、半窗从 14.4b 起换成 COUI 2.1.0，画在下面 EtaCouiOverlayRoot 的弹层宿主上。
-            val blurOn = appearance.blurEnabled && top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
-            val couiScheme = remember(isDark, etaColors) {
-                (if (isDark) io.github.mangi.eta.thirdparty.coui.theme.CouiPresets.Dark else io.github.mangi.eta.thirdparty.coui.theme.CouiPresets.Light).copy(
-                    accent = etaColors.accent,
-                    accentOnSurface = etaColors.accent,
-                    checkboxAccent = etaColors.accent,
-                    menuCheckboxAccent = etaColors.accent,
-                    background = etaColors.canvas,
-                )
-            }
+            // 15 号方案：COUI 主题与 thirdparty/coui 的轮廓光已退役，界面只用 Miuix 主题和胖小胖自己的配色。
             CompositionLocalProvider(
                 // Miuix 0.9.5 的圆角遮罩要着色器；本机测试里关掉（见 EtaCouiSupport.liquidControls）。
                 top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls,
-                io.github.mangi.eta.thirdparty.coui.theme.LocalCouiDarkTheme provides isDark,
-                io.github.mangi.eta.thirdparty.coui.effect.LocalCouiContourGlowEnabled provides blurOn,
             ) {
-                io.github.mangi.eta.thirdparty.coui.theme.CouiTheme(darkTheme = isDark, colorScheme = couiScheme) {
+                run {
                     EtaTheme(colors = etaColors) {
                         if (couiOverlayHost) {
-                            // 整窗内容被记录下来，供 COUI 菜单、对话框、半窗做材质模糊（不含这些弹层自己）。
+                            // 整窗内容按需记录，供玻璃对话框、菜单取样（不含这些弹层自己；没有弹层时不录）。
                             io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot(LocalBlurEnabled.current) { pageRecording ->
                                 androidx.compose.foundation.layout.Box(
                                     androidx.compose.ui.Modifier.fillMaxSize().then(pageRecording),

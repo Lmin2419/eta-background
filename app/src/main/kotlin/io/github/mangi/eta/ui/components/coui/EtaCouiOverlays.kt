@@ -77,6 +77,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
@@ -357,6 +358,9 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
                 onDismissRequest = { request.onDismiss() },
                 anchorBounds = anchor?.bounds ?: Rect.Zero,
                 backdrop = backdrop,
+                // 本机测试（软件绘制）画不了玻璃的阴影和边缘高光着色器，退回实色面板。
+                visuals = if (EtaCouiSupport.liquidControls) GlassPopupDefaults.visuals()
+                    else GlassPopupDefaults.visuals(stroke = null, shadow = null, material = null),
                 horizontalAlignment = if (anchor?.alignEnd != false) Alignment.End else Alignment.Start,
             ) {
                 EtaCouiMenuItems(request)

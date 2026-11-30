@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.thirdparty.coui.backdrop.couiBackdrop
-import io.github.mangi.eta.thirdparty.coui.backdrop.rememberCouiBackdrop
-import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 /*
  * 14 号方案 14.4a：COUI 组件库迁移的适配层。
@@ -24,21 +22,30 @@ import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
  */
 @androidx.compose.runtime.Stable
 internal class EtaBackdrop internal constructor(
-    internal val legacy: io.github.mangi.eta.thirdparty.coui.backdrop.CouiBackdrop?,
+    internal val layer: top.yukonga.miuix.kmp.blur.LayerBackdrop?,
 )
 
+/** 15 号方案：采样源换成 Miuix LayerBackdrop（关闭模糊、设备不支持或本机测试时为 null，控件退回实色玻璃）。 */
 @Composable
 internal fun rememberEtaBackdrop(diagnosticName: String): EtaBackdrop {
-    val legacy = rememberCouiBackdrop(diagnosticName = diagnosticName)
-    return androidx.compose.runtime.remember(legacy) { EtaBackdrop(legacy) }
+    val canvas = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas
+    val enabled = io.github.mangi.eta.ui.app.LocalBlurEnabled.current &&
+        io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls &&
+        top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
+    val layer = if (enabled) top.yukonga.miuix.kmp.blur.rememberLayerBackdrop {
+        drawRect(canvas)
+        drawContent()
+    } else null
+    io.github.mangi.eta.ui.components.trackRenderSource(diagnosticName, layer)
+    return androidx.compose.runtime.remember(layer) { EtaBackdrop(layer) }
 }
 
 internal fun Modifier.etaBackdrop(backdrop: EtaBackdrop): Modifier =
-    if (backdrop.legacy != null) couiBackdrop(backdrop.legacy) else this
+    if (backdrop.layer != null) layerBackdrop(backdrop.layer) else this
 
-/** 当前设备能不能画浮动液态玻璃（Android 14 起、着色器可用）。 */
+/** 当前设备能不能画浮动液态玻璃（着色器可用）。 */
 internal fun etaFloatingGlassAvailable(): Boolean =
-    android.os.Build.VERSION.SDK_INT >= 34 && runCatching { CouiFloatingRenderer.pair() }.isSuccess
+    io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls && top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
 
 /**
  * COUI 开关（14.4b 起用 COUI 2.1.0 的原生开关：拖动、回弹、触感和滑块阴影由组件处理）。
