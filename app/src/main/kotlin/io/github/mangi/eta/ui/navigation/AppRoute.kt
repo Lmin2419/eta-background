@@ -85,6 +85,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object Settings : AppRoute
 
+    /** 16.4：设置搜索（主页「我」里进入）。 */
+    @Serializable
+    data object SettingsSearch : AppRoute
+
     @Serializable
     data object AssistantSettings : AppRoute
 

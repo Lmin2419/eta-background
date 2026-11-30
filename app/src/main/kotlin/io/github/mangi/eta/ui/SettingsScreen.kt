@@ -463,10 +463,21 @@ private fun SettingsPageContent(
     }
 
     val appearance = LocalAppearanceSettings.current
+    // 16.4：从设置搜索跳过来时，滚到那一项所在的分组。
+    val settingsList = androidx.compose.foundation.lazy.rememberLazyListState()
+    val focusSection by io.github.mangi.eta.ui.app.hub.SettingsFocus.request.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(focusSection, assistantDetails) {
+        val key = focusSection ?: return@LaunchedEffect
+        if (assistantDetails) return@LaunchedEffect
+        kotlinx.coroutines.delay(250)
+        with(io.github.mangi.eta.ui.app.hub.SettingsScrollSupport) { settingsList.scrollTo(key) }
+        io.github.mangi.eta.ui.app.hub.SettingsFocus.request.value = null
+    }
     MiuixScaffoldPage(
         title = stringResource(if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),
         onBack = onBack,
         containerColor = EtaTheme.colors.surfaceSunken,
+        listState = settingsList,
     ) {
         if (!assistantDetails) {
             item(key = "readiness") {

@@ -171,34 +171,10 @@ internal fun AgentAppShell(
         }
     }
 
-    // 侧栏里直接列出电脑上最近的会话（与本机对话按时间混排，左侧小电脑图标区分）。
-    val desktopList by io.github.mangi.eta.agent.remote.DesktopBridge.sessions.collectAsState()
-    val desktopServer by io.github.mangi.eta.agent.remote.DesktopBridge.server.collectAsState()
-    val desktopLink by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
-    val desktopApprovals by io.github.mangi.eta.agent.remote.DesktopBridge.approvals.collectAsState()
-    val desktopQuestions by io.github.mangi.eta.agent.remote.DesktopBridge.questions.collectAsState()
-    val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
-    val paneDesktop = remember(desktopList, desktopApprovals, desktopQuestions, desktopUnread, onOpenDesktop != null) {
-        if (onOpenDesktop == null) emptyList() else {
-            val needsYou = desktopApprovals.mapTo(HashSet()) { it.sessionId } + desktopQuestions.map { it.sessionId }
-            desktopList.rows.filter { with(io.github.mangi.eta.ui.screens.desktop.DesktopListing) { it.isListed() } }
-                .sortedByDescending { it.updatedAt }.take(8).map { row ->
-                    io.github.mangi.eta.ui.components.PaneDesktopSession(row.id, row.title.orEmpty(), row.updatedAt, unread = row.id in desktopUnread, status = when {
-                        row.id in needsYou -> io.github.mangi.eta.ui.model.TaskVisualStatus.Attention
-                        row.running -> io.github.mangi.eta.ui.model.TaskVisualStatus.Running
-                        else -> null
-                    })
-                }
-        }
-    }
-    CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalPaneManagement provides paneManagement, LocalChatToast provides { toast = it }, LocalPaneWorkspace provides PaneWorkspaceActions(
-        onNewConversation, onOpenCommonTasks, onOpenTerminal, onOpenBrowser,
-        runningTaskCount, permissionsPending, onOpenDesktop, desktopRunning,
-        desktopSessions = paneDesktop,
-        desktopName = desktopServer?.host,
-        desktopOnline = desktopLink is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected,
-        onOpenDesktopSession = onOpenDesktopSession,
-    )) {
+    val workspace = rememberPaneWorkspaceActions(onNewConversation, onOpenCommonTasks, onOpenTerminal, onOpenBrowser,
+        runningTaskCount, permissionsPending, onOpenDesktop, desktopRunning, onOpenDesktopSession)
+    CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalPaneManagement provides paneManagement, LocalChatToast provides { toast = it },
+        LocalPaneWorkspace provides workspace) {
     Box(modifier = modifier.fillMaxSize()) {
         if (conversationPaneState != null && currentRoute is AppRoute.Home) {
             ConversationSidePaneScaffold(
@@ -229,4 +205,50 @@ internal fun AgentAppShell(
             .navigationBarsPadding().imePadding().padding(bottom = 112.dp))
     }
     }
+}
+
+
+/**
+ * 对话列表（原侧栏、16 号方案起是主页「对话」标签）用到的入口和电脑会话。
+ * 电脑会话直接列出最近几条（与本机对话按时间混排，左侧小电脑图标区分）。
+ */
+@Composable
+internal fun rememberPaneWorkspaceActions(
+    onNewConversation: () -> Unit,
+    onOpenCommonTasks: () -> Unit,
+    onOpenTerminal: () -> Unit,
+    onOpenBrowser: () -> Unit,
+    runningTaskCount: Int,
+    permissionsPending: Int,
+    onOpenDesktop: (() -> Unit)?,
+    desktopRunning: Int,
+    onOpenDesktopSession: (String) -> Unit,
+): PaneWorkspaceActions {
+    val desktopList by io.github.mangi.eta.agent.remote.DesktopBridge.sessions.collectAsState()
+    val desktopServer by io.github.mangi.eta.agent.remote.DesktopBridge.server.collectAsState()
+    val desktopLink by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
+    val desktopApprovals by io.github.mangi.eta.agent.remote.DesktopBridge.approvals.collectAsState()
+    val desktopQuestions by io.github.mangi.eta.agent.remote.DesktopBridge.questions.collectAsState()
+    val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
+    val paneDesktop = remember(desktopList, desktopApprovals, desktopQuestions, desktopUnread, onOpenDesktop != null) {
+        if (onOpenDesktop == null) emptyList() else {
+            val needsYou = desktopApprovals.mapTo(HashSet()) { it.sessionId } + desktopQuestions.map { it.sessionId }
+            desktopList.rows.filter { with(io.github.mangi.eta.ui.screens.desktop.DesktopListing) { it.isListed() } }
+                .sortedByDescending { it.updatedAt }.take(8).map { row ->
+                    io.github.mangi.eta.ui.components.PaneDesktopSession(row.id, row.title.orEmpty(), row.updatedAt, unread = row.id in desktopUnread, status = when {
+                        row.id in needsYou -> io.github.mangi.eta.ui.model.TaskVisualStatus.Attention
+                        row.running -> io.github.mangi.eta.ui.model.TaskVisualStatus.Running
+                        else -> null
+                    })
+                }
+        }
+    }
+    return PaneWorkspaceActions(
+        onNewConversation, onOpenCommonTasks, onOpenTerminal, onOpenBrowser,
+        runningTaskCount, permissionsPending, onOpenDesktop, desktopRunning,
+        desktopSessions = paneDesktop,
+        desktopName = desktopServer?.host,
+        desktopOnline = desktopLink is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected,
+        onOpenDesktopSession = onOpenDesktopSession,
+    )
 }

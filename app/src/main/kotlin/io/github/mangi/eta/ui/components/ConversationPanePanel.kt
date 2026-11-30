@@ -15,7 +15,6 @@ import top.yukonga.miuix.kmp.icon.glass.Pin
 import top.yukonga.miuix.kmp.icon.glass.Edit
 import top.yukonga.miuix.kmp.icon.glass.Messages
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.ExpandMore
 import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
 import top.yukonga.miuix.kmp.icon.glass.SettingsFill
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
@@ -61,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -130,7 +130,14 @@ internal fun ConversationPanePanel(
     onOpenCharacters: () -> Unit, onOpenPermissions: () -> Unit, modifier: Modifier = Modifier, active: Boolean = true,
     floating: Boolean = false,
     onOpenScheduledTasks: () -> Unit = {},
+    /**
+     * 16.1：放在主页「对话」标签里时传入——列表顶部换成主页自己的标题、搜索、输入卡片（这里插进列表），
+     * 不显示侧栏标题、功能格和底部玻璃栏；底部给浮动导航让出 [hubBottomInset]。
+     */
+    hubHeader: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
+    hubBottomInset: Dp = 0.dp,
 ) {
+    val hub = hubHeader != null
     val workspace = LocalPaneWorkspace.current
     val management = LocalPaneManagement.current
     val resources = LocalResources.current
@@ -147,7 +154,7 @@ internal fun ConversationPanePanel(
     // 长按对话的菜单从按住的位置展开（上游 COUI 菜单）。
     val paneMenuAnchor = rememberEtaMenuAnchor()
     // 底部玻璃栏采样的列表画面（上游侧栏的 COUI 背景采样）；关闭模糊或本机测试时不采样。
-    val paneBackdrop = trackRenderSource("侧栏(COUI)", if (io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders)
+    val paneBackdrop = trackRenderSource("侧栏(COUI)", if (!hub && io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders)
         rememberEtaBackdrop(diagnosticName = "conversation-pane") else null)
     val selecting = selectedIds.isNotEmpty()
     val motion = EtaTheme.motion
@@ -175,6 +182,9 @@ internal fun ConversationPanePanel(
             else if (archived) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton({ archived = false; onSearchChange("") }) { Icon(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back)) }
                 Text(stringResource(R.string.eta_archived), style = EtaTheme.type.headline)
+            } else if (hub) {
+                // 主页模式：标题、搜索在列表里（随列表滚动）。
+                androidx.compose.foundation.layout.Spacer(Modifier.size(0.dp))
             } else Column {
                 // 与上游侧栏一致：左上大标题，右上「新建会话」；搜索、权限、设置在底部的玻璃栏里。
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -183,19 +193,21 @@ internal fun ConversationPanePanel(
                 }
             }
         }
-        val showDock = !selecting
+        val showDock = !selecting && !hub
         Box(Modifier.weight(1f).fillMaxWidth()) {
         // 列表从底部玻璃栏下面穿过：玻璃栏采样这块列表做液态玻璃折射。
         Box(Modifier.fillMaxSize().then(if (paneBackdrop != null) Modifier.etaBackdrop(paneBackdrop)
             .background(EtaTheme.colors.surfaceSunken) else Modifier)) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize().etaMenuAnchor(paneMenuAnchor),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (showDock) PaneDockHeight + 8.dp else 8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
+                bottom = if (hub) hubBottomInset + 8.dp else if (showDock) PaneDockHeight + 8.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (hubHeader != null && !selecting && !archived) hubHeader()
             if (visibleConversations.isEmpty() && (state.groups.isEmpty() || archived || state.searchQuery.isNotBlank())) item {
                 ListEmptyState(stringResource(if (state.searchQuery.isBlank()) R.string.conversation_empty else R.string.conversation_no_results), icon = Icons.Outlined.Search)
             }
             // 功能入口是列表顶部的几行（图标 + 文字），随列表一起滚走；终端入口移到「设置」。
-            if (!selecting && !archived && state.searchQuery.isBlank()) {
+            if (!hub && !selecting && !archived && state.searchQuery.isBlank()) {
                 // 功能入口：一排实色白色方块，图标在上、文字在下。09 第一期 1.5：加「终端」（原来只能从设置里进）；
                 // 顺序按常用程度：任务、电脑、定时任务、终端、浏览器、角色。
                 item(key = "nav-grid") {
@@ -238,8 +250,9 @@ internal fun ConversationPanePanel(
                         Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size), Modifier.weight(1f),
                             style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         status?.let { StatusRing(it, size = 12.dp) }
-                        Icon(if (group.collapsed) MiuixIcons.Glass.ChevronForward else MiuixIcons.Glass.ExpandMore, null,
-                            Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+                        // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
+                        Icon(MiuixIcons.Glass.ChevronForward, null,
+                            Modifier.size(24.dp).rotate(if (group.collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
                     }
                 } else section.timeSection?.let { timeSection ->
                     item(key = section.key) {
@@ -440,7 +453,7 @@ private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean
                 Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(6.dp).background(if (online) EtaTheme.colors.success else EtaTheme.colors.textTertiary, EtaTheme.shapes.radiusFull))
             Spacer(Modifier.weight(1f))
-            Icon(if (collapsed) MiuixIcons.Glass.ChevronForward else MiuixIcons.Glass.ExpandMore, null, Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+            Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
         }
         if (onAll != null) Text(stringResource(R.string.desktop_pane_all), Modifier.clip(EtaTheme.shapes.radiusMd).clickable(onClick = onAll)
             .padding(horizontal = 10.dp, vertical = 8.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.accent)

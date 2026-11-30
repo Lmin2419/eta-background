@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.components
 
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.glass.NewMessage
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -101,7 +102,7 @@ internal fun HomeConversationTopBar(
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.etaChromeScale()) {
-                CircleIconButton(Icons.AutoMirrored.Outlined.ShortText, stringResource(R.string.action_conversation_history), onHistory)
+                CircleIconButton(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back), onHistory, iconSize = GlassIconSize)
                 // 别的对话 / 电脑会话有跑完没看的、等你处理的：右上角一个圆点（打开那个对话才清掉）。
                 val localUnseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
                 val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()

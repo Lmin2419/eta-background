@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -81,7 +82,12 @@ internal fun ConversationLiveTasks(conversationId: String?, onOpenTasks: () -> U
                 .background(stripColor, EtaTheme.shapes.radiusLg)
                 .clickable { openTaskPreview(context, task) }
                 .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(40.dp).height(28.dp)) {
+                // 16.1 实时小屏：任务在后台屏上动手时，直接看到它点到哪（只在对话页可见时取帧，约两秒一帧）。
+                val liveScreen = !task.completed && io.github.mangi.eta.agent.runtime.TaskPreviewRegistry.isBackground(task.runId)
+                if (liveScreen) Box(Modifier.padding(vertical = 4.dp).border(1.5.dp,
+                    if (status == TaskVisualStatus.Attention) EtaTheme.colors.attention else EtaTheme.colors.accent, EtaTheme.shapes.radiusSm)) {
+                    io.github.mangi.eta.ui.screens.tasks.TaskThumbnail(task, visible = true, modifier = Modifier.size(48.dp, 104.dp))
+                } else Box(Modifier.width(40.dp).height(28.dp)) {
                     TaskApplicationIcon(task.targetPackage, Modifier.size(28.dp))
                     Box(Modifier.offset(x = 24.dp, y = 24.dp).size(16.dp).background(stripColor, CircleShape), contentAlignment = Alignment.Center) {
                         StatusRing(status, size = 12.dp)

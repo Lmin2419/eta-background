@@ -1,0 +1,162 @@
+package io.github.mangi.eta.ui.app.hub
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.ui.components.ConversationPanePanel
+import io.github.mangi.eta.ui.components.EtaSearchField
+import io.github.mangi.eta.ui.components.GlassIconSize
+import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.components.etaGlass
+import io.github.mangi.eta.ui.model.ConversationPaneUiState
+import io.github.mangi.eta.ui.model.ConversationSummaryUi
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Mic
+import top.yukonga.miuix.kmp.icon.glass.NewMessage
+import top.yukonga.miuix.kmp.icon.glass.Send
+
+/** 「对话」标签上需要的回调（列表本身沿用原侧栏的组件和管理操作）。 */
+internal class ChatHubActions(
+    val onCompose: () -> Unit,
+    val onVoice: () -> Unit,
+    val onOpenTasks: () -> Unit,
+    val onSearchChange: (String) -> Unit,
+    val onConversationSelected: (String) -> Unit,
+    val onConversationRename: (ConversationSummaryUi) -> Unit,
+    val onConversationExport: (ConversationSummaryUi) -> Unit,
+    val onConversationDelete: (ConversationSummaryUi) -> Unit,
+    val onOpenSettings: () -> Unit,
+    val onOpenModelProviders: () -> Unit,
+    val onOpenTools: () -> Unit,
+    val onOpenSkills: () -> Unit,
+    val onOpenCharacters: () -> Unit,
+    val onOpenPermissions: () -> Unit,
+)
+
+/**
+ * 16.1「对话」标签：大标题、搜索、输入卡片（点一下开新对话）、正在后台的一行，下面是置顶、分组和按时间的对话列表
+ * （原侧栏的列表，长按菜单、多选、归档、分组都还在）。
+ */
+@Composable
+internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+    val listState = rememberLazyListState()
+    val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
+    BoxWithConstraints {
+        ConversationPanePanel(
+            state = state, width = maxWidth, listState = listState,
+            onSearchChange = actions.onSearchChange, onConversationSelected = actions.onConversationSelected,
+            onConversationRename = actions.onConversationRename, onConversationExport = actions.onConversationExport,
+            onConversationDelete = actions.onConversationDelete, onOpenSettings = actions.onOpenSettings,
+            onOpenModelProviders = actions.onOpenModelProviders, onOpenTools = actions.onOpenTools,
+            onOpenSkills = actions.onOpenSkills, onOpenCharacters = actions.onOpenCharacters,
+            onOpenPermissions = actions.onOpenPermissions,
+            hubBottomInset = bottom,
+            hubHeader = { chatHubHeader(state, modelLabel, actions) },
+        )
+    }
+}
+
+private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+    item(key = "hub-title") {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
+            io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.eta_new_session),
+                onClick = actions.onCompose, glass = false, iconSize = GlassIconSize)
+        }
+    }
+    item(key = "hub-search") {
+        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(EtaTheme.colors.surfaceRaised)) {
+            EtaSearchField(state.searchQuery, actions.onSearchChange, stringResource(R.string.conversation_search_hint),
+                Modifier.fillMaxWidth(), bare = true)
+        }
+    }
+    if (state.searchQuery.isBlank()) {
+        item(key = "hub-compose") { ComposeCard(modelLabel, actions) }
+        item(key = "hub-running") { RunningStrip(actions.onOpenTasks) }
+    }
+}
+
+/** 输入卡片：看起来是输入框，点一下进入新对话并弹出键盘；麦克风直接语音输入。 */
+@Composable
+private fun ComposeCard(modelLabel: String?, actions: ChatHubActions) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).etaGlass(shape, tint = EtaTheme.colors.surfaceRaised)
+            .clip(shape).clickable(role = Role.Button, onClick = actions.onCompose).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body, color = EtaTheme.colors.textTertiary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (modelLabel != null) Text(modelLabel, Modifier.weight(1f, fill = false).clip(RoundedCornerShape(50))
+                .background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 4.dp),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = actions.onVoice),
+                contentAlignment = Alignment.Center) {
+                Icon(MiuixIcons.Glass.Mic, stringResource(R.string.hub_compose_voice), Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+            }
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.textPrimary), contentAlignment = Alignment.Center) {
+                Icon(MiuixIcons.Glass.Send, null, Modifier.size(20.dp), tint = EtaTheme.colors.canvas)
+            }
+        }
+    }
+}
+
+/** 正在后台跑的任务压成一行；点「查看」去「任务」标签。没有任务时不占位置。 */
+@Composable
+private fun RunningStrip(onOpenTasks: () -> Unit) {
+    val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
+    val running = remember(snapshots) { snapshots.filter { !it.completed } }
+    val first = running.firstOrNull() ?: return
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surfaceRaised)
+            .clickable(role = Role.Button, onClick = onOpenTasks).heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusRing(if (first.paused) TaskVisualStatus.Attention else TaskVisualStatus.Running, size = 18.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.hub_running_title, first.title), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val detail = first.streamPreview.lineSequence().lastOrNull { it.isNotBlank() }?.trim()
+            val more = if (running.size > 1) stringResource(R.string.hub_running_more, running.size - 1) else null
+            listOfNotNull(first.step?.let { stringResource(R.string.hub_running_step, it) }, detail, more).joinToString(" · ")
+                .takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+        }
+        Text(stringResource(R.string.hub_running_view), Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50))
+            .background(EtaTheme.colors.accentSoft).padding(horizontal = 12.dp, vertical = 5.dp),
+            style = EtaTheme.type.footnote, color = EtaTheme.colors.onAccentSoft)
+    }
+}

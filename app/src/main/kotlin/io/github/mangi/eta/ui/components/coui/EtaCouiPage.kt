@@ -136,7 +136,8 @@ internal fun EtaCouiScaffold(
                 scrollBehavior = behavior,
                 bandBrush = bandBrush,
                 defaultWindowInsetsPadding = !inWindow,
-                navigationIcon = { EtaCouiPageBackButton(onBack) },
+                // 放在主页标签里时（16 号方案）没有上一页，不显示返回键。
+                navigationIcon = { if (io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current == null) EtaCouiPageBackButton(onBack) },
                 actions = actions,
             )
         },
