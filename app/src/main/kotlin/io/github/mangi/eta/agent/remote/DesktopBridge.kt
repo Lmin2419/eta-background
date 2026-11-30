@@ -494,18 +494,27 @@ internal object DesktopBridge {
     suspend fun loadOlder(sessionId: String) {
         val flow = stateFlow(sessionId)
         val current = flow.value
-        val before = current.firstSeq ?: return
+        val before = current.olderCursor ?: return
         if (current.loadingOlder || !current.hasMore) return
-        flow.update { it.copy(loadingOlder = true) }
+        flow.update { it.copy(loadingOlder = true, olderFailed = false) }
         try {
             val params = buildMap<String, JsonElement> {
                 putAddress(sessionId)
                 put("beforeSeq", JsonPrimitive(before))
             }
-            val data = client.call("sessions.older", params).jsonObject
-            flow.update { it.prependOlder(DesktopBridgeProtocol.parseItems(data["items"]), data.bool("hasMore") == true) }
-        } catch (error: DesktopBridgeException) {
-            flow.update { it.copy(loadingOlder = false, error = error.message) }
+            // 长会话一页可能有几 MB（工具结果），走中转要慢一些，给足时间。
+            val data = client.call("sessions.older", params, timeoutMs = 60_000).jsonObject
+            val items = DesktopBridgeProtocol.parseItems(data["items"])
+            val pageStart = data.long("firstSeq")
+            // 没有往前推进（空页，或最早一条不早于这次的起点）就算到头了，免得原地反复取同一页。
+            val progressed = if (pageStart != null) pageStart < before else items.any { it.seq < before }
+            flow.update { it.prependOlder(items, data.bool("hasMore") == true && progressed, pageStart) }
+        } catch (error: kotlinx.coroutines.CancellationException) {
+            flow.update { it.copy(loadingOlder = false) }
+            throw error
+        } catch (error: Exception) {
+            io.github.mangi.eta.core.AndroidAgentLogger.warn("Desktop older history failed: ${error.javaClass.simpleName}")
+            flow.update { it.copy(loadingOlder = false, olderFailed = true) }
         }
     }
 
