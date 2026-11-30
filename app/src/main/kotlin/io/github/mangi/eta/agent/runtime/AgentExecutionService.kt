@@ -94,6 +94,7 @@ internal class AgentExecutionService : Service() {
     }
 
     private fun postForegroundNotification() {
+        refreshLiveOwner()
         val task = cards.values.firstOrNull { !it.completed && !it.paused && it.status != AgentOverlayStatus.Queued }
             ?: cards.values.firstOrNull { !it.completed } ?: cards.values.lastOrNull()
         val id = task?.let { idFor(it.runId) } ?: NOTIFICATION_ID
@@ -244,6 +245,8 @@ internal class AgentExecutionService : Service() {
         /** Immutable, main-thread publication. UI observes; notification/runtime ownership is unchanged. */
         internal val taskSnapshots: StateFlow<List<TaskNotificationState>> = mutableTaskSnapshots.asStateFlow()
         private fun publishTaskSnapshots() {
+            // 卡片每次变化（含移除）都重新确定上岛的任务，最后一个任务结束时电脑任务能马上接回灵动岛。
+            refreshLiveOwner()
             val previous = mutableTaskSnapshots.value.associateBy { it.runId }
             val elapsed = SystemClock.elapsedRealtime()
             val wallTime = System.currentTimeMillis()
@@ -260,6 +263,26 @@ internal class AgentExecutionService : Service() {
         /** 运行卡片被撤掉时的编号，留给紧随其后的「已完成」原地更新（见 [idFor]）。 */
         private val tombstones = linkedMapOf<String, Int>()
         private val posted = mutableMapOf<Int, TaskNotificationState>()
+
+        /**
+         * 同一时间只让一张手机任务卡申请实况（上灵动岛 / 超级岛 / 流体云）。小米超级岛会把每一条实况通知都摆出来
+         * （一个胶囊、一个圆点，状态栏还有一个小胶囊），几个任务同时跑就挤成一排（2026111642 小米 17 Max 反馈）。
+         * 归属是粘的：上了岛的任务在结束或暂停前一直占着，后开始的任务不会把它挤下来，正在跑的卡片不会被半路撤下胶囊。
+         * 电脑任务的实况通知看 [phoneLiveOwner]：手机有任务在岛上时它让开。
+         */
+        private var liveOwner: String? = null
+        private val mutableLiveOwner = MutableStateFlow<String?>(null)
+        internal val phoneLiveOwner: StateFlow<String?> = mutableLiveOwner.asStateFlow()
+
+        /** 按当前卡片重新确定上岛的任务；变了就让新旧两张卡都重发一次。 */
+        private fun refreshLiveOwner() {
+            val owner = liveOwner?.takeIf { cards[it]?.let(::wasLive) == true }
+                ?: cards.values.firstOrNull { wasLive(it) }?.runId
+            if (owner == liveOwner) return
+            listOfNotNull(liveOwner, owner).forEach { runId -> notificationIds[runId]?.let(posted::remove) }
+            liveOwner = owner
+            mutableLiveOwner.value = owner
+        }
         private var phoneIcon: Icon? = null
 
         /** Send transparent pixels, not a vendor-reinterpreted layered vector. */
@@ -492,6 +515,7 @@ internal class AgentExecutionService : Service() {
 
         private fun publishCards(context: Context, exceptId: Int = 0, completedOnly: Boolean = false) {
             ensureChannel(context)
+            refreshLiveOwner()
             val manager = context.getSystemService(NotificationManager::class.java)
             cards.values.forEach { task ->
                 val id = idFor(task.runId)
@@ -628,7 +652,7 @@ internal class AgentExecutionService : Service() {
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(maxOf(100, (task.step ?: 0) + 1))))
                     .setProgress(if (completed) maxOf(100, (task.step ?: 0) + 1) else task.step?.coerceAtLeast(0) ?: 0))
                     .setShortCriticalText(shortText(context, task.status, completed))
-                if (progressing) builder.extras.putBoolean("android.requestPromotedOngoing", true)
+                if (progressing && task.runId == liveOwner) builder.extras.putBoolean("android.requestPromotedOngoing", true)
             }
             return builder.build()
         }
