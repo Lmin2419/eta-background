@@ -128,6 +128,8 @@ android {
     sourceSets.getByName("main").java.srcDir(rootProject.file("etax/shared/src"))
     // Compile the separately packaged engine into JVM tests only, so its session protocol is exercised.
     sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/src"))
+    // Compile-only stand-ins for hidden framework classes the engine extends (not shipped in vdrive.dex).
+    sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/stubs"))
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
