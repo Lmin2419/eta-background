@@ -45,57 +45,67 @@ internal abstract class EtaDatabase : RoomDatabase() {
         @Volatile
         private var instance: EtaDatabase? = null
 
-        fun get(context: Context): EtaDatabase = open(context, "eta.db")
+        private val testDatabases = java.util.concurrent.ConcurrentHashMap<Context, EtaDatabase>()
 
-        private fun open(context: Context, name: String): EtaDatabase =
-            instance ?: synchronized(this) {
-                instance ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    EtaDatabase::class.java,
-                    name,
-                )
-                    .addMigrations(
-                        MIGRATION_6_7,
-                        MIGRATION_7_8,
-                        MIGRATION_8_9,
-                        MIGRATION_9_10,
-                        MIGRATION_10_11,
-                        MIGRATION_11_12,
-                        MIGRATION_12_13,
-                        MIGRATION_13_14,
-                        MIGRATION_14_15,
-                        MIGRATION_15_16,
-                        MIGRATION_16_17,
-                        MIGRATION_17_18,
-                        MIGRATION_18_19,
-                        MIGRATION_19_20,
-                        MIGRATION_20_21,
-                        MIGRATION_21_22,
-                        MIGRATION_22_23,
-                        MIGRATION_23_24,
-                        MIGRATION_24_25,
-                        MIGRATION_25_26,
-                        MIGRATION_26_27,
-                        MIGRATION_27_28,
-                        MIGRATION_28_29,
-                        MIGRATION_29_30,
-                        MIGRATION_30_31,
-                    )
-                    .addCallback(object : Callback() {
-                        override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
-                        override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
-                    })
-                    .fallbackToDestructiveMigration(dropAllTables = true)
-                    .build()
-                    .also { instance = it }
+        fun get(context: Context): EtaDatabase {
+            testDatabases[context.applicationContext]?.let { return it }
+            return instance ?: synchronized(this) {
+                instance ?: build(context, "eta.db").also { instance = it }
             }
+        }
+
+        private fun build(context: Context, name: String): EtaDatabase =
+            Room.databaseBuilder(
+                context.applicationContext,
+                EtaDatabase::class.java,
+                name,
+            )
+                .addMigrations(
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
+                    MIGRATION_8_9,
+                    MIGRATION_9_10,
+                    MIGRATION_10_11,
+                    MIGRATION_11_12,
+                    MIGRATION_12_13,
+                    MIGRATION_13_14,
+                    MIGRATION_14_15,
+                    MIGRATION_15_16,
+                    MIGRATION_16_17,
+                    MIGRATION_17_18,
+                    MIGRATION_18_19,
+                    MIGRATION_19_20,
+                    MIGRATION_20_21,
+                    MIGRATION_21_22,
+                    MIGRATION_22_23,
+                    MIGRATION_23_24,
+                    MIGRATION_24_25,
+                    MIGRATION_25_26,
+                    MIGRATION_26_27,
+                    MIGRATION_27_28,
+                    MIGRATION_28_29,
+                    MIGRATION_29_30,
+                    MIGRATION_30_31,
+                )
+                .addCallback(object : Callback() {
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
+                    override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
+                })
+                .fallbackToDestructiveMigration(dropAllTables = true)
+                .build()
 
         @VisibleForTesting
         internal fun openForTests(context: Context, databaseName: String) {
+            val app = context.applicationContext
             synchronized(this) {
-                check(instance == null) { "Database already open" }
-                open(context, databaseName)
+                check(!testDatabases.containsKey(app)) { "Test database already open" }
+                testDatabases[app] = build(app, databaseName)
             }
+        }
+
+        @VisibleForTesting
+        internal fun closeForTests(context: Context) {
+            synchronized(this) { testDatabases.remove(context.applicationContext)?.close() }
         }
 
         @VisibleForTesting
