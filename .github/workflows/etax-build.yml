@@ -31,7 +31,7 @@ concurrency:
 jobs:
   check:
     name: 测试与 Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     steps:
@@ -112,7 +112,7 @@ jobs:
 
   engine-smoke:
     name: engine-smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     continue-on-error: true
     steps:
@@ -154,7 +154,7 @@ jobs:
     name: 签名构建 APK
     needs: check
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/etax-') || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     outputs:
       has_key: ${{ steps.sign.outputs.has_key }}
