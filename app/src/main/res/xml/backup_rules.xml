@@ -6,6 +6,7 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
+    <exclude domain="file" path="evidence/" />
     <exclude domain="sharedpref" path="eta_speech_secrets.xml" />
     <exclude domain="sharedpref" path="eta_speech_oss_cleanup.xml" />
     <exclude domain="file" path="native_assistant_backup.json" />

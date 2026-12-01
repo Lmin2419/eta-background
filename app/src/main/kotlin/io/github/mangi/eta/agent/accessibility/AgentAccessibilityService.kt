@@ -1254,6 +1254,43 @@ class AgentAccessibilityService : AccessibilityService() {
         )
     }
 
+    /** Android supplies only the requested non-secure task window. Called on the runtime worker. */
+    internal fun finalTaskWindow(displayId: Int, expectedPackage: String): Bitmap? {
+        if (android.os.Build.VERSION.SDK_INT < 34 || displayId <= 0 || expectedPackage.isBlank() ||
+            expectedPackage == packageName || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return null
+
+        fun windowId(): Int? {
+            if (!io.github.mangi.eta.agent.runtime.TaskPreviewRegistry.mainDisplayAvailable(this) ||
+                io.github.mangi.eta.agent.safety.ActionSafetySettings.snapshot().isProtected(expectedPackage)) return null
+            val apps = windowsOnAllDisplays[displayId].orEmpty().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            val front = apps.maxByOrNull { it.layer } ?: return null
+            return front.id.takeIf { front.displayId == displayId && front.root?.packageName?.toString() == expectedPackage }
+        }
+
+        val id = windowId() ?: return null
+        val pending = java.util.concurrent.CompletableFuture<Bitmap?>()
+        takeScreenshotOfWindow(id, screenshotExecutor, object : TakeScreenshotCallback {
+            override fun onSuccess(screenshot: ScreenshotResult) {
+                if (pending.isDone) { screenshot.hardwareBuffer.close(); return }
+                val bitmap = runCatching { convertToSoftwareBitmap(screenshot) }.getOrNull()
+                if (!pending.complete(bitmap)) bitmap?.recycle()
+            }
+            override fun onFailure(errorCode: Int) { pending.complete(null) }
+        })
+        val bitmap = try { pending.get(900, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        catch (_: java.util.concurrent.TimeoutException) {
+            if (pending.complete(null)) return null
+            pending.getNow(null)
+        } catch (interrupted: InterruptedException) {
+            if (!pending.complete(null)) pending.getNow(null)?.recycle()
+            Thread.currentThread().interrupt()
+            return null
+        } ?: return null
+        if (runCatching { windowId() }.getOrNull() == id) return bitmap
+        bitmap.recycle()
+        return null
+    }
+
     private fun convertToSoftwareBitmap(screenshot: ScreenshotResult): Bitmap? =
         screenshot.hardwareBuffer.use { hardwareBuffer ->
             val wrapped = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshot.colorSpace)

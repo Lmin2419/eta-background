@@ -2411,4 +2411,15 @@
   <string name="task_card_time">耗時 %1$.1f 秒</string>
   <string name="task_card_no_evidence">沒有附帶證據</string>
   <string name="task_card_failure_details">查看失敗詳情</string>
+  <string name="task_evidence_screenshot">查看截圖</string>
+  <string name="task_evidence_add_picture">加入截圖</string>
+  <string name="task_evidence_open_document">用其他應用程式開啟檔案</string>
+  <string name="task_evidence_unavailable">無法開啟或更新這份附件。</string>
+  <string name="task_evidence_storage">空間清理</string>
+  <string name="task_evidence_files">任務證據</string>
+  <string name="task_evidence_usage">%1$d 項 · %2$s</string>
+  <string name="task_evidence_clear">清除任務證據</string>
+  <string name="task_evidence_clear_confirm">清除完成卡片中的本機截圖和檔案證據？原始檔案會保留在裝置上。</string>
+  <string name="task_evidence_generated_image">產生的圖片 %1$d</string>
+  <string name="task_evidence_original">開啟原始檔案 · %1$s</string>
 </resources>

@@ -5,6 +5,7 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="file" path="evidence/" />
         <exclude domain="sharedpref" path="eta_speech_secrets.xml" />
         <exclude domain="sharedpref" path="eta_speech_oss_cleanup.xml" />
         <!-- 电源键配置备份记的是这台手机的系统原值，换机或云恢复到别的手机上会写错，不随迁。 -->
@@ -19,6 +20,7 @@
         -->
     </cloud-backup>
     <device-transfer>
+        <exclude domain="file" path="evidence/" />
         <exclude domain="sharedpref" path="eta_speech_secrets.xml" />
         <exclude domain="sharedpref" path="eta_speech_oss_cleanup.xml" />
         <!-- 电源键配置备份记的是这台手机的系统原值，换机或云恢复到别的手机上会写错，不随迁。 -->

@@ -1022,6 +1022,11 @@ internal fun SettingsPageContent(
                     )
                     EtaPreferenceDivider()
                     EtaPreference(
+                        title = stringResource(R.string.task_evidence_storage),
+                        onClick = { onNavigate(AppRoute.EvidenceStorage) },
+                    )
+                    EtaPreferenceDivider()
+                    EtaPreference(
                         title = stringResource(R.string.ui_about_version_title),
                         summary = appVersionSummary,
                         startAction = {

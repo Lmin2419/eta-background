@@ -6,4 +6,5 @@
     <cache-path
         name="shared_images"
         path="shared_images/" />
+    <files-path name="task_evidence" path="evidence/" />
 </paths>

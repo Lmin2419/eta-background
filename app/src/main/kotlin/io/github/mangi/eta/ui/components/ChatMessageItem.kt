@@ -323,7 +323,8 @@ internal fun ChatMessageItem(
         } else if (message.code == SystemNoticeCode.RunPerformance) {
             val summary = remember(message.detail) { RunPerformanceSummary.fromJson(message.detail) }
             if (summary?.outcome != null && summary.toolCalls > 0) {
-                TaskCompletionCard(summary, completionAnswer, messageActionsEnabled, modifier)
+                TaskCompletionCard(summary, completionAnswer, messageActionsEnabled, modifier,
+                    runId = message.id.removePrefix("assistant-").removeSuffix("-performance").takeIf { it.isNotBlank() })
             } else {
                 RunPerformanceMarker(message = message, modifier = modifier)
             }

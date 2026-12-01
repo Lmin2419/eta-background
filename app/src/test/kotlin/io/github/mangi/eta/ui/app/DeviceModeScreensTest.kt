@@ -72,11 +72,30 @@ class DeviceModeScreensTest {
             Triple("failure", completed.copy(outcome = io.github.mangi.eta.agent.runtime.RunPerformanceSummary.Outcome.FAILED), failed),
             Triple("no-evidence", completed.copy(reportedTokens = null), answer),
         )) {
+            val store = io.github.mangi.eta.agent.runtime.TaskEvidenceStore.get(org.robolectric.RuntimeEnvironment.getApplication())
+            val runId = "card-$name"
+            if (name == "success") {
+                val bitmap = android.graphics.Bitmap.createBitmap(360, 240, android.graphics.Bitmap.Config.ARGB_8888)
+                try {
+                    val canvas = android.graphics.Canvas(bitmap)
+                    canvas.drawColor(android.graphics.Color.WHITE)
+                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.rgb(44, 85, 66)
+                        textSize = 24f
+                    }
+                    canvas.drawText("Meeting notes", 24f, 60f, paint)
+                    canvas.drawText("3 items", 24f, 100f, paint)
+                    store.saveScreenshot(runId, store.generation(), bitmap)
+                } finally { bitmap.recycle() }
+                val call = io.github.mangi.eta.agent.model.AgentModelClient.ToolCall("call", "write_file", """{"content":"Agenda"}""")
+                store.recordFile(runId, store.generation(), call, io.github.mangi.eta.agent.model.AgentModelClient.ToolResult(
+                    """{"ok":true,"tool":"write_file","environment":"android","path":"/sdcard/Documents/会议待办.txt","mode":"overwrite","bytes_written":6,"size_bytes":6}"""))
+            }
             variants("task-completion-$name", deviceMode = false) {
                 androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides
                     io.github.mangi.eta.ui.components.TurnReuseSupport({}, {}, {})) {
                     val marker = io.github.mangi.eta.ui.model.SystemNoticeMessageUi(
-                        "assistant-card-performance", io.github.mangi.eta.ui.model.SystemNoticeCode.RunPerformance,
+                        "assistant-$runId-performance", io.github.mangi.eta.ui.model.SystemNoticeCode.RunPerformance,
                         org.json.JSONObject(metric.toJson()).put("answer_id", terminal.id).toString(),
                     )
                     DeviceModeScreens.Home(listOf(io.github.mangi.eta.ui.model.UserMessageUi("user-card", "帮我整理会议的待办事项。"),

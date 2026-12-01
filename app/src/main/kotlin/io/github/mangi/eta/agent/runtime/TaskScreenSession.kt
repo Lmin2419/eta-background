@@ -136,6 +136,15 @@ internal class TaskScreenSession(
 
     fun currentLocation(): TaskExecutionLocation = location
 
+    /** Only a live observation belonging to this run may identify its final task window. */
+    fun evidenceWindow(): Pair<Int, String>? = synchronized(lock) {
+        val last = observation ?: return null
+        val display = last.displayId ?: return null
+        if (location != TaskExecutionLocation.BACKGROUND || display <= 0 || last.packageName.isBlank() ||
+            last.generation != controller.resumeGeneration) return null
+        display to last.packageName
+    }
+
     /** 17.2：这次调用会不会走后台屏（参数指定的位置，没指定就沿用本任务当前位置）。 */
     fun routesToBackground(args: JSONObject): Boolean = when (args.optString("execution_location").trim().lowercase(Locale.ROOT)) {
         TaskExecutionLocation.BACKGROUND.wireValue -> true

@@ -2438,4 +2438,15 @@
   <string name="task_card_time">%1$.1f s</string>
   <string name="task_card_no_evidence">No evidence attached</string>
   <string name="task_card_failure_details">Failure details</string>
+  <string name="task_evidence_screenshot">View screenshot</string>
+  <string name="task_evidence_add_picture">Attach a screenshot</string>
+  <string name="task_evidence_open_document">Open file with another app</string>
+  <string name="task_evidence_unavailable">Could not open or update this attachment.</string>
+  <string name="task_evidence_storage">Storage cleanup</string>
+  <string name="task_evidence_files">Task evidence</string>
+  <string name="task_evidence_usage">%1$d items · %2$s</string>
+  <string name="task_evidence_clear">Clear task evidence</string>
+  <string name="task_evidence_clear_confirm">Remove local screenshots and file evidence from completion cards? Original documents will stay on your device.</string>
+  <string name="task_evidence_generated_image">Generated image %1$d</string>
+  <string name="task_evidence_original">Open original · %1$s</string>
 </resources>

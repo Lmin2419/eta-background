@@ -86,6 +86,9 @@ internal class AgentRuntimeRunExecutor(
     ): Outcome {
         val runController = session.controller
         val archivedEvents = AgentRunArchiveStore.createEventBuffer(request.handoff)
+        val evidence = TaskEvidenceStore.get(appContext)
+        val evidenceEpoch = evidence.generation()
+        var evidenceScreen: TaskScreenSession? = null
         var entrySurfaceGuard: EntrySurfaceGuard? = null
         var toolExecutor: AutoCloseable? = null
         var toolsBinding: AgentRunController.ResourceBinding? = null
@@ -300,6 +303,7 @@ internal class AgentRuntimeRunExecutor(
                 rootAvailable = executor::isRootAvailable,
                 mainDisplayLocked = { !TaskPreviewRegistry.mainDisplayAvailable(appContext) },
             )
+            evidenceScreen = taskScreen
             TaskPreviewRegistry.register(request.runId, runController, taskScreen)
             val routingExecutor = RoutingToolExecutor(
                 local = executor,
@@ -430,7 +434,9 @@ internal class AgentRuntimeRunExecutor(
                                 .toString(),
                         )
                     } else {
-                        imageGenToolExecutor.execute(call)
+                        imageGenToolExecutor.execute(call).also { generated ->
+                            runCatching { evidence.recordOutput(request.runId, evidenceEpoch, call.name, generated) }
+                        }
                     }
                 } else if (call.name in ScheduledTaskToolCatalog.manageNames) {
                     scheduledToolExecutor.executeManage(call)
@@ -476,6 +482,10 @@ internal class AgentRuntimeRunExecutor(
                         characterMemoryTools.execute(call)
                     }
                 } else routingExecutor.execute(call).also { result ->
+                    if (call.name == "write_file" || call.name == "edit_file") {
+                        runCatching { evidence.recordFile(request.runId, evidenceEpoch, call, result) }
+                    }
+                    if (call.name == "browser_use") runCatching { evidence.recordOutput(request.runId, evidenceEpoch, call.name, result) }
                     if (call.name == "memory_write") {
                         runCatching { JSONObject(result.content) }.getOrNull()
                             ?.takeIf { it.optBoolean("ok") }
@@ -601,6 +611,14 @@ internal class AgentRuntimeRunExecutor(
         } finally {
             timingPauseBinding.close()
             timing.beginCleanup()
+            if (!runController.isCancelled) runCatching {
+                val target = evidenceScreen?.evidenceWindow() ?: return@runCatching
+                val bitmap = io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()
+                    ?.finalTaskWindow(target.first, target.second) ?: return@runCatching
+                try {
+                    if (evidenceScreen?.evidenceWindow() == target) evidence.saveScreenshot(request.runId, evidenceEpoch, bitmap)
+                } finally { bitmap.recycle() }
+            }
             TaskPreviewRegistry.unregister(request.runId)
             runCatching { toolsBinding?.close() }
             runCatching { toolExecutor?.close() }

@@ -33,6 +33,7 @@ internal fun TaskCompletionCard(
     answer: AgentChatMessageUi?,
     actionsEnabled: Boolean,
     modifier: Modifier = Modifier,
+    runId: String? = null,
 ) {
     val title = when (summary.outcome) {
         RunPerformanceSummary.Outcome.SUCCESS -> R.string.task_card_completed
@@ -65,7 +66,9 @@ internal fun TaskCompletionCard(
         Text(stats, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         if (sources.isNotEmpty() && reply != null) {
             MessageSourcesPill(reply.id, sources)
-        } else {
+        }
+        if (runId != null) TaskEvidenceContent(runId, sources.isNotEmpty())
+        else if (sources.isEmpty()) {
             Text(stringResource(R.string.task_card_no_evidence), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -86,7 +89,7 @@ internal fun TaskCompletionCard(
 }
 
 @Composable
-private fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
+internal fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
     Text(stringResource(label), style = EtaTheme.type.caption, color = EtaTheme.colors.accent,
         modifier = Modifier.clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .heightIn(min = 48.dp).padding(vertical = 12.dp))
