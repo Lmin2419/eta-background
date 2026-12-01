@@ -2268,4 +2268,10 @@
   <string name="usage_limit_message">今天的 token 超過這條線時提醒你一次（一天一次）。</string>
   <string name="usage_alert_toast">今天的用量超過了提醒線：%1$s tokens</string>
   <string name="usage_note">從這一版開始記錄，只算這台手機上的對話和任務（電腦會話的用量在電腦那邊）；不估算花費，各家價格不一樣。</string>
+  <string name="turn_save_common">存為常用</string>
+  <string name="turn_repeat_daily">每天再做</string>
+  <string name="turn_remember">記住這個辦法</string>
+  <string name="turn_saved_common">已存為常用任務</string>
+  <string name="turn_no_prompt">沒找到這條回答對應的那句話</string>
+  <string name="turn_remember_prompt">把剛才這件事的做法（關鍵步驟和要注意的地方）用 memory_write 記進記憶，以後遇到類似的事照著做。</string>
 </resources>

@@ -2399,4 +2399,10 @@
   <string name="usage_limit_message">When today\'s tokens go past this line, you get one reminder (once a day).</string>
   <string name="usage_alert_toast">Today\'s usage passed your reminder line: %1$s tokens</string>
   <string name="usage_note">Counted from this version on, for chats and tasks on this phone only (computer sessions are counted on the computer). No cost estimate — prices differ by provider.</string>
+  <string name="turn_save_common">Save as a common task</string>
+  <string name="turn_repeat_daily">Do this every day</string>
+  <string name="turn_remember">Remember how</string>
+  <string name="turn_saved_common">Saved to common tasks</string>
+  <string name="turn_no_prompt">Couldn\'t find the request for this answer</string>
+  <string name="turn_remember_prompt">Write down how you just did this — the key steps and what to watch out for — into memory with memory_write, so you can follow it next time something similar comes up.</string>
 </resources>

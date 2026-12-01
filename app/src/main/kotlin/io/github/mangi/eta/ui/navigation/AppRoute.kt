@@ -46,6 +46,8 @@ sealed interface AppRoute : NavKey {
     data class ScheduledTaskEditor(
         val taskId: String? = null,
         val presetId: String? = null,
+        /** 17.3「每天再做」：新建时预填的任务内容。 */
+        val prompt: String? = null,
     ) : AppRoute
 
     @Serializable

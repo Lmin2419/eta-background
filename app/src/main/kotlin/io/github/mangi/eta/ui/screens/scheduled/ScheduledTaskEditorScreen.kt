@@ -85,6 +85,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 internal fun ScheduledTaskEditorScreen(
     taskId: String? = null,
     presetId: String? = null,
+    initialPrompt: String? = null,
     onSaved: (String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -102,7 +103,7 @@ internal fun ScheduledTaskEditorScreen(
     var initialized by remember(taskId, presetId) { mutableStateOf(false) }
 
     var name by remember { mutableStateOf(preset?.let { resources.getString(it.defaultNameRes) }.orEmpty()) }
-    var prompt by remember { mutableStateOf(preset?.let { resources.getString(it.promptRes) }.orEmpty()) }
+    var prompt by remember { mutableStateOf(preset?.let { resources.getString(it.promptRes) } ?: initialPrompt.orEmpty()) }
     var triggerKind by remember { mutableStateOf(preset?.schedule?.kind ?: ScheduledTaskTriggerKind.DAILY) }
     var hour by remember { mutableIntStateOf(preset?.schedule?.hour ?: 9) }
     var minute by remember { mutableIntStateOf(preset?.schedule?.minute ?: 0) }

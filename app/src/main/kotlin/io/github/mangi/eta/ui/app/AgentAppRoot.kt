@@ -562,6 +562,25 @@ fun AgentAppRoot(
         if (io.github.mangi.eta.ui.app.hub.Onboarding.shouldAutoShow(seen = false, modelReady = ready)) pushRoute(AppRoute.Onboarding)
     }
 
+    // 17.3：这条回答是回应哪句话的（往前找最近的一条用户消息）。
+    fun promptBefore(messageId: String): String? = turnPromptBefore(agentState.homeState.messages, messageId)
+
+    val turnReuse = io.github.mangi.eta.ui.components.TurnReuseSupport(
+        onSaveAsCommon = { id ->
+            val prompt = promptBefore(id)
+            if (prompt == null) io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.turn_no_prompt)
+            else commonTasks.save(null, prompt.lineSequence().first().take(24), prompt.take(io.github.mangi.eta.data.repository.CommonTaskRepository.MAX_INSTRUCTION_LENGTH)) {
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.turn_saved_common)
+            }
+        },
+        onRepeatDaily = { id ->
+            val prompt = promptBefore(id)
+            if (prompt == null) io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.turn_no_prompt)
+            else pushRoute(AppRoute.ScheduledTaskEditor(prompt = prompt))
+        },
+        onRemember = { agentState.sendCurrentMessage(resources.getString(R.string.turn_remember_prompt)) },
+    )
+
     fun openTasks() {
         conversationPaneOpen = false
         // 16 号方案：任务是主页的一个标签（17.0：底部没放「任务」时打开整页）。
@@ -899,6 +918,7 @@ fun AgentAppRoot(
                     },
                 )
                 RoutedShell(route = AppRoute.Home) {
+                    androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides turnReuse) {
                     AgentHomeScreen(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,
@@ -985,6 +1005,7 @@ fun AgentAppRoot(
                         historyLoadState = agentState.historyLoadState,
                         isDrawerOpen = conversationPaneOpen,
                     )
+                    }
                 }
             }
             entry<AppRoute.Browser> { route ->
@@ -1116,6 +1137,7 @@ fun AgentAppRoot(
                 ScheduledTaskEditorScreen(
                     taskId = route.taskId,
                     presetId = route.presetId,
+                    initialPrompt = route.prompt,
                     onSaved = { savedId ->
                         if (route.taskId.isNullOrBlank()) navigator.replace(AppRoute.ScheduledTaskDetail(savedId)) else popRoute()
                     },

@@ -127,3 +127,4 @@
 | 17.2 第二部分 | 2026111651 | `ActionTimeline`：`ActionSafetyGate.record` 在 `RoutingToolExecutor` 里每次调用后记一条（被拦的也记），`filesDir/action_timeline.jsonl`，每 200 条检查一次、留最近 1000 条；不记输入内容和截图，链接只记 scheme+host。页面在「放心交给 AI」最下面。胶囊、电源键面板 2.0 样式、锁屏通知步骤、通知就地批留到 17.2 第三部分 |
 | 17.2 第三部分 | 2026111652 | `CriticalActionLedger.pendingFor(runId)`；完成通知有待确认时正文写要确认什么，按钮换成「允许（需解锁）/ 不要 / 继续指令」，走现有通知回复（`EXTRA_FIXED_REPLY`）；`setPublicVersion` 锁屏只显示「正在执行 · 第 N 步」。胶囊、电源键面板已用 2.0 令牌，浮层无法取样做液态玻璃，不盲改（等真机截图） |
 | 17.3 第一部分 | 2026111653 | `UsageLedger`：`RunUsageAccumulator` 在 `timing.accept` 旁收 `UsageReceived`（按请求种类分段，步数变小换段），运行结束记一笔到 `filesDir/usage/yyyy-MM.jsonl`（runId 去重，不加表）；`UsageScreen`（今天、7 天柱状、按模型、提醒线 `eta_usage`）。计划清单、完成卡片、存为常用 / 每天再做 / 记住办法、省钱模式在后面几部分 |
+| 17.3 第二部分 | 2026111654 | 回答长按菜单 `LocalTurnReuse`：存为常用（`CommonTasksStore.save`）、每天再做（`ScheduledTaskEditor(prompt=…)` 预填）、记住这个办法（在本对话发一句让 AI 用 memory_write 记下做法）。`turnPromptBefore` 找回答对应的用户消息。计划清单、完成卡片、省钱模式未做 |
