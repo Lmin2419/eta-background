@@ -73,7 +73,7 @@ class AgentAppStateConversationTitleTest {
         Prefs.localAgentPreferences()?.edit()?.clear()?.commit()
         scope.cancel()
         awaitCondition { job.isCompleted }
-        EtaDatabase.closeForTests()
+        EtaDatabase.closeForTests(context)
         context.deleteDatabase(databaseName)
     }
 
