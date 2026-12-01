@@ -6,7 +6,6 @@ import json
 import re
 import shlex
 import subprocess
-import tempfile
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -17,7 +16,8 @@ from PIL import Image
 PKG = "io.github.mangi.etax.smoke"
 COMPONENT = PKG + "/.SmokeActivity"
 ENGINE = "/data/local/tmp/eta"
-STAGE = "/data/local/tmp/eta-smoke-stage"
+APP = "io.github.mangi.etax"
+OBSERVER = APP + "/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService"
 LOG = ENGINE + "/vdrive.log"
 COLORS = {"initial": (160, 64, 64), "clicked": (64, 128, 80), "typed": (64, 80, 160)}
 
@@ -129,18 +129,21 @@ class Smoke:
         self.adb("install", self.args.fixture)
         self.shell("input", "keyevent", "KEYCODE_WAKEUP")
         self.shell("wm", "dismiss-keyguard")
-        self.shell("mkdir", "-m", "700", STAGE)
-        with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(self.args.apk) as apk:
-            for name in ("vdrive.dex", "vdrive.version", "eta-engine/vd.sh", "eta-engine/check_pair.sh",
-                         "eta-engine/install_vdrive.sh"):
-                payload = apk.read("assets/" + name)
-                local = Path(temp, Path(name).name)
-                local.write_bytes(payload)
-                self.adb("push", local, STAGE + "/" + local.name)
+        # Exercise the real debug APK's observer and private asset staging. Its installer
+        # pairs both sides on-device. The host never creates or reads pairing material.
+        previous = self.shell("settings", "get", "secure", "enabled_accessibility_services")
+        check(previous in ("", "null"), "expected a clean AVD accessibility configuration")
+        self.shell("settings", "put", "secure", "enabled_accessibility_services", OBSERVER)
+        self.shell("settings", "put", "secure", "accessibility_enabled", "1")
+        stage = "/data/user/0/" + APP + "/files/eta-engine-stage"
+        with zipfile.ZipFile(self.args.apk) as apk:
             build = apk.read("assets/vdrive.version").decode().strip()
             digest = hashlib.sha256(apk.read("assets/vdrive.dex")).hexdigest()
-        self.shell("sh", "-c", "umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > " + STAGE + "/engine.token")
-        self.shell("sh", STAGE + "/install_vdrive.sh", STAGE)
+        def staged():
+            return self.shell("sh", "-c", "test -s " + stage + "/install_vdrive.sh && test -s " +
+                              stage + "/check_pair.sh && test -s " + stage + "/vdrive.version && echo ready || true")
+        wait_for(staged, "debug app observer to stage its packaged engine", seconds=35)
+        self.shell("sh", stage + "/install_vdrive.sh", stage)
         status = self.rpc("status")
         check(status.get("healthy") and status["build"] == build and status["dexSha256"] == digest,
               "installed dex or BUILD differs from debug APK")
@@ -179,7 +182,7 @@ class Smoke:
         self.rpc("tap", x=w // 2, y=h // 4, coordinateSpace="screenshot", frameId=frame["frameId"],
                  expectedGeometry=frame["geometry"], displayId=display)
         self.hidden_frame("04-clicked", display, "clicked")
-        self.rpc("text", text="etasmoke", displayId=display, allowKeyFallback=True)
+        self.rpc("text", text="etasmoke", displayId=display)
         self.hidden_frame("04-typed", display, "typed")
 
         self.begin("05-handoff")
