@@ -33,6 +33,15 @@ internal class RegenerateWithModelSupport(
 
 internal val LocalRegenerateWithModel = staticCompositionLocalOf<RegenerateWithModelSupport?> { null }
 
+/** 17.3：回答的长按菜单里「存为常用 / 每天再做 / 记住这个办法」（参数是回答的消息 id）。为空时不显示。 */
+internal class TurnReuseSupport(
+    val onSaveAsCommon: (String) -> Unit,
+    val onRepeatDaily: (String) -> Unit,
+    val onRemember: (String) -> Unit,
+)
+
+internal val LocalTurnReuse = staticCompositionLocalOf<TurnReuseSupport?> { null }
+
 /**
  * 选一个模型重答这一条：模型不超过 8 个时在长按菜单原来的位置弹第二个菜单（同一个锚点），更多时用带搜索的半窗，
  * 写法照标题胶囊的模型小窗。当前对话正在用的模型打勾（选它等于普通的重新生成）。
@@ -44,9 +53,10 @@ internal fun RegenerateModelChooser(
     models: AgentModelPickerUiState,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
+    titleOverride: String? = null,
 ) {
     val multipleGroups = models.providerGroups.size > 1
-    val title = stringResource(R.string.regenerate_with_model)
+    val title = titleOverride ?: stringResource(R.string.regenerate_with_model)
     if (models.modelCount <= RegenerateMenuLimit) {
         EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor, header = title) {
             models.providerGroups.forEachIndexed { groupIndex, group ->

@@ -24,6 +24,13 @@ internal data class DesktopSessionState(
     val running: Boolean = false,
     val loaded: Boolean = false,
     val loadingOlder: Boolean = false,
+    /** 上一次往上取更早的记录失败了（显示「加载失败」，点了重试）。 */
+    val olderFailed: Boolean = false,
+    /**
+     * 下一页更早记录从哪一条往前取：插件（0.6.1 起）报这一页最早一条原始记录的序号，
+     * 含不推送给手机的上下文事件；整页都是隐藏事件时也能继续往前翻。旧插件没有时用第一条可见记录。
+     */
+    val olderBefore: Long? = null,
     val error: String? = null,
     val echoes: List<DesktopEcho> = emptyList(),
     val stats: DesktopSessionStats? = null,
@@ -40,6 +47,9 @@ internal data class DesktopSessionState(
     val handoff: List<DesktopHandoff> = emptyList(),
 ) {
     val firstSeq: Long? get() = items.firstOrNull()?.seq
+
+    /** 取更早记录时传的 beforeSeq。 */
+    val olderCursor: Long? get() = listOfNotNull(olderBefore, firstSeq).minOrNull()
 
     /**
      * 已插队、等当前这一步结束就会被处理的消息（桌面显示为已发出的待送达气泡）。
@@ -122,6 +132,8 @@ internal data class DesktopSessionState(
             items = merged,
             cursor = push.long("cursor") ?: merged.lastOrNull()?.seq ?: -1,
             hasMore = if (resumed) hasMore else push.bool("hasMore") == true,
+            olderBefore = if (resumed) olderBefore else push.long("firstSeq"),
+            olderFailed = false,
             title = push.string("title") ?: title,
             cwd = push.string("cwd") ?: cwd,
             model = DesktopBridgeProtocol.parseModelSelection(push["model"]) ?: model,
@@ -212,8 +224,9 @@ internal data class DesktopSessionState(
         return next
     }
 
-    fun prependOlder(older: List<DesktopItem>, hasMore: Boolean): DesktopSessionState =
-        copy(items = mergeItems(items, older), hasMore = hasMore, loadingOlder = false)
+    fun prependOlder(older: List<DesktopItem>, hasMore: Boolean, firstSeq: Long? = null): DesktopSessionState =
+        copy(items = mergeItems(items, older), hasMore = hasMore, loadingOlder = false, olderFailed = false,
+            olderBefore = listOfNotNull(olderBefore, firstSeq).minOrNull())
 
     /** 处理一条属于本会话的推送；不认识的推送原样返回。 */
     fun reduce(push: JsonObject, now: Long = System.currentTimeMillis()): DesktopSessionState {

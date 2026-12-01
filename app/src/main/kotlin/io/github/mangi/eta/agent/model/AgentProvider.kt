@@ -126,6 +126,7 @@ internal sealed interface ProviderEvent {
         val name: String? = null,
         val content: String = "",
         val replaceContent: Boolean = false,
+        val sources: List<CitationSource> = emptyList(),
     ) : ProviderEvent
 
     data class Usage(
@@ -142,11 +143,6 @@ internal sealed interface ProviderEvent {
         val id: String,
         val name: String,
         val success: Boolean,
-    ) : ProviderEvent
-
-    data class SearchSuggestions(
-        val index: Int,
-        val html: String,
     ) : ProviderEvent
 
     data class Completed(

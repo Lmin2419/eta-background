@@ -613,7 +613,13 @@ internal fun DesktopChatScreen(
                 onRunTraceClick = {},
                 onOpenBrowser = {},
                 hasEarlierMessages = state.hasMore,
-                historyLoadState = if (state.loadingOlder) ConversationHistoryLoadState.Loading else ConversationHistoryLoadState.Idle,
+                historyLoadState = when {
+                    state.loadingOlder -> ConversationHistoryLoadState.Loading
+                    state.olderFailed -> ConversationHistoryLoadState.Failed
+                    else -> ConversationHistoryLoadState.Idle
+                },
+                // 电脑上的任务一跑就很久：运行中也要能往上翻出更早的记录。
+                historyWhileStreaming = true,
                 onLoadEarlierMessages = { scope.launch { DesktopBridge.loadOlder(sessionId) } },
                 modifier = Modifier.weight(1f),
             )

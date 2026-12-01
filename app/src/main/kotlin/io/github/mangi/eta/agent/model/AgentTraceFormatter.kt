@@ -55,6 +55,7 @@ internal class AgentTraceFormatter {
             "get_clipboard" -> AppStrings.get(R.string.trace_arg_get_clipboard, "读取剪贴板")
             "search_apps" -> summarizeQueryArguments(AppStrings.get(R.string.trace_arg_search_apps, "搜索应用"), toolCall.argumentsJson)
             "launch_app" -> AppStrings.get(R.string.trace_arg_launch_app, "打开应用")
+            io.github.mangi.eta.agent.tool.PlanTool.NAME -> io.github.mangi.eta.agent.tool.PlanTool.summarize(toolCall.argumentsJson)
             "get_current_context" -> AppStrings.get(R.string.trace_arg_get_current_context, "读取时间与位置")
             "observe_screen" -> summarizeObservationArguments(toolCall.argumentsJson)
             "tap" -> summarizePointArguments(
@@ -426,6 +427,9 @@ internal class AgentTraceFormatter {
             "get_clipboard" -> AppStrings.get(R.string.trace_res_clipboard_read, "已读取剪贴板")
             "set_clipboard" -> AppStrings.get(R.string.trace_res_clipboard_copied, "已复制到剪贴板")
             "search_apps" -> json?.let(::summarizeSearchAppsResult) ?: AppStrings.get(R.string.trace_res_done, "完成")
+            io.github.mangi.eta.agent.tool.PlanTool.NAME -> json?.takeIf { it.optBoolean("ok") }?.let {
+                AppStrings.get(R.string.trace_res_plan, "已完成 %1\$d / %2\$d 步", it.optInt("done"), it.optInt("total"))
+            } ?: AppStrings.get(R.string.trace_res_done, "完成")
             "common_task" -> when (json?.optString("action")) {
                 "save" -> AppStrings.get(R.string.trace_res_common_task_saved, "已保存常用任务（未执行）")
                 "delete" -> AppStrings.get(R.string.trace_res_common_task_deleted, "已删除常用任务")

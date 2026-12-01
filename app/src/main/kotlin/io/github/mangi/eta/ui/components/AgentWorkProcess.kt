@@ -19,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,10 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -289,6 +294,18 @@ private fun AgentWorkStepNode(
     currentBrowserMessageId: String?,
     retainedStreamingStates: Map<String, StreamingMarkdownState>,
 ) {
+    // 17.3 计划清单：update_plan 不当普通工具行画，只画最新一版清单。
+    val plan = when (step) {
+        is AgentWorkStep.ToolGroup -> step.calls.last().takeIf { step.toolName == io.github.mangi.eta.agent.tool.PlanTool.NAME }
+        is AgentWorkStep.Single -> (step.message as? ToolActivityMessageUi)?.takeIf { it.toolName == io.github.mangi.eta.agent.tool.PlanTool.NAME }
+        else -> null
+    }
+    if (plan != null) {
+        WorkTimelineNode(icon = iconForTool(plan.toolName), tone = WorkNodeTone.Done, isLast = isLast) {
+            PlanChecklist(io.github.mangi.eta.agent.tool.PlanTool.fromSummary(plan.argumentsSummary))
+        }
+        return
+    }
     when (step) {
         is AgentWorkStep.ToolGroup -> WorkTimelineNode(
             icon = iconForTool(step.toolName),
@@ -522,3 +539,43 @@ internal val WorkHeaderHeight: Dp = 30.dp
 internal val WorkGutterWidth: Dp = 24.dp
 internal val WorkGutterGap: Dp = 8.dp
 private val WorkNodeSize: Dp = 20.dp
+
+
+/** 17.3 计划清单：每步一行，完成打勾（划掉变淡）、进行中用强调色、跳过的划掉；顶上一行「计划 · 已完成 k / n」。 */
+@Composable
+internal fun PlanChecklist(steps: List<io.github.mangi.eta.agent.tool.PlanTool.Step>, modifier: Modifier = Modifier) {
+    if (steps.isEmpty()) return
+    val done = steps.count { it.status == io.github.mangi.eta.agent.tool.PlanTool.Status.DONE ||
+        it.status == io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED }
+    Column(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.plan_header, done, steps.size), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        steps.forEach { step ->
+            val status = step.status
+            val accent = status == io.github.mangi.eta.agent.tool.PlanTool.Status.DOING
+            val finished = status == io.github.mangi.eta.agent.tool.PlanTool.Status.DONE ||
+                status == io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(
+                    when (status) {
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> Icons.Outlined.CheckCircle
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.DOING -> Icons.Outlined.PlayCircle
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED -> Icons.Outlined.RemoveCircleOutline
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.TODO -> Icons.Outlined.RadioButtonUnchecked
+                    },
+                    contentDescription = stringResource(when (status) {
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> R.string.plan_status_done
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.DOING -> R.string.plan_status_doing
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED -> R.string.plan_status_skipped
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.TODO -> R.string.plan_status_todo
+                    }),
+                    modifier = Modifier.size(16.dp),
+                    tint = if (accent) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
+                )
+                Text(step.text, style = EtaTheme.type.subhead,
+                    color = when { accent -> EtaTheme.colors.textPrimary; finished -> EtaTheme.colors.textSecondary; else -> EtaTheme.colors.textPrimary },
+                    textDecoration = if (status == io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED)
+                        androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+            }
+        }
+    }
+}

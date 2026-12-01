@@ -184,11 +184,13 @@ class AgentSystemNotificationTest {
             assertEquals(setOf("chat-a", "chat-b", "chat-c"), cards.keys)
             cards.forEach { (chat, entry) ->
                 val card = entry.notification
-                assertEquals(chat != "chat-b", card.extras.getBoolean("android.requestPromotedOngoing"))
+                // 同一时间只有最早开始、正在进行的那张卡申请上灵动岛（小米超级岛会把每条都摆出来）；
+                // 暂停的 b 和后开始的 c 是普通常驻卡片，操作照常。
+                assertEquals(chat == "chat-a", card.extras.getBoolean("android.requestPromotedOngoing"))
                 // API 36 accepts the standard request extra; its framework eligibility
                 // helper does not implement the newer 36.1+/37 promotion contract.
                 if (android.os.Build.VERSION.SDK_INT >= 37) {
-                    assertEquals(chat != "chat-b", card.hasPromotableCharacteristics())
+                    assertEquals(chat == "chat-a", card.hasPromotableCharacteristics())
                 }
                 assertEquals(3, card.actions.size)
                 assertTrue(card.actions.drop(1).all { shadowOf(it.actionIntent).savedIntent.getStringExtra("run_id") == chat!!.removePrefix("chat-") })

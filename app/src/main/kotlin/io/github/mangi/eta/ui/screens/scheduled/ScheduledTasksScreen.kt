@@ -60,11 +60,17 @@ import top.yukonga.miuix.kmp.basic.Text
  * 定时任务列表（胖小胖样式）：上游 a4169ba0 的双风格页面换成我们的 Miuix 骨架 + Eta 分组卡片。
  * 顶部一条系统权限提醒（电池无限制、精确闹钟、通知），中间是全部任务，底部是快速开始模板。
  */
+/** 定时任务列表的数据（任务、正在跑的、健康检查、当前时间）和开关操作；整页和「任务」标签的「定时」分页共用。 */
+internal class ScheduledTasksModel(
+    val tasks: List<ScheduledTask>,
+    val activeTaskIds: Set<String>,
+    val health: io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthSnapshot,
+    val nowMs: Long,
+    val onToggleEnabled: (ScheduledTask, Boolean) -> Unit,
+)
+
 @Composable
-internal fun ScheduledTasksScreen(
-    onNavigate: (AppRoute) -> Unit,
-    onBack: () -> Unit,
-) {
+internal fun rememberScheduledTasksModel(): ScheduledTasksModel {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val tasks by remember(context) { ScheduledTaskRepository.observeTasks(context) }
@@ -95,6 +101,95 @@ internal fun ScheduledTasksScreen(
         }
     }
 
+    return ScheduledTasksModel(tasks, activeTaskIds, health, nowMs, onToggleEnabled)
+}
+
+/** 定时任务列表（健康提示、全部任务、快速开始）。 */
+internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksContent(
+    model: ScheduledTasksModel,
+    context: android.content.Context,
+    onNavigate: (AppRoute) -> Unit,
+) {
+    val tasks = model.tasks
+    val activeTaskIds = model.activeTaskIds
+    val health = model.health
+    val nowMs = model.nowMs
+    val onToggleEnabled = model.onToggleEnabled
+    if (!health.allHealthy) {
+        item(key = "health") {
+            val guidance = healthGuidance(health)
+            EtaListGroup {
+                EtaArrowPreference(
+                    title = guidance.first,
+                    summary = guidance.second,
+                    startAction = { EtaPreferenceIcon(Icons.Outlined.WarningAmber, tint = EtaPreferenceColors.Orange) },
+                    endActions = {
+                        Text(guidance.third, style = EtaTheme.type.subhead, color = EtaTheme.colors.accent)
+                    },
+                    onClick = { openPrimaryHealthFix(context, health) },
+                )
+            }
+        }
+    }
+    if (tasks.isEmpty()) {
+        item(key = "intro") {
+            Text(
+                text = stringResource(R.string.scheduled_intro),
+                style = EtaTheme.type.subhead,
+                color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+            )
+        }
+    } else {
+        item(key = "tasks") {
+            val enabledCount = tasks.count { it.enabled }
+            EtaListGroup(title = stringResource(R.string.scheduled_all_tasks, enabledCount, tasks.size)) {
+                tasks.forEachIndexed { index, task ->
+                    if (index > 0) EtaPreferenceDivider()
+                    val running = task.id in activeTaskIds
+                    ScheduledTaskRow(
+                        task = task,
+                        running = running,
+                        nowMs = nowMs,
+                        onClick = { onNavigate(AppRoute.ScheduledTaskDetail(task.id)) },
+                        onToggle = { onToggleEnabled(task, it) },
+                    )
+                }
+            }
+        }
+    }
+    item(key = "presets") {
+        EtaListGroup(title = stringResource(R.string.scheduled_quick_start)) {
+            ScheduledTaskPresets.all.forEachIndexed { index, preset ->
+                if (index > 0) EtaPreferenceDivider()
+                EtaArrowPreference(
+                    title = stringResource(preset.titleRes),
+                    summary = "${ScheduledTaskScheduleCalculator.describeSchedule(preset.schedule)} · ${stringResource(preset.subtitleRes)}",
+                    startAction = { EtaPreferenceIcon(Icons.Outlined.AutoAwesome, tint = EtaPreferenceColors.Violet) },
+                    onClick = { onNavigate(AppRoute.ScheduledTaskEditor(presetId = preset.id)) },
+                )
+            }
+        }
+    }
+    if (tasks.isNotEmpty()) {
+        item(key = "hint") {
+            Text(
+                text = stringResource(R.string.scheduled_intro),
+                style = EtaTheme.type.caption,
+                color = EtaTheme.colors.textTertiary,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ScheduledTasksScreen(
+    onNavigate: (AppRoute) -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val model = rememberScheduledTasksModel()
     MiuixScaffoldPage(
         title = stringResource(R.string.route_scheduled_tasks),
         onBack = onBack,
@@ -108,72 +203,7 @@ internal fun ScheduledTasksScreen(
             }
         },
     ) {
-        if (!health.allHealthy) {
-            item(key = "health") {
-                val guidance = healthGuidance(health)
-                EtaListGroup {
-                    EtaArrowPreference(
-                        title = guidance.first,
-                        summary = guidance.second,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.WarningAmber, tint = EtaPreferenceColors.Orange) },
-                        endActions = {
-                            Text(guidance.third, style = EtaTheme.type.subhead, color = EtaTheme.colors.accent)
-                        },
-                        onClick = { openPrimaryHealthFix(context, health) },
-                    )
-                }
-            }
-        }
-        if (tasks.isEmpty()) {
-            item(key = "intro") {
-                Text(
-                    text = stringResource(R.string.scheduled_intro),
-                    style = EtaTheme.type.subhead,
-                    color = EtaTheme.colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
-                )
-            }
-        } else {
-            item(key = "tasks") {
-                val enabledCount = tasks.count { it.enabled }
-                EtaListGroup(title = stringResource(R.string.scheduled_all_tasks, enabledCount, tasks.size)) {
-                    tasks.forEachIndexed { index, task ->
-                        if (index > 0) EtaPreferenceDivider()
-                        val running = task.id in activeTaskIds
-                        ScheduledTaskRow(
-                            task = task,
-                            running = running,
-                            nowMs = nowMs,
-                            onClick = { onNavigate(AppRoute.ScheduledTaskDetail(task.id)) },
-                            onToggle = { onToggleEnabled(task, it) },
-                        )
-                    }
-                }
-            }
-        }
-        item(key = "presets") {
-            EtaListGroup(title = stringResource(R.string.scheduled_quick_start)) {
-                ScheduledTaskPresets.all.forEachIndexed { index, preset ->
-                    if (index > 0) EtaPreferenceDivider()
-                    EtaArrowPreference(
-                        title = stringResource(preset.titleRes),
-                        summary = "${ScheduledTaskScheduleCalculator.describeSchedule(preset.schedule)} · ${stringResource(preset.subtitleRes)}",
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.AutoAwesome, tint = EtaPreferenceColors.Violet) },
-                        onClick = { onNavigate(AppRoute.ScheduledTaskEditor(presetId = preset.id)) },
-                    )
-                }
-            }
-        }
-        if (tasks.isNotEmpty()) {
-            item(key = "hint") {
-                Text(
-                    text = stringResource(R.string.scheduled_intro),
-                    style = EtaTheme.type.caption,
-                    color = EtaTheme.colors.textTertiary,
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
-                )
-            }
-        }
+        scheduledTasksContent(model, context, onNavigate)
     }
 }
 

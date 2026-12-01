@@ -1,3 +1,10 @@
+# thirdparty/coui（已退役）
+
+**2026111645（15 号方案）起这部分代码已从仓库删除**：液态玻璃改用 Miuix 0.9.5 的 `miuix-glass` / `miuix-material`，
+APK 里不再包含 io.github.itoseo:coui 的任何文件。下面是删除前的来源说明，留作记录。
+
+---
+
 # thirdparty/coui：来自 io.github.itoseo:coui 的代码
 
 `app/src/main/kotlin/io/github/mangi/eta/thirdparty/coui/` 下的文件取自 **io.github.itoseo:coui 0.0.1-alpha11**（Maven Central，源码包 `coui-0.0.1-alpha11-sources.jar`，原包名 `com.itos.coui`）。

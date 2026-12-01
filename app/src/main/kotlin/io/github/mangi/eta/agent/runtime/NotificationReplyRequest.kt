@@ -73,7 +73,7 @@ internal object NotificationReplyRequest {
                 promptSupplement = AgentUiHandoffPayload.Supplement(1, text, System.currentTimeMillis())).toJson())
         val effort = if (Prefs.isEnabled(Prefs.Keys.AGENT_THINKING_ENABLED)) stored?.reasoningEffort ?: config.effectiveReasoningEffort
             else ReasoningEffort.OFF
-        return AgentRuntimeWire.RunRequest(runId, text, config.copy(supportsSearchSuggestions = true,
+        return AgentRuntimeWire.RunRequest(runId, text, config.copy(
             terminalTools = Prefs.isEnabled(Prefs.Keys.AGENT_TERMINAL_TOOLS),
             browserTools = Prefs.isEnabled(Prefs.Keys.AGENT_BROWSER_TOOLS),
             deviceDirectTools = Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS),

@@ -131,7 +131,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -193,6 +193,8 @@ internal fun AgentChatBody(
     historyLoadState: ConversationHistoryLoadState = ConversationHistoryLoadState.Idle,
     onLoadEarlierMessages: () -> Unit = {},
     onHistoryViewportChanged: (Boolean) -> Unit = {},
+    /** 输出中也允许往上翻出更早的记录（电脑会话：任务一跑就很久，不能一直锁着历史）。 */
+    historyWhileStreaming: Boolean = false,
     isDrawerOpen: Boolean = false,
     modifier: Modifier = Modifier,
     isBranching: Boolean = false,
@@ -350,6 +352,7 @@ internal fun AgentChatBody(
             historyLoadState = historyLoadState,
             onLoadEarlierMessages = onLoadEarlierMessages,
             onHistoryViewportChanged = onHistoryViewportChanged,
+            historyWhileStreaming = historyWhileStreaming,
             modifier = modifier,
         )
     }
@@ -412,6 +415,7 @@ private fun AgentChatScaffold(
     historyLoadState: ConversationHistoryLoadState,
     onLoadEarlierMessages: () -> Unit,
     onHistoryViewportChanged: (Boolean) -> Unit,
+    historyWhileStreaming: Boolean = false,
     modifier: Modifier = Modifier,
     backgroundCompacting: Boolean = false,
 ) {
@@ -526,6 +530,7 @@ private fun AgentChatScaffold(
                 historyLoadState = historyLoadState,
                 onLoadEarlierMessages = onLoadEarlierMessages,
                 onHistoryViewportChanged = onHistoryViewportChanged,
+                historyWhileStreaming = historyWhileStreaming,
                 onEditGeneratedImage = onAttachImage,
                 modifier = Modifier
                     .fillMaxSize(),
@@ -563,6 +568,7 @@ internal fun AgentConversationMessages(
     historyLoadState: ConversationHistoryLoadState = ConversationHistoryLoadState.Idle,
     onLoadEarlierMessages: () -> Unit = {},
     onHistoryViewportChanged: (Boolean) -> Unit = {},
+    historyWhileStreaming: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // 上一版条目只作复用比对，不参与组合观察。
@@ -726,7 +732,7 @@ internal fun AgentConversationMessages(
         messageCount = visibleMessages.size,
         hasEarlier = hasEarlierMessages,
         loadState = historyLoadState,
-        enabled = !isStreaming && editTargetMessageId == null,
+        enabled = historyPagingEnabled(isStreaming, historyWhileStreaming, editTargetMessageId != null),
         canReleasePages = !isTailRendering && !isBottomSettling,
         keepBottomAnchored = keepBottomAnchored,
         onBottomAnchorChanged = onBottomAnchorChanged,
@@ -895,7 +901,7 @@ internal fun AgentConversationMessages(
                 item(key = ChatHistoryBoundaryKey) {
                     AgentHistoryLoadStatus(
                         state = historyLoadState,
-                        enabled = !isStreaming && editTargetMessageId == null,
+                        enabled = historyPagingEnabled(isStreaming, historyWhileStreaming, editTargetMessageId != null),
                         onRetry = historyPaging.retry,
                     )
                 }
@@ -1338,3 +1344,10 @@ private fun EmptyChatState(showSuggestions: Boolean, onSuggestionClick: (String)
     onContentBottom: (Float) -> Unit = {}) {
     HomeEmptyState(showSuggestions, onSuggestionClick, modifier, onContentBottom)
 }
+
+/**
+ * 往上翻时能不能取更早的记录：编辑消息时不取；输出中默认不取（手机对话流式时避免列表跳动），
+ * 电脑会话例外——它的任务一跑就很久，输出中也要能翻出更早的记录。
+ */
+internal fun historyPagingEnabled(isStreaming: Boolean, whileStreaming: Boolean, editing: Boolean): Boolean =
+    (!isStreaming || whileStreaming) && !editing

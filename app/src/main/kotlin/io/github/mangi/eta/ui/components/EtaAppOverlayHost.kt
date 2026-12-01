@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.blur.layerBackdrop
+import io.github.mangi.eta.ui.components.coui.recordBackdropWhen
 import top.yukonga.miuix.kmp.basic.Scaffold
 
 /**
@@ -31,10 +31,14 @@ internal fun EtaAppOverlayHost(content: @Composable () -> Unit) {
     Scaffold(Modifier.fillMaxSize(), contentWindowInsets = WindowInsets(0.dp)) {
         val appBackdrop = trackRenderSource("应用浮层(Miuix)", rememberEtaGlassBackdrop())
         val overlay = remember { EtaOverlayController() }
+        // 15 号方案第 0 期：整窗内容只在浮层（小窗、玻璃窗口）或玻璃提示条在用时才录，平时不多录一遍整屏。
+        val appDemand = remember { io.github.mangi.eta.ui.components.coui.EtaPageRecordingDemand() }
+        val glassDemand = remember(appBackdrop) { appBackdrop?.let { EtaGlassDemand(it, appDemand) } }
         val reduceMotion = io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion
         androidx.compose.runtime.CompositionLocalProvider(
             LocalEtaOverlay provides overlay,
             LocalEtaAppBackdrop provides appBackdrop,
+            LocalEtaGlassDemand provides glassDemand,
         ) {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()
                 .onGloballyPositioned { overlay.origin = it.positionInWindow() }) {
@@ -54,7 +58,9 @@ internal fun EtaAppOverlayHost(content: @Composable () -> Unit) {
                         val p = overlay.windowProgress.coerceIn(0f, 1f)
                         if (p > 0f) drawRect(Color.Black.copy(alpha = 0.18f * p))
                     }
-                    .then(if (appBackdrop != null) Modifier.layerBackdrop(appBackdrop) else Modifier)) {
+                    .then(if (appBackdrop != null) {
+                        Modifier.recordBackdropWhen(appBackdrop) { overlay.entries.isNotEmpty() || appDemand.users > 0 }
+                    } else Modifier)) {
                     // 聊天图片点开后原位放大到全屏（上游 3.4.2 的查看器），覆盖在所有页面之上。
                     ChatImagePreviewHost { content() }
                 }

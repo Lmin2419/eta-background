@@ -12,6 +12,10 @@ data class AppearanceSettings(
     val monetEnabled: Boolean = false,
     val paletteStyle: AppearancePaletteStyle = AppearancePaletteStyle.TONAL_SPOT,
     val accentColor: AppearanceAccentColor = AppearanceAccentColor.SYSTEM,
+    /** 「自定义」主题色（[AppearanceAccentColor.CUSTOM]）的颜色，ARGB。 */
+    val customAccentArgb: Long = 0xFF3482FF,
+    /** 流光（屏幕边光、摄像头光圈、顶部光条、电源键助手边光、运行中圆环）的配色；默认跟随主题色。 */
+    val glowPalette: AppearanceGlowPalette = AppearanceGlowPalette.FOLLOW_THEME,
     val pureBlackEnabled: Boolean = false,
     val blurEnabled: Boolean = true,
     val runtimeGlowEnabled: Boolean = true,
@@ -52,6 +56,23 @@ data class AppearanceSettings(
     fun normalized(): AppearanceSettings = copy(
         interfaceScale = normalizeInterfaceScale(interfaceScale),
     )
+}
+
+/** 流光配色（2026111657）：默认跟随主题色，也可以单独选一组。 */
+@Serializable
+enum class AppearanceGlowPalette(val persistedValue: String) {
+    FOLLOW_THEME("follow"),
+    /** 经典珊瑚（以前的默认）。 */
+    CORAL("coral"),
+    /** 极光：蜂蜜、桃、玫瑰、薰衣草。 */
+    AURORA("aurora"),
+    OCEAN("ocean"),
+    FOREST("forest");
+
+    companion object {
+        fun fromPersistedValue(value: String?): AppearanceGlowPalette =
+            entries.firstOrNull { it.persistedValue == value } ?: FOLLOW_THEME
+    }
 }
 
 /** 屏幕流光的样式（2026111618）。 */
@@ -142,7 +163,9 @@ enum class AppearanceAccentColor(val persistedValue: String) {
     ORANGE("orange"),
     YELLOW("yellow"),
     GREEN("green"),
-    TEAL("teal");
+    TEAL("teal"),
+    /** 自己挑的颜色，存在 [AppearanceSettings.customAccentArgb]。 */
+    CUSTOM("custom");
 
     companion object {
         fun fromPersistedValue(value: String?): AppearanceAccentColor =

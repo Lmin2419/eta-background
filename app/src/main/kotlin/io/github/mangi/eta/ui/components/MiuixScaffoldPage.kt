@@ -113,9 +113,11 @@ fun MiuixScaffold(
 
 @Composable
 fun MiuixPageBottomSpacer(modifier: Modifier = Modifier) {
+    // 放在主页标签里时，底部再让出浮动玻璃导航的高度。
+    val hubInset = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current?.bottomInset ?: 0.dp
     Spacer(
         modifier = modifier
-            .height(24.dp)
+            .height(24.dp + hubInset)
             .navigationBarsPadding(),
     )
 }

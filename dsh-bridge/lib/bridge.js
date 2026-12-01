@@ -695,7 +695,10 @@ class Client {
         const page = typeof controller.events === 'function'
           ? await controller.events(request, this.opSignal())
           : await controller.page({ ...request, throughSeq: this.follows.get(sessionId)?.openingCursor ?? m.beforeSeq }, this.opSignal())
-        return { items: translateRecords(page.records), hasMore: page.hasMore === true, cursor: page.cursor ?? null }
+        // firstSeq：这一页最早一条原始记录（含不推送给手机的上下文事件）。手机拿它当下一页的 beforeSeq，
+        // 一页里全是隐藏事件时也能继续往前翻，不会原地打转。
+        return { items: translateRecords(page.records), hasMore: page.hasMore === true, cursor: page.cursor ?? null,
+          firstSeq: firstRecordSeq(page.records) }
       }
       case 'models.list':
         return modelCatalog(await controller.modelCatalog())
@@ -1163,6 +1166,7 @@ class Follow {
       sessionId: this.sessionId,
       cursor: frame.cursor,
       hasMore: frame.hasMore === true,
+      firstSeq: firstRecordSeq(records),
       resumed,
       items,
       title: typeof values.title === 'string' ? values.title : null,
@@ -1353,6 +1357,14 @@ export function answerItems(answers, questions) {
     if (custom !== undefined && question.multiSelect !== true) selected = []
     return { id: question.id, selected, ...(custom === undefined ? {} : { custom }) }
   })
+}
+
+/** Seq of the oldest raw history record (hidden context events included), or null for an empty page. */
+function firstRecordSeq(records) {
+  for (const record of Array.isArray(records) ? records : []) {
+    if (typeof record?.event?.seq === 'number') return record.event.seq
+  }
+  return null
 }
 
 /** Session address for follow/history: a direct subagent child when `parentId` is given. */

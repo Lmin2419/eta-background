@@ -66,8 +66,6 @@ import io.github.mangi.eta.ui.components.StatusError
 import io.github.mangi.eta.ui.model.AgentModelPickerProjector
 import io.github.mangi.eta.ui.screens.subagent.SubagentModelPickerContent
 import io.github.mangi.eta.ui.theme.EtaTheme
-import io.github.suqi8.coui.kmp.basic.TimePicker as CouiTimePicker
-import io.github.suqi8.coui.kmp.basic.TimeValue as CouiTimeValue
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
@@ -87,6 +85,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 internal fun ScheduledTaskEditorScreen(
     taskId: String? = null,
     presetId: String? = null,
+    initialPrompt: String? = null,
     onSaved: (String) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -104,7 +103,7 @@ internal fun ScheduledTaskEditorScreen(
     var initialized by remember(taskId, presetId) { mutableStateOf(false) }
 
     var name by remember { mutableStateOf(preset?.let { resources.getString(it.defaultNameRes) }.orEmpty()) }
-    var prompt by remember { mutableStateOf(preset?.let { resources.getString(it.promptRes) }.orEmpty()) }
+    var prompt by remember { mutableStateOf(preset?.let { resources.getString(it.promptRes) } ?: initialPrompt.orEmpty()) }
     var triggerKind by remember { mutableStateOf(preset?.schedule?.kind ?: ScheduledTaskTriggerKind.DAILY) }
     var hour by remember { mutableIntStateOf(preset?.schedule?.hour ?: 9) }
     var minute by remember { mutableIntStateOf(preset?.schedule?.minute ?: 0) }
@@ -220,9 +219,9 @@ internal fun ScheduledTaskEditorScreen(
     // 时间用 COUI 2.1.0 的原生时间滚轮（上游 05086d3a）；一次性任务先用系统日期选择，再选时间。
     // pickerTarget：null 不显示；"daily" 改每天/每周的触发时间；其余是一次性任务选好的日期（epoch ms，时间待定）。
     var pickerTarget by remember { mutableStateOf<String?>(null) }
-    var pickerTime by remember { mutableStateOf(CouiTimeValue(hour = hour, minute = minute)) }
+    var pickerTime by remember { mutableStateOf(EditorTime(hour = hour, minute = minute)) }
     val openTimePicker: () -> Unit = {
-        pickerTime = CouiTimeValue(hour = hour, minute = minute)
+        pickerTime = EditorTime(hour = hour, minute = minute)
         pickerTarget = "daily"
     }
     val openOncePicker: () -> Unit = {
@@ -230,7 +229,7 @@ internal fun ScheduledTaskEditorScreen(
         val current = Instant.ofEpochMilli(onceTriggerAtMs).atZone(zone)
         DatePickerDialog(context, { _, y, mon, d ->
             val day = current.withYear(y).withMonth(mon + 1).withDayOfMonth(d)
-            pickerTime = CouiTimeValue(hour = current.hour, minute = current.minute)
+            pickerTime = EditorTime(hour = current.hour, minute = current.minute)
             pickerTarget = day.toInstant().toEpochMilli().toString()
         }, current.year, current.monthValue - 1, current.dayOfMonth).show()
     }
@@ -336,18 +335,8 @@ internal fun ScheduledTaskEditorScreen(
                 title = stringResource(R.string.scheduled_editor_trigger_time),
                 onDismissRequest = { pickerTarget = null },
             ) {
-                // 新库的颜色默认是浅色，跟着胖小胖当前的深浅色切换，深色下数字才看得清。
-                val dark = EtaTheme.colors.isDark
-                io.github.suqi8.coui.kmp.theme.COUITheme(
-                    colors = if (dark) io.github.suqi8.coui.kmp.theme.darkColorScheme() else io.github.suqi8.coui.kmp.theme.lightColorScheme(),
-                ) {
-                    CouiTimePicker(
-                        value = pickerTime,
-                        onValueChange = { pickerTime = it },
-                        is24Hour = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                // 15 号方案：时间滚轮换成两个 Miuix 数字滚轮（时、分，24 小时制，首尾相接）。
+                EditorTimePicker(pickerTime, onValueChange = { pickerTime = it }, modifier = Modifier.fillMaxWidth())
                 MiuixDialogActions(
                     confirmText = stringResource(R.string.action_confirm),
                     onCancel = { pickerTarget = null },
@@ -623,5 +612,36 @@ internal fun ScheduledTaskEditorScreen(
                 )
             }
         }
+    }
+}
+
+/** 编辑器里时间滚轮的值（时 0–23、分 0–59）。 */
+private data class EditorTime(val hour: Int, val minute: Int)
+
+@Composable
+private fun EditorTimePicker(value: EditorTime, onValueChange: (EditorTime) -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Row(
+        modifier,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        top.yukonga.miuix.kmp.basic.NumberPicker(
+            value = value.hour,
+            onValueChange = { onValueChange(value.copy(hour = it)) },
+            range = 0..23,
+            label = { "%02d".format(it) },
+            wrapAround = true,
+            modifier = Modifier.weight(1f),
+        )
+        top.yukonga.miuix.kmp.basic.Text(":", style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.title1,
+            color = EtaTheme.colors.textPrimary, modifier = Modifier.padding(horizontal = 8.dp))
+        top.yukonga.miuix.kmp.basic.NumberPicker(
+            value = value.minute,
+            onValueChange = { onValueChange(value.copy(minute = it)) },
+            range = 0..59,
+            label = { "%02d".format(it) },
+            wrapAround = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }

@@ -116,7 +116,9 @@ class AgentExecutionServiceTest {
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
             val manager = context.getSystemService(NotificationManager::class.java)
             val liveIds = manager.activeNotifications.filter { it.notification.extras.getBoolean("android.requestPromotedOngoing") }.map { it.id }.toSet()
-            assertEquals(2, liveIds.size)
+            // 同一时间只有一张卡上灵动岛（先开始的那个）；电脑任务看到手机占着岛就让开。
+            assertEquals(1, liveIds.size)
+            assertEquals(runId, AgentExecutionService.phoneLiveOwner.value)
             AgentExecutionService.completeTask(context, running.copy(status = AgentOverlayStatus.ResultReady, streamPreview = "好了"))
             AgentExecutionService.release("run:$runId")
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
@@ -125,8 +127,13 @@ class AgentExecutionServiceTest {
             assertEquals(1, done.size)
             assertTrue(done.single().id in liveIds)
             assertEquals(2, active.size)
-            // 剩下唯一的运行卡片是另一件事的。
+            // 先开始的结束后，另一件事接上灵动岛。
             assertEquals(1, active.count { it.notification.extras.getBoolean("android.requestPromotedOngoing") })
+            assertEquals(other, AgentExecutionService.phoneLiveOwner.value)
+            AgentExecutionService.updateTasks(context, emptyList())
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            // 手机上没有任务了：电脑任务可以重新上岛。
+            assertEquals(null, AgentExecutionService.phoneLiveOwner.value)
         } finally {
             AgentExecutionService.updateTasks(context, emptyList())
             AgentExecutionService.release("run:$other")

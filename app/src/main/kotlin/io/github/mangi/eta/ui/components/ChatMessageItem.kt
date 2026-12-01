@@ -58,6 +58,9 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Checklist
@@ -110,7 +113,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Hub
 import io.github.mangi.eta.ui.voice.SpeechReadAloudMenuItem
 import androidx.compose.foundation.horizontalScroll
@@ -709,8 +711,18 @@ private fun AgentMessageBlock(
             }
         }
 
-        message.searchSuggestionsHtml.forEach { html ->
-            SearchSuggestionsView(html = html, modifier = Modifier.padding(top = 8.dp))
+        AnimatedVisibility(
+            visible = !message.isStreaming &&
+                message.sources.isNotEmpty() &&
+                revealComplete,
+            enter = fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
+            exit = fadeOut(tween(120)) + shrinkVertically(tween(120), shrinkTowards = Alignment.Top),
+        ) {
+            MessageSourcesPill(
+                messageId = message.id,
+                sources = message.sources,
+                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+            )
         }
 
         // 每条回复下方的统计小字（不受操作行只在最新回复显示的限制）；只有 2026111402 之后的回复有数据。
@@ -777,6 +789,15 @@ private fun AgentMessageBlock(
             EtaMenuItem(stringResource(R.string.regenerate_with_model_ellipsis), icon = Icons.Outlined.SwapHoriz,
                 enabled = messageActionsEnabled && !regenerateWith.models.isChanging,
                 onClick = { menu = false; choosingModel = true })
+        }
+        // 17.3：做成一次的事，一键存成常用、每天再做，或把办法记进记忆。
+        LocalTurnReuse.current?.let { reuse ->
+            EtaMenuItem(stringResource(R.string.turn_save_common), icon = Icons.Outlined.BookmarkAdd, enabled = messageActionsEnabled,
+                onClick = { menu = false; reuse.onSaveAsCommon(message.id) })
+            EtaMenuItem(stringResource(R.string.turn_repeat_daily), icon = Icons.Outlined.Schedule, enabled = messageActionsEnabled,
+                onClick = { menu = false; reuse.onRepeatDaily(message.id) })
+            EtaMenuItem(stringResource(R.string.turn_remember), icon = Icons.Outlined.Psychology, enabled = messageActionsEnabled,
+                onClick = { menu = false; reuse.onRemember(message.id) })
         }
         if (message.characterEditable) EtaMenuItem(stringResource(R.string.chat_edit_character_reply), icon = Icons.Outlined.Edit, onClick = { menu = false; onEdit() })
         // 上游 3.4.1：从这条已完成的回复另开一个独立对话，原对话不受影响。

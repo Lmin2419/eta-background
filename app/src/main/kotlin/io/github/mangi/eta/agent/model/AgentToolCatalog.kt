@@ -26,6 +26,7 @@ internal object AgentToolCatalog {
             AgentGestureToolCatalog.appendTo(tools)
             AgentTextSystemToolCatalog.appendTo(tools)
             AgentCommonTaskToolCatalog.appendTo(tools, writable = commonTasksWritable)
+            io.github.mangi.eta.agent.tool.PlanTool.appendTo(tools)
             AgentDeviceToolCatalog.appendTo(
                 tools,
                 directTools = deviceDirectTools,

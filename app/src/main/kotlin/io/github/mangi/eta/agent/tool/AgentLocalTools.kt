@@ -207,6 +207,26 @@ internal class AgentLocalTools(
 
     internal fun isRootAvailable(): Boolean = rootAvailable()
 
+    /**
+     * 17.2：这次点按要点的元素（只读最近一次发布的观察，不碰屏幕）。点元素按 index 找；点坐标找包含这个点的最小元素。
+     * 找不到时返回 null（不拦）。
+     */
+    internal fun describeTarget(name: String, args: JSONObject): io.github.mangi.eta.agent.safety.ActionTarget? {
+        val observation = publishedObservation.get().elements ?: return null
+        val node = when (name) {
+            "tap_element", "long_press_element" -> observation.nodes.firstOrNull { it.index == args.optInt("index", -1) }
+            "tap", "long_press" -> {
+                if (!args.has("x") || !args.has("y")) return null
+                val point = runCatching { convertPoint(args.getInt("x"), args.getInt("y"), args.optString("coordinate_space")) }
+                    .getOrNull() ?: return null
+                observation.nodes.filter { it.bounds.contains(point.x, point.y) && (it.text.isNotBlank() || it.desc.isNotBlank()) }
+                    .minByOrNull { it.bounds.width().toLong() * it.bounds.height().toLong() }
+            }
+            else -> null
+        } ?: return null
+        return io.github.mangi.eta.agent.safety.ActionTarget(node.text, node.desc, node.packageName.ifBlank { observation.packageName })
+    }
+
     override fun execute(toolCall: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
         if (closed.get()) throw AgentRunCancelledException()
         val control = guiControl
@@ -317,6 +337,7 @@ internal class AgentLocalTools(
                 "memory_get" -> textResult(memoryGet(args))
                 "memory_write" -> textResult(memoryWrite(args))
                 "common_task" -> textResult(commonTaskTools.execute(args))
+                PlanTool.NAME -> textResult(PlanTool.execute(args))
                 "skills_list" -> textResult(skillsList(args))
                 "skills_read" -> textResult(skillsRead(args))
                 "skills_read_resource" -> textResult(skillsReadResource(args))

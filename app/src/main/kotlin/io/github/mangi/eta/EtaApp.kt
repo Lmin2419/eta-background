@@ -48,6 +48,8 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
 
     override fun onCreate() {
         super.onCreate()
+        io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
+        io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
         AppStrings.init(this)
         Prefs.initLocal(this)
         if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
@@ -61,6 +63,10 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             AppearanceSettingsRepository.settings().predictiveBackEnabled
         }
         PredictiveBackController.apply(applicationInfo, predictiveBackEnabled)
+        // 流光颜色跟着外观设置（浮窗、边光、电脑任务流光都在主进程）。
+        applicationScope.launch {
+            AppearanceSettingsRepository.settingsFlow().collect { io.github.mangi.eta.ui.theme.EtaGlow.update(this@EtaApp, it) }
+        }
         AgentMemoryRepository.init(this)
         ProviderRepository.init(this)
         McpServerRepository.init(this)

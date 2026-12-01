@@ -280,6 +280,46 @@ fun AgentAppRoot(
     var conversationPaneOpen by rememberSaveable { mutableStateOf(false) }
     // 从哪个对话点「+」来到工作台：工作台上按返回回到这里（WorkbenchBack）。
     var workbenchReturnId by rememberSaveable { mutableStateOf<String?>(null) }
+    // 16 号方案：主页（对话、任务、电脑、我四个标签）。没打开对话时显示；打开对话是全屏对话页，返回回到主页。
+    val hubPrefs = remember { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
+    var hubTab by rememberSaveable { mutableStateOf(io.github.mangi.eta.ui.app.hub.HubTab.Chat) }
+    // 17.0 底部导航：中间两格（没改过时按是否配对电脑给默认值）。
+    var hubBarStored by remember { mutableStateOf(hubPrefs.getString(io.github.mangi.eta.ui.app.hub.HubBar.PREF_KEY, null)) }
+    var hubBarEditing by rememberSaveable { mutableStateOf(false) }
+    val hubBarSlots = io.github.mangi.eta.ui.app.hub.HubBar.decode(hubBarStored, desktopConfig?.isComplete == true)
+    val hubBarTabs = io.github.mangi.eta.ui.app.hub.HubBar.tabs(hubBarSlots)
+    fun saveHubBar(slots: List<io.github.mangi.eta.ui.app.hub.HubTab?>?) {
+        val value = slots?.let(io.github.mangi.eta.ui.app.hub.HubBar::encode)
+        hubPrefs.edit().apply {
+            if (value == null) remove(io.github.mangi.eta.ui.app.hub.HubBar.PREF_KEY)
+            else putString(io.github.mangi.eta.ui.app.hub.HubBar.PREF_KEY, value)
+        }.apply()
+        hubBarStored = value
+        hubBarEditing = false
+    }
+    var showHub by rememberSaveable {
+        mutableStateOf(io.github.mangi.eta.ui.app.hub.HubLaunch.showHubOnColdStart(
+            hubPrefs.getLong("left_at", 0L), hubPrefs.getBoolean("left_in_chat", false), System.currentTimeMillis()))
+    }
+    // 记下离开的时间；离开超过半小时再回来就回主页（正在输出时不打扰）。
+    val hubLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(hubLifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            val inChat = !showHub && navigator.current() == AppRoute.Home
+            when (event) {
+                Lifecycle.Event.ON_STOP -> hubPrefs.edit().putLong("left_at", System.currentTimeMillis())
+                    .putBoolean("left_in_chat", inChat).apply()
+                Lifecycle.Event.ON_START -> if (io.github.mangi.eta.ui.app.hub.HubLaunch.returnToHubOnResume(
+                        hubPrefs.getLong("left_at", 0L), System.currentTimeMillis(), inChat, agentState.homeState.isStreaming)) {
+                    hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat
+                    showHub = true
+                }
+                else -> Unit
+            }
+        }
+        hubLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { hubLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     var conversationRenameTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     // 09 第五期 5.1：消息多选的状态放在根上，标题胶囊菜单和消息列表共用。
     val messageSelection = remember { io.github.mangi.eta.ui.components.MessageSelectionState() }
@@ -408,6 +448,7 @@ fun AgentAppRoot(
     }
 
     fun selectConversation(conversationId: String) {
+        showHub = false
         workbenchReturnId = null
         tasksPanelOpen = false
         focusManager.clearFocus()
@@ -417,7 +458,9 @@ fun AgentAppRoot(
     }
 
     fun createConversation() {
-        workbenchReturnId = WorkbenchBack.returnTargetOnNew(agentState.conversationPaneState.selectedConversationId, workbenchReturnId)
+        // 从主页点「新对话」进来：返回回到主页，不回到别的对话。
+        workbenchReturnId = if (showHub) null else WorkbenchBack.returnTargetOnNew(agentState.conversationPaneState.selectedConversationId, workbenchReturnId)
+        showHub = false
         tasksPanelOpen = false
         focusManager.clearFocus()
         agentState.createConversation()
@@ -443,6 +486,7 @@ fun AgentAppRoot(
     fun runHomeTask(task: CommonTask) {
         if ((navigator.current() == AppRoute.Home || navigator.current() is AppRoute.Tasks) && agentState.startCommonTask(task.id, task.instruction, UUID.randomUUID().toString())) {
             rememberTaskUse(task.id)
+            showHub = false
             tasksPanelOpen = false
             requestExecutionNotifications()
             conversationPaneOpen = false
@@ -453,6 +497,7 @@ fun AgentAppRoot(
     fun openArchivedTask(source: String, key: String) {
         uiScope.launch {
             if (agentState.openArchivedConversation(source, key)) {
+                showHub = false
                 tasksPanelOpen = false
                 conversationPaneOpen = false
                 navigator.popToHome()
@@ -460,12 +505,88 @@ fun AgentAppRoot(
         }
     }
 
+    // 技能、记忆页的操作（整页路由和底部标签共用；[back] 是各自的返回）。
+    fun onSkillsAction(action: AgentSkillsAction, back: () -> Unit) {
+        when (action) {
+            AgentSkillsAction.NavigateBack -> back()
+            is AgentSkillsAction.ImportZip -> skills.importSkillZip(action.uri)
+            AgentSkillsAction.ConfirmZipReplacement -> skills.confirmSkillZipReplacement()
+            AgentSkillsAction.CancelZipReplacement -> skills.cancelSkillZipReplacement()
+            AgentSkillsAction.DismissNotice -> skills.dismissSkillNotice()
+            is AgentSkillsAction.ToggleSkill -> skills.toggleSkill(action.skillId, action.enabled)
+            is AgentSkillsAction.DeleteSkill -> skills.deleteSkill(action.skillId)
+            is AgentSkillsAction.ReinstallBuiltin -> skills.reinstallBuiltin(action.skillId)
+        }
+    }
+
+    fun onMemoryAction(action: AgentMemoryAction, back: () -> Unit) {
+        when (action) {
+            AgentMemoryAction.NavigateBack -> back()
+            is AgentMemoryAction.ToggleEnabled -> memory.setMemoryEnabled(action.enabled)
+            is AgentMemoryAction.DraftChanged -> memory.updateMemoryDraft(action.content)
+            AgentMemoryAction.Save -> memory.saveMemory()
+            AgentMemoryAction.Clear -> memory.clearMemory()
+            AgentMemoryAction.DismissNotice -> memory.dismissMemoryNotice()
+        }
+    }
+
+    // 17.1 上手引导：「模型可用」= 有启用的服务商填了密钥或登录了账号。
+    suspend fun onboardingModelReady(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            io.github.mangi.eta.ui.app.hub.Onboarding.modelReady(io.github.mangi.eta.data.repository.ProviderRepository.allProviders()) { provider ->
+                runCatching {
+                    io.github.mangi.eta.data.repository.ProviderCredentialRepository.account(provider.id, provider.authMode) != null
+                }.getOrDefault(false)
+            }
+        }.getOrDefault(true)
+    }
+
+    /** 引导第五步：开一个新对话跑只读的示例任务（打开设置看手机型号）；有 Root 时走后台屏，顺便检查后台屏。 */
+    fun runSampleTask() {
+        navigator.popToHome()
+        val instruction = resources.getString(
+            if (io.github.mangi.eta.agent.device.RootAccess.isGranted) R.string.onboarding_sample_task_background
+            else R.string.onboarding_sample_task)
+        if (agentState.startCommonTask("onboarding_sample", instruction, UUID.randomUUID().toString())) {
+            showHub = false
+            requestExecutionNotifications()
+        }
+    }
+
+    // 新装第一次打开、还没有可用模型时自动打开一次引导；老用户升级上来只记一下「看过了」。
+    LaunchedEffect(Unit) {
+        if (!io.github.mangi.eta.ui.app.hub.Onboarding.autoShowEnabled ||
+            hubPrefs.getBoolean(io.github.mangi.eta.ui.app.hub.Onboarding.PREF_SEEN, false)) return@LaunchedEffect
+        val ready = onboardingModelReady()
+        hubPrefs.edit().putBoolean(io.github.mangi.eta.ui.app.hub.Onboarding.PREF_SEEN, true).apply()
+        if (io.github.mangi.eta.ui.app.hub.Onboarding.shouldAutoShow(seen = false, modelReady = ready)) pushRoute(AppRoute.Onboarding)
+    }
+
+    // 17.3：这条回答是回应哪句话的（往前找最近的一条用户消息）。
+    fun promptBefore(messageId: String): String? = turnPromptBefore(agentState.homeState.messages, messageId)
+
+    val turnReuse = io.github.mangi.eta.ui.components.TurnReuseSupport(
+        onSaveAsCommon = { id ->
+            val prompt = promptBefore(id)
+            if (prompt == null) io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.turn_no_prompt)
+            else commonTasks.save(null, prompt.lineSequence().first().take(24), prompt.take(io.github.mangi.eta.data.repository.CommonTaskRepository.MAX_INSTRUCTION_LENGTH)) {
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.turn_saved_common)
+            }
+        },
+        onRepeatDaily = { id ->
+            val prompt = promptBefore(id)
+            if (prompt == null) io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.turn_no_prompt)
+            else pushRoute(AppRoute.ScheduledTaskEditor(prompt = prompt))
+        },
+        onRemember = { agentState.sendCurrentMessage(resources.getString(R.string.turn_remember_prompt)) },
+    )
+
     fun openTasks() {
         conversationPaneOpen = false
-        if (wideHome && navigator.current() == AppRoute.Home) tasksPanelOpen = true else pushRoute(AppRoute.Tasks())
-    }
-    LaunchedEffect(wideHome) {
-        if (!wideHome && tasksPanelOpen) { tasksPanelOpen = false; pushRoute(AppRoute.Tasks()) }
+        // 16 号方案：任务是主页的一个标签（17.0：底部没放「任务」时打开整页）。
+        if (navigator.current() == AppRoute.Home && io.github.mangi.eta.ui.app.hub.HubTab.Tasks in hubBarTabs) {
+            hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Tasks; showHub = true
+        } else pushRoute(AppRoute.Tasks())
     }
 
     fun exportCurrentConversation() {
@@ -477,6 +598,170 @@ fun AgentAppRoot(
             resources.getString(R.string.conversation_export_default_name)))
     }
 
+    val paneManagementActions = remember(agentState) {
+        io.github.mangi.eta.ui.components.PaneManagementActions(
+            delete = agentState::deleteConversations,
+            archive = agentState::archiveConversations,
+            unarchive = agentState::unarchiveConversations,
+            pin = agentState::setConversationsPinned,
+            moveToGroup = agentState::moveConversationsToGroup,
+            createGroup = agentState::createConversationGroup,
+            renameGroup = agentState::renameConversationGroup,
+            toggleGroup = agentState::toggleConversationGroup,
+            reorderGroup = agentState::moveConversationGroup,
+            deleteGroup = agentState::deleteConversationGroup,
+        )
+    }
+
+    /** 16 号方案的主页：对话、任务、电脑、我。 */
+    @Composable
+    fun HubPage() {
+        val hubLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        val target = io.github.mangi.eta.ui.app.hub.HubLaunch.backTarget(hubTab)
+        androidx.navigationevent.compose.NavigationBackHandler(
+            androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
+            isBackEnabled = hubLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home,
+            onBackCompleted = { if (target != null) hubTab = target else (context as? Activity)?.moveTaskToBack(true) },
+        )
+        val desktopApprovals by io.github.mangi.eta.agent.remote.DesktopBridge.approvals.collectAsState()
+        val desktopQuestions by io.github.mangi.eta.agent.remote.DesktopBridge.questions.collectAsState()
+        val pending = permissionHealth.permissionHealthState.items.count { it.status != PermissionStatusUi.Available }
+        val workspace = rememberPaneWorkspaceActions(
+            onNewConversation = ::createConversation, onOpenCommonTasks = ::openTasks,
+            onOpenTerminal = { pushRoute(AppRoute.Terminal) }, onOpenBrowser = { openConversationBrowser() },
+            runningTaskCount = taskCount, permissionsPending = pending,
+            onOpenDesktop = if (desktopConfig?.isComplete == true) ({
+                if (io.github.mangi.eta.ui.app.hub.HubTab.Desktop in hubBarTabs) hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Desktop
+                else pushRoute(AppRoute.DesktopSessions)
+            }) else null,
+            desktopRunning = desktopRows.rows.count { it.running && it.listed },
+            onOpenDesktopSession = { id -> pushRoute(AppRoute.DesktopChat(id)) },
+        )
+        val modelLabel = agentState.modelPickerState.selectedModel?.let { model ->
+            listOfNotNull(model.displayName.ifBlank { model.id },
+                agentState.homeState.reasoningEffort.takeIf { it != io.github.mangi.eta.data.model.ReasoningEffort.OFF }
+                    ?.let { stringResource(R.string.hub_effort_on) }).joinToString(" · ")
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            io.github.mangi.eta.ui.components.LocalPaneManagement provides paneManagementActions,
+            io.github.mangi.eta.ui.components.LocalPaneWorkspace provides workspace,
+        ) {
+            // 底部换掉了当前标签：回到「对话」。
+            LaunchedEffect(hubBarTabs) { if (hubTab !in hubBarTabs) hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat }
+            io.github.mangi.eta.ui.app.hub.HubBarEditorDialog(hubBarEditing, hubBarSlots, ::saveHubBar) { hubBarEditing = false }
+            val backToChat = { hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat }
+            io.github.mangi.eta.ui.app.hub.MainHub(
+                tab = hubTab.takeIf { it in hubBarTabs } ?: io.github.mangi.eta.ui.app.hub.HubTab.Chat, onTab = { hubTab = it },
+                badges = io.github.mangi.eta.ui.app.hub.HubBadges(tasks = taskCount, desktop = desktopApprovals.size + desktopQuestions.size),
+                tabs = hubBarTabs,
+                onEditBar = { hubBarEditing = true },
+            ) { tab ->
+                when (tab) {
+                    io.github.mangi.eta.ui.app.hub.HubTab.Chat -> io.github.mangi.eta.ui.app.hub.ChatHubTab(
+                        agentState.conversationPaneState, modelLabel,
+                        io.github.mangi.eta.ui.app.hub.ChatHubActions(
+                            onCompose = ::createConversation,
+                            onVoice = { createConversation() },
+                            onOpenTasks = ::openTasks,
+                            onSearchChange = { query -> agentState.updateSearchQuery(query) },
+                            onConversationSelected = ::selectConversation,
+                            onConversationRename = { conversationRenameTarget = it },
+                            onConversationExport = { conversation ->
+                                conversationExportTarget = conversation
+                                conversationExportLauncher.launch(ConversationMarkdownExporter.defaultFileName(
+                                    conversation.title.ifBlank { conversation.preview },
+                                    resources.getString(R.string.conversation_export_default_name)))
+                            },
+                            onConversationDelete = { conversationDeleteTarget = it },
+                            onOpenSettings = { pushRoute(AppRoute.Settings) },
+                            onOpenModelProviders = { pushRoute(AppRoute.ModelProviders) },
+                            onOpenTools = { pushRoute(AppRoute.Tools) },
+                            onOpenSkills = { pushRoute(AppRoute.Skills) },
+                            onOpenCharacters = { pushRoute(AppRoute.Characters) },
+                            onOpenPermissions = { pushRoute(AppRoute.Permissions) },
+                        ),
+                    )
+                    io.github.mangi.eta.ui.app.hub.HubTab.Tasks -> TasksScreen(commonTasks, { hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat },
+                        ::runHomeTask, ::selectConversation,
+                        visible = showHub && hubTab == io.github.mangi.eta.ui.app.hub.HubTab.Tasks && navigator.current() == AppRoute.Home,
+                        onArchivedConversation = ::openArchivedTask,
+                        onOpenDesktopSession = { id -> pushRoute(AppRoute.DesktopChat(id)) },
+                        onNavigate = { route -> pushRoute(route) })
+                    io.github.mangi.eta.ui.app.hub.HubTab.Desktop -> DesktopSessionsScreen(
+                        onBack = { hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat },
+                        onOpenSession = { id -> pushRoute(AppRoute.DesktopChat(id)) },
+                        onOpenSettings = { pushRoute(AppRoute.DesktopBridgeSettings) },
+                    )
+                    io.github.mangi.eta.ui.app.hub.HubTab.Scheduled ->
+                        ScheduledTasksScreen(onNavigate = { route -> pushRoute(route) }, onBack = backToChat)
+                    io.github.mangi.eta.ui.app.hub.HubTab.Terminal -> {
+                        LaunchedEffect(Unit) { requestExecutionNotifications() }
+                        io.github.mangi.eta.ui.app.hub.HubTitledPage(stringResource(R.string.route_terminal)) {
+                            TerminalEntryScreen(
+                                terminalStore = appViewModel.terminalStore,
+                                consoleStore = appViewModel.consoleStore,
+                                onOpenEnvironment = { pushRoute(AppRoute.LinuxEnvironment) },
+                            )
+                        }
+                    }
+                    io.github.mangi.eta.ui.app.hub.HubTab.Characters -> {
+                        LaunchedEffect(Unit) { characterStore.loadLibrary() }
+                        CharacterLibraryScreen(characterStore, { pushRoute(it) }, backToChat)
+                    }
+                    io.github.mangi.eta.ui.app.hub.HubTab.Skills -> {
+                        LaunchedEffect(Unit) { skills.refreshSkills() }
+                        AgentSkillsScreen(state = skills.skillsState, onAction = { action -> onSkillsAction(action, backToChat) })
+                    }
+                    io.github.mangi.eta.ui.app.hub.HubTab.Memory -> {
+                        LaunchedEffect(Unit) { memory.refreshMemory() }
+                        AgentMemoryScreen(state = memory.memoryState, onAction = { action -> onMemoryAction(action, backToChat) })
+                    }
+                    io.github.mangi.eta.ui.app.hub.HubTab.Images -> ImageGenGalleryScreen(onBack = backToChat)
+                    io.github.mangi.eta.ui.app.hub.HubTab.Me -> {
+                        val today = java.time.LocalDate.now()
+                        val zone = java.time.ZoneId.systemDefault()
+                        val startOfDay = today.atStartOfDay(zone).toInstant().toEpochMilli()
+                        io.github.mangi.eta.ui.app.hub.MeHubTab(
+                            io.github.mangi.eta.ui.app.hub.MeHubState(
+                                modelLabel = modelLabel,
+                                conversationsToday = agentState.conversationPaneState.conversations.count { it.updatedAtMillis >= startOfDay },
+                                tasksRunning = taskCount,
+                                desktopToday = desktopRows.rows.count { it.updatedAt >= startOfDay },
+                                permissionsPending = pending,
+                                barSummary = io.github.mangi.eta.ui.app.hub.hubBarSummary(hubBarSlots),
+                                models = agentState.defaultModelPickerState,
+                            ).let { me ->
+                                // 「我」页显示真正的默认模型（新对话、系统助手、定时任务用的），不是当前对话的模型。
+                                agentState.defaultModelPickerState.selectedModel?.let { m ->
+                                    me.copy(modelLabel = m.displayName.ifBlank { m.id })
+                                } ?: me
+                            },
+                            io.github.mangi.eta.ui.app.hub.MeHubActions(
+                                onModels = { pushRoute(AppRoute.ModelProviders) },
+                                onCharacters = { pushRoute(AppRoute.Characters) },
+                                onSkills = { pushRoute(AppRoute.Skills) },
+                                onMcp = { pushRoute(AppRoute.McpServers) },
+                                onMemory = { pushRoute(AppRoute.Memory) },
+                                onImages = { pushRoute(AppRoute.ImageGenGallery) },
+                                onTerminal = { pushRoute(AppRoute.Terminal) },
+                                onBrowser = { openConversationBrowser() },
+                                onScheduled = { pushRoute(AppRoute.ScheduledTasks) },
+                                onPermissions = { pushRoute(AppRoute.Permissions) },
+                                onSettings = { pushRoute(AppRoute.Settings) },
+                                onSettingsSearch = { pushRoute(AppRoute.SettingsSearch) },
+                                onEditBar = { hubBarEditing = true },
+                                onOnboarding = { pushRoute(AppRoute.Onboarding) },
+                                onSafety = { pushRoute(AppRoute.ActionSafety) },
+                                onUsage = { pushRoute(AppRoute.Usage) },
+                                onPickDefaultModel = { id -> agentState.selectDefaultModel(id) },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     @Composable
     fun RoutedShell(
         route: AppRoute,
@@ -485,8 +770,9 @@ fun AgentAppRoot(
         AgentAppShell(
             currentRoute = route,
             isCurrentRoute = backStack.lastOrNull() == route,
-            conversationPaneState = agentState.conversationPaneState,
-            isConversationPaneOpen = conversationPaneOpen,
+            // 16 号方案：侧栏下线，对话列表在主页「对话」标签里。
+            conversationPaneState = null,
+            isConversationPaneOpen = false,
             onBack = { popRoute() },
             onOpenConversationPane = { conversationPaneOpen = true },
             onDismissConversationPane = { conversationPaneOpen = false },
@@ -511,18 +797,7 @@ fun AgentAppRoot(
                     ),
                 )
             },
-            paneManagement = io.github.mangi.eta.ui.components.PaneManagementActions(
-                delete = agentState::deleteConversations,
-                archive = agentState::archiveConversations,
-                unarchive = agentState::unarchiveConversations,
-                pin = agentState::setConversationsPinned,
-                moveToGroup = agentState::moveConversationsToGroup,
-                createGroup = agentState::createConversationGroup,
-                renameGroup = agentState::renameConversationGroup,
-                toggleGroup = agentState::toggleConversationGroup,
-                reorderGroup = agentState::moveConversationGroup,
-                deleteGroup = agentState::deleteConversationGroup,
-            ),
+            paneManagement = paneManagementActions,
             onConversationDelete = { conversation ->
                 conversationDeleteTarget = conversation
             },
@@ -551,7 +826,7 @@ fun AgentAppRoot(
                 HomeConversationTopBar(models, home.isStreaming, home.isCompacting, usage,
                     home.canCompactContext, home.isConversationLoaded && home.messages.isNotEmpty(),
                     home.roleplayChatUi(),
-                    onHistory = { conversationPaneOpen = true }, onNew = ::createConversation,
+                    onHistory = { showHub = true }, onNew = ::createConversation,
                     onTasks = ::openTasks,
                     onCharacter = { home.roleplay?.let { pushRoute(AppRoute.CharacterDetail(it.characterId)) } },
                     onModel = agentState::selectModel, onCompact = agentState::compactCurrentContext,
@@ -628,25 +903,29 @@ fun AgentAppRoot(
                 val selectedId = agentState.conversationPaneState.selectedConversationId
                 // 对话被删掉后来处作废（选中别的对话时 selectConversation 已清掉）。
                 LaunchedEffect(selectedId) { if (selectedId != null) workbenchReturnId = null }
+                if (showHub) {
+                    HubPage()
+                    return@entry
+                }
                 androidx.navigationevent.compose.NavigationBackHandler(
                     androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
                     isBackEnabled = homeLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home &&
-                        !conversationPaneOpen && !tasksPanelOpen && (selectedId != null || workbenchReturnId != null),
+                        !conversationPaneOpen && !tasksPanelOpen,
                     onBackCompleted = {
                         val action = WorkbenchBack.decide(selectedId, workbenchReturnId) { id ->
                             agentState.conversationPaneState.conversations.any { it.id == id }
                         }
+                        // 16 号方案：对话页返回回到主页（对话保持打开，主页上点一下就回来）；
+                        // 从一个对话点「+」开的新对话，返回仍回到原来那个对话。
                         when (action) {
-                            WorkbenchBack.Action.ToWorkbench -> backToWorkbench()
+                            WorkbenchBack.Action.ToWorkbench -> { focusManager.clearFocus(); showHub = true }
                             is WorkbenchBack.Action.ToConversation -> selectConversation(action.id)
-                            WorkbenchBack.Action.Exit -> {
-                                workbenchReturnId = null
-                                (context as? Activity)?.moveTaskToBack(true)
-                            }
+                            WorkbenchBack.Action.Exit -> { workbenchReturnId = null; focusManager.clearFocus(); showHub = true }
                         }
                     },
                 )
                 RoutedShell(route = AppRoute.Home) {
+                    androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides turnReuse) {
                     AgentHomeScreen(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,
@@ -733,6 +1012,7 @@ fun AgentAppRoot(
                         historyLoadState = agentState.historyLoadState,
                         isDrawerOpen = conversationPaneOpen,
                     )
+                    }
                 }
             }
             entry<AppRoute.Browser> { route ->
@@ -812,21 +1092,7 @@ fun AgentAppRoot(
                 LaunchedEffect(Unit) {
                     skills.refreshSkills()
                 }
-                AgentSkillsScreen(
-                    state = skills.skillsState,
-                    onAction = { action ->
-                        when (action) {
-                            AgentSkillsAction.NavigateBack -> popRoute()
-                            is AgentSkillsAction.ImportZip -> skills.importSkillZip(action.uri)
-                            AgentSkillsAction.ConfirmZipReplacement -> skills.confirmSkillZipReplacement()
-                            AgentSkillsAction.CancelZipReplacement -> skills.cancelSkillZipReplacement()
-                            AgentSkillsAction.DismissNotice -> skills.dismissSkillNotice()
-                            is AgentSkillsAction.ToggleSkill -> skills.toggleSkill(action.skillId, action.enabled)
-                            is AgentSkillsAction.DeleteSkill -> skills.deleteSkill(action.skillId)
-                            is AgentSkillsAction.ReinstallBuiltin -> skills.reinstallBuiltin(action.skillId)
-                        }
-                    },
-                )
+                AgentSkillsScreen(state = skills.skillsState, onAction = { action -> onSkillsAction(action, ::popRoute) })
             }
             entry<AppRoute.CommonTasks>(swipeDismiss = swipeDismiss) {
                 LaunchedEffect(Unit) { navigator.replace(AppRoute.Tasks(tab = 2)) }
@@ -834,7 +1100,7 @@ fun AgentAppRoot(
             entry<AppRoute.Tasks>(swipeDismiss = swipeDismiss) { route ->
                 TasksScreen(commonTasks, ::popRoute, ::runHomeTask, { id -> selectConversation(id); navigator.popToHome() },
                     initialTab = route.tab, visible = navigator.current() == route, onArchivedConversation = ::openArchivedTask,
-                    onOpenDesktopSession = { id -> pushRoute(AppRoute.DesktopChat(id)) })
+                    onOpenDesktopSession = { id -> pushRoute(AppRoute.DesktopChat(id)) }, onNavigate = { r -> pushRoute(r) })
             }
             entry<AppRoute.ImageGenSettings>(swipeDismiss = swipeDismiss) {
                 ImageGenSettingsScreen(onBack = ::popRoute, onOpenGallery = { pushRoute(AppRoute.ImageGenGallery) })
@@ -878,6 +1144,7 @@ fun AgentAppRoot(
                 ScheduledTaskEditorScreen(
                     taskId = route.taskId,
                     presetId = route.presetId,
+                    initialPrompt = route.prompt,
                     onSaved = { savedId ->
                         if (route.taskId.isNullOrBlank()) navigator.replace(AppRoute.ScheduledTaskDetail(savedId)) else popRoute()
                     },
@@ -925,6 +1192,39 @@ fun AgentAppRoot(
                     if (navigator.current() == route) characterStore.loadMemory(route.characterId)
                 }
                 CharacterMemoryScreen(route.characterId, characterStore, ::popRoute)
+            }
+            entry<AppRoute.ActionSafety>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.safety.ActionSafetyScreen(onBack = ::popRoute,
+                    onOpenTimeline = { pushRoute(AppRoute.ActionTimeline) })
+            }
+            entry<AppRoute.Usage>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.usage.UsageScreen(onBack = ::popRoute)
+            }
+            entry<AppRoute.ActionTimeline>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen(onBack = ::popRoute)
+            }
+            entry<AppRoute.Onboarding>(swipeDismiss = swipeDismiss) {
+                val onboardingLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+                val resumed = onboardingLifecycle.isAtLeast(Lifecycle.State.RESUMED)
+                // 从系统设置、服务商页回来时重新看一遍各步的状态。
+                LaunchedEffect(resumed) { if (resumed) permissionHealth.refreshPermissionHealth() }
+                val modelReady by androidx.compose.runtime.produceState(false, resumed) { if (resumed) value = onboardingModelReady() }
+                val engineReady = io.github.mangi.eta.ui.components.rememberEngineReadiness(permissionHealth.permissionHealthState)
+                io.github.mangi.eta.ui.app.hub.OnboardingScreen(
+                    steps = io.github.mangi.eta.ui.app.hub.Onboarding.steps(modelReady, permissionHealth.permissionHealthState, engineReady),
+                    onStep = { key ->
+                        when (key) {
+                            io.github.mangi.eta.ui.app.hub.Onboarding.MODELS -> pushRoute(AppRoute.ModelProviders)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.ACCESSIBILITY ->
+                                runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                            io.github.mangi.eta.ui.app.hub.Onboarding.OVERLAY -> OverlayPermissionSettings.open(context)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.ENGINE -> pushRoute(AppRoute.Permissions)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.TRY -> runSampleTask()
+                        }
+                    },
+                    onFinish = ::popRoute,
+                    onBack = ::popRoute,
+                )
             }
             entry<AppRoute.Permissions>(swipeDismiss = swipeDismiss) {
                 LaunchedEffect(Unit) {
@@ -1051,6 +1351,12 @@ fun AgentAppRoot(
                     permissionHealthState = permissionHealth.permissionHealthState,
                 )
             }
+            entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onOpen = { section ->
+                    io.github.mangi.eta.ui.app.hub.SettingsFocus.request.value = section
+                    navigator.replace(AppRoute.Settings)
+                }, onBack = ::popRoute)
+            }
             entry<AppRoute.AssistantSettings>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.AssistantSettingsScreen(context, { route -> pushRoute(route) }, ::popRoute)
             }
@@ -1090,19 +1396,7 @@ fun AgentAppRoot(
                 LaunchedEffect(Unit) {
                     memory.refreshMemory()
                 }
-                AgentMemoryScreen(
-                    state = memory.memoryState,
-                    onAction = { action ->
-                        when (action) {
-                            AgentMemoryAction.NavigateBack -> popRoute()
-                            is AgentMemoryAction.ToggleEnabled -> memory.setMemoryEnabled(action.enabled)
-                            is AgentMemoryAction.DraftChanged -> memory.updateMemoryDraft(action.content)
-                            AgentMemoryAction.Save -> memory.saveMemory()
-                            AgentMemoryAction.Clear -> memory.clearMemory()
-                            AgentMemoryAction.DismissNotice -> memory.dismissMemoryNotice()
-                        }
-                    },
-                )
+                AgentMemoryScreen(state = memory.memoryState, onAction = { action -> onMemoryAction(action, ::popRoute) })
             }
             entry<AppRoute.LinuxEnvironment>(swipeDismiss = swipeDismiss) {
                 LinuxEnvironmentScreen(

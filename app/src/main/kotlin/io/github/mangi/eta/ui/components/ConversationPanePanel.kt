@@ -1,5 +1,22 @@
 package io.github.mangi.eta.ui.components
 
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.glass.MultiSelect
+import top.yukonga.miuix.kmp.icon.glass.Share
+import top.yukonga.miuix.kmp.icon.glass.FolderOutline
+import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.NewMessage
+import top.yukonga.miuix.kmp.icon.glass.Tasks
+import top.yukonga.miuix.kmp.icon.glass.Computer
+import top.yukonga.miuix.kmp.icon.glass.ClockOutline
+import top.yukonga.miuix.kmp.icon.glass.Contacts
+import top.yukonga.miuix.kmp.icon.glass.Pin
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.Messages
+import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
+import top.yukonga.miuix.kmp.icon.glass.SettingsFill
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -43,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -112,7 +130,14 @@ internal fun ConversationPanePanel(
     onOpenCharacters: () -> Unit, onOpenPermissions: () -> Unit, modifier: Modifier = Modifier, active: Boolean = true,
     floating: Boolean = false,
     onOpenScheduledTasks: () -> Unit = {},
+    /**
+     * 16.1：放在主页「对话」标签里时传入——列表顶部换成主页自己的标题、搜索、输入卡片（这里插进列表），
+     * 不显示侧栏标题、功能格和底部玻璃栏；底部给浮动导航让出 [hubBottomInset]。
+     */
+    hubHeader: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
+    hubBottomInset: Dp = 0.dp,
 ) {
+    val hub = hubHeader != null
     val workspace = LocalPaneWorkspace.current
     val management = LocalPaneManagement.current
     val resources = LocalResources.current
@@ -129,7 +154,7 @@ internal fun ConversationPanePanel(
     // 长按对话的菜单从按住的位置展开（上游 COUI 菜单）。
     val paneMenuAnchor = rememberEtaMenuAnchor()
     // 底部玻璃栏采样的列表画面（上游侧栏的 COUI 背景采样）；关闭模糊或本机测试时不采样。
-    val paneBackdrop = trackRenderSource("侧栏(COUI)", if (io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders)
+    val paneBackdrop = trackRenderSource("侧栏(COUI)", if (!hub && io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders)
         rememberEtaBackdrop(diagnosticName = "conversation-pane") else null)
     val selecting = selectedIds.isNotEmpty()
     val motion = EtaTheme.motion
@@ -155,39 +180,44 @@ internal fun ConversationPanePanel(
             if (mode) ConversationSelectionHeader(selectedIds.size, visibleIds.isNotEmpty() && selectedIds.containsAll(visibleIds),
                 { selectedIds = emptySet() }, { selectedIds = if (selectedIds.containsAll(visibleIds)) emptySet() else visibleIds })
             else if (archived) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                EtaIconButton({ archived = false; onSearchChange("") }) { Icon(Icons.Outlined.ChevronLeft, stringResource(R.string.action_back)) }
+                EtaIconButton({ archived = false; onSearchChange("") }) { Icon(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back)) }
                 Text(stringResource(R.string.eta_archived), style = EtaTheme.type.headline)
+            } else if (hub) {
+                // 主页模式：标题、搜索在列表里（随列表滚动）。
+                androidx.compose.foundation.layout.Spacer(Modifier.size(0.dp))
             } else Column {
                 // 与上游侧栏一致：左上大标题，右上「新建会话」；搜索、权限、设置在底部的玻璃栏里。
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.app_name), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
-                    CircleIconButton(Icons.Outlined.Add, stringResource(R.string.eta_new_session), glass = false, onClick = workspace.onNew)
+                    CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.eta_new_session), glass = false, iconSize = GlassIconSize, onClick = workspace.onNew)
                 }
             }
         }
-        val showDock = !selecting
+        val showDock = !selecting && !hub
         Box(Modifier.weight(1f).fillMaxWidth()) {
         // 列表从底部玻璃栏下面穿过：玻璃栏采样这块列表做液态玻璃折射。
         Box(Modifier.fillMaxSize().then(if (paneBackdrop != null) Modifier.etaBackdrop(paneBackdrop)
             .background(EtaTheme.colors.surfaceSunken) else Modifier)) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize().etaMenuAnchor(paneMenuAnchor),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (showDock) PaneDockHeight + 8.dp else 8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
+                bottom = if (hub) hubBottomInset + 8.dp else if (showDock) PaneDockHeight + 8.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (hubHeader != null && !selecting && !archived) hubHeader()
             if (visibleConversations.isEmpty() && (state.groups.isEmpty() || archived || state.searchQuery.isNotBlank())) item {
                 ListEmptyState(stringResource(if (state.searchQuery.isBlank()) R.string.conversation_empty else R.string.conversation_no_results), icon = Icons.Outlined.Search)
             }
             // 功能入口是列表顶部的几行（图标 + 文字），随列表一起滚走；终端入口移到「设置」。
-            if (!selecting && !archived && state.searchQuery.isBlank()) {
+            if (!hub && !selecting && !archived && state.searchQuery.isBlank()) {
                 // 功能入口：一排实色白色方块，图标在上、文字在下。09 第一期 1.5：加「终端」（原来只能从设置里进）；
                 // 顺序按常用程度：任务、电脑、定时任务、终端、浏览器、角色。
                 item(key = "nav-grid") {
                     val tiles = buildList {
-                        add(PaneTile(Icons.Outlined.TaskAlt, stringResource(R.string.eta_tasks), workspace.onTasks, workspace.runningCount))
-                        workspace.onDesktop?.let { add(PaneTile(Icons.Outlined.Computer, stringResource(R.string.desktop_entry), it, workspace.desktopRunning)) }
-                        add(PaneTile(Icons.Outlined.Schedule, stringResource(R.string.route_scheduled_tasks), onOpenScheduledTasks))
+                        add(PaneTile(MiuixIcons.Glass.Tasks, stringResource(R.string.eta_tasks), workspace.onTasks, workspace.runningCount))
+                        workspace.onDesktop?.let { add(PaneTile(MiuixIcons.Glass.Computer, stringResource(R.string.desktop_entry), it, workspace.desktopRunning)) }
+                        add(PaneTile(MiuixIcons.Glass.ClockOutline, stringResource(R.string.route_scheduled_tasks), onOpenScheduledTasks))
                         add(PaneTile(Icons.Outlined.Terminal, stringResource(R.string.route_terminal), workspace.onTerminal))
                         add(PaneTile(Icons.Outlined.Language, stringResource(R.string.eta_browser), workspace.onBrowser))
-                        add(PaneTile(Icons.Outlined.PeopleAlt, stringResource(R.string.eta_characters), onOpenCharacters))
+                        add(PaneTile(MiuixIcons.Glass.Contacts, stringResource(R.string.eta_characters), onOpenCharacters))
                     }
                     PaneTileRow(tiles, Modifier.padding(top = 4.dp, bottom = 12.dp))
                 }
@@ -220,8 +250,9 @@ internal fun ConversationPanePanel(
                         Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size), Modifier.weight(1f),
                             style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         status?.let { StatusRing(it, size = 12.dp) }
-                        Icon(if (group.collapsed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore, null,
-                            Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
+                        // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
+                        Icon(MiuixIcons.Glass.ChevronForward, null,
+                            Modifier.size(24.dp).rotate(if (group.collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
                     }
                 } else section.timeSection?.let { timeSection ->
                     item(key = section.key) {
@@ -314,18 +345,18 @@ internal fun ConversationPanePanel(
         header = menuConversation?.title?.takeIf { it.isNotBlank() }) {
         val target = menuConversation ?: return@EtaContextMenu
         val ids = setOf(target.id)
-        EtaMenuItem(stringResource(if (target.isPinned) R.string.eta_unpin else R.string.eta_pin), icon = Icons.Outlined.PushPin,
+        EtaMenuItem(stringResource(if (target.isPinned) R.string.eta_unpin else R.string.eta_pin), icon = MiuixIcons.Glass.Pin,
             enabled = target.archivedAt == null, onClick = { management.pin(ids, !target.isPinned); menuTarget = null })
-        EtaMenuItem(stringResource(R.string.eta_move_to_group), icon = Icons.Outlined.Folder,
+        EtaMenuItem(stringResource(R.string.eta_move_to_group), icon = MiuixIcons.Glass.FolderOutline,
             onClick = { groupDialogs.moveIds = ids; menuTarget = null })
-        EtaMenuItem(stringResource(R.string.action_rename), icon = Icons.Outlined.Edit,
+        EtaMenuItem(stringResource(R.string.action_rename), icon = MiuixIcons.Glass.Edit,
             onClick = { onConversationRename(target); menuTarget = null })
-        EtaMenuItem(stringResource(R.string.action_export), icon = Icons.Outlined.IosShare,
+        EtaMenuItem(stringResource(R.string.action_export), icon = MiuixIcons.Glass.Share,
             onClick = { onConversationExport(target); menuTarget = null })
-        EtaMenuItem(stringResource(R.string.conversation_select_multiple), icon = Icons.Outlined.Checklist,
+        EtaMenuItem(stringResource(R.string.conversation_select_multiple), icon = MiuixIcons.Glass.MultiSelect,
             onClick = { selectedIds = ids; menuTarget = null })
         EtaMenuDivider()
-        EtaMenuItem(stringResource(R.string.action_delete), icon = Icons.Outlined.Delete, destructive = true,
+        EtaMenuItem(stringResource(R.string.action_delete), icon = MiuixIcons.Glass.Delete, destructive = true,
             onClick = { deleteTarget = ids; menuTarget = null })
     }
     ConversationGroupDialogs(state, management, groupDialogs) { selectedIds = emptySet() }
@@ -385,9 +416,9 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         else Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
             if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
-            else Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.size(18.dp), tint = colors.textSecondary)
+            else Icon(MiuixIcons.Glass.Messages, null, Modifier.size(22.dp), tint = colors.textSecondary)
         }
-        if (conversation.isPinned && query.isNotBlank()) Icon(Icons.Outlined.PushPin, stringResource(R.string.eta_pin), Modifier.size(14.dp), tint = colors.textSecondary)
+        if (conversation.isPinned && query.isNotBlank()) Icon(MiuixIcons.Glass.Pin, stringResource(R.string.eta_pin), Modifier.size(18.dp), tint = colors.textSecondary)
         Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp), color = if (selected) colors.onAccentSoft else colors.textPrimary,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (selecting && taskStatus != null) StatusRing(taskStatus, size = 12.dp)
@@ -417,12 +448,12 @@ private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean
     Row(modifier.fillMaxWidth().heightIn(min = 36.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusMd).clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Outlined.Computer, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
+            Icon(MiuixIcons.Glass.Computer, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
             Text(listOfNotNull(stringResource(R.string.desktop_entry), name?.takeIf { it.isNotBlank() }).joinToString(" · "),
                 Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(6.dp).background(if (online) EtaTheme.colors.success else EtaTheme.colors.textTertiary, EtaTheme.shapes.radiusFull))
             Spacer(Modifier.weight(1f))
-            Icon(if (collapsed) Icons.Outlined.ChevronRight else Icons.Outlined.ExpandMore, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
+            Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
         }
         if (onAll != null) Text(stringResource(R.string.desktop_pane_all), Modifier.clip(EtaTheme.shapes.radiusMd).clickable(onClick = onAll)
             .padding(horizontal = 10.dp, vertical = 8.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.accent)
@@ -438,7 +469,7 @@ private fun DesktopPaneRow(row: PaneDesktopSession, onClick: () -> Unit, modifie
         // 与本机对话行同宽的图标位（20dp），标题左边缘对齐。
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (row.status != null) StatusRing(row.status, size = 14.dp)
-            else Icon(Icons.Outlined.Computer, stringResource(R.string.desktop_entry), Modifier.size(18.dp), tint = colors.textSecondary)
+            else Icon(MiuixIcons.Glass.Computer, stringResource(R.string.desktop_entry), Modifier.size(22.dp), tint = colors.textSecondary)
         }
         Text(row.title.ifBlank { stringResource(R.string.desktop_untitled) }, Modifier.weight(1f), style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp),
             color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -462,16 +493,8 @@ private fun PaneBottomDock(
     query: String, onSearchChange: (String) -> Unit, permissionsAttention: Boolean,
     onOpenPermissions: () -> Unit, onOpenSettings: () -> Unit, backdrop: EtaBackdrop?,
 ) {
-    // 有液态玻璃时用上游 3.4.4 的 COUI 原生搜索栏：点开后右边两枚圆钮滑走、出现「取消」；否则用玻璃胶囊里的输入框。
-    val nativeSearch = remember(backdrop) {
-        backdrop?.legacy != null && android.os.Build.VERSION.SDK_INT >= 34 &&
-            etaFloatingGlassAvailable()
-    }
+    // 15 号方案：搜索框、权限钮、设置钮都是 Miuix 液态玻璃（COUI 原生搜索栏随 thirdparty/coui 退役）。
     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides backdrop) {
-        if (nativeSearch && backdrop != null) {
-            PaneNativeSearchDock(query, onSearchChange, permissionsAttention, onOpenPermissions, onOpenSettings, backdrop)
-            return@CompositionLocalProvider
-        }
         Row(Modifier.fillMaxWidth().height(PaneDockHeight).padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
@@ -484,96 +507,19 @@ private fun PaneBottomDock(
                     Modifier.fillMaxWidth(), bare = true)
             }
             Box {
-                CircleIconButton(Icons.Outlined.VerifiedUser, stringResource(R.string.route_permissions), onClick = onOpenPermissions)
+                CircleIconButton(MiuixIcons.Glass.SecurityStatus, stringResource(R.string.route_permissions), onClick = onOpenPermissions, iconSize = GlassIconSize)
                 if (permissionsAttention) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp)
                     .background(EtaTheme.colors.attention, EtaTheme.shapes.radiusFull))
             }
-            CircleIconButton(Icons.Outlined.Settings, stringResource(R.string.route_settings), onClick = onOpenSettings)
+            CircleIconButton(MiuixIcons.Glass.SettingsFill, stringResource(R.string.route_settings), onClick = onOpenSettings, iconSize = GlassIconSize)
         }
     }
 }
 
-/** 上游 ConversationPaneBottomDock 的 COUI 原生搜索栏：展开时右边圆钮淡出缩小并滑走，返回键收起并清空。 */
-@Composable
-private fun PaneNativeSearchDock(
-    query: String, onSearchChange: (String) -> Unit, permissionsAttention: Boolean,
-    onOpenPermissions: () -> Unit, onOpenSettings: () -> Unit, backdrop: EtaBackdrop,
-) {
-    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val searchState = io.github.mangi.eta.thirdparty.coui.search.rememberCouiSearchBarState(expanded)
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    LaunchedEffect(query) { if (query.isNotEmpty() && !expanded) expanded = true }
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = expanded,
-        onBackCompleted = { expanded = false; onSearchChange(""); keyboard?.hide() })
-    val progress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (expanded) 0f else 1f,
-        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 380f),
-        label = "paneDockButtons",
-    )
-    val sideMargin = 12.dp
-    val gap = 8.dp
-    androidx.compose.ui.layout.Layout(
-        modifier = Modifier.fillMaxWidth().heightIn(min = PaneDockHeight).padding(vertical = 12.dp),
-        content = {
-            // 按下标取子节点的布局：每个子项各包一层，内部多出节点也不会错位。
-            Box(Modifier.fillMaxWidth()) {
-                io.github.mangi.eta.thirdparty.coui.search.SearchBar(
-                    modifier = Modifier.fillMaxWidth(),
-                    state = searchState,
-                    query = query,
-                    onQueryChange = onSearchChange,
-                    onExpandedChange = { next -> expanded = next; if (!next) onSearchChange("") },
-                    placeholder = stringResource(R.string.conversation_search_hint),
-                    cancelText = stringResource(R.string.action_cancel),
-                    clearDescription = stringResource(R.string.page_clear_84fcd7),
-                    backdrop = requireNotNull(backdrop.legacy),
-                    onSearch = { keyboard?.hide() },
-                )
-            }
-            Row(
-                Modifier.graphicsLayer {
-                    val p = progress.coerceIn(0f, 1f)
-                    alpha = p
-                    val scale = 0.76f + 0.24f * p
-                    scaleX = scale; scaleY = scale
-                },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                Box {
-                    CircleIconButton(Icons.Outlined.VerifiedUser, stringResource(R.string.route_permissions),
-                        onClick = { if (!expanded) onOpenPermissions() })
-                    if (permissionsAttention) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp)
-                        .background(EtaTheme.colors.attention, EtaTheme.shapes.radiusFull))
-                }
-                CircleIconButton(Icons.Outlined.Settings, stringResource(R.string.route_settings),
-                    onClick = { if (!expanded) onOpenSettings() })
-            }
-        },
-    ) { measurables, constraints ->
-        val buttons = measurables[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val side = sideMargin.roundToPx()
-        val gapPx = gap.roundToPx()
-        // SearchBar 自带 16dp 右边距，收起时只再留出圆钮和一个间距。
-        val reserved = ((buttons.width + side - (side - gapPx)) * progress).toInt().coerceAtLeast(0)
-        val search = measurables[0].measure(
-            androidx.compose.ui.unit.Constraints.fixedWidth((constraints.maxWidth - reserved).coerceAtLeast(1))
-                .copy(minHeight = 0, maxHeight = constraints.maxHeight),
-        )
-        val height = maxOf(search.height, buttons.height)
-        layout(constraints.maxWidth, height) {
-            search.placeRelative(0, (height - search.height) / 2)
-            if (progress > 0.01f) {
-                val slide = ((1f - progress) * (buttons.width + side) * 0.35f).toInt()
-                buttons.placeRelative(constraints.maxWidth - side - buttons.width + slide, (height - buttons.height) / 2)
-            }
-        }
-    }
-}
 
 @Composable
 internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, glass: Boolean = true,
-    tint: Color? = null) {
+    tint: Color? = null, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
     val iconTint = tint ?: EtaTheme.colors.textPrimary
     if (glass) {
         // 对话页顶部：上游 COUI 的流体液态玻璃圆钮（边缘折光、内发光、按压回弹）。
@@ -583,7 +529,7 @@ internal fun CircleIconButton(icon: ImageVector, description: String, onClick: (
             capsule = false,
             contentDescription = description,
             onClick = onClick,
-        ) { Icon(icon, null, Modifier.size(22.dp), tint = iconTint) }
+        ) { Icon(icon, null, Modifier.size(iconSize), tint = iconTint) }
         return
     }
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -593,8 +539,16 @@ internal fun CircleIconButton(icon: ImageVector, description: String, onClick: (
             else Modifier.etaElevation(io.github.mangi.eta.ui.theme.EtaElevation.E1, EtaTheme.shapes.radiusFull).background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull))
         .clip(EtaTheme.shapes.radiusFull).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(22.dp), tint = iconTint)
+        Icon(icon, null, Modifier.size(iconSize), tint = iconTint)
     }
+}
+
+/** MiuixIcons.Glass 视口四周留了安全边距：26dp 画出来的主体和 22dp 的 Material 线条图标一样大（上游同一做法）。 */
+internal val GlassIconSize = 26.dp
+
+/** 侧栏格子里已换成玻璃图标的（终端、浏览器还没有对应的玻璃图标，保持线条图标）。 */
+private val GlassTileIcons by lazy {
+    setOf(MiuixIcons.Glass.Tasks, MiuixIcons.Glass.Computer, MiuixIcons.Glass.ClockOutline, MiuixIcons.Glass.Contacts)
 }
 
 
@@ -631,7 +585,7 @@ private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
                     .etaElevation(io.github.mangi.eta.ui.theme.EtaElevation.E1, shape)
                     .background(colors.surfaceRaised, shape),
                     contentAlignment = Alignment.Center) {
-                    Icon(tile.icon, null, Modifier.size(22.dp), tint = colors.textPrimary)
+                    Icon(tile.icon, null, Modifier.size(if (tile.icon in GlassTileIcons) GlassIconSize else 22.dp), tint = colors.textPrimary)
                     if (tile.count > 0) Text(tile.count.toString(),
                         style = EtaTypography.tabular(EtaTheme.type.micro), color = colors.onBrand,
                         modifier = Modifier.align(Alignment.TopEnd).padding(5.dp)

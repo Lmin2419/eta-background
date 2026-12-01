@@ -99,8 +99,11 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
         reminders = DesktopReminders(this, scope).also { it.start() }
         scope.launch {
-            combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state) { state, sessions, prefs ->
-                summarize(state, sessions, prefs)
+            combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state,
+                io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner) { state, sessions, prefs, phoneLive ->
+                // 手机上有任务占着灵动岛时，电脑任务不再另发一条实况（小米超级岛会两条都摆出来）；
+                // 电脑任务照样在常驻通知里显示「电脑上 N 个任务运行中」。
+                summarize(state, sessions, prefs).let { if (phoneLive != null) it.copy(fluidCloud = false) else it }
             }.distinctUntilChanged().collect { summary ->
                 // 常驻通知本身从不提升为流体云；流体云是单独一条只在运行时存在的通知，
                 // 运行结束直接取消它。同一条通知从「提升」改回普通时，ColorOS 不一定收起胶囊，

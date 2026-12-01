@@ -46,6 +46,8 @@ sealed interface AppRoute : NavKey {
     data class ScheduledTaskEditor(
         val taskId: String? = null,
         val presetId: String? = null,
+        /** 17.3「每天再做」：新建时预填的任务内容。 */
+        val prompt: String? = null,
     ) : AppRoute
 
     @Serializable
@@ -84,6 +86,26 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Settings : AppRoute
+
+    /** 16.4：设置搜索（主页「我」里进入）。 */
+    @Serializable
+    data object SettingsSearch : AppRoute
+
+    /** 17.2 放心交给 AI：关键动作先问、AI 不碰的应用。 */
+    @Serializable
+    data object ActionSafety : AppRoute
+
+    /** 17.3 用量（按天、按模型、提醒线）。 */
+    @Serializable
+    data object Usage : AppRoute
+
+    /** 17.2 AI 操作记录。 */
+    @Serializable
+    data object ActionTimeline : AppRoute
+
+    /** 17.1 上手引导（五步）。 */
+    @Serializable
+    data object Onboarding : AppRoute
 
     @Serializable
     data object AssistantSettings : AppRoute

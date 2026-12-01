@@ -104,8 +104,8 @@ internal fun overlayPhaseAccent(phase: AgentOverlayPhase): Color = when (phase) 
     AgentOverlayPhase.FAILED -> io.github.mangi.eta.ui.theme.EtaTheme.colors.danger
 }
 
-// 与助手和状态环共用品牌流光；末尾回到蜂蜜色使环形渐变无接缝。
-internal val EdgeLightColors = listOf(
+// 与助手和状态环共用品牌流光；末尾回到蜂蜜色使环形渐变无接缝。跟着流光配色变（读快照状态）。
+internal val EdgeLightColors: List<androidx.compose.ui.graphics.Color> get() = listOf(
     io.github.mangi.eta.ui.theme.EtaAurora.honey,
     io.github.mangi.eta.ui.theme.EtaAurora.peach,
     io.github.mangi.eta.ui.theme.EtaAurora.rose,
@@ -180,7 +180,8 @@ internal fun AgentOverlayGlow(
             label = "top_bar_flow",
         )
     } else null
-    val colors = remember { EdgeLightColors.map { it.toArgb() }.toIntArray() }
+    val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
+    val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
 
     Box(
         modifier = Modifier.fillMaxSize().drawBehind {
@@ -232,7 +233,8 @@ internal fun AgentOverlayEndPulse(
 ) {
     val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
-    val colors = remember { EdgeLightColors.map { it.toArgb() }.toIntArray() }
+    val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
+    val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
     LaunchedEffect(Unit) {
         if (!motion.reduceMotion) progress.animateTo(1f, tween(AmbientGlowPolicy.END_PULSE_MS, easing = LinearEasing))
         onFinished()

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.AdsClick
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChatBubble
@@ -102,6 +103,7 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
         Icons.Outlined.Psychology
     "release_gui" -> Icons.Outlined.Smartphone
     "common_task" -> Icons.Outlined.Apps
+    "update_plan" -> Icons.Outlined.Checklist
     "screen_back", "press_key" -> Icons.Outlined.KeyboardCommandKey
     "open_system_panel" -> Icons.Outlined.WebAsset
     "read_image" -> Icons.Outlined.Image

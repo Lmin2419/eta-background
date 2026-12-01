@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.thirdparty.coui.backdrop.couiBackdrop
-import io.github.mangi.eta.thirdparty.coui.backdrop.rememberCouiBackdrop
-import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 
 /*
  * 14 号方案 14.4a：COUI 组件库迁移的适配层。
@@ -16,7 +14,7 @@ import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
  * 页面代码不用再动。
  */
 
-/* 菜单锚点、菜单、对话框、半窗在 EtaCouiOverlays.kt（14.4b 起用 COUI 2.1.0）。 */
+/* 菜单锚点、菜单、对话框在 EtaCouiOverlays.kt（15 号方案起用 Miuix 玻璃）。 */
 
 /**
  * 浮动控件（液态玻璃）的采样源：被它包住的内容会被上层的玻璃控件折射、模糊。
@@ -24,21 +22,30 @@ import io.github.mangi.eta.thirdparty.coui.effect.CouiFloatingRenderer
  */
 @androidx.compose.runtime.Stable
 internal class EtaBackdrop internal constructor(
-    internal val legacy: io.github.mangi.eta.thirdparty.coui.backdrop.CouiBackdrop?,
+    internal val layer: top.yukonga.miuix.kmp.blur.LayerBackdrop?,
 )
 
+/** 15 号方案：采样源换成 Miuix LayerBackdrop（关闭模糊、设备不支持或本机测试时为 null，控件退回实色玻璃）。 */
 @Composable
 internal fun rememberEtaBackdrop(diagnosticName: String): EtaBackdrop {
-    val legacy = rememberCouiBackdrop(diagnosticName = diagnosticName)
-    return androidx.compose.runtime.remember(legacy) { EtaBackdrop(legacy) }
+    val canvas = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas
+    val enabled = io.github.mangi.eta.ui.app.LocalBlurEnabled.current &&
+        io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls &&
+        top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
+    val layer = if (enabled) top.yukonga.miuix.kmp.blur.rememberLayerBackdrop {
+        drawRect(canvas)
+        drawContent()
+    } else null
+    io.github.mangi.eta.ui.components.trackRenderSource(diagnosticName, layer)
+    return androidx.compose.runtime.remember(layer) { EtaBackdrop(layer) }
 }
 
 internal fun Modifier.etaBackdrop(backdrop: EtaBackdrop): Modifier =
-    if (backdrop.legacy != null) couiBackdrop(backdrop.legacy) else this
+    if (backdrop.layer != null) layerBackdrop(backdrop.layer) else this
 
-/** 当前设备能不能画浮动液态玻璃（Android 14 起、着色器可用）。 */
+/** 当前设备能不能画浮动液态玻璃（着色器可用）。 */
 internal fun etaFloatingGlassAvailable(): Boolean =
-    android.os.Build.VERSION.SDK_INT >= 34 && runCatching { CouiFloatingRenderer.pair() }.isSuccess
+    io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls && top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
 
 /**
  * COUI 开关（14.4b 起用 COUI 2.1.0 的原生开关：拖动、回弹、触感和滑块阴影由组件处理）。
@@ -55,23 +62,18 @@ internal fun EtaCouiSwitch(
     trackOn: androidx.compose.ui.graphics.Color,
     thumb: androidx.compose.ui.graphics.Color,
 ) {
-    val colorScheme = if (dark) io.github.suqi8.coui.kmp.theme.darkColorScheme() else io.github.suqi8.coui.kmp.theme.lightColorScheme()
-    // 圆角（squircle）遮罩要用 RuntimeShader；软件绘制（单测截图、少数离屏位图）不支持，没有着色器时退回普通圆角。
-    io.github.suqi8.coui.kmp.theme.COUITheme(colors = colorScheme) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            io.github.suqi8.coui.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.shaders,
-        ) {
-        // 和旧库一样：开关自己处理点击时留出 48×48 的触控区域（整行可点时不留），行高因此不变。
-        val touchTarget = if (onCheckedChange != null) {
-            Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-        } else {
-            Modifier
-        }
-        androidx.compose.foundation.layout.Box(modifier.then(touchTarget), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        io.github.suqi8.coui.kmp.basic.Switch(
+    // 15 号方案：换成 Miuix 开关；配色、尺寸与换库前一致（打开时轨道是正文色，圆点是页面底色）。
+    // 和以前一样：开关自己处理点击时留出 48×48 的触控区域（整行可点时不留），行高因此不变。
+    val touchTarget = if (onCheckedChange != null) {
+        Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+    } else {
+        Modifier
+    }
+    androidx.compose.foundation.layout.Box(modifier.then(touchTarget), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        top.yukonga.miuix.kmp.basic.Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = io.github.suqi8.coui.kmp.basic.SwitchDefaults.switchColors(
+            colors = top.yukonga.miuix.kmp.basic.SwitchDefaults.switchColors(
                 checkedThumbColor = thumb,
                 uncheckedThumbColor = thumb,
                 disabledCheckedThumbColor = androidx.compose.ui.graphics.Color(if (dark) 0x29FFFFFF else 0x8AFFFFFF),
@@ -83,8 +85,6 @@ internal fun EtaCouiSwitch(
             ),
             enabled = enabled,
         )
-        }
-        }
     }
 }
 
@@ -97,7 +97,8 @@ internal data class EtaCouiPageColors(
 
 @Composable
 internal fun etaCouiPageColors(dark: Boolean): EtaCouiPageColors {
-    // 14.4d：旧库去掉后用新库 COUI 2.1.0 的配色（强调色是胖小胖的珊瑚色）。
-    val colors = etaCouiColors(dark)
-    return EtaCouiPageColors(accent = colors.primary, title = colors.labelPrimary, summary = colors.labelSecondary)
+    // 15 号方案：直接用胖小胖自己的配色（COUI 配色已退役）。
+    @Suppress("UNUSED_VARIABLE") val unused = dark
+    val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
+    return EtaCouiPageColors(accent = colors.accent, title = colors.textPrimary, summary = colors.textSecondary)
 }

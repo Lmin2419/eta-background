@@ -125,3 +125,7 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 - 分支切点与桌面「分支」按钮相同：一轮的 `turn_end` 序号。手机的「重新回答」「编辑重发」切在那一轮的 `turn_start` 之前（`turn_start.seq - 1`），再在新会话里发消息。
 - 新增推送条目：`command/run` → `{k:"notice", code:"command", id, text:"/name args"}`；`command/done` → `{k:"notice", code:"command_done", id, kind, text}`，两条用 `id` 配对。
 - `hello.features` 增加 `fork`（DSH 有 `sessionController.fork` 时）、`retry`、`commands`（DSH 有命令服务时）。
+
+## 0.6.1 增补
+
+- `sessions.older` 与 `snapshot` 多了 `firstSeq`：这一页（首屏）最早一条原始记录的序号，含不推送给手机的上下文事件。手机拿它当下一页的 `beforeSeq`；一页里全是隐藏事件时也能继续往前翻。没有记录时为 `null`。

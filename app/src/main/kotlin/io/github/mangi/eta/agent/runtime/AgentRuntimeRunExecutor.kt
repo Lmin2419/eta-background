@@ -95,6 +95,8 @@ internal class AgentRuntimeRunExecutor(
         var cancelled = false
         var checkpointRecorder: AgentRunCheckpointRecorder? = null
         val timing = AgentRunTiming(AndroidAgentLogger)
+        // 17.3 用量记账：这次运行用掉的 token（运行结束记一笔）。
+        val usage = RunUsageAccumulator()
         val timingPauseBinding = runController.observePause(timing::pauseChanged)
         timing.pauseChanged(runController.isPaused)
 
@@ -305,6 +307,20 @@ internal class AgentRuntimeRunExecutor(
                 shadow = backgroundScreen,
                 taskScreen = taskScreen,
                 controller = runController,
+                safety = io.github.mangi.eta.agent.safety.ActionSafetyGate(
+                    conversationKey = conversationId ?: request.runId,
+                    runId = request.runId,
+                    settings = io.github.mangi.eta.agent.safety.ActionSafetySettings::snapshot,
+                    resolveUriPackage = { uri ->
+                        appContext.packageManager.resolveActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uri)),
+                            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+                        )?.activityInfo?.packageName
+                    },
+                    foregroundPackage = {
+                        io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()?.currentPackageName()
+                    },
+                ),
             )
             toolExecutor = routingExecutor
             toolsBinding = runController.register(routingExecutor::close)
@@ -515,6 +531,7 @@ internal class AgentRuntimeRunExecutor(
                 }.getOrDefault(false),
             ) { event ->
                 timing.accept(event)
+                usage.accept(event)
                 acceptEvent(
                     session,
                     event,
@@ -590,6 +607,19 @@ internal class AgentRuntimeRunExecutor(
             runCatching { guiRun?.close() }
             runCatching { browserBinding?.close() }
         }
+
+        // 17.3：记账和提醒线都不影响运行结果。
+        runCatching {
+            val totals = usage.total()
+            UsageLedger.record(appContext, UsageRecord(System.currentTimeMillis(), request.runId,
+                request.config.modelDisplayName.ifBlank { request.config.model }, totals))
+            val today = UsageLedger.summarize(UsageLedger.records(appContext, days = 1), System.currentTimeMillis()).today
+            if (UsageLedger.shouldAlert(appContext, today.total)) {
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext,
+                    appContext.getString(io.github.mangi.eta.R.string.usage_alert_toast, formatTokens(today.total)),
+                    android.widget.Toast.LENGTH_LONG)
+            }
+        }.onFailure { AndroidAgentLogger.warn("Usage ledger unavailable: ${it.safeLogType()}") }
 
         // Metrics must never control completion, add model input, or prevent publishing a result.
         runCatching {

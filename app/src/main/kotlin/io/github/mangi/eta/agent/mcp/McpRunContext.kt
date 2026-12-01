@@ -286,8 +286,29 @@ internal class RoutingToolExecutor(
     private val shadow: io.github.mangi.eta.agent.runtime.BackgroundScreenTools? = null,
     private val taskScreen: io.github.mangi.eta.agent.runtime.TaskScreenSession? = null,
     private val controller: io.github.mangi.eta.agent.runtime.AgentRunController? = null,
+    /** 17.2：AI 不碰的应用、关键动作先问用户（所有工具调用先过这里）。 */
+    private val safety: io.github.mangi.eta.agent.safety.ActionSafetyGate? = null,
 ) : AgentModelClient.ToolExecutor, AutoCloseable {
     override fun execute(toolCall: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
+        val gate = safety ?: return dispatch(toolCall)
+        val args = runCatching { JSONObject(toolCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
+        val background = taskScreen?.routesToBackground(args) == true
+        // 只有点按类工具才读要点的元素（只读最近一次观察，不碰屏幕）；必须在执行前读，执行后观察就换了。
+        val target = if (toolCall.name !in io.github.mangi.eta.agent.safety.ActionSafetyGate.TARGETED_TOOLS) null
+            else runCatching {
+                if (background) taskScreen?.describeTarget(toolCall.name, args)
+                else (local as? io.github.mangi.eta.agent.tool.AgentLocalTools)?.describeTarget(toolCall.name, args)
+            }.getOrNull()
+        gate.check(toolCall.name, args, background) { target }?.let { refused ->
+            gate.record(toolCall.name, args, background, target, refused)
+            return AgentModelClient.ToolResult(refused.toString())
+        }
+        val result = dispatch(toolCall)
+        gate.record(toolCall.name, args, background, target, runCatching { JSONObject(result.content) }.getOrNull())
+        return result
+    }
+
+    private fun dispatch(toolCall: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
         // Engine protocol names are private. An archived instruction cannot bypass the
         // unified observation/ownership contract by calling a former public screen tool.
         if (toolCall.name.startsWith("screen_")) return AgentModelClient.ToolResult(

@@ -1,0 +1,126 @@
+package io.github.mangi.eta.ui.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.getOrNull
+import io.github.mangi.eta.data.model.AppearanceAccentColor
+import io.github.mangi.eta.data.model.AppearanceGlowPalette
+import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.data.model.AppearanceThemeMode
+import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
+import io.github.mangi.eta.ui.AppearanceSettingsScreen
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** 2026111657：外观 › 配色、流光配色、自定义颜色（截图在 build/reports/device-mode/colors-*.png）。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class, qualifiers = "w411dp-h896dp-xhdpi")
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+class AppearanceColorsScreensTest {
+    @org.junit.Before fun setUp() = DeviceModeScreens.initEnvironment()
+
+    private fun withAppearance(appearance: AppearanceSettings, block: () -> Unit) {
+        val before = runBlocking { AppearanceSettingsRepository.settings() }
+        runBlocking { AppearanceSettingsRepository.update(appearance) }
+        try { block() } finally { runBlocking { AppearanceSettingsRepository.update(before) } }
+    }
+
+    private fun shot(name: String, appearance: AppearanceSettings, act: (io.github.mangi.eta.ui.components.Stage3TestPanel) -> Unit = {}) =
+        withAppearance(appearance) {
+            val result = DeviceModeScreens.capture(name, dark = appearance.themeMode == AppearanceThemeMode.DARK,
+                deviceMode = false, act = act) {
+                // 页面外再包一层按这组外观生成的主题，截图里按钮、开关就是选中的配色。
+                AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
+                    DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) }
+                }
+            }
+            assertTrue("$name blank", result.ink > 300)
+        }
+
+    @Test fun caramelDefault() = shot("colors-caramel-light", AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT))
+
+    @Test fun oceanBlueWithAuroraGlow() = shot("colors-blue-light",
+        AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT, accentColor = AppearanceAccentColor.BLUE, glowPalette = AppearanceGlowPalette.AURORA))
+
+    @Test fun customPurpleDark() = shot("colors-custom-dark",
+        AppearanceSettings(themeMode = AppearanceThemeMode.DARK, accentColor = AppearanceAccentColor.CUSTOM, customAccentArgb = 0xFF8E44AD))
+
+    /** 点色块会存下来（界面上变成「已选」），点「自定义」打开取色小框。主线程上不等 DataStore（写入要回主线程跑）。 */
+    @Test fun tappingASwatchSavesItAndCustomOpensThePicker() = withAppearance(AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT)) {
+        DeviceModeScreens.capture("colors-custom-dialog", deviceMode = false, act = { panel ->
+            fun find(label: String) = panel.nodes().firstOrNull { n ->
+                n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it == label } == true
+            }
+            fun waitFor(label: String) {
+                repeat(80) { if (find(label) != null) return; panel.advance(1); Thread.sleep(15) }
+                error("never saw $label")
+            }
+            panel.click(find("Pine")!!)
+            waitFor("Pine, selected")
+            panel.click(find("Ocean")!!)
+            waitFor("Ocean, selected")
+            panel.click(find("Custom")!!)
+            waitFor("Hue")
+        }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
+        val saved = runBlocking { AppearanceSettingsRepository.settings() }
+        assertEquals(AppearanceAccentColor.GREEN, saved.accentColor)
+        assertEquals(AppearanceGlowPalette.OCEAN, saved.glowPalette)
+    }
+
+    /** 中文界面（用户看到的样子）。 */
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    @Test fun chineseCustomDark() = shot("colors-zh-dark",
+        AppearanceSettings(themeMode = AppearanceThemeMode.DARK, accentColor = AppearanceAccentColor.CUSTOM, customAccentArgb = 0xFF8E44AD))
+
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    @Test fun chineseBlueLight() = shot("colors-zh-light",
+        AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT, accentColor = AppearanceAccentColor.BLUE))
+
+    /** 流光跟着配色走：主题把 EtaGlow 换成这组外观算出来的颜色，屏幕边光、运行圆环都用它。 */
+    @Test fun glowFollowsTheScheme() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val cases = listOf(
+            "caramel" to AppearanceSettings(),
+            "blue" to AppearanceSettings(accentColor = AppearanceAccentColor.BLUE),
+            "custom" to AppearanceSettings(accentColor = AppearanceAccentColor.CUSTOM, customAccentArgb = 0xFF8E44AD),
+            "aurora" to AppearanceSettings(accentColor = AppearanceAccentColor.BLUE, glowPalette = AppearanceGlowPalette.AURORA),
+            "forest" to AppearanceSettings(glowPalette = AppearanceGlowPalette.FOREST),
+        )
+        try {
+            cases.forEach { (name, base) ->
+                val appearance = base.copy(themeMode = AppearanceThemeMode.DARK)
+                val result = DeviceModeScreens.capture("colors-glow-$name", dark = true, deviceMode = false) {
+                    AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
+                            .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas)) {
+                            io.github.mangi.eta.agent.overlay.AgentOverlayGlow(io.github.mangi.eta.agent.overlay.AgentOverlayState.Initial,
+                                io.github.mangi.eta.agent.overlay.ScreenCornerRadii(48f, 48f, 48f, 48f),
+                                io.github.mangi.eta.data.model.AppearanceGlowIntensity.STANDARD)
+                            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.Center),
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                io.github.mangi.eta.ui.components.StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running,
+                                    size = 96.dp)
+                                top.yukonga.miuix.kmp.basic.Text(name, color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary,
+                                    modifier = androidx.compose.ui.Modifier.padding(top = 16.dp))
+                            }
+                        }
+                    }
+                }
+                assertTrue("$name blank", result.ink > 300)
+                assertEquals(name, io.github.mangi.eta.ui.theme.EtaGlowPalettes.resolve(appearance,
+                    io.github.mangi.eta.ui.theme.EtaGlow.systemAccent(context)), io.github.mangi.eta.ui.theme.EtaGlow.stops)
+            }
+        } finally {
+            io.github.mangi.eta.ui.theme.EtaGlow.set(io.github.mangi.eta.ui.theme.EtaGlowPalettes.CORAL)
+        }
+    }
+}

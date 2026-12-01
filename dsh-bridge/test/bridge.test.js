@@ -189,6 +189,7 @@ test('list, create, prompt, cancel, models and older history', async () => {
   await c.call('sessions.cancel', { sessionId: 's1' })
   const older = await c.call('sessions.older', { sessionId: 's1', beforeSeq: 10 })
   assert.deepEqual(older.items, [{ k: 'turn_start', seq: 1, time: 1, turn: 1 }])
+  assert.equal(older.firstSeq, 1)
   const models = await c.call('models.list')
   assert.equal(models.groups[0].models[0].id, 'chat')
 
@@ -459,7 +460,7 @@ test('DSH 0.2.1: older history pages through page() with the opening snapshot cu
   fake.follow.push({ type: 'snapshot', header: {}, cursor: 42, hasMore: true, records: [], projections: { asOfSeq: 42, values: {} } })
   await c.next(m => m.t === 'snapshot')
   const older = await c.call('sessions.older', { sessionId: 's1', beforeSeq: 10 })
-  assert.deepEqual(older, { items: [{ k: 'turn_start', seq: 1, time: 1, turn: 1 }], hasMore: false, cursor: null })
+  assert.deepEqual(older, { items: [{ k: 'turn_start', seq: 1, time: 1, turn: 1 }], hasMore: false, cursor: null, firstSeq: 1 })
   const page = fake.calls.find(call => call[0] === 'page')[1]
   assert.equal(page.throughSeq, 42)
   assert.equal(page.beforeSeq, 10)

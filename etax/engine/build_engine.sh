@@ -29,11 +29,21 @@ rm -rf "$WORK"
 mkdir -p "$WORK/classes" "$OUT"
 rm -f "$OUT/classes.dex"
 
+# 隐藏 API 的编译桩（stubs/）：单独编译、只放进 classpath，不打进 dex；运行时用系统里的真实类。
+STUBS=${STUBS:-$HERE/stubs}
+CP="$ANDROID_JAR"
+mkdir -p "$WORK/stubs"
+if [ -d "$STUBS" ] && [ -n "$(find "$STUBS" -name '*.java' | head -1)" ]; then
+  echo "== javac stubs =="
+  "$JAVAC" -nowarn -source 8 -target 8 -cp "$ANDROID_JAR" -d "$WORK/stubs" $(find "$STUBS" -name '*.java')
+  CP="$ANDROID_JAR:$WORK/stubs"
+fi
+
 echo "== javac =="
-"$JAVAC" -nowarn -source 8 -target 8 -cp "$ANDROID_JAR" -d "$WORK/classes" "$SRC"/*.java "$SHARED"/com/eta/shadow/*.java
+"$JAVAC" -nowarn -source 8 -target 8 -cp "$CP" -d "$WORK/classes" "$SRC"/*.java "$SHARED"/com/eta/shadow/*.java
 
 echo "== d8 =="
-"$JAVA" -cp "$R8_JAR" com.android.tools.r8.D8 --min-api "$MIN_API" --lib "$ANDROID_JAR" \
+"$JAVA" -cp "$R8_JAR" com.android.tools.r8.D8 --min-api "$MIN_API" --lib "$ANDROID_JAR" --classpath "$WORK/stubs" \
   --output "$OUT" $(find "$WORK/classes" -name '*.class' | sort)
 
 echo "== result =="

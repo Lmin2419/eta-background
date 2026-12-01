@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.ui.screens.scheduled.scheduledTasksContent
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Computer
 import android.graphics.BitmapFactory
@@ -55,7 +56,9 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     onConversation: (String) -> Unit, initialTab: Int = -1, embedded: Boolean = false, visible: Boolean = true,
     onArchivedConversation: (String, String) -> Unit = { _, _ -> },
     /** 「进行中」里的电脑会话点「查看」时打开（09 第一期 1.2：和任务胶囊看到的一致）。 */
-    onOpenDesktopSession: (String) -> Unit = {}) {
+    onOpenDesktopSession: (String) -> Unit = {},
+    /** 16.2「定时」分页里打开定时任务详情、新建定时任务。 */
+    onNavigate: (io.github.mangi.eta.ui.navigation.AppRoute) -> Unit = {}) {
     val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
     val active = remember(snapshots) { orderedActiveTasks(snapshots) }
     val desktopState by io.github.mangi.eta.agent.remote.DesktopBridge.sessions.collectAsState()
@@ -64,7 +67,8 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
         io.github.mangi.eta.ui.components.desktopRunningSessions(desktopState,
             desktopLink is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
     }
-    var tab by rememberSaveable { mutableIntStateOf(initialTab.takeIf { it in 0..2 } ?: if (active.isNotEmpty() || desktopRunning.isNotEmpty()) 0 else 2) }
+    // 分页内部编号：0 进行中、1 已完成、2 常用、3 定时（16.2 新增）；显示顺序是 进行中 / 定时 / 已完成 / 常用。
+    var tab by rememberSaveable { mutableIntStateOf(initialTab.takeIf { it in 0..3 } ?: if (active.isNotEmpty() || desktopRunning.isNotEmpty()) 0 else 2) }
     val context = LocalContext.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var archive by remember { mutableStateOf(emptyList<CompletedTaskUi>()) }
@@ -80,13 +84,17 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     val inWindow = io.github.mangi.eta.ui.components.LocalEtaWindow.current != null
     Column(Modifier.fillMaxSize().then(if (inWindow) Modifier else Modifier.background(EtaTheme.colors.canvas).statusBarsPadding())
         .navigationBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            MiuixBackButton(onClick = onBack)
+        val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (hubPage != null) 20.dp else 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
+            if (hubPage == null) MiuixBackButton(onClick = onBack)
             Text(stringResource(R.string.eta_tasks), style = if (embedded) EtaTheme.type.title2 else EtaTheme.type.title1)
         }
-        EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_completed), stringResource(R.string.eta_tasks_saved)),
-            tab, { tab = it }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        Box(Modifier.weight(1f)) {
+        val order = TasksTabOrder
+        EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.route_scheduled_tasks),
+            stringResource(R.string.eta_tasks_completed), stringResource(R.string.eta_tasks_saved)),
+            order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
             when (tab) {
                 0 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = Icons.Outlined.TaskAlt,
@@ -99,6 +107,21 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
                 1 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = Icons.Outlined.TaskAlt) }
                     items(completed, key = { it.runId }) { task -> CompletedTaskRow(task, onConversation, onArchivedConversation) }
+                }
+                3 -> {
+                    val scheduled = io.github.mangi.eta.ui.screens.scheduled.rememberScheduledTasksModel()
+                    io.github.mangi.eta.ui.components.EtaPreferenceTheme {
+                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                            item(key = "new") {
+                                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                    EtaButton(stringResource(R.string.route_scheduled_task_new), {
+                                        onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTaskEditor())
+                                    }, size = EtaButtonSize.Small)
+                                }
+                            }
+                            scheduledTasksContent(scheduled, context, onNavigate)
+                        }
+                    }
                 }
                 else -> CommonTasksScreen(store, onBack, onRun, embedded = true)
             }
@@ -288,3 +311,6 @@ private object RootTaskFrameSource : TaskFrameSource {
             JSONObject().put("edge", 320).put("since", since).toString())) }.getOrNull()
     }
 }
+
+/** 「任务」分页的显示顺序（内部编号见 TasksScreen）：进行中、定时、已完成、常用。 */
+internal val TasksTabOrder = listOf(0, 3, 1, 2)

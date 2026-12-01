@@ -15,8 +15,8 @@ internal fun resolveEtaColors(appearance: AppearanceSettings, isDark: Boolean, g
         colors = colors.withAccent(generated.primary, generated.primaryContainer,
             generated.onPrimaryContainer, generated.onPrimary)
     }
-    // Preserve the existing optional OLED mode and its Monet-only availability.
-    if (isDark && appearance.monetEnabled && appearance.pureBlackEnabled) {
+    // 纯黑背景（OLED）：2026111657 起不再只限「跟随壁纸」，任何配色在深色下都能开。
+    if (isDark && appearance.pureBlackEnabled) {
         colors = colors.copy(canvas = Color.Black, surface = Color.Black)
     }
     return colors

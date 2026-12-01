@@ -94,6 +94,7 @@ internal class AgentExecutionService : Service() {
     }
 
     private fun postForegroundNotification() {
+        refreshLiveOwner()
         val task = cards.values.firstOrNull { !it.completed && !it.paused && it.status != AgentOverlayStatus.Queued }
             ?: cards.values.firstOrNull { !it.completed } ?: cards.values.lastOrNull()
         val id = task?.let { idFor(it.runId) } ?: NOTIFICATION_ID
@@ -159,7 +160,8 @@ internal class AgentExecutionService : Service() {
     private fun receiveReply(intent: Intent) {
         val runId = intent.getStringExtra(EXTRA_RUN_ID).orEmpty()
         val conversationId = intent.getStringExtra(EXTRA_CONVERSATION_ID).orEmpty()
-        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_TEXT)?.toString()?.trim().orEmpty()
+        val text = intent.getStringExtra(EXTRA_FIXED_REPLY)?.trim()?.takeIf(String::isNotEmpty)
+            ?: RemoteInput.getResultsFromIntent(intent)?.getCharSequence(REPLY_TEXT)?.toString()?.trim().orEmpty()
         if (runId.isBlank() || conversationId.isBlank() || text.isBlank() || runId in replyConnections || runId in repliedRuns) {
             refreshNotification(); return
         }
@@ -234,6 +236,8 @@ internal class AgentExecutionService : Service() {
         internal const val EXTRA_CONVERSATION_ID = "reply_conversation_id"
         private const val EXTRA_NOTIFICATION_ID = "reply_notification_id"
         private const val EXTRA_RUN_ID = "run_id"
+        /** 17.2：通知里「允许 / 不要」按钮带的固定回复（不经过输入框）。 */
+        private const val EXTRA_FIXED_REPLY = "fixed_reply"
         private val RUN_ACTIONS = setOf(ACTION_NEXT_TASK, ACTION_PAUSE_RUN, ACTION_RESUME_RUN, ACTION_STOP_RUN)
         private val leases = ExecutionLeaseRegistry()
         private val ownerSequence = AtomicLong()
@@ -244,6 +248,8 @@ internal class AgentExecutionService : Service() {
         /** Immutable, main-thread publication. UI observes; notification/runtime ownership is unchanged. */
         internal val taskSnapshots: StateFlow<List<TaskNotificationState>> = mutableTaskSnapshots.asStateFlow()
         private fun publishTaskSnapshots() {
+            // 卡片每次变化（含移除）都重新确定上岛的任务，最后一个任务结束时电脑任务能马上接回灵动岛。
+            refreshLiveOwner()
             val previous = mutableTaskSnapshots.value.associateBy { it.runId }
             val elapsed = SystemClock.elapsedRealtime()
             val wallTime = System.currentTimeMillis()
@@ -260,6 +266,26 @@ internal class AgentExecutionService : Service() {
         /** 运行卡片被撤掉时的编号，留给紧随其后的「已完成」原地更新（见 [idFor]）。 */
         private val tombstones = linkedMapOf<String, Int>()
         private val posted = mutableMapOf<Int, TaskNotificationState>()
+
+        /**
+         * 同一时间只让一张手机任务卡申请实况（上灵动岛 / 超级岛 / 流体云）。小米超级岛会把每一条实况通知都摆出来
+         * （一个胶囊、一个圆点，状态栏还有一个小胶囊），几个任务同时跑就挤成一排（2026111642 小米 17 Max 反馈）。
+         * 归属是粘的：上了岛的任务在结束或暂停前一直占着，后开始的任务不会把它挤下来，正在跑的卡片不会被半路撤下胶囊。
+         * 电脑任务的实况通知看 [phoneLiveOwner]：手机有任务在岛上时它让开。
+         */
+        private var liveOwner: String? = null
+        private val mutableLiveOwner = MutableStateFlow<String?>(null)
+        internal val phoneLiveOwner: StateFlow<String?> = mutableLiveOwner.asStateFlow()
+
+        /** 按当前卡片重新确定上岛的任务；变了就让新旧两张卡都重发一次。 */
+        private fun refreshLiveOwner() {
+            val owner = liveOwner?.takeIf { cards[it]?.let(::wasLive) == true }
+                ?: cards.values.firstOrNull { wasLive(it) }?.runId
+            if (owner == liveOwner) return
+            listOfNotNull(liveOwner, owner).forEach { runId -> notificationIds[runId]?.let(posted::remove) }
+            liveOwner = owner
+            mutableLiveOwner.value = owner
+        }
         private var phoneIcon: Icon? = null
 
         /** Send transparent pixels, not a vendor-reinterpreted layered vector. */
@@ -492,6 +518,7 @@ internal class AgentExecutionService : Service() {
 
         private fun publishCards(context: Context, exceptId: Int = 0, completedOnly: Boolean = false) {
             ensureChannel(context)
+            refreshLiveOwner()
             val manager = context.getSystemService(NotificationManager::class.java)
             cards.values.forEach { task ->
                 val id = idFor(task.runId)
@@ -559,11 +586,14 @@ internal class AgentExecutionService : Service() {
                 context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString()
             }.getOrNull() }
             val copy = task?.let { taskNotificationCopy(context.resources, it, appName, it.step, elapsed) }
+            // 17.2：这一轮因为「付款、发送、删除先问你」停下时，通知直接写要确认什么，并给「允许 / 不要」。
+            val pendingConfirm = if (completed && !task.conversationId.isNullOrBlank())
+                io.github.mangi.eta.agent.safety.CriticalActionLedger.pendingFor(task.runId) else null
             val builder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
                 .setContentTitle(copy?.title?.takeIf(String::isNotBlank) ?: context.getString(R.string.execution_title))
-                .setContentText(copy?.body ?: label)
+                .setContentText(pendingConfirm?.let { confirmNoticeText(context, it) } ?: copy?.body ?: label)
                 .setContentIntent(when {
                     completed && !task.conversationId.isNullOrBlank() -> conversationIntent(context, task.conversationId)
                     task?.targetPackage.isNullOrBlank() -> destination(context, task, id)
@@ -573,6 +603,18 @@ internal class AgentExecutionService : Service() {
                 .setOngoing(!completed).setAutoCancel(completed && task.targetPackage.isNullOrBlank()).setOnlyAlertOnce(!alert)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
             if (!task?.targetPackage.isNullOrBlank()) builder.setLargeIcon(taskPhoneIcon(context))
+            // 17.2：锁屏上只显示「正在执行 · 第 N 步」，不显示任务标题和内容（正文仍是 VISIBILITY_PRIVATE）。
+            builder.setPublicVersion(Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
+                .setContentTitle(context.getString(if (completed) R.string.task_public_done else R.string.task_public_running))
+                .apply {
+                    when {
+                        pendingConfirm != null -> setContentText(context.getString(R.string.task_public_needs_you))
+                        !completed && (task?.step ?: 0) > 0 -> setContentText(context.getString(R.string.task_public_step, task!!.step))
+                    }
+                }
+                .build())
             completionLabel?.let(builder::setSubText)
             if (completed) {
                 val dismissed = Intent(context, TaskNotificationDismissReceiver::class.java).setAction(ACTION_DISMISS_COMPLETED)
@@ -597,11 +639,18 @@ internal class AgentExecutionService : Service() {
                     if (task.paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause))
                 builder.addAction(runAction(context, task.runId, id, ACTION_STOP_RUN, R.string.overlay_stop_task, R.drawable.ic_assistant_stop))
             } else if (completed) {
-                if (!task.conversationId.isNullOrBlank()) {
+                if (pendingConfirm != null) {
+                    // 通知最多显示三个按钮：允许、不要、继续指令（点正文仍是打开会话）。允许要先解锁。
+                    builder.addAction(fixedReplyAction(context, task, id, R.string.confirm_allow,
+                        context.getString(R.string.confirm_reply_allow), requireUnlock = true))
+                    builder.addAction(fixedReplyAction(context, task, id, R.string.confirm_deny,
+                        context.getString(R.string.confirm_reply_deny), requireUnlock = false))
+                }
+                if (!task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
                         context.getString(R.string.overlay_open_conversation), conversationIntent(context, task.conversationId)).build())
                 }
-                if (!task.targetPackage.isNullOrBlank()) {
+                if (!task.targetPackage.isNullOrBlank() && pendingConfirm == null) {
                     builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_view),
                         context.getString(R.string.background_open_app), destination(context, task, id)).build())
                 }
@@ -628,9 +677,30 @@ internal class AgentExecutionService : Service() {
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(maxOf(100, (task.step ?: 0) + 1))))
                     .setProgress(if (completed) maxOf(100, (task.step ?: 0) + 1) else task.step?.coerceAtLeast(0) ?: 0))
                     .setShortCriticalText(shortText(context, task.status, completed))
-                if (progressing) builder.extras.putBoolean("android.requestPromotedOngoing", true)
+                if (progressing && task.runId == liveOwner) builder.extras.putBoolean("android.requestPromotedOngoing", true)
             }
             return builder.build()
+        }
+
+        private fun confirmNoticeText(context: Context, pending: io.github.mangi.eta.agent.safety.CriticalActionLedger.Pending): String =
+            context.getString(when (pending.kind) {
+                io.github.mangi.eta.agent.safety.CriticalActionKind.PAY -> R.string.confirm_notice_pay
+                io.github.mangi.eta.agent.safety.CriticalActionKind.SEND -> R.string.confirm_notice_send
+                io.github.mangi.eta.agent.safety.CriticalActionKind.DELETE -> R.string.confirm_notice_delete
+            }, pending.label)
+
+        /** 「允许 / 不要」：用通知回复的同一条路发一句固定的话给这个对话（新的一轮）。 */
+        private fun fixedReplyAction(context: Context, task: TaskNotificationState, id: Int, label: Int, reply: String,
+            requireUnlock: Boolean): Notification.Action {
+            val intent = Intent(context, AgentExecutionService::class.java).setAction(ACTION_REPLY)
+                .setData(Uri.Builder().scheme("eta-task").authority("confirm").appendPath(task.runId)
+                    .appendPath(if (requireUnlock) "allow" else "deny").build())
+                .putExtra(EXTRA_RUN_ID, task.runId).putExtra(EXTRA_CONVERSATION_ID, task.conversationId)
+                .putExtra(EXTRA_NOTIFICATION_ID, id).putExtra(EXTRA_FIXED_REPLY, reply)
+            val pending = PendingIntent.getForegroundService(context, if (requireUnlock) 1 else 2, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            return Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
+                context.getString(label), pending).setAuthenticationRequired(requireUnlock).build()
         }
 
         private fun runAction(context: Context, runId: String, id: Int, action: String, label: Int, icon: Int): Notification.Action {

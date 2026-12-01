@@ -49,7 +49,7 @@ import androidx.compose.runtime.collectAsState
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -94,18 +94,6 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCameraRing: () -
         stringResource(R.string.appearance_palette_fidelity),
         stringResource(R.string.appearance_palette_content),
     )
-    val accentColors = AppearanceAccentColor.entries
-    val accentLabels = listOf(
-        stringResource(R.string.appearance_accent_system),
-        stringResource(R.string.appearance_accent_blue),
-        stringResource(R.string.appearance_accent_purple),
-        stringResource(R.string.appearance_accent_pink),
-        stringResource(R.string.appearance_accent_red),
-        stringResource(R.string.appearance_accent_orange),
-        stringResource(R.string.appearance_accent_yellow),
-        stringResource(R.string.appearance_accent_green),
-        stringResource(R.string.appearance_accent_teal),
-    )
     val blurStyles = AppearanceTopBarBlurStyle.entries
     val blurStyleLabels = listOf(
         stringResource(R.string.appearance_blur_style_gaussian),
@@ -137,16 +125,10 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCameraRing: () -
                     },
                 )
                 EtaPreferenceDivider(hasLeading = false)
-                EtaSwitchPreference(
-                    title = stringResource(R.string.appearance_monet),
-                    summary = stringResource(R.string.appearance_monet_summary),
-                    checked = appearance.monetEnabled,
-                    onCheckedChange = { enabled ->
-                        update { current -> current.copy(monetEnabled = enabled) }
-                    },
-                )
+                // 2026111657：配色色块（焦糖 / 跟随壁纸 / 八个预设 / 自定义），不再藏在 Monet 开关下面。
+                io.github.mangi.eta.ui.screens.settings.AccentSchemeRow(appearance, ::update)
                 AnimatedVisibility(
-                    visible = appearance.monetEnabled,
+                    visible = appearance.monetEnabled || appearance.accentColor != AppearanceAccentColor.SYSTEM,
                     enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
                     exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
                 ) {
@@ -163,29 +145,19 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCameraRing: () -
                                 }
                             },
                         )
-                        EtaPreferenceDivider(hasLeading = false)
-                        EtaOverlayDropdownPreference(
-                            title = stringResource(R.string.appearance_accent_color),
-                            summary = accentLabels[appearance.accentColor.ordinal],
-                            items = accentLabels,
-                            selectedIndex = appearance.accentColor.ordinal,
-                            onSelectedIndexChange = { index ->
-                                accentColors.getOrNull(index)?.let { accent ->
-                                    update { current -> current.copy(accentColor = accent) }
-                                }
-                            },
-                        )
-                        EtaPreferenceDivider(hasLeading = false)
-                        EtaSwitchPreference(
-                            title = stringResource(R.string.appearance_pure_black),
-                            summary = stringResource(R.string.appearance_pure_black_summary),
-                            checked = appearance.pureBlackEnabled,
-                            onCheckedChange = { enabled ->
-                                update { current -> current.copy(pureBlackEnabled = enabled) }
-                            },
-                        )
                     }
                 }
+                EtaPreferenceDivider(hasLeading = false)
+                io.github.mangi.eta.ui.screens.settings.GlowPaletteRow(appearance, ::update)
+                EtaPreferenceDivider(hasLeading = false)
+                EtaSwitchPreference(
+                    title = stringResource(R.string.appearance_pure_black),
+                    summary = stringResource(R.string.appearance_pure_black_summary),
+                    checked = appearance.pureBlackEnabled,
+                    onCheckedChange = { enabled ->
+                        update { current -> current.copy(pureBlackEnabled = enabled) }
+                    },
+                )
             }
         }
 

@@ -55,7 +55,7 @@ class Stage9SubagentConfigTest {
         assertEquals("role", result.model)
         assertEquals("role", result.modelDisplayName)
         assertEquals(primary.terminalTools, result.terminalTools); assertEquals(primary.browserTools, result.browserTools)
-        assertFalse(result.subagentTools); assertFalse(result.supportsSearchSuggestions); assertFalse(result.autoCompactionEnabled)
+        assertFalse(result.subagentTools); assertFalse(result.autoCompactionEnabled)
     }
     @Test fun disabledRoleFallsBackToDefaultBeforePrimary() = runBlocking {
         settings("""{"modelId":"default","profiles":{"explore":{"modelId":"disabled"}}}""")

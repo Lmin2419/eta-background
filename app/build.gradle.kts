@@ -31,7 +31,12 @@ val buildMetadataSuffix = buildMetadata?.let { "+$it" }.orEmpty()
 
 android {
     namespace = "io.github.mangi.eta"
-    compileSdk = 37
+    // Miuix 0.9.5（15 号方案）要求 compileSdk 37.2；targetSdk 仍是 37（与上游 4.0 一致）。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
@@ -41,7 +46,7 @@ android {
         minSdk = 33
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026111642
+        versionCode = 2026111657
         versionName = "3.3.5"
 
         ndk {
@@ -123,6 +128,8 @@ android {
     sourceSets.getByName("main").java.srcDir(rootProject.file("etax/shared/src"))
     // Compile the separately packaged engine into JVM tests only, so its session protocol is exercised.
     sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/src"))
+    // Compile-only stand-ins for hidden framework classes the engine extends (not shipped in vdrive.dex).
+    sourceSets.getByName("test").java.srcDir(rootProject.file("etax/engine/stubs"))
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -173,12 +180,12 @@ dependencies {
     implementation(libs.libxposed.service)
     implementation(libs.dexkit)
     implementation(platform(libs.compose.bom.alpha))
-    implementation(libs.androidx.dynamicanimation)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.coui.kmp.ui)
-    implementation(libs.coui.kmp.blur)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.glass.icons)
+    implementation(libs.miuix.material)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
     implementation(libs.material.icons.extended)
