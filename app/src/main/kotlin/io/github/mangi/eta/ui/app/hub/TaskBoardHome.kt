@@ -123,9 +123,9 @@ private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubAc
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
                         .clickable(role = Role.Button, onClick = { actions.onConversationSelected(item.id) })
                         .padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {
-                    Text(item.title, style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary,
+                    Text(item.title, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     item.runStatus?.let {
                         Text(it, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary,

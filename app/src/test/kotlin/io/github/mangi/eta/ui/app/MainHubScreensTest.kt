@@ -149,6 +149,11 @@ class MainHubScreensTest {
                         assertTrue("tabs must have a visible area", chat.width > 0 && me.width > 0)
                         if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE && scale == 1f) {
                             assertTrue("the workspace rail stacks tabs", me.top >= chat.bottom)
+                            fun titleY(label: String) = panel.nodes().first { node ->
+                                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                            }.boundsInRoot.center.y
+                            assertEquals("first task titles align across lanes",
+                                titleY("查一下明天的天气"), titleY("整理会议纪要"), 1f)
                         } else {
                             assertTrue("horizontal tabs remain in order", me.left >= chat.right)
                         }
