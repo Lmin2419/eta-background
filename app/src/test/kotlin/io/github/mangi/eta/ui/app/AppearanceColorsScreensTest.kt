@@ -55,6 +55,24 @@ class AppearanceColorsScreensTest {
                     themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
                 val name = "theme-" + preset.key + if (dark) "-dark" else "-light"
                 val shot = DeviceModeScreens.capture(name, dark = dark, deviceMode = false, act = { panel ->
+                    if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) {
+                        fun turnVisible(id: String) = panel.nodes().any { node ->
+                            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == id }
+                        }
+                        fun press(res: Int) {
+                            val label = org.robolectric.RuntimeEnvironment.getApplication().getString(res)
+                            panel.click(panel.nodes().first { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                            panel.advance(10)
+                        }
+                        val first = (DeviceModeScreens.sampleMessages.first() as io.github.mangi.eta.ui.model.UserMessageUi).content
+                        val last = (DeviceModeScreens.sampleMessages[2] as io.github.mangi.eta.ui.model.UserMessageUi).content
+                        assertTrue(turnVisible(last) && !turnVisible(first))
+                        press(io.github.mangi.eta.R.string.journal_prev_chapter)
+                        assertTrue(turnVisible(first) && !turnVisible(last))
+                        press(io.github.mangi.eta.R.string.journal_next_chapter)
+                        assertTrue(turnVisible(last) && !turnVisible(first))
+                        press(io.github.mangi.eta.R.string.journal_prev_chapter)
+                    }
                     fun top(tag: String) = panel.nodes().single { node ->
                         node.config.getOrNull(SemanticsProperties.TestTag) == tag
                     }.boundsInRoot.top
@@ -62,7 +80,10 @@ class AppearanceColorsScreensTest {
                         top("composer-tool-row") < top("composer-draft-field"))
                 }) {
                     AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
-                        DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "本周工作进展")
+                        DeviceModeScreens.Home(DeviceModeScreens.sampleMessages.toMutableList().apply {
+                            add(1, io.github.mangi.eta.ui.model.ToolActivityMessageUi("weekly-notes", "read_file",
+                                io.github.mangi.eta.ui.model.ToolActivityStatusUi.Success, "本周笔记.md"))
+                        }, title = "本周工作进展")
                     }
                 }
                 assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
@@ -94,7 +115,7 @@ class AppearanceColorsScreensTest {
         }
         DeviceModeScreens.capture("theme-applied", deviceMode = false, act = {
             open(it, "界面主题")
-            open(it, "潮汐")
+            open(it, "看板")
         }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
         assertEquals(io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE, runBlocking { AppearanceSettingsRepository.settings() }.themePreset)
     }

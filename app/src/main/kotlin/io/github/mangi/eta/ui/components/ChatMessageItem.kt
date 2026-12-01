@@ -78,6 +78,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -423,15 +424,20 @@ private fun UserMessageBubble(
     // 用户消息：统一 18dp 圆角、不带尾角，字号略小于回复正文，退到次要层级。
     val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
     val journal = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY
+    val board = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE
+    val focus = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON
+    val quoteInk = EtaTheme.colors.textSecondary
+    val article = journal || board
     val shape = EtaTheme.shapes.messageBubble(preset)
     BoxWithConstraints(modifier.fillMaxWidth().selectionHighlight(isSelected)
         .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) } else Modifier)
         .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
-        Column(Modifier.align(if (journal) Alignment.CenterStart else Alignment.CenterEnd)
-            .widthIn(max = if (journal) maxWidth else maxWidth * 0.85f),
-            horizontalAlignment = if (journal) Alignment.Start else Alignment.End) {
-            if (journal) Text(stringResource(R.string.message_selection_user), style = EtaTheme.type.footnote,
-                color = EtaTheme.colors.accent, modifier = Modifier.padding(bottom = 4.dp))
+        Column(Modifier.align(if (article) Alignment.CenterStart else Alignment.CenterEnd)
+            .widthIn(max = if (article) maxWidth else maxWidth * 0.85f)
+            .then(if (article) Modifier.fillMaxWidth() else Modifier),
+            horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
+            if (board) Text(stringResource(R.string.board_brief), style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
             if (message.images.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 点图片在原位放大到全屏，可左右翻页、双指缩放，下滑关闭。
                 val previewer = LocalChatImagePreviewer.current
@@ -449,7 +455,14 @@ private fun UserMessageBubble(
             }
             Column(Modifier.etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
-                .background(if (journal) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surfaceSunken, shape)
+                .then(when {
+                    board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
+                    journal -> Modifier.fillMaxWidth().drawBehind {
+                        drawRect(quoteInk, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
+                    }
+                    focus -> Modifier
+                    else -> Modifier.background(EtaTheme.colors.surfaceSunken, shape)
+                })
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
                     onLongClick = {
@@ -459,7 +472,12 @@ private fun UserMessageBubble(
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
-                else if (visiblePrompt.request.isNotBlank()) Text(visiblePrompt.request, style = EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp), color = EtaTheme.colors.textPrimary)
+                else if (visiblePrompt.request.isNotBlank()) Text(visiblePrompt.request, style = when {
+                    journal -> EtaTheme.type.headline.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, lineHeight = 29.sp)
+                    board -> EtaTheme.type.headline
+                    focus -> EtaTheme.type.body
+                    else -> EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp)
+                }, color = if (focus) EtaTheme.colors.textSecondary else EtaTheme.colors.textPrimary)
                 if (message.isEdited) Text(stringResource(R.string.ui_edited_c36776), style = EtaTheme.type.caption,
                     color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(top = 4.dp))
             }

@@ -102,6 +102,8 @@ internal fun MeHubTab(
     onFocused: () -> Unit = {},
 ) {
     val preset = LocalAppearanceSettings.current.themePreset
+    var indexTarget by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var showAbilities by androidx.compose.runtime.saveable.rememberSaveable(preset.key) { androidx.compose.runtime.mutableStateOf(false) }
     val header = buildMap<String, @Composable () -> Unit> {
         put("title") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -142,10 +144,21 @@ internal fun MeHubTab(
         onNavigate = actions.onNavigate,
         onBack = {},
         permissionHealthState = state.permissions,
-        focusSection = focusSection,
-        onFocused = onFocused,
-        header = if (preset == AppearanceThemePreset.TIDE)
-            listOf("title", "tiles", "model", "more").associateWith { header.getValue(it) } else header,
+        focusSection = focusSection ?: indexTarget,
+        onFocused = { indexTarget = null; onFocused() },
+        header = if (preset == AppearanceThemePreset.CLASSIC) header else buildMap {
+            put("layout-header") { MeLayoutHeader(preset, state, actions) { indexTarget = it } }
+            put("abilities") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    EtaArrowPreference(stringResource(R.string.me_tools_and_shortcuts), onClick = { showAbilities = !showAbilities })
+                    if (showAbilities) {
+                        header.getValue("model")()
+                        header.getValue("tiles")()
+                    }
+                }
+            }
+            put("more", header.getValue("more"))
+        },
         hubList = { listState, rows ->
             val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
             EtaPreferenceTheme {

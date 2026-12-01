@@ -462,14 +462,14 @@ fun AgentAppRoot(
         conversationPaneOpen = false
     }
 
-    fun createConversation() {
+    fun createConversation(initialInput: String = "") {
         hubDictationPending = false
         // 从主页点「新对话」进来：返回回到主页，不回到别的对话。
         workbenchReturnId = if (showHub) null else WorkbenchBack.returnTargetOnNew(agentState.conversationPaneState.selectedConversationId, workbenchReturnId)
         showHub = false
         tasksPanelOpen = false
         focusManager.clearFocus()
-        agentState.createConversation()
+        agentState.createConversation(initialInput)
         navigator.popToHome()
         conversationPaneOpen = false
     }
@@ -667,6 +667,13 @@ fun AgentAppRoot(
                         agentState.conversationPaneState, modelLabel,
                         io.github.mangi.eta.ui.app.hub.ChatHubActions(
                             onCompose = ::createConversation,
+                            onSendPrompt = { prompt ->
+                                createConversation(prompt)
+                                requestExecutionNotifications()
+                                agentState.sendCurrentMessage(prompt)
+                            },
+                            commonTasks = commonTasks.tasks,
+                            onRunCommonTask = ::runHomeTask,
                             onVoice = {
                                 createConversation()
                                 hubDictationPending = true

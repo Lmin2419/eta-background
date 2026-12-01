@@ -48,13 +48,19 @@ import org.robolectric.annotation.GraphicsMode
 class MainHubScreensTest {
     @Before fun setUp() = DeviceModeScreens.initEnvironment()
 
-    private val now = System.currentTimeMillis()
-    private fun row(id: String, title: String, preview: String, ago: Long, group: String? = null, pinned: Boolean = false) =
+    private val zone = java.time.ZoneId.systemDefault()
+    private val now = java.time.LocalDate.now(zone).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+    private val saved = io.github.mangi.eta.data.repository.CommonTask("minutes", "整理会议纪要", "提取会议中的待办事项", "fixture")
+    private val permissionSample = PermissionHealthUiState(listOf(
+        io.github.mangi.eta.ui.model.PermissionHealthItemUi("mic", "麦克风", "", io.github.mangi.eta.ui.model.PermissionStatusUi.Available, null),
+        io.github.mangi.eta.ui.model.PermissionHealthItemUi("notice", "通知", "", io.github.mangi.eta.ui.model.PermissionStatusUi.Missing, null),
+    ))
+    private fun row(id: String, title: String, preview: String, ago: Long, group: String? = null, pinned: Boolean = false, active: Boolean = false) =
         ConversationSummaryUi(id, title, preview, "", mode = ConversationModeUi.Chat, groupId = group, updatedAtMillis = now - ago,
-            isPinned = pinned, pinnedAt = if (pinned) now - ago else null)
+            isActiveRun = active, isPinned = pinned, pinnedAt = if (pinned) now - ago else null)
     private val pane = ConversationPaneUiState(listOf(
         row("a", "整理本周工作进展", "好的，本周三个项目的进展如下…", 20 * 60_000, pinned = true),
-        row("b", "查一下明天的天气", "明天多云转晴，最高 18 度", 3 * 3600_000),
+        row("b", "查一下明天的天气", "明天多云转晴，最高 18 度", 3 * 3600_000, active = true),
         row("c", "把会议纪要改成待办清单", "已整理成 7 条待办", 26 * 3600_000),
         row("d", "旅行行程规划", "第三天建议早点出发…", 4 * 86400_000),
         row("w1", "季度复盘提纲", "", 2 * 3600_000, "work"),
@@ -62,7 +68,7 @@ class MainHubScreensTest {
     private val workspace = PaneWorkspaceActions(onDesktop = {}, desktopName = "my-mac", desktopOnline = true,
         desktopSessions = listOf(PaneDesktopSession("d1", "修长会话往上翻", now - 5 * 60_000, TaskVisualStatus.Running)))
 
-    private val chatActions = ChatHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val chatActions = ChatHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, commonTasks = listOf(saved))
     private val meActions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
@@ -71,8 +77,8 @@ class MainHubScreensTest {
             MainHub(tab, {}, HubBadges(tasks = 2, desktop = 1), tabs = tabs) { current ->
                 when (current) {
                     HubTab.Chat -> ChatHubTab(pane, "示例模型 · 深度思考", chatActions)
-                    else -> DeviceModeScreens.SettingsProviders { MeHubTab(MeHubState("示例模型 · 深度思考", conversationsToday = 3, tasksRunning = 2, desktopToday = 5,
-                        permissions = PermissionHealthUiState(emptyList())), meActions) }
+                    else -> DeviceModeScreens.SettingsProviders(LocalAppearanceSettings.current) { MeHubTab(MeHubState("示例模型 · 深度思考", conversationsToday = 3, tasksRunning = 2, desktopToday = 5,
+                        permissions = permissionSample), meActions) }
                 }
             }
         }
@@ -173,9 +179,7 @@ class MainHubScreensTest {
                     })
                     panel.advance(6)
                 }
-                val composeLabel = if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON)
-                    io.github.mangi.eta.R.string.hub_compose_hint else io.github.mangi.eta.R.string.eta_new_session
-                tap(context.getString(composeLabel))
+                tap(context.getString(io.github.mangi.eta.R.string.eta_new_session))
                 tap(context.getString(io.github.mangi.eta.R.string.hub_compose_voice))
                 panel.click(panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "theme-tab-Me" })
                 panel.advance(15)
@@ -216,6 +220,114 @@ class MainHubScreensTest {
             }
             assertEquals(preset.name, HubTab.Me, selected)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun homeLayoutsUseTheirOwnPrimaryAction() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val prompts = mutableListOf<String>()
+        val opened = mutableListOf<String>()
+        val launched = mutableListOf<String>()
+        val actions = ChatHubActions({}, {}, {}, {}, { opened += it }, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            onSendPrompt = { prompts += it }, commonTasks = listOf(saved), onRunCommonTask = { launched += it.id })
+        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries.drop(1)) {
+            val shot = DeviceModeScreens.capture("layout-action-" + preset.key, deviceMode = false, act = { panel ->
+                fun tap(label: String) {
+                    val node = panel.nodes().first { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                            label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                    }
+                    panel.click(node)
+                    panel.advance(8)
+                }
+                when (preset) {
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> {
+                        val edit = panel.nodes().single { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.SetText) != null }
+                        assertTrue(edit.config[androidx.compose.ui.semantics.SemanticsActions.SetText].action!!
+                            .invoke(androidx.compose.ui.text.AnnotatedString("帮我整理日程")))
+                        panel.advance(6)
+                        tap(context.getString(io.github.mangi.eta.R.string.theme_history))
+                        tap(context.getString(io.github.mangi.eta.R.string.action_back))
+                        tap(context.getString(io.github.mangi.eta.R.string.focus_send))
+                        assertEquals(listOf("帮我整理日程"), prompts)
+                    }
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> {
+                        tap("整理会议纪要")
+                        tap("查一下明天的天气")
+                        assertEquals(listOf(saved.id), launched)
+                        assertEquals(listOf("b"), opened)
+                    }
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY -> {
+                        val past = java.time.LocalDate.now(zone).minusDays(1)
+                        val label = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
+                            .withLocale(context.resources.configuration.locales[0]).format(past)
+                        if (past.month != java.time.LocalDate.now(zone).month) tap(context.getString(io.github.mangi.eta.R.string.journal_prev_month))
+                        tap(label)
+                        assertFalse("整理本周工作进展" in panel.texts())
+                        tap("把会议纪要改成待办清单")
+                        assertEquals("c", opened.last())
+                    }
+                    else -> error("unexpected preset")
+                }
+                tap(context.getString(io.github.mangi.eta.R.string.theme_history))
+                assertTrue("整理本周工作进展" in panel.texts())
+                tap(context.getString(io.github.mangi.eta.R.string.action_back))
+            }) {
+                AgentAppTheme(io.github.mangi.eta.data.model.AppearanceSettings(themePreset = preset), applyInterfaceScale = false, couiOverlayHost = false) {
+                    ChatHubTab(pane, "示例模型", actions)
+                }
+            }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun themeSettingsPages() {
+        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries.drop(1)) {
+            val shot = DeviceModeScreens.capture("layout-me-" + preset.key, deviceMode = false, act = { panel ->
+                val expected = when (preset) {
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> "工具与快捷入口"
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> "1/2"
+                    else -> "设置目录"
+                }
+                assertTrue(preset.name + panel.texts(), expected in panel.texts())
+            }) {
+                AgentAppTheme(io.github.mangi.eta.data.model.AppearanceSettings(themePreset = preset), applyInterfaceScale = false, couiOverlayHost = false) {
+                    Hub(HubTab.Me)
+                }
+            }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+            assertTrue(shot.ink > 300)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun journalIndexOpensAppearanceInTheSameSettingsList() {
+        var target: io.github.mangi.eta.ui.navigation.AppRoute? = null
+        val appearance = io.github.mangi.eta.data.model.AppearanceSettings(
+            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY)
+        val actions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, onNavigate = { target = it })
+        DeviceModeScreens.capture("journal-settings-index-jump", deviceMode = false, act = { panel ->
+            fun tap(label: String) {
+                panel.click(panel.nodes().first { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                })
+                panel.advance(12)
+            }
+            val app = org.robolectric.RuntimeEnvironment.getApplication()
+            tap(app.getString(io.github.mangi.eta.R.string.eta_settings_personalization))
+            tap(app.getString(io.github.mangi.eta.R.string.appearance_title))
+        }) {
+            AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
+                DeviceModeScreens.SettingsProviders(appearance) {
+                    MeHubTab(MeHubState(null, 0, 0, 0, permissionSample), actions)
+                }
+            }
+        }
+        assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.AppearanceSettings, target)
     }
 
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))

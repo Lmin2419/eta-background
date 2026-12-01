@@ -1358,7 +1358,7 @@ internal class AgentAppState(
         }
     }
 
-    fun createConversation() {
+    fun createConversation(initialInput: String = "") {
         conversationSelectionVersion += 1
         cancelHistoryPageLoad()
         conversationSelectionJob?.cancel()
@@ -1368,7 +1368,7 @@ internal class AgentAppState(
         fileAttachmentOwnerVersion += 1
         currentDraftReasoningCustomized = false
         selectedConversationId = null
-        homeState = emptyChatState(defaultReasoningEffort())
+        homeState = emptyChatState(defaultReasoningEffort()).copy(input = initialInput)
         refreshConversationModel()
         conversationPaneState = conversationPaneState.copy(
             selectedConversationId = null,

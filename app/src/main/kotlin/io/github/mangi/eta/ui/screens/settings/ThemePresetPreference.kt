@@ -117,24 +117,31 @@ private fun ThemeMiniature(colors: EtaColors, preset: AppearanceThemePreset, mod
                 bar(.19f, .81f, .62f, .11f, colors.brand)
             }
             AppearanceThemePreset.CELADON -> {
-                bar(.10f, .12f, .30f, .08f, colors.textPrimary)
-                repeat(3) { i -> bar(.10f, .32f + .13f * i, .74f - .10f * i, .045f, colors.textSecondary) }
-                bar(.10f, .79f, .80f, .13f, colors.accentSoft)
-                drawCircle(colors.brand, size.height * .041f, Offset(size.width * .84f, size.height * .855f))
+                bar(.40f, .14f, .20f, .035f, colors.textSecondary)
+                bar(.29f, .44f, .42f, .08f, colors.textPrimary)
+                bar(.13f, .59f, .74f, .16f, colors.surfaceSunken)
+                drawCircle(colors.textPrimary, size.height * .048f, Offset(size.width * .79f, size.height * .67f))
             }
             AppearanceThemePreset.TIDE -> {
-                drawRect(colors.surfaceSunken, Offset.Zero, Size(size.width * .19f, size.height))
-                repeat(3) { i -> drawCircle(if (i == 0) colors.brand else colors.textSecondary, size.height * .04f,
-                    Offset(size.width * .095f, size.height * (.18f + .23f * i))) }
-                bar(.27f, .14f, .40f, .08f, colors.textPrimary)
-                repeat(3) { i -> bar(.27f + .22f * i, .34f, .18f, .24f, colors.accentSoft) }
-                bar(.27f, .72f, .57f, .06f, colors.textSecondary)
+                drawRect(Color(0xFF14263A), Offset.Zero, Size(size.width, size.height * .41f))
+                bar(.08f, .16f, .28f, .09f, Color.White)
+                repeat(2) { i ->
+                    val left = .06f + .46f * i
+                    drawRect(colors.surfaceSunken, Offset(size.width * left, size.height * .48f),
+                        Size(size.width * .42f, size.height * .43f))
+                    bar(left + .035f, .55f, .27f, .05f, colors.textPrimary)
+                    bar(left + .035f, .70f, .33f, .055f, colors.textSecondary)
+                }
             }
             AppearanceThemePreset.MULBERRY -> {
-                repeat(3) { i -> bar(.08f + .27f * i, .13f, .18f, .045f, if (i == 0) colors.brand else colors.textSecondary) }
-                bar(.12f, .35f, .54f, .12f, colors.textPrimary)
-                bar(.12f, .62f, .73f, .05f, colors.textSecondary)
-                bar(.12f, .76f, .48f, .05f, colors.textSecondary)
+                bar(.08f, .12f, .15f, .26f, colors.textPrimary)
+                repeat(7) { day -> repeat(4) { week ->
+                    drawCircle(colors.textSecondary, size.height * .018f,
+                        Offset(size.width * (.38f + .077f * day), size.height * (.12f + .10f * week)))
+                } }
+                bar(.08f, .54f, .83f, .015f, colors.textSecondary)
+                bar(.08f, .66f, .56f, .095f, colors.textPrimary)
+                bar(.08f, .83f, .75f, .035f, colors.textSecondary)
             }
         }
     }

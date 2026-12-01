@@ -107,11 +107,11 @@ internal object DeviceModeScreens {
     }
 
     @Composable
-    fun SettingsProviders(content: @Composable () -> Unit) {
+    fun SettingsProviders(overrideAppearance: AppearanceSettings? = null, content: @Composable () -> Unit) {
         val appearance by AppearanceSettingsRepository.settingsFlow().collectAsState(initial = AppearanceSettings())
         val readiness = remember { EngineReadinessProbe { true } }
         CompositionLocalProvider(
-            LocalAppearanceSettings provides appearance,
+            LocalAppearanceSettings provides (overrideAppearance ?: appearance),
             LocalEngineReadinessProbe provides readiness,
         ) { EtaAppOverlayHost { content() } }
     }

@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111668`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111669`**，引擎 `20261130-e53-recents-takeover`。
 
-四套首页的麦克风现在会进入新对话并启动听写。也可以把「胖小胖语音」加到 Android 控制中心，点一下打开语音助手。
+在「我 → 外观 → 界面主题」选择留白、看板或手记。留白首页可以直接提问，看板可以继续进行中的会话或启动常用任务，手记可以按日期查阅对话。
 
-安装包 **`Pangxiaopang-3.3.5-2026111668.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111669.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-voice-entrypoints)** · [更新记录](etax/README.md#release-2026111668)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-three-layouts)** · [更新记录](etax/README.md#release-2026111669)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

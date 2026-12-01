@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import io.github.mangi.eta.data.repository.CommonTask
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +72,9 @@ internal class ChatHubActions(
     val onOpenSkills: () -> Unit,
     val onOpenCharacters: () -> Unit,
     val onOpenPermissions: () -> Unit,
+    val onSendPrompt: (String) -> Unit = {},
+    val commonTasks: List<CommonTask> = emptyList(),
+    val onRunCommonTask: (CommonTask) -> Unit = {},
 )
 
 /**
@@ -75,8 +86,27 @@ internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, act
     val listState = rememberLazyListState()
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
     val preset = LocalAppearanceSettings.current.themePreset
-    Column(Modifier.fillMaxSize()) {
-      BoxWithConstraints(Modifier.weight(1f)) {
+    var history by rememberSaveable(preset.key) { mutableStateOf(false) }
+    fun closeHistory() {
+        actions.onSearchChange("")
+        history = false
+    }
+    BackHandler(enabled = history, onBack = ::closeHistory)
+    val pageState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    if (!history && preset != AppearanceThemePreset.CLASSIC) {
+        pageState.SaveableStateProvider(preset.key) {
+            Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
+                when (preset) {
+                    AppearanceThemePreset.CELADON -> FocusHome(modelLabel, actions) { history = true }
+                    AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions) { history = true }
+                    AppearanceThemePreset.MULBERRY -> JournalHome(state, actions) { history = true }
+                    AppearanceThemePreset.CLASSIC -> Unit
+                }
+            }
+        }
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         ConversationPanePanel(
             state = state, width = maxWidth, listState = listState,
             onSearchChange = actions.onSearchChange, onConversationSelected = actions.onConversationSelected,
@@ -86,40 +116,23 @@ internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, act
             onOpenSkills = actions.onOpenSkills, onOpenCharacters = actions.onOpenCharacters,
             onOpenPermissions = actions.onOpenPermissions,
             hubBottomInset = bottom,
-            hubHeader = { chatHubHeader(state, modelLabel, actions, preset) },
+            hubHeader = {
+                if (history) {
+                    item(key = "history-back") {
+                        ThemeAction(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), ::closeHistory)
+                    }
+                    item(key = "history-search") {
+                        EtaSearchField(state.searchQuery, actions.onSearchChange, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
+                    }
+                } else {
+                    chatHubHeader(state, modelLabel, actions)
+                }
+            },
         )
-      }
-      if (preset == AppearanceThemePreset.CELADON && state.searchQuery.isBlank()) {
-          HubComposeDock(actions)
-      }
     }
 }
 
-private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions, preset: AppearanceThemePreset) {
-    if (preset != AppearanceThemePreset.CLASSIC) {
-        item(key = "hub-heading") {
-            Column(Modifier.fillMaxWidth().padding(top = if (preset == AppearanceThemePreset.MULBERRY) 24.dp else 8.dp, bottom = 12.dp)) {
-                val title = when (preset) {
-                    AppearanceThemePreset.TIDE -> R.string.theme_workspace_title
-                    AppearanceThemePreset.MULBERRY -> R.string.theme_journal_title
-                    else -> R.string.hub_tab_chat
-                }
-                Text(stringResource(title), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
-            }
-        }
-        if (preset == AppearanceThemePreset.TIDE && state.searchQuery.isBlank()) {
-            item(key = "hub-tools") { WorkspaceShortcuts(actions) }
-            item(key = "hub-running") { RunningStrip(actions.onOpenTasks) }
-        }
-        item(key = "hub-search") {
-            EtaSearchField(state.searchQuery, actions.onSearchChange, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
-        }
-        if (state.searchQuery.isBlank() && preset != AppearanceThemePreset.TIDE) {
-            if (preset == AppearanceThemePreset.MULBERRY) item(key = "hub-write") { JournalComposeRow(actions) }
-            item(key = "hub-running") { RunningStrip(actions.onOpenTasks) }
-        }
-        return
-    }
+private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
