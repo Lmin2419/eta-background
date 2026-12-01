@@ -194,6 +194,30 @@ class MainHubScreensTest {
         }
     }
 
+    @Test
+    fun themedNavigationRemainsAccessibleWhileTyping() {
+        val tabs = listOf(HubTab.Chat, HubTab.Tasks, HubTab.Me)
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val me = context.getString(io.github.mangi.eta.R.string.hub_tab_me)
+        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries.drop(1)) {
+            var selected = HubTab.Chat
+            DeviceModeScreens.capture("theme-keyboard-" + preset.key, deviceMode = false, act = { panel ->
+                if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON) {
+                    val action = panel.nodes().flatMap { node ->
+                        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty()
+                    }.single { it.label == me }
+                    assertTrue(action.action())
+                } else {
+                    panel.click(panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "theme-tab-Me" })
+                }
+            }) {
+                io.github.mangi.eta.ui.app.hub.ThemedHub(preset, tabs, HubTab.Chat, listOf(0, 0, 0),
+                    onTab = { selected = it }, onEdit = null, keyboardVisible = true) { }
+            }
+            assertEquals(preset.name, HubTab.Me, selected)
+        }
+    }
+
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))
 
     @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills"))
