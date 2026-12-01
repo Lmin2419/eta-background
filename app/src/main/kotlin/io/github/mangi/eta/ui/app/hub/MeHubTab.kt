@@ -37,6 +37,11 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import top.yukonga.miuix.kmp.icon.glass.ChevronForward
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import top.yukonga.miuix.kmp.icon.glass.BookOutline
 import top.yukonga.miuix.kmp.icon.glass.ClockOutline
 import top.yukonga.miuix.kmp.icon.glass.Contacts
@@ -58,6 +63,8 @@ internal data class MeHubState(
     val permissionsPending: Int,
     /** 「底部导航」一行的说明（中间两格是什么）；为空时不显示这一行。 */
     val barSummary: String? = null,
+    /** 可选的模型（点默认模型卡片弹出来选）；为空或没有模型时点卡片去模型页。 */
+    val models: io.github.mangi.eta.ui.model.AgentModelPickerUiState? = null,
 )
 
 internal class MeHubActions(
@@ -77,6 +84,8 @@ internal class MeHubActions(
     val onOnboarding: () -> Unit = {},
     val onSafety: () -> Unit = {},
     val onUsage: () -> Unit = {},
+    /** 选了一个模型当默认模型。 */
+    val onPickDefaultModel: (String) -> Unit = {},
 )
 
 /** 16.4「我」：常用能力一格一个，不用再进设置找；设置只剩真正的设置。 */
@@ -95,7 +104,7 @@ internal fun MeHubTab(state: MeHubState, actions: MeHubActions) {
                     onClick = actions.onSettings, glass = false, iconSize = GlassIconSize)
             }
         }
-        item(key = "model") { ModelCard(state, actions.onModels) }
+        item(key = "model") { ModelCard(state, actions.onModels, actions.onPickDefaultModel) }
         item(key = "tiles") {
             val tiles = listOf(
                 MeTile(MiuixIcons.Glass.Processor, stringResource(R.string.hub_me_models), actions.onModels),
@@ -157,10 +166,19 @@ private fun RowIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun ModelCard(state: MeHubState, onModels: () -> Unit) {
+private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) -> Unit) {
+    // 点卡片弹出模型列表直接换默认模型（模型少时贴着卡片的小菜单，多时是带搜索的小框）；没有可选模型时去模型页。
+    val models = state.models?.takeIf { picker -> picker.providerGroups.any { it.models.isNotEmpty() } }
+    val anchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
+    var choosing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (models != null) io.github.mangi.eta.ui.components.RegenerateModelChooser(choosing, anchor, models,
+        onPick = { id -> choosing = false; onPick(id) }, onDismiss = { choosing = false },
+        titleOverride = stringResource(R.string.hub_me_pick_default_model))
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)
-            .clickable(role = Role.Button, onClick = onModels).padding(14.dp),
+            .then(if (models != null) Modifier.etaMenuAnchor(anchor) else Modifier)
+            .clickable(role = Role.Button) { if (models != null) anchor.open { choosing = true } else onModels() }
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -173,6 +191,8 @@ private fun ModelCard(state: MeHubState, onModels: () -> Unit) {
                 Text(state.modelLabel ?: stringResource(R.string.hub_me_no_model), style = EtaTheme.type.headline,
                     color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (models != null) Icon(MiuixIcons.Glass.ChevronForward, stringResource(R.string.hub_me_pick_default_model),
+                Modifier.size(18.dp).graphicsLayer { rotationZ = 90f }, tint = EtaTheme.colors.textSecondary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(state.conversationsToday, stringResource(R.string.hub_me_today_conversations), Modifier.weight(1f))

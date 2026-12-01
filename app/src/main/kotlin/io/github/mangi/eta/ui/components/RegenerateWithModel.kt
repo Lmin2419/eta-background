@@ -53,9 +53,10 @@ internal fun RegenerateModelChooser(
     models: AgentModelPickerUiState,
     onPick: (String) -> Unit,
     onDismiss: () -> Unit,
+    titleOverride: String? = null,
 ) {
     val multipleGroups = models.providerGroups.size > 1
-    val title = stringResource(R.string.regenerate_with_model)
+    val title = titleOverride ?: stringResource(R.string.regenerate_with_model)
     if (models.modelCount <= RegenerateMenuLimit) {
         EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor, header = title) {
             models.providerGroups.forEachIndexed { groupIndex, group ->

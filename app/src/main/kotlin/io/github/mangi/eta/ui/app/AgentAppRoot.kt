@@ -729,7 +729,13 @@ fun AgentAppRoot(
                                 desktopToday = desktopRows.rows.count { it.updatedAt >= startOfDay },
                                 permissionsPending = pending,
                                 barSummary = io.github.mangi.eta.ui.app.hub.hubBarSummary(hubBarSlots),
-                            ),
+                                models = agentState.defaultModelPickerState,
+                            ).let { me ->
+                                // 「我」页显示真正的默认模型（新对话、系统助手、定时任务用的），不是当前对话的模型。
+                                agentState.defaultModelPickerState.selectedModel?.let { m ->
+                                    me.copy(modelLabel = m.displayName.ifBlank { m.id })
+                                } ?: me
+                            },
                             io.github.mangi.eta.ui.app.hub.MeHubActions(
                                 onModels = { pushRoute(AppRoute.ModelProviders) },
                                 onCharacters = { pushRoute(AppRoute.Characters) },
@@ -747,6 +753,7 @@ fun AgentAppRoot(
                                 onOnboarding = { pushRoute(AppRoute.Onboarding) },
                                 onSafety = { pushRoute(AppRoute.ActionSafety) },
                                 onUsage = { pushRoute(AppRoute.Usage) },
+                                onPickDefaultModel = { id -> agentState.selectDefaultModel(id) },
                             ),
                         )
                     }

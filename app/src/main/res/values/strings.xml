@@ -2413,4 +2413,5 @@
   <string name="plan_status_doing">In progress</string>
   <string name="plan_status_skipped">Skipped</string>
   <string name="plan_status_todo">Not started</string>
+  <string name="hub_me_pick_default_model">Choose the default model</string>
 </resources>

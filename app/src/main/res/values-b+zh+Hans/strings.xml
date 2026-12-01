@@ -2386,4 +2386,5 @@
   <string name="plan_status_doing">进行中</string>
   <string name="plan_status_skipped">跳过</string>
   <string name="plan_status_todo">未开始</string>
+  <string name="hub_me_pick_default_model">选择默认模型</string>
 </resources>

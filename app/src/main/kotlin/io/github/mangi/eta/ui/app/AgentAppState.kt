@@ -179,6 +179,9 @@ internal class AgentAppState(
 
     var modelPickerState by mutableStateOf(AgentModelPickerUiState())
         private set
+    /** 默认模型（新对话、系统助手、定时任务用的那个），和当前对话绑定的模型分开；「我」页显示和切换它。 */
+    var defaultModelPickerState by mutableStateOf(AgentModelPickerUiState())
+        private set
 
     var conversationPaneState by mutableStateOf(
         ConversationPaneUiState(
@@ -245,6 +248,7 @@ internal class AgentAppState(
                         this@AgentAppState.providers = providers
                         defaultProviderId = providerId
                         defaultModelId = modelId
+                        defaultModelPickerState = AgentModelPickerProjector.project(providers, providerId, modelId)
                         refreshConversationModel()
                     }
                 }
@@ -1053,6 +1057,24 @@ internal class AgentAppState(
      * 聊天内切换同时改当前会话绑定与默认模型；默认模型供新会话和系统助手入口使用。
      * 回复进行中选的模型先记下来，这一轮回复完再换。
      */
+    /** 只换默认模型，不改当前对话绑定的模型（「我」页的默认模型卡片）。 */
+    fun selectDefaultModel(modelId: String) {
+        if (defaultModelPickerState.selectedModel?.id == modelId) return
+        scope.launch(Dispatchers.IO) {
+            try {
+                RuntimeConfigRepository.setSelectedModelId(modelId)
+                RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                withContext(Dispatchers.Main) {
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext,
+                        appContext.getString(R.string.state_ui_model_switching_failed_please_try_again_later_4af439), Toast.LENGTH_SHORT)
+                }
+            }
+        }
+    }
+
     fun selectModel(modelId: String) {
         val conversationId = selectedConversationId
         if (homeState.isConversationLoaded && homeState.isStreaming && conversationId != null && !modelPickerState.isChanging) {

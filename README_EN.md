@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-11-30 · `3.3.5` 胖小胖 · versionCode `2026111655`**, engine `20261130-e53-recents-takeover`.
+**2026-11-30 · `3.3.5` 胖小胖 · versionCode `2026111656`**, engine `20261130-e53-recents-takeover`.
 
-New: multi-step tasks start with a plan checklist that ticks off as it goes; long-press an answer to save it as a common task, repeat it daily or remember how; a usage page (today, 7 days, by model, daily reminder; Me → Usage); Hand off safely — the AI asks in the chat before paying, sending or deleting, and never opens, looks at or taps preset banking, payment and brokerage apps (Me → Hand off safely), with Allow / Don't right in the notification and an on-device AI activity log. A five-step Getting started guide (Me → Getting started; opens once on a fresh install); the bottom bar is customizable (Me → Bottom bar, or long-press the bar); without a paired computer it defaults to Chats · Tasks · Me. tapping the app the AI is driving in the system Recents screen now brings it to the main screen and pauses the AI (Continue hands it back). Pangxiaopang 2.0, first cut — four spaces at the bottom (Chats, Tasks, Computer, Me), the side drawer becomes the Chats tab; the chat task strip shows a live view of the background screen; scheduled tasks live in Tasks; Me has quick entries and settings search.
+New: tap the default model on Me to switch it in place; multi-step tasks start with a plan checklist that ticks off as it goes; long-press an answer to save it as a common task, repeat it daily or remember how; a usage page (today, 7 days, by model, daily reminder; Me → Usage); Hand off safely — the AI asks in the chat before paying, sending or deleting, and never opens, looks at or taps preset banking, payment and brokerage apps (Me → Hand off safely), with Allow / Don't right in the notification and an on-device AI activity log. A five-step Getting started guide (Me → Getting started; opens once on a fresh install); the bottom bar is customizable (Me → Bottom bar, or long-press the bar); without a paired computer it defaults to Chats · Tasks · Me. tapping the app the AI is driving in the system Recents screen now brings it to the main screen and pauses the AI (Continue hands it back). Pangxiaopang 2.0, first cut — four spaces at the bottom (Chats, Tasks, Computer, Me), the side drawer becomes the Chats tab; the chat task strip shows a live view of the background screen; scheduled tasks live in Tasks; Me has quick entries and settings search.
 
-APK: **`Pangxiaopang-3.3.5-2026111655.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111656.apk`**.
 
-**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111655)
+**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111656)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

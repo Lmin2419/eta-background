@@ -129,6 +129,34 @@ class MainHubScreensTest {
 
     @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills", "All permissions ready", "Settings"))
 
+    // 「我」页点默认模型卡片：弹出「选择默认模型」，列出可选模型，选一个回调出来。
+    @Test fun defaultModelCardOpensChooser() {
+        fun option(id: String, name: String) = io.github.mangi.eta.ui.model.AgentModelOptionUi(id, "p", "示例服务商", "custom", id, name, null)
+        val models = io.github.mangi.eta.ui.model.AgentModelPickerUiState(
+            providerGroups = listOf(io.github.mangi.eta.ui.model.AgentModelProviderGroupUi("p", "示例服务商", "custom",
+                listOf(option("m1", "示例模型"), option("m2", "备用模型")))),
+            selectedModel = option("m1", "示例模型"),
+        )
+        var picked: String? = null
+        var seen = emptyList<String>()
+        val shot = DeviceModeScreens.capture("hub-me-model-chooser", deviceMode = false, act = { panel ->
+            panel.click(panel.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Default model" } })
+            panel.advance(40)
+            seen = panel.texts()
+            panel.click(panel.nodes().last { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "备用模型" } })
+            panel.advance(10)
+        }) {
+            CompositionLocalProvider(LocalPaneWorkspace provides workspace) {
+                MeHubTab(MeHubState("示例模型", conversationsToday = 3, tasksRunning = 0, desktopToday = 0, permissionsPending = 0,
+                    models = models), MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPickDefaultModel = { picked = it }))
+            }
+        }
+        assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+        assertTrue("没弹出选择默认模型：$seen", seen.any { "Choose the default model" in it })
+        assertTrue(seen.any { "备用模型" in it })
+        assertEquals("m2", picked)
+    }
+
     @Test fun launchAndBackRules() {
         val t0 = 10_000_000L
         // 冷启动：上次在对话页、离开不到半小时 → 回到对话；超过半小时或上次在主页 → 主页。
