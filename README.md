@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-01 · `3.3.5` 胖小胖 · versionCode `2026111659`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111660`**，引擎 `20261130-e53-recents-takeover`。
 
-新：底部「我」现在直接显示全部九组设置。可直接调整开关、进入二级页，或用右上角搜索跳到对应分组。
+新：「我的 → 关于」可查看和清除最近 30 条本地异常记录，也可随运行诊断导出。
 
-安装包 **`Pangxiaopang-3.3.5-2026111659.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111660.apk`**。
 
-**[下载签名测试 APK](https://github.com/Lmin2419/eta-background/releases)** · [更新记录](etax/README.md#release-2026111659)
+**[下载签名测试 APK](https://github.com/Lmin2419/eta-background/releases)** · [更新记录](etax/README.md#release-2026111660)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

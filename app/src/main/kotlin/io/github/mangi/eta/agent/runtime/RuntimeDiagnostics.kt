@@ -93,6 +93,7 @@ internal object RuntimeDiagnostics {
             .put("engine", engineSnapshot())
             .put("engineHistory", com.eta.shadow.EngineJournal.snapshot(context))
             .put("recentRuns", recentRuns(context))
+            .put("crashes", JSONArray(LocalCrashLog(context).records().map(CrashRecord::json)))
             .put("events", JSONArray().apply {
                 entries.forEach { put(JSONObject().put("elapsedMs", it.elapsed).put("event", it.event).put("state", it.state)) }
             }).toString(2)

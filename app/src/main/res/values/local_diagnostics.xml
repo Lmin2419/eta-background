@@ -1,0 +1,13 @@
+<resources>
+    <string name="local_crashes_title">Crash diagnostics</string>
+    <string name="local_crashes_clear">Clear crash records</string>
+    <string name="local_crashes_confirm">Clear all local crash records?</string>
+    <string name="local_crashes_unavailable">Could not read records. Tap to retry.</string>
+    <string name="local_crashes_loading">Loading records…</string>
+    <string name="local_crashes_empty">No crashes recorded</string>
+    <string name="local_crashes_anr">App stopped responding</string>
+    <string name="local_crashes_native">Native crash</string>
+    <string name="local_crashes_memory">Process stopped due to low memory</string>
+    <string name="local_crashes_java">Uncaught exception</string>
+    <string name="local_crashes_system">Reported by Android when the process exited.</string>
+</resources>

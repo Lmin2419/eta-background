@@ -71,7 +71,7 @@ internal object SettingsSearchIndex {
             R.string.ui_permission_health_3048bb, R.string.safety_title, R.string.ui_floating_window_permissions_076b77,
             R.string.ui_accessibility_enhancement_tools_8fd257, R.string.ui_enforce_accessibility_55e838, R.string.capability_enhancements) +
         group("section_about", R.string.ui_about_bed172,
-            R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_feedback_title, R.string.ui_about_github_star_title)
+            R.string.local_crashes_title, R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_feedback_title, R.string.ui_about_github_star_title)
 
     /** 标题或分组名包含关键字（不分大小写、忽略空格）的项，标题命中的排前面。 */
     fun search(query: String, text: (Int) -> String): List<SettingsEntry> {

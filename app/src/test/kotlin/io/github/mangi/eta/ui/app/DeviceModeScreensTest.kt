@@ -36,6 +36,15 @@ class DeviceModeScreensTest {
         check("$name-font200", DeviceModeScreens.capture("$name-font200", fontScale = 2f, deviceMode = deviceMode, content = content), minInk)
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun localCrashDiagnostics() = variants("local-crash-diagnostics", deviceMode = false) {
+        io.github.mangi.eta.ui.LocalDiagnosticsContent(
+            records = listOf(io.github.mangi.eta.agent.runtime.CrashRecord(1700000000000L, ":voice", "anr")),
+            failed = false, onBack = {}, onRefresh = {}, onClear = {},
+        )
+    }
+
     @Test fun homeNewConversation() = variants("home-new") { DeviceModeScreens.Home(emptyList(), title = null) }
 
     /** 09 第四期 4.1：有在跑的任务、最近的对话时，新对话页是工作台（问候一行 +「正在进行」「接着做」）。 */

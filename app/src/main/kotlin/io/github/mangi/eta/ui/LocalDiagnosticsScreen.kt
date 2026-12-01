@@ -1,0 +1,96 @@
+package io.github.mangi.eta.ui
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.runtime.CrashRecord
+import io.github.mangi.eta.agent.runtime.LocalCrashLog
+import io.github.mangi.eta.ui.components.*
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Text
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+internal fun LocalDiagnosticsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val log = remember(context) { LocalCrashLog(context.applicationContext) }
+    var records by remember { mutableStateOf<List<CrashRecord>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(log, refresh) {
+        failed = false
+        withContext(Dispatchers.IO) { runCatching { log.records() } }
+            .onSuccess { records = it }.onFailure { failed = true }
+    }
+    LocalDiagnosticsContent(records, failed, onBack, onRefresh = { refresh++ }, onClear = {
+        scope.launch {
+            withContext(Dispatchers.IO) { runCatching { log.clear() } }
+                .onSuccess { records = emptyList(); refresh++ }.onFailure { failed = true }
+        }
+    })
+}
+
+@Composable
+internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolean, onBack: () -> Unit,
+                                    onRefresh: () -> Unit, onClear: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    var detail by remember(records) { mutableStateOf<CrashRecord?>(null) }
+    val dateFormat = remember { DateFormat.getDateTimeInstance() }
+    MiuixScaffoldPage(title = stringResource(R.string.local_crashes_title), onBack = onBack,
+        onRefresh = onRefresh, overlay = {
+            EtaWindowDialog(show = confirm, title = stringResource(R.string.local_crashes_clear),
+                summary = stringResource(R.string.local_crashes_confirm), onDismissRequest = { confirm = false }) {
+                MiuixDialogActions(confirmText = stringResource(R.string.local_crashes_clear),
+                    onConfirm = { confirm = false; onClear() }, onCancel = { confirm = false }, destructive = true)
+            }
+        }) {
+        item {
+            EtaListGroup {
+                ExportDiagnosticsPreference()
+                EtaPreferenceDivider()
+                EtaPreference(title = stringResource(R.string.local_crashes_clear),
+                    enabled = failed || !records.isNullOrEmpty(), onClick = { confirm = true })
+            }
+        }
+        if (failed || records.isNullOrEmpty()) {
+            item {
+                val label = when {
+                    failed -> R.string.local_crashes_unavailable
+                    records == null -> R.string.local_crashes_loading
+                    else -> R.string.local_crashes_empty
+                }
+                EtaListGroup { EtaPreference(title = stringResource(label), onClick = if (failed) onRefresh else null) }
+            }
+        }
+        items(records.orEmpty()) { record ->
+            val kind = when (record.kind) {
+                "anr" -> R.string.local_crashes_anr
+                "native" -> R.string.local_crashes_native
+                "low_memory" -> R.string.local_crashes_memory
+                else -> R.string.local_crashes_java
+            }
+            EtaListGroup {
+                EtaArrowPreference(title = stringResource(kind),
+                    summary = dateFormat.format(Date(record.time)) + " · " + record.process,
+                    onClick = { detail = if (detail == record) null else record })
+                if (detail == record) {
+                    val lines = listOf(record.error).filter(String::isNotEmpty) + record.frames
+                    Text(text = if (lines.isEmpty()) stringResource(R.string.local_crashes_system) else lines.joinToString("\n"),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+                }
+            }
+        }
+    }
+}
+

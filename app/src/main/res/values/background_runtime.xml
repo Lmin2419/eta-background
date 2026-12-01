@@ -25,7 +25,7 @@
     <string name="background_notifications_enabled">Enabled; tap to manage system task notifications</string>
     <string name="background_notifications_disabled">Disabled; enable notifications to see background task progress</string>
     <string name="background_diagnostics_title">Export runtime diagnostics</string>
-    <string name="background_diagnostics_summary">Saves task and resource cleanup states, without chats, keys or screenshots</string>
+    <string name="background_diagnostics_summary">Exports task state, screen recovery and local crash records</string>
     <string name="background_diagnostics_saved">Diagnostics saved</string>
     <string name="background_diagnostics_failed">Could not save diagnostics</string>
     <string name="background_task_queued">Waiting to run</string>

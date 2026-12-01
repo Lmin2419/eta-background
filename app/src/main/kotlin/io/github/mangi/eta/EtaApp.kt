@@ -48,6 +48,10 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
 
     override fun onCreate() {
         super.onCreate()
+        val crashLog = io.github.mangi.eta.agent.runtime.LocalCrashLog(this)
+        Thread.getDefaultUncaughtExceptionHandler()?.let { previous ->
+            Thread.setDefaultUncaughtExceptionHandler(crashLog.fatalHandler(Application.getProcessName(), previous))
+        }
         io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
         io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
         AppStrings.init(this)
@@ -55,6 +59,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
             return
         }
+        applicationScope.launch { runCatching { crashLog.collectExits(this@EtaApp) } }
         TerminalRuntime.initialize(this)
         RootAccess.initialize(this)
         applicationScope.launch { TerminalRuntime.backgroundJobs(this@EtaApp).resume() }

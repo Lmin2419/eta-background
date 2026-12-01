@@ -1,0 +1,13 @@
+<resources>
+    <string name="local_crashes_title">崩溃与卡死记录</string>
+    <string name="local_crashes_clear">清除崩溃记录</string>
+    <string name="local_crashes_confirm">清除这台设备上的全部崩溃记录？</string>
+    <string name="local_crashes_unavailable">无法读取记录，点此重试</string>
+    <string name="local_crashes_loading">正在读取记录…</string>
+    <string name="local_crashes_empty">暂无崩溃或卡死记录</string>
+    <string name="local_crashes_anr">应用无响应</string>
+    <string name="local_crashes_native">原生崩溃</string>
+    <string name="local_crashes_memory">系统因内存不足结束进程</string>
+    <string name="local_crashes_java">未捕获的异常</string>
+    <string name="local_crashes_system">由 Android 在进程退出时记录。</string>
+</resources>

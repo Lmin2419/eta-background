@@ -176,20 +176,7 @@ internal fun SettingsPageContent(
     hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    var exportingDiagnostics by remember { mutableStateOf(false) }
     var taskNotificationsEnabled by remember { mutableStateOf(AgentExecutionService.taskNotificationsEnabled(context)) }
-    val exportDiagnostics = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) coroutineScope.launch {
-            exportingDiagnostics = true
-            val saved = runCatching { withContext(Dispatchers.IO) {
-                val report = RuntimeDiagnostics.snapshot(context.applicationContext)
-                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
-            } }.isSuccess
-            exportingDiagnostics = false
-            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(if (saved) R.string.background_diagnostics_saved
-                else R.string.background_diagnostics_failed), Toast.LENGTH_SHORT)
-        }
-    }
     val capabilities = rememberDeviceCapabilities()
     val enhancementHistory = remember(context.applicationContext) { EnhancementSettingsHistory(context) }
     var hasConnectedFramework by remember { mutableStateOf(enhancementHistory.hasConnected) }
@@ -776,13 +763,7 @@ internal fun SettingsPageContent(
                             AppearanceSettingsRepository.update { it.copy(lightGuiRoundEffort = enabled) }
                         } })
                     EtaPreferenceDivider()
-                    EtaArrowPreference(
-                        title = stringResource(R.string.background_diagnostics_title),
-                        summary = stringResource(R.string.background_diagnostics_summary),
-                        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.BugReport, tint = EtaPreferenceColors.Indigo) },
-                        enabled = !exportingDiagnostics,
-                        onClick = { exportDiagnostics.launch("Etax-diagnostics-${System.currentTimeMillis()}.json") },
-                    )
+                    ExportDiagnosticsPreference()
                 }
             }
             put("section_personalization") {
@@ -1034,6 +1015,12 @@ internal fun SettingsPageContent(
             }
             put("section_about") {
                 EtaListGroup(title = stringResource(R.string.ui_about_bed172)) {
+                    EtaArrowPreference(
+                        title = stringResource(R.string.local_crashes_title),
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.BugReport, tint = EtaPreferenceColors.Indigo) },
+                        onClick = { onNavigate(AppRoute.LocalDiagnostics) },
+                    )
+                    EtaPreferenceDivider()
                     EtaPreference(
                         title = stringResource(R.string.ui_about_version_title),
                         summary = appVersionSummary,
@@ -1358,4 +1345,32 @@ private fun isAgentAccessibilityEnabled(context: Context): Boolean {
         android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
     ).orEmpty()
     return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
+}
+
+@Composable
+internal fun ExportDiagnosticsPreference() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var exportingDiagnostics by remember { mutableStateOf(false) }
+    val savedText = stringResource(R.string.background_diagnostics_saved)
+    val failedText = stringResource(R.string.background_diagnostics_failed)
+    val exportDiagnostics = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) coroutineScope.launch {
+            exportingDiagnostics = true
+            val saved = runCatching { withContext(Dispatchers.IO) {
+                val report = RuntimeDiagnostics.snapshot(context.applicationContext)
+                requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use { it.write(report) }
+            } }.isSuccess
+            exportingDiagnostics = false
+            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, if (saved) savedText else failedText, Toast.LENGTH_SHORT)
+        }
+    }
+
+    EtaArrowPreference(
+        title = stringResource(R.string.background_diagnostics_title),
+        summary = stringResource(R.string.background_diagnostics_summary),
+        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.BugReport, tint = EtaPreferenceColors.Indigo) },
+        enabled = !exportingDiagnostics,
+        onClick = { exportDiagnostics.launch("Etax-diagnostics-${System.currentTimeMillis()}.json") },
+    )
 }

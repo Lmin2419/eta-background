@@ -25,7 +25,7 @@
     <string name="background_notifications_enabled">已開啟，點選管理系統任務通知</string>
     <string name="background_notifications_disabled">通知已關閉，開啟後可查看背景任務進度</string>
     <string name="background_diagnostics_title">匯出執行診斷</string>
-    <string name="background_diagnostics_summary">儲存任務狀態與螢幕恢復結果，不含聊天、金鑰或截圖</string>
+    <string name="background_diagnostics_summary">匯出任務狀態、螢幕恢復結果與本機當機記錄</string>
     <string name="background_diagnostics_saved">診斷檔案已儲存</string>
     <string name="background_diagnostics_failed">診斷檔案儲存失敗</string>
     <string name="background_task_queued">等待執行</string>

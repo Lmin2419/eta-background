@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-01 · `3.3.5` 胖小胖 · versionCode `2026111659`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111660`**, engine `20261130-e53-recents-takeover`.
 
-New: Me now includes all nine settings groups. Change a preference, open its detail page, or use the search button to jump to a group.
+New: View and clear the latest 30 local crash records under Me → About, or export them with runtime diagnostics.
 
-APK: **`Pangxiaopang-3.3.5-2026111659.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111660.apk`**.
 
-**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111659)
+**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111660)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

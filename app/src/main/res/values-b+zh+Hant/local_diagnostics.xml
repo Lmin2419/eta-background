@@ -1,0 +1,13 @@
+<resources>
+    <string name="local_crashes_title">當機與無回應記錄</string>
+    <string name="local_crashes_clear">清除當機記錄</string>
+    <string name="local_crashes_confirm">清除這部裝置上的所有當機記錄？</string>
+    <string name="local_crashes_unavailable">無法讀取記錄，點此重試</string>
+    <string name="local_crashes_loading">正在讀取記錄…</string>
+    <string name="local_crashes_empty">目前沒有當機或無回應記錄</string>
+    <string name="local_crashes_anr">應用程式無回應</string>
+    <string name="local_crashes_native">原生當機</string>
+    <string name="local_crashes_memory">系統因記憶體不足終止程序</string>
+    <string name="local_crashes_java">未處理的例外</string>
+    <string name="local_crashes_system">由 Android 在程序結束時記錄。</string>
+</resources>

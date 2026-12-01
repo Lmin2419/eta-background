@@ -25,7 +25,7 @@
     <string name="background_notifications_enabled">已开启，点击管理系统任务通知</string>
     <string name="background_notifications_disabled">通知已关闭，开启后可查看后台任务进度</string>
     <string name="background_diagnostics_title">导出运行诊断</string>
-    <string name="background_diagnostics_summary">保存任务状态与屏幕恢复结果，不含聊天、密钥或截图</string>
+    <string name="background_diagnostics_summary">导出任务状态、屏幕恢复结果和本地崩溃记录</string>
     <string name="background_diagnostics_saved">诊断文件已保存</string>
     <string name="background_diagnostics_failed">诊断文件保存失败</string>
     <string name="background_task_queued">等待执行</string>
