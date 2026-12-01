@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111663`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111664`**，引擎 `20261130-e53-recents-takeover`。
 
-新：任务卡片可查看本次任务的截图、生成文档、图片和网页来源；空间清理可单独清除任务证据。
+新：角色会话在第一轮回复后自动生成标题，保留手动改过的名字。
 
-安装包 **`Pangxiaopang-3.3.5-2026111663.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111664.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-c1-completion-evidence)** · [更新记录](etax/README.md#release-2026111663)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-d2-conversation-titles)** · [更新记录](etax/README.md#release-2026111664)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

@@ -105,6 +105,18 @@ class DeviceModeScreensTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun roleplayFirstTurnTitle() = variants("roleplay-first-turn-title", deviceMode = false) {
+        DeviceModeScreens.Home(
+            listOf(
+                io.github.mangi.eta.ui.model.UserMessageUi("roleplay-user", "雨停之前，我可以在书店看看星图吗？"),
+                io.github.mangi.eta.ui.model.AgentMessageUi("roleplay-reply", "当然。窗边那本星图上有一行手写的坐标。"),
+            ),
+            title = "雨夜书店初遇",
+        )
+    }
+
     @Test fun homeNewConversation() = variants("home-new") { DeviceModeScreens.Home(emptyList(), title = null) }
 
     /** 09 第四期 4.1：有在跑的任务、最近的对话时，新对话页是工作台（问候一行 +「正在进行」「接着做」）。 */
