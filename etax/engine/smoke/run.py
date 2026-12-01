@@ -246,10 +246,12 @@ class Smoke:
     def main_overview_control(self):
         # Run last so this independent task and the launcher's first-use state
         # cannot affect any of the six acceptance stages.
-        self.shell("am", "start", "-W", "--display", "0", "--activity-new-task",
-                   "--activity-multiple-task", "-n", COMPONENT)
+        self.record("CONTROL main: launching fresh fixture task on display 0")
+        # am accepts the NEW_TASK | MULTIPLE_TASK intent flags via -f.
+        self.shell("am", "start", "-W", "--display", "0", "-f", "0x18000000", "-n", COMPONENT)
         task = wait_for(lambda: self.resumed_fixture_task(0), "control fixture on main")
         check(task != self.recents_task, "control did not get an independent task")
+        self.record(f"CONTROL main: task {task} resumed; verifying live controls")
         button = wait_for(self.main_fixture_button, "control fixture button on main")
         check(self.dimensions(self.main_frame("control-main-initial"), "initial"),
               "control did not start with fresh content")
