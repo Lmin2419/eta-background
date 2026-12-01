@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -27,14 +29,19 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 internal fun ThemedHub(
     preset: AppearanceThemePreset, tabs: List<HubTab>, current: HubTab, counts: List<Int>,
-    onTab: (HubTab) -> Unit, onEdit: (() -> Unit)?, content: @Composable () -> Unit,
+    onTab: (HubTab) -> Unit, onEdit: (() -> Unit)?, keyboardVisible: Boolean, content: @Composable () -> Unit,
 ) {
-    val keyboard = WindowInsets.isImeVisible
-    BoxWithConstraints(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).systemBarsPadding().displayCutoutPadding()) {
+    val hideBottomBar = keyboardVisible && preset == AppearanceThemePreset.CELADON
+    val navigationActions = if (hideBottomBar) tabs.filter { it != current }.map { tab ->
+        CustomAccessibilityAction(hubTabLabel(tab)) { onTab(tab); true }
+    } else emptyList()
+    val accessibility = if (hideBottomBar) Modifier.semantics { customActions = navigationActions } else Modifier
+    BoxWithConstraints(Modifier.fillMaxSize().then(accessibility).background(EtaTheme.colors.canvas)
+        .systemBarsPadding().displayCutoutPadding()) {
         val rail = preset == AppearanceThemePreset.TIDE && maxWidth >= 360.dp && LocalDensity.current.fontScale < 1.6f
         val tabWidth = (maxWidth / tabs.size.coerceAtLeast(1)).coerceAtLeast(66.dp)
         val nav: @Composable () -> Unit = {
-            if (!keyboard) ThemeTabs(preset, tabs, current, counts, onTab, onEdit, rail, tabWidth)
+            if (!hideBottomBar) ThemeTabs(preset, tabs, current, counts, onTab, onEdit, rail, tabWidth)
         }
         if (rail) {
             Row(Modifier.fillMaxSize()) {

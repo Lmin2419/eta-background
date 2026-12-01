@@ -126,7 +126,7 @@ internal fun MainHub(
     val holder = rememberSaveableStateHolder()
     val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
     if (preset != io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) {
-        ThemedHub(preset, tabs, tab, counts, onTab, onEditBar) {
+        ThemedHub(preset, tabs, tab, counts, onTab, onEditBar, imeVisible) {
             CompositionLocalProvider(LocalHubTabPage provides HubTabPage(bottomInset = 0.dp)) {
                 holder.SaveableStateProvider(tab.name) { content(tab) }
             }
