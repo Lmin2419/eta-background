@@ -169,7 +169,32 @@ class Smoke:
               "installed dex or BUILD differs from debug APK")
         self.main_frame(self.stage)
 
-    def overview_card(self):
+    @staticmethod
+    def swatch_in_overview(frame, color):
+        # Pixel Launcher may expose its Screenshot/Select actions but omit task_view
+        # semantics. Identify only our synthetic card, with a swatch over a dark panel.
+        with Image.open(io.BytesIO(frame)) as image:
+            width, height = image.size
+            grid = image.convert("RGB").resize((100, 180), Image.Resampling.NEAREST)
+        def matches(pixel, target):
+            return max(abs(a - b) for a, b in zip(pixel, target)) <= 8
+        points = [(x, y) for y in range(180) for x in range(100)
+                  if matches(grid.getpixel((x, y)), COLORS[color])]
+        if not points:
+            return None
+        left, right = min(x for x, _ in points), max(x for x, _ in points)
+        top, bottom = min(y for _, y in points), max(y for _, y in points)
+        w, h = right - left + 1, bottom - top + 1
+        if not (25 <= w <= 90 and 15 <= h <= 100 and bottom + h // 2 < 180):
+            return None
+        if len(points) < w * h * .9:
+            return None
+        center = (left + right) // 2
+        if not matches(grid.getpixel((center, bottom + h // 2)), (32, 32, 32)):
+            return None
+        return center * width // 100, (top + h // 2) * height // 180
+
+    def overview_card(self, color):
         result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
         if "dumped" not in result.lower():
             return None
@@ -184,6 +209,10 @@ class Smoke:
                 x, y, right, bottom = map(int, match.groups())
                 if right > x and bottom > y:
                     return (x + right) // 2, (y + bottom) // 2
+        actions = {n.get("text", "").strip().lower() for n in root.iter("node")
+                   if "launcher" in n.get("package", "").lower()}
+        if {"screenshot", "select"} <= actions:
+            return self.swatch_in_overview(self.main_frame("06-overview"), color)
         return None
 
     def exercise(self):
@@ -241,7 +270,7 @@ class Smoke:
         self.begin("06-recents")
         self.shell("input", "keyevent", "KEYCODE_HOME")
         self.shell("input", "keyevent", "KEYCODE_APP_SWITCH")
-        card = wait_for(self.overview_card, "Eta Smoke task card in system Overview")
+        card = wait_for(lambda: self.overview_card(expected), "Eta Smoke task card in system Overview")
         self.main_frame("06-overview")
         event = re.compile(rf"\bevent=recents_takeover task={task} from={display}\b")
         before = len(event.findall(self.shell("cat", LOG)))
