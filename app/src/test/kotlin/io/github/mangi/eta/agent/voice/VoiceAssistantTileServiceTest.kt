@@ -22,7 +22,10 @@ class VoiceAssistantTileServiceTest {
         assertTrue(service.exported)
         assertEquals(Manifest.permission.BIND_QUICK_SETTINGS_TILE, service.permission)
         assertTrue(service.icon != 0)
-        val intent = VoiceAssistantTileService.assistantIntent(app)
+        val launch = VoiceAssistantTileService.assistantLaunch(app)
+        assertFalse(launch.isMutable)
+        assertTrue(requireNotNull(launch.pendingIntent).isImmutable)
+        val intent = launch.intent
         assertEquals(Intent.ACTION_ASSIST, intent.action)
         assertEquals(EtaVoiceAssistActivity::class.java.name, manager.resolveActivity(intent, 0)!!.activityInfo.name)
         assertTrue(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
