@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.platform.LocalContext
+import io.github.mangi.eta.ui.SettingsPageContent
+import io.github.mangi.eta.ui.components.EtaPreferenceTheme
+import io.github.mangi.eta.ui.model.PermissionHealthUiState
+import io.github.mangi.eta.ui.navigation.AppRoute
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Language
@@ -43,7 +48,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import top.yukonga.miuix.kmp.icon.glass.BookOutline
-import top.yukonga.miuix.kmp.icon.glass.ClockOutline
 import top.yukonga.miuix.kmp.icon.glass.Contacts
 import top.yukonga.miuix.kmp.icon.glass.ImageOutline
 import top.yukonga.miuix.kmp.icon.glass.Link
@@ -51,7 +55,6 @@ import top.yukonga.miuix.kmp.icon.glass.MemoryFunction
 import top.yukonga.miuix.kmp.icon.glass.Processor
 import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
-import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
 import top.yukonga.miuix.kmp.icon.glass.Tasks
 
 /** 「我」标签上显示的数据：默认模型、今天的概览、权限状态。今日数字都来自已有的会话和任务记录，不估算。 */
@@ -60,7 +63,7 @@ internal data class MeHubState(
     val conversationsToday: Int,
     val tasksRunning: Int,
     val desktopToday: Int,
-    val permissionsPending: Int,
+    val permissions: PermissionHealthUiState,
     /** 「底部导航」一行的说明（中间两格是什么）；为空时不显示这一行。 */
     val barSummary: String? = null,
     /** 可选的模型（点默认模型卡片弹出来选）；为空或没有模型时点卡片去模型页。 */
@@ -76,36 +79,33 @@ internal class MeHubActions(
     val onImages: () -> Unit,
     val onTerminal: () -> Unit,
     val onBrowser: () -> Unit,
-    val onScheduled: () -> Unit,
-    val onPermissions: () -> Unit,
-    val onSettings: () -> Unit,
+    val onNavigate: (AppRoute) -> Unit,
     val onSettingsSearch: () -> Unit = {},
     val onEditBar: () -> Unit = {},
     val onOnboarding: () -> Unit = {},
-    val onSafety: () -> Unit = {},
     val onUsage: () -> Unit = {},
     /** 选了一个模型当默认模型。 */
     val onPickDefaultModel: (String) -> Unit = {},
 )
 
-/** 16.4「我」：常用能力一格一个，不用再进设置找；设置只剩真正的设置。 */
+/** 常用能力、个人概览和完整设置共享同一条滚动列表。 */
 @Composable
-internal fun MeHubTab(state: MeHubState, actions: MeHubActions) {
-    val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottom + 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "title") {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun MeHubTab(
+    state: MeHubState,
+    actions: MeHubActions,
+    focusSection: String? = null,
+    onFocused: () -> Unit = {},
+) {
+    val header = buildMap<String, @Composable () -> Unit> {
+        put("title") {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.hub_tab_me), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
-                io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.SettingsOutline, stringResource(R.string.route_settings),
-                    onClick = actions.onSettings, glass = false, iconSize = GlassIconSize)
+                io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.Search, stringResource(R.string.hub_settings_search),
+                    onClick = actions.onSettingsSearch, glass = false, iconSize = GlassIconSize)
             }
         }
-        item(key = "model") { ModelCard(state, actions.onModels, actions.onPickDefaultModel) }
-        item(key = "tiles") {
+        put("model") { Box(Modifier.padding(horizontal = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel) } }
+        put("tiles") {
             val tiles = listOf(
                 MeTile(MiuixIcons.Glass.Processor, stringResource(R.string.hub_me_models), actions.onModels),
                 MeTile(MiuixIcons.Glass.Contacts, stringResource(R.string.eta_characters), actions.onCharacters),
@@ -116,48 +116,42 @@ internal fun MeHubTab(state: MeHubState, actions: MeHubActions) {
                 MeTile(Icons.Outlined.Terminal, stringResource(R.string.route_terminal), actions.onTerminal, glass = false),
                 MeTile(Icons.Outlined.Language, stringResource(R.string.eta_browser), actions.onBrowser, glass = false),
             )
-            TileGrid(tiles)
+            Box(Modifier.padding(horizontal = 16.dp)) { TileGrid(tiles) }
         }
-        item(key = "permissions") {
-            val ok = state.permissionsPending == 0
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)
-                    .clickable(role = Role.Button, onClick = actions.onPermissions).padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
-                    Icon(MiuixIcons.Glass.SecurityStatus, null, Modifier.size(GlassIconSize),
-                        tint = if (ok) EtaTheme.colors.success else EtaTheme.colors.attention)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(if (ok) stringResource(R.string.hub_me_permissions_ok) else stringResource(R.string.hub_me_permissions_pending, state.permissionsPending),
-                        style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
-                    Text(stringResource(R.string.hub_me_permissions_summary), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
-                }
-            }
-        }
-        item(key = "more") {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)) {
-                EtaArrowPreference(stringResource(R.string.route_scheduled_tasks), summary = stringResource(R.string.hub_me_scheduled_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.ClockOutline) }, onClick = actions.onScheduled)
+        put("more") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)) {
                 state.barSummary?.let { summary ->
                     EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = summary,
                         startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onEditBar)
                 }
                 EtaArrowPreference(stringResource(R.string.usage_title), summary = stringResource(R.string.usage_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.Processor) }, onClick = actions.onUsage)
-                EtaArrowPreference(stringResource(R.string.safety_title), summary = stringResource(R.string.safety_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onSafety)
                 EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onOnboarding)
-                EtaArrowPreference(stringResource(R.string.route_settings), summary = stringResource(R.string.hub_me_settings_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.SettingsOutline) }, onClick = actions.onSettings)
-                EtaArrowPreference(stringResource(R.string.hub_settings_search), summary = stringResource(R.string.hub_settings_search_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.Search) }, onClick = actions.onSettingsSearch)
             }
         }
     }
+    SettingsPageContent(
+        context = LocalContext.current,
+        onNavigate = actions.onNavigate,
+        onBack = {},
+        permissionHealthState = state.permissions,
+        focusSection = focusSection,
+        onFocused = onFocused,
+        header = header,
+        hubList = { listState, rows ->
+            val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
+            EtaPreferenceTheme {
+                LazyColumn(
+                    Modifier.fillMaxSize().statusBarsPadding(),
+                    state = listState,
+                    contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    content = rows,
+                )
+            }
+        },
+    )
 }
 
 @Composable

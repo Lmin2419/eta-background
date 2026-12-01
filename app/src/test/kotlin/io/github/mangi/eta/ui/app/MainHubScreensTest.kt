@@ -19,6 +19,7 @@ import io.github.mangi.eta.ui.components.LocalPaneWorkspace
 import io.github.mangi.eta.ui.components.PaneDesktopSession
 import io.github.mangi.eta.ui.components.PaneWorkspaceActions
 import io.github.mangi.eta.ui.components.Stage3TestPanel
+import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.model.ConversationGroupUi
 import io.github.mangi.eta.ui.model.ConversationModeUi
 import io.github.mangi.eta.ui.model.ConversationPaneUiState
@@ -62,7 +63,7 @@ class MainHubScreensTest {
         desktopSessions = listOf(PaneDesktopSession("d1", "修长会话往上翻", now - 5 * 60_000, TaskVisualStatus.Running)))
 
     private val chatActions = ChatHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val meActions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    private val meActions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Hub(tab: HubTab, tabs: List<HubTab> = HubBar.tabs(HubBar.defaults(desktopPaired = true))) {
@@ -70,8 +71,8 @@ class MainHubScreensTest {
             MainHub(tab, {}, HubBadges(tasks = 2, desktop = 1), tabs = tabs) { current ->
                 when (current) {
                     HubTab.Chat -> ChatHubTab(pane, "示例模型 · 深度思考", chatActions)
-                    else -> MeHubTab(MeHubState("示例模型 · 深度思考", conversationsToday = 3, tasksRunning = 2, desktopToday = 5,
-                        permissionsPending = 0), meActions)
+                    else -> DeviceModeScreens.SettingsProviders { MeHubTab(MeHubState("示例模型 · 深度思考", conversationsToday = 3, tasksRunning = 2, desktopToday = 5,
+                        permissions = PermissionHealthUiState(emptyList())), meActions) }
                 }
             }
         }
@@ -127,7 +128,46 @@ class MainHubScreensTest {
 
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))
 
-    @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills", "All permissions ready", "Settings"))
+    @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills"))
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun meFocusesSettingsGroupAndOpensAppearanceDirectly() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val title = context.getString(io.github.mangi.eta.R.string.appearance_title)
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f)).forEach { (name, dark, scale) ->
+            var opened: io.github.mangi.eta.ui.navigation.AppRoute? = null
+            val focus = mutableStateOf<String?>("section_personalization")
+            val tab = mutableStateOf(HubTab.Me)
+            val shot = DeviceModeScreens.capture("hub-me-settings-$name", dark = dark, fontScale = scale, deviceMode = false, act = { panel ->
+                panel.advance(120)
+                // Switching tabs disposes Me. MainHub restores its scroll after the one-shot search result is consumed.
+                tab.value = HubTab.Chat
+                panel.advance(25)
+                tab.value = HubTab.Me
+                panel.advance(35)
+                val row = panel.nodes().firstOrNull { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title }
+                }
+                checkNotNull(row) { "Missing $title ($name, pending=${focus.value}): ${panel.texts()}" }
+                panel.click(row)
+            }) {
+                DeviceModeScreens.SettingsProviders {
+                    MainHub(tab.value, { tab.value = it }, HubBadges()) { current ->
+                        if (current == HubTab.Me) {
+                            MeHubTab(MeHubState(null, 0, 0, 0, PermissionHealthUiState(emptyList())),
+                                MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, { opened = it }),
+                                focusSection = focus.value, onFocused = { focus.value = null })
+                        }
+                    }
+                }
+            }
+            assertNull(focus.value)
+            assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.AppearanceSettings, opened)
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+            assertTrue(shot.ink > 300)
+        }
+    }
 
     // 「我」页点默认模型卡片：弹出「选择默认模型」，列出可选模型，选一个回调出来。
     @Test fun defaultModelCardOpensChooser() {
@@ -147,8 +187,8 @@ class MainHubScreensTest {
             panel.advance(10)
         }) {
             CompositionLocalProvider(LocalPaneWorkspace provides workspace) {
-                MeHubTab(MeHubState("示例模型", conversationsToday = 3, tasksRunning = 0, desktopToday = 0, permissionsPending = 0,
-                    models = models), MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, onPickDefaultModel = { picked = it }))
+                DeviceModeScreens.SettingsProviders { MeHubTab(MeHubState("示例模型", conversationsToday = 3, tasksRunning = 0, desktopToday = 0, permissions = PermissionHealthUiState(emptyList()),
+                    models = models), MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, onPickDefaultModel = { picked = it })) }
             }
         }
         assertEquals(android.view.PixelCopy.SUCCESS, shot.result)

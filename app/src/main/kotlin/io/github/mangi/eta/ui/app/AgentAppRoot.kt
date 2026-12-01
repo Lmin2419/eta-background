@@ -282,6 +282,8 @@ fun AgentAppRoot(
     var workbenchReturnId by rememberSaveable { mutableStateOf<String?>(null) }
     // 16 号方案：主页（对话、任务、电脑、我四个标签）。没打开对话时显示；打开对话是全屏对话页，返回回到主页。
     val hubPrefs = remember { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
+    var meSettingsFocus by rememberSaveable { mutableStateOf<String?>(null) }
+    var pageSettingsFocus by rememberSaveable { mutableStateOf<String?>(null) }
     var hubTab by rememberSaveable { mutableStateOf(io.github.mangi.eta.ui.app.hub.HubTab.Chat) }
     // 17.0 底部导航：中间两格（没改过时按是否配对电脑给默认值）。
     var hubBarStored by remember { mutableStateOf(hubPrefs.getString(io.github.mangi.eta.ui.app.hub.HubBar.PREF_KEY, null)) }
@@ -727,7 +729,7 @@ fun AgentAppRoot(
                                 conversationsToday = agentState.conversationPaneState.conversations.count { it.updatedAtMillis >= startOfDay },
                                 tasksRunning = taskCount,
                                 desktopToday = desktopRows.rows.count { it.updatedAt >= startOfDay },
-                                permissionsPending = pending,
+                                permissions = permissionHealth.permissionHealthState,
                                 barSummary = io.github.mangi.eta.ui.app.hub.hubBarSummary(hubBarSlots),
                                 models = agentState.defaultModelPickerState,
                             ).let { me ->
@@ -745,16 +747,15 @@ fun AgentAppRoot(
                                 onImages = { pushRoute(AppRoute.ImageGenGallery) },
                                 onTerminal = { pushRoute(AppRoute.Terminal) },
                                 onBrowser = { openConversationBrowser() },
-                                onScheduled = { pushRoute(AppRoute.ScheduledTasks) },
-                                onPermissions = { pushRoute(AppRoute.Permissions) },
-                                onSettings = { pushRoute(AppRoute.Settings) },
+                                onNavigate = { route -> pushRoute(route) },
                                 onSettingsSearch = { pushRoute(AppRoute.SettingsSearch) },
                                 onEditBar = { hubBarEditing = true },
                                 onOnboarding = { pushRoute(AppRoute.Onboarding) },
-                                onSafety = { pushRoute(AppRoute.ActionSafety) },
                                 onUsage = { pushRoute(AppRoute.Usage) },
                                 onPickDefaultModel = { id -> agentState.selectDefaultModel(id) },
                             ),
+                            focusSection = meSettingsFocus,
+                            onFocused = { meSettingsFocus = null },
                         )
                     }
                 }
@@ -1349,12 +1350,20 @@ fun AgentAppRoot(
                     onNavigate = { route -> pushRoute(route) },
                     onBack = ::popRoute,
                     permissionHealthState = permissionHealth.permissionHealthState,
+                    focusSection = pageSettingsFocus,
+                    onFocused = { pageSettingsFocus = null },
                 )
             }
             entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onOpen = { section ->
-                    io.github.mangi.eta.ui.app.hub.SettingsFocus.request.value = section
-                    navigator.replace(AppRoute.Settings)
+                    if (backStack.getOrNull(backStack.lastIndex - 1) == AppRoute.Home &&
+                        hubTab == io.github.mangi.eta.ui.app.hub.HubTab.Me) {
+                        meSettingsFocus = section
+                        popRoute()
+                    } else {
+                        pageSettingsFocus = section
+                        navigator.replace(AppRoute.Settings)
+                    }
                 }, onBack = ::popRoute)
             }
             entry<AppRoute.AssistantSettings>(swipeDismiss = swipeDismiss) {

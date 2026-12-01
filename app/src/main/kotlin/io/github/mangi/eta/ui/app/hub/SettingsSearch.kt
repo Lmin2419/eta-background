@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -32,7 +31,6 @@ import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import top.yukonga.miuix.kmp.basic.Text
 
 /** 设置首页的一项：标题和它所在分组（设置页列表里那一组的 key）。 */
@@ -47,7 +45,7 @@ internal object SettingsSearchIndex {
         titles.map { SettingsEntry(it, section, sectionTitle) }
 
     val entries: List<SettingsEntry> = group("section_models", R.string.eta_settings_models,
-        R.string.ui_model_provider_e8c7f5, R.string.ui_deep_thinking_enabled_by_default_c032d6, R.string.model_presets_title) +
+        R.string.ui_model_provider_e8c7f5, R.string.ui_deep_thinking_enabled_by_default_c032d6, R.string.settings_default_reasoning_effort, R.string.model_presets_title) +
         group("section_conversation_memory", R.string.settings_conversation_memory,
             R.string.compaction_settings_title, R.string.conversation_title_settings_title, R.string.ui_memory_b55ff5) +
         group("section_extensions", R.string.settings_extensions,
@@ -73,7 +71,7 @@ internal object SettingsSearchIndex {
             R.string.ui_permission_health_3048bb, R.string.safety_title, R.string.ui_floating_window_permissions_076b77,
             R.string.ui_accessibility_enhancement_tools_8fd257, R.string.ui_enforce_accessibility_55e838, R.string.capability_enhancements) +
         group("section_about", R.string.ui_about_bed172,
-            R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_feedback_title)
+            R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_feedback_title, R.string.ui_about_github_star_title)
 
     /** 标题或分组名包含关键字（不分大小写、忽略空格）的项，标题命中的排前面。 */
     fun search(query: String, text: (Int) -> String): List<SettingsEntry> {
@@ -83,25 +81,6 @@ internal object SettingsSearchIndex {
         val byTitle = entries.filter { q in norm(it.title) }
         val bySection = entries.filter { it !in byTitle && q in norm(it.sectionTitle) }
         return (byTitle + bySection).distinctBy { it.title }
-    }
-}
-
-/** 从搜索结果跳到设置页时要滚到的分组；设置页读到后清空。 */
-internal object SettingsFocus {
-    val request = MutableStateFlow<String?>(null)
-}
-
-/** 设置页：把 [key] 那一项滚到看得见（列表是懒加载的，看不见时一屏一屏往下找）。 */
-internal object SettingsScrollSupport {
-    suspend fun LazyListState.scrollTo(key: Any) = scrollToKey(key)
-}
-
-internal suspend fun LazyListState.scrollToKey(key: Any) {
-    repeat(40) {
-        val info = layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
-        if (info != null) { animateScrollToItem(info.index); return }
-        if (!canScrollForward) return
-        scrollToItem(firstVisibleItemIndex + maxOf(1, layoutInfo.visibleItemsInfo.size - 1))
     }
 }
 

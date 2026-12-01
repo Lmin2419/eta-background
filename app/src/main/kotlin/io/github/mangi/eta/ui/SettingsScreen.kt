@@ -125,6 +125,8 @@ import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaWindowDialog
 import io.github.mangi.eta.ui.components.LanguagePreference
 import io.github.mangi.eta.ui.components.MiuixDialogActions
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.screens.imagegen.shortName
@@ -149,8 +151,11 @@ internal fun SettingsScreen(
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
     permissionHealthState: PermissionHealthUiState = PermissionHealthUiState(emptyList()),
+    focusSection: String? = null,
+    onFocused: () -> Unit = {},
 ) {
-    SettingsPageContent(context = context, onNavigate = onNavigate, onBack = onBack, permissionHealthState = permissionHealthState)
+    SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
+        focusSection = focusSection, onFocused = onFocused)
 }
 
 @Composable
@@ -159,12 +164,16 @@ internal fun AssistantSettingsScreen(context: Context, onNavigate: (AppRoute) ->
 }
 
 @Composable
-private fun SettingsPageContent(
+internal fun SettingsPageContent(
     context: Context,
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
     permissionHealthState: PermissionHealthUiState = PermissionHealthUiState(emptyList()),
     assistantDetails: Boolean = false,
+    focusSection: String? = null,
+    onFocused: () -> Unit = {},
+    header: Map<String, @Composable () -> Unit> = emptyMap(),
+    hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     var exportingDiagnostics by remember { mutableStateOf(false) }
@@ -466,25 +475,13 @@ private fun SettingsPageContent(
     val appearance = LocalAppearanceSettings.current
     // 16.4：从设置搜索跳过来时，滚到那一项所在的分组。
     val settingsList = androidx.compose.foundation.lazy.rememberLazyListState()
-    val focusSection by io.github.mangi.eta.ui.app.hub.SettingsFocus.request.collectAsState()
-    androidx.compose.runtime.LaunchedEffect(focusSection, assistantDetails) {
-        val key = focusSection ?: return@LaunchedEffect
-        if (assistantDetails) return@LaunchedEffect
-        kotlinx.coroutines.delay(250)
-        with(io.github.mangi.eta.ui.app.hub.SettingsScrollSupport) { settingsList.scrollTo(key) }
-        io.github.mangi.eta.ui.app.hub.SettingsFocus.request.value = null
-    }
-    MiuixScaffoldPage(
-        title = stringResource(if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),
-        onBack = onBack,
-        containerColor = EtaTheme.colors.surfaceSunken,
-        listState = settingsList,
-    ) {
+    val rows = buildMap<String, @Composable () -> Unit> {
+        putAll(header)
         if (!assistantDetails) {
-            item(key = "readiness") {
+            put("readiness") {
                 PermissionHealthCard(permissionHealthState, onOpenPermissions = { onNavigate(AppRoute.Permissions) })
             }
-            item(key = "section_models") {
+            put("section_models") {
                 EtaListGroup(title = stringResource(R.string.eta_settings_models)) {
                     EtaArrowPreference(
                         title = stringResource(R.string.ui_model_provider_e8c7f5),
@@ -535,7 +532,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_conversation_memory") {
+            put("section_conversation_memory") {
                 EtaListGroup(title = stringResource(R.string.settings_conversation_memory)) {
                     // 自动压缩开关挪进「上下文压缩」页（与后台压缩、压缩模型放在一起）。
                     EtaArrowPreference(
@@ -562,7 +559,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_extensions") {
+            put("section_extensions") {
                 EtaListGroup(title = stringResource(R.string.settings_extensions)) {
                     EtaArrowPreference(
                         title = stringResource(R.string.route_skills),
@@ -632,7 +629,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_capabilities") {
+            put("section_capabilities") {
                 EtaListGroup(title = stringResource(R.string.eta_settings_capabilities)) {
                     EtaArrowPreference(
                         title = stringResource(R.string.settings_tools_list),
@@ -736,7 +733,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_background") {
+            put("section_background") {
                 EtaListGroup(title = stringResource(R.string.eta_settings_background)) {
                     EtaArrowPreference(
                         title = stringResource(R.string.background_notifications_title),
@@ -788,7 +785,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_personalization") {
+            put("section_personalization") {
                 EtaListGroup(title = stringResource(R.string.eta_settings_personalization)) {
                     EtaArrowPreference(
                         title = stringResource(R.string.appearance_title),
@@ -832,7 +829,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_assistant") {
+            put("section_assistant") {
                 EtaListGroup(title = stringResource(R.string.eta_settings_assistant)) {
                     EtaArrowPreference(
                         title = stringResource(R.string.ui_eta_system_assistant_003e9b),
@@ -917,7 +914,7 @@ private fun SettingsPageContent(
                         onClick = { onNavigate(AppRoute.AssistantSettings) })
                 }
             }
-            item(key = "section_permissions") {
+            put("section_permissions") {
                 EtaListGroup(title = stringResource(R.string.eta_settings_permissions)) {
                     EtaArrowPreference(title = stringResource(R.string.ui_permission_health_3048bb),
                         startAction = { EtaPreferenceIcon(Icons.Outlined.VerifiedUser, tint = EtaPreferenceColors.Green) },
@@ -1035,7 +1032,7 @@ private fun SettingsPageContent(
                     )
                 }
             }
-            item(key = "section_about") {
+            put("section_about") {
                 EtaListGroup(title = stringResource(R.string.ui_about_bed172)) {
                     EtaPreference(
                         title = stringResource(R.string.ui_about_version_title),
@@ -1091,12 +1088,12 @@ private fun SettingsPageContent(
                 }
             }
         } else {
-            item(key = "assistant_details_description") {
+            put("assistant_details_description") {
                 Text(stringResource(R.string.eta_assistant_details_summary), Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
             }
             if (prefs != null || hasConnectedFramework) {
-                item(key = "assistant_circle") {
+                put("assistant_circle") {
                     EtaListGroup(title = stringResource(R.string.ui_search_in_one_turn_179584)) {
                         SwitchPref(
                             context = context,
@@ -1119,14 +1116,35 @@ private fun SettingsPageContent(
                 }
             }
             if (!(prefs != null || hasConnectedFramework)) {
-                item(key = "assistant_details_empty") {
+                put("assistant_details_empty") {
                     ListEmptyState(title = stringResource(R.string.eta_assistant_details_unavailable),
                         icon = Icons.Outlined.SettingsVoice,
                         action = { EtaButton(stringResource(R.string.capability_enhancements), { onNavigate(AppRoute.SystemEnhance) }) })
                 }
             }
         }
-        item(key = "settings_bottom_space") { Spacer(Modifier.height(8.dp)) }
+        put("settings_bottom_space") { Spacer(Modifier.height(8.dp)) }
+    }
+
+    val sections: LazyListScope.() -> Unit = {
+        rows.forEach { (key, content) -> item(key = key) { content() } }
+    }
+    androidx.compose.runtime.LaunchedEffect(focusSection) {
+        val key = focusSection ?: return@LaunchedEffect
+        val index = rows.keys.indexOf(key)
+        if (index >= 0) settingsList.requestScrollToItem(index)
+        onFocused()
+    }
+    if (hubList != null) {
+        hubList(settingsList, sections)
+    } else {
+        MiuixScaffoldPage(
+            title = stringResource(if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),
+            onBack = onBack,
+            containerColor = EtaTheme.colors.surfaceSunken,
+            listState = settingsList,
+            content = sections,
+        )
     }
 
         availableUpdate?.let { update ->
