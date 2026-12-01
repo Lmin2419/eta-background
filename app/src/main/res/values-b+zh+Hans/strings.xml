@@ -2299,4 +2299,23 @@
   <string name="onboarding_finish">开始使用</string>
   <string name="hub_me_onboarding_summary">模型、权限、后台屏、示例任务</string>
   <string name="onboarding_sample_task_background">在后台打开系统设置，找到「关于手机」，告诉我这台手机的型号和安卓版本。只看，不要改任何设置。</string>
+  <string name="safety_title">放心交给 AI</string>
+  <string name="safety_summary">付款、发送、删除先问我；AI 不碰的应用</string>
+  <string name="safety_confirm_group">先问我再做</string>
+  <string name="safety_confirm_pay">付款</string>
+  <string name="safety_confirm_pay_summary">支付、转账、提交订单、确认购买</string>
+  <string name="safety_confirm_send">发送</string>
+  <string name="safety_confirm_send_summary">发消息、发邮件、发布内容</string>
+  <string name="safety_confirm_delete">删除</string>
+  <string name="safety_confirm_delete_summary">删除、清空、移除、卸载</string>
+  <string name="safety_confirm_note">AI 要点这类按钮时会停下来，在对话里问你；你回复之后的下一轮才会做，它没法自己替你确认。定时任务遇到这种情况会直接停下告诉你。</string>
+  <string name="safety_apps_group">AI 不碰的应用</string>
+  <string name="safety_apps_note">AI 不会打开这些应用（链接跳转也不行）；它们在前台时，AI 不看屏幕、不点。</string>
+  <string name="safety_apps_hidden_defaults">另有 %1$d 个预设的银行、支付应用没装，装上后自动受保护。</string>
+  <string name="safety_apps_add">添加应用</string>
+  <string name="safety_apps_reset">恢复预设名单</string>
+  <string name="safety_apps_search">搜索应用</string>
+  <string name="safety_apps_remove_title">把「%1$s」移出名单？</string>
+  <string name="safety_apps_remove_message">移出后 AI 就能打开和操作它。</string>
+  <string name="safety_apps_remove">移出</string>
 </resources>

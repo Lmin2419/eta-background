@@ -70,7 +70,7 @@ internal object SettingsSearchIndex {
             R.string.ui_long_press_the_power_button_1958d0, R.string.ui_automatically_set_default_assistant_f86963,
             R.string.eta_more_assistant_settings) +
         group("section_permissions", R.string.eta_settings_permissions,
-            R.string.ui_permission_health_3048bb, R.string.ui_floating_window_permissions_076b77,
+            R.string.ui_permission_health_3048bb, R.string.safety_title, R.string.ui_floating_window_permissions_076b77,
             R.string.ui_accessibility_enhancement_tools_8fd257, R.string.ui_enforce_accessibility_55e838, R.string.capability_enhancements) +
         group("section_about", R.string.ui_about_bed172,
             R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_feedback_title)

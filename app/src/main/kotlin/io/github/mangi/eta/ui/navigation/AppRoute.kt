@@ -89,6 +89,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object SettingsSearch : AppRoute
 
+    /** 17.2 放心交给 AI：关键动作先问、AI 不碰的应用。 */
+    @Serializable
+    data object ActionSafety : AppRoute
+
     /** 17.1 上手引导（五步）。 */
     @Serializable
     data object Onboarding : AppRoute

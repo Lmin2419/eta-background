@@ -2195,4 +2195,23 @@
   <string name="onboarding_finish">開始使用</string>
   <string name="hub_me_onboarding_summary">模型、權限、背景螢幕、範例任務</string>
   <string name="onboarding_sample_task_background">在背景打開系統設定，找到「關於手機」，告訴我這台手機的型號和 Android 版本。只看，不要改任何設定。</string>
+  <string name="safety_title">放心交給 AI</string>
+  <string name="safety_summary">付款、傳送、刪除先問我；AI 不碰的應用</string>
+  <string name="safety_confirm_group">先問我再做</string>
+  <string name="safety_confirm_pay">付款</string>
+  <string name="safety_confirm_pay_summary">支付、轉帳、提交訂單、確認購買</string>
+  <string name="safety_confirm_send">傳送</string>
+  <string name="safety_confirm_send_summary">發訊息、發郵件、發佈內容</string>
+  <string name="safety_confirm_delete">刪除</string>
+  <string name="safety_confirm_delete_summary">刪除、清空、移除、解除安裝</string>
+  <string name="safety_confirm_note">AI 要點這類按鈕時會停下來，在對話裡問你；你回覆之後的下一輪才會做，它沒法自己替你確認。定時任務遇到這種情況會直接停下告訴你。</string>
+  <string name="safety_apps_group">AI 不碰的應用</string>
+  <string name="safety_apps_note">AI 不會打開這些應用（連結跳轉也不行）；它們在前台時，AI 不看螢幕、不點。</string>
+  <string name="safety_apps_hidden_defaults">另有 %1$d 個預設的銀行、支付應用沒裝，裝上後自動受保護。</string>
+  <string name="safety_apps_add">新增應用</string>
+  <string name="safety_apps_reset">恢復預設名單</string>
+  <string name="safety_apps_search">搜尋應用</string>
+  <string name="safety_apps_remove_title">把「%1$s」移出名單？</string>
+  <string name="safety_apps_remove_message">移出後 AI 就能打開和操作它。</string>
+  <string name="safety_apps_remove">移出</string>
 </resources>

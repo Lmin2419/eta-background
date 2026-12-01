@@ -2326,4 +2326,23 @@
   <string name="onboarding_finish">Start using</string>
   <string name="hub_me_onboarding_summary">Model, permissions, background screen, a sample task</string>
   <string name="onboarding_sample_task_background">In the background, open the system Settings app, find About phone, and tell me this phone\'s model and Android version. Only look; don\'t change any settings.</string>
+  <string name="safety_title">Hand off safely</string>
+  <string name="safety_summary">Ask before paying, sending or deleting; apps the AI never touches</string>
+  <string name="safety_confirm_group">Ask me first</string>
+  <string name="safety_confirm_pay">Paying</string>
+  <string name="safety_confirm_pay_summary">Pay, transfer, place an order, check out</string>
+  <string name="safety_confirm_send">Sending</string>
+  <string name="safety_confirm_send_summary">Send a message or email, publish a post</string>
+  <string name="safety_confirm_delete">Deleting</string>
+  <string name="safety_confirm_delete_summary">Delete, clear, remove, uninstall</string>
+  <string name="safety_confirm_note">When the AI is about to tap a button like this, it stops and asks you in the chat. It does it only after you reply, in the next turn — it can\'t confirm for you. Scheduled tasks just stop and tell you.</string>
+  <string name="safety_apps_group">Apps the AI never touches</string>
+  <string name="safety_apps_note">The AI won\'t open these apps (not even via links), and won\'t look at or tap the screen while one of them is in front.</string>
+  <string name="safety_apps_hidden_defaults">%1$d more preset banking and payment apps aren\'t installed; they\'re protected as soon as you install them.</string>
+  <string name="safety_apps_add">Add an app</string>
+  <string name="safety_apps_reset">Restore the preset list</string>
+  <string name="safety_apps_search">Search apps</string>
+  <string name="safety_apps_remove_title">Remove \"%1$s\" from the list?</string>
+  <string name="safety_apps_remove_message">The AI will then be able to open and operate it.</string>
+  <string name="safety_apps_remove">Remove</string>
 </resources>

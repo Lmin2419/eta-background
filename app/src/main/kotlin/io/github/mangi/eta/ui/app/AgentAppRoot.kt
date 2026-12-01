@@ -726,6 +726,7 @@ fun AgentAppRoot(
                                 onSettingsSearch = { pushRoute(AppRoute.SettingsSearch) },
                                 onEditBar = { hubBarEditing = true },
                                 onOnboarding = { pushRoute(AppRoute.Onboarding) },
+                                onSafety = { pushRoute(AppRoute.ActionSafety) },
                             ),
                         )
                     }
@@ -1161,6 +1162,9 @@ fun AgentAppRoot(
                     if (navigator.current() == route) characterStore.loadMemory(route.characterId)
                 }
                 CharacterMemoryScreen(route.characterId, characterStore, ::popRoute)
+            }
+            entry<AppRoute.ActionSafety>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.safety.ActionSafetyScreen(onBack = ::popRoute)
             }
             entry<AppRoute.Onboarding>(swipeDismiss = swipeDismiss) {
                 val onboardingLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()

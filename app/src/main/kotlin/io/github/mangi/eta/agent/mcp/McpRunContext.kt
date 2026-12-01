@@ -286,8 +286,18 @@ internal class RoutingToolExecutor(
     private val shadow: io.github.mangi.eta.agent.runtime.BackgroundScreenTools? = null,
     private val taskScreen: io.github.mangi.eta.agent.runtime.TaskScreenSession? = null,
     private val controller: io.github.mangi.eta.agent.runtime.AgentRunController? = null,
+    /** 17.2：AI 不碰的应用、关键动作先问用户（所有工具调用先过这里）。 */
+    private val safety: io.github.mangi.eta.agent.safety.ActionSafetyGate? = null,
 ) : AgentModelClient.ToolExecutor, AutoCloseable {
     override fun execute(toolCall: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
+        safety?.let { gate ->
+            val args = runCatching { JSONObject(toolCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
+            val background = taskScreen?.routesToBackground(args) == true
+            gate.check(toolCall.name, args, background) {
+                if (background) taskScreen?.describeTarget(toolCall.name, args)
+                else (local as? io.github.mangi.eta.agent.tool.AgentLocalTools)?.describeTarget(toolCall.name, args)
+            }?.let { refused -> return AgentModelClient.ToolResult(refused.toString()) }
+        }
         // Engine protocol names are private. An archived instruction cannot bypass the
         // unified observation/ownership contract by calling a former public screen tool.
         if (toolCall.name.startsWith("screen_")) return AgentModelClient.ToolResult(

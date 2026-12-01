@@ -1,0 +1,51 @@
+package io.github.mangi.eta.ui.app
+
+import android.app.Application
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import io.github.mangi.eta.agent.safety.ActionSafetySettings
+import io.github.mangi.eta.agent.safety.ProtectedApp
+import io.github.mangi.eta.ui.components.Stage3TestPanel
+import io.github.mangi.eta.ui.screens.safety.ActionSafetyScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** 17.2「放心交给 AI」页面截图：三个开关、预填名单里装了的应用、没装的只提一句。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ActionSafetyScreenTest {
+    @Before fun setUp() {
+        DeviceModeScreens.initEnvironment()
+        ActionSafetySettings.init(RuntimeEnvironment.getApplication())
+    }
+
+    private fun Stage3TestPanel.texts(): List<String> = nodes().flatMap { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    }
+
+    @Test fun screenshots() {
+        val installed = listOf(ProtectedApp("com.eg.android.AlipayGphone", "支付宝"), ProtectedApp("cmb.pb", "招商银行"),
+            ProtectedApp("com.tencent.mm", "微信"))
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f)).forEach { (suffix, dark, scale) ->
+            var seen = emptyList<String>()
+            val shot = DeviceModeScreens.capture("safety-$suffix", dark = dark, fontScale = scale, deviceMode = false,
+                act = { it.advance(30); seen = it.texts() }) {
+                DeviceModeScreens.SettingsProviders { ActionSafetyScreen(onBack = {}, installedApps = { installed }) }
+            }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+            assertTrue("safety-$suffix must not be blank", shot.ink > 300)
+            listOf("Hand off safely", "Paying", "Sending", "Deleting", "支付宝", "招商银行", "Add an app").forEach { e ->
+                assertTrue("safety-$suffix 缺少「$e」：$seen", seen.any { e in it })
+            }
+            assertTrue("safety-$suffix 不该列出没受保护的微信：$seen", seen.none { it == "微信" })
+        }
+    }
+}

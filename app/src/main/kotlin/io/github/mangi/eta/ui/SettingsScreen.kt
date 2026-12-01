@@ -76,6 +76,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.getValue
@@ -921,6 +922,11 @@ private fun SettingsPageContent(
                     EtaArrowPreference(title = stringResource(R.string.ui_permission_health_3048bb),
                         startAction = { EtaPreferenceIcon(Icons.Outlined.VerifiedUser, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.Permissions) })
+                    EtaPreferenceDivider()
+                    // 17.2：付款、发送、删除先问；AI 不碰的应用。
+                    EtaArrowPreference(title = stringResource(R.string.safety_title), summary = stringResource(R.string.safety_summary),
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.Shield, tint = EtaPreferenceColors.Green) },
+                        onClick = { onNavigate(AppRoute.ActionSafety) })
                     EtaPreferenceDivider()
                     EtaArrowPreference(
                         title = stringResource(R.string.ui_floating_window_permissions_076b77),

@@ -136,6 +136,29 @@ internal class TaskScreenSession(
 
     fun currentLocation(): TaskExecutionLocation = location
 
+    /** 17.2：这次调用会不会走后台屏（参数指定的位置，没指定就沿用本任务当前位置）。 */
+    fun routesToBackground(args: JSONObject): Boolean = when (args.optString("execution_location").trim().lowercase(Locale.ROOT)) {
+        TaskExecutionLocation.BACKGROUND.wireValue -> true
+        TaskExecutionLocation.FOREGROUND.wireValue -> false
+        else -> location == TaskExecutionLocation.BACKGROUND
+    }
+
+    /** 17.2：后台屏上这次点按要点的元素（只读最近一次观察）。找不到返回 null。 */
+    fun describeTarget(name: String, args: JSONObject): io.github.mangi.eta.agent.safety.ActionTarget? {
+        val snapshot = synchronized(lock) { observation } ?: return null
+        val node = when (name) {
+            "tap_element", "long_press_element" -> findNode(snapshot, args)
+            "tap", "long_press" -> {
+                val point = runCatching { convertPoint(args, snapshot) }.getOrNull() ?: return null
+                snapshot.nodes.filter { node ->
+                    node.bounds?.contains(point.first, point.second) == true && (node.text.isNotBlank() || node.description.isNotBlank())
+                }.minByOrNull { it.bounds?.area ?: Long.MAX_VALUE }
+            }
+            else -> null
+        } ?: return null
+        return io.github.mangi.eta.agent.safety.ActionTarget(node.text, node.description, node.packageName)
+    }
+
     /**
      * Returns a result only when this call belongs to the background path. A null result means
      * the existing foreground executor must handle it unchanged.

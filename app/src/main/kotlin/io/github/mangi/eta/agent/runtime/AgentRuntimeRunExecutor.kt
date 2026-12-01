@@ -305,6 +305,20 @@ internal class AgentRuntimeRunExecutor(
                 shadow = backgroundScreen,
                 taskScreen = taskScreen,
                 controller = runController,
+                safety = io.github.mangi.eta.agent.safety.ActionSafetyGate(
+                    conversationKey = conversationId ?: request.runId,
+                    runId = request.runId,
+                    settings = io.github.mangi.eta.agent.safety.ActionSafetySettings::snapshot,
+                    resolveUriPackage = { uri ->
+                        appContext.packageManager.resolveActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(uri)),
+                            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY,
+                        )?.activityInfo?.packageName
+                    },
+                    foregroundPackage = {
+                        io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current()?.currentPackageName()
+                    },
+                ),
             )
             toolExecutor = routingExecutor
             toolsBinding = runController.register(routingExecutor::close)
