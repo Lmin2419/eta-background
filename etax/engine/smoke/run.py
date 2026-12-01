@@ -209,8 +209,10 @@ class Smoke:
                 x, y, right, bottom = map(int, match.groups())
                 if right > x and bottom > y:
                     return (x + right) // 2, (y + bottom) // 2
-        actions = {n.get("text", "").strip().lower() for n in root.iter("node")
-                   if "launcher" in n.get("package", "").lower()}
+        actions = {value.strip().lower() for n in root.iter("node")
+                   if "launcher" in n.get("package", "").lower()
+                   for value in (n.get("text", ""), n.get("content-desc", ""),
+                                 n.get("resource-id", "").split("/")[-1].removeprefix("action_"))}
         if {"screenshot", "select"} <= actions:
             return self.swatch_in_overview(self.main_frame("06-overview"), color)
         return None
@@ -274,8 +276,21 @@ class Smoke:
         self.main_frame("06-overview")
         event = re.compile(rf"\bevent=recents_takeover task={task} from={display}\b")
         before = len(event.findall(self.shell("cat", LOG)))
+        def taken_over():
+            return len(event.findall(self.shell("cat", LOG))) > before
+
         self.shell("input", "tap", *card)
-        wait_for(lambda: len(event.findall(self.shell("cat", LOG))) > before, "new e53 event for this card tap")
+        # On a fresh Pixel Launcher the first tap can dismiss its selection tutorial.
+        # Retry only if we can still see the same fixture card in system Overview and
+        # independently confirm that its task remains on the original hidden display.
+        time.sleep(2)
+        if not taken_over() and self.fixture_visible(display, task):
+            remaining = self.overview_card(expected)
+            if remaining and not taken_over():
+                self.main_frame("06-before-second-tap")
+                self.record("Same fixture card still in Overview; tapping the visible card again")
+                self.shell("input", "tap", *remaining)
+        wait_for(taken_over, "new e53 event for this card tap")
         wait_for(lambda: self.fixture_visible(0, task), "same task on main after card tap")
         wait_for(lambda: self.dimensions(self.main_frame("06-takeover"), expected), "original fixture content after takeover")
 
@@ -291,7 +306,9 @@ class Smoke:
         for line in raw.splitlines():
             event = re.search(r"\bevent=([a-zA-Z0-9_]+)\b", line)
             if event:
-                fields = re.findall(r"\b(?:task|display|from|to|parked)=(?:-?\d+|true|false)\b", line)
+                fields = re.findall(r"\b(?:task|display|from|to|parked|busy|sinceSelf)=(?:-?\d+|true|false)\b", line)
+                if "reason=main_screen_in_app" in line:
+                    fields.append("reason=main_screen_in_app")
                 lines.append(" ".join([event.group(), *fields]))
         (self.out / "vdrive.log").write_text("\n".join(lines) + "\n", encoding="utf8")
 
