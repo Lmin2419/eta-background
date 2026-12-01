@@ -45,6 +45,7 @@ class Smoke:
         self.out = args.out
         self.out.mkdir(parents=True, exist_ok=True)
         self.verified_avd = False
+        self.recents_task = None
 
     def adb(self, *args, data=None, timeout=45):
         return subprocess.run(["adb", "-s", self.args.serial, *map(str, args)], input=data,
@@ -94,16 +95,22 @@ class Smoke:
         (self.out / (name + ".png")).write_bytes(frame)
         return frame
 
-    def fixture_visible(self, display, task):
+    def resumed_fixture_task(self, display):
         dump = self.shell("dumpsys", "activity", "activities")
         parts = re.split(r"(?m)^\s*Display #(\d+)\b", dump)
         for number, section in zip(parts[1::2], parts[2::2]):
-            if int(number) == display and re.search(
+            if int(number) != display:
+                continue
+            resumed = re.search(
                 rf"(?im)(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*"
-                rf"{re.escape(PKG)}/[^\n]*\bt{task}\b", section
-            ):
-                return True
-        return False
+                rf"{re.escape(PKG)}/[^\n]*\bt(\d+)\b", section
+            )
+            if resumed:
+                return int(resumed.group(1))
+        return None
+
+    def fixture_visible(self, display, task):
+        return self.resumed_fixture_task(display) == task
 
     @staticmethod
     def dimensions(frame, expected):
@@ -194,7 +201,7 @@ class Smoke:
             return None
         return center * width // 100, (top + h // 2) * height // 180
 
-    def overview_card(self, color):
+    def overview_card(self, color, name="06-overview", *, require_swatch=False):
         result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
         if "dumped" not in result.lower():
             return None
@@ -208,14 +215,70 @@ class Smoke:
             if match:
                 x, y, right, bottom = map(int, match.groups())
                 if right > x and bottom > y:
-                    return (x + right) // 2, (y + bottom) // 2
+                    if not require_swatch:
+                        return (x + right) // 2, (y + bottom) // 2
+                    point = self.swatch_in_overview(self.main_frame(name), color)
+                    if point and x <= point[0] < right and y <= point[1] < bottom:
+                        return point
         actions = {value.strip().lower() for n in root.iter("node")
                    if "launcher" in n.get("package", "").lower()
                    for value in (n.get("text", ""), n.get("content-desc", ""),
                                  n.get("resource-id", "").split("/")[-1].removeprefix("action_"))}
         if {"screenshot", "select"} <= actions:
-            return self.swatch_in_overview(self.main_frame("06-overview"), color)
+            return self.swatch_in_overview(self.main_frame(name), color)
         return None
+
+    def main_fixture_button(self):
+        path = "/data/local/tmp/eta-smoke-main.xml"
+        if "dumped" not in self.shell("uiautomator", "dump", path).lower():
+            return None
+        root = ET.fromstring(self.shell("cat", path))
+        for node in root.iter("node"):
+            if node.get("package") != PKG or node.get("content-desc") != "Arm smoke input":
+                continue
+            bounds = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+            if bounds:
+                left, top, right, bottom = map(int, bounds.groups())
+                if right > left and bottom > top:
+                    return (left + right) // 2, (top + bottom) // 2
+        return None
+
+    def main_overview_control(self):
+        # Run last so this independent task and the launcher's first-use state
+        # cannot affect any of the six acceptance stages.
+        self.shell("am", "start", "-W", "--display", "0", "--activity-new-task",
+                   "--activity-multiple-task", "-n", COMPONENT)
+        task = wait_for(lambda: self.resumed_fixture_task(0), "control fixture on main")
+        check(task != self.recents_task, "control did not get an independent task")
+        button = wait_for(self.main_fixture_button, "control fixture button on main")
+        check(self.dimensions(self.main_frame("control-main-initial"), "initial"),
+              "control did not start with fresh content")
+        self.shell("input", "-d", "0", "tap", *button)
+        wait_for(lambda: self.dimensions(self.main_frame("control-main-armed"), "clicked"),
+                 "control changed color on main")
+        self.shell("input", "-d", "0", "keyevent", "KEYCODE_HOME")
+        self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
+        card = wait_for(lambda: self.overview_card("clicked", "control-overview", require_swatch=True),
+                        "green control fixture card in system Overview")
+        self.record(f"CONTROL main task={task} card tap x={card[0]} y={card[1]}")
+        self.shell("input", "-d", "0", "tap", *card)
+        wait_for(lambda: self.fixture_visible(0, task) and self.main_fixture_button(),
+                 "same control task and its live button after Overview tap")
+        check(self.dimensions(self.main_frame("control-returned"), "clicked"), "control lost its state")
+        self.record(f"PASS CONTROL main: original task {task} and live fixture restored")
+
+    def recents_counts(self, task, display):
+        log = self.shell("cat", LOG)
+        return (len(re.findall(rf"\bevent=recents_takeover task={task} from={display}\b", log)),
+                len(re.findall(rf"\bevent=recents_raise_ignored task={task}\b", log)))
+
+    def tap_overview(self, card, task, display, attempt):
+        before = self.recents_counts(task, display)
+        self.shell("input", "-d", "0", "tap", *card)
+        time.sleep(2)
+        after = self.recents_counts(task, display)
+        self.record(f"06-recents tap {attempt} x={card[0]} y={card[1]} task={task} "
+                    f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]}")
 
     def exercise(self):
         self.install()
@@ -270,26 +333,25 @@ class Smoke:
         self.record(f"PASS 05-handoff: task {task} returned from main to display {display}")
 
         self.begin("06-recents")
+        self.recents_task = task
         self.shell("input", "keyevent", "KEYCODE_HOME")
         self.shell("input", "keyevent", "KEYCODE_APP_SWITCH")
         card = wait_for(lambda: self.overview_card(expected), "Eta Smoke task card in system Overview")
         self.main_frame("06-overview")
-        event = re.compile(rf"\bevent=recents_takeover task={task} from={display}\b")
-        before = len(event.findall(self.shell("cat", LOG)))
+        before = self.recents_counts(task, display)
         def taken_over():
-            return len(event.findall(self.shell("cat", LOG))) > before
+            return self.recents_counts(task, display)[0] > before[0]
 
-        self.shell("input", "tap", *card)
+        self.tap_overview(card, task, display, 1)
         # On a fresh Pixel Launcher the first tap can dismiss its selection tutorial.
         # Retry only if we can still see the same fixture card in system Overview and
         # independently confirm that its task remains on the original hidden display.
-        time.sleep(2)
         if not taken_over() and self.fixture_visible(display, task):
-            remaining = self.overview_card(expected)
+            remaining = self.overview_card(expected, "06-before-second-tap")
             if remaining and not taken_over():
                 self.main_frame("06-before-second-tap")
                 self.record("Same fixture card still in Overview; tapping the visible card again")
-                self.shell("input", "tap", *remaining)
+                self.tap_overview(remaining, task, display, 2)
         wait_for(taken_over, "new e53 event for this card tap")
         wait_for(lambda: self.fixture_visible(0, task), "same task on main after card tap")
         wait_for(lambda: self.dimensions(self.main_frame("06-takeover"), expected), "original fixture content after takeover")
@@ -332,6 +394,12 @@ def main():
         raise
     finally:
         smoke.record_events()
+        if smoke.recents_task is not None:
+            try:
+                smoke.main_overview_control()
+            except (RuntimeError, OSError, subprocess.SubprocessError, ET.ParseError) as error:
+                smoke.record("FAIL CONTROL main: " + type(error).__name__ +
+                             (" " + str(error) if isinstance(error, RuntimeError) else ""))
     if not all_passed:
         raise SystemExit("04-input failed; see report.txt")
     smoke.record("PASS all six stages")
