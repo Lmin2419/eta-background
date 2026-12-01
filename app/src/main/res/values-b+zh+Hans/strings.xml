@@ -27,6 +27,7 @@
   <string name="agent_accessibility_label">胖小胖 Agent</string>
   <string name="agent_accessibility_description">读取屏幕内容并执行点击、滑动、文字输入等操作，协助 Agent 完成任务。</string>
   <string name="notification_history_service_label">胖小胖通知历史</string>
+  <string name="quick_tile_voice_label">胖小胖语音</string>
   <string name="voice_interaction_service_label">胖小胖</string>
   <string name="recognition_service_label">胖小胖语音识别</string>
   <string name="action_back">返回</string>

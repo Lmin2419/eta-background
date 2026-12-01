@@ -24,6 +24,7 @@
   <string name="agent_accessibility_label">胖小胖 Agent</string>
   <string name="agent_accessibility_description">Read screen content and perform taps, swipes, text input, and other actions to help the agent complete tasks.</string>
   <string name="notification_history_service_label">胖小胖 notification history</string>
+  <string name="quick_tile_voice_label">胖小胖 voice</string>
   <string name="voice_interaction_service_label">胖小胖</string>
   <string name="recognition_service_label">胖小胖 speech recognition</string>
   <string name="action_back">Back</string>

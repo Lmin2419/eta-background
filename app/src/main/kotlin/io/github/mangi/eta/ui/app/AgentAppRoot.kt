@@ -299,10 +299,12 @@ fun AgentAppRoot(
         hubBarStored = value
         hubBarEditing = false
     }
+    var hubDictationPending by remember { mutableStateOf(false) }
     var showHub by rememberSaveable {
         mutableStateOf(io.github.mangi.eta.ui.app.hub.HubLaunch.showHubOnColdStart(
             hubPrefs.getLong("left_at", 0L), hubPrefs.getBoolean("left_in_chat", false), System.currentTimeMillis()))
     }
+    LaunchedEffect(showHub) { if (showHub) hubDictationPending = false }
     // 记下离开的时间；离开超过半小时再回来就回主页（正在输出时不打扰）。
     val hubLifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(hubLifecycleOwner) {
@@ -450,6 +452,7 @@ fun AgentAppRoot(
     }
 
     fun selectConversation(conversationId: String) {
+        hubDictationPending = false
         showHub = false
         workbenchReturnId = null
         tasksPanelOpen = false
@@ -460,6 +463,7 @@ fun AgentAppRoot(
     }
 
     fun createConversation() {
+        hubDictationPending = false
         // 从主页点「新对话」进来：返回回到主页，不回到别的对话。
         workbenchReturnId = if (showHub) null else WorkbenchBack.returnTargetOnNew(agentState.conversationPaneState.selectedConversationId, workbenchReturnId)
         showHub = false
@@ -663,7 +667,10 @@ fun AgentAppRoot(
                         agentState.conversationPaneState, modelLabel,
                         io.github.mangi.eta.ui.app.hub.ChatHubActions(
                             onCompose = ::createConversation,
-                            onVoice = { createConversation() },
+                            onVoice = {
+                                createConversation()
+                                hubDictationPending = true
+                            },
                             onOpenTasks = ::openTasks,
                             onSearchChange = { query -> agentState.updateSearchQuery(query) },
                             onConversationSelected = ::selectConversation,
@@ -938,6 +945,11 @@ fun AgentAppRoot(
                             onRunTask = ::runHomeTask, onOpenSettings = { pushRoute(AppRoute.Settings) },
                             onExportConversation = ::exportCurrentConversation,
                             onOpenSpeechSettings = { pushRoute(AppRoute.SpeechRecognition) },
+                            consumeHubDictation = if (!hubDictationPending) null else ({
+                                val pending = hubDictationPending
+                                hubDictationPending = false
+                                pending
+                            }),
                             recent = remember(agentState.conversationPaneState.conversations, agentState.conversationPaneState.selectedConversationId) {
                                 val current = agentState.conversationPaneState.selectedConversationId
                                 agentState.conversationPaneState.conversations.asSequence()

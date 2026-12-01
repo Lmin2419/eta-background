@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111667`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111668`**，引擎 `20261130-e53-recents-takeover`。
 
-可在「我 → 用量」开启省钱模式并选择模型。简单开场白会标出实际回答模型，支持用原默认模型重答和查看近七天的费用估算。
+四套首页的麦克风现在会进入新对话并启动听写。也可以把「胖小胖语音」加到 Android 控制中心，点一下打开语音助手。
 
-安装包 **`Pangxiaopang-3.3.5-2026111667.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111668.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-c2-opt-in-savings)** · [更新记录](etax/README.md#release-2026111667)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-voice-entrypoints)** · [更新记录](etax/README.md#release-2026111668)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

@@ -22,6 +22,7 @@ internal data class ChatHomeShortcuts(
     val recent: List<io.github.mangi.eta.ui.model.ConversationSummaryUi> = emptyList(),
     val onOpenConversation: (String) -> Unit = {},
     val onOpenDesktopSession: (String) -> Unit = {},
+    val consumeHubDictation: (() -> Boolean)? = null,
 )
 internal val LocalChatHomeShortcuts = staticCompositionLocalOf { ChatHomeShortcuts() }
 

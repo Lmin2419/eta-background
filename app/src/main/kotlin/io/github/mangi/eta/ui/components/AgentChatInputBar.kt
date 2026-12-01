@@ -278,6 +278,16 @@ internal fun AgentChatInputBar(
         if (microphoneHold) dictation.start(holdToTalk = true)
         else if (microphoneTapRequest) { microphoneTapRequest = false; dictation.start() }
     }
+    val beginDictation = {
+        if (!recognitionEnabled) shortcuts.onOpenSpeechSettings()
+        else if (speechState.active) dictation.finish()
+        else { microphoneTapRequest = true; requestMicrophone() }
+    }
+    val consumeHubDictation = shortcuts.consumeHubDictation
+    LaunchedEffect(consumeHubDictation != null, windowFocused, speechSettings != null) {
+        if (remoteComposer == null && windowFocused && speechSettings != null &&
+            consumeHubDictation?.invoke() == true && !speechState.active) beginDictation()
+    }
     var interruptArmed by remember { mutableStateOf(false) }
     var wasEditingMessage by remember { mutableStateOf(isEditingMessage) }
     var syncedVersion by remember { mutableIntStateOf(inputSyncVersion) }
@@ -536,11 +546,6 @@ internal fun AgentChatInputBar(
                                 sendSweep++
                                 if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
                             }
-                        }
-                        val beginDictation = {
-                            if (!recognitionEnabled) shortcuts.onOpenSpeechSettings()
-                            else if (speechState.active) dictation.finish()
-                            else { microphoneTapRequest = true; requestMicrophone() }
                         }
                         // 电脑会话执行中：主按钮是「加入排队」，旁边这个闪电直接插队，当前这一步结束就送达。
                         val steerSubmit = remoteComposer?.onSteerSubmit
