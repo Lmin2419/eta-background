@@ -58,6 +58,18 @@ class ActionSafetyTest {
         assertEquals("USER_CONFIRMATION_REQUIRED", gate("run-3").check("tap_element", args("index" to 3), false, target)?.optString("code"))
     }
 
+    @Test fun notificationSeesWhatIsPending() {
+        val target = { ActionTarget("立即支付", "", "com.example.shop") }
+        gate("run-1").check("tap_element", args(), false, target)
+        assertEquals(CriticalActionLedger.Pending(CriticalActionKind.PAY, "立即支付"), CriticalActionLedger.pendingFor("run-1", 1_000_000L))
+        assertNull(CriticalActionLedger.pendingFor("run-other", 1_000_000L))
+        // 过期后不再显示。
+        assertNull(CriticalActionLedger.pendingFor("run-1", 1_000_000L + 16 * 60_000L))
+        // 用户回复、下一轮放行之后，原来那一轮也不再显示「等你确认」。
+        assertNull(gate("run-2").check("tap_element", args(), false, target))
+        assertNull(CriticalActionLedger.pendingFor("run-1", 1_000_000L))
+    }
+
     @Test fun confirmationExpiresAndKindsCanBeTurnedOff() {
         val target = { ActionTarget("删除", "", "com.example.notes") }
         assertTrue(gate("run-1", clock = 0L).check("tap_element", args(), false, target) != null)

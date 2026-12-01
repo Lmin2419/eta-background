@@ -2368,4 +2368,15 @@
   <string name="timeline_clear_title">Clear the whole activity log?</string>
   <string name="timeline_clear_confirm">Clear</string>
   <string name="safety_log_group">Activity</string>
+  <string name="confirm_notice_pay">Wants to pay: “%1$s”. Waiting for your OK.</string>
+  <string name="confirm_notice_send">Wants to send: “%1$s”. Waiting for your OK.</string>
+  <string name="confirm_notice_delete">Wants to delete: “%1$s”. Waiting for your OK.</string>
+  <string name="confirm_allow">Allow</string>
+  <string name="confirm_deny">Don\'t</string>
+  <string name="confirm_reply_allow">Yes, I confirm this step. Go ahead.</string>
+  <string name="confirm_reply_deny">No, don\'t do this step. Stop here.</string>
+  <string name="task_public_running">Pangxiaopang is working on a task</string>
+  <string name="task_public_done">Pangxiaopang finished a task</string>
+  <string name="task_public_step">Step %1$d</string>
+  <string name="task_public_needs_you">Needs your OK</string>
 </resources>

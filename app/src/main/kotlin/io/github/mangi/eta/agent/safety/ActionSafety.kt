@@ -151,10 +151,14 @@ internal object CriticalActions {
  */
 internal object CriticalActionLedger {
     private const val WINDOW_MS = 15 * 60 * 1000L
-    private data class Entry(val runId: String, val at: Long)
+    private data class Entry(val runId: String, val at: Long, val kind: CriticalActionKind?, val label: String)
     private val entries = ConcurrentHashMap<String, Entry>()
 
-    fun allow(conversationKey: String, runId: String, targetKey: String, nowMs: Long): Boolean {
+    /** 某一轮里被拦下、还在等用户确认的动作（通知里显示「要付款：xxx」和「允许 / 不要」）。 */
+    data class Pending(val kind: CriticalActionKind, val label: String)
+
+    fun allow(conversationKey: String, runId: String, targetKey: String, nowMs: Long,
+        kind: CriticalActionKind? = null, label: String = ""): Boolean {
         val key = "$conversationKey|$targetKey"
         entries.entries.removeIf { nowMs - it.value.at > WINDOW_MS }
         val previous = entries[key]
@@ -162,9 +166,14 @@ internal object CriticalActionLedger {
             entries.remove(key)
             return true
         }
-        if (previous == null) entries[key] = Entry(runId, nowMs)
+        if (previous == null) entries[key] = Entry(runId, nowMs, kind, label)
         return false
     }
+
+    /** [runId] 这一轮最后拦下、还没过期的确认请求。 */
+    fun pendingFor(runId: String, nowMs: Long = System.currentTimeMillis()): Pending? = entries.values
+        .filter { it.runId == runId && nowMs - it.at <= WINDOW_MS && it.kind != null }
+        .maxByOrNull { it.at }?.let { Pending(it.kind!!, it.label) }
 
     internal fun clearForTest() = entries.clear()
 }
@@ -207,7 +216,7 @@ internal class ActionSafetyGate(
             val kind = CriticalActions.classify(hit.text, hit.description)?.takeIf { it in safety.confirmKinds } ?: return null
             val label = hit.text.ifBlank { hit.description }.trim()
             val key = "${hit.packageName.orEmpty()}|${kind.wire}|${normalizeLabel(label)}"
-            if (!CriticalActionLedger.allow(conversationKey, runId, key, now())) return confirmError(kind, label)
+            if (!CriticalActionLedger.allow(conversationKey, runId, key, now(), kind, label)) return confirmError(kind, label)
         }
         return null
     }

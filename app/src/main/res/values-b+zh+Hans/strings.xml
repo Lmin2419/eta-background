@@ -2341,4 +2341,15 @@
   <string name="timeline_clear_title">清除全部操作记录？</string>
   <string name="timeline_clear_confirm">清除</string>
   <string name="safety_log_group">操作记录</string>
+  <string name="confirm_notice_pay">要付款：「%1$s」，等你确认</string>
+  <string name="confirm_notice_send">要发送：「%1$s」，等你确认</string>
+  <string name="confirm_notice_delete">要删除：「%1$s」，等你确认</string>
+  <string name="confirm_allow">允许</string>
+  <string name="confirm_deny">不要</string>
+  <string name="confirm_reply_allow">可以，我确认这一步，继续做。</string>
+  <string name="confirm_reply_deny">不要做这一步，先停下。</string>
+  <string name="task_public_running">胖小胖正在执行任务</string>
+  <string name="task_public_done">胖小胖的任务结束了</string>
+  <string name="task_public_step">第 %1$d 步</string>
+  <string name="task_public_needs_you">等你确认</string>
 </resources>
