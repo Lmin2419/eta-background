@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,6 +65,11 @@ internal fun FocusHome(
     var draft by rememberSaveable { mutableStateOf("") }
     val sendLabel = stringResource(R.string.focus_send)
     val canSend = draft.isNotBlank()
+    var focused by remember { mutableStateOf(false) }
+    val expanded = focused || draft.isNotEmpty()
+    val sendInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val radius = EtaTheme.shapes.composerRadius(io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON)
+    val shape = RoundedCornerShape(radius)
     val submit: () -> Unit = {
         val typed = draft.trim()
         if (typed.isNotEmpty()) {
@@ -83,20 +93,7 @@ internal fun FocusHome(
                 label = stringResource(R.string.theme_history),
                 onClick = openHistory,
             )
-            if (modelLabel != null) {
-                Text(
-                    text = modelLabel,
-                    style = EtaTheme.type.footnote,
-                    color = EtaTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                )
-            } else {
-                Spacer(modifier = Modifier.weight(1f))
-            }
+            Spacer(Modifier.weight(1f))
             ThemeAction(
                 icon = Icons.Outlined.Add,
                 label = stringResource(R.string.eta_new_session),
@@ -120,75 +117,54 @@ internal fun FocusHome(
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(EtaTheme.colors.surfaceRaised)
-                        .border(1.dp, EtaTheme.colors.outline, RoundedCornerShape(28.dp))
-                        .padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
-                ) {
-                    BasicTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp),
-                        textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
-                        cursorBrush = SolidColor(EtaTheme.colors.accent),
-                        minLines = 2,
-                        maxLines = 6,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { submit() }),
-                        decorationBox = { innerTextField ->
-                            Box {
-                                if (draft.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.focus_input_hint),
-                                        style = EtaTheme.type.body,
-                                        color = EtaTheme.colors.textSecondary,
-                                        modifier = Modifier.align(Alignment.TopStart),
-                                    )
+                Box(Modifier.fillMaxWidth().testTag("focus-composer").clip(shape)
+                    .background(EtaTheme.colors.surfaceRaised)
+                    .border(1.dp, if (focused) EtaTheme.colors.textSecondary else EtaTheme.colors.outline, shape)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    Column(Modifier.fillMaxWidth()) {
+                        BasicTextField(
+                            value = draft, onValueChange = { draft = it },
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(start = 12.dp, end = if (expanded) 12.dp else 48.dp)
+                                .onFocusChanged { focused = it.isFocused }
+                                .heightIn(min = if (expanded) 60.dp else 48.dp),
+                            textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
+                            cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
+                            minLines = 1, maxLines = 6,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = { submit() }),
+                            decorationBox = { field ->
+                                Box(Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.CenterStart) {
+                                    if (draft.isEmpty()) Text(stringResource(R.string.focus_input_hint),
+                                        style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary)
+                                    field()
                                 }
-                                innerTextField()
-                            }
-                        },
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ThemeAction(
-                            icon = Icons.Outlined.Mic,
-                            label = stringResource(R.string.hub_compose_voice),
-                            onClick = actions.onVoice,
+                            },
                         )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (canSend) EtaTheme.colors.accent else EtaTheme.colors.surfaceSunken
-                                )
-                                .clickable(
-                                    enabled = canSend,
-                                    onClickLabel = sendLabel,
-                                    role = Role.Button,
-                                    onClick = submit,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ArrowUpward,
-                                contentDescription = sendLabel,
-                                tint = if (canSend) EtaTheme.colors.onAccent else EtaTheme.colors.textSecondary,
-                                modifier = Modifier.size(22.dp),
-                            )
+                        if (expanded) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), actions.onVoice)
+                                if (modelLabel != null) Text(modelLabel, Modifier.weight(1f).padding(horizontal = 4.dp),
+                                    style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                else Spacer(Modifier.weight(1f))
+                                Box(Modifier.size(48.dp).testTag("focus-send-target").clip(CircleShape)
+                                    .clickable(enabled = canSend, role = Role.Button, interactionSource = sendInteraction, indication = null, onClick = submit),
+                                    contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(36.dp).testTag("focus-send-disc").clip(CircleShape).background(
+                                        if (canSend) EtaTheme.colors.textPrimary else EtaTheme.colors.surfaceSunken)
+                                        .indication(sendInteraction, LocalIndication.current),
+                                        contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Outlined.ArrowUpward, sendLabel, Modifier.size(20.dp),
+                                            tint = if (canSend) EtaTheme.colors.canvas else EtaTheme.colors.textSecondary)
+                                    }
+                                }
+                            }
                         }
                     }
+                    if (!expanded) ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice),
+                        actions.onVoice, Modifier.align(Alignment.CenterEnd))
                 }
 
                 Spacer(modifier = Modifier.height(48.dp))

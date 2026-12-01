@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +60,7 @@ private fun FocusHeader(state: MeHubState, actions: MeHubActions) {
         )
         Box(
             Modifier.fillMaxWidth()
-                .background(EtaTheme.colors.outline.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
+                .clip(EtaTheme.shapes.radiusLg).background(EtaTheme.colors.surfaceSunken)
                 .clickable(onClick = actions.onSettingsSearch)
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
@@ -73,7 +75,7 @@ private fun FocusHeader(state: MeHubState, actions: MeHubActions) {
             }
         }
         Row(
-            Modifier.clickable(onClick = actions.onModels).padding(vertical = 4.dp),
+            Modifier.clip(EtaTheme.shapes.radiusSm).clickable(onClick = actions.onModels).heightIn(min = 48.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -97,7 +99,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
     val total = state.permissions.items.size
 
     Column(
-        Modifier.fillMaxWidth().background(navy).padding(24.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(EtaTheme.shapes.radiusMd).background(navy).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -105,7 +107,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.hub_settings_search),
-                modifier = Modifier.clickable(onClick = actions.onSettingsSearch),
+                modifier = Modifier.clip(EtaTheme.shapes.radiusSm).clickable(onClick = actions.onSettingsSearch).padding(horizontal = 8.dp, vertical = 14.dp),
                 style = EtaTheme.type.footnote,
                 color = accent,
             )
@@ -121,7 +123,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
             }
             Column(
                 horizontalAlignment = Alignment.End,
-                modifier = Modifier.clickable { jump("section_permissions") },
+                modifier = Modifier.clip(EtaTheme.shapes.radiusXs).clickable { jump("section_permissions") }.padding(4.dp),
             ) {
                 Text(
                     stringResource(R.string.board_access_count, available, total),
@@ -135,7 +137,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().height(2.dp).background(accent))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(accent.copy(alpha = 0.4f)))
 
     }
 }
@@ -169,7 +171,7 @@ private fun JournalHeader(actions: MeHubActions, jump: (String) -> Unit) {
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.hub_settings_search),
-                modifier = Modifier.clickable(onClick = actions.onSettingsSearch),
+                modifier = Modifier.clip(EtaTheme.shapes.radiusSm).clickable(onClick = actions.onSettingsSearch).padding(horizontal = 8.dp, vertical = 14.dp),
                 style = EtaTheme.type.footnote,
                 color = EtaTheme.colors.textSecondary,
             )
@@ -195,7 +197,7 @@ private fun JournalItems(sections: List<Pair<Int, String>>, jump: (String) -> Un
 @Composable
 private fun JournalEntry(label: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 11.dp),
+        Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusXs).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

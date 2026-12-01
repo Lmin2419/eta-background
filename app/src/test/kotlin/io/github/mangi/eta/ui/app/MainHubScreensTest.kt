@@ -330,6 +330,38 @@ class MainHubScreensTest {
         assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.AppearanceSettings, target)
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun focusedComposerExpandsAndKeepsTheSendTarget() {
+        for ((suffix, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f),
+            Triple("font130", false, 1.3f), Triple("font200", false, 2f))) {
+            val appearance = io.github.mangi.eta.data.model.AppearanceSettings(
+                themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON,
+                themeMode = if (dark) io.github.mangi.eta.data.model.AppearanceThemeMode.DARK else io.github.mangi.eta.data.model.AppearanceThemeMode.LIGHT)
+            val shot = DeviceModeScreens.capture("focus-edit-" + suffix, dark = dark, fontScale = scale, deviceMode = false, act = { panel ->
+                fun bounds(tag: String) = panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == tag }.boundsInRoot
+                val collapsed = bounds("focus-composer")
+                val editor = panel.nodes().single { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.SetText) != null }
+                editor.config[androidx.compose.ui.semantics.SemanticsActions.RequestFocus].action!!.invoke()
+                panel.advance(8)
+                assertTrue("Tapping the empty field should expand it", bounds("focus-composer").height > collapsed.height)
+                editor.config[androidx.compose.ui.semantics.SemanticsActions.SetText].action!!
+                    .invoke(androidx.compose.ui.text.AnnotatedString("把今天的会议整理成待办"))
+                panel.advance(8)
+                val target = bounds("focus-send-target")
+                val disc = bounds("focus-send-disc")
+                val density = org.robolectric.RuntimeEnvironment.getApplication().resources.displayMetrics.density
+                assertTrue(target.width >= 48 * density - 1 && target.height >= 48 * density - 1)
+                assertEquals(36 * density, disc.width, 1f)
+                assertEquals(target.center.x, disc.center.x, 1f)
+                assertEquals(target.center.y, disc.center.y, 1f)
+            }) {
+                AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) { Hub(HubTab.Chat) }
+            }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+        }
+    }
+
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))
 
     @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills"))

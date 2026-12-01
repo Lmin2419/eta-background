@@ -102,6 +102,7 @@ internal fun MeHubTab(
     onFocused: () -> Unit = {},
 ) {
     val preset = LocalAppearanceSettings.current.themePreset
+    val cardShape = if (preset == AppearanceThemePreset.CLASSIC) EtaTheme.shapes.radiusLg else RoundedCornerShape(EtaTheme.shapes.cardRadius(preset))
     var indexTarget by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     var showAbilities by androidx.compose.runtime.saveable.rememberSaveable(preset.key) { androidx.compose.runtime.mutableStateOf(false) }
     val header = buildMap<String, @Composable () -> Unit> {
@@ -127,7 +128,7 @@ internal fun MeHubTab(
             Box(Modifier.padding(horizontal = 16.dp)) { TileGrid(tiles) }
         }
         put("more") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
                 state.barSummary?.let { summary ->
                     EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = summary,
                         startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onEditBar)
@@ -149,7 +150,7 @@ internal fun MeHubTab(
         header = if (preset == AppearanceThemePreset.CLASSIC) header else buildMap {
             put("layout-header") { MeLayoutHeader(preset, state, actions) { indexTarget = it } }
             put("abilities") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
                     EtaArrowPreference(stringResource(R.string.me_tools_and_shortcuts), onClick = { showAbilities = !showAbilities })
                     if (showAbilities) {
                         header.getValue("model")()

@@ -2,6 +2,10 @@ package io.github.mangi.eta.ui.app.hub
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -80,7 +84,7 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
                 item { Text(stringResource(R.string.journal_empty_day), style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(vertical = 24.dp)) }
             } else {
                 items(dayEntries, key = { "entry-" + it.id }) { entry ->
-                    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp)
+                    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
                         .clickable(role = Role.Button) { actions.onConversationSelected(entry.id) }.padding(vertical = 10.dp)) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
                         Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.headline.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -124,16 +128,23 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<Loc
 private fun DayCell(day: LocalDate, isSelected: Boolean, hasEntry: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val description = remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(day) }
-    Box(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-        .background(if (isSelected) EtaTheme.colors.accent else Color.Transparent)
-        .clickable(role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = description; selected = isSelected }, contentAlignment = Alignment.Center) {
-        Column(Modifier.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(day.dayOfMonth.toString(), style = EtaTheme.type.footnote, color = if (isSelected) EtaTheme.colors.onAccent else EtaTheme.colors.textPrimary)
-            Box(Modifier.padding(top = 2.dp).size(4.dp).background(
-                if (hasEntry) (if (isSelected) EtaTheme.colors.onAccent else EtaTheme.colors.textSecondary) else Color.Transparent,
-                CircleShape,
-            ))
+    val interaction = remember(day) { MutableInteractionSource() }
+    val dial = if (LocalDensity.current.fontScale >= 1.5f) 40.dp else 32.dp
+    Box(modifier.heightIn(min = 48.dp)
+        .selectable(selected = isSelected, role = Role.RadioButton, interactionSource = interaction,
+            indication = null, onClick = onClick)
+        .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(dial).clip(CircleShape)
+                .then(if (isSelected) Modifier.border(1.dp, EtaTheme.colors.accent, CircleShape)
+                    .background(EtaTheme.colors.accentSoft) else Modifier)
+                .indication(interaction, LocalIndication.current), contentAlignment = Alignment.Center) {
+                Text(day.dayOfMonth.toString(), style = EtaTheme.type.footnote, maxLines = 1,
+                    color = if (isSelected) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary)
+            }
+            Box(Modifier.padding(top = 2.dp).size(3.dp)
+                .background(if (hasEntry) EtaTheme.colors.textSecondary else Color.Transparent, CircleShape))
         }
     }
 }

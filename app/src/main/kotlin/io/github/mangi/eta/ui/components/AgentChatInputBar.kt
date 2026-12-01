@@ -130,8 +130,6 @@ private val SendButtonVisualSize = ChatInputActionIconSize
 private val SendIconSize = 16.dp
 private val StopIconSize = 10.dp
 private val ThinkingIconSize = 21.dp
-private val InputContainerRadius = 28.dp
-private val InputContainerShape = RoundedCornerShape(InputContainerRadius)
 
 /**
  * 电脑会话对输入器的定制：执行中的占位文字，以及发送时直接插队的入口。
@@ -197,6 +195,8 @@ internal fun AgentChatInputBar(
     modifier: Modifier = Modifier,
     backgroundCompacting: Boolean = false,
 ) {
+    val composerRadius = EtaTheme.shapes.composerRadius(io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset)
+    val composerShape = remember(composerRadius) { RoundedCornerShape(composerRadius) }
     val remoteComposer = LocalRemoteComposer.current
     val keyboard = LocalSoftwareKeyboardController.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -372,11 +372,11 @@ internal fun AgentChatInputBar(
             // 输入胶囊：上游 COUI 的流体液态玻璃（背后的消息被折射、模糊透出），不支持时退回胖小胖的玻璃。
             io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = InputContainerShape,
+                shape = composerShape,
                 capsule = true,
                 onClick = null,
-                // 圆角矩形（28dp），不是胶囊：多行时也保持矩形。
-                cornerRadius = InputContainerRadius,
+                // 玻璃边缘与发送动效共用同一个外轮廓。
+                cornerRadius = composerRadius,
                 wrapContent = true,
                 // 输入框更实一些：玻璃上铺一层约 78% 的白（深色模式为深灰），背后的文字只隐约透出。
                 fillAlpha = 0.78f,
@@ -386,7 +386,7 @@ internal fun AgentChatInputBar(
                     .fillMaxWidth()
                     // 发送后一道光从左到右扫过玻璃（画在内容下面，不盖文字）。
                     .drawWithCache {
-                        val outline = InputContainerShape.createOutline(size, layoutDirection, this)
+                        val outline = composerShape.createOutline(size, layoutDirection, this)
                         onDrawBehind {
                             val p = sweepProgress.value
                             if (p > 0.001f && p < 0.999f) {

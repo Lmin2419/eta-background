@@ -13,6 +13,17 @@ object EtaShapes {
     val radiusFull = RoundedCornerShape(999.dp)
     /** 玻璃窗口、悬浮侧栏。 */
     val radiusWindow = RoundedCornerShape(36.dp)
+    internal fun composerRadius(preset: AppearanceThemePreset) = when (preset) {
+        AppearanceThemePreset.CLASSIC, AppearanceThemePreset.CELADON -> 28.dp
+        AppearanceThemePreset.TIDE -> 14.dp
+        AppearanceThemePreset.MULBERRY -> 10.dp
+    }
+    internal fun cardRadius(preset: AppearanceThemePreset) = when (preset) {
+        AppearanceThemePreset.CLASSIC -> 24.dp
+        AppearanceThemePreset.CELADON -> 20.dp
+        AppearanceThemePreset.TIDE -> 14.dp
+        AppearanceThemePreset.MULBERRY -> 8.dp
+    }
     private val classicBubble = RoundedCornerShape(18.dp)
     private val tideBubble = RoundedCornerShape(10.dp)
     private val mulberryBubble = RoundedCornerShape(26.dp)

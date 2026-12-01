@@ -578,9 +578,20 @@ internal fun AgentConversationMessages(
     val turnStarts = remember(visibleMessages, journal) {
         if (journal) visibleMessages.indices.filter { visibleMessages[it] is UserMessageUi } else emptyList()
     }
-    val lastTurn = turnStarts.lastOrNull()?.let { visibleMessages[it].id }
-    var selectedChapter by androidx.compose.runtime.saveable.rememberSaveable(lastTurn) { mutableStateOf<String?>(null) }
+    var selectedChapter by androidx.compose.runtime.saveable.rememberSaveable(pinTurnRequest) { mutableStateOf<String?>(null) }
     val chapter = turnStarts.indexOfFirst { visibleMessages[it].id == selectedChapter }.takeIf { it >= 0 } ?: turnStarts.lastIndex
+    var beforeTurn by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(beforeTurn, turnStarts, historyLoadState) {
+        val requested = beforeTurn ?: return@LaunchedEffect
+        val previous = turnStarts.indexOfFirst { visibleMessages[it].id == requested } - 1
+        if (previous >= 0) {
+            selectedChapter = visibleMessages[turnStarts[previous]].id
+            scrollState.requestScrollToItem(0)
+            beforeTurn = null
+        } else if (!hasEarlierMessages || historyLoadState == ConversationHistoryLoadState.Failed) {
+            beforeTurn = null
+        }
+    }
     val pageStart = if (chapter > 0) turnStarts[chapter] else 0
     val pageEnd = if (chapter >= 0) turnStarts.getOrNull(chapter + 1) ?: visibleMessages.size else visibleMessages.size
     val pageMessages = if (pageStart == 0 && pageEnd == visibleMessages.size) visibleMessages else visibleMessages.subList(pageStart, pageEnd)
@@ -920,10 +931,16 @@ internal fun AgentConversationMessages(
     }
     ReadingViewport(modifier, hasReadingBar, header = {
         if (chapter >= 0) {
-            JournalChapterBar(visibleMessages, turnStarts, chapter) { index ->
+            JournalChapterBar(visibleMessages, turnStarts, chapter, hasEarlierMessages) { index ->
                 onBottomAnchorChanged(false)
-                selectedChapter = visibleMessages[turnStarts[index]].id
-                scrollState.requestScrollToItem(0)
+                if (index < 0) {
+                    beforeTurn = visibleMessages[turnStarts.first()].id
+                    if (historyLoadState != ConversationHistoryLoadState.Loading) onLoadEarlierMessages()
+                } else {
+                    beforeTurn = null
+                    selectedChapter = if (index == turnStarts.lastIndex) null else visibleMessages[turnStarts[index]].id
+                    scrollState.requestScrollToItem(0)
+                }
             }
         } else {
             ExecutionLogBar(visibleMessages) { jumpId = it }

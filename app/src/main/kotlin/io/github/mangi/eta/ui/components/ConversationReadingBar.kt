@@ -5,6 +5,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -119,7 +120,7 @@ internal fun ExecutionLogBar(messages: List<AgentChatMessageUi>, onJump: (String
 }
 
 @Composable
-internal fun JournalChapterBar(messages: List<AgentChatMessageUi>, starts: List<Int>, chapter: Int, select: (Int) -> Unit) {
+internal fun JournalChapterBar(messages: List<AgentChatMessageUi>, starts: List<Int>, chapter: Int, hasEarlier: Boolean, select: (Int) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val ink = EtaTheme.colors.textPrimary
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
@@ -128,8 +129,8 @@ internal fun JournalChapterBar(messages: List<AgentChatMessageUi>, starts: List<
                 Modifier.weight(1f).clickable { open = !open }.padding(vertical = 12.dp),
                 color = ink, style = EtaTheme.type.headline.copy(fontFamily = FontFamily.Serif))
             for (delta in listOf(-1, 1)) {
-                val enabled = chapter + delta in starts.indices
-                Box(Modifier.size(48.dp).clickable(enabled = enabled) { open = false; select(chapter + delta) },
+                val enabled = chapter + delta in starts.indices || (delta < 0 && chapter == 0 && hasEarlier)
+                Box(Modifier.size(48.dp).clip(EtaTheme.shapes.radiusFull).clickable(enabled = enabled) { open = false; select(chapter + delta) },
                     contentAlignment = Alignment.Center) {
                     Icon(if (delta < 0) Icons.Outlined.ChevronLeft else Icons.Outlined.ChevronRight,
                         stringResource(if (delta < 0) R.string.journal_prev_chapter else R.string.journal_next_chapter),

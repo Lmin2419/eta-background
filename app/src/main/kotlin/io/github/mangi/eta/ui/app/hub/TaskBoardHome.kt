@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,11 +57,11 @@ internal fun TaskBoardHome(state: ConversationPaneUiState, actions: ChatHubActio
             val wide = maxWidth >= 310.dp && fontScale < 1.5f
             Column(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (wide) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         RunningLane(running, actions, Modifier.weight(1f))
                         SavedLane(actions.commonTasks, actions, Modifier.weight(1f))
                     }
@@ -76,7 +77,8 @@ internal fun TaskBoardHome(state: ConversationPaneUiState, actions: ChatHubActio
 
 @Composable
 private fun Masthead(runningCount: Int, onHistory: () -> Unit, onCompose: () -> Unit, onVoice: () -> Unit, onOpenTasks: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(MastheadBg).padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp)
+        .clip(EtaTheme.shapes.radiusMd).background(MastheadBg).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.theme_workspace_title),
@@ -89,7 +91,7 @@ private fun Masthead(runningCount: Int, onHistory: () -> Unit, onCompose: () -> 
             ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), onVoice, tint = MastheadFg)
         }
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button,
+        Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusXs).clickable(role = Role.Button,
             onClickLabel = stringResource(R.string.board_all_tasks), onClick = onOpenTasks)
             .heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(runningCount.toString(), style = EtaTheme.type.title1.copy(fontSize = 48.sp, lineHeight = 52.sp),
@@ -104,22 +106,23 @@ private fun Masthead(runningCount: Int, onHistory: () -> Unit, onCompose: () -> 
 @Composable
 private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubActions, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(10.dp)).background(EtaTheme.colors.surfaceRaised).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surfaceRaised)
+            .border(1.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusMd).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.board_running), style = EtaTheme.type.footnote,
-                color = EtaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+                color = EtaTheme.colors.textSecondary, modifier = Modifier.weight(1f).padding(start = 4.dp, top = 4.dp))
         }
         if (running.isEmpty()) {
             EmptyAction(R.string.board_empty_running, actions.onOpenTasks)
         } else {
             running.take(3).forEach { item ->
+                LaneRule()
                 Column(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
-                        .background(EtaTheme.colors.surfaceSunken)
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
                         .clickable(role = Role.Button, onClick = { actions.onConversationSelected(item.id) })
-                        .padding(10.dp),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(item.title, style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary,
@@ -137,19 +140,20 @@ private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubAc
 @Composable
 private fun SavedLane(tasks: List<CommonTask>, actions: ChatHubActions, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(10.dp)).background(EtaTheme.colors.surfaceRaised).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surfaceRaised)
+            .border(1.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusMd).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(stringResource(R.string.board_saved), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        Text(stringResource(R.string.board_saved), Modifier.padding(start = 4.dp, top = 4.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         if (tasks.isEmpty()) {
             EmptyAction(R.string.board_empty_saved, actions.onOpenTasks)
         } else {
             tasks.take(4).forEach { task ->
+                LaneRule()
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
-                        .background(EtaTheme.colors.surfaceSunken)
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
                         .clickable(role = Role.Button, onClick = { actions.onRunCommonTask(task) })
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(task.name, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
@@ -163,6 +167,11 @@ private fun SavedLane(tasks: List<CommonTask>, actions: ChatHubActions, modifier
 }
 
 @Composable
+private fun LaneRule() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(0.5.dp).background(EtaTheme.colors.outline))
+}
+
+@Composable
 private fun PinnedLane(pinned: List<ConversationSummaryUi>, actions: ChatHubActions) {
     Column(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.board_pinned), style = EtaTheme.type.footnote,
@@ -170,7 +179,7 @@ private fun PinnedLane(pinned: List<ConversationSummaryUi>, actions: ChatHubActi
         pinned.take(5).forEachIndexed { index, item ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
                     .clickable(role = Role.Button, onClick = { actions.onConversationSelected(item.id) })
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -185,9 +194,9 @@ private fun PinnedLane(pinned: List<ConversationSummaryUi>, actions: ChatHubActi
 @Composable
 private fun EmptyAction(labelRes: Int, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(6.dp))
-            .background(EtaTheme.colors.surfaceSunken).clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {

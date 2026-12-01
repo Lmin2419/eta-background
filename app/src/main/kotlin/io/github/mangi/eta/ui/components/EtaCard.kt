@@ -16,8 +16,8 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 internal object EtaCardDefaults {
-    /** 上游 COUI 设置卡片：24dp 平滑圆角、无阴影。 */
-    val CornerRadius = 24.dp
+    val CornerRadius: androidx.compose.ui.unit.Dp
+        @Composable get() = EtaTheme.shapes.cardRadius(io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset)
 }
 
 @Composable
