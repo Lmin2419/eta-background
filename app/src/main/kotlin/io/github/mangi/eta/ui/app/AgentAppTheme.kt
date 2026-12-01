@@ -14,7 +14,7 @@ import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.resolveEtaColors
-import io.github.mangi.eta.ui.theme.seedColor
+import io.github.mangi.eta.ui.theme.accentSeedColor
 import io.github.mangi.eta.ui.theme.toMiuixColors
 import io.github.mangi.eta.ui.theme.usesGeneratedAccent
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
@@ -60,8 +60,14 @@ fun AgentAppTheme(
     val keyColor = when {
         !appearance.usesGeneratedAccent -> null
         appearance.accentColor == AppearanceAccentColor.SYSTEM -> systemSeedColor
-        else -> appearance.accentColor.seedColor()
+        else -> appearance.accentSeedColor()
     }
+    // 流光颜色跟着外观设置走（本进程里所有流光读 EtaGlow）。
+    val glowContext = androidx.compose.ui.platform.LocalContext.current
+    val glowStops = remember(appearance) {
+        io.github.mangi.eta.ui.theme.EtaGlowPalettes.resolve(appearance, io.github.mangi.eta.ui.theme.EtaGlow.systemAccent(glowContext))
+    }
+    androidx.compose.runtime.SideEffect { io.github.mangi.eta.ui.theme.EtaGlow.set(glowStops) }
     val controller = remember(appearance, colorSchemeMode, keyColor, isDark) {
         ThemeController(
             colorSchemeMode = colorSchemeMode,

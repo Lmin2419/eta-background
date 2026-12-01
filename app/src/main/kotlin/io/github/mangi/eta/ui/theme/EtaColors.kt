@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 
 /** Source of truth: etax/design/01-design-language.md §2. */
@@ -48,7 +49,8 @@ data class EtaColors(
     val onStatus: Color get() = Color.White
     val toastBackground: Color get() = if (isDark) Color(0xFFF2F1EF) else Color(0xFF1F1F1F)
     val toastForeground: Color get() = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F3)
-    val toastAction: Color get() = if (isDark) Color(0xFF9A4426) else Color(0xFFF2B8A2)
+    /** 提示条上的按钮字：跟着主色走（浅色主题里提示条是深底，用浅一档；深色主题反过来）。 */
+    val toastAction: Color get() = brand.withHslLightness(if (isDark) 0.38f else 0.80f)
     val shadow: Color get() = Color(0xFF1A1612)
     val tileBlue: Color get() = Color(0xFF3B82F6)
     val tileCaramel: Color get() = Color(0xFFD27A2C)
@@ -76,13 +78,15 @@ data class EtaColors(
             brand = primary, onBrand = onPrimary)
 }
 
-/** 胖小胖 warm aurora: honey → peach → rose → lavender. Only for "AI is working". */
+/**
+ * 流光四色，只用于「AI 在干活」。阶段 12 起是同一色相的深浅；2026111657 起跟着「流光配色」走
+ * （默认跟随主题色，焦糖主题下就是原来的珊瑚），见 [EtaGlow]。名字沿用最早的蜂蜜→薰衣草。
+ */
 object EtaAurora {
-    // 阶段 12：流光只用同一种珊瑚色的深浅（与 Claude 的橘色一致），不再是蜂蜜→玫瑰→薰衣草彩虹。
-    val honey = Color(0xFFF2B8A2)
-    val peach = Color(0xFFE38D6F)
-    val rose = Color(0xFFD97757)
-    val lavender = Color(0xFFB85A3A)
+    val honey: Color get() = EtaGlow.stops.light
+    val peach: Color get() = EtaGlow.stops.mid
+    val rose: Color get() = EtaGlow.stops.main
+    val lavender: Color get() = EtaGlow.stops.deep
     val stops get() = arrayOf(0f to honey, 0.35f to peach, 0.70f to rose, 1f to lavender)
     const val angleDegrees = 100f
 }
@@ -121,6 +125,18 @@ fun darkEtaColors() = EtaColors(
     textQuiet = Color(0xFF6F6D6A), brand = Color(0xFFE38D6F), onBrand = Color(0xFF2A1208),
 )
 
+/** 主题色的种子：自定义时用自己挑的颜色。 */
+internal fun io.github.mangi.eta.data.model.AppearanceSettings.accentSeedColor(): Color =
+    if (accentColor == AppearanceAccentColor.CUSTOM) Color(customAccentArgb.toInt()) else accentColor.seedColor()
+
+/** 同色相换亮度（HSL）。 */
+internal fun Color.withHslLightness(lightness: Float): Color {
+    val hsl = FloatArray(3)
+    androidx.core.graphics.ColorUtils.colorToHSL(toArgb(), hsl)
+    hsl[2] = lightness
+    return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+}
+
 /** Keep the existing user-selectable seed palette; the default brand is defined above. */
 internal fun AppearanceAccentColor.seedColor(): Color = when (this) {
     AppearanceAccentColor.SYSTEM, AppearanceAccentColor.BLUE -> Color(0xFF3482FF)
@@ -131,4 +147,5 @@ internal fun AppearanceAccentColor.seedColor(): Color = when (this) {
     AppearanceAccentColor.YELLOW -> Color(0xFF7D5700)
     AppearanceAccentColor.GREEN -> Color(0xFF006D3B)
     AppearanceAccentColor.TEAL -> Color(0xFF006A6A)
+    AppearanceAccentColor.CUSTOM -> Color(0xFF3482FF)
 }

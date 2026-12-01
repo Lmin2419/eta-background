@@ -177,7 +177,8 @@ private fun CameraRingPreview(
     modifier: Modifier,
 ) {
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val colors = remember { EdgeLightColors.map { it.toArgb() }.toIntArray() }
+    val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
+    val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
     val rotation by rememberInfiniteTransition(label = "camera_ring_preview").animateFloat(
         initialValue = 0f, targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(EtaTheme.motion.auroraMillis / 2, easing = LinearEasing), RepeatMode.Restart),

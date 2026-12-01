@@ -75,13 +75,13 @@ class EtaThemeTest {
         }
     }
 
-    @Test fun pureBlackOptionKeepsItsExistingScopeAndPreservesRaisedSurfaces() {
+    @Test fun pureBlackWorksInDarkModeForEveryColorSchemeAndPreservesRaisedSurfaces() {
         listOf(false, true).forEach { dark ->
             listOf(false, true).forEach { monet ->
                 val resolved = resolveEtaColors(AppearanceSettings(monetEnabled = monet, pureBlackEnabled = true), dark, lightColorScheme())
                 val base = if (dark) darkEtaColors() else lightEtaColors()
-                assertEquals(if (dark && monet) Color.Black else base.canvas, resolved.canvas)
-                assertEquals(if (dark && monet) Color.Black else base.surface, resolved.surface)
+                assertEquals(if (dark) Color.Black else base.canvas, resolved.canvas)
+                assertEquals(if (dark) Color.Black else base.surface, resolved.surface)
                 assertEquals(base.surfaceRaised, resolved.surfaceRaised)
             }
         }
