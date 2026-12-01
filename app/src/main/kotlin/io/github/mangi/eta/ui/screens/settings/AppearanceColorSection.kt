@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -55,7 +56,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.ColorUtils
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearanceGlowPalette
@@ -65,6 +65,7 @@ import io.github.mangi.eta.ui.components.EtaWindowDialog
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.theme.EtaGlow
 import io.github.mangi.eta.ui.theme.EtaGlowPalettes
+import io.github.mangi.eta.ui.theme.EtaHsl
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.GlowStops
 import io.github.mangi.eta.ui.theme.seedColor
@@ -279,13 +280,13 @@ private fun GlowChip(label: String, stops: GlowStops, selected: Boolean, onClick
 @Composable
 private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () -> Unit, onConfirm: (Long) -> Unit) {
     var hsl by remember(show, initialArgb) {
-        mutableStateOf(FloatArray(3).also { ColorUtils.colorToHSL(initialArgb.toInt(), it) }.toList())
+        mutableStateOf(EtaHsl.of(Color(initialArgb.toInt())).toList())
     }
-    val argb = 0xFF000000L or (ColorUtils.HSLToColor(hsl.toFloatArray()).toLong() and 0xFFFFFF)
+    val argb = hslArgb(hsl)
     var hexText by remember(show, initialArgb) { mutableStateOf(ColorSchemeChoices.hex(initialArgb)) }
     fun setHsl(next: List<Float>) {
         hsl = next
-        hexText = ColorSchemeChoices.hex(0xFF000000L or (ColorUtils.HSLToColor(next.toFloatArray()).toLong() and 0xFFFFFF))
+        hexText = ColorSchemeChoices.hex(hslArgb(next))
     }
     EtaWindowDialog(
         show = show,
@@ -318,7 +319,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
                 onValueChange = { value ->
                     hexText = value.take(7)
                     ColorSchemeChoices.parseHex(value)?.let { parsed ->
-                        hsl = FloatArray(3).also { ColorUtils.colorToHSL(parsed.toInt(), it) }.toList()
+                        hsl = EtaHsl.of(Color(parsed.toInt())).toList()
                     }
                 },
                 label = stringResource(R.string.appearance_custom_hex),
@@ -336,7 +337,9 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
     }
 }
 
-private fun hslColor(h: Float, s: Float, l: Float) = Color(ColorUtils.HSLToColor(floatArrayOf(h.coerceIn(0f, 360f), s, l)))
+private fun hslColor(h: Float, s: Float, l: Float) = EtaHsl.color(h.coerceIn(0f, 359.9f), s, l)
+
+private fun hslArgb(hsl: List<Float>): Long = EtaHsl.color(hsl[0], hsl[1], hsl[2]).toArgb().toLong() and 0xFFFFFFFFL
 
 /** 一条可拖的渐变条（0–1）；读屏可以直接设值。 */
 @Composable

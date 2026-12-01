@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.toArgb
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 
 /** Source of truth: etax/design/01-design-language.md §2. */
@@ -131,10 +130,8 @@ internal fun io.github.mangi.eta.data.model.AppearanceSettings.accentSeedColor()
 
 /** 同色相换亮度（HSL）。 */
 internal fun Color.withHslLightness(lightness: Float): Color {
-    val hsl = FloatArray(3)
-    androidx.core.graphics.ColorUtils.colorToHSL(toArgb(), hsl)
-    hsl[2] = lightness
-    return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
+    val hsl = EtaHsl.of(this)
+    return EtaHsl.color(hsl[0], hsl[1], lightness)
 }
 
 /** Keep the existing user-selectable seed palette; the default brand is defined above. */

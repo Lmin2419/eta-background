@@ -5,8 +5,6 @@ import android.os.Build
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.ColorUtils
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearanceGlowPalette
 import io.github.mangi.eta.data.model.AppearanceSettings
@@ -31,12 +29,11 @@ internal object EtaGlowPalettes {
 
     /** 用一个颜色的色相生成四档深浅；接近灰色的颜色保持灰调（饱和度不往上拉）。 */
     fun fromSeed(seed: Color): GlowStops {
-        val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(seed.toArgb(), hsl)
+        val hsl = EtaHsl.of(seed)
         val hue = hsl[0]
         val greyish = hsl[1] < 0.2f
         val tones = TONES.map { (sat, light) ->
-            Color(ColorUtils.HSLToColor(floatArrayOf(hue, if (greyish) hsl[1] else sat, light)))
+            EtaHsl.color(hue, if (greyish) hsl[1] else sat, light)
         }
         return GlowStops(tones[0], tones[1], tones[2], tones[3])
     }
@@ -80,4 +77,45 @@ object EtaGlow {
     fun systemAccent(context: Context): Color? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         runCatching { Color(context.getColor(android.R.color.system_accent1_500)) }.getOrNull()
     } else null
+}
+
+/**
+ * HSL 换算（色相 0–360、饱和度 0–1、亮度 0–1）。纯 Kotlin，不经过 android.graphics：
+ * 主题色派生（提示条按钮字等）在本机 JVM 测试里也会算到。公式与 androidx ColorUtils 相同。
+ */
+internal object EtaHsl {
+    fun of(color: Color): FloatArray {
+        val r = color.red
+        val g = color.green
+        val b = color.blue
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val l = (max + min) / 2f
+        val d = max - min
+        if (d == 0f) return floatArrayOf(0f, 0f, l)
+        val s = (d / (1f - kotlin.math.abs(2f * l - 1f))).coerceIn(0f, 1f)
+        val h = when (max) {
+            r -> ((g - b) / d).mod(6f)
+            g -> (b - r) / d + 2f
+            else -> (r - g) / d + 4f
+        } * 60f
+        return floatArrayOf(h.mod(360f), s, l)
+    }
+
+    fun color(h: Float, s: Float, l: Float): Color {
+        val c = (1f - kotlin.math.abs(2f * l - 1f)) * s
+        val hp = h.mod(360f) / 60f
+        val x = c * (1f - kotlin.math.abs(hp.mod(2f) - 1f))
+        val (r, g, b) = when {
+            hp < 1f -> Triple(c, x, 0f)
+            hp < 2f -> Triple(x, c, 0f)
+            hp < 3f -> Triple(0f, c, x)
+            hp < 4f -> Triple(0f, x, c)
+            hp < 5f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        val m = l - c / 2f
+        fun channel(v: Float) = kotlin.math.round((v + m) * 255f).toInt().coerceIn(0, 255)
+        return Color(channel(r), channel(g), channel(b))
+    }
 }
