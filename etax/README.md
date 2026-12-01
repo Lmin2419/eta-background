@@ -35,7 +35,7 @@
 
 ### 在模拟器上复现引擎冒烟
 
-在有 KVM 的 Linux 主机上配置 JDK 25、Android SDK（37.0、37.2、Build Tools 35）、adb 和 Pillow，再执行以下命令。脚本创建一次性的 `eta_smoke` 模拟器，使用 5554 端口；该端口应当空闲。
+在有 KVM 的 Linux 主机上配置 JDK 25、Android SDK（37.0、37.2、Build Tools 35）、adb 和 Pillow，再执行以下命令。脚本使用 Google APIs 36 x86_64 镜像创建一次性的 `eta_smoke` 模拟器，使用 5554 端口；该端口应当空闲。
 
 ```bash
 bash etax/embed_engine.sh

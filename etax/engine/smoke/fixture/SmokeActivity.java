@@ -54,6 +54,7 @@ public class SmokeActivity extends Activity {
         // 顶部约一半：色块，点击目标区域
         swatch = new View(this);
         swatch.setClickable(true);
+        swatch.setContentDescription("Arm smoke input");
         swatch.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 armed = true;

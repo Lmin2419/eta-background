@@ -5,7 +5,7 @@ set -euo pipefail
 : "${RUNNER_TEMP:?}"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
 mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
-image='system-images;android-34;google_apis;x86_64'
+image='system-images;android-36;google_apis;x86_64'
 sdkmanager "emulator" "$image"
 echo no | avdmanager create avd -n eta_smoke -k "$image" --force
 export ANDROID_SERIAL=emulator-5554

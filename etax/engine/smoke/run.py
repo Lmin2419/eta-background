@@ -72,6 +72,20 @@ class Smoke:
             raise RuntimeError(f"{command}: {reply.get('code', 'failed')}")
         return reply
 
+    def record_window_state(self, label, state):
+        # Window titles, node text and arbitrary engine messages never enter artifacts.
+        reason = state.get("reason") or state.get("code") or "UNKNOWN"
+        if not isinstance(reason, str) or not re.fullmatch(r"[A-Z_]{1,60}", reason):
+            reason = "UNKNOWN"
+        windows = state.get("windows", [])
+        fixture = [w for w in windows if w.get("package") == PKG]
+        with (self.out / "report.txt").open("a", encoding="utf8") as log:
+            entry = (f"{label}: {reason} windows={len(windows)} fixture={len(fixture)} "
+                     f"visible={any(w.get('visible') for w in fixture)} "
+                     f"focused={any(w.get('focused') for w in fixture)}")
+            print(entry, flush=True)
+            log.write(entry + "\n")
+
     def main_frame(self, name):
         frame = self.adb("exec-out", "screencap", "-p")
         (self.out / (name + ".png")).write_bytes(frame)
@@ -170,6 +184,7 @@ class Smoke:
         self.install()
         self.begin("02-display")
         opened = self.rpc("launch", component=COMPONENT, width=480, height=800)
+        self.record_window_state("launch", opened.get("inputState", {}))
         display, task = opened["displayId"], opened["taskId"]
         check(opened["mode"] == "hidden" and display > 0 and task > 0, "fixture did not get a hidden task")
         check(re.search(rf"\bmDisplayId={display}\b", self.shell("dumpsys", "display")), "display missing in Android")
@@ -179,8 +194,18 @@ class Smoke:
         frame, (w, h) = self.hidden_frame(self.stage, display, "initial")
 
         self.begin("04-input")
-        self.rpc("tap", x=w // 2, y=h // 4, coordinateSpace="screenshot", frameId=frame["frameId"],
-                 expectedGeometry=frame["geometry"], displayId=display)
+        def click_when_ready():
+            nonlocal frame, w, h
+            result = self.rpc("tap", x=w // 2, y=h // 4, coordinateSpace="screenshot",
+                              frameId=frame["frameId"], expectedGeometry=frame["geometry"],
+                              displayId=display, accept=("INPUT_NOT_READY",))
+            if result.get("ok"):
+                return True
+            self.record_window_state("tap", result.get("inputState", {}))
+            check(result.get("operationMayHaveRun") is False, "input outcome ambiguous")
+            frame, (w, h) = self.hidden_frame("04-before-click", display, "initial")
+            return False
+        wait_for(click_when_ready, "observer to accept a tap on the fixture", seconds=12)
         self.hidden_frame("04-clicked", display, "clicked")
         self.rpc("text", text="etasmoke", displayId=display)
         self.hidden_frame("04-typed", display, "typed")
