@@ -2267,4 +2267,16 @@
   <string name="hub_settings_search_empty">没有找到相关设置</string>
   <string name="hub_settings_search_in">在「%1$s」里</string>
   <string name="hub_settings_search_summary">输入关键字直接跳到那一项</string>
+  <string name="hub_tab_scheduled">定时</string>
+  <string name="hub_tab_terminal">终端</string>
+  <string name="hub_tab_characters">角色</string>
+  <string name="hub_tab_skills">技能</string>
+  <string name="hub_tab_memory">记忆</string>
+  <string name="hub_tab_images">生图</string>
+  <string name="hub_bar_title">底部导航</string>
+  <string name="hub_bar_summary">「对话」「我」固定，中间两格可以换。长按底部导航也能打开这里。</string>
+  <string name="hub_bar_slot">第 %1$d 格</string>
+  <string name="hub_bar_none">不显示</string>
+  <string name="hub_bar_reset">恢复默认</string>
+  <string name="hub_bar_only_fixed">只有「对话」和「我」</string>
 </resources>

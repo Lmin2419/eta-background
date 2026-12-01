@@ -47,6 +47,7 @@ import top.yukonga.miuix.kmp.icon.glass.Processor
 import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
 import top.yukonga.miuix.kmp.icon.glass.SettingsOutline
+import top.yukonga.miuix.kmp.icon.glass.Tasks
 
 /** 「我」标签上显示的数据：默认模型、今天的概览、权限状态。今日数字都来自已有的会话和任务记录，不估算。 */
 internal data class MeHubState(
@@ -55,6 +56,8 @@ internal data class MeHubState(
     val tasksRunning: Int,
     val desktopToday: Int,
     val permissionsPending: Int,
+    /** 「底部导航」一行的说明（中间两格是什么）；为空时不显示这一行。 */
+    val barSummary: String? = null,
 )
 
 internal class MeHubActions(
@@ -70,6 +73,7 @@ internal class MeHubActions(
     val onPermissions: () -> Unit,
     val onSettings: () -> Unit,
     val onSettingsSearch: () -> Unit = {},
+    val onEditBar: () -> Unit = {},
 )
 
 /** 16.4「我」：常用能力一格一个，不用再进设置找；设置只剩真正的设置。 */
@@ -125,6 +129,10 @@ internal fun MeHubTab(state: MeHubState, actions: MeHubActions) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)) {
                 EtaArrowPreference(stringResource(R.string.route_scheduled_tasks), summary = stringResource(R.string.hub_me_scheduled_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.ClockOutline) }, onClick = actions.onScheduled)
+                state.barSummary?.let { summary ->
+                    EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = summary,
+                        startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onEditBar)
+                }
                 EtaArrowPreference(stringResource(R.string.route_settings), summary = stringResource(R.string.hub_me_settings_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.SettingsOutline) }, onClick = actions.onSettings)
                 EtaArrowPreference(stringResource(R.string.hub_settings_search), summary = stringResource(R.string.hub_settings_search_summary),

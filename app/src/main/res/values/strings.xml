@@ -2294,4 +2294,16 @@
   <string name="hub_settings_search_empty">No matching settings</string>
   <string name="hub_settings_search_in">In %1$s</string>
   <string name="hub_settings_search_summary">Jump straight to a setting</string>
+  <string name="hub_tab_scheduled">Scheduled</string>
+  <string name="hub_tab_terminal">Terminal</string>
+  <string name="hub_tab_characters">Characters</string>
+  <string name="hub_tab_skills">Skills</string>
+  <string name="hub_tab_memory">Memory</string>
+  <string name="hub_tab_images">Images</string>
+  <string name="hub_bar_title">Bottom bar</string>
+  <string name="hub_bar_summary">Chats and Me stay put; pick the two in the middle. You can also long-press the bottom bar to get here.</string>
+  <string name="hub_bar_slot">Slot %1$d</string>
+  <string name="hub_bar_none">Hide</string>
+  <string name="hub_bar_reset">Reset</string>
+  <string name="hub_bar_only_fixed">Only Chats and Me</string>
 </resources>

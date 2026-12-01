@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import io.github.mangi.eta.ui.app.hub.ChatHubActions
 import io.github.mangi.eta.ui.app.hub.ChatHubTab
 import io.github.mangi.eta.ui.app.hub.HubBadges
+import io.github.mangi.eta.ui.app.hub.HubBar
+import io.github.mangi.eta.ui.app.hub.HubBarEditorDialog
 import io.github.mangi.eta.ui.app.hub.HubLaunch
 import io.github.mangi.eta.ui.app.hub.HubTab
 import io.github.mangi.eta.ui.app.hub.MainHub
@@ -63,9 +65,9 @@ class MainHubScreensTest {
     private val meActions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     @Composable
-    private fun Hub(tab: HubTab) {
+    private fun Hub(tab: HubTab, tabs: List<HubTab> = HubBar.tabs(HubBar.defaults(desktopPaired = true))) {
         CompositionLocalProvider(LocalPaneWorkspace provides workspace) {
-            MainHub(tab, {}, HubBadges(tasks = 2, desktop = 1)) { current ->
+            MainHub(tab, {}, HubBadges(tasks = 2, desktop = 1), tabs = tabs) { current ->
                 when (current) {
                     HubTab.Chat -> ChatHubTab(pane, "示例模型 · 深度思考", chatActions)
                     else -> MeHubTab(MeHubState("示例模型 · 深度思考", conversationsToday = 3, tasksRunning = 2, desktopToday = 5,
@@ -79,15 +81,48 @@ class MainHubScreensTest {
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
     }
 
-    private fun shoot(name: String, tab: HubTab, expect: List<String>) {
+    private fun shoot(name: String, tab: HubTab, expect: List<String>, absent: List<String> = emptyList(),
+        content: @Composable () -> Unit = { Hub(tab) }) {
         listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f)).forEach { (suffix, dark, scale) ->
             var seen = emptyList<String>()
             val shot = DeviceModeScreens.capture("hub-$name-$suffix", dark = dark, fontScale = scale, deviceMode = false,
-                act = { seen = it.texts() }) { Hub(tab) }
+                act = { it.advance(30); seen = it.texts() }, content = content)
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue("hub-$name-$suffix must not be blank", shot.ink > 300)
             expect.forEach { e -> assertTrue("hub-$name-$suffix 缺少「$e」：$seen", seen.any { e in it }) }
+            absent.forEach { a -> assertTrue("hub-$name-$suffix 不该有「$a」：$seen", seen.none { it == a }) }
         }
+    }
+
+    // 17.0：没配对电脑时默认三格（对话 · 任务 · 我）。
+    @Test fun threeTabsWithoutDesktop() = shoot("chat-3tabs", HubTab.Chat, listOf("Chats", "Tasks", "Me"), absent = listOf("Computer")) {
+        Hub(HubTab.Chat, HubBar.tabs(HubBar.defaults(desktopPaired = false)))
+    }
+
+    // 17.0：换成「任务 · 终端」，并打开「底部导航」设置小框。
+    @Test fun barEditor() = shoot("bar-editor", HubTab.Me, listOf("Bottom bar", "Slot 2", "Slot 3", "Hide", "Reset", "Done")) {
+        val slots = listOf(HubTab.Tasks, HubTab.Terminal)
+        Hub(HubTab.Me, HubBar.tabs(slots))
+        HubBarEditorDialog(show = true, slots = slots, onSave = {}, onDismiss = {})
+    }
+
+    @Test fun barRules() {
+        // 默认：配对过电脑「任务 · 电脑」，没配对只有「任务」。
+        assertEquals(listOf(HubTab.Tasks, HubTab.Desktop), HubBar.defaults(desktopPaired = true))
+        assertEquals(listOf(HubTab.Tasks, null), HubBar.defaults(desktopPaired = false))
+        assertEquals(listOf(HubTab.Chat, HubTab.Tasks, HubTab.Me), HubBar.tabs(HubBar.defaults(desktopPaired = false)))
+        // 改过就按存的来，不再看有没有配对；两格都不显示时只剩「对话」「我」。
+        assertEquals(listOf(HubTab.Terminal, null), HubBar.decode("Terminal,-", desktopPaired = true))
+        assertEquals(listOf(HubTab.Chat, HubTab.Me), HubBar.tabs(HubBar.decode("-,-", desktopPaired = true)))
+        // 坏数据回到默认；同一项只留一格；「对话」「我」不能放进中间。
+        assertEquals(HubBar.defaults(false), HubBar.decode("garbage", desktopPaired = false))
+        assertEquals(listOf(HubTab.Skills, null), HubBar.decode("Skills,Skills", desktopPaired = false))
+        assertEquals(listOf(null, HubTab.Memory), HubBar.decode("Chat,Memory", desktopPaired = false))
+        // 选另一格已有的项：两格互换；选「不显示」只清这一格。
+        assertEquals(listOf(HubTab.Desktop, HubTab.Tasks), HubBar.pick(listOf(HubTab.Tasks, HubTab.Desktop), 0, HubTab.Desktop))
+        assertEquals(listOf(HubTab.Tasks, null), HubBar.pick(listOf(HubTab.Tasks, HubTab.Desktop), 1, null))
+        val slots = listOf(HubTab.Images, null)
+        assertEquals(slots, HubBar.decode(HubBar.encode(slots), desktopPaired = true))
     }
 
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))
