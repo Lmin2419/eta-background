@@ -530,6 +530,38 @@ fun AgentAppRoot(
         }
     }
 
+    // 17.1 上手引导：「模型可用」= 有启用的服务商填了密钥或登录了账号。
+    suspend fun onboardingModelReady(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            io.github.mangi.eta.ui.app.hub.Onboarding.modelReady(io.github.mangi.eta.data.repository.ProviderRepository.allProviders()) { provider ->
+                runCatching {
+                    io.github.mangi.eta.data.repository.ProviderCredentialRepository.account(provider.id, provider.authMode) != null
+                }.getOrDefault(false)
+            }
+        }.getOrDefault(true)
+    }
+
+    /** 引导第五步：开一个新对话跑只读的示例任务（打开设置看手机型号）；有 Root 时走后台屏，顺便检查后台屏。 */
+    fun runSampleTask() {
+        navigator.popToHome()
+        val instruction = resources.getString(
+            if (io.github.mangi.eta.agent.device.RootAccess.isGranted) R.string.onboarding_sample_task_background
+            else R.string.onboarding_sample_task)
+        if (agentState.startCommonTask("onboarding_sample", instruction, UUID.randomUUID().toString())) {
+            showHub = false
+            requestExecutionNotifications()
+        }
+    }
+
+    // 新装第一次打开、还没有可用模型时自动打开一次引导；老用户升级上来只记一下「看过了」。
+    LaunchedEffect(Unit) {
+        if (!io.github.mangi.eta.ui.app.hub.Onboarding.autoShowEnabled ||
+            hubPrefs.getBoolean(io.github.mangi.eta.ui.app.hub.Onboarding.PREF_SEEN, false)) return@LaunchedEffect
+        val ready = onboardingModelReady()
+        hubPrefs.edit().putBoolean(io.github.mangi.eta.ui.app.hub.Onboarding.PREF_SEEN, true).apply()
+        if (io.github.mangi.eta.ui.app.hub.Onboarding.shouldAutoShow(seen = false, modelReady = ready)) pushRoute(AppRoute.Onboarding)
+    }
+
     fun openTasks() {
         conversationPaneOpen = false
         // 16 号方案：任务是主页的一个标签（17.0：底部没放「任务」时打开整页）。
@@ -693,6 +725,7 @@ fun AgentAppRoot(
                                 onSettings = { pushRoute(AppRoute.Settings) },
                                 onSettingsSearch = { pushRoute(AppRoute.SettingsSearch) },
                                 onEditBar = { hubBarEditing = true },
+                                onOnboarding = { pushRoute(AppRoute.Onboarding) },
                             ),
                         )
                     }
@@ -1128,6 +1161,29 @@ fun AgentAppRoot(
                     if (navigator.current() == route) characterStore.loadMemory(route.characterId)
                 }
                 CharacterMemoryScreen(route.characterId, characterStore, ::popRoute)
+            }
+            entry<AppRoute.Onboarding>(swipeDismiss = swipeDismiss) {
+                val onboardingLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+                val resumed = onboardingLifecycle.isAtLeast(Lifecycle.State.RESUMED)
+                // 从系统设置、服务商页回来时重新看一遍各步的状态。
+                LaunchedEffect(resumed) { if (resumed) permissionHealth.refreshPermissionHealth() }
+                val modelReady by androidx.compose.runtime.produceState(false, resumed) { if (resumed) value = onboardingModelReady() }
+                val engineReady = io.github.mangi.eta.ui.components.rememberEngineReadiness(permissionHealth.permissionHealthState)
+                io.github.mangi.eta.ui.app.hub.OnboardingScreen(
+                    steps = io.github.mangi.eta.ui.app.hub.Onboarding.steps(modelReady, permissionHealth.permissionHealthState, engineReady),
+                    onStep = { key ->
+                        when (key) {
+                            io.github.mangi.eta.ui.app.hub.Onboarding.MODELS -> pushRoute(AppRoute.ModelProviders)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.ACCESSIBILITY ->
+                                runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                            io.github.mangi.eta.ui.app.hub.Onboarding.OVERLAY -> OverlayPermissionSettings.open(context)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.ENGINE -> pushRoute(AppRoute.Permissions)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.TRY -> runSampleTask()
+                        }
+                    },
+                    onFinish = ::popRoute,
+                    onBack = ::popRoute,
+                )
             }
             entry<AppRoute.Permissions>(swipeDismiss = swipeDismiss) {
                 LaunchedEffect(Unit) {

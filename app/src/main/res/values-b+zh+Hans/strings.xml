@@ -2279,4 +2279,24 @@
   <string name="hub_bar_none">不显示</string>
   <string name="hub_bar_reset">恢复默认</string>
   <string name="hub_bar_only_fixed">只有「对话」和「我」</string>
+  <string name="onboarding_title">上手引导</string>
+  <string name="onboarding_intro">五步把胖小胖用起来。用不到的可以跳过，之后在「我」里随时回来。</string>
+  <string name="onboarding_step_model_title">选模型、填密钥</string>
+  <string name="onboarding_step_model_summary">对话和所有任务都要用模型：填 API 密钥或登录账号。</string>
+  <string name="onboarding_step_accessibility_title">打开无障碍</string>
+  <string name="onboarding_step_accessibility_summary">替你在手机上操作时，要靠它读屏和点按。</string>
+  <string name="onboarding_step_overlay_title">允许悬浮窗</string>
+  <string name="onboarding_step_overlay_summary">显示任务胶囊、流光和接管小窗。</string>
+  <string name="onboarding_step_engine_title">Root 与后台屏</string>
+  <string name="onboarding_step_engine_summary">有 Root 时任务在看不见的后台屏上跑，不占你的手机；没有 Root 就在主屏上做。</string>
+  <string name="onboarding_step_try_title">试跑一个示例任务</string>
+  <string name="onboarding_step_try_summary">打开系统设置读出手机型号，只看不改；有 Root 时在后台屏上跑，顺便检查后台屏能不能用。</string>
+  <string name="onboarding_sample_task">打开系统设置，找到「关于手机」，告诉我这台手机的型号和安卓版本。只看，不要改任何设置。</string>
+  <string name="onboarding_action_setup">去设置</string>
+  <string name="onboarding_action_open">去开启</string>
+  <string name="onboarding_action_try">试一下</string>
+  <string name="onboarding_done_step">已完成</string>
+  <string name="onboarding_finish">开始使用</string>
+  <string name="hub_me_onboarding_summary">模型、权限、后台屏、示例任务</string>
+  <string name="onboarding_sample_task_background">在后台打开系统设置，找到「关于手机」，告诉我这台手机的型号和安卓版本。只看，不要改任何设置。</string>
 </resources>
