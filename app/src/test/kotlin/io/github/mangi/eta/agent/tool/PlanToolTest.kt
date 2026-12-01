@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.tool
 
 import android.app.Application
+import io.github.mangi.eta.agent.overlay.applyEvent
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -43,4 +44,20 @@ class PlanToolTest {
         val steps = PlanTool.parse(JSONObject().put("steps", JSONArray().put("只给文字").put(JSONObject().put("text", "x").put("status", "weird"))))
         assertEquals(listOf(PlanTool.Status.TODO, PlanTool.Status.TODO), steps.map { it.status })
     }
+    @Test fun onlyLatestSuccessfulPlanUpdatesVisibleProgress() {
+        fun start(id: String, summary: String) =
+            io.github.mangi.eta.agent.runtime.AgentEvent.ToolStarted(1, id, PlanTool.NAME, summary)
+        fun finish(id: String, success: Boolean) =
+            io.github.mangi.eta.agent.runtime.AgentEvent.ToolFinished(1, id, PlanTool.NAME, "", 0, 0, success)
+        val base = io.github.mangi.eta.agent.overlay.AgentOverlayState.Initial
+        val running = base.applyEvent(start("one", "▸first")).applyEvent(start("two", "✓first\n▸second"))
+        val updated = running.applyEvent(finish("two", true))
+        assertEquals(PlanTool.Progress(2, 2, "second"), updated.plan)
+        assertEquals(updated.plan, updated.applyEvent(finish("one", true)).plan)
+        val refused = updated.applyEvent(start("three", "▸replacement")).applyEvent(finish("three", false))
+        assertEquals(updated.plan, refused.plan)
+        val settled = refused.applyEvent(start("four", "✓first\n–second")).applyEvent(finish("four", true))
+        assertEquals(null, settled.plan)
+    }
+
 }

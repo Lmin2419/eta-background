@@ -61,6 +61,7 @@ internal data class TaskNotificationState(
     val completedAtElapsedMs: Long? = null,
     val completedAtMillis: Long? = null,
     val step: Int? = null, // Read-only display step; never drives runtime progress.
+    val plan: io.github.mangi.eta.agent.tool.PlanTool.Progress? = null,
 )
 
 /** One execution service; each task owns one card, including its final state. */
@@ -611,6 +612,7 @@ internal class AgentExecutionService : Service() {
                 .apply {
                     when {
                         pendingConfirm != null -> setContentText(context.getString(R.string.task_public_needs_you))
+                        !completed && task?.plan != null -> setContentText(context.getString(R.string.task_plan_count, task.plan.current, task.plan.total))
                         !completed && (task?.step ?: 0) > 0 -> setContentText(context.getString(R.string.task_public_step, task!!.step))
                     }
                 }
@@ -674,8 +676,8 @@ internal class AgentExecutionService : Service() {
             }
             if (task != null && usesSystemTaskSurface()) {
                 builder.setStyle(Notification.ProgressStyle().setProgressIndeterminate(progressing)
-                    .setProgressSegments(listOf(Notification.ProgressStyle.Segment(maxOf(100, (task.step ?: 0) + 1))))
-                    .setProgress(if (completed) maxOf(100, (task.step ?: 0) + 1) else task.step?.coerceAtLeast(0) ?: 0))
+                    .setProgressSegments(listOf(Notification.ProgressStyle.Segment(task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1))))
+                    .setProgress(if (completed) task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1) else task.plan?.current ?: task.step?.coerceAtLeast(0) ?: 0))
                     .setShortCriticalText(shortText(context, task.status, completed))
                 if (progressing && task.runId == liveOwner) builder.extras.putBoolean("android.requestPromotedOngoing", true)
             }

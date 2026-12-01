@@ -1619,6 +1619,8 @@
   <string name="task_notice_success">已完成</string>
   <string name="task_notice_failed">未完成</string>
   <string name="task_notice_queued">排队中</string>
+  <string name="task_plan_count">第 %1$d / %2$d 步</string>
+  <string name="task_plan_step">第 %1$d / %2$d 步 · %3$s</string>
   <string name="task_notice_step">第 %1$d 步</string>
   <string name="task_notice_duration">用时 %1$s</string>
   <string name="task_notice_reply_failed">回复未发送</string>

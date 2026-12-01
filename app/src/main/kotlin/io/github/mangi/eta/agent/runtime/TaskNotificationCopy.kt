@@ -50,7 +50,9 @@ private fun buildBody(
                 R.string.task_notice_running,
                 task.status.localizedText(resources),
             )
-            if (step != null && step > 0) {
+            if (task.plan != null) {
+                parts += resources.getString(R.string.task_plan_step, task.plan.current, task.plan.total, task.plan.text)
+            } else if (step != null && step > 0) {
                 parts += resources.getString(R.string.task_notice_step, step)
             }
         }

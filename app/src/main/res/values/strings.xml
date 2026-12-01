@@ -1635,6 +1635,8 @@
   <string name="task_notice_success">Done</string>
   <string name="task_notice_failed">Not finished</string>
   <string name="task_notice_queued">Queued</string>
+  <string name="task_plan_count">Step %1$d / %2$d</string>
+  <string name="task_plan_step">Step %1$d / %2$d · %3$s</string>
   <string name="task_notice_step">Step %1$d</string>
   <string name="task_notice_duration">Time %1$s</string>
   <string name="task_notice_reply_failed">Reply not sent</string>

@@ -25,6 +25,17 @@ internal object PlanTool {
 
     data class Step(val text: String, val status: Status)
 
+    data class Progress(val current: Int, val total: Int, val text: String)
+
+    fun progressFromSummary(summary: String): Progress? {
+        val lines = summary.lines().filter(String::isNotBlank)
+        if (lines.isEmpty() || lines.size > MAX_STEPS || lines.any { Status.ofGlyph(it.first()) == null }) return null
+        val steps = fromSummary(summary)
+        val active = steps.indexOfFirst { it.status == Status.DOING }
+        val index = if (active >= 0) active else steps.indexOfFirst { it.status == Status.TODO }
+        return if (index < 0) null else Progress(index + 1, steps.size, steps[index].text)
+    }
+
     fun appendTo(tools: JSONArray) {
         val step = JSONObject().put("type", "object").put("properties", JSONObject()
             .put("text", JSONObject().put("type", "string").put("maxLength", 60).put("description", "这一步做什么，一句话"))

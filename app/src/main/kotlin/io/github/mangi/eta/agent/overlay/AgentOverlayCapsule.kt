@@ -174,7 +174,12 @@ internal fun AgentOverlayCapsule(
         if (attention) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     val shape = if (expanded) EtaTheme.shapes.radiusLg else EtaTheme.shapes.radiusFull
-    val statusText = if (attention) stringResource(R.string.overlay_attention_prompt) else state.status.localizedText()
+    val statusText = when {
+        attention -> stringResource(R.string.overlay_attention_prompt)
+        state.phase == AgentOverlayPhase.RUNNING && state.plan != null ->
+            stringResource(R.string.task_plan_step, state.plan.current, state.plan.total, state.plan.text)
+        else -> state.status.localizedText()
+    }
     val expandDescription = stringResource(R.string.overlay_capsule_toggle, statusText)
     val statusDescription = visualStatus.label()
     // 展开进度只驱动绘制层的透明度与位移，不参与测量；控制区用 AnimatedVisibility 只在两端各测一次。

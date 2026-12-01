@@ -45,6 +45,17 @@ class DeviceModeScreensTest {
         )
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun activePlanInCapsule() = variants("capsule-active-plan", deviceMode = false) {
+        io.github.mangi.eta.agent.overlay.AgentOverlayCapsule(
+            state = io.github.mangi.eta.agent.overlay.AgentOverlayState.Initial.copy(
+                plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(2, 5, "整理清单")),
+            expanded = true, yielded = false, onToggleExpanded = {}, onCollapsedSettled = {},
+            onPause = {}, onResume = {}, onStop = {}, onSupplementModeChange = {}, onSupplement = {},
+        )
+    }
+
     @Test fun homeNewConversation() = variants("home-new") { DeviceModeScreens.Home(emptyList(), title = null) }
 
     /** 09 第四期 4.1：有在跑的任务、最近的对话时，新对话页是工作台（问候一行 +「正在进行」「接着做」）。 */

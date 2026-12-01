@@ -1389,6 +1389,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         paused = run.session.controller.isPaused,
         targetPackage = run.lastBackgroundApp,
         step = run.overlayState.round.takeIf { it > 0 },
+        plan = run.overlayState.plan,
     )
 
     private fun selectOverlayTask(id: String) {

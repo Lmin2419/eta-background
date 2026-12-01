@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.overlay
 import androidx.compose.runtime.Immutable
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
+import io.github.mangi.eta.agent.tool.PlanTool
 
 /** Agent 浮窗所处的阶段。 */
 internal enum class AgentOverlayPhase { RUNNING, PAUSED, FINISHED, FAILED }
@@ -23,6 +24,8 @@ internal data class AgentOverlayState(
     val thought: String = "",
     /** 当前在途的工具调用，保证多 Subagent 并发时不会因首个完成而提前切回思考态。 */
     val activeTools: List<ActiveTool> = emptyList(),
+    val plan: PlanTool.Progress? = null,
+    val latestPlanCallId: String? = null,
 ) {
     @Immutable
     data class ActiveTool(
@@ -90,7 +93,8 @@ private fun AgentOverlayState.projectEvent(event: AgentEvent): AgentOverlayState
                 argsPreview = preview,
             )
         running(AgentOverlayStatus.RunningTool(event.name), event.round)
-            .copy(thought = preview, activeTools = updatedTools)
+            .copy(thought = preview, activeTools = updatedTools,
+                latestPlanCallId = if (event.name == PlanTool.NAME) event.toolCallId else latestPlanCallId)
     }
     is AgentEvent.HostedToolStarted -> running(AgentOverlayStatus.HostedToolRunning(event.name), event.round)
 
@@ -102,13 +106,17 @@ private fun AgentOverlayState.projectEvent(event: AgentEvent): AgentOverlayState
             emptyList()
         }
         val nextTool = remaining.lastOrNull()
-        if (nextTool != null) {
+        val next = if (nextTool != null) {
             running(AgentOverlayStatus.RunningTool(nextTool.name), event.round)
                 .copy(thought = nextTool.argsPreview, activeTools = remaining)
         } else {
             running(AgentOverlayStatus.Reasoning, event.round)
                 .copy(thought = "", activeTools = emptyList())
         }
+        val committed = activeTools.lastOrNull { it.callId == event.toolCallId && it.name == PlanTool.NAME }
+        if (event.success == true && event.name == PlanTool.NAME && event.toolCallId == latestPlanCallId && committed != null)
+            next.copy(plan = PlanTool.progressFromSummary(committed.argsPreview))
+        else next
     }
     is AgentEvent.HostedToolFinished -> running(AgentOverlayStatus.Reasoning, event.round).copy(thought = "")
 
