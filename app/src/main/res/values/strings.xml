@@ -2405,4 +2405,12 @@
   <string name="turn_saved_common">Saved to common tasks</string>
   <string name="turn_no_prompt">Couldn\'t find the request for this answer</string>
   <string name="turn_remember_prompt">Write down how you just did this — the key steps and what to watch out for — into memory with memory_write, so you can follow it next time something similar comes up.</string>
+  <string name="tool_update_plan">Plan</string>
+  <string name="tool_update_plan_description">Lists the steps of a multi-step task and ticks them off as it goes</string>
+  <string name="trace_res_plan">%1$d of %2$d steps done</string>
+  <string name="plan_header">Plan · %1$d of %2$d done</string>
+  <string name="plan_status_done">Done</string>
+  <string name="plan_status_doing">In progress</string>
+  <string name="plan_status_skipped">Skipped</string>
+  <string name="plan_status_todo">Not started</string>
 </resources>

@@ -2274,4 +2274,12 @@
   <string name="turn_saved_common">已存為常用任務</string>
   <string name="turn_no_prompt">沒找到這條回答對應的那句話</string>
   <string name="turn_remember_prompt">把剛才這件事的做法（關鍵步驟和要注意的地方）用 memory_write 記進記憶，以後遇到類似的事照著做。</string>
+  <string name="tool_update_plan">計畫清單</string>
+  <string name="tool_update_plan_description">多步任務先列步驟，做的時候逐條打勾</string>
+  <string name="trace_res_plan">已完成 %1$d / %2$d 步</string>
+  <string name="plan_header">計畫 · 已完成 %1$d / %2$d</string>
+  <string name="plan_status_done">已完成</string>
+  <string name="plan_status_doing">進行中</string>
+  <string name="plan_status_skipped">跳過</string>
+  <string name="plan_status_todo">未開始</string>
 </resources>
