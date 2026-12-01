@@ -77,6 +77,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
@@ -414,64 +415,69 @@ internal fun AgentChatInputBar(
             )
         }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 40.dp)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.TopStart,
-                ) {
-                    // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
-                    val inputTextStyle = EtaTheme.type.body
-                    val character = LocalRoleplayChat.current
-                    if (textFieldState.text.isBlank()) {
-                        val hintColor by animateColorAsState(
-                            targetValue = when {
-                                isHoldingSpeech && holdCancelling -> StatusError
-                                isHoldingSpeech -> MiuixTheme.colorScheme.primary
-                                else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            },
-                            animationSpec = tween(durationMillis = 150),
-                            label = "input_hint_color",
-                        )
-                        Text(
-                            text = when {
-                                isHoldingSpeech && holdCancelling ->
-                                    stringResource(R.string.speech_hold_release_to_cancel)
-                                isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
-                                // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
-                                character != null && isStreaming ->
-                                    stringResource(R.string.chat_character_typing, character.characterName)
-                                character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
-                                // 电脑会话：执行的是电脑上的 Agent，不是胖小胖本机。
-                                remoteComposer != null && isStreaming -> remoteComposer.workingHint
-                                remoteComposer?.idleHint != null -> remoteComposer.idleHint
-                                isStreaming -> stringResource(R.string.chat_eta_working)
-                                else -> stringResource(R.string.eta_input_placeholder)
-                            },
-                            style = inputTextStyle,
-                            color = EtaTheme.colors.textTertiary,
-                        )
-                    }
-                    BasicTextField(
-                        state = textFieldState,
+                val toolbarFirst = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset ==
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE
+                val draftField: @Composable () -> Unit = {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            // 多行输入时高度用弹簧平滑变化，不跳。
-                            .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f))
-                            .focusRequester(focusRequester),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                        textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
-                        cursorBrush = SolidColor(EtaTheme.colors.accent),
-                        lineLimits = TextFieldLineLimits.MultiLine(
-                            minHeightInLines = 1,
-                            maxHeightInLines = 8,
-                        ),
-                    )
+                            .defaultMinSize(minHeight = 40.dp).testTag("composer-draft-field")
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.TopStart,
+                    ) {
+                        // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
+                        val inputTextStyle = EtaTheme.type.body
+                        val character = LocalRoleplayChat.current
+                        if (textFieldState.text.isBlank()) {
+                            val hintColor by animateColorAsState(
+                                targetValue = when {
+                                    isHoldingSpeech && holdCancelling -> StatusError
+                                    isHoldingSpeech -> MiuixTheme.colorScheme.primary
+                                    else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                },
+                                animationSpec = tween(durationMillis = 150),
+                                label = "input_hint_color",
+                            )
+                            Text(
+                                text = when {
+                                    isHoldingSpeech && holdCancelling ->
+                                        stringResource(R.string.speech_hold_release_to_cancel)
+                                    isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
+                                    // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
+                                    character != null && isStreaming ->
+                                        stringResource(R.string.chat_character_typing, character.characterName)
+                                    character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
+                                    // 电脑会话：执行的是电脑上的 Agent，不是胖小胖本机。
+                                    remoteComposer != null && isStreaming -> remoteComposer.workingHint
+                                    remoteComposer?.idleHint != null -> remoteComposer.idleHint
+                                    isStreaming -> stringResource(R.string.chat_eta_working)
+                                    else -> stringResource(R.string.eta_input_placeholder)
+                                },
+                                style = inputTextStyle,
+                                color = EtaTheme.colors.textTertiary,
+                            )
+                        }
+                        BasicTextField(
+                            state = textFieldState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // 多行输入时高度用弹簧平滑变化，不跳。
+                                .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f))
+                                .focusRequester(focusRequester),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                            textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
+                            cursorBrush = SolidColor(EtaTheme.colors.accent),
+                            lineLimits = TextFieldLineLimits.MultiLine(
+                                minHeightInLines = 1,
+                                maxHeightInLines = 8,
+                            ),
+                        )
+                    }
                 }
+                if (!toolbarFirst) draftField()
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().testTag("composer-tool-row"),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                         if (isEditingMessage) {
@@ -604,6 +610,7 @@ internal fun AgentChatInputBar(
                             },
                         )
                 }
+                if (toolbarFirst) draftField()
             }
             }
         }

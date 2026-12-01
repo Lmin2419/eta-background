@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.data.model.AppearanceThemePreset
 
 object EtaShapes {
     val radiusXs = RoundedCornerShape(6.dp)
@@ -12,5 +13,14 @@ object EtaShapes {
     val radiusFull = RoundedCornerShape(999.dp)
     /** 玻璃窗口、悬浮侧栏。 */
     val radiusWindow = RoundedCornerShape(36.dp)
+    private val classicBubble = RoundedCornerShape(18.dp)
+    private val tideBubble = RoundedCornerShape(10.dp)
+    private val mulberryBubble = RoundedCornerShape(26.dp)
+    internal fun messageBubble(preset: AppearanceThemePreset) = when (preset) {
+        AppearanceThemePreset.CLASSIC -> classicBubble
+        AppearanceThemePreset.CELADON -> userBubble
+        AppearanceThemePreset.TIDE -> tideBubble
+        AppearanceThemePreset.MULBERRY -> mulberryBubble
+    }
     val userBubble = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 8.dp)
 }

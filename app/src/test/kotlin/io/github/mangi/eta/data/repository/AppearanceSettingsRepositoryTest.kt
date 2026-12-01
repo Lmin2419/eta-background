@@ -31,6 +31,7 @@ class AppearanceSettingsRepositoryTest {
             taskCompletionAlertsEnabled = false,
             accentColor = AppearanceAccentColor.CUSTOM,
             customAccentArgb = 0xFF8E44AD,
+            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY,
             glowPalette = io.github.mangi.eta.data.model.AppearanceGlowPalette.OCEAN,
             interfaceScale = 0.9f,
         )

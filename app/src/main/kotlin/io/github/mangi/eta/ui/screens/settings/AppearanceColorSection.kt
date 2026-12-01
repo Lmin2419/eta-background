@@ -69,6 +69,8 @@ import io.github.mangi.eta.ui.theme.EtaHsl
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.GlowStops
 import io.github.mangi.eta.ui.theme.seedColor
+import io.github.mangi.eta.ui.theme.colors
+import io.github.mangi.eta.data.model.AppearanceThemePreset
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -143,7 +145,10 @@ internal fun AccentSchemeRow(appearance: AppearanceSettings, onUpdate: ((Appeara
     val wallpaper = remember(context) { EtaGlow.systemAccent(context) }
     val selected = ColorSchemeChoices.selectedKey(appearance)
     var editing by remember { mutableStateOf(false) }
-    val selectedName = stringResource(ColorSchemeChoices.labelRes(selected)).let { name ->
+    val defaultAccent = appearance.themePreset.colors(EtaTheme.colors.isDark).brand
+    fun label(key: String) = if (key == ColorSchemeChoices.CARAMEL && appearance.themePreset != AppearanceThemePreset.CLASSIC)
+        R.string.appearance_preset_accent else ColorSchemeChoices.labelRes(key)
+    val selectedName = stringResource(label(selected)).let { name ->
         if (selected == ColorSchemeChoices.CUSTOM) "$name · ${ColorSchemeChoices.hex(appearance.customAccentArgb)}" else name
     }
     EtaPreferenceRow(
@@ -154,9 +159,9 @@ internal fun AccentSchemeRow(appearance: AppearanceSettings, onUpdate: ((Appeara
                 color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(bottom = 10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ColorSchemeChoices.keys(wallpaper != null).forEach { key ->
-                    val label = stringResource(ColorSchemeChoices.labelRes(key))
+                    val label = stringResource(label(key))
                     val fill: Brush = when (key) {
-                        ColorSchemeChoices.CARAMEL -> Brush.linearGradient(listOf(CaramelSwatch, CaramelSwatch))
+                        ColorSchemeChoices.CARAMEL -> Brush.linearGradient(listOf(defaultAccent, defaultAccent))
                         ColorSchemeChoices.WALLPAPER -> (wallpaper ?: CaramelSwatch).let { Brush.linearGradient(listOf(it, it)) }
                         ColorSchemeChoices.CUSTOM -> Brush.sweepGradient(HueSweep)
                         else -> AppearanceAccentColor.fromPersistedValue(key).seedColor().let { Brush.linearGradient(listOf(it, it)) }

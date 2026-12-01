@@ -10,7 +10,7 @@ internal val AppearanceSettings.usesGeneratedAccent: Boolean
     get() = monetEnabled || accentColor != AppearanceAccentColor.SYSTEM
 
 internal fun resolveEtaColors(appearance: AppearanceSettings, isDark: Boolean, generated: Colors): EtaColors {
-    var colors = if (isDark) darkEtaColors() else lightEtaColors()
+    var colors = appearance.themePreset.colors(isDark)
     if (appearance.usesGeneratedAccent) {
         colors = colors.withAccent(generated.primary, generated.primaryContainer,
             generated.onPrimaryContainer, generated.onPrimary)

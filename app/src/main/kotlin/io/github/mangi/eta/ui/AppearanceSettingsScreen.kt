@@ -113,6 +113,8 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCameraRing: () -
         }
         item(key = "appearance_color_card") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                io.github.mangi.eta.ui.screens.settings.ThemePresetPreference(appearance, ::update)
+                EtaPreferenceDivider(hasLeading = false)
                 EtaOverlayDropdownPreference(
                     title = stringResource(R.string.appearance_theme_mode),
                     summary = themeModeLabels[appearance.themeMode.ordinal],

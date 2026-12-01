@@ -27,6 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.ui.components.ConversationPanePanel
@@ -71,7 +74,9 @@ internal class ChatHubActions(
 internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
     val listState = rememberLazyListState()
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
-    BoxWithConstraints {
+    val preset = LocalAppearanceSettings.current.themePreset
+    Column(Modifier.fillMaxSize()) {
+      BoxWithConstraints(Modifier.weight(1f)) {
         ConversationPanePanel(
             state = state, width = maxWidth, listState = listState,
             onSearchChange = actions.onSearchChange, onConversationSelected = actions.onConversationSelected,
@@ -81,12 +86,40 @@ internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, act
             onOpenSkills = actions.onOpenSkills, onOpenCharacters = actions.onOpenCharacters,
             onOpenPermissions = actions.onOpenPermissions,
             hubBottomInset = bottom,
-            hubHeader = { chatHubHeader(state, modelLabel, actions) },
+            hubHeader = { chatHubHeader(state, modelLabel, actions, preset) },
         )
+      }
+      if (preset == AppearanceThemePreset.CELADON && state.searchQuery.isBlank()) {
+          HubComposeDock(actions)
+      }
     }
 }
 
-private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions, preset: AppearanceThemePreset) {
+    if (preset != AppearanceThemePreset.CLASSIC) {
+        item(key = "hub-heading") {
+            Column(Modifier.fillMaxWidth().padding(top = if (preset == AppearanceThemePreset.MULBERRY) 24.dp else 8.dp, bottom = 12.dp)) {
+                val title = when (preset) {
+                    AppearanceThemePreset.TIDE -> R.string.theme_workspace_title
+                    AppearanceThemePreset.MULBERRY -> R.string.theme_journal_title
+                    else -> R.string.hub_tab_chat
+                }
+                Text(stringResource(title), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
+            }
+        }
+        if (preset == AppearanceThemePreset.TIDE && state.searchQuery.isBlank()) {
+            item(key = "hub-tools") { WorkspaceShortcuts(actions) }
+            item(key = "hub-running") { RunningStrip(actions.onOpenTasks) }
+        }
+        item(key = "hub-search") {
+            EtaSearchField(state.searchQuery, actions.onSearchChange, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
+        }
+        if (state.searchQuery.isBlank() && preset != AppearanceThemePreset.TIDE) {
+            if (preset == AppearanceThemePreset.MULBERRY) item(key = "hub-write") { JournalComposeRow(actions) }
+            item(key = "hub-running") { RunningStrip(actions.onOpenTasks) }
+        }
+        return
+    }
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)

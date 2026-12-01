@@ -50,7 +50,8 @@ internal object EtaGlowPalettes {
     fun resolve(appearance: AppearanceSettings, systemAccent: Color?): GlowStops {
         preset(appearance.glowPalette)?.let { return it }
         return when {
-            !appearance.usesGeneratedAccent -> CORAL
+            !appearance.usesGeneratedAccent -> if (appearance.themePreset == io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) CORAL
+                else fromSeed(appearance.themePreset.colors(false).brand)
             appearance.accentColor == AppearanceAccentColor.SYSTEM -> systemAccent?.let(::fromSeed) ?: CORAL
             else -> fromSeed(appearance.accentSeedColor())
         }

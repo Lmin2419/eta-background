@@ -123,8 +123,17 @@ internal fun MainHub(
     val counts = tabs.map { when (it) { HubTab.Tasks -> badges.tasks; HubTab.Desktop -> badges.desktop; else -> 0 } }
     val selectedIndex = tabs.indexOf(tab).coerceAtLeast(0)
     val imeVisible = WindowInsets.isImeVisible
-    val backdrop = rememberEtaBackdrop("主页导航")
     val holder = rememberSaveableStateHolder()
+    val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
+    if (preset != io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) {
+        ThemedHub(preset, tabs, tab, counts, onTab, onEditBar) {
+            CompositionLocalProvider(LocalHubTabPage provides HubTabPage(bottomInset = 0.dp)) {
+                holder.SaveableStateProvider(tab.name) { content(tab) }
+            }
+        }
+        return
+    }
+    val backdrop = rememberEtaBackdrop("主页导航")
     BoxWithConstraints(Modifier.fillMaxSize().background(EtaTheme.colors.surfaceSunken)) {
         val wide = maxWidth >= 840.dp
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

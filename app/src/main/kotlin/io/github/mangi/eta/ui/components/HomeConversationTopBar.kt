@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
@@ -95,14 +97,10 @@ internal fun HomeConversationTopBar(
     // 没有整条顶栏：左边历史、中间模型胶囊、右边新建——三枚等高 44dp 的玻璃控件浮在消息上面。
     // 后台有任务在跑时，控件下方居中出现一枚深色玻璃胶囊。
     // 顶部控件的字最多放大 1.3 倍（CappedFontScale）：200% 字体时三个控件不挤、模型名不被截断。
-    CappedFontScale {
-    Column(Modifier.fillMaxWidth()
-        .windowInsetsPadding(WindowInsets.statusBars)
-        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.etaChromeScale()) {
-                CircleIconButton(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back), onHistory, iconSize = GlassIconSize)
+    val preset = LocalAppearanceSettings.current.themePreset
+    val historyButton: @Composable () -> Unit = {
+        Box(Modifier.etaChromeScale()) {
+                CircleIconButton(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back), onHistory, glass = preset == AppearanceThemePreset.CLASSIC, iconSize = GlassIconSize)
                 // 别的对话 / 电脑会话有跑完没看的、等你处理的：右上角一个圆点（打开那个对话才清掉）。
                 val localUnseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
                 val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
@@ -114,6 +112,22 @@ internal fun HomeConversationTopBar(
                 }
                 if (level != null) UnseenDot(level, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp))
             }
+    }
+    CappedFontScale {
+    Column(Modifier.fillMaxWidth()
+        .windowInsetsPadding(WindowInsets.statusBars)
+        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
+        if (preset != AppearanceThemePreset.CLASSIC && character == null) {
+            val locked = isCompacting || models.isChanging
+            val next = models.queuedModel
+            val name = if (next != null) next.displayName + " · " + stringResource(R.string.eta_model_next_turn)
+                else models.selectedModel?.displayName ?: stringResource(R.string.model_not_selected)
+            ThemeConversationHeader(preset, historyButton, conversationTitle, name,
+                Modifier.etaMenuAnchor(pillAnchor), { if (locked) toast(lockedText) else pillAnchor.open { settings = true } },
+                onNew, onTasks)
+        } else Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            historyButton()
             if (character != null) {
                 Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusMd).clickable(onClick = onCharacter).padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

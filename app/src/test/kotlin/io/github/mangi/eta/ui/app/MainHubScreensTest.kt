@@ -126,6 +126,74 @@ class MainHubScreensTest {
         assertEquals(slots, HubBar.decode(HubBar.encode(slots), desktopPaired = true))
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun selectableThemeLayoutsKeepNavigationReachable() {
+        val presets = io.github.mangi.eta.data.model.AppearanceThemePreset.entries
+        for (preset in presets) {
+            for ((suffix, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f))) {
+                val name = "layout-" + preset.key + "-" + suffix
+                val appearance = io.github.mangi.eta.data.model.AppearanceSettings(themePreset = preset, blurEnabled = false,
+                    themeMode = if (dark) io.github.mangi.eta.data.model.AppearanceThemeMode.DARK else io.github.mangi.eta.data.model.AppearanceThemeMode.LIGHT)
+                val shot = DeviceModeScreens.capture(name, dark = dark, fontScale = scale, deviceMode = false, act = { panel ->
+                    if (preset != io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) {
+                        fun tab(tag: String) = panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "theme-tab-" + tag }.boundsInRoot
+                        val chat = tab("Chat")
+                        val me = tab("Me")
+                        assertTrue("tabs must have a visible area", chat.width > 0 && me.width > 0)
+                        if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE && scale == 1f) {
+                            assertTrue("the workspace rail stacks tabs", me.top >= chat.bottom)
+                        } else {
+                            assertTrue("horizontal tabs remain in order", me.left >= chat.right)
+                        }
+                    }
+                }) {
+                    AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) { Hub(HubTab.Chat) }
+                }
+                assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+                assertTrue(name, shot.ink > 300)
+            }
+        }
+    }
+
+    @Test
+    fun eachNewLayoutOpensComposeVoiceAndTheMeTab() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val picks = io.github.mangi.eta.data.model.AppearanceThemePreset.entries.drop(1)
+        for (preset in picks) {
+            var composed = 0
+            var spoken = 0
+            val chosen = mutableStateOf(HubTab.Chat)
+            val actions = ChatHubActions({ composed++ }, { spoken++ }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            DeviceModeScreens.capture("theme-actions-" + preset.key, deviceMode = false, act = { panel ->
+                fun tap(label: String) {
+                    panel.click(panel.nodes().first { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(label)
+                    })
+                    panel.advance(6)
+                }
+                val composeLabel = if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON)
+                    io.github.mangi.eta.R.string.hub_compose_hint else io.github.mangi.eta.R.string.eta_new_session
+                tap(context.getString(composeLabel))
+                tap(context.getString(io.github.mangi.eta.R.string.hub_compose_voice))
+                panel.click(panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "theme-tab-Me" })
+                panel.advance(15)
+            }) {
+                AgentAppTheme(io.github.mangi.eta.data.model.AppearanceSettings(themePreset = preset, blurEnabled = false),
+                    applyInterfaceScale = false, couiOverlayHost = false) {
+                    MainHub(chosen.value, { chosen.value = it }, HubBadges()) { tab ->
+                        if (tab == HubTab.Chat) ChatHubTab(pane, null, actions)
+                        else MeHubTab(MeHubState(null, 0, 0, 0, permissions = PermissionHealthUiState(emptyList())), meActions)
+                    }
+                }
+            }
+            assertEquals(preset.name, 1, composed)
+            assertEquals(preset.name, 1, spoken)
+            assertEquals(preset.name, HubTab.Me, chosen.value)
+        }
+    }
+
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))
 
     @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills"))

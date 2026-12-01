@@ -2449,4 +2449,16 @@
   <string name="task_evidence_clear_confirm">Remove local screenshots and file evidence from completion cards? Original documents will stay on your device.</string>
   <string name="task_evidence_generated_image">Generated image %1$d</string>
   <string name="task_evidence_original">Open original · %1$s</string>
+    <string name="appearance_preset_title">Interface theme</string>
+    <string name="appearance_preset_classic">Classic</string>
+    <string name="appearance_preset_celadon">Celadon</string>
+    <string name="appearance_preset_tide">Tide</string>
+    <string name="appearance_preset_mulberry">Mulberry</string>
+    <string name="appearance_preset_accent">Theme default</string>
+    <string name="theme_workspace_title">Workspace</string>
+    <string name="theme_journal_title">Journal</string>
+    <string name="theme_classic_layout">Floating navigation and chat bubbles</string>
+    <string name="theme_focus_layout">Conversation list with a bottom composer</string>
+    <string name="theme_workspace_layout">Side navigation and task shortcuts</string>
+    <string name="theme_journal_layout">Top tabs and a reading column</string>
 </resources>

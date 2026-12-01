@@ -885,11 +885,18 @@ internal fun AgentConversationMessages(
     // 滚动层保持整屏，输入器作为后绘制浮层；输入器高度进入列表的
     // afterContentPadding，确保跟到底部时最后一行停在输入器上方。
     Box(modifier = modifier.clipToBounds()) {
+        val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
+        val separation = when (preset) {
+            io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> 18.dp
+            io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> 8.dp
+            io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY -> 20.dp
+            else -> 12.dp
+        }
         LazyColumn(
             state = scrollState,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(separation),
             modifier = Modifier
-                .align(Alignment.TopCenter).widthIn(max = 720.dp).fillMaxSize()
+                .align(Alignment.TopCenter).widthIn(max = if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) 600.dp else 720.dp).fillMaxSize()
                 .scrollEndHaptic()
                 .nestedScroll(historyPaging.scrollConnection)
                 .then(chromeScroll)

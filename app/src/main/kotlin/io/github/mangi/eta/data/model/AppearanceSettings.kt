@@ -52,6 +52,7 @@ data class AppearanceSettings(
     val foldFinishedProcess: Boolean = true,
     /** 渲染诊断：页面顶部显示帧数、超时帧与背景采样源（07 第四期，默认关）。 */
     val renderDiagnosticsEnabled: Boolean = false,
+    val themePreset: AppearanceThemePreset = AppearanceThemePreset.CLASSIC,
 ) {
     fun normalized(): AppearanceSettings = copy(
         interfaceScale = normalizeInterfaceScale(interfaceScale),
@@ -202,5 +203,15 @@ enum class AppearanceGlassStrength(val persistedValue: String, val tintAlpha: Fl
     companion object {
         fun fromPersistedValue(value: String?): AppearanceGlassStrength =
             entries.firstOrNull { it.persistedValue == value } ?: STANDARD
+    }
+}
+
+
+@Serializable
+enum class AppearanceThemePreset(val key: String) {
+    CLASSIC("classic"), CELADON("celadon"), TIDE("tide"), MULBERRY("mulberry");
+
+    companion object {
+        fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: CLASSIC
     }
 }

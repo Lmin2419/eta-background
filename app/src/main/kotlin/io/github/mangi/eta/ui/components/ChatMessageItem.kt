@@ -421,11 +421,17 @@ private fun UserMessageBubble(
     val selecting = selection?.active == true
     val isSelected = selection?.selected?.contains(message.id) == true
     // 用户消息：统一 18dp 圆角、不带尾角，字号略小于回复正文，退到次要层级。
-    val shape = RoundedCornerShape(18.dp)
+    val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
+    val journal = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY
+    val shape = EtaTheme.shapes.messageBubble(preset)
     BoxWithConstraints(modifier.fillMaxWidth().selectionHighlight(isSelected)
         .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) } else Modifier)
         .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
-        Column(Modifier.align(Alignment.CenterEnd).widthIn(max = maxWidth * 0.85f), horizontalAlignment = Alignment.End) {
+        Column(Modifier.align(if (journal) Alignment.CenterStart else Alignment.CenterEnd)
+            .widthIn(max = if (journal) maxWidth else maxWidth * 0.85f),
+            horizontalAlignment = if (journal) Alignment.Start else Alignment.End) {
+            if (journal) Text(stringResource(R.string.message_selection_user), style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.accent, modifier = Modifier.padding(bottom = 4.dp))
             if (message.images.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 点图片在原位放大到全屏，可左右翻页、双指缩放，下滑关闭。
                 val previewer = LocalChatImagePreviewer.current
@@ -443,7 +449,7 @@ private fun UserMessageBubble(
             }
             Column(Modifier.etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
-                .background(EtaTheme.colors.surfaceSunken, shape)
+                .background(if (journal) EtaTheme.colors.surfaceRaised else EtaTheme.colors.surfaceSunken, shape)
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
                     onLongClick = {

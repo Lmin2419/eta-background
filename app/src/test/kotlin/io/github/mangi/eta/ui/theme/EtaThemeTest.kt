@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.luminance
+import io.github.mangi.eta.data.model.AppearanceThemePreset
 import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearanceSettings
@@ -39,6 +41,47 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class EtaThemeTest {
+    @Test fun presetsHaveDistinctSurfacesAndReadableTextInBothModes() {
+        assertEquals(AppearanceThemePreset.CLASSIC, AppearanceThemePreset.fromKey(null))
+        assertEquals(AppearanceThemePreset.CLASSIC, AppearanceThemePreset.fromKey("unknown"))
+        fun contrast(a: Color, b: Color): Float {
+            val first = a.luminance()
+            val second = b.luminance()
+            return (maxOf(first, second) + .05f) / (minOf(first, second) + .05f)
+        }
+        for (dark in listOf(false, true)) {
+            val palettes = AppearanceThemePreset.entries.map { it.colors(dark) }
+            assertEquals(palettes.size, palettes.distinctBy { it.canvas }.size)
+            for (colors in palettes) {
+                for (surface in listOf(colors.canvas, colors.surface, colors.surfaceRaised, colors.surfaceSunken)) {
+                    for (text in listOf(colors.textPrimary, colors.textSecondary, colors.textTertiary)) {
+                        assertTrue("body contrast", contrast(text, surface) >= 4.5f)
+                    }
+                }
+                assertTrue("accent text contrast", contrast(colors.accent, colors.onAccent) >= 4.5f)
+                assertTrue("selected text contrast", contrast(colors.accentSoft, colors.onAccentSoft) >= 4.5f)
+            }
+        }
+    }
+
+    @Test fun switchingPresetsUpdatesTheRunningThemeAndPreservesOverrides() = withTheme { host ->
+        for (preset in AppearanceThemePreset.entries) {
+            host.settings.value = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT, themePreset = preset)
+            host.advance()
+            assertEquals(preset.colors(false), host.palette)
+            assertEquals(preset.colors(false).canvas, host.miuix!!.background)
+            val initial = host.palette!!.brand
+            host.settings.value = host.settings.value.copy(accentColor = AppearanceAccentColor.CUSTOM,
+                customAccentArgb = 0xFFA73C49, pureBlackEnabled = true, themeMode = AppearanceThemeMode.DARK,
+                glowPalette = io.github.mangi.eta.data.model.AppearanceGlowPalette.OCEAN)
+            host.advance()
+            assertEquals(Color.Black, host.palette!!.canvas)
+            assertEquals(preset.colors(true).surfaceRaised, host.palette!!.surfaceRaised)
+            assertNotEquals(initial, host.palette!!.brand)
+            assertEquals(EtaGlowPalettes.OCEAN, EtaGlow.stops)
+        }
+    }
+
     @Test fun neutralPaletteAndBrandMatchDesignInBothModes() {
         assertEquals(Color(0xFFFBFAF8), lightEtaColors().canvas)
         assertEquals(Color(0xFFD97757), lightEtaColors().brand)

@@ -72,6 +72,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.agent.runtime.TaskNotificationState
@@ -138,6 +140,8 @@ internal fun ConversationPanePanel(
     hubBottomInset: Dp = 0.dp,
 ) {
     val hub = hubHeader != null
+    val listBackground = if (LocalAppearanceSettings.current.themePreset == AppearanceThemePreset.CLASSIC)
+        EtaTheme.colors.surfaceSunken else EtaTheme.colors.canvas
     val workspace = LocalPaneWorkspace.current
     val management = LocalPaneManagement.current
     val resources = LocalResources.current
@@ -174,7 +178,7 @@ internal fun ConversationPanePanel(
     val groupNames = remember(state.groups) { state.groups.associate { it.id to it.name } }
     // 侧栏是浅灰底（与 Claude 一致），主页面纯白；选中行是更深一档的灰色胶囊。
     // 悬浮侧栏的底色由外层玻璃提供；宽屏常驻侧栏仍是浅灰实色。
-    Column(modifier.width(width).fillMaxHeight().then(if (floating) Modifier else Modifier.background(EtaTheme.colors.surfaceSunken))
+    Column(modifier.width(width).fillMaxHeight().then(if (floating) Modifier else Modifier.background(listBackground))
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))) {
         AnimatedContent(selecting, transitionSpec = { fadeIn(tween(motion.short, easing = motion.standard)) togetherWith fadeOut(tween(motion.exitDuration(180), easing = motion.accelerate)) }, label = "selectionToolbar") { mode ->
             if (mode) ConversationSelectionHeader(selectedIds.size, visibleIds.isNotEmpty() && selectedIds.containsAll(visibleIds),
@@ -197,7 +201,7 @@ internal fun ConversationPanePanel(
         Box(Modifier.weight(1f).fillMaxWidth()) {
         // 列表从底部玻璃栏下面穿过：玻璃栏采样这块列表做液态玻璃折射。
         Box(Modifier.fillMaxSize().then(if (paneBackdrop != null) Modifier.etaBackdrop(paneBackdrop)
-            .background(EtaTheme.colors.surfaceSunken) else Modifier)) {
+            .background(listBackground) else Modifier)) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize().etaMenuAnchor(paneMenuAnchor),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
                 bottom = if (hub) hubBottomInset + 8.dp else if (showDock) PaneDockHeight + 8.dp else 8.dp),
@@ -397,6 +401,7 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     val haptic = LocalHapticFeedback.current
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val colors = EtaTheme.colors
+    val preset = LocalAppearanceSettings.current.themePreset
     val title = conversation.title.ifBlank { conversation.preview }
     val markedTitle = remember(title, query, colors.accent) { buildAnnotatedString {
         append(title)
@@ -413,14 +418,24 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         .etaTouchScale().combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (selecting) ConversationSelectionMarker(selected)
-        else Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        else if (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
             if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
             else Icon(MiuixIcons.Glass.Messages, null, Modifier.size(22.dp), tint = colors.textSecondary)
         }
         if (conversation.isPinned && query.isNotBlank()) Icon(MiuixIcons.Glass.Pin, stringResource(R.string.eta_pin), Modifier.size(18.dp), tint = colors.textSecondary)
-        Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp), color = if (selected) colors.onAccentSoft else colors.textPrimary,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (preset == AppearanceThemePreset.MULBERRY) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(markedTitle, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (!selecting && query.isBlank() && conversation.archivedAt == null &&
+                    conversation.preview.isNotBlank() && conversation.preview != title) {
+                    Text(conversation.preview, style = EtaTheme.type.footnote, color = colors.textSecondary,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        } else Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp),
+            color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (selecting && taskStatus != null) StatusRing(taskStatus, size = 12.dp)
         if (conversation.archivedAt != null && query.isNotBlank()) Text(stringResource(R.string.eta_archived),
             Modifier.background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),

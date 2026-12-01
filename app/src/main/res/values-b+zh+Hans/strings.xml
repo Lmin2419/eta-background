@@ -2422,4 +2422,16 @@
   <string name="task_evidence_clear_confirm">清除完成卡片中的本地截图和文件证据？原文件会保留在设备上。</string>
   <string name="task_evidence_generated_image">生成的图片 %1$d</string>
   <string name="task_evidence_original">打开原文件 · %1$s</string>
+    <string name="appearance_preset_title">界面主题</string>
+    <string name="appearance_preset_classic">经典</string>
+    <string name="appearance_preset_celadon">青瓷</string>
+    <string name="appearance_preset_tide">潮汐</string>
+    <string name="appearance_preset_mulberry">暮莓</string>
+    <string name="appearance_preset_accent">随界面主题</string>
+    <string name="theme_workspace_title">工作台</string>
+    <string name="theme_journal_title">对话手记</string>
+    <string name="theme_classic_layout">悬浮导航与聊天气泡</string>
+    <string name="theme_focus_layout">会话列表 · 底部输入</string>
+    <string name="theme_workspace_layout">侧边导航 · 任务快捷区</string>
+    <string name="theme_journal_layout">顶部页签 · 单栏阅读</string>
 </resources>

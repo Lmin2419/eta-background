@@ -46,6 +46,59 @@ class AppearanceColorsScreensTest {
             assertTrue("$name blank", result.ink > 300)
         }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun themePresetsOnTheConversationScreen() {
+        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries) {
+            for (dark in listOf(false, true)) {
+                val appearance = AppearanceSettings(themePreset = preset, blurEnabled = false,
+                    themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
+                val name = "theme-" + preset.key + if (dark) "-dark" else "-light"
+                val shot = DeviceModeScreens.capture(name, dark = dark, deviceMode = false, act = { panel ->
+                    fun top(tag: String) = panel.nodes().single { node ->
+                        node.config.getOrNull(SemanticsProperties.TestTag) == tag
+                    }.boundsInRoot.top
+                    assertEquals(preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE,
+                        top("composer-tool-row") < top("composer-draft-field"))
+                }) {
+                    AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
+                        DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "本周工作进展")
+                    }
+                }
+                assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+                assertTrue(name, shot.ink > 300)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun galleryCanSelectAndPersistATheme() = withAppearance(AppearanceSettings()) {
+        fun open(panel: io.github.mangi.eta.ui.components.Stage3TestPanel, title: String) {
+            val end = System.nanoTime() + 5_000_000_000L
+            while (System.nanoTime() < end) {
+                val node = panel.nodes().firstOrNull {
+                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == title } == true
+                }
+                if (node != null) { panel.click(node); panel.advance(30); return }
+                panel.advance(2)
+            }
+            error("Missing theme control: $title")
+        }
+        for ((name, scale) in listOf("theme-gallery" to 1f, "theme-gallery-font200" to 2f)) {
+            val shot = DeviceModeScreens.capture(name, fontScale = scale, deviceMode = false, act = {
+                open(it, "界面主题")
+                assertTrue(it.nodes().any { node -> node.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton })
+            }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+        }
+        DeviceModeScreens.capture("theme-applied", deviceMode = false, act = {
+            open(it, "界面主题")
+            open(it, "潮汐")
+        }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
+        assertEquals(io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE, runBlocking { AppearanceSettingsRepository.settings() }.themePreset)
+    }
+
     @Test fun caramelDefault() = shot("colors-caramel-light", AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT))
 
     @Test fun oceanBlueWithAuroraGlow() = shot("colors-blue-light",

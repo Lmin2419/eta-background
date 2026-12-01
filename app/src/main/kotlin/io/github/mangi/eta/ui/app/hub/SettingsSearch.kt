@@ -61,7 +61,7 @@ internal object SettingsSearchIndex {
             R.string.bg_screen_main_wake_title, R.string.completion_review_setting, R.string.light_gui_round_effort_setting,
             R.string.background_diagnostics_title) +
         group("section_personalization", R.string.eta_settings_personalization,
-            R.string.appearance_title, R.string.speech_settings_title, R.string.settings_language, R.string.settings_haptics_title,
+            R.string.appearance_title, R.string.appearance_preset_title, R.string.speech_settings_title, R.string.settings_language, R.string.settings_haptics_title,
             R.string.data_backup_title) +
         group("section_assistant", R.string.eta_settings_assistant,
             R.string.ui_eta_system_assistant_003e9b, R.string.native_assistant_title, R.string.assistant_overlay_settings_title,

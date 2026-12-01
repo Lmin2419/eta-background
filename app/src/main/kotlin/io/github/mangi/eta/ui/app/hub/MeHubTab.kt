@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.platform.LocalContext
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.SettingsPageContent
 import io.github.mangi.eta.ui.components.EtaPreferenceTheme
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
@@ -96,6 +101,7 @@ internal fun MeHubTab(
     focusSection: String? = null,
     onFocused: () -> Unit = {},
 ) {
+    val preset = LocalAppearanceSettings.current.themePreset
     val header = buildMap<String, @Composable () -> Unit> {
         put("title") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -138,7 +144,8 @@ internal fun MeHubTab(
         permissionHealthState = state.permissions,
         focusSection = focusSection,
         onFocused = onFocused,
-        header = header,
+        header = if (preset == AppearanceThemePreset.TIDE)
+            listOf("title", "tiles", "model", "more").associateWith { header.getValue(it) } else header,
         hubList = { listState, rows ->
             val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
             EtaPreferenceTheme {
@@ -208,6 +215,34 @@ private class MeTile(val icon: ImageVector, val label: String, val onClick: () -
 
 @Composable
 private fun TileGrid(tiles: List<MeTile>) {
+    val preset = LocalAppearanceSettings.current.themePreset
+    if (preset != AppearanceThemePreset.CLASSIC) {
+        val entry: @Composable (MeTile, Modifier) -> Unit = { tile, modifier ->
+            Row(modifier.clip(RoundedCornerShape(10.dp)).background(EtaTheme.colors.surfaceRaised)
+                .clickable(role = Role.Button, onClick = tile.onClick).heightIn(min = 48.dp)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(tile.icon, null, Modifier.size(20.dp), tint = EtaTheme.colors.accent)
+                Text(tile.label, style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
+            }
+        }
+        if (preset == AppearanceThemePreset.CELADON) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                tiles.forEach { entry(it, Modifier) }
+            }
+        } else {
+            val columns = if (preset == AppearanceThemePreset.MULBERRY ||
+                androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.5f) 1 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                tiles.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { entry(it, Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tiles.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
