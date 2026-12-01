@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111661`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111662`**，引擎 `20261130-e53-recents-takeover`。
 
-新：CI 可查看截图的改前、改后和差异图，并检查三语文案与格式参数；已补齐 104 条繁体文案。
+新：通知回复回归测试独占数据库，并继续验证回复与确认同时发生时的事务一致性。
 
-安装包 **`Pangxiaopang-3.3.5-2026111661.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111662.apk`**。
 
-**[下载签名测试 APK](https://github.com/Lmin2419/eta-background/releases)** · [更新记录](etax/README.md#release-2026111661)
+**[下载签名测试 APK](https://github.com/Lmin2419/eta-background/releases)** · [更新记录](etax/README.md#release-2026111662)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

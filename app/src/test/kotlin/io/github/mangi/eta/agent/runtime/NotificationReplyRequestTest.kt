@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import android.app.Application
 import android.content.Context
 import androidx.room.withTransaction
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.util.UUID
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -23,8 +25,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], application = Application::class)
 class NotificationReplyRequestTest {
+    private val databaseName = "reply-${UUID.randomUUID()}.db"
     private lateinit var context: Context
     private val config = AgentModelClient.ModelConfig(baseUrl = "https://example.invalid/v1", apiKey = "test", model = "test", systemPrompt = "")
     private val history = listOf(AgentModelClient.ConversationMessage("user", "帮我收菜"),
@@ -33,9 +36,13 @@ class NotificationReplyRequestTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        EtaDatabase.closeForTests(); context.deleteDatabase("eta.db")
+        io.github.mangi.eta.config.Prefs.initLocal(context)
+        EtaDatabase.openForTests(context, databaseName)
     }
-    @After fun teardown() { EtaDatabase.closeForTests() }
+    @After fun teardown() {
+        EtaDatabase.closeForTests()
+        context.deleteDatabase(databaseName)
+    }
 
     @Test fun coldAssistantReplyKeepsSameConversationAndNewUserText() = runBlocking {
         val handoff = AgentRuntimeWire.EntryHandoff("game", AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE,

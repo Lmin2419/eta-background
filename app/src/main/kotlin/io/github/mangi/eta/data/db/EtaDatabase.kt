@@ -45,12 +45,14 @@ internal abstract class EtaDatabase : RoomDatabase() {
         @Volatile
         private var instance: EtaDatabase? = null
 
-        fun get(context: Context): EtaDatabase =
+        fun get(context: Context): EtaDatabase = open(context, "eta.db")
+
+        private fun open(context: Context, name: String): EtaDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     EtaDatabase::class.java,
-                    "eta.db",
+                    name,
                 )
                     .addMigrations(
                         MIGRATION_6_7,
@@ -87,6 +89,14 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     .build()
                     .also { instance = it }
             }
+
+        @VisibleForTesting
+        internal fun openForTests(context: Context, databaseName: String) {
+            synchronized(this) {
+                check(instance == null) { "Database already open" }
+                open(context, databaseName)
+            }
+        }
 
         @VisibleForTesting
         internal fun closeForTests() {
