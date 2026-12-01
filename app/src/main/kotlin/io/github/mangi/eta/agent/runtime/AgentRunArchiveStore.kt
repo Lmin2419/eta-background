@@ -93,6 +93,8 @@ internal object AgentRunArchiveStore {
             contextSnapshotJson = result.contextSnapshot?.encode().orEmpty(),
             operation = result.operation,
             rewriteTargetMessageId = result.rewriteTargetMessageId,
+            savingsModelName = result.savingsModelName,
+            savingsDefaultModelId = result.savingsDefaultModelId,
             userImagePreviewsJson = JSONArray(userImagePreviews).toString(),
             createdAt = createdAt,
         )
@@ -124,6 +126,8 @@ internal object AgentRunArchiveStore {
                     contextSnapshot = AgentContextSnapshot.decode(run.contextSnapshotJson),
                     operation = run.operation,
                     rewriteTargetMessageId = run.rewriteTargetMessageId,
+                    savingsModelName = run.savingsModelName,
+                    savingsDefaultModelId = run.savingsDefaultModelId,
                     transcript = AgentConversationCodec.decodeTranscript(run.transcriptJson).ifEmpty {
                         if (!run.ok || run.content.isBlank()) return@ifEmpty emptyList()
                         listOf(

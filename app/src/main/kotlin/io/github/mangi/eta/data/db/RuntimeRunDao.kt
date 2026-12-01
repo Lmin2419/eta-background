@@ -29,7 +29,7 @@ internal interface RuntimeRunDao : ChunkedTextDao {
         contextSnapshotJson = restoreText("runtime_inflight_runs", row.runId, "contextSnapshotJson", row.contextSnapshotJson),
     )
 
-    @Query("SELECT run_id, handoff_id, handoff_source, handoff_payload, dismiss_entry_surface, ok, operation, rewrite_target_message_id, created_at FROM runtime_results ORDER BY created_at ASC LIMIT :limit")
+    @Query("SELECT run_id, handoff_id, handoff_source, handoff_payload, dismiss_entry_surface, ok, operation, rewrite_target_message_id, savings_model, savings_default, created_at FROM runtime_results ORDER BY created_at ASC LIMIT :limit")
     suspend fun pendingResultHeaders(limit: Int): List<RuntimeResultHeader>
 
     @Query("SELECT * FROM runtime_results WHERE run_id = :runId AND handoff_payload = :owner")
@@ -52,7 +52,7 @@ internal interface RuntimeRunDao : ChunkedTextDao {
     @Query("""
         SELECT archive_run_id, run_id, handoff_id, handoff_source, handoff_payload, dismiss_entry_surface,
             ok, content, error, reasoning_content, transcript_json, context_snapshot_json, operation,
-            rewrite_target_message_id, '[]' AS user_image_previews_json, created_at
+            rewrite_target_message_id, savings_model, savings_default, '[]' AS user_image_previews_json, created_at
         FROM runtime_archive_runs WHERE archive_run_id = :archiveRunId
     """)
     suspend fun archivedReplyRow(archiveRunId: String): RuntimeArchiveRunEntity?

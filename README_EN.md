@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111666`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111667`**, engine `20261130-e53-recents-takeover`.
 
-New: Offline regression replays check protected-app refusals, plan updates and completion review.
+In Me → Usage, choose a model for simple opening messages. Each such reply shows its model and offers a retry with the original default. The usage page estimates seven-day savings from optional prices.
 
-APK: **`Pangxiaopang-3.3.5-2026111666.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111667.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-d4-policy-replay)** · [Changelog](etax/README.md#release-2026111666)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-c2-opt-in-savings)** · [Changelog](etax/README.md#release-2026111667)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

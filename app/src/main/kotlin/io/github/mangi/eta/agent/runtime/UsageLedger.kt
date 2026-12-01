@@ -32,10 +32,11 @@ internal data class UsageTotals(
  * 说明开始了新的一段（压缩、重试的新一轮），把上一段记下来再开新段。和 [AgentRunTiming] 的分段规则一致。
  */
 internal class RunUsageAccumulator {
-    private data class Segment(val steps: Int, val input: Long, val output: Long, val cached: Long, val reasoning: Long)
+    private data class Segment(val steps: Int, val input: Long, val output: Long, val cached: Long, val reasoning: Long, val priceable: Boolean)
     private val open = mutableMapOf<String, Segment>()
     private var committed = UsageTotals()
     private var receivedTokenCounts = false
+    private var committedCountsKnown = true
 
     @Synchronized fun accept(event: AgentEvent) {
         if (event !is AgentEvent.UsageReceived) return
@@ -44,15 +45,19 @@ internal class RunUsageAccumulator {
         val kind = usage.requestKind ?: AgentTokenUsage.REQUEST_KIND_CHAT
         val steps = usage.stepCount ?: 0
         val next = Segment(steps, (usage.inputTokens ?: 0).toLong(), (usage.outputTokens ?: 0).toLong(),
-            (usage.cachedTokens ?: 0).toLong(), (usage.reasoningTokens ?: 0).toLong())
+            (usage.cachedTokens ?: 0).toLong(), (usage.reasoningTokens ?: 0).toLong(),
+            usage.inputTokens != null && usage.outputTokens != null && usage.inputTokens >= 0 && usage.outputTokens >= 0)
         val previous = open[kind]
         if (previous != null && steps in 1..previous.steps) commit(previous)
         open[kind] = next
     }
 
     private fun commit(segment: Segment) {
+        committedCountsKnown = committedCountsKnown && segment.priceable
         committed += UsageTotals(segment.input, segment.output, segment.cached, segment.reasoning)
     }
+
+    @Synchronized fun hasPriceableCounts(): Boolean = committedCountsKnown && open.isNotEmpty() && open.values.all { it.priceable }
 
     @Synchronized fun reportedTokenCount(): Long? = if (receivedTokenCounts) total().total else null
 
@@ -64,14 +69,20 @@ internal class RunUsageAccumulator {
 }
 
 /** 记账的一笔：哪天、哪个模型、多少 token。 */
-internal data class UsageRecord(val atMs: Long, val runId: String, val model: String, val usage: UsageTotals) {
+internal data class UsageRecord(val atMs: Long, val runId: String, val model: String, val usage: UsageTotals,
+    val savingsMode: Boolean = false, val estimatedSavingsCny: Double? = null) {
     fun toJson(): JSONObject = JSONObject().put("at", atMs).put("run", runId).put("model", model)
         .put("in", usage.input).put("out", usage.output).put("cached", usage.cached).put("reasoning", usage.reasoning)
+        .also { json ->
+            if (savingsMode) json.put("savings", true)
+            estimatedSavingsCny?.let { json.put("savingsCny", it) }
+        }
 
     companion object {
         fun fromJson(json: JSONObject): UsageRecord? = runCatching {
             UsageRecord(json.getLong("at"), json.optString("run"), json.optString("model"),
-                UsageTotals(json.optLong("in"), json.optLong("out"), json.optLong("cached"), json.optLong("reasoning"), 1))
+                UsageTotals(json.optLong("in"), json.optLong("out"), json.optLong("cached"), json.optLong("reasoning"), 1),
+                json.optBoolean("savings"), json.optDouble("savingsCny").takeIf(Double::isFinite))
         }.getOrNull()
     }
 }
@@ -82,6 +93,9 @@ internal data class UsageSummary(
     val days: List<Pair<LocalDate, UsageTotals>>,
     val byModelToday: List<Pair<String, UsageTotals>>,
     val byModelWeek: List<Pair<String, UsageTotals>>,
+    val savingsRuns: Int = 0,
+    val pricedRuns: Int = 0,
+    val estimatedSavingsCny: Double = 0.0,
 )
 
 /**
@@ -100,7 +114,7 @@ internal object UsageLedger {
     private fun dir(context: Context): File = directoryOverride ?: File(context.applicationContext.filesDir, "usage")
 
     fun record(context: Context, record: UsageRecord, zone: ZoneId = ZoneId.systemDefault()) {
-        if (record.usage.isEmpty) return
+        if (record.usage.isEmpty && !record.savingsMode) return
         synchronized(lock) {
             if (!recordedRuns.add(record.runId)) return
             while (recordedRuns.size > 256) recordedRuns.remove(recordedRuns.first())
@@ -137,7 +151,10 @@ internal object UsageLedger {
         fun byModel(list: List<UsageRecord>) = list.groupBy { it.model.ifBlank { "?" } }
             .mapValues { (_, l) -> l.fold(UsageTotals()) { a, r -> a + r.usage } }
             .toList().sortedByDescending { it.second.total }
-        return UsageSummary(byDay[today] ?: UsageTotals(), days, byModel(records.filter { dayOf(it) == today }), byModel(records))
+        val economy = records.filter { it.savingsMode && dayOf(it) in today.minusDays(6)..today }
+        val estimates = economy.mapNotNull { it.estimatedSavingsCny }
+        return UsageSummary(byDay[today] ?: UsageTotals(), days, byModel(records.filter { dayOf(it) == today }), byModel(records),
+            economy.size, estimates.size, estimates.sum())
     }
 
     // ---- 每日提醒线：今天的 token 超过它时提醒一次（出厂不设，0 = 关）----

@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111666`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111667`**，引擎 `20261130-e53-recents-takeover`。
 
-新：新增脱敏工具回放，核对受保护应用拦截、清单和交卷复核。
+可在「我 → 用量」开启省钱模式并选择模型。简单开场白会标出实际回答模型，支持用原默认模型重答和查看近七天的费用估算。
 
-安装包 **`Pangxiaopang-3.3.5-2026111666.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111667.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-d4-policy-replay)** · [更新记录](etax/README.md#release-2026111666)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-c2-opt-in-savings)** · [更新记录](etax/README.md#release-2026111667)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

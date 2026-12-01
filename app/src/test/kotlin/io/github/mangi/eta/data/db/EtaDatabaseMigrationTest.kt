@@ -65,6 +65,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_28_29,
                 EtaDatabase.MIGRATION_29_30,
                 EtaDatabase.MIGRATION_30_31,
+                EtaDatabase.MIGRATION_31_32,
             )
             .build()
         try {
@@ -197,7 +198,7 @@ class EtaDatabaseMigrationTest {
             }
             return tables.associateWith { table ->
                 db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json") }
+                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json", "savings_model", "savings_default") }
                     buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
                 }
             }
@@ -212,10 +213,16 @@ class EtaDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
             .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
                 EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
-                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31).build()
+                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
             assertEquals(LATEST_DB_VERSION, migrated.version)
+            for (table in listOf("conversation_messages", "runtime_results", "runtime_archive_runs")) {
+                migrated.query("SELECT COUNT(*) FROM $table WHERE savings_model IS NOT NULL OR savings_default IS NOT NULL").use {
+                    org.junit.Assert.assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
             // 之后版本新建的空表不参与比较，只核对迁移前已有的表。
             assertEquals(before, snapshot(migrated).filterKeys { it in before.keys })
             runBlocking(Dispatchers.IO) {
@@ -251,7 +258,7 @@ class EtaDatabaseMigrationTest {
                 buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
             }
             return tables.associateWith { table -> db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json") }
+                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json", "savings_model", "savings_default") }
                 buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
             } }
         }
@@ -412,4 +419,4 @@ class EtaDatabaseMigrationTest {
 }
 
 /** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
-private const val LATEST_DB_VERSION = 31
+private const val LATEST_DB_VERSION = 32

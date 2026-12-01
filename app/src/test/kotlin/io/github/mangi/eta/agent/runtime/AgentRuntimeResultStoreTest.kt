@@ -17,6 +17,23 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class AgentRuntimeResultStoreTest {
     @Test
+    fun savingsLabelsSurviveRecoveryAndOwnershipLookup() {
+        val runId = "savings-${System.nanoTime()}"
+        val handoff = AgentRuntimeWire.EntryHandoff(runId, AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE, "chat")
+        val result = AgentRuntimeWire.RunResult(runId, true, "hello", savingsModelName = "Example · Small", savingsDefaultModelId = "usual")
+        AgentRuntimeResultStore.add(context, AgentRuntimeWire.CompletedRun(handoff, result, 1L))
+        AgentRunArchiveStore.add(context, AgentRunArchiveStore.ArchivedRun(handoff, emptyList(), result, 1L))
+        EtaDatabase.closeForTests()
+        val restored = listOf(AgentRuntimeResultStore.readOwned(context, runId, handoff.payload)!!.result,
+            AgentRunArchiveStore.list(context).single { it.result.runId == runId }.result,
+            AgentRuntimeResultStore.pendingPage(context).single { it.result.runId == runId }.result)
+        for (entry in restored) {
+            assertEquals("Example · Small", entry.savingsModelName)
+            assertEquals("usual", entry.savingsDefaultModelId)
+        }
+    }
+
+    @Test
     fun rewriteTargetSurvivesDatabaseReopenInResultHeaderArchiveAndCheckpoint() {
         val runId = "rewrite-storage-${System.nanoTime()}"
         val target = "assistant-original-1-0"

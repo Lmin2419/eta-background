@@ -153,6 +153,8 @@ internal data class ConversationMessageEntity(
     @ColumnInfo(name = "image_count") val imageCount: Int = 0,
     @ColumnInfo(name = "tools_json") val toolsJson: String = "[]",
     @ColumnInfo(name = "sources_json", defaultValue = "'[]'") val sourcesJson: String = "[]",
+    @ColumnInfo(name = "savings_model") val savingsModelName: String? = null,
+    @ColumnInfo(name = "savings_default") val savingsDefaultModelId: String? = null,
 )
 
 @Serializable

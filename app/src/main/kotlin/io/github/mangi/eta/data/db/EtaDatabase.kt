@@ -29,7 +29,7 @@ import androidx.room.migration.Migration
         ScheduledTaskEntity::class,
         ScheduledTaskRunEntity::class,
     ],
-    version = 31,
+    version = 32,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -86,6 +86,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_28_29,
                     MIGRATION_29_30,
                     MIGRATION_30_31,
+                MIGRATION_31_32,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
@@ -247,6 +248,13 @@ internal abstract class EtaDatabase : RoomDatabase() {
             database.execSQL(
                 "ALTER TABLE scheduled_tasks ADD COLUMN show_running_notification INTEGER NOT NULL DEFAULT 0"
             )
+        }
+
+        internal val MIGRATION_31_32 = Migration(31, 32) { database ->
+            for (table in listOf("conversation_messages", "runtime_results", "runtime_archive_runs")) {
+                database.execSQL("ALTER TABLE $table ADD COLUMN savings_model TEXT")
+                database.execSQL("ALTER TABLE $table ADD COLUMN savings_default TEXT")
+            }
         }
 
         internal val MIGRATION_30_31 = Migration(30, 31) { database ->

@@ -24,6 +24,8 @@ internal data class RuntimeResultEntity(
     @ColumnInfo(name = "operation", defaultValue = "'chat'") val operation: String = "chat",
     @ColumnInfo(name = "rewrite_target_message_id") val rewriteTargetMessageId: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "savings_model") val savingsModelName: String? = null,
+    @ColumnInfo(name = "savings_default") val savingsDefaultModelId: String? = null,
 )
 
 /** drain 只枚举归属与运行标识，不读取正文或分块。 */
@@ -37,6 +39,8 @@ internal data class RuntimeResultHeader(
     val operation: String,
     @ColumnInfo(name = "rewrite_target_message_id") val rewriteTargetMessageId: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "savings_model") val savingsModelName: String? = null,
+    @ColumnInfo(name = "savings_default") val savingsDefaultModelId: String? = null,
 )
 
 /** Enough to match a notification reply to a conversation before restoring text chunks. */
@@ -68,6 +72,8 @@ internal data class RuntimeArchiveRunEntity(
     @ColumnInfo(name = "rewrite_target_message_id") val rewriteTargetMessageId: String? = null,
     @ColumnInfo(name = "user_image_previews_json") val userImagePreviewsJson: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "savings_model") val savingsModelName: String? = null,
+    @ColumnInfo(name = "savings_default") val savingsDefaultModelId: String? = null,
 )
 
 @Entity(

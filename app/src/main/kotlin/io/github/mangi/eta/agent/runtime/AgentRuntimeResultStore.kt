@@ -50,7 +50,8 @@ internal object AgentRuntimeResultStore {
             AgentRuntimeWire.CompletedRun(
                 AgentRuntimeWire.EntryHandoff(header.handoffId, header.handoffSource, header.handoffPayload, header.dismissEntrySurface),
                 AgentRuntimeWire.RunResult(header.runId, header.ok, "", contextSnapshotRef = header.runId,
-                    operation = header.operation, rewriteTargetMessageId = header.rewriteTargetMessageId),
+                    operation = header.operation, rewriteTargetMessageId = header.rewriteTargetMessageId,
+                    savingsModelName = header.savingsModelName, savingsDefaultModelId = header.savingsDefaultModelId),
                 header.createdAt,
             )
         }
@@ -108,6 +109,8 @@ internal object AgentRuntimeResultStore {
             contextSnapshotJson = result.contextSnapshot?.encode().orEmpty(),
             operation = result.operation,
             rewriteTargetMessageId = result.rewriteTargetMessageId,
+            savingsModelName = result.savingsModelName,
+            savingsDefaultModelId = result.savingsDefaultModelId,
             createdAt = createdAt,
         )
     }
@@ -129,6 +132,8 @@ internal object AgentRuntimeResultStore {
                 contextSnapshot = AgentContextSnapshot.decode(contextSnapshotJson),
                 operation = operation,
                 rewriteTargetMessageId = rewriteTargetMessageId,
+                savingsModelName = savingsModelName,
+                savingsDefaultModelId = savingsDefaultModelId,
                 transcript = legacyCompatibleTranscript(
                     raw = transcriptJson,
                     ok = ok,

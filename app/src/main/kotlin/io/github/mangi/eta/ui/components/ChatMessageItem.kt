@@ -742,6 +742,19 @@ private fun AgentMessageBlock(
         }
 
         // 每条回复下方的统计小字（不受操作行只在最新回复显示的限制）；只有 2026111402 之后的回复有数据。
+        if (!assistantOverlay && !message.isStreaming && revealComplete && message.savingsModelName != null) {
+            val support = LocalRegenerateWithModel.current
+            val defaultId = message.savingsDefaultModelId
+            Text(stringResource(R.string.savings_answer_model, message.savingsModelName), style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary)
+            if (defaultId != null && support != null &&
+                support.models.providerGroups.any { group -> group.models.any { it.id == defaultId } }) {
+                Text(stringResource(R.string.savings_retry_default),
+                    Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { support.onRegenerate(message.id, defaultId) }
+                        .padding(vertical = 8.dp),
+                    style = EtaTheme.type.footnote, color = EtaTheme.colors.accent)
+            }
+        }
         val showTurnStats = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.showTurnStats
         if (showTurnStats && !assistantOverlay && !message.isStreaming && revealComplete &&
             message.usage != null && message.usage.hasPerformanceStats) {

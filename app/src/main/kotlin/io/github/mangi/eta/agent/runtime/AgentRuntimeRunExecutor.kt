@@ -100,6 +100,8 @@ internal class AgentRuntimeRunExecutor(
         val timing = AgentRunTiming(AndroidAgentLogger)
         // 17.3 用量记账：这次运行用掉的 token（运行结束记一笔）。
         val usage = RunUsageAccumulator()
+        val savings = request.savingsTurn
+        var modelStarted = false
         val timingPauseBinding = runController.observePause(timing::pauseChanged)
         timing.pauseChanged(runController.isPaused)
 
@@ -123,11 +125,11 @@ internal class AgentRuntimeRunExecutor(
                 cacheRoot = appContext.cacheDir,
                 baseClient = AgentHttpClient.client,
             )
-            val skillContext = SkillContext(
+            val skillContext = if (savings != null) SkillContext.EMPTY else SkillContext(
                 installedSkills = skillIndexService.listInstalledSkills()
                     .filter { SkillCompatibilityChecker.evaluate(it).available },
             )
-            val memoryEnabled = runBlocking { AgentMemoryRepository.isEnabled() }
+            val memoryEnabled = savings == null && runBlocking { AgentMemoryRepository.isEnabled() }
             val uiPayload = request.handoff
                 ?.takeIf { it.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE }
                 ?.let { AgentUiHandoffPayload.from(it.payload) }
@@ -185,7 +187,7 @@ internal class AgentRuntimeRunExecutor(
                 io.github.mangi.eta.agent.device.RootAccess.awaitOrRetryIfPreviouslyGranted(appContext)
             }
             val pendingSkillConflict = PendingSkillConflictCapabilityParser.parse(request.history)
-            val mcpSnapshot = if (scheduledRunContext?.capabilities?.mcpTools == false) {
+            val mcpSnapshot = if (savings != null || scheduledRunContext?.capabilities?.mcpTools == false) {
                 McpRunSnapshot.EMPTY
             } else {
                 runBlocking {
@@ -493,6 +495,7 @@ internal class AgentRuntimeRunExecutor(
                     }
                 }
             }
+            modelStarted = true
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
@@ -513,11 +516,11 @@ internal class AgentRuntimeRunExecutor(
                     AgentRunCheckpointStore.saveTranscript(appContext, request.runId, transcript)
                     session.updateTranscript(transcript)
                 },
-                capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
+                capabilitiesProvider = { if (savings == null) AgentToolCapabilities.capture(appContext) else AgentToolCapabilities(rootAvailable = false) },
                 prompt = request.prompt,
                 assistantScreenContext = request.assistantScreenContext,
                 extraSystemContext = scheduledRunContext?.buildSystemGuidance().orEmpty(),
-                toolFilter = scheduledToolFilter,
+                toolFilter = if (savings == null) scheduledToolFilter else { _ -> JSONArray() },
                 toolExecutor = runToolExecutor,
                 images = request.images,
                 history = request.history,
@@ -525,15 +528,15 @@ internal class AgentRuntimeRunExecutor(
                 skillContext = skillContext,
                 memoryContext = memoryContext,
                 additionalTools = runTools,
-                executionContext = executor.terminalExecutionContext,
+                executionContext = if (savings == null) executor.terminalExecutionContext else null,
                 // 主对话：用量到设定比例就在后台整理较早的对话（设置 → 上下文压缩）。
-                backgroundCompaction = if (request.operation == AgentRuntimeWire.OP_REWRITE_REPLY ||
+                backgroundCompaction = if (savings != null || request.operation == AgentRuntimeWire.OP_REWRITE_REPLY ||
                     request.operation == AgentRuntimeWire.OP_COMPACT) null
                 else runCatching {
                     runBlocking { io.github.mangi.eta.data.repository.RuntimeConfigRepository.backgroundCompactionPolicy(request.effectiveModelSessionId) }
                 }.getOrNull(),
                 // 10 号方案第一期：交卷前自检，设置里「回答前自动复核」默认开。读不到设置时按开处理。
-                completionReview = runCatching {
+                completionReview = savings == null && runCatching {
                     runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().completionReviewEnabled }
                 }.getOrDefault(true),
                 lightGuiRounds = runCatching {
@@ -555,6 +558,8 @@ internal class AgentRuntimeRunExecutor(
                 runId = request.runId,
                 ok = true,
                 content = completedResponse.content,
+                savingsModelName = savings?.modelName,
+                savingsDefaultModelId = savings?.defaultModelId,
                 reasoningContent = completedResponse.reasoningContent,
                 transcript = completedResponse.transcript,
                 contextSnapshot = completedResponse.contextSnapshot?.copy(operationId = request.runId),
@@ -630,7 +635,9 @@ internal class AgentRuntimeRunExecutor(
         runCatching {
             val totals = usage.total()
             UsageLedger.record(appContext, UsageRecord(System.currentTimeMillis(), request.runId,
-                request.config.modelDisplayName.ifBlank { request.config.model }, totals))
+                request.config.modelDisplayName.ifBlank { request.config.model }, totals,
+                savingsMode = savings != null && modelStarted,
+                estimatedSavingsCny = if (modelStarted && usage.hasPriceableCounts()) savings?.estimate(totals.input, totals.output) else null))
             val today = UsageLedger.summarize(UsageLedger.records(appContext, days = 1), System.currentTimeMillis()).today
             if (UsageLedger.shouldAlert(appContext, today.total)) {
                 io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext,

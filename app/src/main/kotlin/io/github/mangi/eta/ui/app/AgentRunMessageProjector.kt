@@ -827,12 +827,15 @@ internal class AgentRunMessageProjector(
             content: String,
             notice: SystemNoticeCode?,
             detail: String? = null,
+            savingsModelName: String? = null,
+            savingsDefaultModelId: String? = null,
         ): List<AgentChatMessageUi> {
             val targetIndex = resultTargetIndex(runId, messages)
             if (targetIndex < 0) {
                 val id = resultFallbackId(runId, messages)
                 val terminal = if (notice == null) {
-                    AgentMessageUi(id = id, content = content, isStreaming = false, renderMarkdown = true)
+                    AgentMessageUi(id = id, content = content, isStreaming = false, renderMarkdown = true,
+                        savingsModelName = savingsModelName, savingsDefaultModelId = savingsDefaultModelId)
                 } else {
                     SystemNoticeMessageUi(id, notice, detail)
                 }
@@ -845,6 +848,8 @@ internal class AgentRunMessageProjector(
                     messages.count { message -> message is AgentMessageUi && message.id.assistantRound(runId) == it }
                 } ?: 0
                 target.copy(
+                    savingsModelName = savingsModelName,
+                    savingsDefaultModelId = savingsDefaultModelId,
                     content = if (sameRoundBlocks <= 1) content else target.content.ifBlank { content },
                     isStreaming = false,
                     renderMarkdown = true,

@@ -82,6 +82,8 @@ internal object AgentPendingResultRecovery {
             } ?: 0
             val completedMessage: AgentChatMessageUi = when {
                 content != null -> AgentMessageUi(
+                    savingsModelName = result.savingsModelName,
+                    savingsDefaultModelId = result.savingsDefaultModelId,
                     id = resultId,
                     content = if (sameRoundBlocks > 1) {
                         (messages[assistantIndex] as AgentMessageUi).content.ifBlank { content }

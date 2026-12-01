@@ -87,15 +87,19 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
             onRequestIngested()
         }
 
-        fun supplement(text: String): AgentEvent.UserSupplementReceived? = session.steer(text) {
-            synchronized(supplementsLock) {
-                val supplement = AgentUiHandoffPayload.Supplement(
-                    index = nextSupplementIndex++,
-                    text = text,
-                    createdAt = System.currentTimeMillis(),
-                )
-                supplements += supplement
-                AgentEvent.UserSupplementReceived(supplement.index, supplement.text)
+        fun supplement(text: String): AgentEvent.UserSupplementReceived? {
+            // The UI queues the supplement as a separate full-capability turn when steering is declined.
+            if (request.savingsTurn != null) return null
+            return session.steer(text) {
+                synchronized(supplementsLock) {
+                    val supplement = AgentUiHandoffPayload.Supplement(
+                        index = nextSupplementIndex++,
+                        text = text,
+                        createdAt = System.currentTimeMillis(),
+                    )
+                    supplements += supplement
+                    AgentEvent.UserSupplementReceived(supplement.index, supplement.text)
+                }
             }
         }
 

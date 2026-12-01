@@ -347,6 +347,15 @@ class AgentConversationStoreTest {
     }
 
     @Test
+    fun savingsAnswerKeepsItsOwnModelAndOriginalDefaultAcrossReload() = runBlocking {
+        val answer = AgentMessageUi("assistant-example-1", "hello", savingsModelName = "Example · Small", savingsDefaultModelId = "usual")
+        val following = AgentMessageUi("assistant-following-1", "next")
+        val state = AgentChatHomeUiState(messages = listOf(answer, following), input = "", isStreaming = false, thinkingEnabled = false)
+        AgentConversationStore.save(context, "chat", mapOf("chat" to state), mapOf("chat" to "Chat"), mapOf("chat" to 1L))
+        assertEquals(listOf(answer, following), AgentConversationStore.loadAllMessages(context, "chat"))
+    }
+
+    @Test
     fun performanceSummaryDoesNotReplaceUnloadedOrColdStartConversationPreview() = runBlocking {
         val active = AgentChatHomeUiState(messages = emptyList(), input = "", isStreaming = false, thinkingEnabled = false)
         val answer = AgentMessageUi("assistant-dormant-1", "actual answer")

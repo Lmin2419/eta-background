@@ -447,6 +447,8 @@ internal object AgentConversationStore {
                         decodeMs = usage?.decodeMs,
                         decodeTokens = usage?.decodeTokens,
                         sourcesJson = sources.toSourcesJsonString(),
+                        savingsModelName = savingsModelName,
+                        savingsDefaultModelId = savingsDefaultModelId,
                     )
                 }
             }
@@ -519,6 +521,8 @@ internal object AgentConversationStore {
             )
 
             TYPE_ASSISTANT -> AgentMessageUi(
+                savingsModelName = savingsModelName,
+                savingsDefaultModelId = savingsDefaultModelId,
                 id = id,
                 content = content,
                 isStreaming = false,
