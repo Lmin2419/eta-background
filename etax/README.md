@@ -44,7 +44,10 @@ python3 etax/engine/smoke/build_fixture.py build/engine-smoke-fixture.apk
 RUNNER_TEMP="$(mktemp -d)" bash etax/engine/smoke/avd.sh app/build/outputs/apk/debug/*.apk build/engine-smoke-fixture.apk
 ```
 
-构建和安装 SDK 镜像需要联网。设备测试直接调用 APK 内嵌的引擎，操作对象是单独安装的 Eta Smoke。六个阶段依次核对版本和摘要、虚拟屏、任务归属、点击与输入后的颜色、同一任务来回交接，以及从系统最近任务卡片接管。每阶段证据写入 `build/engine-smoke/`。GitHub Actions 的同名产物保留 14 天，报告中的 FAIL 标出首个失败阶段。观察期间该作业独立运行。
+构建和安装 SDK 镜像需要联网。设备测试直接调用 APK 内嵌的引擎，操作对象是单独安装的 Eta Smoke。六个阶段依次核对版本和摘要、虚拟屏、任务归属、点击与输入后的颜色、同一任务来回交接，以及从系统最近任务卡片接管。每阶段证据写入 `build/engine-smoke/`。GitHub Actions 的同名产物保留 14 天，报告中的 FAIL 标出首个失败阶段。若引擎在执行点击前明确拒绝输入，报告保留第四步失败，并用未改变的测试页面继续核对交接和最近任务。观察期间该作业独立运行。
+
+2026-12-01 的 Google APIs Android 16 测试中，系统任务和截图都确认测试应用已在后台屏启动。观察服务连续六次返回零个目标窗口，第四步在分发输入前被拒绝。AOSP 的无障碍窗口追踪会过滤非 System UI 所有的私有虚拟屏。该现象仍是 A1 的验收缺口。[模拟器运行记录](https://github.com/Lmin2419/eta-background/actions/runs/46655324713/job/142670247435) · [AOSP Android 16 的显示过滤条件](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-16.0.0_r1/services/accessibility/java/com/android/server/accessibility/AccessibilityManagerService.java#L5248-L5256)
+
 
 ## 完成提示使用说明
 

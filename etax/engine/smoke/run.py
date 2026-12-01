@@ -55,9 +55,12 @@ class Smoke:
 
     def begin(self, name):
         self.stage = name
-        print("STEP", name, flush=True)
+        self.record("STEP " + name)
+
+    def record(self, text):
+        print(text, flush=True)
         with (self.out / "report.txt").open("a", encoding="utf8") as log:
-            log.write("STEP " + name + "\n")
+            log.write(text + "\n")
 
     def rpc(self, command, *, accept=(), **args):
         payload = json.dumps(dict(cmd=command, sessionId=self.session, **args), separators=(",", ":"))
@@ -139,8 +142,11 @@ class Smoke:
         check(self.shell("sh", "-c", "test ! -e " + ENGINE + " && echo clean") == "clean", "wipe the disposable AVD first")
         self.verified_avd = True
         self.begin("01-install")
+        self.record("AVD API " + self.shell("getprop", "ro.build.version.sdk"))
         self.adb("install", "-t", self.args.apk, timeout=120)
         self.adb("install", self.args.fixture)
+        self.shell("cmd", "connectivity", "airplane-mode", "enable")
+        check(self.shell("settings", "get", "global", "airplane_mode_on") == "1", "AVD is not offline")
         self.shell("input", "keyevent", "KEYCODE_WAKEUP")
         self.shell("wm", "dismiss-keyguard")
         # Exercise the real debug APK's observer and private asset staging. Its installer
@@ -188,40 +194,49 @@ class Smoke:
         display, task = opened["displayId"], opened["taskId"]
         check(opened["mode"] == "hidden" and display > 0 and task > 0, "fixture did not get a hidden task")
         check(re.search(rf"\bmDisplayId={display}\b", self.shell("dumpsys", "display")), "display missing in Android")
+        self.record(f"Android display {display}, fixture task {task}")
         self.main_frame(self.stage)
         self.begin("03-launch")
         wait_for(lambda: self.fixture_visible(display, task), "fixture task on hidden display")
         frame, (w, h) = self.hidden_frame(self.stage, display, "initial")
 
         self.begin("04-input")
-        def click_when_ready():
-            nonlocal frame, w, h
+        # A pre-dispatch refusal leaves the fixture pristine, so handoff and Overview
+        # can still be assessed independently. Only an explicitly unexecuted tap is retried.
+        input_accepted = False
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
             result = self.rpc("tap", x=w // 2, y=h // 4, coordinateSpace="screenshot",
                               frameId=frame["frameId"], expectedGeometry=frame["geometry"],
                               displayId=display, accept=("INPUT_NOT_READY",))
             if result.get("ok"):
-                return True
+                input_accepted = True
+                break
             self.record_window_state("tap", result.get("inputState", {}))
             check(result.get("operationMayHaveRun") is False, "input outcome ambiguous")
             frame, (w, h) = self.hidden_frame("04-before-click", display, "initial")
-            return False
-        wait_for(click_when_ready, "observer to accept a tap on the fixture", seconds=12)
-        self.hidden_frame("04-clicked", display, "clicked")
-        self.rpc("text", text="etasmoke", displayId=display)
-        self.hidden_frame("04-typed", display, "typed")
+        if input_accepted:
+            self.hidden_frame("04-clicked", display, "clicked")
+            self.rpc("text", text="etasmoke", displayId=display)
+            self.hidden_frame("04-typed", display, "typed")
+            expected = "typed"
+        else:
+            self.record("FAIL 04-input: fixture stayed visible but observer refused input before dispatch")
+            expected = "initial"
 
         self.begin("05-handoff")
         self.rpc("finish", mode="notify")
         self.rpc("release_session", keep=True)
         self.rpc("present_completed", runId="eta-smoke", package=PKG, accept=("HANDOFF_PENDING",))
         wait_for(lambda: self.fixture_visible(0, task), "same task on main display")
-        wait_for(lambda: self.dimensions(self.main_frame("05-main"), "typed"), "saved fixture state on main")
+        wait_for(lambda: self.dimensions(self.main_frame("05-main"), expected), "saved fixture state on main")
         self.session = "eta-resume:second"
         opened = self.rpc("launch", component=COMPONENT, allowForceStop=False)
         display = opened["displayId"]
         check(display > 0 and opened["taskId"] == task, "re-acquisition replaced the task")
         wait_for(lambda: self.fixture_visible(display, task), "re-acquired fixture task")
-        self.hidden_frame("05-reacquired", display, "typed")
+        self.hidden_frame("05-reacquired", display, expected)
+        self.record(f"PASS 05-handoff: task {task} returned from main to display {display}")
 
         self.begin("06-recents")
         self.shell("input", "keyevent", "KEYCODE_HOME")
@@ -233,7 +248,10 @@ class Smoke:
         self.shell("input", "tap", *card)
         wait_for(lambda: len(event.findall(self.shell("cat", LOG))) > before, "new e53 event for this card tap")
         wait_for(lambda: self.fixture_visible(0, task), "same task on main after card tap")
-        wait_for(lambda: self.dimensions(self.main_frame("06-takeover"), "typed"), "original fixture content after takeover")
+        wait_for(lambda: self.dimensions(self.main_frame("06-takeover"), expected), "original fixture content after takeover")
+
+        self.record(f"PASS 06-recents: task {task} returned from display {display} to main")
+        return input_accepted
 
     def record_events(self):
         if not self.verified_avd:
@@ -257,7 +275,7 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     smoke = Smoke(parser.parse_args())
     try:
-        smoke.exercise()
+        all_passed = smoke.exercise()
     except Exception as error:
         if smoke.verified_avd:
             try:
@@ -268,7 +286,9 @@ def main():
         raise
     finally:
         smoke.record_events()
-    smoke.begin("PASS all six stages")
+    if not all_passed:
+        raise SystemExit("04-input failed; see report.txt")
+    smoke.record("PASS all six stages")
 
 
 if __name__ == "__main__":
