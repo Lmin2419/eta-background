@@ -2345,4 +2345,27 @@
   <string name="safety_apps_remove_title">Remove \"%1$s\" from the list?</string>
   <string name="safety_apps_remove_message">The AI will then be able to open and operate it.</string>
   <string name="safety_apps_remove">Remove</string>
+  <string name="timeline_title">AI activity log</string>
+  <string name="timeline_summary">What the AI opened and tapped on this phone</string>
+  <string name="timeline_intro">Stored only on this phone. Typed text and screenshots are never kept. The latest %1$d entries are kept.</string>
+  <string name="timeline_empty">Nothing yet</string>
+  <string name="timeline_today">Today</string>
+  <string name="timeline_yesterday">Yesterday</string>
+  <string name="timeline_launch">Opened “%1$s”</string>
+  <string name="timeline_open_uri">Opened link %1$s</string>
+  <string name="timeline_tap">Tapped “%1$s”</string>
+  <string name="timeline_tap_blank">Tapped the screen</string>
+  <string name="timeline_long_press">Long-pressed “%1$s”</string>
+  <string name="timeline_long_press_blank">Long-pressed the screen</string>
+  <string name="timeline_type">Typed %1$d characters</string>
+  <string name="timeline_key">Pressed %1$s</string>
+  <string name="timeline_swipe">Swiped</string>
+  <string name="timeline_background">Background screen</string>
+  <string name="timeline_outcome_protected">Blocked</string>
+  <string name="timeline_outcome_confirm">Asked you</string>
+  <string name="timeline_outcome_failed">Failed</string>
+  <string name="timeline_clear">Clear all entries</string>
+  <string name="timeline_clear_title">Clear the whole activity log?</string>
+  <string name="timeline_clear_confirm">Clear</string>
+  <string name="safety_log_group">Activity</string>
 </resources>

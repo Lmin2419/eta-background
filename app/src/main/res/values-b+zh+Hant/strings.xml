@@ -2214,4 +2214,27 @@
   <string name="safety_apps_remove_title">把「%1$s」移出名單？</string>
   <string name="safety_apps_remove_message">移出後 AI 就能打開和操作它。</string>
   <string name="safety_apps_remove">移出</string>
+  <string name="timeline_title">AI 操作記錄</string>
+  <string name="timeline_summary">AI 在手機上打開過、點過什麼</string>
+  <string name="timeline_intro">只存在這台手機上，不記輸入的文字、不存截圖；最多保留最近 %1$d 條。</string>
+  <string name="timeline_empty">還沒有記錄</string>
+  <string name="timeline_today">今天</string>
+  <string name="timeline_yesterday">昨天</string>
+  <string name="timeline_launch">打開「%1$s」</string>
+  <string name="timeline_open_uri">打開連結 %1$s</string>
+  <string name="timeline_tap">點了「%1$s」</string>
+  <string name="timeline_tap_blank">點了螢幕</string>
+  <string name="timeline_long_press">長按「%1$s」</string>
+  <string name="timeline_long_press_blank">長按螢幕</string>
+  <string name="timeline_type">輸入了 %1$d 個字</string>
+  <string name="timeline_key">按了 %1$s</string>
+  <string name="timeline_swipe">滑動</string>
+  <string name="timeline_background">背景螢幕</string>
+  <string name="timeline_outcome_protected">已攔下</string>
+  <string name="timeline_outcome_confirm">先問你</string>
+  <string name="timeline_outcome_failed">沒成功</string>
+  <string name="timeline_clear">清除全部記錄</string>
+  <string name="timeline_clear_title">清除全部操作記錄？</string>
+  <string name="timeline_clear_confirm">清除</string>
+  <string name="safety_log_group">操作記錄</string>
 </resources>

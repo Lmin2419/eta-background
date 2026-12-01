@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -65,7 +66,8 @@ internal fun installedLauncherApps(context: Context): List<ProtectedApp> {
  * （出厂预填常见银行、支付、证券应用，可以加、可以删）。
  */
 @Composable
-internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> List<ProtectedApp> = ::installedLauncherApps) {
+internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> List<ProtectedApp> = ::installedLauncherApps,
+    onOpenTimeline: () -> Unit = {}) {
     val context = LocalContext.current
     val version by ActionSafetySettings.changes.collectAsState()
     val protected = remember(version) { ActionSafetySettings.protectedApps() }
@@ -113,6 +115,13 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
                 Modifier.padding(horizontal = 28.dp).padding(bottom = 24.dp),
                 style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary,
             )
+        }
+        item(key = "log") {
+            EtaListGroup(title = stringResource(R.string.safety_log_group)) {
+                EtaArrowPreference(title = stringResource(R.string.timeline_title), summary = stringResource(R.string.timeline_summary),
+                    startAction = { EtaPreferenceIcon(Icons.Outlined.History, tint = EtaPreferenceColors.Blue) },
+                    onClick = onOpenTimeline)
+            }
         }
     }
 

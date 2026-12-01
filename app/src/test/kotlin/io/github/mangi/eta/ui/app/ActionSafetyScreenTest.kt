@@ -48,4 +48,31 @@ class ActionSafetyScreenTest {
             assertTrue("safety-$suffix 不该列出没受保护的微信：$seen", seen.none { it == "微信" })
         }
     }
+
+    @Test fun timelineScreenshots() {
+        val now = System.currentTimeMillis()
+        val entries = listOf(
+            io.github.mangi.eta.agent.safety.TimelineEntry(now - 60_000, "c", "tap_element", "com.tencent.mm", "发送",
+                io.github.mangi.eta.agent.safety.TimelineEntry.Outcome.CONFIRM, true),
+            io.github.mangi.eta.agent.safety.TimelineEntry(now - 120_000, "c", "type_text", "com.tencent.mm", "12",
+                io.github.mangi.eta.agent.safety.TimelineEntry.Outcome.DONE, true),
+            io.github.mangi.eta.agent.safety.TimelineEntry(now - 180_000, "c", "launch_app", "com.tencent.mm", "微信",
+                io.github.mangi.eta.agent.safety.TimelineEntry.Outcome.DONE, true),
+            io.github.mangi.eta.agent.safety.TimelineEntry(now - 240_000, "c", "launch_app", "cmb.pb", "招商银行",
+                io.github.mangi.eta.agent.safety.TimelineEntry.Outcome.PROTECTED, false),
+        )
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f)).forEach { (suffix, dark, scale) ->
+            var seen = emptyList<String>()
+            val shot = DeviceModeScreens.capture("timeline-$suffix", dark = dark, fontScale = scale, deviceMode = false,
+                act = { it.advance(30); seen = it.texts() }) {
+                DeviceModeScreens.SettingsProviders {
+                    io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen(onBack = {}, entries = { entries })
+                }
+            }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+            listOf("AI activity log", "Today", "Tapped “发送”", "Typed 12 characters", "Asked you", "Blocked", "Clear all entries").forEach { e ->
+                assertTrue("timeline-$suffix 缺少「$e」：$seen", seen.any { e in it })
+            }
+        }
+    }
 }

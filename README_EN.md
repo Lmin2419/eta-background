@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-11-30 · `3.3.5` 胖小胖 · versionCode `2026111650`**, engine `20261130-e53-recents-takeover`.
+**2026-11-30 · `3.3.5` 胖小胖 · versionCode `2026111651`**, engine `20261130-e53-recents-takeover`.
 
-New: Hand off safely — the AI asks in the chat before paying, sending or deleting, and never opens, looks at or taps preset banking, payment and brokerage apps (Me → Hand off safely). A five-step Getting started guide (Me → Getting started; opens once on a fresh install); the bottom bar is customizable (Me → Bottom bar, or long-press the bar); without a paired computer it defaults to Chats · Tasks · Me. tapping the app the AI is driving in the system Recents screen now brings it to the main screen and pauses the AI (Continue hands it back). Pangxiaopang 2.0, first cut — four spaces at the bottom (Chats, Tasks, Computer, Me), the side drawer becomes the Chats tab; the chat task strip shows a live view of the background screen; scheduled tasks live in Tasks; Me has quick entries and settings search.
+New: Hand off safely — the AI asks in the chat before paying, sending or deleting, and never opens, looks at or taps preset banking, payment and brokerage apps (Me → Hand off safely), with an on-device AI activity log. A five-step Getting started guide (Me → Getting started; opens once on a fresh install); the bottom bar is customizable (Me → Bottom bar, or long-press the bar); without a paired computer it defaults to Chats · Tasks · Me. tapping the app the AI is driving in the system Recents screen now brings it to the main screen and pauses the AI (Continue hands it back). Pangxiaopang 2.0, first cut — four spaces at the bottom (Chats, Tasks, Computer, Me), the side drawer becomes the Chats tab; the chat task strip shows a live view of the background screen; scheduled tasks live in Tasks; Me has quick entries and settings search.
 
-APK: **`Pangxiaopang-3.3.5-2026111650.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111651.apk`**.
 
-**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111650)
+**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111651)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

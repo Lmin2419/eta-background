@@ -80,3 +80,54 @@ class ActionSafetyTest {
         assertNull(gate("r").check("tap_element", args(), true) { ActionTarget("确定", "", "com.example.chat") })
     }
 }
+
+/** 17.2 AI 操作记录：记什么、不记什么、上限、清除。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class ActionTimelineTest {
+    private lateinit var file: java.io.File
+
+    @Before fun setUp() {
+        CriticalActionLedger.clearForTest()
+        file = java.io.File.createTempFile("timeline", ".jsonl").also { it.delete() }
+        ActionTimeline.useFileForTest(file)
+    }
+
+    @org.junit.After fun tearDown() { ActionTimeline.useFileForTest(null); file.delete() }
+
+    private val snapshot = ActionSafetySnapshot(listOf(ProtectedApp("com.example.bank", "示例银行")), CriticalActionKind.entries.toSet())
+    private fun gate(runId: String) = ActionSafetyGate("conv", runId, { snapshot }, { null }, { "com.example.fg" }, { 42L })
+
+    @Test fun recordsActionsButNeverTypedText() {
+        val g = gate("r1")
+        g.record("launch_app", JSONObject().put("app_name", "微信").put("package_name", "com.tencent.mm"), false, null, JSONObject().put("ok", true))
+        g.record("type_text", JSONObject().put("text", "我的密码是 123456"), false, null, JSONObject().put("ok", true))
+        g.record("tap_element", JSONObject(), true, ActionTarget("发送", "", "com.tencent.mm"),
+            JSONObject().put("ok", false).put("code", "USER_CONFIRMATION_REQUIRED"))
+        g.record("launch_app", JSONObject().put("package_name", "com.example.bank"), false, null,
+            JSONObject().put("ok", false).put("code", "APP_PROTECTED"))
+        g.record("read_file", JSONObject().put("path", "/sdcard/a.txt"), false, null, JSONObject().put("ok", true))
+        val entries = ActionTimeline.recent()
+        assertEquals(listOf("launch_app", "tap_element", "type_text", "launch_app"), entries.map { it.tool })
+        assertEquals(TimelineEntry.Outcome.PROTECTED, entries[0].outcome)
+        assertEquals(TimelineEntry.Outcome.CONFIRM, entries[1].outcome)
+        assertTrue(entries[1].background)
+        assertEquals("发送", entries[1].detail)
+        assertEquals("12", entries[2].detail)
+        assertEquals("com.example.fg", entries[2].packageName)
+        assertTrue("typed text must not be stored", !file.readText().contains("123456"))
+        ActionTimeline.clear()
+        assertTrue(ActionTimeline.recent().isEmpty())
+    }
+
+    @Test fun keepsOnlyTheLatestEntries() {
+        val g = gate("r1")
+        repeat(ActionTimeline.MAX + 400) { i ->
+            g.record("press_key", JSONObject().put("button", "KEY_$i"), false, null, JSONObject().put("ok", true))
+        }
+        val entries = ActionTimeline.recent()
+        assertTrue(entries.size <= ActionTimeline.MAX + 400)
+        assertEquals("KEY_${ActionTimeline.MAX + 399}", entries.first().detail)
+        assertTrue("file must be trimmed", file.readLines().size < ActionTimeline.MAX + 400)
+    }
+}

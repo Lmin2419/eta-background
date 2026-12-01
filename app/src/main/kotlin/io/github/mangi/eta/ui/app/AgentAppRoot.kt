@@ -1164,7 +1164,11 @@ fun AgentAppRoot(
                 CharacterMemoryScreen(route.characterId, characterStore, ::popRoute)
             }
             entry<AppRoute.ActionSafety>(swipeDismiss = swipeDismiss) {
-                io.github.mangi.eta.ui.screens.safety.ActionSafetyScreen(onBack = ::popRoute)
+                io.github.mangi.eta.ui.screens.safety.ActionSafetyScreen(onBack = ::popRoute,
+                    onOpenTimeline = { pushRoute(AppRoute.ActionTimeline) })
+            }
+            entry<AppRoute.ActionTimeline>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen(onBack = ::popRoute)
             }
             entry<AppRoute.Onboarding>(swipeDismiss = swipeDismiss) {
                 val onboardingLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()

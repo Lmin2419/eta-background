@@ -212,6 +212,26 @@ internal class ActionSafetyGate(
         return null
     }
 
+    /**
+     * 17.2 AI 操作记录：打开应用、链接、点按、输入（只记字数）、按键、滑动；被拦下的也记。
+     * [result] 是工具结果（解析不了时按「做了」记）。
+     */
+    fun record(name: String, args: JSONObject, background: Boolean, target: ActionTarget?, result: JSONObject?) {
+        val detail = ActionTimeline.describe(name, args, if (name in TARGETED_TOOLS) target else null) ?: return
+        val outcome = when (result?.optString("code")) {
+            "APP_PROTECTED" -> TimelineEntry.Outcome.PROTECTED
+            "USER_CONFIRMATION_REQUIRED" -> TimelineEntry.Outcome.CONFIRM
+            else -> if (result != null && result.has("ok") && !result.optBoolean("ok")) TimelineEntry.Outcome.FAILED
+                else TimelineEntry.Outcome.DONE
+        }
+        val pkg = when (name) {
+            "launch_app" -> args.optString("package_name").ifBlank { null } ?: result?.optString("package")?.ifBlank { null }
+            "open_uri" -> null
+            else -> target?.packageName ?: if (!background) runCatching { foregroundPackage() }.getOrNull() else null
+        }
+        runCatching { ActionTimeline.record(TimelineEntry(now(), conversationKey, name, pkg, detail, outcome, background)) }
+    }
+
     private fun protectedError(app: ProtectedApp) = JSONObject().put("ok", false).put("code", "APP_PROTECTED")
         .put("operationMayHaveRun", false).put("package", app.packageName)
         .put("message", "「${app.label}」在用户设置的「AI 不碰的应用」名单里：不能打开、观察或操作它，本次未执行。" +
