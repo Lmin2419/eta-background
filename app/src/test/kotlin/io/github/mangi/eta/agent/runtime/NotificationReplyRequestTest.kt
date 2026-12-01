@@ -40,7 +40,7 @@ class NotificationReplyRequestTest {
         EtaDatabase.openForTests(context, databaseName)
     }
     @After fun teardown() {
-        EtaDatabase.closeForTests()
+        EtaDatabase.closeForTests(context)
         context.deleteDatabase(databaseName)
     }
 
