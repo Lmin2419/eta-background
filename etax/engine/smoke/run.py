@@ -177,7 +177,7 @@ class Smoke:
         self.main_frame(self.stage)
 
     @staticmethod
-    def swatch_in_overview(frame, color):
+    def swatch_in_overview(frame, color, *, edge_only=False):
         # Pixel Launcher may expose its Screenshot/Select actions but omit task_view
         # semantics. Identify only our synthetic card, with a swatch over a dark panel.
         with Image.open(io.BytesIO(frame)) as image:
@@ -192,7 +192,12 @@ class Smoke:
         left, right = min(x for x, _ in points), max(x for x, _ in points)
         top, bottom = min(y for _, y in points), max(y for _, y in points)
         w, h = right - left + 1, bottom - top + 1
-        if not (25 <= w <= 90 and 15 <= h <= 100 and bottom + h // 2 < 180):
+        if edge_only:
+            if not (10 <= w < 25 and (left == 0 or right == 99)):
+                return None
+        elif not 25 <= w <= 90:
+            return None
+        if not (15 <= h <= 100 and bottom + h // 2 < 180):
             return None
         if len(points) < w * h * .9:
             return None
@@ -201,7 +206,7 @@ class Smoke:
             return None
         return center * width // 100, (top + h // 2) * height // 180
 
-    def overview_card(self, color, name="06-overview", *, require_swatch=False):
+    def overview_card(self, color, name="06-overview", *, require_swatch=False, edge_only=False):
         result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
         if "dumped" not in result.lower():
             return None
@@ -217,7 +222,7 @@ class Smoke:
                 if right > x and bottom > y:
                     if not require_swatch:
                         return (x + right) // 2, (y + bottom) // 2
-                    point = self.swatch_in_overview(self.main_frame(name), color)
+                    point = self.swatch_in_overview(self.main_frame(name), color, edge_only=edge_only)
                     if point and x <= point[0] < right and y <= point[1] < bottom:
                         return point
         actions = {value.strip().lower() for n in root.iter("node")
@@ -225,7 +230,7 @@ class Smoke:
                    for value in (n.get("text", ""), n.get("content-desc", ""),
                                  n.get("resource-id", "").split("/")[-1].removeprefix("action_"))}
         if {"screenshot", "select"} <= actions:
-            return self.swatch_in_overview(self.main_frame(name), color)
+            return self.swatch_in_overview(self.main_frame(name), color, edge_only=edge_only)
         return None
 
     def main_fixture_button(self):
@@ -260,8 +265,24 @@ class Smoke:
                  "control changed color on main")
         self.shell("input", "-d", "0", "keyevent", "KEYCODE_HOME")
         self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
-        card = wait_for(lambda: self.overview_card("clicked", "control-overview", require_swatch=True),
-                        "green control fixture card in system Overview")
+        def locate():
+            card = self.overview_card("clicked", "control-overview", require_swatch=True)
+            if card:
+                return card, False
+            edge = self.overview_card("clicked", "control-overview-edge", require_swatch=True, edge_only=True)
+            return (edge, True) if edge else None
+
+        card, at_edge = wait_for(locate, "green control fixture card in system Overview")
+        if at_edge:
+            with Image.open(self.out / "control-overview-edge.png") as evidence:
+                width, height = evidence.size
+            start, end = width // 4, width * 3 // 4
+            if card[0] > width // 2:
+                start, end = end, start
+            self.record("CONTROL main: bringing the visible green card to the center")
+            self.shell("input", "-d", "0", "swipe", start, height // 2, end, height // 2, 250)
+            card = wait_for(lambda: self.overview_card("clicked", "control-overview", require_swatch=True),
+                            "full green control fixture card after carousel swipe")
         self.record(f"CONTROL main task={task} card tap x={card[0]} y={card[1]}")
         self.shell("input", "-d", "0", "tap", *card)
         wait_for(lambda: self.fixture_visible(0, task) and self.main_fixture_button(),
