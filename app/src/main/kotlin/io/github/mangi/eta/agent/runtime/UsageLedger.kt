@@ -35,10 +35,12 @@ internal class RunUsageAccumulator {
     private data class Segment(val steps: Int, val input: Long, val output: Long, val cached: Long, val reasoning: Long)
     private val open = mutableMapOf<String, Segment>()
     private var committed = UsageTotals()
+    private var receivedTokenCounts = false
 
     @Synchronized fun accept(event: AgentEvent) {
         if (event !is AgentEvent.UsageReceived) return
         val usage = event.usage
+        if (usage.inputTokens != null || usage.outputTokens != null) receivedTokenCounts = true
         val kind = usage.requestKind ?: AgentTokenUsage.REQUEST_KIND_CHAT
         val steps = usage.stepCount ?: 0
         val next = Segment(steps, (usage.inputTokens ?: 0).toLong(), (usage.outputTokens ?: 0).toLong(),
@@ -51,6 +53,8 @@ internal class RunUsageAccumulator {
     private fun commit(segment: Segment) {
         committed += UsageTotals(segment.input, segment.output, segment.cached, segment.reasoning)
     }
+
+    @Synchronized fun reportedTokenCount(): Long? = if (receivedTokenCounts) total().total else null
 
     @Synchronized fun total(): UsageTotals {
         var sum = committed

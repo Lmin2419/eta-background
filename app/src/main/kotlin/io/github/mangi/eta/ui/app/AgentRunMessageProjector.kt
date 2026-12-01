@@ -42,7 +42,17 @@ internal class AgentRunMessageProjector(
                 id = "assistant-$runId-performance", code = SystemNoticeCode.RunPerformance,
                 detail = event.summary.toJson(),
             )
-            if (messages.any { it == notice }) messages else messages.filterNot { it.id == notice.id } + notice
+            val index = messages.indexOfFirst { it.id == notice.id }
+            val previous = messages.getOrNull(index) as? SystemNoticeMessageUi
+            val previousAnswer = previous?.detail?.let { runCatching { org.json.JSONObject(it).optString("answer_id") }.getOrNull() }
+            val updated = if (previousAnswer.isNullOrBlank()) notice else notice.copy(
+                detail = org.json.JSONObject(notice.detail.orEmpty()).put("answer_id", previousAnswer).toString()
+            )
+            when {
+                index < 0 -> messages + updated
+                previous == updated -> messages
+                else -> messages.toMutableList().apply { this[index] = updated }
+            }
         }
         is AgentEvent.GuiControlChanged -> messages
         is AgentEvent.CompletionReview -> {
@@ -791,9 +801,12 @@ internal class AgentRunMessageProjector(
             return messages.indices.lastOrNull { index ->
                 val message = messages[index]
                 index > retryIndex &&
-                    (message is AgentMessageUi || includeNotices && message is SystemNoticeMessageUi &&
-                        message.code != SystemNoticeCode.RunPerformance) &&
-                    isAssistantMessageForRun(message.id, runId)
+                    when (message) {
+                        is AgentMessageUi -> message.id == "assistant-$runId" || message.id.assistantRound(runId) != null
+                        is SystemNoticeMessageUi -> includeNotices && message.code != SystemNoticeCode.RunPerformance &&
+                            isAssistantMessageForRun(message.id, runId)
+                        else -> false
+                    }
             } ?: -1
         }
 
@@ -818,11 +831,12 @@ internal class AgentRunMessageProjector(
             val targetIndex = resultTargetIndex(runId, messages)
             if (targetIndex < 0) {
                 val id = resultFallbackId(runId, messages)
-                return messages + if (notice == null) {
+                val terminal = if (notice == null) {
                     AgentMessageUi(id = id, content = content, isStreaming = false, renderMarkdown = true)
                 } else {
                     SystemNoticeMessageUi(id, notice, detail)
                 }
+                return linkCompletion(runId, messages + terminal, id)
             }
             val target = messages[targetIndex] as AgentMessageUi
             val replacement = if (notice != null) SystemNoticeMessageUi(target.id, notice, detail) else {
@@ -836,7 +850,22 @@ internal class AgentRunMessageProjector(
                     renderMarkdown = true,
                 )
             }
-            return messages.mapIndexed { index, message -> if (index == targetIndex) replacement else message }
+            return linkCompletion(runId, messages.mapIndexed { index, message ->
+                if (index == targetIndex) replacement else message
+            }, replacement.id)
+        }
+
+        // Store only a conversation-local reference. The answer and failure text remain in their original message.
+        private fun linkCompletion(runId: String, messages: List<AgentChatMessageUi>, answerId: String): List<AgentChatMessageUi> {
+            val markerId = "assistant-$runId-performance"
+            val index = messages.indexOfFirst { it.id == markerId && it is SystemNoticeMessageUi && it.code == SystemNoticeCode.RunPerformance }
+            if (index < 0) return messages
+            val marker = messages[index] as SystemNoticeMessageUi
+            val data = runCatching { org.json.JSONObject(marker.detail.orEmpty()) }.getOrNull() ?: return messages
+            if (!data.has("outcome") || data.optString("answer_id") == answerId) return messages
+            return messages.toMutableList().apply {
+                this[index] = marker.copy(detail = data.put("answer_id", answerId).toString())
+            }
         }
 
         private fun String.assistantRound(runId: String): Int? =

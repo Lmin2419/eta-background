@@ -290,6 +290,7 @@ internal fun ChatMessageItem(
     onBranchMessage: (String) -> Unit = {},
     onSelectReplyCandidate: (String, Int) -> Unit = { _, _ -> },
     onEditGeneratedImage: ((String) -> Unit)? = null,
+    completionAnswer: AgentChatMessageUi? = null,
 ) {
     when (message) {
         is UserMessageUi -> UserMessageBubble(
@@ -320,7 +321,12 @@ internal fun ChatMessageItem(
         is SystemNoticeMessageUi -> if (message.code == SystemNoticeCode.ContextCompaction) {
             ContextCompactionMarker(message = message, modifier = modifier)
         } else if (message.code == SystemNoticeCode.RunPerformance) {
-            RunPerformanceMarker(message = message, modifier = modifier)
+            val summary = remember(message.detail) { RunPerformanceSummary.fromJson(message.detail) }
+            if (summary?.outcome != null && summary.toolCalls > 0) {
+                TaskCompletionCard(summary, completionAnswer, messageActionsEnabled, modifier)
+            } else {
+                RunPerformanceMarker(message = message, modifier = modifier)
+            }
         } else if (message.code == SystemNoticeCode.Marker) {
             InfoMarker(message = message, modifier = modifier)
         } else {
@@ -544,7 +550,10 @@ private fun RunPerformanceMarker(message: SystemNoticeMessageUi, modifier: Modif
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Outlined.Speed, null, Modifier.padding(end = 6.dp).size(16.dp), tint = EtaTheme.colors.textTertiary)
-            Text(summary.title(chinese), style = EtaTheme.type.caption,
+            val title = summary.reportedTokens?.let { tokens ->
+                stringResource(R.string.run_performance_tokens, summary.title(chinese), tokens)
+            } ?: summary.title(chinese)
+            Text(title, style = EtaTheme.type.caption,
                 color = EtaTheme.colors.textTertiary, modifier = Modifier.weight(1f, fill = false))
             Icon(Icons.Outlined.ChevronRight, contentDescription = null,
                 modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),

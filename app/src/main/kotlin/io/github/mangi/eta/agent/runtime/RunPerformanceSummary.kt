@@ -36,14 +36,20 @@ internal data class RunPerformanceSummary(
     /** 每次对话请求的平均输入 token 与其中命中缓存的部分（11 号方案第四期）。 */
     val avgInputTokens: Int = 0,
     val avgCachedTokens: Int = 0,
+    val reportedTokens: Long? = null,
+    val outcome: Outcome? = null,
 ) {
     /** 观察过期一类的失败次数。 */
     val staleFailures: Int get() = failureCodes.filterKeys(GuiRounds::isStale).values.sum()
+
+    enum class Outcome(val key: String) { SUCCESS("ok"), FAILED("failed"), STOPPED("cancelled") }
 
     data class SlowTool(val name: String, val elapsedMs: Long)
 
     fun toJson(): String = JSONObject()
         .put("version", 1)
+        .put("reported_tokens", reportedTokens)
+        .put("outcome", outcome?.key)
         .put("elapsed_ms", elapsedMs).put("preparation_ms", preparationMs)
         .put("model_ms", modelMs).put("tools_ms", toolsMs)
         .put("paused_ms", pausedMs).put("other_ms", otherMs)
@@ -135,6 +141,8 @@ internal data class RunPerformanceSummary(
                 observeOnlyRounds = json.optInt("observe_only_rounds", 0).coerceAtLeast(0),
                 avgInputTokens = json.optInt("avg_input_tokens", 0).coerceAtLeast(0),
                 avgCachedTokens = json.optInt("avg_cached_tokens", 0).coerceAtLeast(0),
+                reportedTokens = json.optLong("reported_tokens", -1).takeIf { it >= 0 },
+                outcome = Outcome.entries.find { it.key == json.optString("outcome") },
             )
         }.getOrNull()
     }

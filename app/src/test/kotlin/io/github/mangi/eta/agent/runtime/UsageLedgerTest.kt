@@ -34,6 +34,18 @@ class UsageLedgerTest {
         AgentEvent.UsageReceived(round = steps, usage = AgentTokenUsage(inputTokens = input, outputTokens = output,
             cachedTokens = cached, stepCount = steps, requestKind = kind))
 
+    @Test fun reportedTokensDistinguishAbsentExplicitZeroAndCumulativeUsage() {
+        val accumulator = RunUsageAccumulator()
+        assertEquals(null, accumulator.reportedTokenCount())
+        accumulator.accept(AgentEvent.UsageReceived(1, AgentTokenUsage(stepCount = 1)))
+        assertEquals(null, accumulator.reportedTokenCount())
+        accumulator.accept(usage(1, 0, 0))
+        assertEquals(0L, accumulator.reportedTokenCount())
+        accumulator.accept(usage(2, 25, 5, cached = 12))
+        accumulator.accept(usage(3, 35, 9, cached = 16))
+        assertEquals(44L, accumulator.reportedTokenCount())
+    }
+
     @Test fun accumulatorSumsSegments() {
         val acc = RunUsageAccumulator()
         // 一段里每一步的数是累计的：取最后一步。

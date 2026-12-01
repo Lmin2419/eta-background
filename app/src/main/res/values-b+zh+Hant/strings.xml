@@ -2405,4 +2405,10 @@
   <string name="speech_recognition_enabled_summary">使用胖小胖的系統或云端語音輸入</string>
   <string name="speech_recognition_disabled">已關閉</string>
   <string name="speech_recognition_disabled_note">儲存后隱藏聊天和助手浮窗中的麥克風入口。全局喚醒會在入場動畫結束后打開文字輸入和鍵盤，可使用輸入法自帶的語音輸入。原服務配置會保留。</string>
+  <string name="run_performance_tokens">%1$s · %2$d 個 token</string>
+  <string name="task_card_completed">任務已完成</string>
+  <string name="task_card_failed">任務失敗</string>
+  <string name="task_card_time">耗時 %1$.1f 秒</string>
+  <string name="task_card_no_evidence">沒有附帶證據</string>
+  <string name="task_card_failure_details">查看失敗詳情</string>
 </resources>

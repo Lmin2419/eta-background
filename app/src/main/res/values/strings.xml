@@ -2432,4 +2432,10 @@
   <string name="appearance_custom_lightness">Lightness</string>
   <string name="appearance_custom_hex">Hex, e.g. #3482FF</string>
   <string name="appearance_custom_edit">Edit custom color</string>
+  <string name="run_performance_tokens">%1$s · %2$d tokens</string>
+  <string name="task_card_completed">Task completed</string>
+  <string name="task_card_failed">Task failed</string>
+  <string name="task_card_time">%1$.1f s</string>
+  <string name="task_card_no_evidence">No evidence attached</string>
+  <string name="task_card_failure_details">Failure details</string>
 </resources>

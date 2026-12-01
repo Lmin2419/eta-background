@@ -1,0 +1,93 @@
+package io.github.mangi.eta.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.runtime.RunPerformanceSummary
+import io.github.mangi.eta.ui.model.AgentChatMessageUi
+import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Text
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+internal fun TaskCompletionCard(
+    summary: RunPerformanceSummary,
+    answer: AgentChatMessageUi?,
+    actionsEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val title = when (summary.outcome) {
+        RunPerformanceSummary.Outcome.SUCCESS -> R.string.task_card_completed
+        RunPerformanceSummary.Outcome.FAILED -> R.string.task_card_failed
+        RunPerformanceSummary.Outcome.STOPPED -> R.string.system_notice_stopped
+        null -> return
+    }
+    val reply = answer as? AgentMessageUi
+    val text = reply?.content ?: (answer as? SystemNoticeMessageUi)?.detail
+    val sources = reply?.sources.orEmpty().filter { item ->
+        runCatching { java.net.URI(item.url) }.getOrNull()?.let {
+            it.scheme in setOf("http", "https") && !it.host.isNullOrBlank() && it.rawUserInfo == null
+        } == true
+    }
+    var expanded by rememberSaveable(answer?.id) { mutableStateOf(false) }
+    var showFailure by rememberSaveable(answer?.id) { mutableStateOf(false) }
+    val chinese = stringResource(R.string.system_notice_run_performance).any { it.code in 0x4e00..0x9fff }
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .background(EtaTheme.colors.surfaceSunken, RoundedCornerShape(16.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(title), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+        text?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }?.let {
+            Text(it.take(200), style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, maxLines = 3,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        val elapsed = stringResource(R.string.task_card_time, summary.elapsedMs / 1000.0)
+        val stats = summary.reportedTokens?.let { stringResource(R.string.run_performance_tokens, elapsed, it) } ?: elapsed
+        Text(stats, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+        if (sources.isNotEmpty() && reply != null) {
+            MessageSourcesPill(reply.id, sources)
+        } else {
+            Text(stringResource(R.string.task_card_no_evidence), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (summary.outcome == RunPerformanceSummary.Outcome.SUCCESS && reply != null) {
+                LocalTurnReuse.current?.let { reuse ->
+                    CardAction(R.string.turn_save_common, actionsEnabled) { reuse.onSaveAsCommon(reply.id) }
+                    CardAction(R.string.turn_repeat_daily, actionsEnabled) { reuse.onRepeatDaily(reply.id) }
+                    CardAction(R.string.turn_remember, actionsEnabled) { reuse.onRemember(reply.id) }
+                }
+            } else if (summary.outcome == RunPerformanceSummary.Outcome.FAILED && !text.isNullOrBlank()) {
+                CardAction(R.string.task_card_failure_details, true) { showFailure = !showFailure }
+            }
+            CardAction(R.string.system_notice_run_performance, true) { expanded = !expanded }
+        }
+        if (showFailure && !text.isNullOrBlank()) Text(text, style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary)
+        if (expanded) Text(summary.details(chinese), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
+    Text(stringResource(label), style = EtaTheme.type.caption, color = EtaTheme.colors.accent,
+        modifier = Modifier.clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp).padding(vertical = 12.dp))
+}

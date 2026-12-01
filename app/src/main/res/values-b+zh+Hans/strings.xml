@@ -2405,4 +2405,10 @@
   <string name="appearance_custom_lightness">深浅</string>
   <string name="appearance_custom_hex">色值，例如 #3482FF</string>
   <string name="appearance_custom_edit">改自定义颜色</string>
+  <string name="run_performance_tokens">%1$s · %2$d 个 token</string>
+  <string name="task_card_completed">任务已完成</string>
+  <string name="task_card_failed">任务失败</string>
+  <string name="task_card_time">用时 %1$.1f 秒</string>
+  <string name="task_card_no_evidence">没有附带证据</string>
+  <string name="task_card_failure_details">查看失败详情</string>
 </resources>

@@ -623,11 +623,16 @@ internal class AgentRuntimeRunExecutor(
 
         // Metrics must never control completion, add model input, or prevent publishing a result.
         runCatching {
-            val event = AgentEvent.RunPerformance(timing.finish())
+            val outcome = when {
+                cancelled -> RunPerformanceSummary.Outcome.STOPPED
+                result.ok -> RunPerformanceSummary.Outcome.SUCCESS
+                else -> RunPerformanceSummary.Outcome.FAILED
+            }
+            val event = AgentEvent.RunPerformance(timing.finish().copy(reportedTokens = usage.reportedTokenCount(), outcome = outcome))
             // 10 号方案第零期：留最近 20 次运行的数字，「导出运行诊断」里能看到，用来对比优化前后。
             RuntimeDiagnostics.recordRun(
                 appContext, event.summary,
-                outcome = when { cancelled -> "cancelled"; response != null -> "ok"; else -> "failed" },
+                outcome = outcome.key,
                 gaveUp = response?.content?.looksLikeGaveUp() == true,
             )
             if (!session.isTerminal) {

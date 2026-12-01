@@ -35,6 +35,42 @@ class RunPerformancePersistenceTest {
         assertEquals(projected.last(), applied.last())
     }
 
+    @Test fun completionLinksToTheSettledMessageAndSurvivesARepeatedMetricsEvent() {
+        val projector = AgentRunMessageProjector { 0L }
+        for (status in RunPerformanceSummary.Outcome.entries) {
+            val measured = summary.copy(outcome = status, reportedTokens = 1460)
+            val event = AgentEvent.RunPerformance(measured)
+            val other = AgentMessageUi("assistant-run-other-1", "another answer")
+            val progress = projector.applyEvent("run", event, listOf(other))
+            val notice = when (status) {
+                RunPerformanceSummary.Outcome.SUCCESS -> null
+                RunPerformanceSummary.Outcome.FAILED -> SystemNoticeCode.RuntimeFailed
+                RunPerformanceSummary.Outcome.STOPPED -> SystemNoticeCode.Stopped
+            }
+            val settled = AgentRunMessageProjector.applyResult("run", progress, "Done", notice, "Test failure")
+            val performance = settled.filterIsInstance<SystemNoticeMessageUi>().single { it.code == SystemNoticeCode.RunPerformance }
+            val id = JSONObject(performance.detail!!).getString("answer_id")
+            assertEquals("assistant-run-1", id)
+            assertEquals(if (notice == null) "Done" else "Test failure", when (val linked = settled.single { it.id == id }) {
+                is AgentMessageUi -> linked.content
+                is SystemNoticeMessageUi -> linked.detail
+                else -> null
+            })
+            assertEquals(measured, RunPerformanceSummary.fromJson(performance.detail))
+            assertEquals(settled, projector.applyEvent("run", event, settled))
+            assertEquals(other, settled.first())
+        }
+    }
+
+    @Test fun reportedTokensRoundTripThroughArchiveAndIpcAndCanBeMissingOnOldRuns() {
+        for (tokens in listOf(null, 0L, 7_000_000_000L)) {
+            val event = AgentEvent.RunPerformance(summary.copy(reportedTokens = tokens))
+            assertEquals(event, AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(event)))
+            assertEquals(event, AgentEventJsonCodec.decode(AgentEventJsonCodec.encode(event)))
+        }
+        assertFalse(JSONObject(summary.toJson()).has("reported_tokens"))
+    }
+
     @Test fun malformedOrOversizedStatisticsCannotBecomeRestoredMessages() {
         assertNull(RunPerformanceSummary.fromJson("x".repeat(8193)))
         assertNull(RunPerformanceSummary.fromJson(summary.toJson().replace("\"version\":1", "\"version\":2")))

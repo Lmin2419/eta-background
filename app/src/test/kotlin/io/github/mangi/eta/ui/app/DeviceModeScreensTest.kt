@@ -56,6 +56,36 @@ class DeviceModeScreensTest {
         )
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun taskCompletionCards() {
+        val completed = io.github.mangi.eta.agent.runtime.RunPerformanceSummary(
+            12700, 500, 7000, 4500, 0, 700, 2, 0, 3, 0, 0, 0, 0, 500, 1, emptyList(),
+            reportedTokens = 1460, outcome = io.github.mangi.eta.agent.runtime.RunPerformanceSummary.Outcome.SUCCESS,
+        )
+        val answer = io.github.mangi.eta.ui.model.AgentMessageUi("assistant-card-1", "已整理好本次会议的三项待办。")
+        val withSource = answer.copy(sources = listOf(io.github.mangi.eta.ui.model.MessageSourceUi("https://example.org/notes", "会议记录")))
+        val failed = io.github.mangi.eta.ui.model.SystemNoticeMessageUi("assistant-card-1", io.github.mangi.eta.ui.model.SystemNoticeCode.RuntimeFailed,
+            "第 2 步未能打开会议记录。")
+        for ((name, metric, terminal) in listOf(
+            Triple("success", completed, withSource),
+            Triple("failure", completed.copy(outcome = io.github.mangi.eta.agent.runtime.RunPerformanceSummary.Outcome.FAILED), failed),
+            Triple("no-evidence", completed.copy(reportedTokens = null), answer),
+        )) {
+            variants("task-completion-$name", deviceMode = false) {
+                androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides
+                    io.github.mangi.eta.ui.components.TurnReuseSupport({}, {}, {})) {
+                    val marker = io.github.mangi.eta.ui.model.SystemNoticeMessageUi(
+                        "assistant-card-performance", io.github.mangi.eta.ui.model.SystemNoticeCode.RunPerformance,
+                        org.json.JSONObject(metric.toJson()).put("answer_id", terminal.id).toString(),
+                    )
+                    DeviceModeScreens.Home(listOf(io.github.mangi.eta.ui.model.UserMessageUi("user-card", "帮我整理会议的待办事项。"),
+                        terminal, marker), title = "会议待办")
+                }
+            }
+        }
+    }
+
     @Test fun homeNewConversation() = variants("home-new") { DeviceModeScreens.Home(emptyList(), title = null) }
 
     /** 09 第四期 4.1：有在跑的任务、最近的对话时，新对话页是工作台（问候一行 +「正在进行」「接着做」）。 */

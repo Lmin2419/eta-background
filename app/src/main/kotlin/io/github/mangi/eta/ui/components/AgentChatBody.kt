@@ -100,6 +100,8 @@ import io.github.mangi.eta.ui.app.LocalBlurEnabled
 import io.github.mangi.eta.ui.markdown.StreamingMarkdownStateCache
 import io.github.mangi.eta.ui.model.ConversationHistoryLoadState
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
+import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
+import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.AgentModelPickerUiState
@@ -588,6 +590,7 @@ internal fun AgentConversationMessages(
     }
     SideEffect { previousFolded[0] = timelineEntries }
     // 新发出的消息（以及紧随其后的回复开头）从下方升起；首屏和历史消息不动。
+    val messageIndex = remember(visibleMessages) { visibleMessages.associateBy { it.id } }
     val seenTimelineKeys = remember { HashSet<Any>() }
     val freshTimelineKeys: Set<Any> = if (seenTimelineKeys.isEmpty()) emptySet()
         // 回复完成时出现的过程摘要行替换的是原地的过程，不算新消息，不升起。
@@ -924,6 +927,12 @@ internal fun AgentConversationMessages(
                         val message = entry.message
                         ChatMessageItem(
                             message = message,
+                            completionAnswer = if (message is SystemNoticeMessageUi && message.code == SystemNoticeCode.RunPerformance) {
+                                val answerId = remember(message.detail) {
+                                    runCatching { org.json.JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()
+                                }
+                                messageIndex[answerId]
+                            } else null,
                             assistantOverlay = assistantOverlay,
                             retainedStreamingState = (message as? AgentMessageUi)
                                 ?.takeIf { it.isStreaming || streamingMarkdownStates.containsKey(it.id) }
