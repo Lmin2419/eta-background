@@ -163,6 +163,7 @@ class MainHubScreensTest {
                 }
                 assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
                 assertTrue(name, shot.ink > 300)
+                if (suffix == "light") shot.assertWhitePageGutter(name)
             }
         }
     }
@@ -290,12 +291,13 @@ class MainHubScreensTest {
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun themeSettingsPages() {
-        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries.drop(1)) {
+        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries) {
             val shot = DeviceModeScreens.capture("layout-me-" + preset.key, deviceMode = false, act = { panel ->
                 val expected = when (preset) {
                     io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> "工具与快捷入口"
                     io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> "1/2"
-                    else -> "设置目录"
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY -> "设置目录"
+                    else -> "默认模型"
                 }
                 assertTrue(preset.name + panel.texts(), expected in panel.texts())
             }) {
@@ -305,6 +307,7 @@ class MainHubScreensTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue(shot.ink > 300)
+            shot.assertWhitePageGutter("settings-" + preset.key)
         }
     }
 

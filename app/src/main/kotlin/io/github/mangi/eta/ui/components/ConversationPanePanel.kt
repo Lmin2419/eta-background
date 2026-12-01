@@ -120,7 +120,7 @@ internal val LocalPaneManagement = staticCompositionLocalOf { PaneManagementActi
 internal val LocalPaneWorkspace = staticCompositionLocalOf { PaneWorkspaceActions() }
 
 @Composable
-internal fun conversationPaneContainerColor(): Color = EtaTheme.colors.surfaceSunken
+internal fun conversationPaneContainerColor(): Color = EtaTheme.colors.groupedPageBackground
 
 @Composable
 internal fun ConversationPanePanel(
@@ -141,7 +141,7 @@ internal fun ConversationPanePanel(
 ) {
     val hub = hubHeader != null
     val listBackground = if (LocalAppearanceSettings.current.themePreset == AppearanceThemePreset.CLASSIC)
-        EtaTheme.colors.surfaceSunken else EtaTheme.colors.canvas
+        EtaTheme.colors.groupedPageBackground else EtaTheme.colors.canvas
     val workspace = LocalPaneWorkspace.current
     val management = LocalPaneManagement.current
     val resources = LocalResources.current

@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111670`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111671`**，引擎 `20261130-e53-recents-takeover`。
 
-留白的输入框点开后展开，发送键保留完整触区。看板统一栏边距与组内分隔，手记用细圆环标记所选日期。三种主题的对话输入框和设置卡片使用各自的圆角。
+四套主题的浅色首页、对话和设置统一使用纯白底色。留白、看板和手记继续使用各自的输入、任务和日期布局。
 
-安装包 **`Pangxiaopang-3.3.5-2026111670.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111671.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-theme-finish)** · [更新记录](etax/README.md#release-2026111670)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-white-canvas)** · [更新记录](etax/README.md#release-2026111671)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111670`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111671`**, engine `20261130-e53-recents-takeover`.
 
-Focus opens its compact composer on tap. Task lanes share aligned edges and inset rules. Daybook marks its selected date with a fine ring. Conversation composers and settings cards use the geometry of each theme.
+All four themes now use a pure white background for light-mode home, conversation and settings pages. Focus, Task board and Daybook retain their own layouts.
 
-APK: **`Pangxiaopang-3.3.5-2026111670.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111671.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-theme-finish)** · [Changelog](etax/README.md#release-2026111670)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-white-canvas)** · [Changelog](etax/README.md#release-2026111671)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

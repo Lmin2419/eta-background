@@ -88,6 +88,7 @@ class AppearanceColorsScreensTest {
                 }
                 assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
                 assertTrue(name, shot.ink > 300)
+                if (!dark) shot.assertWhitePageGutter(name)
             }
         }
     }

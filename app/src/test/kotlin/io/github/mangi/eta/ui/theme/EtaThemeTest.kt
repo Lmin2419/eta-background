@@ -41,7 +41,7 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class EtaThemeTest {
-    @Test fun presetsHaveDistinctSurfacesAndReadableTextInBothModes() {
+    @Test fun presetsShareAWhiteLightCanvasAndKeepTheirDarkSurfacesReadable() {
         assertEquals(AppearanceThemePreset.CLASSIC, AppearanceThemePreset.fromKey(null))
         assertEquals(AppearanceThemePreset.CLASSIC, AppearanceThemePreset.fromKey("unknown"))
         fun contrast(a: Color, b: Color): Float {
@@ -51,7 +51,13 @@ class EtaThemeTest {
         }
         for (dark in listOf(false, true)) {
             val palettes = AppearanceThemePreset.entries.map { it.colors(dark) }
-            assertEquals(palettes.size, palettes.distinctBy { it.canvas }.size)
+            if (dark) assertEquals(palettes.size, palettes.distinctBy { it.canvas }.size)
+            else palettes.forEach {
+                assertEquals(Color.White, it.canvas)
+                assertEquals(Color.White, it.groupedPageBackground)
+                assertEquals(Color.White, it.surface)
+                assertEquals(Color.White, it.surfaceRaised)
+            }
             for (colors in palettes) {
                 for (surface in listOf(colors.canvas, colors.surface, colors.surfaceRaised, colors.surfaceSunken)) {
                     for (text in listOf(colors.textPrimary, colors.textSecondary, colors.textTertiary)) {
@@ -83,7 +89,7 @@ class EtaThemeTest {
     }
 
     @Test fun neutralPaletteAndBrandMatchDesignInBothModes() {
-        assertEquals(Color(0xFFFBFAF8), lightEtaColors().canvas)
+        assertEquals(Color.White, lightEtaColors().canvas)
         assertEquals(Color(0xFFD97757), lightEtaColors().brand)
         assertEquals(Color(0xFFB4532F), lightEtaColors().accent)
         assertEquals(Color(0xFF161616), darkEtaColors().canvas)

@@ -44,7 +44,7 @@ fun MiuixScaffoldPage(
     listState: LazyListState = rememberLazyListState(),
     compactTitle: Boolean = false,
     // 二级页是浅灰底 + 白色卡片分组（与 Claude 的设置页一致）。
-    containerColor: Color = EtaTheme.colors.surfaceSunken,
+    containerColor: Color = EtaTheme.colors.groupedPageBackground,
     // 传入 onRefresh 即开启下拉刷新（顶部爪印指示器）。
     refreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
@@ -98,7 +98,7 @@ fun MiuixScaffold(
             title = title,
             onBack = onBack,
             modifier = modifier,
-            containerColor = EtaTheme.colors.surfaceSunken,
+            containerColor = EtaTheme.colors.groupedPageBackground,
             compact = true,
             canScroll = { true },
             actions = actions,

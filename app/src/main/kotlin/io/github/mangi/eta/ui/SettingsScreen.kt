@@ -1133,7 +1133,7 @@ internal fun SettingsPageContent(
         MiuixScaffoldPage(
             title = stringResource(if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),
             onBack = onBack,
-            containerColor = EtaTheme.colors.surfaceSunken,
+            containerColor = EtaTheme.colors.groupedPageBackground,
             listState = settingsList,
             content = sections,
         )

@@ -37,6 +37,7 @@ data class EtaColors(
     val brand: Color = accent,
     val onBrand: Color = onAccent,
 ) {
+    val groupedPageBackground: Color get() = if (isDark) surfaceSunken else canvas
     val attentionText: Color get() = if (isDark) attention else Color(0xFF5A35C8)
     val successText: Color get() = if (isDark) success else Color(0xFF157A40)
     val dangerText: Color get() = if (isDark) danger else Color(0xFFC22E2E)
@@ -92,15 +93,14 @@ object EtaAurora {
 
 fun lightEtaColors() = EtaColors(
     isDark = false,
-    // 阶段 13：页面底是极浅的纸白，白色卡片与玻璃才有层次；暖色只留在 brand（图形）和 accent（文字）。
-    canvas = Color(0xFFFBFAF8), surface = Color.White,
-    surfaceRaised = Color.White, surfaceSunken = Color(0xFFF1F0ED),
-    outline = Color(0xFFE9E7E3), outlineStrong = Color(0xFFD8D5D0),
+    canvas = Color.White, surface = Color.White,
+    surfaceRaised = Color.White, surfaceSunken = Color(0xFFF4F4F4),
+    outline = Color(0xFFE5E5E5), outlineStrong = Color(0xFFD2D2D2),
     textPrimary = Color(0xFF1A1A1A), textSecondary = Color(0xFF55534F), textTertiary = Color(0xFF6B6966),
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.Black.copy(alpha = 0.06f),
     // 主色是 Claude 式珊瑚色（文字可读的深一档）；「柔和主色」改为中性灰，选中行、Tonal 按钮不再泛橘。
     accent = Color(0xFFB4532F), onAccent = Color.White,
-    accentSoft = Color(0xFFECEAE6), onAccentSoft = Color(0xFF1A1A1A),
+    accentSoft = Color(0xFFEEEEEE), onAccentSoft = Color(0xFF1A1A1A),
     // "Needs you" is violet so it never reads as the caramel accent.
     attention = Color(0xFF6D46DB), attentionSoft = Color(0xFFEFEAFF),
     success = Color(0xFF1E8E4E), successSoft = Color(0xFFE3F5EA),

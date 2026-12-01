@@ -134,11 +134,11 @@ internal fun MainHub(
         return
     }
     val backdrop = rememberEtaBackdrop("主页导航")
-    BoxWithConstraints(Modifier.fillMaxSize().background(EtaTheme.colors.surfaceSunken)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(EtaTheme.colors.groupedPageBackground)) {
         val wide = maxWidth >= 840.dp
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val page = HubTabPage(bottomInset = if (wide) 0.dp else HubBarReserve)
-        Box(Modifier.fillMaxSize().etaBackdrop(backdrop).background(EtaTheme.colors.surfaceSunken)
+        Box(Modifier.fillMaxSize().etaBackdrop(backdrop).background(EtaTheme.colors.groupedPageBackground)
             .padding(start = if (wide) 96.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
                 Crossfade(tab, animationSpec = tween(EtaTheme.motion.short), label = "hubTab") { current ->

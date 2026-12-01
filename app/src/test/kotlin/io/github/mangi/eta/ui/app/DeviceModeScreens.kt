@@ -53,7 +53,16 @@ import java.io.File
  * 不是玻璃效果本身。
  */
 internal object DeviceModeScreens {
-    class Shot(val bitmap: Bitmap, val ink: Int, val result: Int)
+    class Shot(val bitmap: Bitmap, val ink: Int, val result: Int) {
+        fun assertWhitePageGutter(name: String) {
+            // These samples are inside the content view, beyond the last column of controls.
+            val x = bitmap.width * 992 / 1000
+            for (percent in listOf(52, 62, 72, 80, 87)) {
+                val y = bitmap.height * percent / 100
+                org.junit.Assert.assertEquals(name + " at " + x + "," + y, android.graphics.Color.WHITE, bitmap.getPixel(x, y))
+            }
+        }
+    }
 
     /**
      * [deviceMode] 为假时走测试骨架：COUI 顶栏的着色器（`layout(color)`）本机编译不了，
