@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: etax-build-${{ github.ref }}
@@ -39,6 +40,9 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - name: 检查三语文案与格式参数
+        run: python3 etax/tools/check_translations.py --unused-report build/i18n/unused.txt
 
       - name: 校验 etax 接线完整
         run: bash etax/check_hooks.sh
@@ -98,6 +102,44 @@ jobs:
           path: app/build/reports/device-mode/*.png
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: 对比上一次成功构建的截图
+        if: always() && hashFiles('app/build/reports/device-mode/*.png') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          /usr/bin/python3 -c 'from PIL import Image' || sudo apt-get -o Acquire::Retries=3 install -y python3-pil
+          baseline=()
+          branches=("$GITHUB_REF_NAME")
+          if [[ "$DEFAULT_BRANCH" != "$GITHUB_REF_NAME" ]]; then branches+=("$DEFAULT_BRANCH"); fi
+          for branch in "${branches[@]}"; do
+            runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/etax-build.yml/runs" \
+              -f branch="$branch" -f status=success -F per_page=10 --jq '.workflow_runs[].id') || continue
+            for run in $runs; do
+              [[ "$run" =~ ^[0-9]+$ && "$run" -lt "$GITHUB_RUN_ID" ]] || continue
+              dest="$RUNNER_TEMP/screens-$run"
+              if gh run download "$run" -n device-mode-screens -D "$dest"; then
+                baseline=(--baseline "$dest")
+                echo "Comparing against $run on $branch"
+                break 2
+              fi
+            done
+          done
+          /usr/bin/python3 etax/tools/compare_screenshots.py \
+            --current app/build/reports/device-mode "${baseline[@]}" --out build/screen-differences
+
+      - name: 保存截图差异与未引用文案
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: interface-checks
+          path: |
+            build/screen-differences/
+            build/i18n/unused.txt
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: 保存失败检查报告
         if: failure()

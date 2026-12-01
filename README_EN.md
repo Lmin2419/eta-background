@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111660`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111661`**, engine `20261130-e53-recents-takeover`.
 
-New: View and clear the latest 30 local crash records under Me → About, or export them with runtime diagnostics.
+New: CI compares UI screenshots and checks all three locales for missing strings and format arguments. Added 104 Traditional Chinese translations.
 
-APK: **`Pangxiaopang-3.3.5-2026111660.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111661.apk`**.
 
-**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111660)
+**[Download the signed test APK](https://github.com/Lmin2419/eta-background/releases)** · [Changelog](etax/README.md#release-2026111661)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 
