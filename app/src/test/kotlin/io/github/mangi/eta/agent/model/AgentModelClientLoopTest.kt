@@ -1049,6 +1049,29 @@ class AgentModelClientLoopTest {
     }
 
     @Test
+    fun textOnlyTurnKeepsItsCatalogEmptyAndNeverDispatchesAProposedTool() {
+        val provider = ScriptedProvider(listOf(
+            { request, _ ->
+                assertEquals(0, request.effectiveTools.length())
+                assistant(finishReason = "tool_calls", toolCalls = listOf(toolCall("plan", "update_plan", "{}")))
+            },
+            { request, _ ->
+                assertEquals(0, request.effectiveTools.length())
+                val result = (0 until request.messages.length()).map(request.messages::getJSONObject)
+                    .single { it.optString("role") == "tool" }
+                assertEquals("TOOL_NOT_AVAILABLE", JSONObject(result.getString("content")).getString("code"))
+                assistant(content = "你好！", finishReason = "stop")
+            },
+        ))
+        val response = AgentModelClient.complete(
+            config = modelConfig(), prompt = "你好", provider = provider, toolFilter = { JSONArray() },
+            toolExecutor = AgentModelClient.ToolExecutor { error("A text-only request dispatched a tool") },
+        )
+        assertEquals("你好！", response.content)
+        assertEquals(2, provider.requests.size)
+    }
+
+    @Test
     fun offlineReplayChecksPlanResultsAndCompletionReview() {
         val fixture = JSONObject(requireNotNull(javaClass.getResource("/replay/plan-completion-review.json")).readText())
         require(fixture.keys().asSequence().toSet() == setOf("version", "turns", "events"))
