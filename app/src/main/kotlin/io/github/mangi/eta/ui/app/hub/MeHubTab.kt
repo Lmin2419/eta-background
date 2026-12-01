@@ -76,6 +76,7 @@ internal class MeHubActions(
     val onEditBar: () -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onSafety: () -> Unit = {},
+    val onUsage: () -> Unit = {},
 )
 
 /** 16.4「我」：常用能力一格一个，不用再进设置找；设置只剩真正的设置。 */
@@ -135,6 +136,8 @@ internal fun MeHubTab(state: MeHubState, actions: MeHubActions) {
                     EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = summary,
                         startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onEditBar)
                 }
+                EtaArrowPreference(stringResource(R.string.usage_title), summary = stringResource(R.string.usage_summary),
+                    startAction = { RowIcon(MiuixIcons.Glass.Processor) }, onClick = actions.onUsage)
                 EtaArrowPreference(stringResource(R.string.safety_title), summary = stringResource(R.string.safety_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onSafety)
                 EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),

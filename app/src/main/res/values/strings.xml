@@ -2379,4 +2379,24 @@
   <string name="task_public_done">Pangxiaopang finished a task</string>
   <string name="task_public_step">Step %1$d</string>
   <string name="task_public_needs_you">Needs your OK</string>
+  <string name="usage_title">Usage</string>
+  <string name="usage_summary">Tokens today, last 7 days, by model</string>
+  <string name="usage_today">Today</string>
+  <string name="usage_today_short">Today</string>
+  <string name="usage_tokens">%1$s tokens</string>
+  <string name="usage_input">Input</string>
+  <string name="usage_output">Output</string>
+  <string name="usage_cache_hit">Cache hits</string>
+  <string name="usage_cache_hit_value">%1$d%% cached</string>
+  <string name="usage_runs">Runs: %1$d</string>
+  <string name="usage_week">Last 7 days</string>
+  <string name="usage_day_value">%1$s: %2$s tokens</string>
+  <string name="usage_by_model">By model (7 days)</string>
+  <string name="usage_empty">Nothing recorded yet</string>
+  <string name="usage_limit_title">Daily reminder</string>
+  <string name="usage_limit_value">Remind me once a day above %1$s tokens</string>
+  <string name="usage_limit_off">Off</string>
+  <string name="usage_limit_message">When today\'s tokens go past this line, you get one reminder (once a day).</string>
+  <string name="usage_alert_toast">Today\'s usage passed your reminder line: %1$s tokens</string>
+  <string name="usage_note">Counted from this version on, for chats and tasks on this phone only (computer sessions are counted on the computer). No cost estimate — prices differ by provider.</string>
 </resources>

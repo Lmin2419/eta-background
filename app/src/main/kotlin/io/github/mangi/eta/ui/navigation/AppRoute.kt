@@ -93,6 +93,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object ActionSafety : AppRoute
 
+    /** 17.3 用量（按天、按模型、提醒线）。 */
+    @Serializable
+    data object Usage : AppRoute
+
     /** 17.2 AI 操作记录。 */
     @Serializable
     data object ActionTimeline : AppRoute

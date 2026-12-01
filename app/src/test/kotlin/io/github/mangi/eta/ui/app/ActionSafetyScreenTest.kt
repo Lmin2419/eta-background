@@ -75,4 +75,27 @@ class ActionSafetyScreenTest {
             }
         }
     }
+
+    @Test fun usageScreenshots() {
+        val today = java.time.LocalDate.now()
+        val totals = io.github.mangi.eta.agent.runtime.UsageTotals(182_000, 9_400, 120_000, 0, 6)
+        val summary = io.github.mangi.eta.agent.runtime.UsageSummary(
+            today = totals,
+            days = (6 downTo 0).map { today.minusDays(it.toLong()) }.mapIndexed { i, d ->
+                d to io.github.mangi.eta.agent.runtime.UsageTotals(40_000L * (i % 4 + 1), 3_000L, 10_000L, 0, 2) },
+            byModelToday = listOf("示例模型" to totals),
+            byModelWeek = listOf("示例模型" to totals, "备用模型" to io.github.mangi.eta.agent.runtime.UsageTotals(30_000, 2_000, 0, 0, 1)),
+        )
+        listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f)).forEach { (suffix, dark, scale) ->
+            var seen = emptyList<String>()
+            val shot = DeviceModeScreens.capture("usage-$suffix", dark = dark, fontScale = scale, deviceMode = false,
+                act = { it.advance(30); seen = it.texts() }) {
+                DeviceModeScreens.SettingsProviders { io.github.mangi.eta.ui.screens.usage.UsageScreen(onBack = {}, summaryOverride = summary) }
+            }
+            assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
+            listOf("Usage", "Today", "Input", "Cache hits", "Last 7 days").forEach { e ->
+                assertTrue("usage-$suffix 缺少「$e」：$seen", seen.any { e in it })
+            }
+        }
+    }
 }

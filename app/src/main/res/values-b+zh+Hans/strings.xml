@@ -2352,4 +2352,24 @@
   <string name="task_public_done">胖小胖的任务结束了</string>
   <string name="task_public_step">第 %1$d 步</string>
   <string name="task_public_needs_you">等你确认</string>
+  <string name="usage_title">用量</string>
+  <string name="usage_summary">今天和最近 7 天用了多少、按模型</string>
+  <string name="usage_today">今天</string>
+  <string name="usage_today_short">今</string>
+  <string name="usage_tokens">%1$s tokens</string>
+  <string name="usage_input">输入</string>
+  <string name="usage_output">输出</string>
+  <string name="usage_cache_hit">缓存命中</string>
+  <string name="usage_cache_hit_value">缓存命中 %1$d%%</string>
+  <string name="usage_runs">%1$d 次</string>
+  <string name="usage_week">最近 7 天</string>
+  <string name="usage_day_value">%1$s：%2$s tokens</string>
+  <string name="usage_by_model">按模型（7 天）</string>
+  <string name="usage_empty">还没有记录</string>
+  <string name="usage_limit_title">每日提醒线</string>
+  <string name="usage_limit_value">一天超过 %1$s tokens 提醒一次</string>
+  <string name="usage_limit_off">不提醒</string>
+  <string name="usage_limit_message">今天的 token 超过这条线时提醒你一次（一天一次）。</string>
+  <string name="usage_alert_toast">今天的用量超过了提醒线：%1$s tokens</string>
+  <string name="usage_note">从这一版开始记录，只算这台手机上的对话和任务（电脑会话的用量在电脑那边）；不估算花费，各家价格不一样。</string>
 </resources>
