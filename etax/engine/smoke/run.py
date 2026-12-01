@@ -1,0 +1,247 @@
+"""Six offline acceptance steps. Operate only on a fresh eta_smoke Android emulator."""
+import argparse
+import hashlib
+import io
+import json
+import re
+import shlex
+import subprocess
+import tempfile
+import time
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+from PIL import Image
+
+PKG = "io.github.mangi.etax.smoke"
+COMPONENT = PKG + "/.SmokeActivity"
+ENGINE = "/data/local/tmp/eta"
+STAGE = "/data/local/tmp/eta-smoke-stage"
+LOG = ENGINE + "/vdrive.log"
+COLORS = {"initial": (160, 64, 64), "clicked": (64, 128, 80), "typed": (64, 80, 160)}
+
+
+def check(condition, why):
+    if not condition:
+        raise RuntimeError(why)
+
+
+def wait_for(read, description, seconds=12):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        value = read()
+        if value:
+            return value
+        time.sleep(.35)
+    raise RuntimeError("timed out waiting for " + description)
+
+
+class Smoke:
+    def __init__(self, args):
+        self.args = args
+        self.stage = "00-emulator"
+        self.session = "eta-smoke:first"
+        self.out = args.out
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.verified_avd = False
+
+    def adb(self, *args, data=None, timeout=45):
+        return subprocess.run(["adb", "-s", self.args.serial, *map(str, args)], input=data,
+                              stdout=subprocess.PIPE, check=True, timeout=timeout).stdout
+
+    def shell(self, *args):
+        return self.adb("shell", shlex.join(map(str, args))).decode().strip()
+
+    def begin(self, name):
+        self.stage = name
+        print("STEP", name, flush=True)
+        with (self.out / "report.txt").open("a", encoding="utf8") as log:
+            log.write("STEP " + name + "\n")
+
+    def rpc(self, command, *, accept=(), **args):
+        payload = json.dumps(dict(cmd=command, sessionId=self.session, **args), separators=(",", ":"))
+        # Credential stays on the emulator and is never part of the host command or logs.
+        script = ('IFS= read -r request; '
+                  'printf \'{"auth":"%s",%s\\n\' "$(cat /data/local/tmp/eta/engine.token)" '
+                  '"${request#\\{}" | nc -w 15 127.0.0.1 8733 | head -1')
+        raw = self.adb("shell", "sh -c " + shlex.quote(script), data=(payload + "\n").encode()).strip()
+        check(raw.startswith(b"RESULT:"), command + " returned no engine response")
+        reply = json.loads(raw[7:])
+        if not reply.get("ok") and reply.get("code") not in accept:
+            raise RuntimeError(f"{command}: {reply.get('code', 'failed')}")
+        return reply
+
+    def main_frame(self, name):
+        frame = self.adb("exec-out", "screencap", "-p")
+        (self.out / (name + ".png")).write_bytes(frame)
+        return frame
+
+    def fixture_visible(self, display, task):
+        dump = self.shell("dumpsys", "activity", "activities")
+        parts = re.split(r"(?m)^\s*Display #(\d+)\b", dump)
+        for number, section in zip(parts[1::2], parts[2::2]):
+            if int(number) == display and re.search(
+                rf"(?im)(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*"
+                rf"{re.escape(PKG)}/[^\n]*\bt{task}\b", section
+            ):
+                return True
+        return False
+
+    @staticmethod
+    def dimensions(frame, expected):
+        with Image.open(io.BytesIO(frame)) as image:
+            image = image.convert("RGB")
+            w, h = image.size
+            # Test three interior pixels of the swatch. Status bars and clock cannot satisfy this.
+            for fraction in (.3, .5, .7):
+                sample = image.getpixel((int(w * fraction), h // 4))
+                if max(abs(a - b) for a, b in zip(sample, COLORS[expected])) > 8:
+                    return None
+            return w, h
+
+    def hidden_frame(self, name, display, color):
+        def capture():
+            reply = self.rpc("shot", accept=("NO_FRAME", "FRAME_TIMEOUT"), format="png", scale=.5)
+            if not reply.get("ok"):
+                return None
+            check(reply["displayId"] == display, "screenshot display changed")
+            path = reply["path"]
+            check(re.fullmatch(r"/data/local/tmp/eta/shots/[\w-]+/shot\.png", path), "unexpected screenshot path")
+            frame = self.adb("exec-out", "cat", path)
+            (self.out / (name + ".png")).write_bytes(frame)
+            size = self.dimensions(frame, color)
+            return (reply, size) if size else None
+        return wait_for(capture, f"{color} fixture on display {display}")
+
+    def install(self):
+        check(re.fullmatch(r"emulator-\d+", self.args.serial), "an explicit emulator serial is required")
+        check(self.adb("emu", "avd", "name").decode().splitlines()[0] == "eta_smoke", "expected the disposable eta_smoke AVD")
+        check(self.shell("getprop", "ro.kernel.qemu") == "1" and self.shell("getprop", "ro.build.type") == "userdebug",
+              "requires a userdebug emulator")
+        self.adb("root")
+        self.adb("wait-for-device")
+        check(self.shell("id", "-u") == "0", "adb root failed")
+        check(self.shell("sh", "-c", "test ! -e " + ENGINE + " && echo clean") == "clean", "wipe the disposable AVD first")
+        self.verified_avd = True
+        self.begin("01-install")
+        self.adb("install", "-t", self.args.apk, timeout=120)
+        self.adb("install", self.args.fixture)
+        self.shell("input", "keyevent", "KEYCODE_WAKEUP")
+        self.shell("wm", "dismiss-keyguard")
+        self.shell("mkdir", "-m", "700", STAGE)
+        with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(self.args.apk) as apk:
+            for name in ("vdrive.dex", "vdrive.version", "eta-engine/vd.sh", "eta-engine/check_pair.sh",
+                         "eta-engine/install_vdrive.sh"):
+                payload = apk.read("assets/" + name)
+                local = Path(temp, Path(name).name)
+                local.write_bytes(payload)
+                self.adb("push", local, STAGE + "/" + local.name)
+            build = apk.read("assets/vdrive.version").decode().strip()
+            digest = hashlib.sha256(apk.read("assets/vdrive.dex")).hexdigest()
+        self.shell("sh", "-c", "umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > " + STAGE + "/engine.token")
+        self.shell("sh", STAGE + "/install_vdrive.sh", STAGE)
+        status = self.rpc("status")
+        check(status.get("healthy") and status["build"] == build and status["dexSha256"] == digest,
+              "installed dex or BUILD differs from debug APK")
+        self.main_frame(self.stage)
+
+    def overview_card(self):
+        result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
+        if "dumped" not in result.lower():
+            return None
+        root = ET.fromstring(self.shell("cat", "/data/local/tmp/eta-smoke-overview.xml"))
+        for node in root.iter("node"):
+            if not node.get("resource-id", "").endswith(":id/task_view"):
+                continue
+            if not any("Eta Smoke" in (n.get("content-desc", "") + " " + n.get("text", "")) for n in node.iter()):
+                continue
+            match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+            if match:
+                x, y, right, bottom = map(int, match.groups())
+                if right > x and bottom > y:
+                    return (x + right) // 2, (y + bottom) // 2
+        return None
+
+    def exercise(self):
+        self.install()
+        self.begin("02-display")
+        opened = self.rpc("launch", component=COMPONENT, width=480, height=800)
+        display, task = opened["displayId"], opened["taskId"]
+        check(opened["mode"] == "hidden" and display > 0 and task > 0, "fixture did not get a hidden task")
+        check(re.search(rf"\bmDisplayId={display}\b", self.shell("dumpsys", "display")), "display missing in Android")
+        self.main_frame(self.stage)
+        self.begin("03-launch")
+        wait_for(lambda: self.fixture_visible(display, task), "fixture task on hidden display")
+        frame, (w, h) = self.hidden_frame(self.stage, display, "initial")
+
+        self.begin("04-input")
+        self.rpc("tap", x=w // 2, y=h // 4, coordinateSpace="screenshot", frameId=frame["frameId"],
+                 expectedGeometry=frame["geometry"], displayId=display)
+        self.hidden_frame("04-clicked", display, "clicked")
+        self.rpc("text", text="etasmoke", displayId=display, allowKeyFallback=True)
+        self.hidden_frame("04-typed", display, "typed")
+
+        self.begin("05-handoff")
+        self.rpc("finish", mode="notify")
+        self.rpc("release_session", keep=True)
+        self.rpc("present_completed", runId="eta-smoke", package=PKG, accept=("HANDOFF_PENDING",))
+        wait_for(lambda: self.fixture_visible(0, task), "same task on main display")
+        wait_for(lambda: self.dimensions(self.main_frame("05-main"), "typed"), "saved fixture state on main")
+        self.session = "eta-resume:second"
+        opened = self.rpc("launch", component=COMPONENT, allowForceStop=False)
+        display = opened["displayId"]
+        check(display > 0 and opened["taskId"] == task, "re-acquisition replaced the task")
+        wait_for(lambda: self.fixture_visible(display, task), "re-acquired fixture task")
+        self.hidden_frame("05-reacquired", display, "typed")
+
+        self.begin("06-recents")
+        self.shell("input", "keyevent", "KEYCODE_HOME")
+        self.shell("input", "keyevent", "KEYCODE_APP_SWITCH")
+        card = wait_for(self.overview_card, "Eta Smoke task card in system Overview")
+        self.main_frame("06-overview")
+        event = re.compile(rf"\bevent=recents_takeover task={task} from={display}\b")
+        before = len(event.findall(self.shell("cat", LOG)))
+        self.shell("input", "tap", *card)
+        wait_for(lambda: len(event.findall(self.shell("cat", LOG))) > before, "new e53 event for this card tap")
+        wait_for(lambda: self.fixture_visible(0, task), "same task on main after card tap")
+        wait_for(lambda: self.dimensions(self.main_frame("06-takeover"), "typed"), "original fixture content after takeover")
+
+    def record_events(self):
+        if not self.verified_avd:
+            return
+        # Only retain fixture-run event identifiers and numeric task/display evidence.
+        raw = self.shell("sh", "-c", "test ! -f " + LOG + " || cat " + LOG)
+        lines = []
+        for line in raw.splitlines():
+            event = re.search(r"\bevent=([a-zA-Z0-9_]+)\b", line)
+            if event:
+                fields = re.findall(r"\b(?:task|display|from|to|parked)=(?:-?\d+|true|false)\b", line)
+                lines.append(" ".join([event.group(), *fields]))
+        (self.out / "vdrive.log").write_text("\n".join(lines) + "\n", encoding="utf8")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--serial", required=True)
+    parser.add_argument("--apk", required=True, type=Path)
+    parser.add_argument("--fixture", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    smoke = Smoke(parser.parse_args())
+    try:
+        smoke.exercise()
+    except Exception as error:
+        if smoke.verified_avd:
+            try:
+                smoke.main_frame("failed-" + smoke.stage)
+            except (OSError, subprocess.SubprocessError):
+                pass
+        smoke.begin("FAIL " + smoke.stage + " " + str(error))
+        raise
+    finally:
+        smoke.record_events()
+    smoke.begin("PASS all six stages")
+
+
+if __name__ == "__main__":
+    main()

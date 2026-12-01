@@ -1,6 +1,6 @@
 name: Etax Build
 
-# 后台版唯一的 CI。三个 job 从上往下依次执行：
+# 后台版唯一的 CI。engine-smoke 独立观察；check、build、release 依次执行。
 #   check   每次推送都跑：接线、引擎部署测试、全量单元测试、lint
 #   build   check 通过后，仅 main / etax-* / 手动运行：Release 构建、签名、上传 APK
 #   release build 成功后，仅 main 且用自有证书签名：发布 GitHub 预发布
@@ -109,6 +109,46 @@ jobs:
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
           retention-days: 7
+
+  engine-smoke:
+    name: engine-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Build debug APK and isolated fixture
+        run: |
+          bash etax/embed_engine.sh
+          ./gradlew --no-daemon :app:assembleDebug
+          python3 etax/engine/smoke/build_fixture.py build/engine-smoke-fixture.apk
+      - name: Run six engine stages on a fresh userdebug AVD
+        run: |
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sudo apt-get install -y --no-install-recommends python3-pil
+          apks=(app/build/outputs/apk/debug/*.apk)
+          [[ ${#apks[@]} == 1 && -s "${apks[0]}" ]]
+          bash etax/engine/smoke/avd.sh "${apks[0]}" build/engine-smoke-fixture.apk
+      - name: Report observation failure
+        if: failure()
+        run: |
+          mkdir -p build/engine-smoke
+          echo "::warning::Engine smoke failed. See the failed step and engine-smoke artifacts."
+          if [[ ! -f build/engine-smoke/report.txt ]]; then
+            echo "FAIL before device exercise; see setup, build and AVD steps." > build/engine-smoke/report.txt
+          fi
+          cat build/engine-smoke/report.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Save smoke evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: engine-smoke
+          path: build/engine-smoke/
+          retention-days: 14
 
   build:
     name: 签名构建 APK

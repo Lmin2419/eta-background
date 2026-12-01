@@ -33,6 +33,19 @@
 
 <a id="completion-notice-guide"></a>
 
+### 在模拟器上复现引擎冒烟
+
+在有 KVM 的 Linux 主机上配置 JDK 25、Android SDK（37.0、37.2、Build Tools 35）、adb 和 Pillow，再执行以下命令。脚本创建一次性的 `eta_smoke` 模拟器，使用 5554 端口；该端口应当空闲。
+
+```bash
+bash etax/embed_engine.sh
+./gradlew :app:assembleDebug
+python3 etax/engine/smoke/build_fixture.py build/engine-smoke-fixture.apk
+RUNNER_TEMP="$(mktemp -d)" bash etax/engine/smoke/avd.sh app/build/outputs/apk/debug/*.apk build/engine-smoke-fixture.apk
+```
+
+构建和安装 SDK 镜像需要联网。设备测试直接调用 APK 内嵌的引擎，操作对象是单独安装的 Eta Smoke。六个阶段依次核对版本和摘要、虚拟屏、任务归属、点击与输入后的颜色、同一任务来回交接，以及从系统最近任务卡片接管。每阶段证据写入 `build/engine-smoke/`。GitHub Actions 的同名产物保留 14 天，报告中的 FAIL 标出首个失败阶段。观察期间该作业独立运行。
+
 ## 完成提示使用说明
 
 从 `2026102902` 起，可在“设置 → 外观 → 界面与效果 → 任务完成时弹出提示”控制任务结束时的顶部横幅。默认开启；关闭只停止弹出提示，原任务的状态栏图标、下拉通知和操作入口仍保留。完成、停止和失败分别显示对应状态。
