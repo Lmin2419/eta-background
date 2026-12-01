@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111665`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111666`**，引擎 `20261130-e53-recents-takeover`。
 
-新：新增青瓷专注布局、潮汐工作台和暮莓手记，可在「我的 → 外观 → 界面主题」与经典布局之间切换。
+新：新增脱敏工具回放，核对受保护应用拦截、清单和交卷复核。
 
-安装包 **`Pangxiaopang-3.3.5-2026111665.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111666.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-appearance-theme-collection)** · [更新记录](etax/README.md#release-2026111665)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-d4-policy-replay)** · [更新记录](etax/README.md#release-2026111666)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

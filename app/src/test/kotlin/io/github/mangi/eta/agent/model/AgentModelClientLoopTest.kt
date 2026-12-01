@@ -1048,6 +1048,60 @@ class AgentModelClientLoopTest {
         assertEquals(2 to 0, failingRun(review = false))
     }
 
+    @Test
+    fun offlineReplayChecksPlanResultsAndCompletionReview() {
+        val fixture = JSONObject(requireNotNull(javaClass.getResource("/replay/plan-completion-review.json")).readText())
+        require(fixture.keys().asSequence().toSet() == setOf("version", "turns", "events"))
+        require(fixture.getInt("version") == 1)
+        val turns = fixture.getJSONArray("turns")
+        require(turns.length() in 1..8)
+        val plan = io.github.mangi.eta.agent.tool.PlanTool
+        val provider = ScriptedProvider((0 until turns.length()).map { index ->
+            { request: ProviderRequest, _: AgentRunController ->
+                when (turns.getString(index)) {
+                    "empty_plan" -> assistant(finishReason = "tool_calls", toolCalls = listOf(
+                        toolCall("plan-$index", plan.NAME, """{"steps":[]}"""),
+                    ))
+                    "give_up" -> assistant(content = "没有可用的计划，无法完成。", finishReason = "stop")
+                    "fixed_plan" -> {
+                        val last = request.messages.getJSONObject(request.messages.length() - 1)
+                        assertTrue(last.getString("content").contains("INVALID_ARGUMENT"))
+                        assistant(finishReason = "tool_calls", toolCalls = listOf(
+                            toolCall("plan-$index", plan.NAME, """{"steps":[{"text":"Step 1","status":"done"}]}"""),
+                        ))
+                    }
+                    "complete" -> assistant(content = "计划已完成。", finishReason = "stop")
+                    else -> error("Unknown replay turn")
+                }
+            }
+        })
+        val events = mutableListOf<String>()
+        val result = AgentModelClient.complete(
+            config = modelConfig(), prompt = "核对清单", provider = provider, completionReview = true,
+            toolExecutor = AgentModelClient.ToolExecutor { call ->
+                check(call.name == plan.NAME)
+                val output = plan.execute(JSONObject(call.argumentsJson))
+                val data = JSONObject(output)
+                events += if (data.getBoolean("ok")) {
+                    "plan_done=" + data.getInt("done")
+                } else {
+                    check(data.getString("code") == "INVALID_ARGUMENT")
+                    "plan_invalid"
+                }
+                AgentModelClient.ToolResult(output)
+            },
+            onEvent = { if (it is AgentEvent.CompletionReview) {
+                assertEquals("last_tool_failed", it.reason)
+                events += "review_failures=" + it.failures
+            } },
+        )
+        val expected = fixture.getJSONArray("events")
+        assertEquals((0 until expected.length()).map(expected::getString), events)
+        assertEquals(turns.length(), provider.requests.size)
+        assertEquals("计划已完成。", result.content)
+        assertTrue(result.transcript.none { it.content.contains("交卷前复核") })
+    }
+
     /** 10 号方案第二期：工具抛异常时，给模型的结果带异常类名、retryable、hint；同样的调用第二次失败加重复提醒。 */
     @Test
     fun failedToolResultsCarryHintsAndRepeatWarnings() {

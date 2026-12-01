@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "turns": ["empty_plan", "give_up", "fixed_plan", "complete"],
+  "events": ["plan_invalid", "review_failures=1", "plan_done=1"]
+}
