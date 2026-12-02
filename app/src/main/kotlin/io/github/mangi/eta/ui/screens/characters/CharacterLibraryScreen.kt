@@ -23,6 +23,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.roleplay.CharacterProfile
 import io.github.mangi.eta.ui.app.CharacterLibraryStore
@@ -45,6 +52,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal val CharacterCardPadding = 16.dp
 private val CharacterGridSpacing = 12.dp
+
+internal fun characterGridColumns(availableWidth: Dp, fontScale: Float): Int {
+    val minCardWidth = 160.dp * fontScale.coerceAtLeast(1f)
+    return ((availableWidth + CharacterGridSpacing) / (minCardWidth + CharacterGridSpacing)).toInt().coerceIn(1, 4)
+}
 
 @Composable
 internal fun CharacterLibraryScreen(
@@ -77,6 +89,9 @@ internal fun CharacterLibraryScreen(
         store.discardEditor()
         onNavigate(AppRoute.CharacterEditor())
     }
+    val density = LocalDensity.current
+    var rowWidthPx by remember { mutableIntStateOf(0) }
+    val columns = if (rowWidthPx == 0) 2 else with(density) { characterGridColumns(rowWidthPx.toDp(), fontScale) }
     MiuixScaffoldPage(
         title = stringResource(R.string.character_library_title),
         onBack = onBack,
@@ -145,17 +160,16 @@ internal fun CharacterLibraryScreen(
                 }
             }
         }
-        // 两列竖版卡片：每行一个 Lazy 项，长列表仍按行组合。未搜索时末尾追加一张新建卡，
-        // 既补齐单数时的空位，也让创建与导入在网格中就近可达。
         val showAddTile = store.query.isBlank() && store.characters.isNotEmpty()
         val tiles: List<CharacterProfile?> = store.filteredCharacters + if (showAddTile) listOf(null) else emptyList()
-        val rows = tiles.chunked(2)
+        val rows = tiles.chunked(columns)
         items(rows, key = { row -> row.joinToString("|") { it?.id ?: "add" } }) { row ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = CharacterCardPadding)
-                    .padding(bottom = CharacterGridSpacing),
+                    .padding(bottom = CharacterGridSpacing)
+                    .onSizeChanged { rowWidthPx = it.width },
                 horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing),
             ) {
                 row.forEach { profile ->
@@ -175,7 +189,7 @@ internal fun CharacterLibraryScreen(
                         )
                     }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         item(key = "persona-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_library_section_mine)) }
