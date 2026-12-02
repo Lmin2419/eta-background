@@ -173,6 +173,12 @@ class ThemeBrowseFlowsTest {
                     tap(old.title)
                     tap("返回 · old")
                     assertFalse(pinned.title in labels())
+                    val title = nodes().single { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { past.year.toString() in it.text }
+                    }
+                    val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    assertTrue(title.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+                    assertEquals(1, layouts.single().lineCount)
                 }
             }
         }

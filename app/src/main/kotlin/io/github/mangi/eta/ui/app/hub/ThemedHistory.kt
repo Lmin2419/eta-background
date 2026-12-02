@@ -185,7 +185,7 @@ internal fun JournalIndex(conversations: List<ConversationSummaryUi>, selectedDa
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
         if (showingDay) {
             val day = LocalDate.ofEpochDay(selectedDay)
-            val fullDay = remember(locale) { format("yMMMMEEEEd") }
+            val fullDay = remember(locale) { format("yMMMd") }
             BrowseHeader(fullDay.format(day), { showingDay = false }, manage)
             LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                 journalDayEntries(byDate[day].orEmpty(), open)
