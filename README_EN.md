@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111679`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111680`**, engine `20261130-e53-recents-takeover`.
 
-After restoring a backup, choose Review this device to check permissions and background engine status on the current phone. Choose Done to dismiss the guide.
+Add the Chat and tasks widget to your home screen. Tap Write to open a draft with the keyboard, or tap a running task to return to its conversation.
 
-APK: **`Pangxiaopang-3.3.5-2026111679.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111680.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-restore-guide)** · [Changelog](etax/README.md#release-2026111679)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-home-widget)** · [Changelog](etax/README.md#release-2026111680)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

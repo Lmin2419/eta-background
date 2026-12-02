@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                         composeReply = launchRequests.composeReply,
                         newChat = launchRequests.newChat,
                         onNewChatOpened = {
-                            launchRequests = launchRequests.copy(newChat = false)
+                            launchRequests = launchRequests.copy(newChat = false, composeReply = false)
                             intent?.action = null
                         },
                         onRequestedConversationOpened = {

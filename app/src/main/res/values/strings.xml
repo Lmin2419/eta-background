@@ -2518,4 +2518,11 @@
     <string name="journal_chapter_position">Contents · %1$d / %2$d</string>
     <string name="journal_prev_chapter">Previous chapter</string>
     <string name="journal_next_chapter">Next chapter</string>
+  <string name="widget_name">Chat and tasks</string>
+  <string name="widget_description">Write a message or open a running task</string>
+  <string name="widget_compose">Write</string>
+  <string name="widget_idle">No active tasks</string>
+  <string name="widget_running">Running tasks (%1$d)</string>
+  <string name="widget_paused">Paused</string>
+  <string name="widget_step">Step %1$d of %2$d</string>
 </resources>

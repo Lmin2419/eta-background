@@ -1,0 +1,5 @@
+<resources>
+    <color name="chat_widget_background">#1D1E20</color>
+    <color name="chat_widget_input">#2B2D30</color>
+    <color name="chat_widget_text">#F1F2F4</color>
+</resources>

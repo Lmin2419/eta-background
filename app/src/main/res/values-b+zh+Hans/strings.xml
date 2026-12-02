@@ -2491,4 +2491,11 @@
     <string name="journal_chapter_position">目录 · 第 %1$d / %2$d 节</string>
     <string name="journal_prev_chapter">上一节</string>
     <string name="journal_next_chapter">下一节</string>
+  <string name="widget_name">对话与任务</string>
+  <string name="widget_description">写下一条消息，或打开正在进行的任务</string>
+  <string name="widget_compose">写消息</string>
+  <string name="widget_idle">暂无进行中的任务</string>
+  <string name="widget_running">%1$d 个任务进行中</string>
+  <string name="widget_paused">已暂停</string>
+  <string name="widget_step">第 %1$d / %2$d 步</string>
 </resources>

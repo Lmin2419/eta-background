@@ -28,7 +28,9 @@ internal data class MainActivityLaunchRequests(
     val commonTask: CommonTaskLaunchRequest? = null,
 ) {
     fun accept(intent: Intent?): MainActivityLaunchRequests = when (intent?.action) {
-        MainActivity.ACTION_NEW_CHAT -> MainActivityLaunchRequests(newChat = true)
+        MainActivity.ACTION_NEW_CHAT -> MainActivityLaunchRequests(
+            newChat = true, composeReply = intent.getBooleanExtra(MainActivity.EXTRA_COMPOSE_REPLY, false),
+        )
         MainActivity.ACTION_OPEN_TERMINAL -> copy(newChat = false, terminal = true, commonTask = null)
         MainActivity.ACTION_RUN_COMMON_TASK -> {
             val id = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_ID)?.takeIf { it.length <= 64 }

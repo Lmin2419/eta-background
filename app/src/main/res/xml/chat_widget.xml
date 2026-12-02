@@ -1,0 +1,7 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="150dp" android:minHeight="64dp"
+    android:minResizeWidth="150dp" android:minResizeHeight="64dp"
+    android:targetCellWidth="3" android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+    android:initialLayout="@layout/chat_widget_preview" android:previewLayout="@layout/chat_widget_preview"
+    android:description="@string/widget_description" android:updatePeriodMillis="1800000" />

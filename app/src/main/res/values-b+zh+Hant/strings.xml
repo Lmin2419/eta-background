@@ -2491,4 +2491,11 @@
     <string name="journal_chapter_position">目錄 · 第 %1$d / %2$d 節</string>
     <string name="journal_prev_chapter">上一節</string>
     <string name="journal_next_chapter">下一節</string>
+  <string name="widget_name">對話與任務</string>
+  <string name="widget_description">寫一則訊息，或開啟進行中的任務</string>
+  <string name="widget_compose">寫訊息</string>
+  <string name="widget_idle">目前沒有進行中的任務</string>
+  <string name="widget_running">%1$d 個任務進行中</string>
+  <string name="widget_paused">已暫停</string>
+  <string name="widget_step">第 %1$d / %2$d 步</string>
 </resources>

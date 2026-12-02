@@ -368,6 +368,7 @@ fun AgentAppRoot(
         RuntimeConfigRepository.ensureDefaults(EtaApp.serviceInstance)
     }
 
+    var focusNewDraft by rememberSaveable { mutableStateOf(false) }
     var pendingComposeId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(requestedCommonTask?.requestId) {
         val request = requestedCommonTask ?: return@LaunchedEffect
@@ -389,6 +390,7 @@ fun AgentAppRoot(
     }
     LaunchedEffect(requestedConversationId, composeReply) {
         val conversationId = requestedConversationId ?: return@LaunchedEffect
+        focusNewDraft = false
         if (agentState.openConversationById(conversationId)) {
             showHub = false
             tasksPanelOpen = false
@@ -467,6 +469,7 @@ fun AgentAppRoot(
     }
 
     fun createConversation(initialInput: String = "") {
+        focusNewDraft = false
         hubDictationPending = false
         // 从主页点「新对话」进来：返回回到主页，不回到别的对话。
         workbenchReturnId = if (showHub) null else WorkbenchBack.returnTargetOnNew(agentState.conversationPaneState.selectedConversationId, workbenchReturnId)
@@ -481,6 +484,8 @@ fun AgentAppRoot(
     LaunchedEffect(newChat) {
         if (newChat) {
             createConversation()
+            pendingComposeId = null
+            focusNewDraft = composeReply
             onNewChatOpened()
         }
     }
@@ -978,8 +983,13 @@ fun AgentAppRoot(
                         ),
                         isBranching = agentState.isBranchingCurrentConversation,
                         conversationKey = agentState.conversationPaneState.selectedConversationId,
-                        focusInputRequest = pendingComposeId?.takeIf { it == agentState.conversationPaneState.selectedConversationId },
-                        onInputFocusHandled = { pendingComposeId = null },
+                        focusInputRequest = if (focusNewDraft && agentState.conversationPaneState.selectedConversationId == null) {
+                            "new-draft"
+                        } else pendingComposeId?.takeIf { it == agentState.conversationPaneState.selectedConversationId },
+                        onInputFocusHandled = {
+                            focusNewDraft = false
+                            pendingComposeId = null
+                        },
                         onAction = { action ->
                             when (action) {
                                 is AgentHomeAction.ReasoningEffortChanged ->
