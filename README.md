@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111671`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111672`**，引擎 `20261130-e53-recents-takeover`。
 
-四套主题的浅色首页、对话和设置统一使用纯白底色。留白、看板和手记继续使用各自的输入、任务和日期布局。
+打开任务预览时，屏幕边光和语音助手保留已选的流光配色。修改流光设置后，已打开的浮窗直接换色。选择跟随壁纸时，系统更新取色也会刷新流光。
 
-安装包 **`Pangxiaopang-3.3.5-2026111671.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111672.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-white-canvas)** · [更新记录](etax/README.md#release-2026111671)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-live-theme-glow)** · [更新记录](etax/README.md#release-2026111672)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

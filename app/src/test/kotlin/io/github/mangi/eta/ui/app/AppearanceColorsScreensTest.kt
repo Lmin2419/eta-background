@@ -17,6 +17,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import io.github.mangi.eta.ui.theme.EtaGlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -160,9 +162,10 @@ class AppearanceColorsScreensTest {
     @Test fun chineseBlueLight() = shot("colors-zh-light",
         AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT, accentColor = AppearanceAccentColor.BLUE))
 
-    /** 流光跟着配色走：主题把 EtaGlow 换成这组外观算出来的颜色，屏幕边光、运行圆环都用它。 */
+    /** 每个截图先向主进程的流光观察器提供选色，再挂载局部主题和光效。 */
     @Test fun glowFollowsTheScheme() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val before = EtaGlow.stops
         val cases = listOf(
             "caramel" to AppearanceSettings(),
             "blue" to AppearanceSettings(accentColor = AppearanceAccentColor.BLUE),
@@ -173,6 +176,7 @@ class AppearanceColorsScreensTest {
         try {
             cases.forEach { (name, base) ->
                 val appearance = base.copy(themeMode = AppearanceThemeMode.DARK)
+                runBlocking { EtaGlow.observe(flowOf(appearance), flowOf(EtaGlow.systemAccent(context))) }
                 val result = DeviceModeScreens.capture("colors-glow-$name", dark = true, deviceMode = false) {
                     AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()
@@ -195,7 +199,7 @@ class AppearanceColorsScreensTest {
                     io.github.mangi.eta.ui.theme.EtaGlow.systemAccent(context)), io.github.mangi.eta.ui.theme.EtaGlow.stops)
             }
         } finally {
-            io.github.mangi.eta.ui.theme.EtaGlow.set(io.github.mangi.eta.ui.theme.EtaGlowPalettes.CORAL)
+            EtaGlow.set(before)
         }
     }
 }

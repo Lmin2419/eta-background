@@ -71,6 +71,7 @@ class EtaThemeTest {
     }
 
     @Test fun switchingPresetsUpdatesTheRunningThemeAndPreservesOverrides() = withTheme { host ->
+        val processGlow = EtaGlow.stops
         for (preset in AppearanceThemePreset.entries) {
             host.settings.value = AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT, themePreset = preset)
             host.advance()
@@ -84,7 +85,7 @@ class EtaThemeTest {
             assertEquals(Color.Black, host.palette!!.canvas)
             assertEquals(preset.colors(true).surfaceRaised, host.palette!!.surfaceRaised)
             assertNotEquals(initial, host.palette!!.brand)
-            assertEquals(EtaGlowPalettes.OCEAN, EtaGlow.stops)
+            assertEquals("Local theme overrides must preserve the process glow", processGlow, EtaGlow.stops)
         }
     }
 

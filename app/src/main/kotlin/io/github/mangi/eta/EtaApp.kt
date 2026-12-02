@@ -1,8 +1,10 @@
 package io.github.mangi.eta
 
+import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.agent.voice.SpeechOssUpload
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import io.github.mangi.eta.agent.skill.SkillRuntime
@@ -21,12 +23,14 @@ import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
 import io.github.mangi.eta.ui.app.PredictiveBackController
+import io.github.mangi.eta.ui.theme.EtaGlow
 import io.github.libxposed.service.XposedService
 import io.github.libxposed.service.XposedServiceHelper
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -41,6 +45,8 @@ import kotlinx.coroutines.runBlocking
 class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val wallpaperAccent = MutableStateFlow<Color?>(null)
 
     interface ServiceStateListener {
         fun onServiceStateChanged(service: XposedService?)
@@ -68,9 +74,9 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             AppearanceSettingsRepository.settings().predictiveBackEnabled
         }
         PredictiveBackController.apply(applicationInfo, predictiveBackEnabled)
-        // 流光颜色跟着外观设置（浮窗、边光、电脑任务流光都在主进程）。
+        wallpaperAccent.value = EtaGlow.systemAccent(this)
         applicationScope.launch {
-            AppearanceSettingsRepository.settingsFlow().collect { io.github.mangi.eta.ui.theme.EtaGlow.update(this@EtaApp, it) }
+            EtaGlow.observe(AppearanceSettingsRepository.settingsFlow(), wallpaperAccent)
         }
         AgentMemoryRepository.init(this)
         ProviderRepository.init(this)
@@ -109,6 +115,13 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
                     "Agent skill index prewarm failed: type=${throwable.safeLogType()}"
                 )
             }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
+            wallpaperAccent.value = EtaGlow.systemAccent(this)
         }
     }
 

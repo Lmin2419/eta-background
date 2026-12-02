@@ -7,6 +7,12 @@ import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearanceGlowPalette
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.ui.screens.settings.ColorSchemeChoices
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -26,6 +32,29 @@ class EtaGlowTest {
         val x = a.toArgb(); val y = b.toArgb()
         listOf(16, 8, 0).forEach { shift ->
             assertTrue("$a vs $b", abs(((x shr shift) and 0xFF) - ((y shr shift) and 0xFF)) <= tolerance)
+        }
+    }
+
+    @Test fun wallpaperChangeUpdatesOnlyPalettesThatFollowTheWallpaper() = kotlinx.coroutines.runBlocking {
+        val before = EtaGlow.stops
+        val appearance = MutableStateFlow(AppearanceSettings(monetEnabled = true))
+        val seed = MutableStateFlow<Color?>(Color.Red)
+        val observer = launch(start = CoroutineStart.UNDISPATCHED) { EtaGlow.observe(appearance, seed) }
+        suspend fun awaitStops(expected: GlowStops) = withTimeout(5000) {
+            while (EtaGlow.stops != expected) yield()
+        }
+        try {
+            awaitStops(EtaGlowPalettes.fromSeed(Color.Red))
+            seed.value = Color.Blue
+            awaitStops(EtaGlowPalettes.fromSeed(Color.Blue))
+            appearance.value = appearance.value.copy(glowPalette = AppearanceGlowPalette.FOREST)
+            awaitStops(EtaGlowPalettes.FOREST)
+            seed.value = Color.Green
+            appearance.value = appearance.value.copy(glowPalette = AppearanceGlowPalette.FOLLOW_THEME)
+            awaitStops(EtaGlowPalettes.fromSeed(Color.Green))
+        } finally {
+            observer.cancelAndJoin()
+            EtaGlow.set(before)
         }
     }
 

@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.Color
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearanceGlowPalette
 import io.github.mangi.eta.data.model.AppearanceSettings
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /** 流光四色，从浅到深（屏幕边光、摄像头光圈、顶部光条、电源键助手边光、运行中圆环共用）。 */
 @Immutable
@@ -59,8 +61,7 @@ internal object EtaGlowPalettes {
 }
 
 /**
- * 当前流光颜色（每个进程一份）。主题（[io.github.mangi.eta.ui.app.AgentAppTheme]）和主进程读到外观设置后更新；
- * 是快照状态，画流光的地方读它，换配色时自动重画。
+ * 主进程里的浮窗共用保存的配色。任务预览等窗口可以设置自己的主题，不能覆盖其他窗口的流光。
  */
 object EtaGlow {
     private val state = mutableStateOf(EtaGlowPalettes.CORAL)
@@ -70,8 +71,8 @@ object EtaGlow {
         if (state.value != stops) state.value = stops
     }
 
-    fun update(context: Context, appearance: AppearanceSettings) {
-        set(EtaGlowPalettes.resolve(appearance, systemAccent(context)))
+    internal suspend fun observe(appearance: Flow<AppearanceSettings>, systemAccent: Flow<Color?>) {
+        combine(appearance, systemAccent, EtaGlowPalettes::resolve).collect(::set)
     }
 
     /** 壁纸取色的主色（Android 12 起）。 */

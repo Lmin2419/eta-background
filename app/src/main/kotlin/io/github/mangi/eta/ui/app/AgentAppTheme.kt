@@ -62,12 +62,6 @@ fun AgentAppTheme(
         appearance.accentColor == AppearanceAccentColor.SYSTEM -> systemSeedColor
         else -> appearance.accentSeedColor()
     }
-    // 流光颜色跟着外观设置走（本进程里所有流光读 EtaGlow）。
-    val glowContext = androidx.compose.ui.platform.LocalContext.current
-    val glowStops = remember(appearance) {
-        io.github.mangi.eta.ui.theme.EtaGlowPalettes.resolve(appearance, io.github.mangi.eta.ui.theme.EtaGlow.systemAccent(glowContext))
-    }
-    androidx.compose.runtime.SideEffect { io.github.mangi.eta.ui.theme.EtaGlow.set(glowStops) }
     val controller = remember(appearance, colorSchemeMode, keyColor, isDark) {
         ThemeController(
             colorSchemeMode = colorSchemeMode,
