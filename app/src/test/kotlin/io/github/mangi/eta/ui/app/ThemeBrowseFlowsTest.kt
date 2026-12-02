@@ -10,6 +10,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.AnnotatedString
+import io.github.mangi.eta.ui.model.AgentChatUiState
+import io.github.mangi.eta.ui.model.AgentModelPickerUiState
+import io.github.mangi.eta.ui.model.UserMessageUi
+import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.screens.home.AgentHomeScreen
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
@@ -101,6 +106,37 @@ class ThemeBrowseFlowsTest {
         }
         assertEquals(PixelCopy.SUCCESS, shot.result)
         assertTrue("Blank " + preset.key, shot.ink > 180)
+    }
+
+    @Test fun classicAndJournalReturnToTheRightConversationAndChapter() {
+        val first = AgentChatUiState(messages = listOf(UserMessageUi("u1", "第一章的约定"), AgentMessageUi("a1", "约定周五见面。"),
+            UserMessageUi("u2", "第二章的手记"), AgentMessageUi("a2", "已经整理完成。")), input = "", isStreaming = false, thinkingEnabled = false)
+        val second = first.copy(messages = listOf(UserMessageUi("u3", "另一份行程"), AgentMessageUi("a3", "明天出发。")))
+        for (preset in listOf(AppearanceThemePreset.CLASSIC, AppearanceThemePreset.MULBERRY)) {
+            val original = androidx.compose.runtime.mutableStateOf(true)
+            val shot = DeviceModeScreens.capture("maintenance-conversation-" + preset.key, deviceMode = false, act = { panel ->
+                if (preset == AppearanceThemePreset.MULBERRY) {
+                    panel.tap(label(R.string.journal_prev_chapter))
+                    assertFalse("第二章的手记" in panel.labels())
+                }
+                assertTrue("第一章的约定" in panel.labels())
+                original.value = false
+                panel.advance(32)
+                assertTrue("另一份行程" in panel.labels())
+                assertFalse("第一章的约定" in panel.labels())
+                original.value = true
+                panel.advance(32)
+                assertTrue("第一章的约定" in panel.labels())
+                assertFalse("另一份行程" in panel.labels())
+                if (preset == AppearanceThemePreset.MULBERRY) assertFalse("第二章的手记" in panel.labels())
+            }) {
+                AgentAppTheme(AppearanceSettings(themePreset = preset, blurEnabled = false), applyInterfaceScale = false, couiOverlayHost = false) {
+                    AgentHomeScreen(if (original.value) first else second, AgentModelPickerUiState(),
+                        conversationKey = if (original.value) "notes" else "trip", onAction = {})
+                }
+            }
+            assertEquals(PixelCopy.SUCCESS, shot.result)
+        }
     }
 
     @Test fun focusKeepsFullTextQueryAndUnsentDraftAcrossDestinations() = capture(AppearanceThemePreset.CELADON) {

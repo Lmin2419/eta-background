@@ -75,6 +75,45 @@ class SettingsSearchTest {
         advance(12)
     }
 
+    @Test fun aSettingFromEveryMeGroupOpensItsOwnDestination() {
+        val app = RuntimeEnvironment.getApplication()
+        val rows = listOf(
+            Triple(R.string.eta_settings_models, R.string.ui_model_provider_e8c7f5, AppRoute.ModelProviders),
+            Triple(R.string.settings_conversation_memory, R.string.compaction_settings_title, AppRoute.ContextCompactionSettings),
+            Triple(R.string.settings_extensions, R.string.route_skills, AppRoute.Skills),
+            Triple(R.string.eta_settings_capabilities, R.string.settings_tools_list, AppRoute.Tools),
+            Triple(R.string.eta_settings_background, R.string.background_notifications_title, null),
+            Triple(R.string.eta_settings_personalization, R.string.appearance_title, AppRoute.AppearanceSettings),
+            Triple(R.string.eta_settings_assistant, R.string.eta_more_assistant_settings, AppRoute.AssistantSettings),
+            Triple(R.string.eta_settings_permissions, R.string.ui_permission_health_3048bb, AppRoute.Permissions),
+            Triple(R.string.ui_about_bed172, R.string.local_crashes_title, AppRoute.LocalDiagnostics),
+        )
+        val opened = mutableStateOf<AppRoute?>(null)
+        DeviceModeScreens.capture("maintenance-settings-destinations", deviceMode = false, act = { panel ->
+            for ((group, row, expected) in rows) {
+                val title = app.getString(row)
+                panel.type(title)
+                assertTrue("Missing group for $title", app.getString(group) in panel.texts())
+                panel.tap(title)
+                if (expected == null) {
+                    val intent = org.robolectric.Shadows.shadowOf(app).nextStartedActivity
+                    assertEquals(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS, intent?.action)
+                } else {
+                    assertEquals(title, expected, opened.value)
+                    panel.tap("返回结果")
+                    assertTrue(title in panel.texts())
+                }
+            }
+        }) {
+            DeviceModeScreens.SettingsProviders {
+                val holder = rememberSaveableStateHolder()
+                if (opened.value == null) holder.SaveableStateProvider("search") {
+                    SettingsSearchScreen({ opened.value = it }, {})
+                } else Text("返回结果", Modifier.clickable { opened.value = null })
+            }
+        }
+    }
+
     @Test fun globalResultsOpenTheMatchingConversationAndDraftAndKeepSettingsInteractive() {
         val opened = mutableListOf<String>()
         val picked = mutableListOf<String>()

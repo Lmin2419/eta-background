@@ -8,6 +8,15 @@ import io.github.mangi.eta.ui.components.TaskCompletionCard
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.agent.runtime.RunPerformanceSummary
 import io.github.mangi.eta.ui.model.AgentMessageUi
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -73,6 +82,39 @@ class TaskEvidenceInteractionTest {
                 }
             }
             assertEquals(PixelCopy.SUCCESS, shot.result)
+        }
+    }
+
+    @Test fun returningFromOriginalPickerIdentifiesTheRequestedFile() {
+        val app = RuntimeEnvironment.getApplication()
+        val store = TaskEvidenceStore.get(app)
+        val run = "original-picker"
+        saveExample(run, "agenda.txt", "draft")
+        assertTrue(checkNotNull(store.list(run).documents.single().snapshot).delete())
+        var request: Int? = null
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>,
+                    input: I, options: ActivityOptionsCompat?) {
+                    request = requestCode
+                }
+            }
+        }
+        val open = app.getString(R.string.task_evidence_original, "agenda.txt")
+        val hint = app.getString(R.string.task_evidence_select_named_original, "agenda.txt")
+        DeviceModeScreens.capture("evidence-original-picker", deviceMode = false, act = { panel ->
+            for (result in listOf(Activity.RESULT_CANCELED, Activity.RESULT_OK)) {
+                request = null
+                panel.click(panel.awaitNode(open))
+                val data = if (result == Activity.RESULT_OK) Intent().setData(Uri.parse("content://fixture/wrong.txt")) else null
+                assertTrue(owner.activityResultRegistry.dispatchResult(checkNotNull(request), result, data))
+                panel.awaitNode(hint)
+                panel.awaitNode(open)
+            }
+        }) {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                androidx.compose.foundation.layout.Column { TaskEvidenceContent(run, false) }
+            }
         }
     }
 
