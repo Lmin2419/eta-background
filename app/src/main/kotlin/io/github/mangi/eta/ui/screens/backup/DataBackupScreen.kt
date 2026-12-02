@@ -65,11 +65,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun DataBackupScreen(
     context: Context,
     onBack: () -> Unit,
+    onReviewDevice: () -> Unit,
     onExport: suspend (OutputStream, CharArray?) -> EtaBackupSummary,
     onImport: suspend (InputStream, CharArray?) -> EtaBackupSummary,
 ) {
     val scope = rememberCoroutineScope()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var busy by remember { mutableStateOf(false) }
+    var showRestoreGuide by rememberSaveable { mutableStateOf(false) }
     var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var encryptedImport by remember(importUri) { mutableStateOf<Boolean?>(null) }
     var askExportPassword by rememberSaveable { mutableStateOf(false) }
@@ -86,6 +89,7 @@ internal fun DataBackupScreen(
 
     fun transfer(uri: Uri, importing: Boolean, password: CharArray?) {
         busy = true
+        if (importing) showRestoreGuide = false
         scope.launch {
             try {
                 val summary = if (importing) {
@@ -97,6 +101,10 @@ internal fun DataBackupScreen(
                         context.contentResolver.openOutputStream(uri, "wt")?.use { onExport(it, password) }
                     }
                 } ?: error(context.getString(R.string.data_backup_file_open_failed))
+                if (importing) {
+                    showRestoreGuide = true
+                    listState.requestScrollToItem(0)
+                }
                 val message = if (importing) R.string.data_backup_imported else R.string.data_backup_exported
                 EtaToastCenter.show(context, context.getString(message, summary.conversationCount, summary.providerCount), Toast.LENGTH_SHORT)
             } catch (failure: Exception) {
@@ -139,8 +147,14 @@ internal fun DataBackupScreen(
 
     MiuixScaffoldPage(
         title = stringResource(R.string.data_backup_title),
+        listState = listState,
         onBack = onBack,
     ) {
+        if (showRestoreGuide) {
+            item(key = "restored-device") {
+                RestoreDeviceGuide(onReviewDevice, onDismiss = { showRestoreGuide = false })
+            }
+        }
         item(key = "warning") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 EtaPreference(
@@ -229,6 +243,20 @@ internal fun DataBackupScreen(
             importUri = null
             transfer(uri, importing = true, password = password)
         }
+    }
+}
+
+@Composable
+private fun RestoreDeviceGuide(onReviewDevice: () -> Unit, onDismiss: () -> Unit) {
+    EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        EtaPreference(
+            title = stringResource(R.string.backup_restore_complete),
+            summary = stringResource(R.string.backup_restore_device_summary),
+        )
+        EtaPreferenceDivider()
+        EtaArrowPreference(title = stringResource(R.string.backup_review_device), onClick = onReviewDevice)
+        EtaPreferenceDivider()
+        EtaPreference(title = stringResource(R.string.action_done), onClick = onDismiss)
     }
 }
 

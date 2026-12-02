@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111678`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111679`**, engine `20261130-e53-recents-takeover`.
 
-Open Storage cleanup from Me to see and clear task evidence, expired image transfers, generated originals, runtime logs, or crash records. Each action asks you to confirm the selected category.
+After restoring a backup, choose Review this device to check permissions and background engine status on the current phone. Choose Done to dismiss the guide.
 
-APK: **`Pangxiaopang-3.3.5-2026111678.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111679.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-storage-cleanup)** · [Changelog](etax/README.md#release-2026111678)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-restore-guide)** · [Changelog](etax/README.md#release-2026111679)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

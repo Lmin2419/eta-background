@@ -1185,6 +1185,9 @@
   <string name="data_backup_import_summary">从加密备份或 JSON 文件恢复数据</string>
   <string name="data_backup_import_confirm_title">导入胖小胖数据？</string>
   <string name="data_backup_import_confirm_summary">当前对话、模型提供商和 MEMORY.md 将被替换，备份文件可能包含 API Key。</string>
+  <string name="backup_restore_complete">数据已恢复</string>
+  <string name="backup_restore_device_summary">如果换了手机，请检查本机的无障碍和悬浮窗权限。使用后台任务时，还要检查 Root 授权和引擎部署状态。</string>
+  <string name="backup_review_device">检查本机设置</string>
   <string name="backup_encrypted_export">导出加密备份</string>
   <string name="backup_encrypted_export_summary">用密码保护备份文件</string>
   <string name="backup_password_keep">请记住密码，恢复这份备份时需要输入。</string>

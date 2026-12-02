@@ -1421,6 +1421,7 @@ fun AgentAppRoot(
                 DataBackupScreen(
                     context = context,
                     onBack = ::popRoute,
+                    onReviewDevice = { pushRoute(AppRoute.Permissions) },
                     onExport = agentState::exportBackup,
                     onImport = agentState::importBackup,
                 )

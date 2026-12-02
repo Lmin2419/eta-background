@@ -80,7 +80,7 @@ class DeviceModeScreensTest {
     fun dataBackupActions() = variants("backup-encryption", deviceMode = false) {
         DeviceModeScreens.SettingsProviders {
             io.github.mangi.eta.ui.screens.backup.DataBackupScreen(
-                context = androidx.compose.ui.platform.LocalContext.current, onBack = {},
+                context = androidx.compose.ui.platform.LocalContext.current, onBack = {}, onReviewDevice = {},
                 onExport = { _, _ -> error("Unexpected export") }, onImport = { _, _ -> error("Unexpected import") },
             )
         }

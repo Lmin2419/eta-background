@@ -1173,6 +1173,9 @@
   <string name="data_backup_import_summary">從加密備份或 JSON 檔案還原資料</string>
   <string name="data_backup_import_confirm_title">匯入胖小胖資料？</string>
   <string name="data_backup_import_confirm_summary">目前的對話、模型供應商與 MEMORY.md 將被取代，備份檔案可能包含 API Key。</string>
+  <string name="backup_restore_complete">資料已還原</string>
+  <string name="backup_restore_device_summary">如果換了手機，請檢查本機的無障礙與懸浮視窗權限。使用背景任務時，也請檢查 Root 授權和引擎部署狀態。</string>
+  <string name="backup_review_device">檢查本機設定</string>
   <string name="backup_encrypted_export">匯出加密備份</string>
   <string name="backup_encrypted_export_summary">用密碼保護備份檔案</string>
   <string name="backup_password_keep">請記住密碼，還原這份備份時需要輸入。</string>
