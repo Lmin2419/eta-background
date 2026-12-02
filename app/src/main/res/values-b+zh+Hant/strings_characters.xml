@@ -183,4 +183,15 @@
   <string name="character_backup_invalid_rewrite_target">備份中的重新產生目標無效</string>
 
   <string name="character_memory_invalid_id">角色記憶識別無效</string>
+  <string name="card_import_preview">預覽角色卡</string>
+  <string name="card_import_byline">%1$s · 作者 %2$s</string>
+  <string name="card_import_same_name">角色庫中已有同名角色。匯入後將分別保留。</string>
+  <string name="card_note_macros">未支援的巨集會保留原文。</string>
+  <string name="card_note_html">HTML 和互動介面標記以文字顯示。</string>
+  <string name="card_note_regex">正規表示式替換擴充只會作為角色卡資料保留。</string>
+  <string name="card_note_script">指令碼擴充只會作為角色卡資料保留。</string>
+  <string name="card_note_depth">深度備註的參數未受支援，將略過這條備註。</string>
+  <string name="card_note_worldbook">有 %1$d 筆世界書條目的觸發條件未受支援，將略過這些條目。</string>
+  <string name="card_note_assets">應用程式使用角色卡主圖，並保留額外資源清單。</string>
+  <string name="card_note_group_greetings">群組專用開場白會保留在匯出的角色卡中，單人對話使用單人開場白。</string>
 </resources>

@@ -88,14 +88,11 @@ class CharacterCardCodecTest {
           "character_book":{"entries":[{"enabled":true,"constant":true,"content":"正文","extensions":{"group":"private_group"}}]}
         }""")
         val warnings = CharacterCardCompatibility.warnings(card)
-        assertTrue(warnings.any { it.contains("未支持的宏") })
-        assertTrue(warnings.any { it.contains("HTML") })
-        assertTrue(warnings.any { it.contains("正则替换") })
-        assertTrue(warnings.any { it.contains("1 条世界书") })
-        assertTrue(warnings.any { it.contains("深度备注") })
-        assertFalse(warnings.any { it.contains("private_") })
+        assertEquals(setOf(CharacterCompatibilityIssue.Macros, CharacterCompatibilityIssue.Html, CharacterCompatibilityIssue.Regex,
+            CharacterCompatibilityIssue.Script, CharacterCompatibilityIssue.Depth, CharacterCompatibilityIssue.Worldbook), warnings.map { it.issue }.toSet())
+        assertEquals(1, warnings.single { it.issue == CharacterCompatibilityIssue.Worldbook }.count)
         assertEquals(null, card.depthPrompt)
-        assertEquals(emptyList<String>(), CharacterCardCompatibility.warnings(CharacterCardCodec.create("角色")
+        assertEquals(emptyList<CharacterCompatibilityNote>(), CharacterCardCompatibility.warnings(CharacterCardCodec.create("角色")
             .withEdits(description = "{{char}}与{{user}}交流。<START> {{original}}")))
     }
 

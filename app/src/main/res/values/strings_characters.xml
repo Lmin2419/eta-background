@@ -185,4 +185,15 @@
   <string name="character_backup_invalid_rewrite_target">Invalid regeneration target in backup</string>
 
   <string name="character_memory_invalid_id">Invalid character memory ID</string>
+  <string name="card_import_preview">Review character card</string>
+  <string name="card_import_byline">%1$s · By %2$s</string>
+  <string name="card_import_same_name">A character with this name already exists. Both will stay in your library.</string>
+  <string name="card_note_macros">Unsupported macros are kept as text.</string>
+  <string name="card_note_html">HTML and interactive markup are displayed as text.</string>
+  <string name="card_note_regex">Regular expression extensions are stored as card data only.</string>
+  <string name="card_note_script">Script extensions are stored as card data only.</string>
+  <string name="card_note_depth">The depth prompt is skipped because its parameters are unsupported.</string>
+  <string name="card_note_worldbook">Worldbook entries skipped due to unsupported conditions (%1$d).</string>
+  <string name="card_note_assets">The app uses the main card image and keeps the list of additional assets.</string>
+  <string name="card_note_group_greetings">Group greetings are preserved for export. This character uses the single-chat greeting.</string>
 </resources>

@@ -17,6 +17,9 @@ import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.TheaterComedy
+import androidx.activity.compose.LocalActivity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,7 +53,22 @@ internal fun CharacterLibraryScreen(
     onBack: () -> Unit,
 ) {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) store.importCard(uri) { onNavigate(AppRoute.CharacterDetail(it)) }
+        if (uri != null) store.previewImport(uri)
+    }
+    val activity = LocalActivity.current
+    DisposableEffect(store, activity) {
+        onDispose { if (activity?.isChangingConfigurations != true) store.discardImport() }
+    }
+    val imported = store.importedCharacterId
+    LaunchedEffect(imported) {
+        if (imported != null) {
+            store.discardImport()
+            onNavigate(AppRoute.CharacterDetail(imported))
+        }
+    }
+    store.importPreview?.let { preview ->
+        CharacterImportDialog(preview, store.characters.any { it.card.name == preview.card.name },
+            busy = store.busy, onCancel = store::discardImport, onImport = { store.confirmImport(preview) })
     }
     val importCard = {
         importer.launch(arrayOf("image/png", "application/json", "text/plain", "application/octet-stream"))
@@ -63,7 +81,9 @@ internal fun CharacterLibraryScreen(
         title = stringResource(R.string.character_library_title),
         onBack = onBack,
         actions = {
-            EtaIconButton(onClick = importCard, enabled = !store.busy) {
+            if (store.readingImport) {
+                InfiniteProgressIndicator(size = 24.dp)
+            } else EtaIconButton(onClick = importCard, enabled = !store.busy) {
                 Icon(Icons.Outlined.FileUpload, contentDescription = stringResource(R.string.character_action_import_card))
             }
             EtaIconButton(onClick = createCharacter, enabled = !store.busy) {

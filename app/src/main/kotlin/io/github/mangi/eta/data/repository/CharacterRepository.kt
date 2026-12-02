@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.util.AtomicFile
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.roleplay.CharacterCard
+import io.github.mangi.eta.agent.roleplay.CharacterCardCompatibility
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardException
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
@@ -27,6 +28,11 @@ import java.io.OutputStream
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+internal class PreparedCharacterImport(val card: CharacterCard, internal val originalPng: ByteArray?) {
+    val format = if (originalPng == null) CharacterCardFormat.JSON else CharacterCardFormat.PNG
+    val warnings = CharacterCardCompatibility.warnings(card)
+}
 
 internal object CharacterRepository {
     const val MAX_FILE_BYTES = CharacterCardPng.MAX_FILE_BYTES
@@ -124,17 +130,13 @@ internal object CharacterRepository {
     private suspend fun createDefaultCharacterStored(): CharacterProfile =
         createStored(validated(defaultCharacterCard()), avatarBytes = null)
 
-    suspend fun import(input: InputStream): CharacterProfile = withContext(Dispatchers.IO) {
+    fun prepareImport(input: InputStream): PreparedCharacterImport {
         val bytes = input.readRoleplayBytes()
         val png = CharacterCardPng.isPng(bytes)
         try {
-            if (png) {
-                val card = CharacterCardPng.read(bytes)
-                // 保留原始 PNG 的非角色数据块，后续导出只替换角色定义块。
-                createStored(validated(card), bytes)
-            } else {
-                create(CharacterCardCodec.decodeBytes(bytes))
-            }
+            val card = if (png) CharacterCardPng.read(bytes) else CharacterCardCodec.decodeBytes(bytes)
+            // Retain the original PNG chunks for later export, including metadata unrelated to the card.
+            return PreparedCharacterImport(validated(card), if (png) bytes else null)
         } catch (failure: CharacterCardException) {
             throw failure
         } catch (failure: IllegalArgumentException) {
@@ -144,6 +146,10 @@ internal object CharacterRepository {
                 failure,
             )
         }
+    }
+
+    suspend fun import(prepared: PreparedCharacterImport): CharacterProfile = withContext(Dispatchers.IO) {
+        createStored(prepared.card, prepared.originalPng)
     }
 
     suspend fun export(id: String, format: CharacterCardFormat, output: OutputStream) = withContext(Dispatchers.IO) {

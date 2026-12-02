@@ -1,0 +1,65 @@
+package io.github.mangi.eta.ui.screens.characters
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.roleplay.CharacterCompatibilityIssue
+import io.github.mangi.eta.agent.roleplay.CharacterCompatibilityNote
+import io.github.mangi.eta.data.repository.PreparedCharacterImport
+import io.github.mangi.eta.ui.components.MiuixDialogActions
+import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Text
+
+@Composable
+internal fun compatibilityText(note: CharacterCompatibilityNote): String = when (note.issue) {
+    CharacterCompatibilityIssue.Macros -> stringResource(R.string.card_note_macros)
+    CharacterCompatibilityIssue.Html -> stringResource(R.string.card_note_html)
+    CharacterCompatibilityIssue.Regex -> stringResource(R.string.card_note_regex)
+    CharacterCompatibilityIssue.Script -> stringResource(R.string.card_note_script)
+    CharacterCompatibilityIssue.Depth -> stringResource(R.string.card_note_depth)
+    CharacterCompatibilityIssue.Worldbook -> stringResource(R.string.card_note_worldbook, note.count)
+    CharacterCompatibilityIssue.Assets -> stringResource(R.string.card_note_assets)
+    CharacterCompatibilityIssue.GroupGreetings -> stringResource(R.string.card_note_group_greetings)
+}
+
+@Composable
+internal fun CharacterImportDialog(preview: PreparedCharacterImport, sameName: Boolean, busy: Boolean,
+    onCancel: () -> Unit, onImport: () -> Unit) {
+    val card = preview.card
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val bodyHeight = with(LocalDensity.current) { (windowHeight * 0.42f).toDp().coerceAtMost(320.dp) }
+    EtaCouiDialog(show = true, title = stringResource(R.string.card_import_preview), message = null,
+        onDismissRequest = onCancel, closeText = stringResource(R.string.action_cancel), dismissible = !busy) {
+        Column(Modifier.fillMaxWidth().heightIn(max = bodyHeight).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(card.name, style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+            val format = preview.format.name
+            Text(if (card.creator.isBlank()) format else stringResource(R.string.card_import_byline, format, card.creator.previewExcerpt(128)),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            if (card.description.isNotBlank()) {
+                Text(card.description.previewExcerpt(480), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
+            }
+            if (sameName) Text(stringResource(R.string.card_import_same_name), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            if (preview.warnings.isNotEmpty()) {
+                Text(stringResource(R.string.character_detail_compatibility_title), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
+                for (note in preview.warnings) Text(compatibilityText(note), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            }
+        }
+        MiuixDialogActions(confirmText = stringResource(R.string.action_import), onCancel = onCancel, onConfirm = onImport,
+            cancelEnabled = !busy, confirmEnabled = !busy)
+    }
+}
+
+private fun String.previewExcerpt(limit: Int): String {
+    if (length <= limit) return this
+    val end = if (this[limit - 1].isHighSurrogate()) limit - 1 else limit
+    return substring(0, end) + "…"
+}

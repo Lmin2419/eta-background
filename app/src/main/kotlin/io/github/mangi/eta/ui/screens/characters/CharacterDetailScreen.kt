@@ -161,7 +161,7 @@ internal fun CharacterDetailScreen(
                     if (showCompatibility) {
                         store.compatibilityWarnings.forEach { warning ->
                             Text(
-                                text = warning,
+                                text = compatibilityText(warning),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,

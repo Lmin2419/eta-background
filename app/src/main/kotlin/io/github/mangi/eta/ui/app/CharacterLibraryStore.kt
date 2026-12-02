@@ -15,6 +15,7 @@ import io.github.mangi.eta.agent.roleplay.CharacterCard
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardCompatibility
 import io.github.mangi.eta.agent.roleplay.CharacterCardException
+import io.github.mangi.eta.agent.roleplay.CharacterCompatibilityNote
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
 import io.github.mangi.eta.agent.roleplay.CharacterProfile
 import io.github.mangi.eta.agent.roleplay.RoleplayBinding
@@ -24,11 +25,13 @@ import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.repository.AgentMemorySnapshot
 import io.github.mangi.eta.data.repository.AgentMemoryWriteResult
 import io.github.mangi.eta.data.repository.CharacterMemoryRepository
+import io.github.mangi.eta.data.repository.PreparedCharacterImport
 import io.github.mangi.eta.data.repository.CharacterRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -46,7 +49,7 @@ internal class CharacterLibraryStore(
     var query by mutableStateOf("")
     var selected by mutableStateOf<CharacterProfile?>(null)
         private set
-    var compatibilityWarnings by mutableStateOf<List<String>>(emptyList())
+    var compatibilityWarnings by mutableStateOf<List<CharacterCompatibilityNote>>(emptyList())
         private set
     var draft by mutableStateOf<CharacterCard?>(null)
         private set
@@ -64,6 +67,13 @@ internal class CharacterLibraryStore(
         private set
     var notice by mutableStateOf<String?>(null)
         private set
+    var importPreview by mutableStateOf<PreparedCharacterImport?>(null)
+        private set
+    var importedCharacterId by mutableStateOf<String?>(null)
+        private set
+    var readingImport by mutableStateOf(false)
+        private set
+    private var importRead: Job? = null
     private var operation: Job? = null
     private var pendingLoad: (() -> Unit)? = null
     private var editorKey: String? = null
@@ -149,19 +159,48 @@ internal class CharacterLibraryStore(
         }
     }
 
-    fun importCard(uri: Uri, onImported: (String) -> Unit) = runOperation(
-        R.string.character_error_import_generic,
-        "导入失败，请确认文件是完整的 PNG 或 JSON 角色卡，且未超过大小限制",
-        diagnoseCardImport = true,
-    ) {
-        val profile = io {
-            context.contentResolver.openInputStream(uri)?.use { CharacterRepository.import(it) }
-                ?: error("CHARACTER_INPUT_UNAVAILABLE")
+    fun previewImport(uri: Uri) {
+        discardImport()
+        readingImport = true
+        importRead = scope.launch {
+            try {
+                importPreview = io {
+                    context.contentResolver.openInputStream(uri)?.use(CharacterRepository::prepareImport)
+                        ?: error("CHARACTER_INPUT_UNAVAILABLE")
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                if (!isActive) return@launch
+                AndroidAgentLogger.warn("CharacterLibrary preview_failed type=${error.javaClass.simpleName}")
+                notice = characterCardImportMessage((error as? CharacterCardException)?.code)
+                    ?: AppStrings.get(R.string.character_error_import_generic, "角色卡导入失败")
+            } finally {
+                if (isActive) readingImport = false
+            }
         }
-        selected = profile
-        compatibilityWarnings = emptyList()
-        characters = io { CharacterRepository.list() }
-        onImported(profile.id)
+    }
+
+    fun discardImport() {
+        importRead?.cancel()
+        importRead = null
+        readingImport = false
+        importPreview = null
+        importedCharacterId = null
+    }
+
+    fun confirmImport(expected: PreparedCharacterImport) = runOperation(
+        R.string.character_error_import_generic, "角色卡导入失败",
+    ) {
+        if (importPreview !== expected) return@runOperation
+        val profile = CharacterRepository.import(expected)
+        characters = listOf(profile) + characters
+        if (importPreview === expected) {
+            importPreview = null
+            selected = profile
+            compatibilityWarnings = expected.warnings
+            importedCharacterId = profile.id
+        }
     }
 
     fun saveEditor(onSaved: (String) -> Unit) {
@@ -335,7 +374,6 @@ internal class CharacterLibraryStore(
         @StringRes failureRes: Int,
         failureFallback: String,
         queueIfBusy: Boolean = false,
-        diagnoseCardImport: Boolean = false,
         block: suspend () -> Unit,
     ) {
         if (operation?.isActive == true) {
@@ -360,10 +398,7 @@ internal class CharacterLibraryStore(
                 throw cancelled
             } catch (error: Exception) {
                 AndroidAgentLogger.warn("CharacterLibrary operation_failed type=${error.javaClass.simpleName}")
-                val failureMessage = AppStrings.get(failureRes, failureFallback)
-                notice = if (diagnoseCardImport) {
-                    characterCardImportMessage((error as? CharacterCardException)?.code) ?: failureMessage
-                } else failureMessage
+                notice = AppStrings.get(failureRes, failureFallback)
             } finally {
                 busy = false
                 operation = null
