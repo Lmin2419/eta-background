@@ -2265,10 +2265,8 @@
   <string name="hub_me_today_desktop">今日电脑会话</string>
   <string name="hub_effort_on">深度思考</string>
   <string name="hub_settings_search">搜索设置</string>
-  <string name="hub_settings_search_hint">试试「常亮」「电源键」</string>
+  <string name="hub_settings_search_hint">搜索主题、触感等设置</string>
   <string name="hub_settings_search_empty">没有找到相关设置</string>
-  <string name="hub_settings_search_in">在「%1$s」里</string>
-  <string name="hub_settings_search_summary">输入关键字直接跳到那一项</string>
   <string name="hub_tab_scheduled">定时</string>
   <string name="hub_tab_terminal">终端</string>
   <string name="hub_tab_characters">角色</string>

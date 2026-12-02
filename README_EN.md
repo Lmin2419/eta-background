@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111675`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111676`**, engine `20261130-e53-recents-takeover`.
 
-Focus searches conversation text and keeps your unsent draft. Board filters conversations by running or pinned status and lets you preview a result before opening it. In Journal, tap the month to jump to a day with entries. Returning from a conversation restores the search, board preview or selected day.
+Search in Me to use the actual settings controls. Toggle haptic feedback in the results, or search for a layout name to open the theme picker. Opening a settings page and coming back restores the query and the results list.
 
-APK: **`Pangxiaopang-3.3.5-2026111675.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111676.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-theme-navigation)** · [Changelog](etax/README.md#release-2026111675)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-settings-search-controls)** · [Changelog](etax/README.md#release-2026111676)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

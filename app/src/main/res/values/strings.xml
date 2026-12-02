@@ -2292,10 +2292,8 @@
   <string name="hub_me_today_desktop">Computer today</string>
   <string name="hub_effort_on">Thinking</string>
   <string name="hub_settings_search">Search settings</string>
-  <string name="hub_settings_search_hint">Try “screen on” or “power key”</string>
+  <string name="hub_settings_search_hint">Search themes, haptics, and more</string>
   <string name="hub_settings_search_empty">No matching settings</string>
-  <string name="hub_settings_search_in">In %1$s</string>
-  <string name="hub_settings_search_summary">Jump straight to a setting</string>
   <string name="hub_tab_scheduled">Scheduled</string>
   <string name="hub_tab_terminal">Terminal</string>
   <string name="hub_tab_characters">Characters</string>

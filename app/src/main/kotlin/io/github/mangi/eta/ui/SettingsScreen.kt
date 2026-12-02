@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.NotificationsActive
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
@@ -95,6 +96,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.screens.settings.ThemePresetPreference
 import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
 import io.github.mangi.eta.data.model.ImageGenSettings
 import androidx.compose.material.icons.outlined.Image
@@ -151,11 +153,8 @@ internal fun SettingsScreen(
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
     permissionHealthState: PermissionHealthUiState = PermissionHealthUiState(emptyList()),
-    focusSection: String? = null,
-    onFocused: () -> Unit = {},
 ) {
-    SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
-        focusSection = focusSection, onFocused = onFocused)
+    SettingsPageContent(context, onNavigate, onBack, permissionHealthState)
 }
 
 @Composable
@@ -172,6 +171,8 @@ internal fun SettingsPageContent(
     assistantDetails: Boolean = false,
     focusSection: String? = null,
     onFocused: () -> Unit = {},
+    searchQuery: String? = null,
+    settingsList: LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: Map<String, @Composable () -> Unit> = emptyMap(),
     hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
 ) {
@@ -321,7 +322,6 @@ internal fun SettingsPageContent(
             }
         }
     }
-    val defaultEffortTitle = stringResource(R.string.settings_default_reasoning_effort)
     val defaultEffortUnsupported = stringResource(R.string.conversation_title_settings_reasoning_unsupported)
     val defaultEffortEnabled = agentPrefs != null && defaultThinkingEnabled && effortOptions.size > 1
     var powerAssistantTarget by remember(prefs) {
@@ -460,18 +460,12 @@ internal fun SettingsPageContent(
     }
 
     val appearance = LocalAppearanceSettings.current
-    // 16.4：从设置搜索跳过来时，滚到那一项所在的分组。
-    val settingsList = androidx.compose.foundation.lazy.rememberLazyListState()
-    val rows = buildMap<String, @Composable () -> Unit> {
-        putAll(header)
+    val groups = buildList {
         if (!assistantDetails) {
-            put("readiness") {
-                PermissionHealthCard(permissionHealthState, onOpenPermissions = { onNavigate(AppRoute.Permissions) })
-            }
-            put("section_models") {
-                EtaListGroup(title = stringResource(R.string.eta_settings_models)) {
+            settingGroup("section_models", R.string.eta_settings_models) {
+                put(R.string.ui_model_provider_e8c7f5) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_model_provider_e8c7f5),
+                        title = title,
                         summary = providerSummary,
                         startAction = {
                             EtaPreferenceIcon(
@@ -481,20 +475,22 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.ModelProviders) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_deep_thinking_enabled_by_default_c032d6) { title ->
                     SwitchPref(
                         context = context,
                         prefs = agentPrefs,
-                        title = stringResource(R.string.ui_deep_thinking_enabled_by_default_c032d6),
+                        title = title,
                         key = Prefs.Keys.AGENT_THINKING_ENABLED,
                         icon = Icons.Outlined.Psychology,
                         iconTint = EtaPreferenceColors.Blue,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.settings_default_reasoning_effort) { title ->
                     // 上游：新对话默认用的思考深度（只列当前默认模型支持的档位；关了默认深度思考时不可选）。
                     if (effortOptions.size > 1) {
                         EtaOverlayDropdownPreference(
-                            title = defaultEffortTitle,
+                            title = title,
                             items = effortLabels,
                             selectedIndex = selectedEffortIndex,
                             enabled = defaultEffortEnabled,
@@ -503,39 +499,42 @@ internal fun SettingsPageContent(
                         )
                     } else {
                         EtaPreference(
-                            title = defaultEffortTitle,
+                            title = title,
                             summary = defaultEffortUnsupported,
                             enabled = false,
                             startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
                         )
                     }
-                    EtaPreferenceDivider()
+                }
+                put(R.string.model_presets_title) { title ->
                     // 09 第三期 3.1：存好的「模型 + 思考强度」组合，标题胶囊菜单里一键切换。
                     EtaArrowPreference(
-                        title = stringResource(R.string.model_presets_title),
+                        title = title,
                         summary = stringResource(R.string.model_presets_summary),
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ModelPresets) },
                     )
                 }
             }
-            put("section_conversation_memory") {
-                EtaListGroup(title = stringResource(R.string.settings_conversation_memory)) {
+            settingGroup("section_conversation_memory", R.string.settings_conversation_memory) {
+                put(R.string.compaction_settings_title) { title ->
                     // 自动压缩开关挪进「上下文压缩」页（与后台压缩、压缩模型放在一起）。
                     EtaArrowPreference(
-                        title = stringResource(R.string.compaction_settings_title),
+                        title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Layers, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ContextCompactionSettings) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.conversation_title_settings_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.conversation_title_settings_title),
+                        title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.AutoAwesome, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ConversationTitleSettings) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_memory_b55ff5) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_memory_b55ff5),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.AutoMirrored.Outlined.MenuBook,
@@ -546,10 +545,10 @@ internal fun SettingsPageContent(
                     )
                 }
             }
-            put("section_extensions") {
-                EtaListGroup(title = stringResource(R.string.settings_extensions)) {
+            settingGroup("section_extensions", R.string.settings_extensions) {
+                put(R.string.route_skills) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.route_skills),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.ImportContacts,
@@ -558,9 +557,10 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.Skills) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.route_mcp_servers) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.route_mcp_servers),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.AccountTree,
@@ -569,9 +569,10 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.McpServers) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_misc_route_subagents) { title ->
                     EtaArrowPreference(
-                        title = "Subagent",
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Hub,
@@ -580,9 +581,10 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.Subagents) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.eta_characters) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.eta_characters),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.SportsBar,
@@ -591,9 +593,10 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.Characters) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.route_scheduled_tasks) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.route_scheduled_tasks),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Schedule,
@@ -602,9 +605,10 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.ScheduledTasks) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.desktop_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.desktop_title),
+                        title = title,
                         summary = stringResource(R.string.desktop_settings_entry_summary),
                         startAction = {
                             EtaPreferenceIcon(
@@ -616,25 +620,27 @@ internal fun SettingsPageContent(
                     )
                 }
             }
-            put("section_capabilities") {
-                EtaListGroup(title = stringResource(R.string.eta_settings_capabilities)) {
+            settingGroup("section_capabilities", R.string.eta_settings_capabilities) {
+                put(R.string.settings_tools_list) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.settings_tools_list),
+                        title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Dashboard, tint = EtaPreferenceColors.Teal) },
                         onClick = { onNavigate(AppRoute.Tools) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_enable_web_browsing_tools_8b6b03) { title ->
                     SwitchPref(
                         context = context,
                         prefs = agentPrefs,
-                        title = stringResource(R.string.ui_enable_web_browsing_tools_8b6b03),
+                        title = title,
                         key = Prefs.Keys.AGENT_BROWSER_TOOLS,
                         icon = Icons.Outlined.Language,
                         iconTint = EtaPreferenceColors.Teal,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.web_tools_settings_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.web_tools_settings_title),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.TravelExplore,
@@ -643,11 +649,12 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.WebToolsSettings) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.image_gen_settings_title) { title ->
                     val imageGenSettings by remember { ImageGenSettingsRepository.settingsFlow() }
                         .collectAsState(initial = ImageGenSettings())
                     EtaArrowPreference(
-                        title = stringResource(R.string.image_gen_settings_title),
+                        title = title,
                         summary = if (imageGenSettings.enabled) {
                             stringResource(R.string.image_gen_enabled_with_backend, imageGenSettings.backend.shortName())
                         } else {
@@ -656,48 +663,53 @@ internal fun SettingsPageContent(
                         startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Image, tint = EtaPreferenceColors.Orange) },
                         onClick = { onNavigate(AppRoute.ImageGenSettings) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_enable_device_direct_tools_e2d595) { title ->
                     SwitchPref(
                         context = context,
                         prefs = agentPrefs,
-                        title = stringResource(R.string.ui_enable_device_direct_tools_e2d595),
+                        title = title,
                         key = Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
                         icon = Icons.Outlined.Smartphone,
                         iconTint = EtaPreferenceColors.Teal,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_allow_reading_of_sensitive_device_information_feaec0) { title ->
                     SwitchPref(
                         context = context,
                         prefs = agentPrefs,
-                        title = stringResource(R.string.ui_allow_reading_of_sensitive_device_information_feaec0),
+                        title = title,
                         summary = stringResource(R.string.eta_sensitive_read_summary),
                         key = Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS,
                         icon = Icons.Outlined.Visibility,
                         iconTint = EtaPreferenceColors.Teal,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_allow_sensitive_device_operation_3d42ea) { title ->
                     SwitchPref(
                         context = context,
                         prefs = agentPrefs,
-                        title = stringResource(R.string.ui_allow_sensitive_device_operation_3d42ea),
+                        title = title,
                         summary = stringResource(R.string.eta_sensitive_action_summary),
                         key = Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS,
                         icon = Icons.Outlined.GppMaybe,
                         iconTint = EtaPreferenceColors.Teal,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_enable_terminal_file_tools_18bb43) { title ->
                     SwitchPref(
                         context = context,
                         prefs = agentPrefs,
-                        title = stringResource(R.string.ui_enable_terminal_file_tools_18bb43),
+                        title = title,
                         summary = stringResource(R.string.eta_terminal_tools_summary),
                         key = Prefs.Keys.AGENT_TERMINAL_TOOLS,
                         icon = Icons.Outlined.Terminal,
                         iconTint = EtaPreferenceColors.Slate,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_linux_tool_environment_314d22) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_linux_tool_environment_314d22),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Inventory2,
@@ -706,10 +718,11 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.LinuxEnvironment) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.route_terminal) { title ->
                     // 终端入口从侧栏移到这里（阶段 12）。
                     EtaArrowPreference(
-                        title = stringResource(R.string.route_terminal),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Terminal,
@@ -720,56 +733,62 @@ internal fun SettingsPageContent(
                     )
                 }
             }
-            put("section_background") {
-                EtaListGroup(title = stringResource(R.string.eta_settings_background)) {
+            settingGroup("section_background", R.string.eta_settings_background) {
+                put(R.string.background_notifications_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.background_notifications_title),
+                        title = title,
                         summary = stringResource(if (taskNotificationsEnabled) R.string.background_notifications_enabled
                             else R.string.background_notifications_disabled),
                         startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Notifications, tint = EtaPreferenceColors.Indigo) },
                         onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) },
                     )
-                    EtaPreferenceDivider()
-                    EtaSwitchPreference(title = stringResource(R.string.appearance_task_completion_alerts),
+                }
+                put(R.string.appearance_task_completion_alerts) { title ->
+                    EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.appearance_task_completion_alerts_summary),
                         checked = appearance.taskCompletionAlertsEnabled,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.NotificationsActive, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(taskCompletionAlertsEnabled = enabled) }
                         } })
-                    EtaPreferenceDivider()
+                }
+                put(R.string.settings_keep_screen_on) {
                     // 14.1：上游的常亮开关拆成三档，默认「前台操作和对话时」。
                     KeepScreenOnModePreference(context = context, prefs = agentPrefs)
-                    EtaPreferenceDivider()
+                }
+                put(R.string.bg_screen_main_wake_title) {
                     // e52：息屏时后台屏醒不过来，能不能点亮主屏（默认只对定时任务）。
                     BgScreenMainWakePreference(context = context, prefs = agentPrefs)
-                    EtaPreferenceDivider()
+                }
+                put(R.string.completion_review_setting) { title ->
                     // 10 号方案第一期：回答前还有没解决的失败时，先让 Agent 复核一次再交卷。
-                    EtaSwitchPreference(title = stringResource(R.string.completion_review_setting),
+                    EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.completion_review_setting_summary),
                         checked = appearance.completionReviewEnabled,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.FactCheck, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(completionReviewEnabled = enabled) }
                         } })
-                    EtaPreferenceDivider()
+                }
+                put(R.string.light_gui_round_effort_setting) { title ->
                     // 11 号方案实验：点完、等完之后看结果那一轮少想一点，默认关。
-                    EtaSwitchPreference(title = stringResource(R.string.light_gui_round_effort_setting),
+                    EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.light_gui_round_effort_setting_summary),
                         checked = appearance.lightGuiRoundEffort,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Speed, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(lightGuiRoundEffort = enabled) }
                         } })
-                    EtaPreferenceDivider()
+                }
+                put(R.string.background_diagnostics_title) {
                     ExportDiagnosticsPreference()
                 }
             }
-            put("section_personalization") {
-                EtaListGroup(title = stringResource(R.string.eta_settings_personalization)) {
+            settingGroup("section_personalization", R.string.eta_settings_personalization) {
+                put(R.string.appearance_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.appearance_title),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Palette,
@@ -778,28 +797,38 @@ internal fun SettingsPageContent(
                         },
                         onClick = { onNavigate(AppRoute.AppearanceSettings) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.appearance_preset_title) {
+                    ThemePresetPreference(appearance,
+                        update = { transform -> coroutineScope.launch { AppearanceSettingsRepository.update(transform) } },
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.DashboardCustomize, tint = EtaPreferenceColors.Pink) },
+                    )
+                }
+                put(R.string.speech_settings_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.speech_settings_title),
+                        title = title,
                         startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Mic, tint = EtaPreferenceColors.Pink) },
                         onClick = { onNavigate(AppRoute.SpeechSettings) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.settings_language) {
                     LanguagePreference(iconTint = EtaPreferenceColors.Pink)
-                    EtaPreferenceDivider()
+                }
+                put(R.string.settings_haptics_title) { title ->
                     val hapticsContext = androidx.compose.ui.platform.LocalContext.current
                     val hapticsOn by remember(hapticsContext) {
                         io.github.mangi.eta.ui.components.EtaHaptics.init(hapticsContext)
                         io.github.mangi.eta.ui.components.EtaHaptics.enabled
                     }.collectAsState()
-                    EtaSwitchPreference(title = stringResource(R.string.settings_haptics_title),
+                    EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.settings_haptics_summary),
                         checked = hapticsOn,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Vibration, tint = EtaPreferenceColors.Pink) },
                         onCheckedChange = { io.github.mangi.eta.ui.components.EtaHaptics.setEnabled(hapticsContext, it) })
-                    EtaPreferenceDivider()
+                }
+                put(R.string.data_backup_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.data_backup_title),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Description,
@@ -810,10 +839,10 @@ internal fun SettingsPageContent(
                     )
                 }
             }
-            put("section_assistant") {
-                EtaListGroup(title = stringResource(R.string.eta_settings_assistant)) {
+            settingGroup("section_assistant", R.string.eta_settings_assistant) {
+                put(R.string.ui_eta_system_assistant_003e9b) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_eta_system_assistant_003e9b),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.SupportAgent,
@@ -833,18 +862,21 @@ internal fun SettingsPageContent(
                         },
                         onClick = openAssistantSettings,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.native_assistant_title) {
                     NativeAssistantPreference(context)
-                    EtaPreferenceDivider()
+                }
+                put(R.string.assistant_overlay_settings_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.assistant_overlay_settings_title),
+                        title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.ChatBubbleOutline, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.AssistantOverlaySettings) },
                     )
-                    if (prefs != null || hasConnectedFramework) {
-                        EtaPreferenceDivider()
+                }
+                if (prefs != null || hasConnectedFramework) {
+                    put(R.string.ui_long_press_the_power_button_1958d0) { title ->
                         EtaDropdownPreference(
-                            title = stringResource(R.string.ui_long_press_the_power_button_1958d0),
+                            title = title,
                             items = powerAssistantItems,
                             selectedIndex = powerAssistantTargets.indexOf(powerAssistantTarget),
                             onSelectedIndexChange = { index ->
@@ -877,37 +909,41 @@ internal fun SettingsPageContent(
                             enabled = prefs != null,
                         )
                     }
-                    if (prefs != null || hasConnectedFramework) {
-                        EtaPreferenceDivider()
+                }
+                if (prefs != null || hasConnectedFramework) {
+                    put(R.string.ui_automatically_set_default_assistant_f86963) { title ->
                         SwitchPref(
                             context = context,
                             prefs = prefs,
-                            title = stringResource(R.string.ui_automatically_set_default_assistant_f86963),
+                            title = title,
                             summary = stringResource(R.string.eta_auto_assistant_summary),
                             key = Prefs.Keys.ASSISTANT_AUTO_CONFIG,
                             icon = Icons.Outlined.Settings,
                             iconTint = EtaPreferenceColors.Orange,
                         )
                     }
-                    EtaPreferenceDivider()
-                    EtaArrowPreference(title = stringResource(R.string.eta_more_assistant_settings),
+                }
+                put(R.string.eta_more_assistant_settings) { title ->
+                    EtaArrowPreference(title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.SettingsVoice, tint = EtaPreferenceColors.Orange) },
                         onClick = { onNavigate(AppRoute.AssistantSettings) })
                 }
             }
-            put("section_permissions") {
-                EtaListGroup(title = stringResource(R.string.eta_settings_permissions)) {
-                    EtaArrowPreference(title = stringResource(R.string.ui_permission_health_3048bb),
+            settingGroup("section_permissions", R.string.eta_settings_permissions) {
+                put(R.string.ui_permission_health_3048bb) { title ->
+                    EtaArrowPreference(title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.VerifiedUser, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.Permissions) })
-                    EtaPreferenceDivider()
+                }
+                put(R.string.safety_title) { title ->
                     // 17.2：付款、发送、删除先问；AI 不碰的应用。
-                    EtaArrowPreference(title = stringResource(R.string.safety_title), summary = stringResource(R.string.safety_summary),
+                    EtaArrowPreference(title = title, summary = stringResource(R.string.safety_summary),
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Shield, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.ActionSafety) })
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_floating_window_permissions_076b77) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_floating_window_permissions_076b77),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.Layers,
@@ -931,9 +967,10 @@ internal fun SettingsPageContent(
                             io.github.mangi.eta.ui.app.OverlayPermissionSettings.open(context)
                         },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_accessibility_enhancement_tools_8fd257) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_accessibility_enhancement_tools_8fd257),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.AccessibilityNew,
@@ -962,10 +999,11 @@ internal fun SettingsPageContent(
                             }
                         },
                     )
-                    if (AccessibilityProtectionClient.isSupported() && (prefs != null || hasConnectedFramework)) {
-                        EtaPreferenceDivider()
+                }
+                if (AccessibilityProtectionClient.isSupported() && (prefs != null || hasConnectedFramework)) {
+                    put(R.string.ui_enforce_accessibility_55e838) { title ->
                         EtaSwitchPreference(
-                            title = stringResource(R.string.ui_enforce_accessibility_55e838),
+                            title = title,
                             checked = accessibilityProtectionEnabled,
                             onCheckedChange = { enabled ->
                                 if (accessibilityProtectionPending) {
@@ -1005,29 +1043,32 @@ internal fun SettingsPageContent(
                             enabled = prefs != null && !accessibilityProtectionPending,
                         )
                     }
-                    EtaPreferenceDivider()
+                }
+                put(R.string.capability_enhancements) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.capability_enhancements),
+                        title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.Security, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.SystemEnhance) },
                     )
                 }
             }
-            put("section_about") {
-                EtaListGroup(title = stringResource(R.string.ui_about_bed172)) {
+            settingGroup("section_about", R.string.ui_about_bed172) {
+                put(R.string.local_crashes_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.local_crashes_title),
+                        title = title,
                         startAction = { EtaPreferenceIcon(Icons.Outlined.BugReport, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.LocalDiagnostics) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.task_evidence_storage) { title ->
                     EtaPreference(
-                        title = stringResource(R.string.task_evidence_storage),
+                        title = title,
                         onClick = { onNavigate(AppRoute.EvidenceStorage) },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_about_version_title) { title ->
                     EtaPreference(
-                        title = stringResource(R.string.ui_about_version_title),
+                        title = title,
                         summary = appVersionSummary,
                         startAction = {
                             EtaPreferenceIcon(
@@ -1036,9 +1077,10 @@ internal fun SettingsPageContent(
                             )
                         },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_about_update_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_about_update_title),
+                        title = title,
                         summary = if (checkingUpdate) {
                             stringResource(R.string.ui_about_update_checking)
                         } else {
@@ -1054,9 +1096,10 @@ internal fun SettingsPageContent(
                         enabled = !checkingUpdate,
                         onClick = checkForUpdate,
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_about_feedback_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_about_feedback_title),
+                        title = title,
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = Icons.Outlined.BugReport,
@@ -1065,9 +1108,10 @@ internal fun SettingsPageContent(
                         },
                         onClick = { openUrl("https://github.com/Mangi-11/Eta/issues") },
                     )
-                    EtaPreferenceDivider()
+                }
+                put(R.string.ui_about_github_star_title) { title ->
                     EtaArrowPreference(
-                        title = stringResource(R.string.ui_about_github_star_title),
+                        title = title,
                         summary = stringResource(R.string.ui_about_github_star_hint),
                         startAction = {
                             EtaPreferenceIcon(
@@ -1078,6 +1122,22 @@ internal fun SettingsPageContent(
                         onClick = { openUrl("https://github.com/Mangi-11/Eta") },
                     )
                 }
+            }
+        }
+    }
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val visibleGroups = if (searchQuery == null) groups else groups.matchingSettings(searchQuery, resources::getString)
+    val rows = buildMap<String, @Composable () -> Unit> {
+        putAll(header)
+        if (!assistantDetails) {
+            if (searchQuery == null) put("readiness") {
+                PermissionHealthCard(permissionHealthState, onOpenPermissions = { onNavigate(AppRoute.Permissions) })
+            }
+            for (group in visibleGroups) {
+                if (searchQuery == null) put(group.key) { group.Content() } else putSearchResults(group)
+            }
+            if (!searchQuery.isNullOrBlank() && visibleGroups.isEmpty()) put("empty") {
+                io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty))
             }
         } else {
             put("assistant_details_description") {
@@ -1115,7 +1175,7 @@ internal fun SettingsPageContent(
                 }
             }
         }
-        put("settings_bottom_space") { Spacer(Modifier.height(8.dp)) }
+        if (searchQuery == null) put("settings_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
 
     val sections: LazyListScope.() -> Unit = {

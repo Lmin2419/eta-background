@@ -46,11 +46,15 @@ internal val AppearanceThemePreset.label: Int
     }
 
 @Composable
-internal fun ThemePresetPreference(appearance: AppearanceSettings, update: ((AppearanceSettings) -> AppearanceSettings) -> Unit) {
+internal fun ThemePresetPreference(
+    appearance: AppearanceSettings,
+    update: ((AppearanceSettings) -> AppearanceSettings) -> Unit,
+    startAction: (@Composable () -> Unit)? = null,
+) {
     var show by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.appearance_preset_title)
     EtaArrowPreference(
-        title = title, summary = stringResource(appearance.themePreset.label),
+        title = title, summary = stringResource(appearance.themePreset.label), startAction = startAction,
         endActions = { ThemeMiniature(EtaTheme.colors, appearance.themePreset, Modifier.size(60.dp, 38.dp)) },
         onClick = { show = true },
     )
