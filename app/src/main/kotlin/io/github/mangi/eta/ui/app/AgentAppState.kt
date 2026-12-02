@@ -76,6 +76,7 @@ import io.github.mangi.eta.ui.model.MessageEditUiState
 import io.github.mangi.eta.ui.model.PendingFileReferenceUi
 import io.github.mangi.eta.ui.model.PendingImageUi
 import io.github.mangi.eta.ui.model.QueuedMessageUi
+import io.github.mangi.eta.data.repository.ConversationSearchRepository
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
@@ -1125,6 +1126,11 @@ internal class AgentAppState(
         }
     }
 
+    private fun matchingNoticeCodes(query: String) = SystemNoticeCode.entries.filter { noticeText(it).contains(query, ignoreCase = true) }
+
+    suspend fun searchConversationTitles(query: String) =
+        ConversationSearchRepository.titles(appContext, query, matchingNoticeCodes(query).map { it.wireValue })
+
     fun updateSearchQuery(query: String) {
         conversationPaneState = conversationPaneState.copy(searchQuery = query)
         conversationSearchJob?.cancel()
@@ -1137,7 +1143,7 @@ internal class AgentAppState(
             try {
                 persistedSearchMatches = AgentConversationStore.searchConversationIds(
                     appContext, query.trim(),
-                    SystemNoticeCode.entries.filter { noticeText(it).contains(query.trim(), ignoreCase = true) },
+                    matchingNoticeCodes(query.trim()),
                 )
                 refreshConversationSummaries()
             } catch (cancelled: CancellationException) {

@@ -2171,8 +2171,8 @@
   <string name="hub_me_tasks_running">進行中任務</string>
   <string name="hub_me_today_desktop">今日電腦會話</string>
   <string name="hub_effort_on">深度思考</string>
-  <string name="hub_settings_search">搜尋設定</string>
-  <string name="hub_settings_search_hint">搜尋主題、觸感等設定</string>
+  <string name="hub_settings_search">搜尋</string>
+  <string name="hub_settings_search_hint">搜尋對話、設定、技能或任務</string>
   <string name="hub_settings_search_empty">沒有找到相關設定</string>
   <string name="hub_tab_scheduled">定時</string>
   <string name="hub_tab_terminal">終端</string>
@@ -2504,4 +2504,10 @@
     <string name="command_panel">命令</string>
     <string name="command_empty">沒有相符的命令</string>
     <string name="command_skill_draft">請使用「%1$s」幫我</string>
+    <string name="search_chats">對話</string>
+    <string name="search_tasks">常用任務</string>
+    <string name="search_skills">技能</string>
+    <string name="search_settings_group">設定</string>
+    <string name="search_show_all">顯示全部（%1$d）</string>
+    <string name="search_chats_unavailable">暫時無法搜尋對話</string>
 </resources>

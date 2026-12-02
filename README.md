@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111681`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111682`**，引擎 `20261130-e53-recents-takeover`。
 
-在本机对话输入框键入 `/`，即可查找常用任务、已启用的技能和角色。点任务或技能会填入可编辑草稿，点角色可预览资料。外接键盘可用方向键选择、回车确认、Esc 收起。
+「我的 → 搜索」现在能在一个框里查对话标题与正文、设置、已启用技能和常用任务。点对话回到原会话，点任务或技能会填入新草稿。
 
-安装包 **`Pangxiaopang-3.3.5-2026111681.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111682.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-command-panel)** · [更新记录](etax/README.md#release-2026111681)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-global-search)** · [更新记录](etax/README.md#release-2026111682)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

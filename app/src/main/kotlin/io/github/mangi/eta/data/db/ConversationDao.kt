@@ -181,15 +181,23 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query("SELECT DISTINCT conversation_id FROM conversation_messages WHERE type = 'system_notice' AND content IN (:codes)")
     suspend fun searchSystemNotices(codes: List<String>): List<String>
 
-    @Query("SELECT id, conversation_id, type, content, tool_name, arguments_summary, result_summary, tools_json " +
-        "FROM conversation_messages ORDER BY conversation_id, sort_index")
-    fun messageSearchCursor(): Cursor
+    @Query("SELECT m.id, m.conversation_id, m.type, m.content, m.tool_name, m.arguments_summary, m.result_summary, m.tools_json " +
+        "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id WHERE f.terms MATCH :query " +
+        "UNION ALL SELECT m.id, m.conversation_id, m.type, m.content, m.tool_name, m.arguments_summary, m.result_summary, m.tools_json " +
+        "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id WHERE f.terms MATCH 'overflow'")
+    fun messageSearchCursor(query: String): Cursor
+
+    @Query("UPDATE message_search_fts SET terms = :terms WHERE rowid IN (SELECT rowid FROM message_search_fts WHERE lookup MATCH :lookup)")
+    suspend fun setSearchTerms(lookup: String, terms: String): Int
+
+    @Insert
+    suspend fun insertSearchEntry(entry: MessageSearchEntry)
 
     @Query("SELECT id, content FROM conversation_messages WHERE conversation_id = :conversationId AND id IN (:messageIds)")
     suspend fun messageContents(conversationId: String, messageIds: List<String>): List<ConversationMessageContent>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM conversation_messages WHERE conversation_id = :conversationId AND id = :messageId)")
-    suspend fun hasMessage(conversationId: String, messageId: String): Boolean
+    @Query("SELECT type FROM conversation_messages WHERE conversation_id = :conversationId AND id = :messageId")
+    suspend fun messageType(conversationId: String, messageId: String): String?
 
     @Query("UPDATE conversation_messages SET content = :content, is_edited = CASE WHEN type = 'user' THEN 1 ELSE is_edited END " +
         "WHERE conversation_id = :conversationId AND id = :messageId")
@@ -197,8 +205,12 @@ internal interface ConversationDao : ChunkedTextDao {
 
     @Transaction
     suspend fun updateMessageContent(conversationId: String, messageId: String, content: String): Boolean {
-        if (!hasMessage(conversationId, messageId)) return false
-        updateMessageContentRow(conversationId, messageId, storeText("conversation_messages", messageId, "content", content))
+        val type = messageType(conversationId, messageId) ?: return false
+        val stored = storeText("conversation_messages", messageId, "content", content)
+        updateMessageContentRow(conversationId, messageId, stored)
+        if (type == "user" || type == "assistant" || type == "thinking") {
+            setSearchTerms(MessageSearchIndex.lookup(messageId), MessageSearchIndex.terms(type, stored, null, null, null, "[]"))
+        }
         return true
     }
 
@@ -265,10 +277,14 @@ internal interface ConversationDao : ChunkedTextDao {
     @Transaction
     suspend fun insertMessages(messages: List<ConversationMessageEntity>) {
         messages.forEach { row ->
-            insertMessageRow(row.copy(
+            val stored = row.copy(
                 content = storeText("conversation_messages", row.id, "content", row.content),
                 imagesJson = storeText("conversation_messages", row.id, "images", row.imagesJson),
-            ))
+            )
+            insertMessageRow(stored)
+            val lookup = MessageSearchIndex.lookup(row.id)
+            val terms = MessageSearchIndex.terms(stored.type, stored.content, stored.toolName, stored.argumentsSummary, stored.resultSummary, stored.toolsJson)
+            if (setSearchTerms(lookup, terms) == 0) insertSearchEntry(MessageSearchEntry(lookup, row.id, terms))
         }
     }
 

@@ -23,6 +23,10 @@ import io.github.mangi.eta.ui.settingGroup
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Before
+import io.github.mangi.eta.ui.app.hub.GlobalSearchSources
+import io.github.mangi.eta.data.repository.ConversationSearchRepository.Title
+import io.github.mangi.eta.ui.components.ChatCommandKind
+import io.github.mangi.eta.ui.components.ChatCommand
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -69,6 +73,44 @@ class SettingsSearchTest {
         val field = nodes().single { it.config.contains(SemanticsActions.SetText) }
         assertTrue(field.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(text)))
         advance(12)
+    }
+
+    @Test fun globalResultsOpenTheMatchingConversationAndDraftAndKeepSettingsInteractive() {
+        val opened = mutableListOf<String>()
+        val picked = mutableListOf<String>()
+        val chats = listOf("触感体验", "触感设置讨论", "触感记录", "触感测试笔记")
+        val sources = GlobalSearchSources(
+            refresh = {},
+            conversations = { query -> chats.mapIndexedNotNull { index, title ->
+                if (title.contains(query)) Title("chat$index", title) else null
+            } },
+            commands = { listOf(
+                ChatCommand(ChatCommandKind.Task, "t", "触感检查", "draft"),
+                ChatCommand(ChatCommandKind.Skill, "s", "触感笔记"),
+            ) },
+            openChat = opened::add, draft = { picked += it.key },
+        )
+        for ((name, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("large", false, 2f))) {
+            val shot = DeviceModeScreens.capture("global-search-$name", dark, scale, deviceMode = false, act = { panel ->
+                panel.type("触感")
+                val firstMatch = panel.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "触感体验" } == true }
+                val inputBottom = panel.nodes().first { it.config.contains(SemanticsActions.SetText) }.boundsInRoot.bottom
+                assertTrue("First match hidden at font scale $scale", firstMatch.boundsInRoot.top >= inputBottom && firstMatch.boundsInRoot.height > 0)
+                if (name == "light") {
+                    panel.tap("显示全部（4）")
+                    panel.tap("触感测试笔记")
+                    assertEquals(listOf("chat3"), opened)
+                    panel.tap("触感检查")
+                    panel.tap("触感笔记")
+                    assertEquals(listOf("Task/t", "Skill/s"), picked)
+                    assertTrue("触感反馈" in panel.texts())
+                }
+            }) {
+                DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}, sources) }
+            }
+            assertEquals(0, shot.result)
+            shot.bitmap.recycle()
+        }
     }
 
     @Test fun detailReturnsToResultsAndSwitchUsesTheOriginalPreference() {

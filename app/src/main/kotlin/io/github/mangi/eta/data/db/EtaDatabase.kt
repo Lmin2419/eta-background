@@ -14,6 +14,7 @@ import androidx.room.migration.Migration
         ConversationGroupEntity::class,
         ConversationContextCheckpointEntity::class,
         ConversationMessageEntity::class,
+        MessageSearchEntry::class,
         ConversationStateEntity::class,
         ProviderEntity::class,
         ProviderModelEntity::class,
@@ -29,7 +30,7 @@ import androidx.room.migration.Migration
         ScheduledTaskEntity::class,
         ScheduledTaskRunEntity::class,
     ],
-    version = 32,
+    version = 33,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -86,11 +87,18 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_28_29,
                     MIGRATION_29_30,
                     MIGRATION_30_31,
-                MIGRATION_31_32,
+                    MIGRATION_31_32,
+                    MIGRATION_32_33,
                 )
                 .addCallback(object : Callback() {
-                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
-                    override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) { createTextChunkCleanup(db) }
+                    override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        createTextChunkCleanup(db)
+                        MessageSearchIndex.installTriggers(db)
+                    }
+                    override fun onOpen(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        createTextChunkCleanup(db)
+                        MessageSearchIndex.installTriggers(db)
+                    }
                 })
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
@@ -249,6 +257,8 @@ internal abstract class EtaDatabase : RoomDatabase() {
                 "ALTER TABLE scheduled_tasks ADD COLUMN show_running_notification INTEGER NOT NULL DEFAULT 0"
             )
         }
+
+        internal val MIGRATION_32_33 = Migration(32, 33) { db -> MessageSearchIndex.migrate(db) }
 
         internal val MIGRATION_31_32 = Migration(31, 32) { database ->
             for (table in listOf("conversation_messages", "runtime_results", "runtime_archive_runs")) {

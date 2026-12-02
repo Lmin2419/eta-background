@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111681`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111682`**, engine `20261130-e53-recents-takeover`.
 
-Type `/` in a local chat to find saved tasks, enabled skills and characters. Choose a task or skill to fill the draft, or a character to open their profile. Use the arrow keys and Enter to choose, or Escape to dismiss.
+Search in Me now finds conversation titles and messages, settings, enabled skills and saved tasks. Open a matching conversation or fill a fresh draft from a task or skill.
 
-APK: **`Pangxiaopang-3.3.5-2026111681.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111682.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-command-panel)** · [Changelog](etax/README.md#release-2026111681)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-global-search)** · [Changelog](etax/README.md#release-2026111682)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

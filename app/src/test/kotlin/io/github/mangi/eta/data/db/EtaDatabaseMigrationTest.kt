@@ -65,7 +65,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_28_29,
                 EtaDatabase.MIGRATION_29_30,
                 EtaDatabase.MIGRATION_30_31,
-                EtaDatabase.MIGRATION_31_32,
+                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33,
             )
             .build()
         try {
@@ -192,7 +192,7 @@ class EtaDatabaseMigrationTest {
                 }
             }).build())
         fun snapshot(db: SupportSQLiteDatabase): Map<String, List<List<String?>>> {
-            val tables = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' " +
+            val tables = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB 'message_search_fts*' " +
                 "AND name NOT IN ('android_metadata','room_master_table','conversation_groups') ORDER BY name").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
             }
@@ -213,7 +213,7 @@ class EtaDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
             .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
                 EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
-                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32).build()
+                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
             assertEquals(LATEST_DB_VERSION, migrated.version)
@@ -253,7 +253,7 @@ class EtaDatabaseMigrationTest {
             EtaDatabase.MIGRATION_20_21, EtaDatabase.MIGRATION_21_22, EtaDatabase.MIGRATION_22_23,
             EtaDatabase.MIGRATION_23_24)
         fun snapshot(db: SupportSQLiteDatabase): Map<String, List<List<String?>>> {
-            val tables = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' " +
+            val tables = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB 'message_search_fts*' " +
                 "AND name NOT IN ('android_metadata','room_master_table','conversation_groups') ORDER BY name").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
             }
@@ -419,4 +419,4 @@ class EtaDatabaseMigrationTest {
 }
 
 /** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
-private const val LATEST_DB_VERSION = 32
+private const val LATEST_DB_VERSION = 33

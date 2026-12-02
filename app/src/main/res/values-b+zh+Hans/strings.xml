@@ -2275,8 +2275,8 @@
   <string name="hub_me_tasks_running">进行中任务</string>
   <string name="hub_me_today_desktop">今日电脑会话</string>
   <string name="hub_effort_on">深度思考</string>
-  <string name="hub_settings_search">搜索设置</string>
-  <string name="hub_settings_search_hint">搜索主题、触感等设置</string>
+  <string name="hub_settings_search">搜索</string>
+  <string name="hub_settings_search_hint">搜索对话、设置、技能或任务</string>
   <string name="hub_settings_search_empty">没有找到相关设置</string>
   <string name="hub_tab_scheduled">定时</string>
   <string name="hub_tab_terminal">终端</string>
@@ -2504,4 +2504,10 @@
     <string name="command_panel">命令</string>
     <string name="command_empty">没有匹配的命令</string>
     <string name="command_skill_draft">请使用「%1$s」帮我</string>
+    <string name="search_chats">对话</string>
+    <string name="search_tasks">常用任务</string>
+    <string name="search_skills">技能</string>
+    <string name="search_settings_group">设置</string>
+    <string name="search_show_all">显示全部（%1$d）</string>
+    <string name="search_chats_unavailable">暂时无法搜索对话</string>
 </resources>

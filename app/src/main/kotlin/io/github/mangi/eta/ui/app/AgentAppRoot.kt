@@ -70,6 +70,8 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import io.github.mangi.eta.ui.components.chatCommands
+import io.github.mangi.eta.ui.app.hub.GlobalSearchSources
+import io.github.mangi.eta.ui.components.ChatCommandKind
 import io.github.mangi.eta.ui.components.ChatCommandSource
 import io.github.mangi.eta.ui.components.ChatHomeShortcuts
 import io.github.mangi.eta.ui.model.latestContextUsage
@@ -1399,7 +1401,20 @@ fun AgentAppRoot(
                 )
             }
             entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
-                io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onNavigate = { pushRoute(it) }, onBack = ::popRoute)
+                io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onNavigate = { pushRoute(it) }, onBack = ::popRoute,
+                    global = GlobalSearchSources(
+                        refresh = skills::refreshSkills,
+                        conversations = agentState::searchConversationTitles,
+                        commands = { chatCommands(commonTasks.tasks, skills.skillsState.skills, emptyList()) },
+                        openChat = ::selectConversation,
+                        draft = { item ->
+                            val text = if (item.kind == ChatCommandKind.Skill) {
+                                resources.getString(R.string.command_skill_draft, item.name)
+                            } else item.draft
+                            createConversation(text)
+                        },
+                    ),
+                )
             }
             entry<AppRoute.AssistantSettings>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.AssistantSettingsScreen(context, { route -> pushRoute(route) }, ::popRoute)

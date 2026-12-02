@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,13 +22,26 @@ import io.github.mangi.eta.ui.navigation.AppRoute
 import kotlinx.coroutines.flow.first
 
 @Composable
-internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> Unit) {
+internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> Unit, global: GlobalSearchSources? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     var firstVisit by rememberSaveable { mutableStateOf(true) }
     val results = rememberLazyListState()
     var resumeAtEnd by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val term = query.trim()
+    val extra = if (global != null && term.isNotEmpty()) globalSearchGroups(term, global) else null
+    var expanded by remember(term) { mutableStateOf(emptySet<Int>()) }
+    var alignNewQuery by remember { mutableStateOf(false) }
+    val dragging by results.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragging) { if (dragging) alignNewQuery = false }
+    LaunchedEffect(term, extra?.complete) {
+        if (alignNewQuery && extra?.complete == true) {
+            // Chat matches arrive after the settings rows. Keep the first match above the fold.
+            results.scrollToItem(0)
+            alignNewQuery = false
+        }
+    }
     SettingsPageContent(
         context = LocalContext.current, onNavigate = { destination ->
             resumeAtEnd = results.canScrollBackward && !results.canScrollForward
@@ -40,6 +54,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                     .horizontalCutoutPadding().padding(horizontal = side)) {
                     EtaSearchField(query, { value ->
                         if (value != query) {
+                            alignNewQuery = true
                             query = value
                             state.requestScrollToItem(0)
                         }
@@ -47,7 +62,10 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
                         onSearch = { focusManager.clearFocus() })
                     LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f),
-                        contentPadding = PaddingValues(bottom = 16.dp), content = rows)
+                        contentPadding = PaddingValues(bottom = 16.dp)) {
+                        if (extra != null) globalRows(extra.groups, expanded, { expanded = expanded + it }, extra.failed)
+                        rows()
+                    }
                 }
                 LaunchedEffect(Unit) {
                     // LazyListState restores the top item. At the end, anchor the bottom after the rows are measured.

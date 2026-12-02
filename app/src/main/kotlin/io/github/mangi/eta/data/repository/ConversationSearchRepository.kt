@@ -3,6 +3,8 @@ package io.github.mangi.eta.data.repository
 import android.content.Context
 import androidx.room.withTransaction
 import io.github.mangi.eta.data.db.ConversationDao
+import io.github.mangi.eta.data.db.MessageSearchIndex
+import io.github.mangi.eta.data.db.ChunkedTextDao
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.openTextStream
 import java.io.Reader
@@ -25,18 +27,36 @@ internal object ConversationSearchRepository {
         }
     }
 
+    data class Title(val id: String, val text: String)
+
+    suspend fun titles(context: Context, query: String, noticeCodes: List<String> = emptyList()): List<Title> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        val database = EtaDatabase.get(context.applicationContext)
+        database.withTransaction {
+            val dao = database.conversationDao()
+            val notices = if (noticeCodes.isEmpty()) emptyList() else dao.searchSystemNotices(noticeCodes)
+            val messageHits = searchMessageStreams(dao, query) + notices
+            dao.conversationIdentities().asSequence()
+                .filter { it.archivedAt == null && (it.id in messageHits || it.title.contains(query, ignoreCase = true)) }
+                .sortedByDescending { it.updatedAt }
+                .map { Title(it.id, it.title) }.toList()
+        }
+    }
+
     private suspend fun searchMessageStreams(dao: ConversationDao, query: String): Set<String> {
         val matches = mutableSetOf<String>()
         val cancellation = currentCoroutineContext()
-        dao.messageSearchCursor().use { cursor ->
+        dao.messageSearchCursor(MessageSearchIndex.query(query)).use { cursor ->
             while (cursor.moveToNext()) {
                 cancellation.ensureActive()
                 val conversationId = cursor.getString(1)
                 if (conversationId in matches) continue
                 val type = cursor.getString(2)
-                val contentMatches = type in textMessageTypes &&
-                    dao.openTextStream("conversation_messages", cursor.getString(0), "content", cursor.getString(3))
+                val stored = cursor.getString(3)
+                val contentMatches = type in textMessageTypes && if (stored.startsWith(ChunkedTextDao.REFERENCE_PREFIX)) {
+                    dao.openTextStream("conversation_messages", cursor.getString(0), "content", stored)
                         .reader(Charsets.UTF_8).use { it.containsText(query, cancellation::ensureActive) }
+                } else stored.contains(query, ignoreCase = true)
                 val detailMatches = when (type) {
                     "tool" -> (4..6).any { column -> cursor.getString(column)?.contains(query, ignoreCase = true) == true }
                     "system_notice" -> cursor.getString(6)?.contains(query, ignoreCase = true) == true
