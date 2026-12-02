@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111673`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111674`**，引擎 `20261130-e53-recents-takeover`。
 
-普通问答在整理对话记录时直接复用消息列表，省去逐轮复制。新增 500 条与 1,200 条消息的[长对话测量记录和复现方法](etax/design/validation/long-chat-baseline.md)。
+长按桌面的胖小胖图标，可直接新建对话、打开语音助手或回到最近对话。最近列表按更新时间排序，归档和删除的对话会移出菜单。最多显示三条，数量取决于桌面的快捷方式配额。
 
-安装包 **`Pangxiaopang-3.3.5-2026111673.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111674.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-long-chat-measure)** · [更新记录](etax/README.md#release-2026111673)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-launcher-chats)** · [更新记录](etax/README.md#release-2026111674)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

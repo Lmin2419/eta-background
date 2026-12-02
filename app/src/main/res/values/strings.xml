@@ -48,6 +48,7 @@
   <string name="action_reinstall">Reinstall</string>
   <string name="action_regenerate">Regenerate</string>
   <string name="action_settings">Settings</string>
+  <string name="launcher_conversation_missing">This conversation is no longer available.</string>
   <string name="action_new_conversation">New conversation</string>
   <string name="action_conversation_history">Conversation history</string>
   <string name="action_more">More options</string>

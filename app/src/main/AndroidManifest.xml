@@ -68,12 +68,20 @@
         android:roundIcon="@mipmap/ic_launcher_round">
 
         <activity
+            android:name=".ui.LauncherShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:label="${etaxLabel}"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Eta"
             android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/launcher_shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

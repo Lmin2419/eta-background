@@ -30,6 +30,8 @@ internal data class ConversationEntity(
     @ColumnInfo(name = "group_id") @SerialName("group_id") val groupId: String? = null,
 )
 
+internal data class LauncherConversation(val id: String, val title: String)
+
 internal data class ConversationMetadata(
     @ColumnInfo(name = "archived_at") val archivedAt: Long? = null,
     @ColumnInfo(name = "pinned_at") val pinnedAt: Long? = null,

@@ -78,6 +78,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         applicationScope.launch {
             EtaGlow.observe(AppearanceSettingsRepository.settingsFlow(), wallpaperAccent)
         }
+        applicationScope.launch { io.github.mangi.eta.ui.LauncherChatShortcuts.observe(this@EtaApp) }
         AgentMemoryRepository.init(this)
         ProviderRepository.init(this)
         McpServerRepository.init(this)

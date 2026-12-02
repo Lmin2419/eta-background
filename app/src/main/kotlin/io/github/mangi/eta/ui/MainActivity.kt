@@ -80,6 +80,11 @@ class MainActivity : ComponentActivity() {
                         assistantConversationKey = launchRequests.assistantConversationKey,
                         requestedConversationId = launchRequests.conversationId,
                         composeReply = launchRequests.composeReply,
+                        newChat = launchRequests.newChat,
+                        onNewChatOpened = {
+                            launchRequests = launchRequests.copy(newChat = false)
+                            intent?.action = null
+                        },
                         onRequestedConversationOpened = {
                             launchRequests = launchRequests.copy(conversationId = null, composeReply = false)
                             intent?.action = null
@@ -125,6 +130,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        LauncherChatShortcuts.onForeground()
         startedInstances.add(this)
         isInForeground = true
         AgentRuntimeService.onEtaUiVisibilityChanged()
@@ -214,6 +220,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_COMMON_TASK_ID = "io.github.mangi.eta.extra.COMMON_TASK_ID"
         const val EXTRA_COMMON_TASK_TOKEN = "io.github.mangi.eta.extra.COMMON_TASK_TOKEN"
         /** 运行浮层的结果卡片回到本体：App 发起的 run 带会话 ID，直接打开该会话。 */
+        const val ACTION_NEW_CHAT = "io.github.mangi.eta.action.NEW_CHAT"
         const val ACTION_OPEN_CONVERSATION_ID = "io.github.mangi.eta.action.OPEN_CONVERSATION_ID"
         const val EXTRA_CONVERSATION_ID = "io.github.mangi.eta.extra.CONVERSATION_ID"
         const val EXTRA_COMPOSE_REPLY = "io.github.mangi.eta.extra.COMPOSE_REPLY"

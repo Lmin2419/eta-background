@@ -19,6 +19,7 @@ internal data class MainActivityLaunchRequests(
     val assistantConversationKey: String? = null,
     val conversationId: String? = null,
     val composeReply: Boolean = false,
+    val newChat: Boolean = false,
     val archivedConversation: ArchivedConversationRequest? = null,
     val scheduledTaskId: String? = null,
     val sharedContent: IncomingShareRequest? = null,
@@ -27,7 +28,8 @@ internal data class MainActivityLaunchRequests(
     val commonTask: CommonTaskLaunchRequest? = null,
 ) {
     fun accept(intent: Intent?): MainActivityLaunchRequests = when (intent?.action) {
-        MainActivity.ACTION_OPEN_TERMINAL -> copy(terminal = true, commonTask = null)
+        MainActivity.ACTION_NEW_CHAT -> MainActivityLaunchRequests(newChat = true)
+        MainActivity.ACTION_OPEN_TERMINAL -> copy(newChat = false, terminal = true, commonTask = null)
         MainActivity.ACTION_RUN_COMMON_TASK -> {
             val id = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_ID)?.takeIf { it.length <= 64 }
             val token = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_TOKEN)?.takeIf { it.length in 32..64 }
@@ -35,14 +37,16 @@ internal data class MainActivityLaunchRequests(
                 CommonTaskLaunchRequest(id, token, UUID.randomUUID().toString())
             } else null)
         }
-        ACTION_SPEECH_SETTINGS -> copy(speechSettings = true, commonTask = null)
+        ACTION_SPEECH_SETTINGS -> copy(newChat = false, speechSettings = true, commonTask = null)
         MainActivity.ACTION_OPEN_CONVERSATION_ID -> copy(
+            newChat = false,
             commonTask = null,
             conversationId = intent.nonBlankExtra(MainActivity.EXTRA_CONVERSATION_ID),
             composeReply = intent.nonBlankExtra(MainActivity.EXTRA_CONVERSATION_ID) != null &&
                 intent.getBooleanExtra(MainActivity.EXTRA_COMPOSE_REPLY, false),
         )
         MainActivity.ACTION_OPEN_SCHEDULED_TASK_DETAIL -> copy(
+            newChat = false,
             scheduledTaskId = intent.nonBlankExtra(MainActivity.EXTRA_SCHEDULED_TASK_ID),
         )
         MainActivity.ACTION_OPEN_ARCHIVED_CONVERSATION -> {
@@ -50,6 +54,7 @@ internal data class MainActivityLaunchRequests(
             val key = intent.nonBlankExtra(MainActivity.EXTRA_CONVERSATION_KEY)
             copy(
                 commonTask = null,
+                newChat = false,
                 archivedConversation = if (source != null && key != null) {
                     ArchivedConversationRequest(source, key)
                 } else null,
@@ -57,12 +62,13 @@ internal data class MainActivityLaunchRequests(
         }
         EtaAssistantOverlayService.ACTION_OPEN_CONVERSATION -> copy(
             commonTask = null,
+            newChat = false,
             assistantConversationKey = intent.nonBlankExtra(EtaAssistantOverlayService.EXTRA_CONVERSATION_KEY),
         )
         Intent.ACTION_SEND,
         Intent.ACTION_SEND_MULTIPLE,
         -> intent.toIncomingShareRequest()?.let { request ->
-            copy(sharedContent = request)
+            copy(newChat = false, sharedContent = request)
         } ?: this
         else -> this
     }
@@ -75,6 +81,7 @@ internal data class MainActivityLaunchRequests(
             putString("assistant_conversation_key", assistantConversationKey)
             putString("conversation_id", conversationId)
             putBoolean("compose_reply", composeReply)
+            putBoolean("new_chat", newChat)
             putString("archive_source", archivedConversation?.source)
             putString("archive_conversation_key", archivedConversation?.conversationKey)
             putString("scheduled_task_id", scheduledTaskId)
@@ -113,6 +120,7 @@ internal data class MainActivityLaunchRequests(
                 assistantConversationKey = saved.getString("assistant_conversation_key"),
                 conversationId = saved.getString("conversation_id"),
                 composeReply = saved.getBoolean("compose_reply"),
+                newChat = saved.getBoolean("new_chat"),
                 archivedConversation = if (source != null && key != null) {
                     ArchivedConversationRequest(source, key)
                 } else null,

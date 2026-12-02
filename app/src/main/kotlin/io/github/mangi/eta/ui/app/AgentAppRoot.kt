@@ -147,6 +147,8 @@ fun AgentAppRoot(
     assistantConversationKey: String? = null,
     requestedConversationId: String? = null,
     composeReply: Boolean = false,
+    newChat: Boolean = false,
+    onNewChatOpened: () -> Unit = {},
     onRequestedConversationOpened: () -> Unit = {},
     requestedArchivedConversation: ArchivedConversationRequest? = null,
     onArchivedConversationOpened: () -> Unit = {},
@@ -390,9 +392,13 @@ fun AgentAppRoot(
     LaunchedEffect(requestedConversationId, composeReply) {
         val conversationId = requestedConversationId ?: return@LaunchedEffect
         if (agentState.openConversationById(conversationId)) {
+            showHub = false
+            tasksPanelOpen = false
             pendingComposeId = conversationId.takeIf { composeReply }
             conversationPaneOpen = false
             navigator.popToHome()
+        } else {
+            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.launcher_conversation_missing)
         }
         onRequestedConversationOpened()
     }
@@ -472,6 +478,13 @@ fun AgentAppRoot(
         agentState.createConversation(initialInput)
         navigator.popToHome()
         conversationPaneOpen = false
+    }
+
+    LaunchedEffect(newChat) {
+        if (newChat) {
+            createConversation()
+            onNewChatOpened()
+        }
     }
 
     /** 对话里按返回：回到工作台。这次不记来处，工作台上再按返回就退出，不会来回打转。 */

@@ -10,6 +10,9 @@ import androidx.room.Upsert
 
 @Dao
 internal interface ConversationDao : ChunkedTextDao {
+    @Query("SELECT id, substr(title, 1, 80) AS title FROM conversations WHERE archived_at IS NULL ORDER BY updated_at DESC, id LIMIT 3")
+    fun recentLauncherConversations(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
+
     @Query(
         "SELECT c.id, c.title, c.reasoning_effort, c.created_at, c.updated_at, c.model_id, c.archived_at, c.pinned_at, c.group_id, " +
             "(c.roleplay_json != '') AS has_roleplay, " +

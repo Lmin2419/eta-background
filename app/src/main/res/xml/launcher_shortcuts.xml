@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_chat"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/action_new_conversation">
+        <intent android:action="io.github.mangi.eta.action.NEW_CHAT"
+            android:targetPackage="io.github.mangi.etax"
+            android:targetClass="io.github.mangi.eta.ui.LauncherShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="voice"
+        android:icon="@drawable/ic_assistant_voice"
+        android:shortcutShortLabel="@string/quick_tile_voice_label">
+        <intent android:action="android.intent.action.ASSIST"
+            android:targetPackage="io.github.mangi.etax"
+            android:targetClass="io.github.mangi.eta.ui.LauncherShortcutActivity" />
+    </shortcut>
+</shortcuts>

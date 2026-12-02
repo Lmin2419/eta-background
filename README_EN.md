@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111673`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111674`**, engine `20261130-e53-recents-takeover`.
 
-Plain conversations reuse their timeline when there are no reasoning or tool steps to collapse. The [long conversation measurements](etax/design/validation/long-chat-baseline.md) cover 500 and 1,200 messages.
+Long-press the app icon to start a chat, open the voice assistant or return to a recent conversation. The menu lists up to three active conversations in order of last update, subject to launcher capacity.
 
-APK: **`Pangxiaopang-3.3.5-2026111673.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111674.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-long-chat-measure)** · [Changelog](etax/README.md#release-2026111673)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-launcher-chats)** · [Changelog](etax/README.md#release-2026111674)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 
