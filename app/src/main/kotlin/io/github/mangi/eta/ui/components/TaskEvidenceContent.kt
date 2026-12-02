@@ -44,6 +44,12 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
 
 private data class DocumentNotice(@androidx.annotation.StringRes val message: Int, val path: String)
 
+private sealed interface ScreenshotPreview {
+    data object Loading : ScreenshotPreview
+    data object Unavailable : ScreenshotPreview
+    data class Ready(val bitmap: android.graphics.Bitmap) : ScreenshotPreview
+}
+
 @Composable
 private fun EvidenceForRun(runId: String, hasSources: Boolean) {
     val context = LocalContext.current
@@ -158,12 +164,27 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
             .onFailure { error = true }
     }
     if (error) Text(stringResource(R.string.task_evidence_unavailable))
-    if (photo && items.screenshot != null) {
-        val bitmap by produceState<android.graphics.Bitmap?>(null, items.screenshot, revision) {
-            value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(items.screenshot.absolutePath) }
+    if (photo) {
+        val file = items.screenshot
+        var attempt by remember { mutableIntStateOf(0) }
+        val preview by produceState<ScreenshotPreview>(ScreenshotPreview.Loading, file, revision, attempt) {
+            value = ScreenshotPreview.Loading
+            value = withContext(Dispatchers.IO) {
+                file?.let { BitmapFactory.decodeFile(it.absolutePath) }?.let(ScreenshotPreview::Ready)
+                    ?: ScreenshotPreview.Unavailable
+            }
         }
-        EtaWindowDialog(show = true, title = stringResource(R.string.task_evidence_screenshot), onDismissRequest = { photo = false }) {
-            bitmap?.let { Image(it.asImageBitmap(), stringResource(R.string.task_evidence_screenshot), Modifier.fillMaxWidth().heightIn(max = 420.dp)) }
+        val title = stringResource(R.string.task_evidence_screenshot)
+        EtaWindowDialog(show = true, title = title, onDismissRequest = { photo = false }) {
+            when (val result = preview) {
+                ScreenshotPreview.Loading -> top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(size = 24.dp)
+                ScreenshotPreview.Unavailable -> {
+                    Text(stringResource(R.string.task_evidence_screenshot_unreadable))
+                    CardAction(R.string.action_retry, true) { attempt++ }
+                }
+                is ScreenshotPreview.Ready -> Image(result.bitmap.asImageBitmap(), title,
+                    Modifier.fillMaxWidth().heightIn(max = 420.dp))
+            }
         }
     }
     text?.takeIf { it.first in items.documents }?.let { (doc, body) ->

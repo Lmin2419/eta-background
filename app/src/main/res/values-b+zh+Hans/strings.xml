@@ -2512,4 +2512,5 @@
     <string name="search_settings_group">设置</string>
     <string name="search_show_all">显示全部（%1$d）</string>
     <string name="search_chats_unavailable">暂时无法搜索对话</string>
+  <string name="task_evidence_screenshot_unreadable">这张截图无法读取。</string>
 </resources>

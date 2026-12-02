@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111690`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111691`**，引擎 `20261130-e53-recents-takeover`。
 
-角色链接预览失败时，在原输入框显示错误并保留原文。可直接修正和重试，取消后清除草稿。
+任务截图损坏时，原预览框会提示无法读取。修复文件后可以在原框重试，关闭后回到同一张任务卡。
 
-安装包 **`Pangxiaopang-3.3.5-2026111690.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111691.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-link-retry)** · [更新记录](etax/README.md#release-2026111690)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-screenshot-retry)** · [更新记录](etax/README.md#release-2026111691)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

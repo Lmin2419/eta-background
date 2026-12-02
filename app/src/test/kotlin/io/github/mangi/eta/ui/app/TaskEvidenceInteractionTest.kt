@@ -142,6 +142,26 @@ class TaskEvidenceInteractionTest {
         assertEquals(PixelCopy.SUCCESS, shot.result)
     }
 
+    @Test fun damagedScreenshotCanBeRetriedInTheSameDialog() {
+        val context = RuntimeEnvironment.getApplication()
+        val store = TaskEvidenceStore.get(context)
+        val run = "retry-damaged-screenshot"
+        val image = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
+        try { store.saveScreenshot(run, store.generation(), image) } finally { image.recycle() }
+        val file = checkNotNull(store.list(run).screenshot)
+        val good = file.readBytes()
+        file.writeBytes(byteArrayOf(1, 2, 3))
+        val title = context.getString(R.string.task_evidence_screenshot)
+        val shot = DeviceModeScreens.capture("evidence-screenshot-retry", deviceMode = false, act = { panel ->
+            panel.click(panel.awaitNode(title))
+            panel.awaitNode(context.getString(R.string.task_evidence_screenshot_unreadable))
+            file.writeBytes(good)
+            panel.click(panel.awaitNode(context.getString(R.string.action_retry)))
+            panel.awaitNode(title, image = true)
+        }) { TaskEvidenceContent(run, false) }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
+    }
+
     private fun Stage3TestPanel.awaitNode(label: String, image: Boolean = false): androidx.compose.ui.semantics.SemanticsNode {
         val end = System.nanoTime() + 5_000_000_000L
         while (System.nanoTime() < end) {
