@@ -69,6 +69,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
+import io.github.mangi.eta.ui.components.chatCommands
+import io.github.mangi.eta.ui.components.ChatCommandSource
 import io.github.mangi.eta.ui.components.ChatHomeShortcuts
 import io.github.mangi.eta.ui.model.latestContextUsage
 import io.github.mangi.eta.ui.model.PermissionStatusUi
@@ -960,6 +962,11 @@ fun AgentAppRoot(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,
                         homeShortcuts = ChatHomeShortcuts(
+                            commands = ChatCommandSource(
+                                refresh = { skills.refreshSkills(); characterStore.loadLibrary() },
+                                entries = { chatCommands(commonTasks.tasks, skills.skillsState.skills, characterStore.characters) },
+                                openCharacter = { if (navigator.current() == AppRoute.Home) pushRoute(AppRoute.CharacterDetail(it)) },
+                            ),
                             conversationId = agentState.conversationPaneState.selectedConversationId, onOpenTasks = ::openTasks,
                             tasks = commonTasks.tasks.sortedWith(compareBy { task -> recentTaskIds.indexOf(task.id).takeIf { it >= 0 } ?: Int.MAX_VALUE }),
                             missingSetupCount = if (agentState.conversationPaneState.conversations.all { it.preview.isBlank() || it.preview == resources.getString(R.string.conversation_preview_empty) })

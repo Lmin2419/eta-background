@@ -2525,4 +2525,10 @@
   <string name="widget_running">Running tasks (%1$d)</string>
   <string name="widget_paused">Paused</string>
   <string name="widget_step">Step %1$d of %2$d</string>
+    <string name="command_task">Task</string>
+    <string name="command_skill">Skill</string>
+    <string name="command_character">Character</string>
+    <string name="command_panel">Commands</string>
+    <string name="command_empty">No matching commands</string>
+    <string name="command_skill_draft">Use the skill “%1$s” to\u0020</string>
 </resources>

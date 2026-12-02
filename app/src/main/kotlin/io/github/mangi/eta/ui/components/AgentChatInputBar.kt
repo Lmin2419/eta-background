@@ -55,6 +55,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -271,6 +274,9 @@ internal fun AgentChatInputBar(
         }
     }
     val shortcuts = LocalChatHomeShortcuts.current
+    var composerFocused by remember { mutableStateOf(false) }
+    val commands = shortcuts.commands.takeIf { remoteComposer == null && !isEditingMessage }
+    val commandMenu = rememberChatCommandMenu(textFieldState, commands, composerFocused)
     val speechState by dictation.state.collectAsState()
     var microphoneHold by remember { mutableStateOf(false) }
     var microphoneTapRequest by remember { mutableStateOf(false) }
@@ -318,8 +324,8 @@ internal fun AgentChatInputBar(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(if (commands == null) Modifier else
+            Modifier.onFocusChanged { composerFocused = it.hasFocus }.focusGroup()),
     ) {
         ConversationLiveTasks(shortcuts.conversationId, shortcuts.onOpenTasks)
         remoteComposer?.aboveInput?.invoke()
@@ -358,6 +364,7 @@ internal fun AgentChatInputBar(
             )
         }
 
+        if (commandMenu != null) ChatCommandPanel(commandMenu)
         if (interruptArmed) Text(stringResource(R.string.eta_interrupt_release),
             style = EtaTheme.type.footnote, color = EtaTheme.colors.onAccentSoft,
             modifier = Modifier.background(EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull)
@@ -473,7 +480,8 @@ internal fun AgentChatInputBar(
                                 .fillMaxWidth()
                                 // 多行输入时高度用弹簧平滑变化，不跳。
                                 .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f))
-                                .focusRequester(focusRequester),
+                                .focusRequester(focusRequester)
+                                .onPreviewKeyEvent { event -> commandMenu?.handle(event, textFieldState.composition != null) == true },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                             textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(EtaTheme.colors.accent),

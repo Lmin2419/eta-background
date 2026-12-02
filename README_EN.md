@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111680`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111681`**, engine `20261130-e53-recents-takeover`.
 
-Add the Chat and tasks widget to your home screen. Tap Write to open a draft with the keyboard, or tap a running task to return to its conversation.
+Type `/` in a local chat to find saved tasks, enabled skills and characters. Choose a task or skill to fill the draft, or a character to open their profile. Use the arrow keys and Enter to choose, or Escape to dismiss.
 
-APK: **`Pangxiaopang-3.3.5-2026111680.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111681.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-home-widget)** · [Changelog](etax/README.md#release-2026111680)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-command-panel)** · [Changelog](etax/README.md#release-2026111681)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

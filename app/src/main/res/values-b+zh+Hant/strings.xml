@@ -2498,4 +2498,10 @@
   <string name="widget_running">%1$d 個任務進行中</string>
   <string name="widget_paused">已暫停</string>
   <string name="widget_step">第 %1$d / %2$d 步</string>
+    <string name="command_task">任務</string>
+    <string name="command_skill">技能</string>
+    <string name="command_character">角色</string>
+    <string name="command_panel">命令</string>
+    <string name="command_empty">沒有相符的命令</string>
+    <string name="command_skill_draft">請使用「%1$s」幫我</string>
 </resources>
