@@ -119,6 +119,19 @@ class AppearanceColorsScreensTest {
         DeviceModeScreens.capture("theme-applied", deviceMode = false, act = {
             open(it, "界面主题")
             open(it, "看板")
+            // Wait for the settings page to reflect the DataStore write before destroying its activity.
+            fun showsBoardSummary() = it.nodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "看板" } == true &&
+                    generateSequence(node) { ancestor -> ancestor.parent }.none { ancestor ->
+                        ancestor.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton
+                    }
+            }
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (!showsBoardSummary() && System.nanoTime() < deadline) {
+                it.advance(2)
+                Thread.sleep(15)
+            }
+            assertTrue("The settings page should show the saved board layout", showsBoardSummary())
         }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
         assertEquals(io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE, runBlocking { AppearanceSettingsRepository.settings() }.themePreset)
     }
