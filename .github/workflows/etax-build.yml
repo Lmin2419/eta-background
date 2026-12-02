@@ -61,9 +61,39 @@ jobs:
           # Only the Robolectric test JVM reads this property. Use the Google-hosted Central mirror for Android jars.
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
         run: |
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 \
+          # Keep a stalled host test identifiable before the runner's 45-minute cutoff.
+          cat > "$RUNNER_TEMP/etax-unit.gradle" <<'GRADLE'
+          allprojects {
+              tasks.withType(Test).configureEach {
+                  // Recreate the test JVM between batches of 50 classes.
+                  forkEvery = 50
+                  def lastTest = new File(System.getenv("RUNNER_TEMP"), "etax-current-test")
+                  beforeTest { test -> lastTest.text = test.className + "." + test.name }
+              }
+          }
+          GRADLE
+          (
+            last_reported=0
+            while sleep 60; do
+              marker="$RUNNER_TEMP/etax-current-test"
+              [[ -f "$marker" ]] || continue
+              changed=$(stat -c %Y "$marker")
+              if (( $(date +%s) - changed >= 180 && changed != last_reported )); then
+                last_reported=$changed
+                echo "::warning::Waiting for $(cat "$marker")"
+                for pid in $(jcmd -l | awk '/GradleWorkerMain/ {print $1}'); do
+                  jcmd "$pid" Thread.print || true
+                done
+              fi
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          ./gradlew --init-script "$RUNNER_TEMP/etax-unit.gradle" --no-daemon --no-configuration-cache --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
             :app:testDebugUnitTest
+          kill "$watcher" 2>/dev/null || true
+          trap - EXIT
           # Keep CPU-heavy lint away from time-bounded Robolectric UI recovery tests.
           ./gradlew --no-daemon --no-configuration-cache --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
