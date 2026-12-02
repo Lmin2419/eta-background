@@ -76,7 +76,7 @@ internal object AgentRuntimeImageTransfer {
                 AppStrings.get(R.string.runtime_err_image_cache_create, "无法创建图片传输缓存"),
             )
         }
-        cleanupStaleFiles(cacheDirectory)
+        runCatching { clearStale(context) }
 
         val files = mutableListOf<File>()
         val wireImages = mutableListOf<AgentRuntimeWire.WireImage>()
@@ -502,13 +502,21 @@ internal object AgentRuntimeImageTransfer {
     private fun String.isRemoteUrl(): Boolean =
         startsWith("https://", ignoreCase = true) || startsWith("http://", ignoreCase = true)
 
-    private fun cleanupStaleFiles(directory: File) {
+    private fun staleFiles(directory: File): List<File> {
+        if (java.nio.file.Files.isSymbolicLink(directory.toPath())) throw java.io.IOException("Unexpected image cache")
+        if (!directory.exists()) return emptyList()
         val cutoff = System.currentTimeMillis() - STALE_FILE_AGE_MILLIS
-        runCatching {
-            directory.listFiles().orEmpty()
-                .asSequence()
-                .filter { file -> file.isFile && file.lastModified() < cutoff }
-                .forEach { file -> file.delete() }
+        return (directory.listFiles() ?: throw java.io.IOException("Image cache unavailable")).filter { file ->
+            !java.nio.file.Files.isSymbolicLink(file.toPath()) && file.isFile && file.name.startsWith("image-") && file.name.endsWith(".bin") && file.lastModified() < cutoff
+        }
+    }
+
+    fun staleUsage(context: Context) =
+        io.github.mangi.eta.core.StorageUsage.of(staleFiles(File(context.cacheDir, CACHE_DIRECTORY)))
+
+    fun clearStale(context: Context) {
+        for (file in staleFiles(File(context.cacheDir, CACHE_DIRECTORY))) {
+            java.nio.file.Files.deleteIfExists(file.toPath())
         }
     }
 }

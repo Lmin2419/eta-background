@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
 import android.content.Context
+import io.github.mangi.eta.core.StorageUsage
 import android.graphics.Bitmap
 import android.os.Environment
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -8,6 +9,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.Path
+import java.nio.file.LinkOption
+import java.nio.file.FileVisitResult
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -17,7 +24,6 @@ internal data class EvidenceDocument(val relativePath: String, val snapshot: Fil
     val name get() = relativePath.substringAfterLast('/')
 }
 internal data class TaskAttachments(val screenshot: File?, val documents: List<EvidenceDocument>, val images: List<String>, val openedUrl: String?)
-internal data class EvidenceUsage(val files: Int, val bytes: Long)
 
 /** All readers and writers live in the app process. Only committed artifacts are exposed to the viewer. */
 internal class TaskEvidenceStore(private val root: File, private val quota: Long = 200L * 1024 * 1024) {
@@ -122,8 +128,9 @@ internal class TaskEvidenceStore(private val root: File, private val quota: Long
         }
     }
 
-    @Synchronized fun usage(): EvidenceUsage {
-        val files = root.walkTopDown().filter { it.isFile }.toList()
+    @Synchronized fun usage(): StorageUsage {
+        val files = root.walkTopDown().onEnter { !Files.isSymbolicLink(it.toPath()) }
+            .filter { !Files.isSymbolicLink(it.toPath()) && it.isFile }.toList()
         val count = files.sumOf { file ->
             when (file.name) {
                 "screen.webp", "document" -> 1L
@@ -133,12 +140,30 @@ internal class TaskEvidenceStore(private val root: File, private val quota: Long
                 else -> 0L
             }
         }
-        return EvidenceUsage(count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), files.sumOf { it.length() })
+        return StorageUsage(count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), files.sumOf { it.length() })
     }
 
     @Synchronized fun clear() {
         generation++
-        try { check(!root.exists() || root.deleteRecursively()) } finally { updates.value++ }
+        try {
+            val path = root.toPath()
+            if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+                // Walk without following links, including a link at the evidence root.
+                Files.walkFileTree(path, object : SimpleFileVisitor<Path>() {
+                    override fun visitFile(file: Path, attrs: BasicFileAttributes):
+                        FileVisitResult {
+                        Files.delete(file)
+                        return FileVisitResult.CONTINUE
+                    }
+                    override fun postVisitDirectory(dir: Path, error: IOException?):
+                        FileVisitResult {
+                        if (error != null) throw error
+                        Files.delete(dir)
+                        return FileVisitResult.CONTINUE
+                    }
+                })
+            }
+        } finally { updates.value++ }
     }
 
     private fun trim(run: File, slot: File? = null) {
@@ -179,7 +204,7 @@ internal class TaskEvidenceStore(private val root: File, private val quota: Long
         private const val MAX_DOCUMENT_BYTES = 2L * 1024 * 1024
         private val stores = mutableMapOf<File, java.lang.ref.WeakReference<TaskEvidenceStore>>()
         @Synchronized fun get(context: Context): TaskEvidenceStore {
-            val dir = File(context.applicationContext.filesDir, "evidence").canonicalFile
+            val dir = File(context.applicationContext.filesDir, "evidence").absoluteFile
             stores[dir]?.get()?.let { return it }
             stores.entries.removeAll { it.value.get() == null }
             return TaskEvidenceStore(dir).also { stores[dir] = java.lang.ref.WeakReference(it) }

@@ -49,7 +49,7 @@ class TaskEvidenceStoreTest {
         output(store, sensitive = true)
         for (p in listOf("/data/private.txt", "/sdcard/Documents/../private.txt", "/sdcard/Download/.secret",
             "/sdcard/Documents/sub/../notes.md", "content://example/notes.md")) output(store, path = p)
-        assertEquals(0, store.usage().files)
+        assertEquals(0, store.usage().items)
     }
 
     @Test fun lastFrameIsScaledAndStoredAsWebpAndClearInvalidatesPendingWriters() {
@@ -72,7 +72,7 @@ class TaskEvidenceStoreTest {
         assertNull(store.list("two").screenshot)
         store.clear()
         output(store, epoch = epoch)
-        assertEquals(EvidenceUsage(0,0), store.usage())
+        assertEquals(io.github.mangi.eta.core.StorageUsage(0,0), store.usage())
         output(store)
         assertNotNull(store.list("one").documents.single().snapshot)
     }

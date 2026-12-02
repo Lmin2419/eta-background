@@ -38,6 +38,45 @@ class DeviceModeScreensTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun storageCleanup() = variants("storage-cleanup", deviceMode = false) {
+        val usages = io.github.mangi.eta.agent.runtime.StorageCategory.entries.associateWith { category ->
+            io.github.mangi.eta.core.StorageUsage(category.ordinal + 1, 1024L * 300 * category.ordinal + 256)
+        }
+        io.github.mangi.eta.ui.StorageCleanupContent(usages, null, null, {}, {}, {})
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun storageCleanupConfirmation() {
+        val category = io.github.mangi.eta.agent.runtime.StorageCategory.GENERATED
+        val cleared = mutableListOf<io.github.mangi.eta.agent.runtime.StorageCategory>()
+        val shot = DeviceModeScreens.capture("storage-confirmation", deviceMode = false, act = { panel ->
+            fun tap(label: String) {
+                val node = panel.nodes().first { n ->
+                    n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == label } == true
+                }
+                panel.click(node)
+                panel.advance(30)
+            }
+            tap("生成的图片")
+            tap("取消")
+            assertTrue(cleared.isEmpty())
+            tap("生成的图片")
+            tap("确认清理")
+            assertEquals(listOf(category), cleared)
+            tap("生成的图片")
+        }) {
+            DeviceModeScreens.SettingsProviders {
+                io.github.mangi.eta.ui.StorageCleanupContent(
+                    mapOf(category to io.github.mangi.eta.core.StorageUsage(2, 2048)), null, null, {}, {}, cleared::add,
+                )
+            }
+        }
+        check("storage-confirmation", shot)
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun dataBackupActions() = variants("backup-encryption", deviceMode = false) {
         DeviceModeScreens.SettingsProviders {
             io.github.mangi.eta.ui.screens.backup.DataBackupScreen(

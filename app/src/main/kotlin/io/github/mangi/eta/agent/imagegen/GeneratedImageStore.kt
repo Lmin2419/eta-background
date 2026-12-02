@@ -13,6 +13,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.core.safeLogType
+import io.github.mangi.eta.core.StorageUsage
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -225,54 +226,40 @@ internal object GeneratedImageStore {
         }
     }
 
-    fun clearAll(context: Context): Int {
+    private fun completedImages(dir: File): List<File> {
+        if (java.nio.file.Files.isSymbolicLink(dir.toPath())) throw IOException("Unexpected image folder")
+        if (!dir.exists()) return emptyList()
+        return (dir.listFiles() ?: throw IOException("Generated image folder unavailable")).filter { file ->
+            !java.nio.file.Files.isSymbolicLink(file.toPath()) && file.isFile && file.name != INDEX_FILE &&
+                !file.name.endsWith(".tmp") && !file.name.endsWith(".bak") && !file.name.endsWith(".new")
+        }
+    }
+
+    fun clearAll(context: Context, requireComplete: Boolean = false): Int {
         val dir = storageDir(context)
         return synchronized(indexLock) {
-            var removed = 0
-            dir.listFiles()?.forEach { file ->
-                if (file.isFile &&
-                    file.name != INDEX_FILE &&
-                    !file.name.endsWith(".tmp") &&
-                    !file.name.endsWith(".bak") &&
-                    !file.name.endsWith(".new") &&
-                    file.delete()
-                ) {
-                    removed += 1
-                }
+            val files = try { completedImages(dir) } catch (failure: IOException) {
+                if (requireComplete) throw failure else return@synchronized 0
             }
-            val survivors = dir.listFiles()
-                ?.filter {
-                    it.isFile &&
-                        it.name != INDEX_FILE &&
-                        !it.name.endsWith(".tmp") &&
-                        !it.name.endsWith(".bak") &&
-                        !it.name.endsWith(".new")
-                }
-                ?.mapTo(HashSet()) { it.absolutePath }
-                .orEmpty()
+            val removed = files.count { it.delete() }
+            val survivors = files.filter { it.exists() }.mapTo(HashSet()) { it.absolutePath }
             val remaining = readIndexLocked(dir).filter { it.filePath in survivors }
             val survivorIds = remaining.mapTo(HashSet()) { it.id }
-            runCatching { writeIndexAtomicLocked(dir, remaining) }
+            val index = runCatching { writeIndexAtomicLocked(dir, remaining) }
             latestBySession.entries.removeIf { it.value !in survivorIds }
+            if (requireComplete) {
+                index.getOrThrow()
+                if (survivors.isNotEmpty()) throw IOException("Some generated images remain")
+            }
             removed
         }
     }
 
-    fun totalStorageBytes(context: Context): Long {
-        val dir = storageDir(context)
-        return synchronized(indexLock) {
-            dir.listFiles()
-                ?.filter {
-                    it.isFile &&
-                        it.name != INDEX_FILE &&
-                        !it.name.endsWith(".tmp") &&
-                        !it.name.endsWith(".bak") &&
-                        !it.name.endsWith(".new")
-                }
-                ?.sumOf { it.length() }
-                ?: 0L
-        }
+    fun storageUsage(context: Context): StorageUsage = synchronized(indexLock) {
+        StorageUsage.of(completedImages(File(context.applicationContext.filesDir, DIR_NAME)))
     }
+
+    fun totalStorageBytes(context: Context): Long = try { storageUsage(context).bytes } catch (_: IOException) { 0L }
 
     fun saveToSystemGallery(context: Context, source: String): Result<Uri> = runCatching {
         val (bytes, mimeType) = decodeSourceBytes(source)

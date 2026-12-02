@@ -65,6 +65,18 @@ internal object RuntimeDiagnostics {
     private fun recentRuns(context: Context): JSONArray =
         runCatching { JSONArray(java.io.File(context.filesDir, RUN_DIGESTS_FILE).readText()) }.getOrNull() ?: JSONArray()
 
+    @Synchronized fun storageUsage(context: Context): io.github.mangi.eta.core.StorageUsage {
+        val files = listOf(java.io.File(context.filesDir, RUN_DIGESTS_FILE)) +
+            com.eta.shadow.EngineJournal.storedFiles(context)
+        return io.github.mangi.eta.core.StorageUsage.of(files.filter { it.isFile })
+    }
+
+    @Synchronized fun clearStoredLogs(context: Context) {
+        com.eta.shadow.EngineJournal.clear(context)
+        java.nio.file.Files.deleteIfExists(java.io.File(context.filesDir, RUN_DIGESTS_FILE).toPath())
+        events.clear()
+    }
+
     private const val RUN_DIGESTS_FILE = "run_digests.json"
     private const val RUN_DIGEST_LIMIT = 20
 

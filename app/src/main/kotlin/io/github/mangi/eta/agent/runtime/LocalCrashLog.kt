@@ -104,6 +104,12 @@ internal class LocalCrashLog(context: Context) {
     }
 
     fun records(): List<CrashRecord> = withLock { read().records }
+    fun storageUsage() = withLock {
+        val count = try { read().records.size } catch (_: org.json.JSONException) { 1 }
+        // Clearing leaves a timestamp so Android cannot reimport old exits.
+        io.github.mangi.eta.core.StorageUsage(count, if (count == 0) 0L else file.length())
+    }
+
     fun clear() = withLock {
         val state = try { read() } catch (_: org.json.JSONException) { State() }
         write(State(clearedAt = maxOf(state.clearedAt, System.currentTimeMillis(), state.records.firstOrNull()?.time ?: 0)))
