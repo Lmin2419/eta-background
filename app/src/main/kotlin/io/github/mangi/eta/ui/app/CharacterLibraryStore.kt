@@ -74,6 +74,8 @@ internal class CharacterLibraryStore(
         private set
     var linkDraft by mutableStateOf<String?>(null)
         private set
+    var linkError by mutableStateOf<String?>(null)
+        private set
     var readingImport by mutableStateOf(false)
         private set
     private var importRead: Job? = null
@@ -168,24 +170,29 @@ internal class CharacterLibraryStore(
     }
 
     fun editLinkDraft(value: String?) {
+        if (readingImport) discardImport()
+        linkError = null
         linkDraft = value?.take(CharacterShareLink.MAX_LENGTH + 1)
     }
 
-    fun previewLink(link: String) = readImport { CharacterRepository.prepareLink(link) }
+    fun previewLink(link: String) = readImport(linkDraft ?: link) { CharacterRepository.prepareLink(link) }
 
-    private fun readImport(read: () -> PreparedCharacterImport) {
+    private fun readImport(retainLink: String? = null, read: () -> PreparedCharacterImport) {
         discardImport()
+        linkDraft = retainLink?.take(CharacterShareLink.MAX_LENGTH + 1)
         readingImport = true
         importRead = scope.launch {
             try {
                 importPreview = io { read() }
+                linkDraft = null
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 if (!isActive) return@launch
                 AndroidAgentLogger.warn("CharacterLibrary preview_failed type=${error.javaClass.simpleName}")
-                notice = characterCardImportMessage((error as? CharacterCardException)?.code)
+                val message = characterCardImportMessage((error as? CharacterCardException)?.code)
                     ?: AppStrings.get(R.string.character_error_import_generic, "角色卡导入失败")
+                if (retainLink == null) notice = message else linkError = message
             } finally {
                 if (isActive) readingImport = false
             }
@@ -194,6 +201,7 @@ internal class CharacterLibraryStore(
 
     fun discardImport() {
         linkDraft = null
+        linkError = null
         importRead?.cancel()
         importRead = null
         readingImport = false

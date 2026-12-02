@@ -75,9 +75,9 @@ internal fun CharacterLibraryScreen(
         EtaCouiInputDialog(visible = true, title = stringResource(R.string.role_link_import),
             value = draft, onValueChange = store::editLinkDraft,
             message = stringResource(R.string.role_link_paste), confirmText = stringResource(R.string.role_link_preview),
-            confirmEnabled = draft.isNotBlank() && !tooLong,
-            error = if (tooLong) stringResource(R.string.role_link_large) else null,
-            onConfirm = { store.previewLink(draft.trim()) }, onDismissRequest = { store.editLinkDraft(null) })
+            confirmEnabled = draft.isNotBlank() && !tooLong && !store.readingImport,
+            error = if (tooLong) stringResource(R.string.role_link_large) else store.linkError,
+            onConfirm = { store.previewLink(draft.trim()) }, onDismissRequest = store::discardImport)
     }
     val activity = LocalActivity.current
     DisposableEffect(store, activity) {
