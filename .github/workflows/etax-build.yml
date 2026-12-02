@@ -57,6 +57,9 @@ jobs:
         run: bash etax/embed_engine.sh
 
       - name: 后台任务回归与静态检查
+        env:
+          # Only the Robolectric test JVM reads this property. Use the Google-hosted Central mirror for Android jars.
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
         run: |
           ./gradlew --no-daemon --no-configuration-cache --max-workers=2 \
             "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
