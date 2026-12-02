@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111686`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111687`**，引擎 `20261130-e53-recents-takeover`。
 
-完成卡会显示打不开的附件名，并在原件选择未完成时说明该选哪份文件。切换任务后展示当前卡的附件。
+粘贴角色链接时旋转屏幕，可继续刚才的输入。取消或离开角色库后会清掉草稿。
 
-安装包 **`Pangxiaopang-3.3.5-2026111686.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111687.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-evidence-feedback)** · [更新记录](etax/README.md#release-2026111686)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-link-draft)** · [更新记录](etax/README.md#release-2026111687)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

@@ -5,6 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import android.view.PixelCopy
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.ViewModelProvider
+import io.github.mangi.eta.ui.components.Stage3TestPanel
+import org.robolectric.Robolectric
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import io.github.mangi.eta.R
@@ -89,6 +96,46 @@ class CharacterImportPreviewTest {
         store.confirmImport(checkNotNull(store.importPreview))
         waitUntil { store.importedCharacterId != null }
         assertEquals("林舟", runBlocking { CharacterRepository.list().single() }.card.name)
+    }
+
+    @Test fun reCreatingActivityKeepsDraftAndLeavingLibraryDropsIt() {
+        val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val visible = mutableStateOf(true)
+        val draft = "etax://character/v1#unfinished"
+        fun storeOf(activity: ComponentActivity) = ViewModelProvider(activity)[CharacterLibraryViewModel::class.java].store
+        fun panelOf(activity: ComponentActivity): Stage3TestPanel {
+            val library = storeOf(activity)
+            return Stage3TestPanel(activity, blur = false) {
+                if (visible.value) CharacterLibraryScreen(library, onNavigate = {}, onBack = {})
+            }.also { it.advance(40) }
+        }
+        val old = panelOf(host.get())
+        var restored: Stage3TestPanel? = null
+        try {
+            val title = app.getString(R.string.role_link_import)
+            old.click(old.nodes().first { title in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            old.advance(30)
+            val editor = old.nodes().last { it.config.contains(SemanticsActions.SetText) }
+            assertTrue(editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(draft)))
+            old.advance(4)
+            val retained = storeOf(host.get())
+            assertEquals(draft, retained.linkDraft)
+            host.recreate()
+            assertSame(retained, storeOf(host.get()))
+            val current = panelOf(host.get())
+            restored = current
+            assertTrue(current.nodes().any { it.config.getOrNull(SemanticsProperties.EditableText)?.text == draft })
+            visible.value = false
+            current.advance(12)
+            assertNull(retained.linkDraft)
+            visible.value = true
+            current.advance(15)
+            assertTrue(current.nodes().none { it.config.getOrNull(SemanticsProperties.EditableText)?.text == draft })
+        } finally {
+            restored?.close()
+            old.close()
+            host.pause().stop().destroy()
+        }
     }
 
     @Test fun shareActionOpensAndroidChooserWithReviewedTextCard() {

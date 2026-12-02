@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.roleplay.CharacterBookDraft
 import io.github.mangi.eta.agent.roleplay.CharacterCard
+import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardCompatibility
 import io.github.mangi.eta.agent.roleplay.CharacterCardException
@@ -70,6 +71,8 @@ internal class CharacterLibraryStore(
     var importPreview by mutableStateOf<PreparedCharacterImport?>(null)
         private set
     var importedCharacterId by mutableStateOf<String?>(null)
+        private set
+    var linkDraft by mutableStateOf<String?>(null)
         private set
     var readingImport by mutableStateOf(false)
         private set
@@ -164,6 +167,10 @@ internal class CharacterLibraryStore(
             ?: error("CHARACTER_INPUT_UNAVAILABLE")
     }
 
+    fun editLinkDraft(value: String?) {
+        linkDraft = value?.take(CharacterShareLink.MAX_LENGTH + 1)
+    }
+
     fun previewLink(link: String) = readImport { CharacterRepository.prepareLink(link) }
 
     private fun readImport(read: () -> PreparedCharacterImport) {
@@ -186,6 +193,7 @@ internal class CharacterLibraryStore(
     }
 
     fun discardImport() {
+        linkDraft = null
         importRead?.cancel()
         importRead = null
         readingImport = false

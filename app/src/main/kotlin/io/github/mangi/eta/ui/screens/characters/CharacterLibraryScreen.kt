@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.runtime.mutableStateOf
 import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog
 import androidx.compose.material.icons.outlined.FileUpload
@@ -71,15 +70,14 @@ internal fun CharacterLibraryScreen(
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) store.previewImport(uri)
     }
-    var linkDraft by remember { mutableStateOf<String?>(null) }
-    linkDraft?.let { draft ->
+    store.linkDraft?.let { draft ->
         val tooLong = draft.length > CharacterShareLink.MAX_LENGTH
         EtaCouiInputDialog(visible = true, title = stringResource(R.string.role_link_import),
-            value = draft, onValueChange = { linkDraft = it.take(CharacterShareLink.MAX_LENGTH + 1) },
+            value = draft, onValueChange = store::editLinkDraft,
             message = stringResource(R.string.role_link_paste), confirmText = stringResource(R.string.role_link_preview),
             confirmEnabled = draft.isNotBlank() && !tooLong,
             error = if (tooLong) stringResource(R.string.role_link_large) else null,
-            onConfirm = { linkDraft = null; store.previewLink(draft.trim()) }, onDismissRequest = { linkDraft = null })
+            onConfirm = { store.previewLink(draft.trim()) }, onDismissRequest = { store.editLinkDraft(null) })
     }
     val activity = LocalActivity.current
     DisposableEffect(store, activity) {
@@ -115,7 +113,7 @@ internal fun CharacterLibraryScreen(
             } else EtaIconButton(onClick = importCard, enabled = !store.busy) {
                 Icon(Icons.Outlined.FileUpload, contentDescription = stringResource(R.string.character_action_import_card))
             }
-            EtaIconButton(onClick = { linkDraft = "" }, enabled = !store.busy && !store.readingImport) {
+            EtaIconButton(onClick = { store.editLinkDraft("") }, enabled = !store.busy && !store.readingImport) {
                 Icon(Icons.Outlined.Link, contentDescription = stringResource(R.string.role_link_import))
             }
             EtaIconButton(onClick = createCharacter, enabled = !store.busy) {
