@@ -2513,4 +2513,6 @@
     <string name="search_show_all">显示全部（%1$d）</string>
     <string name="search_chats_unavailable">暂时无法搜索对话</string>
   <string name="task_evidence_screenshot_unreadable">这张截图无法读取。</string>
+  <string name="assistant_test_open">测试唤起胖小胖</string>
+  <string name="assistant_oppo_test_hint">点这里可直接打开助手。如果这里能打开，长按电源键却打开小布，请在 ColorOS 系统设置中搜索「电源键」查看可选快捷操作。</string>
 </resources>

@@ -2540,4 +2540,6 @@
     <string name="search_show_all">Show all (%1$d)</string>
     <string name="search_chats_unavailable">Conversation search is temporarily unavailable</string>
   <string name="task_evidence_screenshot_unreadable">This screenshot could not be read.</string>
+  <string name="assistant_test_open">Test assistant launch</string>
+  <string name="assistant_oppo_test_hint">Opens this assistant directly. If it opens here but holding the power button starts Breeno, check the power button shortcut in ColorOS Settings.</string>
 </resources>

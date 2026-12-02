@@ -26,6 +26,8 @@ import io.github.mangi.eta.ui.components.PermissionHealthCard
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.StatusSuccess
+import android.os.Build
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -387,13 +389,18 @@ internal fun SettingsPageContent(
             }
         }
     }
-    var ownerBeforeAssistantSettings by remember { mutableStateOf<DefaultAssistantOwner?>(null) }
+    var ownerBeforeAssistantSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<DefaultAssistantOwner?>(null) }
+    val assistantRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        scheduleAssistantRoleRefresh()
+    }
     val openAssistantSettings: () -> Unit = {
-        val currentStatus = AssistantRoleHelper.queryStatus(context)
-        assistantRoleStatus = currentStatus
-        if (AssistantRoleHelper.openSystemSettings(context)) {
-            ownerBeforeAssistantSettings = currentStatus.owner
-        } else {
+        val current = AssistantRoleHelper.queryStatus(context)
+        assistantRoleStatus = current
+        ownerBeforeAssistantSettings = current.owner
+        val request = AssistantRoleHelper.roleRequest(context)
+        val launched = request != null && runCatching { assistantRoleLauncher.launch(request) }.isSuccess
+        if (!launched && !AssistantRoleHelper.openSystemSettings(context)) {
+            ownerBeforeAssistantSettings = null
             io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
         }
     }
@@ -862,6 +869,20 @@ internal fun SettingsPageContent(
                         },
                         onClick = openAssistantSettings,
                     )
+                }
+                if (Build.MANUFACTURER.equals("OPPO", ignoreCase = true)) {
+                    put(R.string.assistant_test_open) { title ->
+                        EtaArrowPreference(
+                            title = title,
+                            summary = stringResource(R.string.assistant_oppo_test_hint),
+                            onClick = {
+                                val intent = Intent(context, io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity::class.java)
+                                    .setAction(Intent.ACTION_ASSIST)
+                                if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            },
+                        )
+                    }
                 }
                 put(R.string.native_assistant_title) {
                     NativeAssistantPreference(context)

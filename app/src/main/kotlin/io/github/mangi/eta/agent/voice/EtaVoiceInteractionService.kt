@@ -17,7 +17,12 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
         super.onReady()
         activeService = this
         if (Build.VERSION.SDK_INT >= 37) {
-            setInvocationEffectEnabled(true)
+            try {
+                setInvocationEffectEnabled(true)
+            } catch (_: SecurityException) {
+                // The role may have switched while this optional SystemUI effect was being enabled.
+                io.github.mangi.eta.core.AndroidAgentLogger.warn("Assistant invocation effect unavailable")
+            }
         }
         val pending = pendingPowerDeadline
         pendingPowerDeadline = 0

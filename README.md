@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111691`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111692`**，引擎 `20261130-e53-recents-takeover`。
 
-任务截图损坏时，原预览框会提示无法读取。修复文件后可以在原框重试，关闭后回到同一张任务卡。
+Android 17 的 PMX110 会先核对当前固件是否提供长按接口。「我的」新增直接唤起测试，可单独确认助手是否能打开。
 
-安装包 **`Pangxiaopang-3.3.5-2026111691.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111692.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-screenshot-retry)** · [更新记录](etax/README.md#release-2026111691)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-find-x10-assistant)** · [更新记录](etax/README.md#release-2026111692)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

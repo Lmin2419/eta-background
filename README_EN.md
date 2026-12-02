@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111691`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111692`**, engine `20261130-e53-recents-takeover`.
 
-Screenshot previews explain unreadable images and let you retry in the same dialog on the original task card.
+On Android 17 the PMX110 checks firmware support for the long-press route. An OPPO launch test lets you check the assistant separately from the physical button.
 
-APK: **`Pangxiaopang-3.3.5-2026111691.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111692.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-screenshot-retry)** · [Changelog](etax/README.md#release-2026111691)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-find-x10-assistant)** · [Changelog](etax/README.md#release-2026111692)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

@@ -8,7 +8,7 @@ internal object OplusPowerContract {
     /** 发出长按广播的厂商框架代码可能在这两个 jar 里。 */
     val FRAMEWORKS = listOf("/system/framework/oplus-services.jar", "/system/framework/services.jar")
 
-    fun isCandidate(model: String, sdk: Int) = model == "PMA110" && sdk == 37
+    fun isCandidate(model: String, sdk: Int) = sdk == 37 && (model == "PMA110" || model == "PMX110")
 
     /**
      * 备份是不是在这台手机上建的：比较构建指纹里的设备名（brand / product / device:release 里的 device 段），
@@ -19,14 +19,11 @@ internal object OplusPowerContract {
         return if (recorded != null) recorded == device else model == "PMA110"
     }
 
-    /**
-     * 同一机型、同一 Android 大版本（SDK）就认。以前还要求 oplus-services.jar 的 SHA-256 与核对过的那一版完全一致，
-     * 系统小版本更新（框架 jar 必然变）后就判成「固件不匹配」、电源键失效（2026111608 真机反馈）。
-     * 现在改查框架里还有没有这条长按通道：[frameworkHasRoute] 为 false（读得到框架代码、却找不到长按广播）才拒绝；
-     * 读不到（代码被预编译剥离）时不据此拒绝，配置后仍要实际长按确认，随时可以恢复原配置。
-     */
-    fun supported(model: String, sdk: Int, user: Int, frameworkHasRoute: Boolean?) =
-        isCandidate(model, sdk) && user == 0 && frameworkHasRoute != false
+    /** PMA110 has confirmed firmware history. On PMX110 require positive evidence of the OEM route. */
+    fun supported(model: String, sdk: Int, user: Int, frameworkHasRoute: Boolean?): Boolean {
+        if (!isCandidate(model, sdk) || user != 0) return false
+        return frameworkHasRoute ?: (model == "PMA110")
+    }
 }
 
 internal data class OplusPowerSnapshot(val user: Int, val broadcast: String, val gate: String?, val supported: Boolean,

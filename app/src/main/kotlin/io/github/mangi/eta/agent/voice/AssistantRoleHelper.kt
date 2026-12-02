@@ -73,6 +73,15 @@ internal object AssistantRoleHelper {
         }
     }
 
+    fun roleRequest(context: Context): Intent? {
+        val roles = context.getSystemService(RoleManager::class.java) ?: return null
+        return runCatching {
+            if (roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && !roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)) {
+                roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT)
+            } else null
+        }.getOrNull()
+    }
+
     fun buildSystemSettingsIntents(): List<Intent> = listOf(
         Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
         Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),

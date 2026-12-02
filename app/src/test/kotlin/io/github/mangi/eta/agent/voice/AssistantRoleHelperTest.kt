@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import android.app.role.RoleManager
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
@@ -108,6 +109,20 @@ class AssistantRoleHelperTest {
         )
         val noneStatus = AssistantRoleHelper.queryStatus(activity, gateway)
         assertEquals(DefaultAssistantOwner.NONE, noneStatus.owner)
+        controller.destroy()
+    }
+
+    @Test fun requestsAssistantRoleOnlyWhenAvailableAndUnheld() {
+        val controller = Robolectric.buildActivity(Activity::class.java).create()
+        val activity = controller.get()
+        val roles = activity.getSystemService(RoleManager::class.java)
+        val shadow = shadowOf(roles)
+        shadow.addAvailableRole(RoleManager.ROLE_ASSISTANT)
+        val request = checkNotNull(AssistantRoleHelper.roleRequest(activity))
+        assertEquals(roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT).action, request.action)
+        assertEquals(RoleManager.ROLE_ASSISTANT, request.getStringExtra("android.intent.extra.ROLE_NAME"))
+        shadow.addHeldRole(RoleManager.ROLE_ASSISTANT)
+        assertTrue(AssistantRoleHelper.roleRequest(activity) == null)
         controller.destroy()
     }
 

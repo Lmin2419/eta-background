@@ -1,7 +1,7 @@
 <resources>
     <string name="native_assistant_title">Power-key assistant (Root)</string>
     <string name="native_assistant_entry_summary">Built-in setup, original settings backup and restore</string>
-    <string name="native_assistant_explanation">No Vector or LSPosed required. Adapted per phone: on ColorOS (OnePlus PMA110) 胖小胖 receives the system long-press event and the vendor power-key assistant is turned off; on HyperOS (Xiaomi, Redmi, POCO) the power-button long press is switched to open the default digital assistant and 胖小胖 becomes the default assistant; other phones use the system default-assistant route. Configuration still needs a physical-key check. Restore here before uninstalling 胖小胖 or changing assistants; setup and restore require Root.</string>
+    <string name="native_assistant_explanation">No Vector or LSPosed required. Adapted per phone: on ColorOS (OnePlus PMA110 and compatible OPPO PMX110 firmware) 胖小胖 receives the system long-press event and the vendor power-key assistant is turned off; on HyperOS (Xiaomi, Redmi, POCO) the power-button long press is switched to open the default digital assistant and 胖小胖 becomes the default assistant; other phones use the system default-assistant route. Configuration still needs a physical-key check. Restore here before uninstalling 胖小胖 or changing assistants; setup and restore require Root.</string>
     <string name="native_assistant_enable">Enable native assistant route</string>
     <string name="native_assistant_off">Not enabled. Enabling requests Root and saves the current configuration.</string>
     <string name="native_assistant_busy">Checking or updating configuration…</string>
@@ -24,7 +24,7 @@
     <string name="native_assistant_uncertain">The system command timed out or its result is unknown. No automatic retry was sent. Check status before restoring.</string>
     <string name="native_assistant_unavailable">This system did not complete the native assistant operation. Key support is unverified; restore the backup if one is available.</string>
     <string name="native_assistant_coloros_required">The default assistant is configured, but the ColorOS key route is missing. Enable this switch to apply the adaptation; your original backup is preserved.</string>
-    <string name="native_assistant_coloros_unsupported">The long-press broadcast was not found in this firmware\'s framework (or the Android version changed). No vendor adaptation will be applied.</string>
+    <string name="native_assistant_coloros_unsupported">The power-button route could not be confirmed on this firmware. The current vendor configuration was kept.</string>
     <string name="native_assistant_coloros_owned">An existing vendor policy controls this assistant entry. 胖小胖 will not overwrite it.</string>
     <string name="native_assistant_coloros_policy_unavailable">The ColorOS policy interface rejected or could not complete the operation. Key takeover is not verified; retain the backup for restoration.</string>
     <string name="native_assistant_service_not_ready">The power-key event arrived, but the 胖小胖 assistant service was not ready. No system restart or automatic reconfiguration was attempted.</string>

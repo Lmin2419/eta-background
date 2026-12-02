@@ -29,6 +29,16 @@ class OplusPowerRouteTest {
         assertEquals(before, device.snapshot)
     }
 
+    @Test fun findX10RequiresTheFirmwareRouteAndCurrentPrimaryUser() {
+        assertTrue(OplusPowerContract.isCandidate("PMX110", 37))
+        assertTrue(OplusPowerContract.supported("PMX110", 37, 0, true))
+        assertFalse(OplusPowerContract.supported("PMX110", 37, 0, null))
+        assertFalse(OplusPowerContract.supported("PMX110", 37, 0, false))
+        assertFalse(OplusPowerContract.supported("PMX110", 37, 10, true))
+        assertFalse(OplusPowerContract.supported("PMX110", 38, 0, true))
+        assertFalse(OplusPowerContract.sameDevice("old-without-device", "new-device", "PMX110"))
+    }
+
     @Test fun matchingModelWithoutMatchingFrameworkIsRejectedBeforeAnyWrite() {
         // 读得到框架代码却找不到长按广播：拒绝。机型或用户不对：拒绝。
         assertFalse(OplusPowerContract.supported("PMA110", 37, 0, false))
