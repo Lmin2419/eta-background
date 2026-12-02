@@ -2452,6 +2452,8 @@
   <string name="task_evidence_screenshot">View screenshot</string>
   <string name="task_evidence_add_picture">Attach a screenshot</string>
   <string name="task_evidence_open_document">Open file with another app</string>
+  <string name="task_evidence_unavailable_named">Could not open %1$s. Check that the file is still available.</string>
+  <string name="task_evidence_select_named_original">To open %1$s, select its original file in the system file picker.</string>
   <string name="task_evidence_unavailable">Could not open or update this attachment.</string>
   <string name="storage_apply">Confirm clear</string>
   <string name="storage_image_cache">Temporary images</string>

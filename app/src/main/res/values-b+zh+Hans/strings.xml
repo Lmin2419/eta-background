@@ -2425,6 +2425,8 @@
   <string name="task_evidence_screenshot">查看截图</string>
   <string name="task_evidence_add_picture">添加截图</string>
   <string name="task_evidence_open_document">用其他应用打开文件</string>
+  <string name="task_evidence_unavailable_named">无法打开「%1$s」。请检查文件是否仍在原处。</string>
+  <string name="task_evidence_select_named_original">要打开「%1$s」，请在系统文件选择器中选择这份原件。</string>
   <string name="task_evidence_unavailable">无法打开或更新这份附件。</string>
   <string name="storage_apply">确认清理</string>
   <string name="storage_image_cache">临时图片</string>

@@ -39,6 +39,13 @@ private class OpenOriginal : ActivityResultContracts.OpenDocument() {
 
 @Composable
 internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
+    key(runId) { EvidenceForRun(runId, hasSources) }
+}
+
+private data class DocumentNotice(@androidx.annotation.StringRes val message: Int, val path: String)
+
+@Composable
+private fun EvidenceForRun(runId: String, hasSources: Boolean) {
     val context = LocalContext.current
     val store = remember(context) { TaskEvidenceStore.get(context) }
     val revision by store.changes.collectAsState()
@@ -50,17 +57,23 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
     var text by remember(runId) { mutableStateOf<Pair<EvidenceDocument, String>?>(null) }
     var pending by androidx.compose.runtime.saveable.rememberSaveable(runId) { mutableStateOf<String?>(null) }
     var error by remember(runId) { mutableStateOf(false) }
+    var documentNotice by remember { mutableStateOf<DocumentNotice?>(null) }
     val picker = remember { OpenOriginal() }
     val originals = rememberLauncherForActivityResult(picker) { uri ->
         val expected = pending
         pending = null
-        if (uri != null && expected != null) {
-            error = runCatching {
-                require(uri.authority == "com.android.externalstorage.documents" &&
-                    DocumentsContract.getDocumentId(uri) == "primary:$expected")
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                viewDocument(context, uri, expected)
-            }.isFailure
+        if (expected != null) {
+            val name = expected.substringAfterLast('/')
+            val matches = uri != null && uri.authority == "com.android.externalstorage.documents" &&
+                runCatching { DocumentsContract.getDocumentId(uri) == "primary:$expected" }.getOrDefault(false)
+            documentNotice = if (uri == null || !matches) {
+                DocumentNotice(R.string.task_evidence_select_named_original, expected)
+            } else {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    viewDocument(context, uri, name)
+                }.exceptionOrNull()?.let { DocumentNotice(R.string.task_evidence_unavailable_named, expected) }
+            }
         }
     }
     var selectionEpoch by androidx.compose.runtime.saveable.rememberSaveable(runId) { mutableLongStateOf(0L) }
@@ -84,13 +97,17 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
     }
     fun open(doc: EvidenceDocument) {
         error = false
+        documentNotice = null
         val original = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:${doc.relativePath}")
         if (doc.snapshot == null) {
             if (context.contentResolver.persistedUriPermissions.any { it.uri == original && it.isReadPermission } &&
                 runCatching { viewDocument(context, original, doc.name) }.isSuccess) return
             pending = doc.relativePath
             picker.initial = original
-            runCatching { originals.launch(arrayOf("*/*")) }.onFailure { error = true }
+            runCatching { originals.launch(arrayOf("*/*")) }.onFailure {
+                pending = null
+                documentNotice = DocumentNotice(R.string.task_evidence_unavailable_named, doc.relativePath)
+            }
         } else {
             // write_file produces UTF-8. Display the confirmed snapshot in the app even without a document viewer.
             scope.launch {
@@ -101,7 +118,9 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
                         String(buffer, 0, minOf(size, 65536)) + if (size > 65536) "…" else ""
                     }
                 } }
-                content.onSuccess { text = doc to it }.onFailure { error = true }
+                content.onSuccess { text = doc to it }.onFailure {
+                    documentNotice = DocumentNotice(R.string.task_evidence_unavailable_named, doc.relativePath)
+                }
             }
         }
     }
@@ -111,6 +130,10 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
         val name = if (items.documents.count { it.name == doc.name } > 1) doc.relativePath else doc.name
         val label = if (doc.snapshot == null) stringResource(R.string.task_evidence_original, name) else name
         Text(label, modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { open(doc) }.heightIn(min = 48.dp).padding(vertical = 12.dp), color = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent)
+        documentNotice?.takeIf { it.path == doc.relativePath }?.let {
+            Text(stringResource(it.message, name), style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
+                color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+        }
     }
     items.images.forEachIndexed { index, id ->
         val label = stringResource(R.string.task_evidence_generated_image, index + 1)
@@ -149,10 +172,10 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
             SelectionContainer { Text(body, Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())) }
             val file = doc.snapshot
             if (file != null) CardAction(R.string.task_evidence_open_document, true) {
-                error = runCatching {
+                documentNotice = runCatching {
                     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file, name)
                     viewDocument(context, uri, name)
-                }.isFailure
+                }.exceptionOrNull()?.let { DocumentNotice(R.string.task_evidence_unavailable_named, doc.relativePath) }
                 text = null
             }
         }

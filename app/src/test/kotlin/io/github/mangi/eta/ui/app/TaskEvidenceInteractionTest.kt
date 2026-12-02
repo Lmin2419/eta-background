@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import io.github.mangi.eta.ui.components.TaskCompletionCard
+import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.agent.runtime.RunPerformanceSummary
+import io.github.mangi.eta.ui.model.AgentMessageUi
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -12,6 +20,7 @@ import io.github.mangi.eta.agent.runtime.TaskEvidenceStore
 import io.github.mangi.eta.ui.components.Stage3TestPanel
 import io.github.mangi.eta.ui.components.TaskEvidenceContent
 import org.json.JSONObject
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -27,13 +36,49 @@ import org.robolectric.annotation.GraphicsMode
 class TaskEvidenceInteractionTest {
     @Before fun prepare() = DeviceModeScreens.initEnvironment()
 
-    @Test fun tappingDocumentShowsItsPersistedText() {
+    private fun saveExample(run: String, name: String, body: String) {
         val store = TaskEvidenceStore.get(RuntimeEnvironment.getApplication())
-        val body = "meeting document"
         val result = JSONObject().put("tool", "write_file").put("environment", "android").put("ok", true).put("mode", "overwrite")
-            .put("path", "/sdcard/Documents/agenda.txt").put("size_bytes", body.length).put("bytes_written", body.length)
-        store.recordFile("file-click", store.generation(), AgentModelClient.ToolCall("example", "write_file",
+            .put("path", "/sdcard/Documents/$name").put("size_bytes", body.length).put("bytes_written", body.length)
+        store.recordFile(run, store.generation(), AgentModelClient.ToolCall("example", "write_file",
             JSONObject().put("content", body).toString()), AgentModelClient.ToolResult(result.toString()))
+    }
+
+    @Test fun missingSnapshotIdentifiesItsFileAndOtherCardStillOpens() {
+        val app = RuntimeEnvironment.getApplication()
+        val store = TaskEvidenceStore.get(app)
+        for ((style, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f))) {
+            val run = "missing-$style"
+            val other = "available-$style"
+            saveExample(run, "agenda.txt", "first attachment")
+            saveExample(other, "notes.txt", "second attachment")
+            val currentRun = androidx.compose.runtime.mutableStateOf(other)
+            val shot = DeviceModeScreens.capture("evidence-missing-$style", dark, scale, deviceMode = false, act = { panel ->
+                panel.click(panel.awaitNode("notes.txt"))
+                panel.awaitNode("second attachment")
+                currentRun.value = run
+                val target = panel.awaitNode("agenda.txt")
+                assertTrue(panel.nodes().none { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { label -> label.text == "second attachment" } })
+                assertTrue(checkNotNull(store.list(run).documents.single().snapshot).delete())
+                panel.click(target)
+                panel.awaitNode(app.getString(R.string.task_evidence_unavailable_named, "agenda.txt"))
+            }) {
+                Box(Modifier.fillMaxSize().background(EtaTheme.colors.groupedPageBackground)) {
+                    TaskCompletionCard(
+                        RunPerformanceSummary(8000, 0, 1000, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, emptyList(),
+                            outcome = RunPerformanceSummary.Outcome.SUCCESS),
+                        AgentMessageUi(currentRun.value, if (currentRun.value == run) "整理会议议程" else "记录会议要点"),
+                        actionsEnabled = false, runId = currentRun.value,
+                    )
+                }
+            }
+            assertEquals(PixelCopy.SUCCESS, shot.result)
+        }
+    }
+
+    @Test fun tappingDocumentShowsItsPersistedText() {
+        val body = "meeting document"
+        saveExample("file-click", "agenda.txt", body)
         val shot = DeviceModeScreens.capture("evidence-file-open", deviceMode = false, act = { panel ->
             panel.click(panel.awaitNode("agenda.txt"))
             panel.awaitNode(body)
