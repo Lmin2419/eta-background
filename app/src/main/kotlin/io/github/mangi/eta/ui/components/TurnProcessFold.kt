@@ -22,6 +22,7 @@ internal fun foldFinishedTurns(
     expandedKeys: Set<String>,
     previous: List<AgentTimelineEntry> = emptyList(),
 ): List<AgentTimelineEntry> {
+    if (entries.none { it is AgentTimelineEntry.WorkProcess }) return entries
     val userIndices = entries.indices.filter { entries[it].isUserMessage() }
     if (userIndices.isEmpty()) return entries
     val previousFolds = previous.asSequence().filterIsInstance<AgentTimelineEntry.TurnProcess>().associateBy { it.key }

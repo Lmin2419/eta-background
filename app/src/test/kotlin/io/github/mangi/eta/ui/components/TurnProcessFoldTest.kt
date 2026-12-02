@@ -30,6 +30,15 @@ class TurnProcessFoldTest {
         foldFinishedTurns(messages.toTimelineEntries(), running, expanded, previous)
 
     @Test
+    fun plainConversationReusesItsTimelineWithOrWithoutAnActiveReply() {
+        val plain = listOf(user("question"), answer("answer")).toTimelineEntries()
+        val previous = fold(turn(1))
+        for (running in listOf(false, true)) {
+            assertSame(plain, foldFinishedTurns(plain, running, setOf(previous[1].key), previous))
+        }
+    }
+
+    @Test
     fun aFinishedTurnFoldsIntoOneSummaryBeforeTheAnswer() {
         val folded = fold(turn(1))
         assertEquals(listOf("u1", "turn-${foldKeyOf(turn(1))}", "a1"), folded.map { it.key })

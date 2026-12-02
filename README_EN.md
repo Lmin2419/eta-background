@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111672`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111673`**, engine `20261130-e53-recents-takeover`.
 
-Opening a task preview now preserves the glow palette on active overlays and the voice assistant. Open overlays pick up changes to the saved palette. In wallpaper mode, the glow also follows changes to the system accent.
+Plain conversations reuse their timeline when there are no reasoning or tool steps to collapse. The [long conversation measurements](etax/design/validation/long-chat-baseline.md) cover 500 and 1,200 messages.
 
-APK: **`Pangxiaopang-3.3.5-2026111672.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111673.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-live-theme-glow)** · [Changelog](etax/README.md#release-2026111672)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-long-chat-measure)** · [Changelog](etax/README.md#release-2026111673)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 
