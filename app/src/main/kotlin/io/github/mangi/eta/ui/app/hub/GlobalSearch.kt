@@ -60,15 +60,32 @@ internal fun globalSearchGroups(query: String, sources: GlobalSearchSources): Gl
     ), complete, failed)
 }
 
+internal fun globalResultIndex(groups: List<SearchGroup>, expanded: Set<Int>, key: String): Int? {
+    var index = 0
+    for ((label, rows) in groups) {
+        if (rows.isEmpty()) continue
+        index++ // Group heading.
+        val visible = if (label in expanded) rows else rows.take(3)
+        val match = visible.indexOfFirst { "global-$label-${it.id}" == key }
+        if (match >= 0) return index + match
+        index += visible.size
+        if (visible.size < rows.size) index++
+    }
+    return null
+}
+
 internal fun LazyListScope.globalRows(
-    groups: List<SearchGroup>, expanded: Set<Int>, expand: (Int) -> Unit, failed: Boolean,
+    groups: List<SearchGroup>, expanded: Set<Int>, expand: (Int) -> Unit, failed: Boolean, onOpen: (String) -> Unit,
 ) {
     for ((label, rows) in groups) {
         if (rows.isEmpty()) continue
         item(key = "global-heading-$label") { SearchHeading(label) }
         val visible = if (label in expanded) rows else rows.take(3)
         items(visible, key = { "global-$label-${it.id}" }) { row ->
-            Text(row.title, Modifier.fillMaxWidth().clickable(onClick = row.open)
+            Text(row.title, Modifier.fillMaxWidth().clickable {
+                onOpen("global-$label-${row.id}")
+                row.open()
+            }
                 .heightIn(min = 48.dp).padding(horizontal = 22.dp, vertical = 10.dp),
                 style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

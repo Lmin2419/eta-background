@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111688`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111689`**，引擎 `20261130-e53-recents-takeover`。
 
-覆盖四种主题的会话往返、九组设置的搜索落点，以及取消文件选择后返回原任务卡。此版本也包含角色链接输入与附件提示改进。
+从「我的」搜索打开会话、任务或技能草稿后，返回可继续原来的查找，保留展开的分组和点过的结果。
 
-安装包 **`Pangxiaopang-3.3.5-2026111688.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111689.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-navigation-acceptance)** · [更新记录](etax/README.md#release-2026111688)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-search-return)** · [更新记录](etax/README.md#release-2026111689)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

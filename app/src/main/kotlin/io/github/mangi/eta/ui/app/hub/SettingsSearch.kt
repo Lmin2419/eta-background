@@ -31,7 +31,17 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
     val focusManager = LocalFocusManager.current
     val term = query.trim()
     val extra = if (global != null && term.isNotEmpty()) globalSearchGroups(term, global) else null
-    var expanded by remember(term) { mutableStateOf(emptySet<Int>()) }
+    var expanded by rememberSaveable(term) { mutableStateOf(intArrayOf()) }
+    var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
+    var openedOffset by rememberSaveable { mutableIntStateOf(0) }
+    val restoredRow = remember { openedRow }
+    LaunchedEffect(restoredRow, extra?.complete) {
+        if (restoredRow != null && openedRow == restoredRow && extra?.complete == true) {
+            val index = globalResultIndex(extra.groups, expanded.toSet(), restoredRow)
+            if (index != null) results.scrollToItem(index, -openedOffset)
+            openedRow = null
+        }
+    }
     var alignNewQuery by remember { mutableStateOf(false) }
     val dragging by results.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragging) { if (dragging) alignNewQuery = false }
@@ -63,7 +73,11 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                         onSearch = { focusManager.clearFocus() })
                     LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f),
                         contentPadding = PaddingValues(bottom = 16.dp)) {
-                        if (extra != null) globalRows(extra.groups, expanded, { expanded = expanded + it }, extra.failed)
+                        if (extra != null) globalRows(extra.groups, expanded.toSet(), { expanded += it }, extra.failed) { key ->
+                            openedRow = key
+                            openedOffset = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0
+                            focusManager.clearFocus()
+                        }
                         rows()
                     }
                 }

@@ -285,6 +285,8 @@ fun AgentAppRoot(
     val taskCount by remember { AgentExecutionService.taskSnapshots.map { cards -> cards.count { !it.completed } }.distinctUntilChanged() }.collectAsState(0)
     var conversationPaneOpen by rememberSaveable { mutableStateOf(false) }
     // 从哪个对话点「+」来到工作台：工作台上按返回回到这里（WorkbenchBack）。
+    val searchState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    var returnToSearch by rememberSaveable { mutableStateOf(false) }
     var workbenchReturnId by rememberSaveable { mutableStateOf<String?>(null) }
     // 16 号方案：主页（对话、任务、电脑、我四个标签）。没打开对话时显示；打开对话是全屏对话页，返回回到主页。
     val hubPrefs = remember { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
@@ -308,7 +310,12 @@ fun AgentAppRoot(
         mutableStateOf(io.github.mangi.eta.ui.app.hub.HubLaunch.showHubOnColdStart(
             hubPrefs.getLong("left_at", 0L), hubPrefs.getBoolean("left_in_chat", false), System.currentTimeMillis()))
     }
-    LaunchedEffect(showHub) { if (showHub) hubDictationPending = false }
+    LaunchedEffect(showHub) {
+        if (showHub) {
+            hubDictationPending = false
+            returnToSearch = false
+        }
+    }
     // 记下离开的时间；离开超过半小时再回来就回主页（正在输出时不打扰）。
     val hubLifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(hubLifecycleOwner) {
@@ -462,6 +469,7 @@ fun AgentAppRoot(
     }
 
     fun selectConversation(conversationId: String) {
+        returnToSearch = false
         hubDictationPending = false
         showHub = false
         workbenchReturnId = null
@@ -473,6 +481,7 @@ fun AgentAppRoot(
     }
 
     fun createConversation(initialInput: String = "") {
+        returnToSearch = false
         focusNewDraft = false
         hubDictationPending = false
         // 从主页点「新对话」进来：返回回到主页，不回到别的对话。
@@ -782,7 +791,11 @@ fun AgentAppRoot(
                                 onTerminal = { pushRoute(AppRoute.Terminal) },
                                 onBrowser = { openConversationBrowser() },
                                 onNavigate = { route -> pushRoute(route) },
-                                onSettingsSearch = { pushRoute(AppRoute.SettingsSearch) },
+                                onSettingsSearch = {
+                                    searchState.removeState("results")
+                                    returnToSearch = false
+                                    pushRoute(AppRoute.SettingsSearch)
+                                },
                                 onEditBar = { hubBarEditing = true },
                                 onOnboarding = { pushRoute(AppRoute.Onboarding) },
                                 onUsage = { pushRoute(AppRoute.Usage) },
@@ -946,6 +959,13 @@ fun AgentAppRoot(
                     isBackEnabled = homeLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home &&
                         !conversationPaneOpen && !tasksPanelOpen,
                     onBackCompleted = {
+                        if (returnToSearch) {
+                            returnToSearch = false
+                            focusManager.clearFocus()
+                            showHub = true
+                            navigator.push(AppRoute.SettingsSearch)
+                            return@NavigationBackHandler
+                        }
                         val action = WorkbenchBack.decide(selectedId, workbenchReturnId) { id ->
                             agentState.conversationPaneState.conversations.any { it.id == id }
                         }
@@ -1401,20 +1421,26 @@ fun AgentAppRoot(
                 )
             }
             entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
-                io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onNavigate = { pushRoute(it) }, onBack = ::popRoute,
-                    global = GlobalSearchSources(
-                        refresh = skills::refreshSkills,
-                        conversations = agentState::searchConversationTitles,
-                        commands = { chatCommands(commonTasks.tasks, skills.skillsState.skills, emptyList()) },
-                        openChat = ::selectConversation,
-                        draft = { item ->
-                            val text = if (item.kind == ChatCommandKind.Skill) {
-                                resources.getString(R.string.command_skill_draft, item.name)
-                            } else item.draft
-                            createConversation(text)
-                        },
-                    ),
-                )
+                searchState.SaveableStateProvider("results") {
+                    io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onNavigate = { pushRoute(it) }, onBack = ::popRoute,
+                        global = GlobalSearchSources(
+                            refresh = skills::refreshSkills,
+                            conversations = agentState::searchConversationTitles,
+                            commands = { chatCommands(commonTasks.tasks, skills.skillsState.skills, emptyList()) },
+                            openChat = { id ->
+                                selectConversation(id)
+                                returnToSearch = true
+                            },
+                            draft = { item ->
+                                val text = if (item.kind == ChatCommandKind.Skill) {
+                                    resources.getString(R.string.command_skill_draft, item.name)
+                                } else item.draft
+                                createConversation(text)
+                                returnToSearch = true
+                            },
+                        ),
+                    )
+                }
             }
             entry<AppRoute.AssistantSettings>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.AssistantSettingsScreen(context, { route -> pushRoute(route) }, ::popRoute)

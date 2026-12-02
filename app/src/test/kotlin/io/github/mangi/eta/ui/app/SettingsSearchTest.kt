@@ -256,4 +256,22 @@ class SettingsSearchTest {
             assertTrue("Blank $name", shot.ink > 300)
         }
     }
+    @Test fun fourthExpandedResultRemainsVisibleAfterReturning() {
+        val detail = mutableStateOf(false)
+        val sources = GlobalSearchSources(refresh = {}, conversations = { (1..4).map { Title("id$it", "查找$it") } },
+            commands = { emptyList() }, openChat = { detail.value = true }, draft = {})
+        DeviceModeScreens.capture("audit-fourth-result", deviceMode = false, act = { panel ->
+            panel.type("查找")
+            panel.tap("显示全部（4）")
+            panel.tap("查找4")
+            panel.tap("返回结果")
+            assertEquals("查找", panel.nodes().single { it.config.contains(SemanticsActions.SetText) }.config[SemanticsProperties.EditableText].text)
+            assertFalse("显示全部（4）" in panel.texts())
+            assertTrue("查找4" in panel.texts())
+        }) { DeviceModeScreens.SettingsProviders {
+            val holder = rememberSaveableStateHolder()
+            if (detail.value) Text("返回结果", Modifier.clickable { detail.value = false })
+            else holder.SaveableStateProvider("search") { SettingsSearchScreen({}, {}, sources) }
+        } }
+    }
 }
