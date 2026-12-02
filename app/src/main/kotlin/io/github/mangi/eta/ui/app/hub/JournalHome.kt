@@ -136,7 +136,8 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<Loc
 @Composable
 private fun DayCell(day: LocalDate, isSelected: Boolean, hasEntry: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val description = remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(day) }
+    val dateLabel = remember(day, locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(day) }
+    val description = if (hasEntry) stringResource(R.string.journal_day_with_entries, dateLabel) else dateLabel
     val interaction = remember(day) { MutableInteractionSource() }
     val dial = if (LocalDensity.current.fontScale >= 1.5f) 40.dp else 32.dp
     Box(modifier.heightIn(min = 48.dp)

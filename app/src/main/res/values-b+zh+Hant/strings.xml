@@ -2478,6 +2478,7 @@
     <string name="board_all_tasks">所有任務</string>
     <string name="journal_prev_month">上個月</string>
     <string name="journal_next_month">下個月</string>
+    <string name="journal_day_with_entries">%1$s，有對話</string>
     <string name="journal_empty_day">這一天沒有手記</string>
     <string name="me_index_title">設定目錄</string>
     <string name="board_access_count">%1$d/%2$d</string>

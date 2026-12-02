@@ -2505,6 +2505,7 @@
     <string name="board_all_tasks">All tasks</string>
     <string name="journal_prev_month">Previous month</string>
     <string name="journal_next_month">Next month</string>
+    <string name="journal_day_with_entries">%1$s, has conversations</string>
     <string name="journal_empty_day">No entries on this day</string>
     <string name="me_index_title">Settings index</string>
     <string name="board_access_count">%1$d/%2$d</string>

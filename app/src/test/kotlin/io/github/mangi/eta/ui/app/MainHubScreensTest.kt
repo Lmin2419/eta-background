@@ -270,7 +270,7 @@ class MainHubScreensTest {
                         val label = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
                             .withLocale(context.resources.configuration.locales[0]).format(past)
                         if (past.month != java.time.LocalDate.now(zone).month) tap(context.getString(io.github.mangi.eta.R.string.journal_prev_month))
-                        tap(label)
+                        tap(context.getString(io.github.mangi.eta.R.string.journal_day_with_entries, label))
                         assertFalse("整理本周工作进展" in panel.texts())
                         tap("把会议纪要改成待办清单")
                         assertEquals("c", opened.last())

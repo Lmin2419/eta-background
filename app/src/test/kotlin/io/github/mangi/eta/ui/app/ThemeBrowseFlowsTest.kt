@@ -184,6 +184,31 @@ class ThemeBrowseFlowsTest {
         assertTrue(pinned.preview in labels())
     }
 
+    @Test fun journalCalendarAnnouncesRecordedDaysAndKeepsDateSelection() = capture(AppearanceThemePreset.MULBERRY, "day-accessibility") {
+        val context = RuntimeEnvironment.getApplication()
+        val format = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
+            .withLocale(context.resources.configuration.locales[0])
+        val recorded = context.getString(R.string.journal_day_with_entries, format.format(today))
+        val empty = (1..today.lengthOfMonth()).map(today::withDayOfMonth).first { it != today && it != today.minusDays(1) }
+        val emptyLabel = format.format(empty)
+
+        fun dateCell(description: String) = nodes().single { node ->
+            node.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton &&
+                description in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        }
+        assertTrue(dateCell(recorded).config[SemanticsProperties.Selected])
+        assertFalse(dateCell(emptyLabel).config[SemanticsProperties.Selected])
+        click(dateCell(emptyLabel))
+        advance(8)
+        assertTrue(dateCell(emptyLabel).config[SemanticsProperties.Selected])
+        assertFalse(dateCell(recorded).config[SemanticsProperties.Selected])
+        assertTrue(label(R.string.journal_empty_day) in labels())
+        click(dateCell(recorded))
+        advance(8)
+        assertTrue(dateCell(recorded).config[SemanticsProperties.Selected])
+        assertTrue(pinned.title in labels())
+    }
+
     @Test fun journalJumpsToAnOlderMonthAndRestoresThatDay() = capture(AppearanceThemePreset.MULBERRY) {
         tap(label(R.string.journal_date_index))
         assertFalse("已归档样本" in labels())

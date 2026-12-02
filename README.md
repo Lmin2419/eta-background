@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111694`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111695`**，引擎 `20261130-e53-recents-takeover`。
 
-手记的设置目录、会话章节和提问统一使用系统字体，大标题跟随系统字号。弹窗标题统一为半粗，行内代码、键帽和代码块使用同一等宽字体。
+手记月历中，有对话的日期会向读屏提供完整日期和「有对话」提示。切换日期时，选中状态与当天的对话列表同步更新。
 
-安装包 **`Pangxiaopang-3.3.5-2026111694.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111695.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-typography)** · [更新记录](etax/README.md#release-2026111694)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-journal-accessibility)** · [更新记录](etax/README.md#release-2026111695)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 
