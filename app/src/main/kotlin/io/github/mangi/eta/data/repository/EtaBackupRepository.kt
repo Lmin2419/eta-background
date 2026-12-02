@@ -79,7 +79,7 @@ internal class EtaBackupException(message: String, cause: Throwable? = null) :
 internal object EtaBackupRepository {
     private const val EXPORT_PAGE_SIZE = 64
 
-    suspend fun export(context: Context, output: OutputStream): EtaBackupSummary = withContext(Dispatchers.IO) {
+    suspend fun export(context: Context, output: OutputStream, password: CharArray? = null): EtaBackupSummary = withContext(Dispatchers.IO) {
         var phase = "prepare_export"
         try {
             val appContext = context.applicationContext
@@ -87,7 +87,7 @@ internal object EtaBackupRepository {
             val database = EtaDatabase.get(appContext)
             val settings = SettingsDataStore.settings()
             val catalogRevision = SettingsDataStore.officialModelCatalogRevision()
-            EtaBackupJsonStreams.export(appContext, output, onPhase = { phase = it }) { writer ->
+            EtaBackupJsonStreams.export(appContext, output, onPhase = { phase = it }, password = password) { writer ->
                 database.withTransaction {
                     val dao = database.conversationDao()
                     val providers = database.providerDao().providers().map {
@@ -149,12 +149,13 @@ internal object EtaBackupRepository {
         context: Context,
         input: InputStream,
         onCommitted: () -> Unit = {},
+        password: CharArray? = null,
         forgetCredentials: (String) -> Unit = ProviderCredentialRepository::forget,
     ): EtaBackupSummary = withContext(Dispatchers.IO) {
         var phase = "stage_import"
         try {
             val appContext = context.applicationContext
-            EtaBackupJsonStreams.stage(appContext, input) { phase = it }.use { staged ->
+            EtaBackupJsonStreams.stage(appContext, EtaBackupEncryption.open(input, password)) { phase = it }.use { staged ->
                 phase = "validate_import"
                 val summary = EtaBackupValidation.validate(staged)
                 val document = staged.header
@@ -284,8 +285,8 @@ internal object EtaBackupRepository {
         }
     }
 
-    suspend fun inspect(context: Context, input: InputStream): EtaBackupSummary = withContext(Dispatchers.IO) {
-        EtaBackupJsonStreams.stage(context.applicationContext, input).use { EtaBackupValidation.validate(it) }
+    suspend fun inspect(context: Context, input: InputStream, password: CharArray? = null): EtaBackupSummary = withContext(Dispatchers.IO) {
+        EtaBackupJsonStreams.stage(context.applicationContext, EtaBackupEncryption.open(input, password)).use { EtaBackupValidation.validate(it) }
     }
 
     private suspend fun <T> exportRows(load: suspend (Int) -> List<T>, write: suspend (T) -> Unit) {

@@ -5,12 +5,20 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +36,8 @@ import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.core.safeStackTrace
 import io.github.mangi.eta.data.repository.EtaBackupSummary
 import io.github.mangi.eta.ui.components.EtaArrowPreference
-import io.github.mangi.eta.ui.components.EtaCard
+import io.github.mangi.eta.data.repository.EtaBackupEncryption
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
@@ -44,6 +53,10 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -52,57 +65,75 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun DataBackupScreen(
     context: Context,
     onBack: () -> Unit,
-    onExport: suspend (OutputStream) -> EtaBackupSummary,
-    onImport: suspend (InputStream) -> EtaBackupSummary,
+    onExport: suspend (OutputStream, CharArray?) -> EtaBackupSummary,
+    onImport: suspend (InputStream, CharArray?) -> EtaBackupSummary,
 ) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
-    var showImportDialog by remember { mutableStateOf(false) }
+    var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var encryptedImport by remember(importUri) { mutableStateOf<Boolean?>(null) }
+    var askExportPassword by rememberSaveable { mutableStateOf(false) }
+    var exportUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // Only the picker request survives recreation. A missing secret always reopens the prompt.
+    val pickerPassword = remember { mutableStateOf<CharArray?>(null) }
+    DisposableEffect(Unit) { onDispose { pickerPassword.value?.fill('\u0000') } }
 
-    fun showFailure(throwable: Throwable) {
-        if (throwable is CancellationException) throw throwable
-        AndroidAgentLogger.error("Agent backup UI failed: type=${throwable.safeLogType()}\n${throwable.safeStackTrace()}")
-        io.github.mangi.eta.ui.components.EtaToastCenter.show(
-            context,
-            throwable.message ?: context.getString(R.string.data_backup_failed),
-            Toast.LENGTH_LONG,
-        )
+    fun showFailure(failure: Throwable) {
+        if (failure is CancellationException) throw failure
+        AndroidAgentLogger.error("Agent backup UI failed: type=${failure.safeLogType()}\n${failure.safeStackTrace()}")
+        EtaToastCenter.show(context, failure.message ?: context.getString(R.string.data_backup_failed), Toast.LENGTH_LONG)
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    fun transfer(uri: Uri, importing: Boolean, password: CharArray?) {
+        busy = true
         scope.launch {
-            busy = true
             try {
-                val output = context.contentResolver.openOutputStream(uri)
-                    ?: error(context.getString(R.string.data_backup_file_open_failed))
-                val summary = output.use { onExport(it) }
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
-                    context,
-                    context.getString(
-                        R.string.data_backup_exported,
-                        summary.conversationCount,
-                        summary.providerCount,
-                    ),
-                    Toast.LENGTH_SHORT,
-                )
-            } catch (throwable: Throwable) {
-                showFailure(throwable)
+                val summary = if (importing) {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { withContext(Dispatchers.Main.immediate) { onImport(it, password) } }
+                    }
+                } else {
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "wt")?.use { onExport(it, password) }
+                    }
+                } ?: error(context.getString(R.string.data_backup_file_open_failed))
+                val message = if (importing) R.string.data_backup_imported else R.string.data_backup_exported
+                EtaToastCenter.show(context, context.getString(message, summary.conversationCount, summary.providerCount), Toast.LENGTH_SHORT)
+            } catch (failure: Exception) {
+                showFailure(failure)
             } finally {
+                password?.fill('\u0000')
                 busy = false
             }
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            pendingImportUri = uri
-            showImportDialog = true
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) transfer(uri, importing = false, password = null)
+    }
+    val encryptedLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val password = pickerPassword.value
+        pickerPassword.value = null
+        when {
+            uri == null -> password?.fill('\u0000')
+            password != null -> transfer(uri, importing = false, password = password)
+            else -> {
+                exportUri = uri
+                askExportPassword = true
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> importUri = uri }
+    LaunchedEffect(importUri) {
+        val uri = importUri ?: return@LaunchedEffect
+        try {
+            encryptedImport = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)?.buffered()?.use(EtaBackupEncryption::isEncrypted)
+                    ?: error(context.getString(R.string.data_backup_file_open_failed))
+            }
+        } catch (failure: Exception) {
+            showFailure(failure)
+            importUri = null
         }
     }
 
@@ -123,6 +154,14 @@ internal fun DataBackupScreen(
         }
         item(key = "actions-card") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                EtaArrowPreference(
+                    title = stringResource(R.string.backup_encrypted_export),
+                    summary = stringResource(R.string.backup_encrypted_export_summary),
+                    enabled = !busy,
+                    startAction = { BackupIcon(Icons.Outlined.Lock, false) },
+                    onClick = { askExportPassword = true },
+                )
+                EtaPreferenceDivider(hasLeading = true)
                 EtaArrowPreference(
                     title = stringResource(R.string.data_backup_export),
                     summary = if (busy) {
@@ -153,67 +192,88 @@ internal fun DataBackupScreen(
                         )
                     },
                     onClick = {
-                        importLauncher.launch(arrayOf("application/json", "text/plain"))
+                        importLauncher.launch(arrayOf("*/*"))
                     },
                 )
             }
         }
     }
 
-    if (showImportDialog) {
-        EtaWindowDialog(
-            show = true,
-            title = stringResource(R.string.data_backup_import_confirm_title),
-            summary = stringResource(R.string.data_backup_import_confirm_summary),
-            onDismissRequest = {
-                if (!busy) {
-                    showImportDialog = false
-                    pendingImportUri = null
+    if (askExportPassword) {
+        BackupDialog(exporting = true, encrypted = true, onCancel = {
+            askExportPassword = false
+            exportUri = null
+        }) { password ->
+            val secret = requireNotNull(password)
+            askExportPassword = false
+            val uri = exportUri
+            exportUri = null
+            if (uri != null) {
+                transfer(uri, importing = false, password = secret)
+            } else {
+                pickerPassword.value = secret
+                try {
+                    encryptedLauncher.launch(defaultBackupFileName().removeSuffix(".json") + ".enc")
+                } catch (failure: Exception) {
+                    pickerPassword.value = null
+                    secret.fill('\u0000')
+                    showFailure(failure)
                 }
-            },
-        ) {
-            MiuixDialogActions(
-                confirmText = if (busy) {
-                    stringResource(R.string.data_backup_working)
-                } else {
-                    stringResource(R.string.action_import)
-                },
-                destructive = true,
-                cancelEnabled = !busy,
-                confirmEnabled = !busy,
-                onCancel = {
-                    showImportDialog = false
-                    pendingImportUri = null
-                },
-                onConfirm = {
-                    val uri = pendingImportUri ?: return@MiuixDialogActions
-                    showImportDialog = false
-                    scope.launch {
-                        busy = true
-                        try {
-                            val input = context.contentResolver.openInputStream(uri)
-                                ?: error(context.getString(R.string.data_backup_file_open_failed))
-                            val summary = input.use { onImport(it) }
-                            io.github.mangi.eta.ui.components.EtaToastCenter.show(
-                                context,
-                                context.getString(
-                                    R.string.data_backup_imported,
-                                    summary.conversationCount,
-                                    summary.providerCount,
-                                ),
-                                Toast.LENGTH_SHORT,
-                            )
-                        } catch (throwable: Throwable) {
-                            showFailure(throwable)
-                        } finally {
-                            pendingImportUri = null
-                            busy = false
-                        }
-                    }
-                },
-            )
+            }
         }
     }
+    val uri = importUri
+    val encrypted = encryptedImport
+    if (uri != null && encrypted != null) {
+        BackupDialog(exporting = false, encrypted = encrypted, onCancel = { importUri = null }) { password ->
+            importUri = null
+            transfer(uri, importing = true, password = password)
+        }
+    }
+}
+
+@Composable
+internal fun BackupDialog(exporting: Boolean, encrypted: Boolean, onCancel: () -> Unit, onConfirm: (CharArray?) -> Unit) {
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    val mismatch = exporting && confirmation.isNotEmpty() && confirmation != password
+    EtaWindowDialog(
+        show = true,
+        title = stringResource(if (exporting) R.string.backup_encrypted_export else R.string.data_backup_import_confirm_title),
+        summary = stringResource(if (exporting) R.string.backup_password_keep else R.string.data_backup_import_confirm_summary),
+        onDismissRequest = onCancel,
+    ) {
+        if (encrypted) {
+            PasswordField(password, R.string.backup_password) { password = it }
+            if (exporting) PasswordField(confirmation, R.string.backup_password_repeat) { confirmation = it }
+            if (mismatch) Text(stringResource(R.string.backup_password_mismatch), color = MiuixTheme.colorScheme.error)
+        }
+        MiuixDialogActions(
+            confirmText = stringResource(if (exporting) R.string.action_export else R.string.action_import),
+            confirmEnabled = !encrypted || (password.isNotEmpty() && (!exporting || password == confirmation)),
+            destructive = !exporting,
+            onCancel = onCancel,
+            onConfirm = {
+                val secret = if (encrypted) password.toCharArray() else null
+                password = ""
+                confirmation = ""
+                onConfirm(secret)
+            },
+        )
+    }
+}
+
+@Composable
+private fun PasswordField(value: String, label: Int, onChange: (String) -> Unit) {
+    TextField(
+        value = value,
+        onValueChange = onChange,
+        label = stringResource(label),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        visualTransformation = PasswordVisualTransformation(),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    )
 }
 
 @Composable

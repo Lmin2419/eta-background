@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111676`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111677`**，引擎 `20261130-e53-recents-takeover`。
 
-在「我」里搜索设置，结果会显示原来的开关、选择器和二级页面入口。搜「触感」可以直接切换触感反馈，搜「留白」可以打开界面主题选择器。打开二级页再返回，可继续看刚才的搜索结果。
+在「我」里搜索「备份」，选择「导出加密备份」即可为对话和模型配置设置密码。换机恢复时，选中文件并输入原密码。旧版 JSON 也能从同一入口导入。
 
-安装包 **`Pangxiaopang-3.3.5-2026111676.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111677.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-settings-search-controls)** · [更新记录](etax/README.md#release-2026111676)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-encrypted-backups)** · [更新记录](etax/README.md#release-2026111677)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

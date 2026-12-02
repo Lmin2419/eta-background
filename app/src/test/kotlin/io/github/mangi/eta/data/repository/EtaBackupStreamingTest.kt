@@ -49,6 +49,66 @@ class EtaBackupStreamingTest {
     }
 
     @Test
+    fun encryptedBackupRoundTripsAcrossSegmentsAndKeepsTheOldJsonPath() = runBlocking {
+        val password = "  密碼 🐾  ".toCharArray()
+        val dao = EtaDatabase.get(context).conversationDao()
+        dao.insertConversations(listOf(conversation("encrypted")))
+        val body = "sensitive conversation body".repeat(50_000)
+        dao.insertMessages(listOf(ConversationMessageEntity("m", "encrypted", 0, "user", body)))
+        suspend fun export(secret: CharArray?): ByteArray = ByteArrayOutputStream().also {
+            EtaBackupRepository.export(context, it, secret)
+        }.toByteArray()
+        val encrypted = export(password)
+        assertTrue(EtaBackupEncryption.isEncrypted(encrypted.inputStream().buffered()))
+        assertFalse(encrypted.toString(Charsets.ISO_8859_1).contains("sensitive conversation body"))
+        assertFalse(encrypted.contentEquals(export(password)))
+        val plain = export(null)
+        assertFalse(EtaBackupEncryption.isEncrypted(plain.inputStream().buffered()))
+        val summary = EtaBackupRepository.inspect(context, plain.inputStream())
+        assertEquals(summary, EtaBackupRepository.inspect(context, encrypted.inputStream(), password))
+        dao.deleteConversations()
+        val truncated = encrypted.copyOf(encrypted.size - 1)
+        val failure = runCatching { EtaBackupRepository.import(context, truncated.inputStream(), password = password) }.exceptionOrNull()
+        assertTrue(failure is EtaBackupException)
+        assertTrue(dao.conversationEntityRowsPage(1, 0).isEmpty())
+        assertEquals(summary, EtaBackupRepository.import(context, encrypted.inputStream(), password = password))
+        assertEquals(body, dao.messages().single().content)
+        assertCleanStaging()
+    }
+
+    @Test
+    fun rejectedEncryptedInputsCannotCommitOrReplaceCurrentData() = runBlocking {
+        val password = "correct password".toCharArray()
+        val dao = EtaDatabase.get(context).conversationDao()
+        dao.insertConversations(listOf(conversation("backup")))
+        val buffer = ByteArrayOutputStream()
+        EtaBackupRepository.export(context, buffer, password)
+        val encrypted = buffer.toByteArray()
+        dao.insertConversations(listOf(conversation("keep")))
+        dao.insertMessages(listOf(ConversationMessageEntity("existing", "keep", 0, "user", "keep this message")))
+        val changedTag = encrypted.clone().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
+        val changedSalt = encrypted.clone().apply { this[10] = (this[10].toInt() xor 1).toByte() }
+        val unknownVersion = encrypted.clone().apply { this[8] = 2 }
+        for ((bytes, secret) in listOf(
+            encrypted to "wrong".toCharArray(), encrypted to null,
+            changedTag to password, changedSalt to password, unknownVersion to password,
+            encrypted.copyOf(10) to password, encrypted.copyOf(encrypted.size - 1) to password,
+            (encrypted + byteArrayOf(0)) to password,
+            """{"format":"eta-backup","exportedAt":0}""".toByteArray() to password,
+        )) {
+            var committed = false
+            val failure = runCatching {
+                EtaBackupRepository.import(context, bytes.inputStream(), onCommitted = { committed = true }, password = secret)
+            }.exceptionOrNull()
+            assertTrue("Expected explicit backup error, got $failure", failure is EtaBackupException)
+            assertFalse(committed)
+            assertTrue(dao.conversationEntityRowsPage(10, 0).any { it.id == "keep" })
+            assertEquals("keep this message", dao.messagesPage("keep", 1, 0).single().content)
+            assertCleanStaging()
+        }
+    }
+
+    @Test
     fun aBackupAboveTheOld64MiBLimitRoundTripsWithoutCollectingAllMessages() = runBlocking {
         val dao = EtaDatabase.get(context).conversationDao()
         dao.insertConversations(listOf(conversation("large")))

@@ -29,6 +29,7 @@ commonsCompress = "1.28.0"
 xz = "1.12"
 
 [libraries]
+tink-android = { module = "com.google.crypto.tink:tink-android", version = "1.24.0" }
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }

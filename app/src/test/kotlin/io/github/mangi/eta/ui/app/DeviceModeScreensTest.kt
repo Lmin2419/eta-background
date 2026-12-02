@@ -38,6 +38,25 @@ class DeviceModeScreensTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun dataBackupActions() = variants("backup-encryption", deviceMode = false) {
+        DeviceModeScreens.SettingsProviders {
+            io.github.mangi.eta.ui.screens.backup.DataBackupScreen(
+                context = androidx.compose.ui.platform.LocalContext.current, onBack = {},
+                onExport = { _, _ -> error("Unexpected export") }, onImport = { _, _ -> error("Unexpected import") },
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun dataBackupPasswordPrompt() = variants("backup-password", deviceMode = false) {
+        DeviceModeScreens.SettingsProviders {
+            io.github.mangi.eta.ui.screens.backup.BackupDialog(exporting = true, encrypted = true, onCancel = {}, onConfirm = {})
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun localCrashDiagnostics() = variants("local-crash-diagnostics", deviceMode = false) {
         io.github.mangi.eta.ui.LocalDiagnosticsContent(
             records = listOf(io.github.mangi.eta.agent.runtime.CrashRecord(1700000000000L, ":voice", "anr")),

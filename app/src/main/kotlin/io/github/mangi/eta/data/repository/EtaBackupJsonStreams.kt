@@ -48,6 +48,7 @@ internal object EtaBackupJsonStreams {
         output: OutputStream,
         maxBytes: Long = MAX_BACKUP_BYTES,
         onPhase: (String) -> Unit = {},
+        password: CharArray? = null,
         write: suspend (DocumentWriter) -> EtaBackupSummary,
     ): EtaBackupSummary {
         onPhase("stage_export")
@@ -62,16 +63,20 @@ internal object EtaBackupJsonStreams {
             }
             onPhase("copy_export")
             currentCoroutineContext().ensureActive()
-            file.inputStream().use { input ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    output.write(buffer, 0, count)
+            suspend fun copyTo(target: OutputStream) {
+                file.inputStream().use { input ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        target.write(buffer, 0, count)
+                    }
                 }
+                target.flush()
             }
-            output.flush()
+            if (password == null) copyTo(output)
+            else EtaBackupEncryption.encrypt(output, password).use { copyTo(it) }
             return summary
         } finally {
             removeDirectory(directory)

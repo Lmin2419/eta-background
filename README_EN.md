@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111676`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111677`**, engine `20261130-e53-recents-takeover`.
 
-Search in Me to use the actual settings controls. Toggle haptic feedback in the results, or search for a layout name to open the theme picker. Opening a settings page and coming back restores the query and the results list.
+Search for backup in Me to export conversations and provider settings with a password. Select the file and enter the same password to restore it on another device. The same import action also accepts existing JSON backups.
 
-APK: **`Pangxiaopang-3.3.5-2026111676.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111677.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-settings-search-controls)** · [Changelog](etax/README.md#release-2026111676)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-encrypted-backups)** · [Changelog](etax/README.md#release-2026111677)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 
