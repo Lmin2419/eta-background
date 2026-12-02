@@ -1,0 +1,7 @@
+<resources>
+    <string name="speech_bound_source">Saved models and APIs</string>
+    <string name="speech_bound_choose">Choose a saved service or model</string>
+    <string name="speech_bound_unavailable">Select a saved service or model that supports this voice feature.</string>
+    <string name="speech_bound_empty">No compatible connection is available. Add an API-key provider in Model providers, or choose another speech service.</string>
+    <string name="speech_bound_hint">An API entry uses the named speech service with the saved connection. A model entry sends audio or text to the selected model.</string>
+</resources>

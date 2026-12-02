@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111692`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111693`**，引擎 `20261130-e53-recents-takeover`。
 
-Android 17 的 PMX110 会先核对当前固件是否提供长按接口。「我的」新增直接唤起测试，可单独确认助手是否能打开。
+语音输入与语音播报可分别选用已绑定的语音模型或服务商 API。选择后沿用对应连接，支持在语音设置里试录和试听。
 
-安装包 **`Pangxiaopang-3.3.5-2026111692.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111693.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-find-x10-assistant)** · [更新记录](etax/README.md#release-2026111692)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-bound-speech)** · [更新记录](etax/README.md#release-2026111693)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

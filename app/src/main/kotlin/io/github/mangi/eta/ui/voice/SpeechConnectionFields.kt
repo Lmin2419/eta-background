@@ -33,6 +33,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Boolean) {
     if (!synthesis) {
         when (store.settings.asr) {
+            AsrProvider.BOUND -> BoundSpeechSelector(store, synthesis = false)
             AsrProvider.SYSTEM -> Unit
             AsrProvider.MIMO -> MimoAsrConnectionSection(store)
             AsrProvider.DEEPSEEK -> DeepSeekAsrConnectionSection(store)
@@ -42,6 +43,7 @@ internal fun SpeechConnectionSection(store: SpeechSettingsStore, synthesis: Bool
         return
     }
     when (store.settings.tts) {
+        TtsProvider.BOUND -> BoundSpeechSelector(store, synthesis = true)
         TtsProvider.NONE -> Unit
         TtsProvider.QWEN, TtsProvider.DOUBAO -> QwenDoubaoConnectionSection(store, synthesis = true)
         TtsProvider.GEMINI -> GeminiConnectionSection(store)

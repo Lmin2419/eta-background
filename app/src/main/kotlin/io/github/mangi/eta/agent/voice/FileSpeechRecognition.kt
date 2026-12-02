@@ -25,6 +25,7 @@ internal suspend fun recognizeSpeechFile(
 ): String = withContext(Dispatchers.IO) {
     withTimeout(300_000) {
         when (settings.asr) {
+            AsrProvider.BOUND -> recognizeBoundSpeech(settings, wav)
             AsrProvider.MIMO -> {
                 onProgress(AppStrings.get(R.string.voice_i18n_progress_recognizing, "正在识别"))
                 recognizeMimoSpeech(settings.mimoAsr, credentials.mimoAsr, wav)
@@ -49,7 +50,7 @@ internal suspend fun recognizeSpeechFile(
     }
 }
 
-private suspend fun recognizeQwenShortAudio(
+internal suspend fun recognizeQwenShortAudio(
     settings: SpeechSettings,
     credentials: SpeechCredentials,
     wav: ByteArray,

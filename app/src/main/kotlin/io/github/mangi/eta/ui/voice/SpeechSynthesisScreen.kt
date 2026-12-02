@@ -71,6 +71,7 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
         item(key = "save") {
             SpeechSaveBlock(store) {
                 if (store.settings.tts != TtsProvider.NONE) {
+                    store.validateBinding(synthesis = true)
                     validateSpeechSettings(store.settings, store.credentials, synthesis = true)
                 }
             }

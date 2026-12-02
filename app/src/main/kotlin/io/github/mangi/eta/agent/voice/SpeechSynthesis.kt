@@ -13,8 +13,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
 internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: SpeechCredentials,
-    text: String, onAudio: (ByteArray) -> Unit) = withTimeout(90_000) {
+    text: String, onAudio: (ByteArray) -> Unit): Unit = withTimeout(90_000) {
     when (settings.tts) {
+        TtsProvider.BOUND -> return@withTimeout synthesizeBoundSpeech(settings, text, onAudio)
         TtsProvider.GEMINI -> return@withTimeout synthesizeGemini(settings.geminiTts, credentials.geminiTts, text, onAudio)
         TtsProvider.MINIMAX -> return@withTimeout synthesizeMiniMax(settings.minimaxTts, credentials.minimaxTts, text, onAudio)
         TtsProvider.MIMO -> return@withTimeout synthesizeMimo(settings.mimoTts, credentials.mimoTts, text, onAudio)

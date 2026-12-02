@@ -1,6 +1,12 @@
 package io.github.mangi.eta.ui.voice
 
 import android.content.Context
+import io.github.mangi.eta.agent.voice.BoundSpeechChoice
+import io.github.mangi.eta.agent.voice.boundSpeechChoices
+import io.github.mangi.eta.agent.voice.boundSpeechUnavailable
+import io.github.mangi.eta.data.repository.ProviderRepository
+import io.github.mangi.eta.data.model.AsrProvider
+import io.github.mangi.eta.data.model.TtsProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,8 +37,13 @@ internal class SpeechSettingsStore(
         private set
     var loaded by mutableStateOf(false)
         private set
+    var boundInputs by mutableStateOf(emptyList<BoundSpeechChoice>())
+        private set
+    var boundOutputs by mutableStateOf(emptyList<BoundSpeechChoice>())
+        private set
     var hasProviderDeepSeekKey by mutableStateOf(false)
         private set
+    private var credentialsEdited = false
     var saving by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
@@ -49,6 +60,9 @@ internal class SpeechSettingsStore(
         scope.launch {
             try {
                 settings = SpeechSettingsRepository.settings()
+                val providers = ProviderRepository.allProviders()
+                boundInputs = providers.flatMap { boundSpeechChoices(it, false) }
+                boundOutputs = providers.flatMap { boundSpeechChoices(it, true) }
                 hasProviderDeepSeekKey = SpeechSettingsRepository.deepSeekProviderCredentials() != null
                 try {
                     credentials = SpeechSettingsRepository.credentials(context)
@@ -74,7 +88,17 @@ internal class SpeechSettingsStore(
     fun credential(field: SpeechCredentialField, value: String) {
         stop()
         credentials = credentials.withValue(field, value)
+        credentialsEdited = true
         message = null
+    }
+
+    fun validateBinding(synthesis: Boolean) {
+        val missing = if (synthesis) {
+            settings.tts == TtsProvider.BOUND && boundOutputs.none { it.binding == settings.ttsBinding }
+        } else {
+            settings.recognitionEnabled && settings.asr == AsrProvider.BOUND && boundInputs.none { it.binding == settings.asrBinding }
+        }
+        if (missing) throw boundSpeechUnavailable()
     }
 
     fun stop() {
@@ -101,7 +125,10 @@ internal class SpeechSettingsStore(
         saving = true
         scope.launch {
             try {
-                SpeechSettingsRepository.saveCredentials(context, secrets)
+                if (credentialsEdited) {
+                    SpeechSettingsRepository.saveCredentials(context, secrets)
+                    if (credentials === secrets) credentialsEdited = false
+                }
                 SpeechSettingsRepository.save(config)
                 message = context.getString(
                     if (settings === config && credentials === secrets) {

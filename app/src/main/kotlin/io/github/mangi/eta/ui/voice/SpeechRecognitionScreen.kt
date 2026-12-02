@@ -78,6 +78,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                     SpeechNote(
                         stringResource(
                             when (settings.asr) {
+                                AsrProvider.BOUND -> R.string.speech_bound_hint
                                 AsrProvider.SYSTEM -> R.string.speech_asr_note_system
                                 AsrProvider.QWEN_REALTIME, AsrProvider.DOUBAO -> R.string.speech_asr_note_streaming
                                 AsrProvider.QWEN_FLASH -> R.string.speech_asr_note_flash
@@ -94,7 +95,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                     SpeechConnectionSection(store, synthesis = false)
                 }
             }
-            if (settings.asr != AsrProvider.SYSTEM && settings.asr != AsrProvider.DOUBAO && settings.asr != AsrProvider.MIMO && settings.asr != AsrProvider.DEEPSEEK) {
+            if (settings.asr != AsrProvider.SYSTEM && settings.asr != AsrProvider.BOUND && settings.asr != AsrProvider.DOUBAO && settings.asr != AsrProvider.MIMO && settings.asr != AsrProvider.DEEPSEEK) {
                 item(key = "language") {
                     EtaPreferenceGroup {
                         SpeechFieldColumn {
@@ -137,6 +138,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
         }
         item(key = "save") {
             SpeechSaveBlock(store) {
+                store.validateBinding(synthesis = false)
                 validateSpeechSettings(store.settings, store.credentials, synthesis = false)
             }
         }

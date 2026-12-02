@@ -1,0 +1,7 @@
+<resources>
+    <string name="speech_bound_source">已綁定的模型和 API</string>
+    <string name="speech_bound_choose">選擇已綁定的服務或模型</string>
+    <string name="speech_bound_unavailable">請選擇已綁定且支援這項語音功能的服務或模型。</string>
+    <string name="speech_bound_empty">暫無可用連線。可以在「模型提供商」新增使用 API Key 的服務，也可以選擇其他語音服務。</string>
+    <string name="speech_bound_hint">選 API 會沿用該服務的帳號和位址呼叫列出的語音介面；選模型會把音訊或朗讀文字傳給該模型。</string>
+</resources>
