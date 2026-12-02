@@ -23,9 +23,10 @@ import io.github.mangi.eta.ui.components.EtaArrowPreference
 internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
+    val shareTitle = stringResource(R.string.role_link_share)
     var sharing by remember(card) { mutableStateOf(false) }
     EtaArrowPreference(
-        title = stringResource(R.string.role_link_share),
+        title = shareTitle,
         summary = stringResource(R.string.role_link_share_summary),
         enabled = enabled && !sharing,
         onClick = {
@@ -37,7 +38,7 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean) {
                         Toast.makeText(context, R.string.role_link_large, Toast.LENGTH_LONG).show()
                     } else {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
-                        context.startActivity(Intent.createChooser(send, context.getString(R.string.role_link_share)))
+                        context.startActivity(Intent.createChooser(send, shareTitle))
                     }
                 } catch (_: ActivityNotFoundException) {
                     Toast.makeText(context, R.string.character_error_export, Toast.LENGTH_LONG).show()
