@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111684`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111685`**, engine `20261130-e53-recents-takeover`.
 
-The character library adapts to the available width and text size, showing up to four cards per row on tablets and fewer at larger font sizes.
+Share a text card from its profile. Paste the link in the character library, review it, then import. Use file export for larger cards or avatars.
 
-APK: **`Pangxiaopang-3.3.5-2026111684.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111685.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-grid)** · [Changelog](etax/README.md#release-2026111684)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-links)** · [Changelog](etax/README.md#release-2026111685)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

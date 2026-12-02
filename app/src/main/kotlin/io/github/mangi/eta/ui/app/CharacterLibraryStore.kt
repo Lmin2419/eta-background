@@ -159,15 +159,19 @@ internal class CharacterLibraryStore(
         }
     }
 
-    fun previewImport(uri: Uri) {
+    fun previewImport(uri: Uri) = readImport {
+        context.contentResolver.openInputStream(uri)?.use(CharacterRepository::prepareImport)
+            ?: error("CHARACTER_INPUT_UNAVAILABLE")
+    }
+
+    fun previewLink(link: String) = readImport { CharacterRepository.prepareLink(link) }
+
+    private fun readImport(read: () -> PreparedCharacterImport) {
         discardImport()
         readingImport = true
         importRead = scope.launch {
             try {
-                importPreview = io {
-                    context.contentResolver.openInputStream(uri)?.use(CharacterRepository::prepareImport)
-                        ?: error("CHARACTER_INPUT_UNAVAILABLE")
-                }
+                importPreview = io { read() }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

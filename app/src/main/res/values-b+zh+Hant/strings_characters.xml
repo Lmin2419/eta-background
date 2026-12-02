@@ -194,4 +194,11 @@
   <string name="card_note_worldbook">有 %1$d 筆世界書條目的觸發條件未受支援，將略過這些條目。</string>
   <string name="card_note_assets">應用程式使用角色卡主圖，並保留額外資源清單。</string>
   <string name="card_note_group_greetings">群組專用開場白會保留在匯出的角色卡中，單人對話使用單人開場白。</string>
+  <string name="role_link_import">從連結匯入</string>
+  <string name="role_link_paste">貼上胖小胖角色連結，預覽後即可匯入。</string>
+  <string name="role_link_invalid">請輸入完整的胖小胖角色連結。</string>
+  <string name="role_link_large">角色卡太大，請使用檔案分享。</string>
+  <string name="role_link_share">分享角色連結</string>
+  <string name="role_link_share_summary">包含角色文字和設定。分享頭像請匯出 PNG。</string>
+  <string name="role_link_preview">預覽</string>
 </resources>

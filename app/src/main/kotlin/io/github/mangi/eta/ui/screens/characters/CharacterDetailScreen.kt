@@ -144,6 +144,8 @@ internal fun CharacterDetailScreen(
                     enabled = !store.busy,
                     onClick = { jsonExporter.launch(characterExportName(profile.card.name, "json")) },
                 )
+                EtaPreferenceDivider(hasLeading = false)
+                CharacterSharePreference(profile.card, enabled = !store.busy)
             }
         }
         if (store.compatibilityWarnings.isNotEmpty()) {

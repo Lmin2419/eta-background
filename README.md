@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111684`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111685`**，引擎 `20261130-e53-recents-takeover`。
 
-角色库根据可用宽度和系统字号排列角色卡。平板最多并排四张，大字号会自动减少每行数量。
+在角色资料页分享文字角色卡链接。接收方可在角色库粘贴链接，查看预览后再保存。大卡和头像仍可通过文件分享。
 
-安装包 **`Pangxiaopang-3.3.5-2026111684.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111685.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-grid)** · [更新记录](etax/README.md#release-2026111684)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-links)** · [更新记录](etax/README.md#release-2026111685)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

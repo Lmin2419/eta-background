@@ -1,17 +1,20 @@
 package io.github.mangi.eta.ui.app
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import android.os.Looper
 import android.view.PixelCopy
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.repository.CharacterRepository
 import io.github.mangi.eta.ui.navigation.AppRoute
+import io.github.mangi.eta.ui.screens.characters.CharacterSharePreference
 import io.github.mangi.eta.ui.screens.characters.CharacterLibraryScreen
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -67,6 +70,60 @@ class CharacterImportPreviewTest {
         source.writeBytes(bytes)
         store.previewImport(Uri.fromFile(source))
         waitUntil { !store.readingImport }
+    }
+
+    @Test fun pastedLinksRequireReviewAndConfirmation() {
+        val link = checkNotNull(CharacterShareLink.encode(CharacterCardCodec.decodeJson(json)))
+        store.previewLink(link)
+        waitUntil { !store.readingImport }
+        assertEquals("南山", checkNotNull(store.importPreview).card.creator)
+        store.discardImport()
+        assertTrue(runBlocking { CharacterRepository.list() }.isEmpty())
+        store.previewLink("https://example.invalid/card")
+        waitUntil { !store.readingImport }
+        assertNull(store.importPreview)
+        assertNotNull(store.notice)
+        store.dismissNotice()
+        store.previewLink(link)
+        waitUntil { !store.readingImport }
+        store.confirmImport(checkNotNull(store.importPreview))
+        waitUntil { store.importedCharacterId != null }
+        assertEquals("林舟", runBlocking { CharacterRepository.list().single() }.card.name)
+    }
+
+    @Test fun shareActionOpensAndroidChooserWithReviewedTextCard() {
+        val card = CharacterCardCodec.decodeJson(json)
+        DeviceModeScreens.capture("role-link-share", deviceMode = false, act = { panel ->
+            val title = app.getString(R.string.role_link_share)
+            val node = panel.nodes().first { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } }
+            panel.click(node)
+            var chooser: Intent? = null
+            waitUntil {
+                chooser = shadowOf(app).nextStartedActivity
+                chooser != null
+            }
+            val intent = checkNotNull(chooser)
+            assertEquals(Intent.ACTION_CHOOSER, intent.action)
+            val send = checkNotNull(intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+            assertEquals(Intent.ACTION_SEND, send.action)
+            assertEquals("text/plain", send.type)
+            val link = checkNotNull(send.getStringExtra(Intent.EXTRA_TEXT))
+            assertEquals(card.description, CharacterShareLink.decode(link).description)
+        }) { CharacterSharePreference(card, true) }
+    }
+
+    @Test fun linkEntryCanBeOpenedInLightDarkAndLargeText() {
+        for ((suffix, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f))) {
+            val title = app.getString(R.string.role_link_import)
+            val shot = DeviceModeScreens.capture("role-link-$suffix", dark, scale, deviceMode = false, act = { panel ->
+                panel.click(panel.nodes().first { title in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                panel.advance(35)
+                val text = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                assertTrue(title in text)
+                assertTrue(app.getString(R.string.role_link_preview) in text)
+            }) { CharacterLibraryScreen(store, onNavigate = {}, onBack = {}) }
+            assertEquals(PixelCopy.SUCCESS, shot.result)
+        }
     }
 
     @Test fun cancelAndInvalidReplacementLeaveLibraryEmpty() {

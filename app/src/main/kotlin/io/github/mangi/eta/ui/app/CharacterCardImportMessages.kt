@@ -5,6 +5,8 @@ import io.github.mangi.eta.core.AppStrings
 
 /** 导入只公开受控分类，文件内容与底层异常文本不进入界面。 */
 internal fun characterCardImportMessage(code: String?): String? = when (code) {
+    "CARD_LINK_INVALID" -> AppStrings.get(R.string.role_link_invalid, "请输入完整的胖小胖角色链接。")
+    "CARD_LINK_TOO_LARGE" -> AppStrings.get(R.string.role_link_large, "角色卡太大，请使用文件分享。")
     "CARD_V3_INVALID" -> AppStrings.get(
         R.string.character_import_error_v3_invalid,
         "PNG 中优先使用的 V3 角色数据损坏，未回退到 V2。请重新下载原始角色卡。",

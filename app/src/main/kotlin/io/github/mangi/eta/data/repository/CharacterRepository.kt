@@ -12,6 +12,7 @@ import io.github.mangi.eta.agent.roleplay.CharacterCard
 import io.github.mangi.eta.agent.roleplay.CharacterCardCompatibility
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardException
+import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
 import io.github.mangi.eta.agent.roleplay.CharacterCardPng
 import io.github.mangi.eta.agent.roleplay.CharacterProfile
@@ -129,6 +130,9 @@ internal object CharacterRepository {
 
     private suspend fun createDefaultCharacterStored(): CharacterProfile =
         createStored(validated(defaultCharacterCard()), avatarBytes = null)
+
+    fun prepareLink(link: String): PreparedCharacterImport =
+        PreparedCharacterImport(validated(CharacterShareLink.decode(link)), originalPng = null)
 
     fun prepareImport(input: InputStream): PreparedCharacterImport {
         val bytes = input.readRoleplayBytes()

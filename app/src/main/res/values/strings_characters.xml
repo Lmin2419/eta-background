@@ -196,4 +196,11 @@
   <string name="card_note_worldbook">Worldbook entries skipped due to unsupported conditions (%1$d).</string>
   <string name="card_note_assets">The app uses the main card image and keeps the list of additional assets.</string>
   <string name="card_note_group_greetings">Group greetings are preserved for export. This character uses the single-chat greeting.</string>
+  <string name="role_link_import">Import from link</string>
+  <string name="role_link_paste">Paste a Pangxiaopang character link to review the card.</string>
+  <string name="role_link_invalid">Paste a complete Pangxiaopang character link.</string>
+  <string name="role_link_large">This card is too large for a link. Share it as a file.</string>
+  <string name="role_link_share">Share character link</string>
+  <string name="role_link_share_summary">Includes the text card and its settings. Use PNG to share the portrait.</string>
+  <string name="role_link_preview">Preview</string>
 </resources>
