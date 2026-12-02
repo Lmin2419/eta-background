@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import io.github.mangi.eta.ui.components.assertSystemText
 import io.github.mangi.eta.ui.components.EtaContextMenu
 import io.github.mangi.eta.ui.components.EtaMenuDivider
 import io.github.mangi.eta.ui.components.EtaMenuItem
@@ -105,7 +107,8 @@ class CouiOverlaysDeviceModeTest {
         }
     }
 
-    @Test fun dialogWithActions() = variants("overlay-dialog", expect = "删除这个对话？") {
+    @Test fun dialogWithActions() = variants("overlay-dialog", expect = "删除这个对话？",
+        act = { it.assertSystemText("删除这个对话？", expectedWeight = FontWeight.SemiBold) }) {
         Box(Modifier.fillMaxSize()) {
             Page()
             EtaWindowDialog(show = true, title = "删除这个对话？", summary = "删除后无法恢复，相关的定时任务也会停用。",
@@ -135,7 +138,8 @@ class CouiOverlaysDeviceModeTest {
         }
     }
 
-    @Test fun inputDialog() = variants("overlay-input", expect = "重命名对话") {
+    @Test fun inputDialog() = variants("overlay-input", expect = "重命名对话",
+        act = { it.assertSystemText("重命名对话", expectedWeight = FontWeight.SemiBold) }) {
         Box(Modifier.fillMaxSize()) {
             Page()
             EtaCouiInputDialog(visible = true, title = "重命名对话", value = "整理本周工作进展", onValueChange = {},

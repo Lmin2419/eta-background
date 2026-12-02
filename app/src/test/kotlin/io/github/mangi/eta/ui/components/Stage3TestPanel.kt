@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.ui.app.AgentAppTheme
 import io.github.mangi.eta.ui.theme.EtaMotion
@@ -100,5 +103,27 @@ internal class Stage3TestPanel(activity: ComponentActivity, dark: Boolean = fals
         while (target?.config?.getOrNull(SemanticsActions.OnClick) == null) target = target?.parent ?: error("No click action")
         target.config[SemanticsActions.OnClick].action!!.invoke()
         advance(2)
+    }
+}
+
+/** Checks the typeset text, including duplicate labels in an expanded list. */
+internal fun Stage3TestPanel.assertSystemText(label: String, expectedScale: Float? = null, expectedWeight: FontWeight? = null) {
+    val layouts = nodes().filter { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+    }.flatMap { node ->
+        val results = mutableListOf<TextLayoutResult>()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        results.filter { it.layoutInput.text.text == label }
+    }
+    org.junit.Assert.assertTrue("Missing text layout for $label", layouts.isNotEmpty())
+    layouts.forEach { layout ->
+        if (expectedWeight != null) {
+            org.junit.Assert.assertEquals("Font weight for $label", expectedWeight, layout.layoutInput.style.fontWeight)
+        }
+        if (expectedScale != null) {
+            org.junit.Assert.assertEquals("Font scale for $label", expectedScale, layout.layoutInput.density.fontScale, 0.001f)
+        }
+        val family = layout.layoutInput.style.fontFamily ?: FontFamily.Default
+        org.junit.Assert.assertTrue("$label uses $family", family == FontFamily.Default || family == FontFamily.SansSerif)
     }
 }

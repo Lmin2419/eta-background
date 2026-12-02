@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.components.assertSystemText
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -304,6 +305,10 @@ class MainHubScreensTest {
                     else -> "默认模型"
                 }
                 assertTrue(preset.name + panel.texts(), expected in panel.texts())
+                panel.assertSystemText(expected)
+                if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) {
+                    panel.assertSystemText(org.robolectric.RuntimeEnvironment.getApplication().getString(io.github.mangi.eta.R.string.eta_settings_models))
+                }
             }) {
                 AgentAppTheme(io.github.mangi.eta.data.model.AppearanceSettings(themePreset = preset), applyInterfaceScale = false, couiOverlayHost = false) {
                     Hub(HubTab.Me)

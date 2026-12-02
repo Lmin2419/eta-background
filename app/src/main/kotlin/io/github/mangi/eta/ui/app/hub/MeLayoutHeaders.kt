@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -165,7 +164,7 @@ private fun JournalHeader(actions: MeHubActions, jump: (String) -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.me_index_title),
-                style = EtaTheme.type.title1.copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal),
+                style = EtaTheme.type.title1,
                 color = EtaTheme.colors.textPrimary,
             )
             Spacer(Modifier.weight(1f))
@@ -203,7 +202,7 @@ private fun JournalEntry(label: String, onClick: () -> Unit) {
         Text(
             label,
             modifier = Modifier.weight(1f),
-            style = EtaTheme.type.body.copy(fontFamily = FontFamily.Serif),
+            style = EtaTheme.type.body,
             color = EtaTheme.colors.textPrimary,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,

@@ -112,6 +112,12 @@ class AppearanceColorsScreensTest {
         for ((name, scale) in listOf("theme-gallery" to 1f, "theme-gallery-font200" to 2f)) {
             val shot = DeviceModeScreens.capture(name, fontScale = scale, deviceMode = false, act = {
                 open(it, "界面主题")
+                val headings = it.nodes().filter { node ->
+                    node.config.contains(SemanticsProperties.Heading) &&
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "界面主题" }
+                }
+                assertEquals(1, headings.size)
+                assertTrue(it.nodes().any { node -> node.config.getOrNull(SemanticsProperties.PaneTitle) == "界面主题" })
                 assertTrue(it.nodes().any { node -> node.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton })
             }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)

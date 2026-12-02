@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.components.assertSystemText
 import android.app.Application
 import android.view.PixelCopy
 import androidx.compose.foundation.clickable
@@ -118,6 +119,12 @@ class ThemeBrowseFlowsTest {
                 if (preset == AppearanceThemePreset.MULBERRY) {
                     panel.tap(label(R.string.journal_prev_chapter))
                     assertFalse("第二章的手记" in panel.labels())
+                    val position = RuntimeEnvironment.getApplication().getString(R.string.journal_chapter_position, 1, 2)
+                    panel.assertSystemText(position)
+                    panel.assertSystemText("第一章的约定")
+                    panel.tap(position)
+                    panel.assertSystemText("第二章的手记")
+                    panel.tap(position)
                 }
                 assertTrue("第一章的约定" in panel.labels())
                 original.value = false
@@ -194,6 +201,26 @@ class ThemeBrowseFlowsTest {
         tap(label(R.string.history_manage))
         tap(label(R.string.action_back))
         assertTrue(old.title in labels())
+    }
+
+    @Test fun journalReadingTitleUsesSystemScaleAlongsideCompactControls() {
+        val appearance = AppearanceSettings(themePreset = AppearanceThemePreset.MULBERRY, blurEnabled = false)
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            for ((name, title) in listOf("short" to "Android 17 手记", "long" to "Android 17 手记 · 周五出发前想再确认的几件小事")) {
+                val shot = DeviceModeScreens.capture("journal-reading-$name-font" + (scale * 100).toInt(),
+                    fontScale = scale, deviceMode = false, act = { panel ->
+                        panel.assertSystemText(title, expectedScale = scale)
+                        panel.assertSystemText("Example Model", expectedScale = scale.coerceAtMost(1.3f))
+                        assertTrue(label(R.string.action_back) in panel.labels())
+                        assertTrue(label(R.string.action_new_conversation) in panel.labels())
+                    }) {
+                    AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
+                        DeviceModeScreens.Home(listOf(UserMessageUi("first", "周五的出行计划")), title)
+                    }
+                }
+                assertEquals(PixelCopy.SUCCESS, shot.result)
+            }
+        }
     }
 
     @Test fun themedBrowsersAtLargeTypeAndInDarkMode() {

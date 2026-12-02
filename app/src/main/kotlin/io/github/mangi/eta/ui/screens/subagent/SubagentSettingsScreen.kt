@@ -49,7 +49,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.theme.EtaTheme
-import androidx.compose.ui.text.font.FontFamily
+import io.github.mangi.eta.ui.components.EtaMonospace
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
@@ -820,7 +820,7 @@ private fun SubagentProfileDetailContent(
                     ) {
                         Text(
                             text = toolName,
-                            style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+                            style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }

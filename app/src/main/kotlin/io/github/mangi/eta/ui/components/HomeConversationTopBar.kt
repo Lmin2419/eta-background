@@ -113,7 +113,6 @@ internal fun HomeConversationTopBar(
                 if (level != null) UnseenDot(level, Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp))
             }
     }
-    CappedFontScale {
     Column(Modifier.fillMaxWidth()
         .windowInsetsPadding(WindowInsets.statusBars)
         .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
@@ -125,30 +124,33 @@ internal fun HomeConversationTopBar(
             ThemeConversationHeader(preset, historyButton, conversationTitle, name,
                 Modifier.etaMenuAnchor(pillAnchor), { if (locked) toast(lockedText) else pillAnchor.open { settings = true } },
                 onNew, onTasks)
-        } else Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            historyButton()
-            if (character != null) {
-                Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusMd).clickable(onClick = onCharacter).padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CharacterAvatar(character.characterName, character.avatarPath, size = 24.dp, shape = EtaTheme.shapes.radiusFull)
-                    Text(character.characterName, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else CappedFontScale {
+            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                historyButton()
+                if (character != null) {
+                    Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusMd).clickable(onClick = onCharacter).padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CharacterAvatar(character.characterName, character.avatarPath, size = 24.dp, shape = EtaTheme.shapes.radiusFull)
+                        Text(character.characterName, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
+                Box((if (character == null) Modifier.weight(1f) else Modifier).etaChromeScale(0.88f)
+                    .etaMenuAnchor(pillAnchor), contentAlignment = Alignment.Center) {
+                    // 回复进行中也能选模型：这一轮回复完后才换（AgentAppState.selectModel）；压缩和切换中仍锁住。
+                    val locked = isCompacting || models.isChanging
+                    val openModels = { if (locked) toast(lockedText) else pillAnchor.open { settings = true } }
+                    // 与上游一致：对话有了标题时，中间上行标题、下行模型；新对话只显示模型胶囊。
+                    if (character == null && !conversationTitle.isNullOrBlank()) ChatTitleCapsule(conversationTitle, models, locked, openModels)
+                    else ModelPill(models, locked, character != null, openModels)
+                }
+                Box(Modifier.etaChromeScale()) { CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.action_new_conversation), onNew, iconSize = GlassIconSize) }
             }
-            Box((if (character == null) Modifier.weight(1f) else Modifier).etaChromeScale(0.88f)
-                .etaMenuAnchor(pillAnchor), contentAlignment = Alignment.Center) {
-                // 回复进行中也能选模型：这一轮回复完后才换（AgentAppState.selectModel）；压缩和切换中仍锁住。
-                val locked = isCompacting || models.isChanging
-                val openModels = { if (locked) toast(lockedText) else pillAnchor.open { settings = true } }
-                // 与上游一致：对话有了标题时，中间上行标题、下行模型；新对话只显示模型胶囊。
-                if (character == null && !conversationTitle.isNullOrBlank()) ChatTitleCapsule(conversationTitle, models, locked, openModels)
-                else ModelPill(models, locked, character != null, openModels)
-            }
-            Box(Modifier.etaChromeScale()) { CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.action_new_conversation), onNew, iconSize = GlassIconSize) }
         }
-        if (onOpenConversation != null) HomeDoneNotice(currentConversationId, onOpenConversation, onOpenDesktopSession ?: {})
-        if (showBackgroundCapsule) HomeTaskCapsule(currentConversationId, onTasks, onOpenConversation ?: {}, onOpenDesktopSession ?: {})
-    }
+        CappedFontScale {
+            if (onOpenConversation != null) HomeDoneNotice(currentConversationId, onOpenConversation, onOpenDesktopSession ?: {})
+            if (showBackgroundCapsule) HomeTaskCapsule(currentConversationId, onTasks, onOpenConversation ?: {}, onOpenDesktopSession ?: {})
+        }
     }
     // 09 第二期 2.2：标题胶囊是「这个对话」的总入口——有标题时菜单里多「重命名」「导出」。
     val titled = character == null && !conversationTitle.isNullOrBlank()

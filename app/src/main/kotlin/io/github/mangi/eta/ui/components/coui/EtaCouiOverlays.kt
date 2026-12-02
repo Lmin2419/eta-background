@@ -49,6 +49,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -462,6 +463,28 @@ private fun EtaDialogButtons(sink: EtaDialogActionSink, closeText: String?, onCl
     }
 }
 
+/** Keep the dialog title, summary and actions in their original reading order. */
+@Composable
+private fun EtaDialogHeader(
+    title: String?,
+    summary: String?,
+    summaryColor: Color = MiuixTheme.colorScheme.onSurfaceSecondary,
+) {
+    if (title != null) {
+        Text(
+            title, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).semantics { heading() },
+            style = EtaTheme.type.dialogTitle, textAlign = TextAlign.Center,
+            color = MiuixTheme.colorScheme.onBackground,
+        )
+    }
+    if (summary != null) {
+        Text(
+            summary, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            fontSize = MiuixTheme.textStyles.body1.fontSize, textAlign = TextAlign.Center, color = summaryColor,
+        )
+    }
+}
+
 /**
  * 玻璃对话框：居中小框（手机上也居中、缩放淡入），背后的页面透过液态玻璃；标题、说明、内容，底部按钮行。
  * 内容里的 MiuixDialogActions 会变成底部按钮；没有声明按钮时底部是「关闭」。
@@ -489,12 +512,11 @@ internal fun EtaCouiDialog(
         backdrop = etaOverlayBackdrop(),
         modifier = modifier.semantics { title?.let { paneTitle = it } },
         largeScreen = true,
-        title = title,
-        summary = message,
         insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),
         stroke = if (EtaCouiSupport.shaders) GlassDialogDefaults.stroke() else null,
         onDismissFinished = onDismissFinished,
     ) {
+        EtaDialogHeader(title, message)
         CallSiteContent(locals) {
             Column(Modifier.fillMaxWidth()) {
                 CompositionLocalProvider(LocalEtaDialogActionSink provides sink) {
@@ -537,12 +559,11 @@ internal fun EtaCouiInputDialog(
         backdrop = etaOverlayBackdrop(),
         modifier = Modifier.semantics { title?.let { paneTitle = it } },
         largeScreen = true,
-        title = title,
-        summary = error ?: message,
-        summaryColor = if (error != null) EtaTheme.colors.dangerText else MiuixTheme.colorScheme.onSurfaceVariantSummary,
         insideMargin = DpSize(EtaGlassTokens.DialogInsideHorizontal, EtaGlassTokens.DialogInsideVertical),
         stroke = if (EtaCouiSupport.shaders) GlassDialogDefaults.stroke() else null,
     ) {
+        EtaDialogHeader(title, error ?: message,
+            summaryColor = if (error != null) EtaTheme.colors.dangerText else MiuixTheme.colorScheme.onSurfaceVariantSummary)
         Column(Modifier.fillMaxWidth()) {
             GlassTextField(
                 value = value,

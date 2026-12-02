@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -127,7 +126,7 @@ internal fun JournalChapterBar(messages: List<AgentChatMessageUi>, starts: List<
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.journal_chapter_position, chapter + 1, starts.size),
                 Modifier.weight(1f).clickable { open = !open }.padding(vertical = 12.dp),
-                color = ink, style = EtaTheme.type.headline.copy(fontFamily = FontFamily.Serif))
+                color = ink, style = EtaTheme.type.headline)
             for (delta in listOf(-1, 1)) {
                 val enabled = chapter + delta in starts.indices || (delta < 0 && chapter == 0 && hasEarlier)
                 Box(Modifier.size(48.dp).clip(EtaTheme.shapes.radiusFull).clickable(enabled = enabled) { open = false; select(chapter + delta) },
@@ -146,7 +145,7 @@ internal fun JournalChapterBar(messages: List<AgentChatMessageUi>, starts: List<
                     val title = remember(message.content) { titleOf(message.content) }
                     Text(title.ifBlank { stringResource(R.string.journal_untitled) },
                         Modifier.fillMaxWidth().clickable { open = false; select(index) }.padding(vertical = 12.dp),
-                        style = EtaTheme.type.body.copy(fontFamily = FontFamily.Serif),
+                        style = EtaTheme.type.body,
                         color = if (chapter == index) ink else EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }

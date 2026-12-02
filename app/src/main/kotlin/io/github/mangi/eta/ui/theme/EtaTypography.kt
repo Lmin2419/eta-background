@@ -21,6 +21,7 @@ object EtaTypography {
     val display = title(32, 40)
     val title1 = title(24, 32)
     val title2 = title(20, 28)
+    val dialogTitle = title(18, 24)
     val topBarTitle = style(17, 24, FontWeight.SemiBold)
     val headline = style(17, 24, FontWeight.SemiBold)
     val body = style(16, 26)

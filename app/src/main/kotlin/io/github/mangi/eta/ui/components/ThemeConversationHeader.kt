@@ -30,22 +30,24 @@ internal fun ThemeConversationHeader(
     val colors = EtaTheme.colors
     val name = if (journal) model else title?.takeIf { it.isNotBlank() } ?: model
     Column(Modifier.fillMaxWidth().background(if (work) colors.surfaceRaised else colors.canvas)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 52.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            history()
-            Row(Modifier.weight(1f).then(menuAnchor).clickable(role = Role.Button, onClick = onModels)
-                .heightIn(min = 48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f, fill = false)) {
-                    Text(name, style = if (journal) EtaTheme.type.subhead else EtaTheme.type.rowTitle,
-                        color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (!journal && title != null) Text(model, style = EtaTheme.type.caption, color = colors.textSecondary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+        CappedFontScale {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                history()
+                Row(Modifier.weight(1f).then(menuAnchor).clickable(role = Role.Button, onClick = onModels)
+                    .heightIn(min = 48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(name, style = if (journal) EtaTheme.type.subhead else EtaTheme.type.rowTitle,
+                            color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (!journal && title != null) Text(model, style = EtaTheme.type.caption, color = colors.textSecondary,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textSecondary)
                 }
-                Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textSecondary)
+                if (work) CircleIconButton(Icons.Outlined.PlaylistAddCheck, stringResource(R.string.hub_tab_tasks),
+                    onTasks, glass = false)
+                CircleIconButton(Icons.Outlined.Add, stringResource(R.string.action_new_conversation), onNew, glass = false)
             }
-            if (work) CircleIconButton(Icons.Outlined.PlaylistAddCheck, stringResource(R.string.hub_tab_tasks),
-                onTasks, glass = false)
-            CircleIconButton(Icons.Outlined.Add, stringResource(R.string.action_new_conversation), onNew, glass = false)
         }
         if (journal) {
             Text(title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.eta_new_session), style = EtaTheme.type.title1,

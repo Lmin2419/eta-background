@@ -473,7 +473,7 @@ private fun UserMessageBubble(
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
                 else if (visiblePrompt.request.isNotBlank()) Text(visiblePrompt.request, style = when {
-                    journal -> EtaTheme.type.headline.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, lineHeight = 29.sp)
+                    journal -> EtaTheme.type.headline.copy(lineHeight = 29.sp)
                     board -> EtaTheme.type.headline
                     focus -> EtaTheme.type.body
                     else -> EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp)

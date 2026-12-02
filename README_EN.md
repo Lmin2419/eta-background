@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111693`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111694`**, engine `20261130-e53-recents-takeover`.
 
-Speech input and playback can each use an existing audio model or a provider’s speech API, with a recording test and playback preview.
+Journal settings, chapters and questions use the system typeface. Reading titles follow the system text size. Dialog titles use semibold, and inline code, keyboard shortcuts and code blocks share one monospace family.
 
-APK: **`Pangxiaopang-3.3.5-2026111693.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111694.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-bound-speech)** · [Changelog](etax/README.md#release-2026111693)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-typography)** · [Changelog](etax/README.md#release-2026111694)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

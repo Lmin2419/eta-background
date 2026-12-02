@@ -7,7 +7,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.font.FontFamily
+import io.github.mangi.eta.ui.components.EtaMonospace
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -261,7 +261,7 @@ internal class MarkdownInlineBuilder(
                             contentEnd = index,
                             nextIndex = index + 1,
                             style = SpanStyle(
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = EtaMonospace,
                                 fontSize = 0.88.em,
                                 background = style.codeBackground,
                             ),
@@ -277,7 +277,7 @@ internal class MarkdownInlineBuilder(
     private fun AnnotatedString.Builder.appendCode(code: String) {
         withStyle(
             SpanStyle(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = EtaMonospace,
                 fontSize = 0.88.em,
                 background = style.codeBackground,
             ),

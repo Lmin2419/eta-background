@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTheme
+
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +38,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -197,7 +198,7 @@ private fun SubagentTypeBadge(
         Text(
             text = type,
             style = MiuixTheme.textStyles.footnote2.copy(
-                fontFamily = FontFamily.Monospace,
+                fontFamily = EtaMonospace,
                 fontWeight = FontWeight.Medium,
             ),
             color = contentColor,
@@ -253,7 +254,7 @@ private fun SubagentInspectorContent(
             if (snapshot.subagentId.isNotBlank()) {
                 Text(
                     text = snapshot.subagentId,
-                    style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+                    style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.75f),
                 )
             }
@@ -445,7 +446,7 @@ private fun SubagentInspectorContent(
             if (usageParts.isNotEmpty()) {
                 Text(
                     text = usageParts.joinToString(" · "),
-                    style = MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
+                    style = EtaTheme.type.tabular(MiuixTheme.textStyles.footnote2),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.65f),
                 )
             }
@@ -498,7 +499,7 @@ private fun SubagentStepRow(
                 Text(
                     text = step.detail,
                     style = if (step.kind == SubagentStepSnapshot.KIND_TOOL) {
-                        MiuixTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace)
+                        MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace)
                     } else {
                         MiuixTheme.textStyles.footnote2
                     },

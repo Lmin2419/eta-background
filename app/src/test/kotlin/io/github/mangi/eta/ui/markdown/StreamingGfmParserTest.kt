@@ -3,7 +3,7 @@ package io.github.mangi.eta.ui.markdown
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontFamily
+import io.github.mangi.eta.ui.components.EtaMonospace
 import androidx.compose.ui.text.font.FontWeight
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,7 +86,7 @@ class StreamingGfmParserTest {
 
         assertEquals("执行 `adb shell`", snapshot.renderedSource)
         val paragraph = snapshot.document.blocks.single() as MarkdownParagraph
-        assertTrue(paragraph.text.hasSpanCovering("adb shell") { it.fontFamily == FontFamily.Monospace })
+        assertTrue(paragraph.text.hasSpanCovering("adb shell") { it.fontFamily == EtaMonospace })
     }
 
     @Test
