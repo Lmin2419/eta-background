@@ -21,7 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,7 +86,6 @@ private fun Masthead(runningCount: Int, onHistory: () -> Unit, onCompose: () -> 
                 color = MastheadFg,
                 modifier = Modifier.weight(1f).padding(end = 8.dp)
             )
-            ThemeAction(Icons.Outlined.History, stringResource(R.string.theme_history), onHistory, tint = MastheadFg)
             ThemeAction(Icons.Outlined.Add, stringResource(R.string.eta_new_session), onCompose, tint = MastheadFg)
             ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), onVoice, tint = MastheadFg)
         }
@@ -99,6 +98,11 @@ private fun Masthead(runningCount: Int, onHistory: () -> Unit, onCompose: () -> 
             Text(stringResource(R.string.board_running), Modifier.weight(1f).padding(horizontal = 12.dp),
                 style = EtaTheme.type.footnote, color = MastheadFg)
             Text(stringResource(R.string.board_all_tasks), style = EtaTheme.type.footnote, color = MastheadFg)
+        }
+        Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusXs).clickable(role = Role.Button, onClick = onHistory)
+            .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.board_browse), Modifier.weight(1f), style = EtaTheme.type.subhead, color = MastheadFg)
+            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MastheadFg)
         }
     }
 }

@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111674`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111675`**，引擎 `20261130-e53-recents-takeover`。
 
-长按桌面的胖小胖图标，可直接新建对话、打开语音助手或回到最近对话。最近列表按更新时间排序，归档和删除的对话会移出菜单。最多显示三条，数量取决于桌面的快捷方式配额。
+留白可以直接搜索对话正文，返回后接着写草稿。看板可以按进行中或置顶筛选，先展开摘要，再决定是否打开。手记点月份即可跳到有记录的日期，从对话返回会回到当天。
 
-安装包 **`Pangxiaopang-3.3.5-2026111674.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111675.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-launcher-chats)** · [更新记录](etax/README.md#release-2026111674)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-theme-navigation)** · [更新记录](etax/README.md#release-2026111675)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

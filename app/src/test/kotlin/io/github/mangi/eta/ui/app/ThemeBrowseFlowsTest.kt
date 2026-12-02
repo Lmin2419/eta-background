@@ -1,0 +1,180 @@
+package io.github.mangi.eta.ui.app
+
+import android.app.Application
+import android.view.PixelCopy
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
+import io.github.mangi.eta.R
+import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.data.model.AppearanceThemeMode
+import io.github.mangi.eta.data.model.AppearanceThemePreset
+import io.github.mangi.eta.ui.app.hub.ChatHubActions
+import io.github.mangi.eta.ui.app.hub.ChatHubTab
+import io.github.mangi.eta.ui.app.hub.HubBadges
+import io.github.mangi.eta.ui.app.hub.HubTab
+import io.github.mangi.eta.ui.app.hub.MainHub
+import io.github.mangi.eta.ui.components.Stage3TestPanel
+import io.github.mangi.eta.ui.model.ConversationModeUi
+import io.github.mangi.eta.ui.model.ConversationPaneUiState
+import io.github.mangi.eta.ui.model.ConversationSummaryUi
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import top.yukonga.miuix.kmp.basic.Text
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ThemeBrowseFlowsTest {
+    @Before fun setup() = DeviceModeScreens.initEnvironment()
+
+    private val today = LocalDate.now()
+    private val past = today.minusYears(2)
+    private fun millis(day: LocalDate) = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private val pinned = ConversationSummaryUi("pin", "周末徒步", "周六在东门集合。", "12:00", millis(today),
+        ConversationModeUi.Chat, isPinned = true)
+    private val running = pinned.copy(id = "run", title = "旅行预算", preview = "正在整理车票和住宿费用。", isActiveRun = true,
+        isPinned = false, updatedAtMillis = millis(today.minusDays(1)))
+    private val old = pinned.copy(id = "old", title = "上次的读书笔记", preview = "第二章讨论了城市的公共空间。", isPinned = false,
+        updatedAtMillis = millis(past))
+    private val rows = listOf(old, running, pinned, pinned.copy(id = "archived", title = "已归档样本", archivedAt = millis(today)))
+    private fun label(id: Int) = RuntimeEnvironment.getApplication().getString(id)
+    private fun Stage3TestPanel.labels() = nodes().flatMap { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    }
+
+    private fun Stage3TestPanel.tap(label: String) {
+        val node = nodes().firstOrNull { node ->
+            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        } ?: error("Missing $label in " + labels())
+        click(node)
+        advance(8)
+    }
+
+    private fun Stage3TestPanel.edit(text: String) {
+        val action = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
+        assertTrue(action(AnnotatedString(text)))
+        advance(8)
+    }
+
+    private fun Stage3TestPanel.input() = nodes().single { it.config.getOrNull(SemanticsActions.SetText) != null }
+        .config[SemanticsProperties.EditableText].text
+
+    private fun capture(preset: AppearanceThemePreset, suffix: String = "light", dark: Boolean = false, scale: Float = 1f,
+        act: Stage3TestPanel.() -> Unit) {
+        val selected = mutableStateOf<String?>(null)
+        val query = mutableStateOf("")
+        val actions = ChatHubActions({}, {}, {}, { query.value = it }, { selected.value = it }, {}, {}, {}, {}, {}, {}, {}, {}, {},
+            onSendPrompt = { error("Unexpected draft submission") })
+        val shot = DeviceModeScreens.capture("browse-" + preset.key + "-" + suffix, dark, scale, deviceMode = false,
+            act = { it.act() }) {
+            AgentAppTheme(AppearanceSettings(themePreset = preset, blurEnabled = false,
+                themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT),
+                applyInterfaceScale = false, couiOverlayHost = false) {
+                val holder = rememberSaveableStateHolder()
+                val id = selected.value
+                if (id == null) holder.SaveableStateProvider("hub") {
+                    // A result from the persisted message index may match neither title nor preview.
+                    val matches = if (query.value == "建筑") listOf(old) else rows.filter {
+                        it.title.contains(query.value) || it.preview.contains(query.value)
+                    }
+                    MainHub(HubTab.Chat, {}, HubBadges()) {
+                        ChatHubTab(ConversationPaneUiState(matches, null, query.value), null, actions)
+                    }
+                } else Text("返回 · " + id, Modifier.clickable { selected.value = null })
+            }
+        }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
+        assertTrue("Blank " + preset.key, shot.ink > 180)
+    }
+
+    @Test fun focusKeepsFullTextQueryAndUnsentDraftAcrossDestinations() = capture(AppearanceThemePreset.CELADON) {
+        edit("待补充的行程")
+        tap(label(R.string.conversation_search_hint))
+        edit("建筑")
+        assertFalse(pinned.title in labels())
+        tap(old.title)
+        tap("返回 · old")
+        assertEquals("建筑", input())
+        tap(label(R.string.history_manage))
+        assertEquals("", input())
+        edit("徒步")
+        tap(label(R.string.action_back))
+        assertEquals("建筑", input())
+        tap(label(R.string.action_back))
+        assertEquals("待补充的行程", input())
+        tap(label(R.string.conversation_search_hint))
+        assertEquals("建筑", input())
+    }
+
+    @Test fun boardReturnsToPreviewWithinTheSelectedFilter() = capture(AppearanceThemePreset.TIDE) {
+        tap(label(R.string.board_browse))
+        tap(label(R.string.board_running))
+        assertFalse(pinned.title in labels())
+        tap(running.title)
+        assertTrue(running.preview in labels())
+        tap(label(R.string.overlay_open_conversation))
+        tap("返回 · run")
+        assertTrue(running.preview in labels())
+        assertFalse(pinned.title in labels())
+        tap(label(R.string.conversation_section_pinned))
+        assertFalse(running.title in labels())
+        assertFalse("已归档样本" in labels())
+        tap(pinned.title)
+        tap(label(R.string.history_manage))
+        tap(label(R.string.action_back))
+        assertTrue(pinned.preview in labels())
+    }
+
+    @Test fun journalJumpsToAnOlderMonthAndRestoresThatDay() = capture(AppearanceThemePreset.MULBERRY) {
+        tap(label(R.string.journal_date_index))
+        assertFalse("已归档样本" in labels())
+        tap(old.title)
+        assertFalse(pinned.title in labels())
+        tap(old.title)
+        tap("返回 · old")
+        assertTrue(old.title in labels())
+        assertFalse(pinned.title in labels())
+        tap(label(R.string.history_manage))
+        tap(label(R.string.action_back))
+        assertFalse(pinned.title in labels())
+        tap(label(R.string.action_back))
+        assertTrue(pinned.title in labels())
+        tap(label(R.string.history_manage))
+        tap(label(R.string.action_back))
+        assertTrue(old.title in labels())
+    }
+
+    @Test fun themedBrowsersAtLargeTypeAndInDarkMode() {
+        for ((preset, entry) in listOf(AppearanceThemePreset.CELADON to R.string.conversation_search_hint,
+            AppearanceThemePreset.TIDE to R.string.board_browse, AppearanceThemePreset.MULBERRY to R.string.journal_date_index)) {
+            for (dark in listOf(false, true)) capture(preset, if (dark) "dark" else "font200", dark, if (dark) 1f else 2f) {
+                tap(label(entry))
+                assertTrue(label(R.string.history_manage) in labels())
+                assertTrue(pinned.title in labels())
+                if (preset == AppearanceThemePreset.TIDE) tap(pinned.title)
+                if (preset == AppearanceThemePreset.MULBERRY && !dark) {
+                    tap(old.title)
+                    tap(old.title)
+                    tap("返回 · old")
+                    assertFalse(pinned.title in labels())
+                }
+            }
+        }
+    }
+}

@@ -35,7 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -88,11 +88,12 @@ internal fun FocusHome(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ThemeAction(
-                icon = Icons.Outlined.History,
-                label = stringResource(R.string.theme_history),
-                onClick = openHistory,
-            )
+            Row(Modifier.clip(EtaTheme.shapes.radiusSm).clickable(role = Role.Button, onClick = openHistory)
+                .heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = EtaTheme.colors.textPrimary)
+                Text(stringResource(R.string.conversation_search_hint), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
+            }
             Spacer(Modifier.weight(1f))
             ThemeAction(
                 icon = Icons.Outlined.Add,

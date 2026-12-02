@@ -2439,7 +2439,11 @@
     <string name="focus_invite">想聊些什么？</string>
     <string name="focus_input_hint">写下你的问题</string>
     <string name="focus_send">发送消息</string>
-    <string name="theme_history">历史会话</string>
+    <string name="history_manage">管理</string>
+    <string name="board_browse">浏览对话</string>
+    <string name="history_recent">最近</string>
+    <string name="board_no_matches">此分类下暂无对话</string>
+    <string name="journal_date_index">按日期查找</string>
     <string name="board_running">进行中</string>
     <string name="board_saved">常用任务</string>
     <string name="board_pinned">置顶会话</string>

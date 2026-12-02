@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111674`**, engine `20261130-e53-recents-takeover`.
+**2026-12-02 · `3.3.5` 胖小胖 · versionCode `2026111675`**, engine `20261130-e53-recents-takeover`.
 
-Long-press the app icon to start a chat, open the voice assistant or return to a recent conversation. The menu lists up to three active conversations in order of last update, subject to launcher capacity.
+Focus searches conversation text and keeps your unsent draft. Board filters conversations by running or pinned status and lets you preview a result before opening it. In Journal, tap the month to jump to a day with entries. Returning from a conversation restores the search, board preview or selected day.
 
-APK: **`Pangxiaopang-3.3.5-2026111674.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111675.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-launcher-chats)** · [Changelog](etax/README.md#release-2026111674)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-theme-navigation)** · [Changelog](etax/README.md#release-2026111675)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

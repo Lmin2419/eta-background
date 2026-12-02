@@ -931,8 +931,9 @@ fun AgentAppRoot(
                 val selectedId = agentState.conversationPaneState.selectedConversationId
                 // 对话被删掉后来处作废（选中别的对话时 selectConversation 已清掉）。
                 LaunchedEffect(selectedId) { if (selectedId != null) workbenchReturnId = null }
+                val hubState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 if (showHub) {
-                    HubPage()
+                    hubState.SaveableStateProvider("hub") { HubPage() }
                     return@entry
                 }
                 androidx.navigationevent.compose.NavigationBackHandler(

@@ -253,7 +253,7 @@ class MainHubScreensTest {
                         assertTrue(edit.config[androidx.compose.ui.semantics.SemanticsActions.SetText].action!!
                             .invoke(androidx.compose.ui.text.AnnotatedString("帮我整理日程")))
                         panel.advance(6)
-                        tap(context.getString(io.github.mangi.eta.R.string.theme_history))
+                        tap(context.getString(io.github.mangi.eta.R.string.conversation_search_hint))
                         tap(context.getString(io.github.mangi.eta.R.string.action_back))
                         tap(context.getString(io.github.mangi.eta.R.string.focus_send))
                         assertEquals(listOf("帮我整理日程"), prompts)
@@ -276,7 +276,11 @@ class MainHubScreensTest {
                     }
                     else -> error("unexpected preset")
                 }
-                tap(context.getString(io.github.mangi.eta.R.string.theme_history))
+                tap(context.getString(when (preset) {
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> io.github.mangi.eta.R.string.conversation_search_hint
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> io.github.mangi.eta.R.string.board_browse
+                    else -> io.github.mangi.eta.R.string.journal_date_index
+                }))
                 assertTrue("整理本周工作进展" in panel.texts())
                 tap(context.getString(io.github.mangi.eta.R.string.action_back))
             }) {

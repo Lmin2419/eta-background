@@ -83,33 +83,60 @@ internal class ChatHubActions(
  */
 @Composable
 internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
-    val listState = rememberLazyListState()
-    val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
     val preset = LocalAppearanceSettings.current.themePreset
-    var history by rememberSaveable(preset.key) { mutableStateOf(false) }
-    fun closeHistory() {
-        actions.onSearchChange("")
-        history = false
+    val layouts = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    layouts.SaveableStateProvider(preset.key) { ChatHubPage(preset, state, modelLabel, actions) }
+}
+
+private enum class ChatHubLevel { Home, Browse, Manage }
+
+@Composable
+private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+    val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
+    var level by rememberSaveable { mutableStateOf(ChatHubLevel.Home) }
+    var selectedDay by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toEpochDay()) }
+    val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    fun back() {
+        level = if (level == ChatHubLevel.Manage) ChatHubLevel.Browse else ChatHubLevel.Home
     }
-    BackHandler(enabled = history, onBack = ::closeHistory)
-    val pageState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    if (!history && preset != AppearanceThemePreset.CLASSIC) {
-        pageState.SaveableStateProvider(preset.key) {
+    BackHandler(enabled = level != ChatHubLevel.Home, onBack = ::back)
+    pages.SaveableStateProvider(level.name) {
+        if (preset == AppearanceThemePreset.CLASSIC || level == ChatHubLevel.Manage) {
+            ConversationManager(state, modelLabel, actions, bottom, if (level == ChatHubLevel.Manage) ::back else null)
+        } else {
             Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
-                when (preset) {
-                    AppearanceThemePreset.CELADON -> FocusHome(modelLabel, actions) { history = true }
-                    AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions) { history = true }
-                    AppearanceThemePreset.MULBERRY -> JournalHome(state, actions) { history = true }
-                    AppearanceThemePreset.CLASSIC -> Unit
+                val browse = { level = ChatHubLevel.Browse }
+                val manage = { level = ChatHubLevel.Manage }
+                if (level == ChatHubLevel.Home) {
+                    when (preset) {
+                        AppearanceThemePreset.CELADON -> FocusHome(modelLabel, actions, browse)
+                        AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, browse)
+                        AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, browse)
+                        AppearanceThemePreset.CLASSIC -> Unit
+                    }
+                } else {
+                    when (preset) {
+                        AppearanceThemePreset.CELADON -> FocusHistory(state, actions, ::back, manage)
+                        AppearanceThemePreset.TIDE -> BoardHistory(state.conversations, actions.onConversationSelected, ::back, manage)
+                        AppearanceThemePreset.MULBERRY -> JournalIndex(state.conversations, selectedDay, { selectedDay = it },
+                            actions.onConversationSelected, ::back, manage)
+                        AppearanceThemePreset.CLASSIC -> Unit
+                    }
                 }
             }
         }
-        return
     }
+}
+
+@Composable
+private fun ConversationManager(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
+    bottom: androidx.compose.ui.unit.Dp, back: (() -> Unit)?) {
+    val listState = rememberLazyListState()
+    val search = rememberHistorySearch(state.searchQuery, actions.onSearchChange, initialQuery = if (back == null) state.searchQuery else "")
     BoxWithConstraints(Modifier.fillMaxSize()) {
         ConversationPanePanel(
             state = state, width = maxWidth, listState = listState,
-            onSearchChange = actions.onSearchChange, onConversationSelected = actions.onConversationSelected,
+            onSearchChange = search, onConversationSelected = actions.onConversationSelected,
             onConversationRename = actions.onConversationRename, onConversationExport = actions.onConversationExport,
             onConversationDelete = actions.onConversationDelete, onOpenSettings = actions.onOpenSettings,
             onOpenModelProviders = actions.onOpenModelProviders, onOpenTools = actions.onOpenTools,
@@ -117,22 +144,22 @@ internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, act
             onOpenPermissions = actions.onOpenPermissions,
             hubBottomInset = bottom,
             hubHeader = {
-                if (history) {
+                if (back != null) {
                     item(key = "history-back") {
-                        ThemeAction(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), ::closeHistory)
+                        ThemeAction(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), back)
                     }
                     item(key = "history-search") {
-                        EtaSearchField(state.searchQuery, actions.onSearchChange, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
+                        EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
                     }
                 } else {
-                    chatHubHeader(state, modelLabel, actions)
+                    chatHubHeader(state, modelLabel, actions, search)
                 }
             },
         )
     }
 }
 
-private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions, search: (String) -> Unit) {
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
@@ -142,7 +169,7 @@ private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLab
     }
     item(key = "hub-search") {
         Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(EtaTheme.colors.surfaceRaised)) {
-            EtaSearchField(state.searchQuery, actions.onSearchChange, stringResource(R.string.conversation_search_hint),
+            EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint),
                 Modifier.fillMaxWidth(), bare = true)
         }
     }

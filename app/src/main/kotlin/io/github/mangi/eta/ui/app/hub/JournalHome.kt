@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,20 +25,20 @@ import top.yukonga.miuix.kmp.basic.Text
 import java.time.*
 import java.time.format.*
 import java.time.temporal.WeekFields
+import androidx.compose.foundation.lazy.LazyListScope
+import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 
 @Composable
-internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions, openHistory: () -> Unit) {
+internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions, selectedEpoch: Long,
+    onDay: (Long) -> Unit, openHistory: () -> Unit) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
-    var selectedEpoch by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
     val selected = LocalDate.ofEpochDay(selectedEpoch)
     val month = YearMonth.from(selected)
     val byDate = remember(state.conversations, zone) {
-        state.conversations.filter { it.archivedAt == null && it.updatedAtMillis > 0 }
-            .sortedByDescending { it.updatedAtMillis }
-            .groupBy { Instant.ofEpochMilli(it.updatedAtMillis).atZone(zone).toLocalDate() }
+        journalEntriesByDate(state.conversations, zone)
     }
     val activeDays = byDate.keys
     val dayEntries = byDate[selected].orEmpty()
@@ -51,49 +50,59 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
     }
     fun move(delta: Long) {
         val target = month.plusMonths(delta)
-        selectedEpoch = target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())).toEpochDay()
+        onDay(target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())).toEpochDay())
     }
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.theme_journal_title), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-            ThemeAction(Icons.Outlined.History, stringResource(R.string.theme_history), openHistory)
             ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), actions.onVoice)
             ThemeAction(Icons.Outlined.Add, stringResource(R.string.eta_new_session), actions.onCompose)
         }
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             item(key = "calendar") {
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(selected.dayOfMonth.toString(), style = EtaTheme.type.title1.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontSize = 72.sp, lineHeight = 78.sp), color = EtaTheme.colors.textPrimary)
+                    Text(selected.dayOfMonth.toString(), style = EtaTheme.type.title1.copy(fontSize = 72.sp, lineHeight = 78.sp), color = EtaTheme.colors.textPrimary)
                     Column(Modifier.padding(start = 12.dp, bottom = 6.dp)) {
-
                         Text(weekdayFmt.format(selected), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     ThemeAction(Icons.Outlined.ChevronLeft, stringResource(R.string.journal_prev_month), onClick = { move(-1) })
-                    Text(monthFmt.format(month.atDay(1)), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    val dateIndex = stringResource(R.string.journal_date_index)
+                    Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusSm)
+                        .clickable(role = Role.Button, onClickLabel = dateIndex, onClick = openHistory)
+                        .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center) {
+                        Text(monthFmt.format(month.atDay(1)), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
+                        top.yukonga.miuix.kmp.basic.Icon(Icons.Outlined.ArrowDropDown, dateIndex, Modifier.size(20.dp),
+                            tint = EtaTheme.colors.textSecondary)
+                    }
                     ThemeAction(Icons.Outlined.ChevronRight, stringResource(R.string.journal_next_month), onClick = { move(1) })
                 }
                 val minGridWidth = 7 * 48.dp
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val gridMod = if (maxWidth < minGridWidth) Modifier.horizontalScroll(rememberScrollState()).width(minGridWidth) else Modifier.fillMaxWidth()
-                    Column(gridMod) { MonthGrid(month, selected, activeDays) { selectedEpoch = it.toEpochDay() } }
+                    Column(gridMod) { MonthGrid(month, selected, activeDays) { onDay(it.toEpochDay()) } }
                 }
             }
-            if (dayEntries.isEmpty()) {
-                item { Text(stringResource(R.string.journal_empty_day), style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(vertical = 24.dp)) }
-            } else {
-                items(dayEntries, key = { "entry-" + it.id }) { entry ->
-                    Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
-                        .clickable(role = Role.Button) { actions.onConversationSelected(entry.id) }.padding(vertical = 10.dp)) {
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
-                        Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.headline.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif), color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(entry.preview, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-                item { Spacer(Modifier.height(16.dp)) }
+            journalDayEntries(dayEntries, actions.onConversationSelected)
+        }
+    }
+}
+
+internal fun LazyListScope.journalDayEntries(dayEntries: List<ConversationSummaryUi>, open: (String) -> Unit) {
+    if (dayEntries.isEmpty()) {
+        item { Text(stringResource(R.string.journal_empty_day), style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(vertical = 24.dp)) }
+    } else {
+        items(dayEntries, key = { "entry-" + it.id }) { entry ->
+            Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
+                .clickable(role = Role.Button) { open(entry.id) }.padding(vertical = 10.dp)) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
+                Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(entry.preview, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }
+        item { Spacer(Modifier.height(16.dp)) }
     }
 }
 

@@ -2466,7 +2466,11 @@
     <string name="focus_invite">What’s on your mind?</string>
     <string name="focus_input_hint">Write a message</string>
     <string name="focus_send">Send message</string>
-    <string name="theme_history">History</string>
+    <string name="history_manage">Manage</string>
+    <string name="board_browse">Browse conversations</string>
+    <string name="history_recent">Recent</string>
+    <string name="board_no_matches">No conversations in this view</string>
+    <string name="journal_date_index">Browse by date</string>
     <string name="board_running">In progress</string>
     <string name="board_saved">Saved tasks</string>
     <string name="board_pinned">Pinned conversations</string>
