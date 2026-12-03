@@ -170,6 +170,34 @@ class CharacterImportPreviewTest {
         }
     }
 
+    @Test fun originalRoleImagesRoundTripAcrossDensePatternsInPngAndJpeg() {
+        for (name in listOf("山雀", "短屏测试", "城市向导", "旅行者", "图书管理员", "小林", "云", "小蓝")) {
+            for ((index, description) in listOf("测试角色在南站记录迁徙。", "观察街区鸟类。".repeat(13)).withIndex()) {
+                val card = CharacterCardCodec.create(name).withEdits(description = description, creator = if (index == 0) "" else "林")
+                val link = checkNotNull(CharacterShareLink.encode(card))
+                val bitmap = checkNotNull(CharacterQr.render(link))
+                for (format in listOf(Bitmap.CompressFormat.PNG, Bitmap.CompressFormat.JPEG)) {
+                    assertEquals("$name $index $format", link, CharacterQr.read(bitmap.encoded(format)))
+                }
+            }
+        }
+    }
+
+    @Test fun displayedRoleCodeCanBeImportedFromACompleteScreenshot() {
+        val card = CharacterCardCodec.create("山雀").withEdits(description = "测试角色在南站记录迁徙。")
+        val shot = DeviceModeScreens.capture("role-qr-complete-screen", deviceMode = false, act = { panel ->
+            panel.clickWhenEnabled(R.string.role_qr_title)
+            val label = app.getString(R.string.role_qr_image, card.name)
+            waitUntil {
+                panel.advance(2)
+                panel.nodes().any { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            }
+        }) { CharacterQrPreference(card, true) {} }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
+        pick(shot.bitmap.encoded(Bitmap.CompressFormat.PNG))
+        assertEquals(card.name, checkNotNull(store.importPreview).card.name)
+    }
+
     @Test fun jpegScreenshotAndPngMetadataAreDistinguishedFromUnrelatedImages() {
         val card = CharacterCardCodec.decodeJson(json)
         val link = checkNotNull(CharacterShareLink.encode(card))

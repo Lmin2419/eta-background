@@ -34,6 +34,11 @@ internal object CharacterQr {
         return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
     }
 
+    fun fittedSide(bitmapWidth: Int, availablePixels: Int): Int {
+        val modules = bitmapWidth / PIXELS_PER_MODULE
+        return if (availablePixels < modules) availablePixels else availablePixels / modules * modules
+    }
+
     fun isJpeg(bytes: ByteArray): Boolean = bytes.size >= 3 &&
         bytes[0] == 0xff.toByte() && bytes[1] == 0xd8.toByte() && bytes[2] == 0xff.toByte()
 
@@ -52,7 +57,14 @@ internal object CharacterQr {
             val pixels = IntArray(bitmap.width * bitmap.height)
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
-            return QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), mapOf(DecodeHintType.TRY_HARDER to true)).text
+            val binary = BinaryBitmap(HybridBinarizer(source))
+            val reader = QRCodeReader()
+            return try {
+                reader.decode(binary, mapOf(DecodeHintType.TRY_HARDER to true)).text
+            } catch (_: ReaderException) {
+                // A pristine, square share image can defeat finder-pattern detection on a dense card.
+                reader.decode(binary, mapOf(DecodeHintType.PURE_BARCODE to true)).text
+            }
         } catch (_: ReaderException) {
             return null
         } finally {
