@@ -410,9 +410,11 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
             while (index >= 0) { addStyle(SpanStyle(color = colors.accent), index, index + query.length); index = title.indexOf(query, index + query.length, ignoreCase = true) }
         }
     } }
-    val background by animateColorAsState(if (selected) colors.textPrimary.copy(alpha = 0.06f) else Color.Transparent, tween(EtaTheme.motion.short), label = "selectedConversation")
+    val target = if (selected) colors.textPrimary.copy(alpha = 0.06f) else Color.Transparent
+    val background = if (EtaTheme.motion.reduceMotion) target else
+        animateColorAsState(target, tween(EtaTheme.motion.short), label = "selectedConversation").value
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusMd)
-        .semantics { if (selecting) { this.selected = selected; role = Role.Checkbox } }
+        .semantics { this.selected = selected; if (selecting) role = Role.Checkbox }
         .background(background)
         .onGloballyPositioned { bounds = it.boundsInWindow() }
         .etaTouchScale().combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })

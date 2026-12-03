@@ -129,6 +129,7 @@ internal fun AgentAppShell(
     onOpenDesktopSession: (String) -> Unit = {},
     paneManagement: io.github.mangi.eta.ui.components.PaneManagementActions = io.github.mangi.eta.ui.components.PaneManagementActions(),
     onOpenCharacter: () -> Unit = {},
+    compactDrawerEnabled: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var toast by remember { mutableStateOf<String?>(null) }
@@ -180,6 +181,7 @@ internal fun AgentAppShell(
             ConversationSidePaneScaffold(
                 state = conversationPaneState,
                 visible = isConversationPaneOpen,
+                compactDrawerEnabled = compactDrawerEnabled,
                 backHandlerEnabled = isCurrentRoute,
                 onOpen = onOpenConversationPane,
                 onDismiss = onDismissConversationPane,

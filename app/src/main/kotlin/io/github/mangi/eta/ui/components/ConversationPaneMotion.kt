@@ -1,5 +1,17 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import io.github.mangi.eta.ui.theme.EtaTheme
+
 internal data class ConversationPaneMotion(
     val progress: Float,
     val foregroundOffset: Float,
@@ -14,4 +26,22 @@ internal fun conversationPaneMotion(offset: Float, paneWidth: Float): Conversati
         foregroundOffset = displacement,
         panelOffset = displacement - width,
     )
+}
+
+/** Reveal the newly selected conversation without retaining a second editor during the transition. */
+@Composable
+internal fun Modifier.conversationSwitchMotion(selectedId: String?): Modifier {
+    val motion = EtaTheme.motion
+    if (motion.reduceMotion) return this
+    val opacity = remember { Animatable(1f) }
+    val previousSelection = remember { mutableStateOf(selectedId) }
+    LaunchedEffect(selectedId) {
+        if (previousSelection.value != selectedId) {
+            previousSelection.value = selectedId
+            opacity.snapTo(0.72f)
+            opacity.animateTo(1f, tween(motion.short, easing = motion.standard))
+        }
+    }
+    val fading by remember { derivedStateOf { opacity.value < 1f } }
+    return if (fading) graphicsLayer { alpha = opacity.value } else this
 }

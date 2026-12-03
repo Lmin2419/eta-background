@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.app.hub
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -143,7 +145,10 @@ internal fun BoardHistory(conversations: List<ConversationSummaryUi>, open: (Str
                 if (rows.isEmpty()) item { EmptyHistory(R.string.board_no_matches) }
                 items(rows, key = { it.id }) { row ->
                     val active = expanded == row.id
-                    Column(Modifier.fillMaxWidth()) {
+                    val motion = EtaTheme.motion
+                    val sizeMotion = if (motion.reduceMotion) Modifier else
+                        Modifier.animateContentSize(tween(motion.short, easing = motion.standard))
+                    Column(Modifier.fillMaxWidth().then(sizeMotion)) {
                         Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = if (active) null else row.id }
                             .semantics { selected = active }.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(row.title, Modifier.weight(1f), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)

@@ -46,11 +46,13 @@ internal fun AgentHomeScreen(
     onInputFocusHandled: () -> Unit = {},
     isBranching: Boolean = false,
     modifier: Modifier = Modifier,
+    newDraftGeneration: Int = 0,
 ) {
     // Keep a bounded set of lightweight viewport/composer states; task execution stays in Runtime.
     val savedConversations = rememberSaveableStateHolder()
     var recentKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
-    val savedKey = chatConversationCompositionKey(conversationKey)
+    val savedKey = if (conversationKey == null && newDraftGeneration != 0) "new-draft/$newDraftGeneration"
+        else chatConversationCompositionKey(conversationKey)
     SideEffect {
         val updated = (recentKeys - savedKey) + savedKey
         if (updated != recentKeys) {

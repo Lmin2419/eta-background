@@ -88,24 +88,29 @@ fun ConversationSidePaneScaffold(
     onOpenPermissions: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenScheduledTasks: () -> Unit = {},
+    compactDrawerEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val sceneLifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
     val navigationEventState = rememberNavigationEventState(NavigationEventInfo.None)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        if (maxWidth >= 840.dp) {
+        val expanded = maxWidth >= 840.dp
+        if (expanded || !compactDrawerEnabled) {
             val outline = io.github.mangi.eta.ui.theme.EtaTheme.colors.outline
+            val listState = rememberLazyListState()
             Row(Modifier.fillMaxSize()) {
-                ConversationPanePanel(state, 320.dp, rememberLazyListState(), onSearchChange, onConversationSelected,
+                if (expanded) ConversationPanePanel(state, 320.dp, listState, onSearchChange, onConversationSelected,
                     onConversationRename, onConversationExport, onConversationDelete, onOpenSettings, onOpenModelProviders,
                     onOpenTools, onOpenSkills, onOpenCharacters, onOpenPermissions,
                     Modifier.drawWithContent {
                         drawContent()
                         drawLine(outline, androidx.compose.ui.geometry.Offset(size.width - 0.25.dp.toPx(), 0f),
                             androidx.compose.ui.geometry.Offset(size.width - 0.25.dp.toPx(), size.height), 0.5.dp.toPx())
-                    }, onOpenScheduledTasks = onOpenScheduledTasks)
-                Box(Modifier.weight(1f)) { content() }
+                    }, active = backHandlerEnabled && sceneLifecycleState == Lifecycle.State.RESUMED,
+                    onOpenScheduledTasks = onOpenScheduledTasks)
+                // Keep the editor in the same composition slot when folding or resizing.
+                Box(Modifier.weight(1f).conversationSwitchMotion(state.selectedConversationId)) { content() }
             }
             return@BoxWithConstraints
         }

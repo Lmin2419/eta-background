@@ -306,6 +306,7 @@ fun AgentAppRoot(
         hubBarEditing = false
     }
     var hubDictationPending by remember { mutableStateOf(false) }
+    var newDraftGeneration by rememberSaveable { mutableIntStateOf(0) }
     var showHub by rememberSaveable {
         mutableStateOf(io.github.mangi.eta.ui.app.hub.HubLaunch.showHubOnColdStart(
             hubPrefs.getLong("left_at", 0L), hubPrefs.getBoolean("left_in_chat", false), System.currentTimeMillis()))
@@ -512,6 +513,7 @@ fun AgentAppRoot(
         showHub = false
         tasksPanelOpen = false
         focusManager.clearFocus()
+        newDraftGeneration++
         agentState.createConversation(initialInput)
         navigator.popToHome()
         conversationPaneOpen = false
@@ -834,8 +836,8 @@ fun AgentAppRoot(
         AgentAppShell(
             currentRoute = route,
             isCurrentRoute = backStack.lastOrNull() == route,
-            // 16 号方案：侧栏下线，对话列表在主页「对话」标签里。
-            conversationPaneState = null,
+            conversationPaneState = if (route is AppRoute.Home) agentState.conversationPaneState else null,
+            compactDrawerEnabled = false,
             isConversationPaneOpen = false,
             onBack = { popRoute() },
             onOpenConversationPane = { conversationPaneOpen = true },
@@ -848,7 +850,9 @@ fun AgentAppRoot(
             onOpenDesktopSession = { id -> conversationPaneOpen = false; pushRoute(AppRoute.DesktopChat(id)) },
             onOpenTerminal = { pushRoute(AppRoute.Terminal) },
             onOpenBrowser = { openConversationBrowser() },
-            onSelectConversation = { conversationId -> selectConversation(conversationId) },
+            onSelectConversation = { id ->
+                if (id != agentState.conversationPaneState.selectedConversationId) selectConversation(id)
+            },
             onConversationRename = { conversation ->
                 conversationRenameTarget = conversation
             },
@@ -967,10 +971,11 @@ fun AgentAppRoot(
                 val selectedId = agentState.conversationPaneState.selectedConversationId
                 // 对话被删掉后来处作废（选中别的对话时 selectConversation 已清掉）。
                 LaunchedEffect(selectedId) { if (selectedId != null) workbenchReturnId = null }
-                val hubState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                val homePages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                homePages.SaveableStateProvider(if (showHub) "hub" else "chat") {
                 if (showHub) {
-                    hubState.SaveableStateProvider("hub") { HubPage() }
-                    return@entry
+                    HubPage()
+                    return@SaveableStateProvider
                 }
                 androidx.navigationevent.compose.NavigationBackHandler(
                     androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
@@ -1030,6 +1035,7 @@ fun AgentAppRoot(
                         ),
                         isBranching = agentState.isBranchingCurrentConversation,
                         conversationKey = agentState.conversationPaneState.selectedConversationId,
+                        newDraftGeneration = newDraftGeneration,
                         focusInputRequest = if (focusNewDraft && agentState.conversationPaneState.selectedConversationId == null) {
                             "new-draft"
                         } else pendingComposeId?.takeIf { it == agentState.conversationPaneState.selectedConversationId },
@@ -1100,6 +1106,7 @@ fun AgentAppRoot(
                         isDrawerOpen = conversationPaneOpen,
                     )
                     }
+                }
                 }
             }
             entry<AppRoute.Browser> { route ->
