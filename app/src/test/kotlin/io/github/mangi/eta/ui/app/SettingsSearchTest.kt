@@ -251,7 +251,10 @@ class SettingsSearchTest {
             }
             assertEquals(AppearanceThemePreset.TIDE, awaitOffMain { AppearanceSettingsRepository.settings() }.themePreset)
         } finally {
-            awaitOffMain { AppearanceSettingsRepository.update(before) }
+            // 还原给后面的测试用。CI 机器忙时这次写入偶尔 30 秒内排不上（2026120302、03 两次），超时只记一行，
+            // 不让清理步骤的超时盖住上面真正的检查结果。
+            runCatching { awaitOffMain { AppearanceSettingsRepository.update(before) } }
+                .onFailure { System.err.println("SettingsSearchTest: restoring appearance did not settle: ${it.message}") }
         }
     }
 

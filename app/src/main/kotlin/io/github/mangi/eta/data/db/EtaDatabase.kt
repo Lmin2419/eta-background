@@ -262,7 +262,12 @@ internal abstract class EtaDatabase : RoomDatabase() {
         internal val MIGRATION_32_33 = Migration(32, 33) { db -> MessageSearchIndex.migrate(db) }
         /** C6 任务链：定时任务「做完接着做」哪一个。 */
         internal val MIGRATION_33_34 = Migration(33, 34) { db ->
-            db.execSQL("ALTER TABLE scheduled_tasks ADD COLUMN then_task_id TEXT")
+            // 已有这一列（中途失败后重试等）时不重复加，否则 ALTER 报错、整个库打不开。
+            val exists = db.query("PRAGMA table_info(scheduled_tasks)").use { cursor ->
+                val nameColumn = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(nameColumn) else null }.any { it == "then_task_id" }
+            }
+            if (!exists) db.execSQL("ALTER TABLE scheduled_tasks ADD COLUMN then_task_id TEXT")
         }
 
         internal val MIGRATION_31_32 = Migration(31, 32) { database ->

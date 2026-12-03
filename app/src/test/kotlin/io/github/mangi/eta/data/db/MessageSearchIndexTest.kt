@@ -27,7 +27,7 @@ class MessageSearchIndexTest {
         val long = "x".repeat(16383) + "跨块命中"
         dao.insertMessages(listOf(message("m1", "one", 0, "旧的购物清单"), message("m2", "two", 0, long)))
         EtaDatabase.closeForTests(app)
-        // The only additions in v33 are the search table and its three maintenance triggers.
+        // v33 adds the search table and its three maintenance triggers. The v34 column stays; that migration skips an existing column.
         SQLiteDatabase.openDatabase(app.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { legacy ->
             for (trigger in listOf("search_after_insert", "search_after_update", "search_after_delete")) legacy.execSQL("DROP TRIGGER $trigger")
             legacy.execSQL("DROP TABLE message_search_fts")
@@ -35,7 +35,7 @@ class MessageSearchIndexTest {
         }
         EtaDatabase.openForTests(app, name)
         val migrated = EtaDatabase.get(app)
-        assertEquals(33, migrated.openHelper.writableDatabase.version)
+        assertEquals(34, migrated.openHelper.writableDatabase.version)
         assertEquals(listOf("旧的购物清单", long), migrated.conversationDao().messages().sortedBy { it.id }.map { it.content })
         assertEquals(setOf("one"), hits("购物"))
         assertEquals(setOf("two"), hits("跨块"))
