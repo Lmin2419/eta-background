@@ -35,6 +35,18 @@ class SkillPackageInstallerTest {
         RuntimeEnvironment.getApplication().deleteDatabase("eta.db")
     }
 
+    @Test fun reviewedLocalArchiveMustMatchBeforeFirstInstall() {
+        val fixture = fixture("local-review")
+        val original = zip("SKILL.md" to skill("zip-demo", "Reviewed description."))
+        val changed = zip("SKILL.md" to skill("zip-demo", "Changed description."))
+        val preview = fixture.installer.inspectLocalZip({ original.inputStream() }) as SkillArchiveInspectionResult.Success
+        assertEquals("zip-demo", preview.candidates.single().id)
+        val digest = requireNotNull(preview.archiveSha256)
+        val result = fixture.installer.installLocalZip({ changed.inputStream() }, expectedArchiveSha256 = digest)
+        assertTrue(result is SkillInstallResult.Failure)
+        assertTrue(fixture.installer.installLocalZip({ original.inputStream() }, expectedArchiveSha256 = digest) is SkillInstallResult.Success)
+    }
+
     @Test
     fun localZipInstallsWrappedSkillAndRegistersEnabledUserSource() {
         val fixture = fixture("local-success")

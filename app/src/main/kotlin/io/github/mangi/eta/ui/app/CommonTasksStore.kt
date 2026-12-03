@@ -43,9 +43,19 @@ internal class CommonTasksStore(context: Context, private val scope: CoroutineSc
         }
     }
 
-    fun save(id: String?, name: String, instruction: String, expectedRevision: String? = null,
+    data class ParameterRequest(val task: CommonTask, val requestId: String)
+    var parameterRequest by mutableStateOf<ParameterRequest?>(null)
+        private set
+
+    fun requestParameters(task: CommonTask, requestId: String) {
+        parameterRequest = ParameterRequest(task, requestId)
+    }
+
+    fun dismissParameters() { parameterRequest = null }
+
+    fun save(id: String?, name: String, instruction: String, expectedRevision: String? = null, parameterized: Boolean? = null,
         onSaved: (CommonTask) -> Unit) = mutate {
-        val saved = withContext(Dispatchers.IO) { repository.save(id, name, instruction, expectedRevision) }
+        val saved = withContext(Dispatchers.IO) { repository.save(id, name, instruction, expectedRevision, parameterized = parameterized) }
         tasks = withContext(Dispatchers.IO) { repository.load() }
         onSaved(saved)
     }

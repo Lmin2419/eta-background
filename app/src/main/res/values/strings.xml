@@ -2543,4 +2543,10 @@
   <string name="task_evidence_screenshot_unreadable">This screenshot could not be read.</string>
   <string name="assistant_test_open">Test assistant launch</string>
   <string name="assistant_oppo_test_hint">Opens this assistant directly. If it opens here but holding the power button starts Breeno, check the power button shortcut in ColorOS Settings.</string>
+    <string name="task_parameters">Ask for parameters</string>
+    <string name="task_parameters_hint">Use {{name}} in the instruction for each value to fill in.</string>
+    <string name="task_parameters_too_long">The completed instruction is too long. Shorten the values before running.</string>
+    <string name="skill_package_preview">Review skill package</string>
+    <string name="skill_package_install">Install skill</string>
+    <string name="desktop_connection_version_line">%1$s · Plugin %2$s</string>
 </resources>

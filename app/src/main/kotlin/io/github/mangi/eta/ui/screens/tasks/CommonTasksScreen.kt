@@ -78,6 +78,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
     var editRevision by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var instruction by rememberSaveable { mutableStateOf("") }
+    var parameterized by rememberSaveable { mutableStateOf(false) }
     var menuId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val editable = !store.busy && !store.loadFailed
@@ -92,6 +93,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         name = if (copy && task != null) resources.getString(R.string.common_tasks_copy_name, task.name)
             .take(CommonTaskRepository.MAX_NAME_LENGTH) else task?.name.orEmpty()
         instruction = task?.instruction.orEmpty()
+        parameterized = task?.parameterized ?: false
         editorOpen = true
         menuId = null
     }
@@ -184,6 +186,11 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                     onValueChange = { if (it.length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) instruction = it },
                     label = stringResource(R.string.common_tasks_instruction), minLines = 4, maxLines = 10,
                     enabled = !store.busy, modifier = Modifier.fillMaxWidth())
+                io.github.mangi.eta.ui.components.EtaSwitchPreference(
+                    title = stringResource(R.string.task_parameters),
+                    summary = stringResource(R.string.task_parameters_hint),
+                    checked = parameterized, onCheckedChange = { parameterized = it }, enabled = !store.busy,
+                )
                 Text(stringResource(R.string.common_tasks_input_limit, CommonTaskRepository.MAX_NAME_LENGTH,
                     CommonTaskRepository.MAX_INSTRUCTION_LENGTH), style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
@@ -191,7 +198,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                     onCancel = { editorOpen = false }, cancelEnabled = !store.busy,
                     confirmEnabled = editable && name.isNotBlank() && instruction.isNotBlank(),
                     onConfirm = {
-                        store.save(editId, name, instruction, editRevision) { saved ->
+                        store.save(editId, name, instruction, editRevision, parameterized) { saved ->
                             editorOpen = false
                             // Shortcut metadata failures do not undo the saved task.
                             runCatching { CommonTaskShortcuts.update(context, saved) }

@@ -49,6 +49,7 @@ data class SkillInstallError(
 sealed interface SkillArchiveInspectionResult {
     data class Success(
         val candidates: List<SkillArchiveCandidate>,
+        val archiveSha256: String? = null,
     ) : SkillArchiveInspectionResult
 
     data class Failure(

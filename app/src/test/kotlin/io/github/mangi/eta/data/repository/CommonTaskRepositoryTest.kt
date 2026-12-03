@@ -2,6 +2,8 @@ package io.github.mangi.eta.data.repository
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -18,6 +20,20 @@ import org.robolectric.annotation.Config
 class CommonTaskRepositoryTest {
     @get:Rule val folder = TemporaryFolder()
     private fun file() = File(folder.root, "tasks.json")
+
+    @Test fun templateModeIsExplicitAndSurvivesEditingThroughOlderCallers() {
+        val repo = CommonTaskRepository(file())
+        val original = repo.save(null, "Example", "Tell {{who}} about {{what}} and {{who}}")
+        assertFalse(original.parameterized)
+        val edited = repo.save(original.id, original.name, original.instruction, original.revision, parameterized = true)
+        assertNotEquals(original.revision, edited.revision)
+        assertTrue(repo.save(edited.id, "Renamed", edited.instruction).parameterized)
+        assertEquals(listOf("who", "what"), TaskParameters.names(edited.instruction))
+        assertNull(TaskParameters.render(edited.instruction, mapOf("who" to " ")))
+        assertEquals("Tell {{what}} about tea and {{what}}",
+            TaskParameters.render(edited.instruction, mapOf("who" to "{{what}}", "what" to "tea")))
+        assertNull(TaskParameters.render(edited.instruction, mapOf("who" to "a".repeat(5000), "what" to "tea")))
+    }
 
     @Test fun saveEditCopyDeleteSurviveNewRepositoryInstances() {
         val repo = CommonTaskRepository(file())

@@ -17,10 +17,11 @@ internal data class CommonTask(
     val name: String,
     val instruction: String,
     val shortcutToken: String,
+    val parameterized: Boolean = false,
 ) {
     // Content revision, not the private launcher capability. Old version-1 files need no migration.
     val revision: String get() = MessageDigest.getInstance("SHA-256")
-        .digest(JSONArray(listOf(id, name, instruction)).toString().toByteArray(Charsets.UTF_8))
+        .digest(JSONArray(listOf(id, name, instruction)).apply { if (parameterized) put(true) }.toString().toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
 }
 
@@ -30,7 +31,7 @@ internal class CommonTaskRepository(private val file: File) {
     fun load(): List<CommonTask> = synchronized(lock) { read() }
 
     fun save(id: String?, name: String, instruction: String, expectedRevision: String? = null,
-        uniqueName: Boolean = false): CommonTask = synchronized(lock) {
+        uniqueName: Boolean = false, parameterized: Boolean? = null): CommonTask = synchronized(lock) {
         val title = name.trim()
         val prompt = instruction.trim()
         require(title.isNotEmpty() && title.length <= MAX_NAME_LENGTH)
@@ -42,12 +43,13 @@ internal class CommonTaskRepository(private val file: File) {
         if (id == null && uniqueName) {
             val matches = tasks.filter { it.name.equals(title, ignoreCase = true) }
             // A retried creation must not create a second shortcut; a different body must not overwrite one.
-            if (matches.size == 1 && matches.single().instruction == prompt) return@synchronized matches.single()
+            if (matches.size == 1 && matches.single().instruction == prompt && matches.single().parameterized == (parameterized ?: false)) return@synchronized matches.single()
             require(matches.isEmpty()) { "COMMON_TASK_NAME_EXISTS" }
         }
         require(previous != null || tasks.size < MAX_TASKS) { "COMMON_TASK_LIMIT" }
         val task = CommonTask(
             id = previous?.id ?: UUID.randomUUID().toString(),
+            parameterized = parameterized ?: previous?.parameterized ?: false,
             name = title,
             instruction = prompt,
             shortcutToken = previous?.shortcutToken ?: UUID.randomUUID().toString(),
@@ -92,7 +94,7 @@ internal class CommonTaskRepository(private val file: File) {
             val tasks = List(items.length()) { index ->
                 val item = items.getJSONObject(index)
                 CommonTask(item.getString("id"), item.getString("name"), item.getString("instruction"),
-                    item.getString("shortcutToken")).also {
+                    item.getString("shortcutToken"), item.optBoolean("parameterized", false)).also {
                     require(it.id.length in 1..64 && it.shortcutToken.length in 32..64)
                     require(it.name.isNotBlank() && it.name.length <= MAX_NAME_LENGTH)
                     require(it.instruction.isNotBlank() && it.instruction.length <= MAX_INSTRUCTION_LENGTH)
@@ -106,7 +108,7 @@ internal class CommonTaskRepository(private val file: File) {
     private fun write(tasks: List<CommonTask>) {
         val root = JSONObject().put("version", 1).put("tasks", JSONArray().apply {
             tasks.forEach { task -> put(JSONObject().put("id", task.id).put("name", task.name)
-                .put("instruction", task.instruction).put("shortcutToken", task.shortcutToken)) }
+                .put("instruction", task.instruction).put("parameterized", task.parameterized).put("shortcutToken", task.shortcutToken)) }
         })
         val bytes = root.toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_FILE_BYTES)

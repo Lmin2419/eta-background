@@ -93,10 +93,8 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
         onBack = onBack,
         modifier = Modifier.imePadding(),
     ) {
-        item(key = "status") {
-            DesktopConnectionBanner(connection, configured = paired, onRetry = DesktopBridge::retry)
-        }
         if (paired) {
+            item(key = "status") { DesktopConnectionBanner(connection, configured = true, onRetry = DesktopBridge::retry) }
             desktopLinkSections(linkPrefs)
             item(key = "advanced-toggle") {
                 EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp)) {

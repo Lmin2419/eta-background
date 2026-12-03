@@ -49,10 +49,19 @@ fun AgentSkillsScreen(
 ) {
     var deleteTarget by remember { mutableStateOf<SkillItemUi?>(null) }
     val operationPending = state.isImporting || state.busySkillId != null
+    var previewUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val zipPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) onAction(AgentSkillsAction.ImportZip(uri.toString()))
+        if (uri != null) previewUri = uri.toString()
+    }
+    previewUri?.let { value ->
+        androidx.compose.runtime.key(value) {
+            SkillImportPreview(value, onDismiss = { previewUri = null }) { digest ->
+                previewUri = null
+                onAction(AgentSkillsAction.ImportZip(value, digest))
+            }
+        }
     }
     val openZipPicker = {
         zipPicker.launch(

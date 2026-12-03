@@ -381,6 +381,34 @@ fun AgentAppRoot(
 
     var focusNewDraft by rememberSaveable { mutableStateOf(false) }
     var pendingComposeId by rememberSaveable { mutableStateOf<String?>(null) }
+    fun submitSavedTask(task: CommonTask, instruction: String, requestId: String) {
+        if (!agentState.startCommonTask(task.id, instruction, requestId)) return
+        rememberTaskUse(task.id)
+        showHub = false
+        tasksPanelOpen = false
+        requestExecutionNotifications()
+        conversationPaneOpen = false
+        navigator.popToHome()
+    }
+
+    fun requestSavedTask(task: CommonTask, requestId: String) {
+        if (task.parameterized && io.github.mangi.eta.data.repository.TaskParameters.names(task.instruction).isNotEmpty()) {
+            commonTasks.requestParameters(task, requestId)
+        } else {
+            commonTasks.dismissParameters()
+            submitSavedTask(task, task.instruction, requestId)
+        }
+    }
+
+    commonTasks.parameterRequest?.let { request ->
+        androidx.compose.runtime.key(request.requestId) {
+            io.github.mangi.eta.ui.screens.tasks.TaskParameterDialog(request.task, commonTasks::dismissParameters) { instruction ->
+                commonTasks.dismissParameters()
+                submitSavedTask(request.task, instruction, request.requestId)
+            }
+        }
+    }
+
     LaunchedEffect(requestedCommonTask?.requestId) {
         val request = requestedCommonTask ?: return@LaunchedEffect
         val task = try {
@@ -392,12 +420,7 @@ fun AgentAppRoot(
         if (!onCommonTaskConsumed(request.requestId)) return@LaunchedEffect
         if (task == null) {
             io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.common_tasks_missing, Toast.LENGTH_LONG)
-        } else if (agentState.startCommonTask(task.id, task.instruction, request.requestId)) {
-            rememberTaskUse(task.id)
-            requestExecutionNotifications()
-            conversationPaneOpen = false
-            navigator.popToHome()
-        }
+        } else requestSavedTask(task, request.requestId)
     }
     LaunchedEffect(requestedConversationId, composeReply) {
         val conversationId = requestedConversationId ?: return@LaunchedEffect
@@ -519,13 +542,8 @@ fun AgentAppRoot(
     }
 
     fun runHomeTask(task: CommonTask) {
-        if ((navigator.current() == AppRoute.Home || navigator.current() is AppRoute.Tasks) && agentState.startCommonTask(task.id, task.instruction, UUID.randomUUID().toString())) {
-            rememberTaskUse(task.id)
-            showHub = false
-            tasksPanelOpen = false
-            requestExecutionNotifications()
-            conversationPaneOpen = false
-            navigator.popToHome()
+        if (navigator.current() == AppRoute.Home || navigator.current() is AppRoute.Tasks) {
+            requestSavedTask(task, UUID.randomUUID().toString())
         }
     }
 
@@ -544,7 +562,7 @@ fun AgentAppRoot(
     fun onSkillsAction(action: AgentSkillsAction, back: () -> Unit) {
         when (action) {
             AgentSkillsAction.NavigateBack -> back()
-            is AgentSkillsAction.ImportZip -> skills.importSkillZip(action.uri)
+            is AgentSkillsAction.ImportZip -> skills.importSkillZip(action.uri, action.archiveSha256)
             AgentSkillsAction.ConfirmZipReplacement -> skills.confirmSkillZipReplacement()
             AgentSkillsAction.CancelZipReplacement -> skills.cancelSkillZipReplacement()
             AgentSkillsAction.DismissNotice -> skills.dismissSkillNotice()

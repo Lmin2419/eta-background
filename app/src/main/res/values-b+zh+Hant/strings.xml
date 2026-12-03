@@ -2516,4 +2516,10 @@
   <string name="task_evidence_screenshot_unreadable">這張截圖無法讀取。</string>
   <string name="assistant_test_open">測試喚起胖小胖</string>
   <string name="assistant_oppo_test_hint">點這裡可直接開啟助手。如果這裡能開啟，長按電源鍵卻開啟小布，請在 ColorOS 系統設定中搜尋「電源鍵」查看可選快捷操作。</string>
+    <string name="task_parameters">執行前填寫參數</string>
+    <string name="task_parameters_hint">在指令中用 {{名稱}} 標出要填寫的位置。</string>
+    <string name="task_parameters_too_long">填入後的指令過長，請縮短後再執行。</string>
+    <string name="skill_package_preview">預覽技能包</string>
+    <string name="skill_package_install">安裝技能</string>
+    <string name="desktop_connection_version_line">%1$s · 外掛程式 %2$s</string>
 </resources>

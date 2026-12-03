@@ -79,14 +79,15 @@ internal fun DesktopConnectionBanner(
         else Box(Modifier.size(8.dp).background(color, CircleShape))
         Spacer(Modifier.width(8.dp))
         Text(
-            text = text,
+            text = if (state is DesktopBridgeClient.State.Connected && state.version.isNotBlank())
+                stringResource(R.string.desktop_connection_version_line, text, state.version) else text,
             style = EtaTheme.type.caption,
             color = EtaTheme.colors.textSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (configured && (state is DesktopBridgeClient.State.Unauthorized || state is DesktopBridgeClient.State.Connecting)) {
+        if (configured && state !is DesktopBridgeClient.State.Connected) {
             EtaButton(text = stringResource(R.string.desktop_retry), onClick = onRetry, kind = EtaButtonKind.Ghost)
         }
     }

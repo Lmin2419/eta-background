@@ -132,7 +132,7 @@ internal class AgentSkillsStore(
         }
     }
 
-    fun importSkillZip(uriValue: String) {
+    fun importSkillZip(uriValue: String, reviewedDigest: String) {
         if (skillsState.isImporting || skillsState.busySkillId != null) return
         val uri = runCatching { Uri.parse(uriValue) }.getOrNull()
             ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
@@ -152,7 +152,7 @@ internal class AgentSkillsStore(
             uri = uri,
             replaceUserSkill = false,
             expectedReplacementId = null,
-            expectedArchiveSha256 = null,
+            expectedArchiveSha256 = reviewedDigest,
         )
     }
 

@@ -54,23 +54,10 @@ class SkillPackageInstaller internal constructor(
         expectedArchiveSha256: String? = null,
         isCancelled: () -> Boolean = { false },
     ): SkillInstallResult = withArchive(openStream, isCancelled) { operation, extractedRoot ->
-        val candidates = discoverCandidates(extractedRoot, extractedRoot, isCancelled)
-        when {
-            candidates.isEmpty() -> fail(
-                SkillInstallErrorCode.NO_SKILL_FOUND,
-                AppStrings.get(
-                    R.string.skill_i18n_zip_missing_skill_md,
-                    "ZIP 中没有找到 SKILL.md",
-                ),
-            )
-            candidates.size > 1 -> fail(
-                SkillInstallErrorCode.MULTIPLE_SKILLS_FOUND,
-                AppStrings.get(
-                    R.string.skill_i18n_local_zip_multiple_skills,
-                    "本地 ZIP 必须只包含一个 Skill，当前发现 %1\$d 个",
-                    candidates.size,
-                ),
-            )
+        val candidates = localCandidates(extractedRoot, isCancelled)
+        if (expectedArchiveSha256 != null && operation.archiveSha256 != expectedArchiveSha256) {
+            fail(SkillInstallErrorCode.INVALID_SELECTION, AppStrings.get(
+                R.string.skill_i18n_reread_zip_content_mismatch, "重新读取的 ZIP 内容与已确认归档不一致"))
         }
         if (replaceUserSkill) {
             val expectedId = expectedReplacementId?.trim().orEmpty()
@@ -129,11 +116,38 @@ class SkillPackageInstaller internal constructor(
         )
     }
 
+    private fun localCandidates(extractedRoot: File, isCancelled: () -> Boolean): List<PreparedCandidate> {
+        val candidates = discoverCandidates(extractedRoot, extractedRoot, isCancelled)
+        when {
+            candidates.isEmpty() -> fail(
+                SkillInstallErrorCode.NO_SKILL_FOUND,
+                AppStrings.get(
+                    R.string.skill_i18n_zip_missing_skill_md,
+                    "ZIP 中没有找到 SKILL.md",
+                ),
+            )
+            candidates.size > 1 -> fail(
+                SkillInstallErrorCode.MULTIPLE_SKILLS_FOUND,
+                AppStrings.get(
+                    R.string.skill_i18n_local_zip_multiple_skills,
+                    "本地 ZIP 必须只包含一个 Skill，当前发现 %1\$d 个",
+                    candidates.size,
+                ),
+            )
+        }
+        return candidates
+    }
+
+    fun inspectLocalZip(openStream: () -> InputStream, isCancelled: () -> Boolean = { false }): SkillArchiveInspectionResult =
+        withArchiveInspection(openStream, isCancelled) { extractedRoot, digest ->
+            SkillArchiveInspectionResult.Success(localCandidates(extractedRoot, isCancelled).map { it.publicModel }, digest)
+        }
+
     /** 检查仓库 ZIP。单一顶层目录按 GitHub codeload 的 envelope 处理。 */
     fun inspectRepositoryZip(
         openStream: () -> InputStream,
         isCancelled: () -> Boolean = { false },
-    ): SkillArchiveInspectionResult = withArchiveInspection(openStream, isCancelled) { extractedRoot ->
+    ): SkillArchiveInspectionResult = withArchiveInspection(openStream, isCancelled) { extractedRoot, _ ->
         val repositoryRoot = repositoryContentRoot(extractedRoot)
         val candidates = discoverCandidates(repositoryRoot, repositoryRoot, isCancelled)
         if (candidates.isEmpty()) {
@@ -883,7 +897,7 @@ class SkillPackageInstaller internal constructor(
     private fun withArchiveInspection(
         openStream: () -> InputStream,
         isCancelled: () -> Boolean,
-        block: (extractedRoot: File) -> SkillArchiveInspectionResult,
+        block: (extractedRoot: File, digest: String) -> SkillArchiveInspectionResult,
     ): SkillArchiveInspectionResult {
         val operationDir = createOperationDirectory()
             ?: return SkillArchiveInspectionResult.Failure(
@@ -897,10 +911,10 @@ class SkillPackageInstaller internal constructor(
             )
         return try {
             val archiveFile = File(operationDir, "package.zip")
-            materializeArchive(openStream, archiveFile, isCancelled)
+            val digest = materializeArchive(openStream, archiveFile, isCancelled)
             val extractedRoot = File(operationDir, "extracted")
             extractArchive(archiveFile, extractedRoot, isCancelled)
-            block(extractedRoot)
+            block(extractedRoot, digest)
         } catch (error: SkillInstallException) {
             SkillArchiveInspectionResult.Failure(error.error)
         } catch (_: ZipException) {
