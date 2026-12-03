@@ -208,6 +208,18 @@ class CharacterImportPreviewTest {
         assertEquals(card.name, checkNotNull(store.importPreview).card.name)
     }
 
+    @Test fun screenshotsFromEarlierVersionsImportWithoutCropping() {
+        for ((file, name) in listOf("legacy-role-screen.png" to "山雀", "large-font-role-screen.png" to "城市向导")) {
+            val bytes = checkNotNull(javaClass.getResourceAsStream("/role-qr/$file")).use { it.readBytes() }
+            pick(bytes)
+            val reviewed = checkNotNull(store.importPreview)
+            assertEquals(name, reviewed.card.name)
+            assertNull(reviewed.originalPng)
+            store.discardImport()
+        }
+        assertTrue(runBlocking { CharacterRepository.list() }.isEmpty())
+    }
+
     @Test fun jpegScreenshotAndPngMetadataAreDistinguishedFromUnrelatedImages() {
         val card = CharacterCardCodec.decodeJson(json)
         val link = checkNotNull(CharacterShareLink.encode(card))

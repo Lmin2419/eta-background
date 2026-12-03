@@ -58,17 +58,71 @@ internal object CharacterQr {
             bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             val source = RGBLuminanceSource(bitmap.width, bitmap.height, pixels)
             val binary = BinaryBitmap(HybridBinarizer(source))
-            val reader = QRCodeReader()
-            return try {
-                reader.decode(binary, mapOf(DecodeHintType.TRY_HARDER to true)).text
-            } catch (_: ReaderException) {
-                // A pristine, square share image can defeat finder-pattern detection on a dense card.
-                reader.decode(binary, mapOf(DecodeHintType.PURE_BARCODE to true)).text
-            }
-        } catch (_: ReaderException) {
-            return null
+            return decode(binary, DecodeHintType.TRY_HARDER)
+                ?: decode(binary, DecodeHintType.PURE_BARCODE)
+                ?: readFromScreenshot(source)
         } finally {
             bitmap.recycle()
         }
     }
+    private fun decode(binary: BinaryBitmap, hint: DecodeHintType): String? = try {
+        QRCodeReader().decode(binary, mapOf(hint to true)).text
+    } catch (_: ReaderException) {
+        null
+    }
+
+    /** A dialog screenshot may surround the square symbol with text, controls and a dimmed page. */
+    private fun readFromScreenshot(source: RGBLuminanceSource): String? {
+        val width = source.width
+        val height = source.height
+        val luma = source.matrix
+        fun changes(first: Int, second: Int): Boolean =
+            kotlin.math.abs((luma[first].toInt() and 255) - (luma[second].toInt() and 255)) > 128
+
+        // Printed code rows repeatedly alternate from black to white. Group nearby rows, allowing sparse lines.
+        val bands = mutableListOf<IntRange>()
+        var start = 0
+        var last = -10
+        for (y in 0 until height) {
+            val row = y * width
+            var transitions = 0
+            for (x in 1 until width) {
+                if (changes(row + x, row + x - 1) && ++transitions == 14) {
+                    if (y - last > 8) {
+                        if (last - start >= 40) bands.add(start..last)
+                        start = y
+                    }
+                    last = y
+                    break
+                }
+            }
+        }
+        if (last - start >= 40) bands.add(start..last)
+        for (band in bands.sortedByDescending { it.last - it.first }.take(3)) {
+            val side = band.last - band.first + 1
+            var left = width
+            var right = -1
+            for (x in 0 until width) {
+                var transitions = 0
+                for (y in band.first + 1..band.last) {
+                    val index = y * width + x
+                    if (changes(index, index - width) && ++transitions == 8) {
+                        left = minOf(left, x)
+                        right = x
+                        break
+                    }
+                }
+            }
+            if (right - left + 1 !in side * 9 / 10..side * 11 / 10) continue
+            val margin = maxOf(2, side / 80)
+            val x = (left - margin).coerceAtLeast(0)
+            val y = (band.first - margin).coerceAtLeast(0)
+            val endX = (right + 1 + margin).coerceAtMost(width)
+            val endY = (band.last + 1 + margin).coerceAtMost(height)
+            val cropped = source.crop(x, y, endX - x, endY - y)
+            decode(BinaryBitmap(HybridBinarizer(cropped)), DecodeHintType.PURE_BARCODE)?.let { return it }
+        }
+        return null
+    }
+
 }

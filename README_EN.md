@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111697`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111698`**, engine `20261130-e53-recents-takeover`.
 
-Read the full description before confirming a character import. Close the reader to return to the same preview. The profile restores the open description or greeting when its screen is recreated.
+Import a character from a full screenshot of the sharing dialog, including older captures and large-text layouts. Review the card before saving it.
 
-APK: **`Pangxiaopang-3.3.5-2026111697.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111698.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-character-reader)** · [Changelog](etax/README.md#release-2026111697)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-qr-screenshots)** · [Changelog](etax/README.md#release-2026111698)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 
