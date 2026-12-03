@@ -10,10 +10,13 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.ReaderException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.WriterException
+import com.google.zxing.common.BitMatrix
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.Decoder
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlin.math.roundToInt
 
 internal object CharacterQr {
     private const val MAX_DECODE_SIDE = 2048
@@ -114,13 +117,33 @@ internal object CharacterQr {
                 }
             }
             if (right - left + 1 !in side * 9 / 10..side * 11 / 10) continue
-            val margin = maxOf(2, side / 80)
-            val x = (left - margin).coerceAtLeast(0)
-            val y = (band.first - margin).coerceAtLeast(0)
-            val endX = (right + 1 + margin).coerceAtMost(width)
-            val endY = (band.last + 1 + margin).coerceAtMost(height)
-            val cropped = source.crop(x, y, endX - x, endY - y)
-            decode(BinaryBitmap(HybridBinarizer(cropped)), DecodeHintType.PURE_BARCODE)?.let { return it }
+            readScreenGrid(luma, width, left, band.first, right - left + 1, side)?.let { return it }
+        }
+        return null
+    }
+
+    private fun readScreenGrid(luma: ByteArray, stride: Int, left: Int, top: Int, width: Int, height: Int): String? {
+        // The top edge of the corner finder spans seven modules. Older screens scale it fractionally.
+        val row = (top + 1) * stride + left
+        var finder = 0
+        while (finder < width && (luma[row + finder].toInt() and 255) < 128) finder++
+        if (finder < 4 || finder == width) return null
+        val estimate = 21 + 4 * ((width * 7f / finder - 21) / 4).roundToInt()
+        for (modules in intArrayOf(estimate, estimate - 4, estimate + 4)) {
+            if (modules !in 21..177 || modules > minOf(width, height)) continue
+            val grid = BitMatrix(modules)
+            for (y in 0 until modules) {
+                val sourceRow = (top + (2 * y + 1) * height / (2 * modules)) * stride
+                for (x in 0 until modules) {
+                    val pixel = sourceRow + left + (2 * x + 1) * width / (2 * modules)
+                    if ((luma[pixel].toInt() and 255) < 128) grid.set(x, y)
+                }
+            }
+            try {
+                return Decoder().decode(grid).text
+            } catch (_: ReaderException) {
+                // A one-pixel difference in the finder can round to an adjacent QR version.
+            }
         }
         return null
     }
