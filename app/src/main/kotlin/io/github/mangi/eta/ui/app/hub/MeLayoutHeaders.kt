@@ -73,27 +73,17 @@ private fun FocusHeader(state: MeHubState, actions: MeHubActions) {
                 )
             }
         }
-        Row(
-            Modifier.clip(EtaTheme.shapes.radiusSm).clickable(onClick = actions.onModels).heightIn(min = 48.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                state.modelLabel ?: stringResource(R.string.hub_me_no_model),
-                style = EtaTheme.type.footnote,
-                color = EtaTheme.colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.width(6.dp))
-            Text("›", style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-        }
+        // 默认模型就在下面的模型卡片里，这里不再重复一行（19 号方案）。
     }
 }
 
 @Composable
 private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String) -> Unit) {
-    val navy = Color(0xFF0B1E33)
-    val accent = Color(0xFF8CE6B0)
+    // 刊头颜色跟着主题走（和看板首页同一套），不再写死海军蓝和薄荷绿。
+    val colors = EtaTheme.colors
+    val navy = if (colors.isDark) colors.surfaceRaised else colors.textPrimary
+    val ink = if (colors.isDark) colors.textPrimary else colors.canvas
+    val accent = if (colors.isDark) colors.accent else colors.accentSoft
     val available = state.permissions.items.count { it.status == PermissionStatusUi.Available }
     val total = state.permissions.items.size
 
@@ -102,7 +92,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.hub_tab_me), style = EtaTheme.type.headline, color = Color.White)
+            Text(stringResource(R.string.hub_tab_me), style = EtaTheme.type.headline, color = ink)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.hub_settings_search),
@@ -113,11 +103,11 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text("${state.tasksRunning}", style = EtaTheme.type.title1, color = Color.White)
+                Text("${state.tasksRunning}", style = EtaTheme.type.title1, color = ink)
                 Text(
                     stringResource(R.string.hub_me_tasks_running),
                     style = EtaTheme.type.footnote,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = ink.copy(alpha = 0.7f),
                 )
             }
             Column(
@@ -132,7 +122,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
                 Text(
                     stringResource(R.string.ui_permission_health_3048bb),
                     style = EtaTheme.type.footnote,
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = ink.copy(alpha = 0.7f),
                 )
             }
         }

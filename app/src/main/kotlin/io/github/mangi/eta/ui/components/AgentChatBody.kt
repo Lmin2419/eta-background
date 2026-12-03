@@ -574,29 +574,12 @@ internal fun AgentConversationMessages(
     modifier: Modifier = Modifier,
 ) {
     val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
-    val journal = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY
-    val turnStarts = remember(visibleMessages, journal) {
-        if (journal) visibleMessages.indices.filter { visibleMessages[it] is UserMessageUi } else emptyList()
-    }
-    var selectedChapter by androidx.compose.runtime.saveable.rememberSaveable(pinTurnRequest) { mutableStateOf<String?>(null) }
-    val chapter = turnStarts.indexOfFirst { visibleMessages[it].id == selectedChapter }.takeIf { it >= 0 } ?: turnStarts.lastIndex
-    var beforeTurn by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(beforeTurn, turnStarts, historyLoadState) {
-        val requested = beforeTurn ?: return@LaunchedEffect
-        val previous = turnStarts.indexOfFirst { visibleMessages[it].id == requested } - 1
-        if (previous >= 0) {
-            selectedChapter = visibleMessages[turnStarts[previous]].id
-            scrollState.requestScrollToItem(0)
-            beforeTurn = null
-        } else if (!hasEarlierMessages || historyLoadState == ConversationHistoryLoadState.Failed) {
-            beforeTurn = null
-        }
-    }
-    val pageStart = if (chapter > 0) turnStarts[chapter] else 0
-    val pageEnd = if (chapter >= 0) turnStarts.getOrNull(chapter + 1) ?: visibleMessages.size else visibleMessages.size
-    val pageMessages = if (pageStart == 0 && pageEnd == visibleMessages.size) visibleMessages else visibleMessages.subList(pageStart, pageEnd)
-    val pageStreaming = isStreaming && pageEnd == visibleMessages.size
-    val hasEarlierOnPage = hasEarlierMessages && pageStart == 0
+    // 19 号方案：手记不再按问题分页、看板不再在顶部挂执行记录——四套主题的对话页都从头到尾连续显示，
+    // 主题只换消息样式和间距。
+    val pageStart = 0
+    val pageMessages = visibleMessages
+    val pageStreaming = isStreaming
+    val hasEarlierOnPage = hasEarlierMessages
     // 上一版条目只作复用比对，不参与组合观察。
     val previousTimelineEntries = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
     val rawTimelineEntries = remember(pageMessages) {
@@ -765,7 +748,7 @@ internal fun AgentConversationMessages(
         hasEarlier = hasEarlierOnPage,
         loadState = historyLoadState,
         enabled = historyPagingEnabled(pageStreaming, historyWhileStreaming, editTargetMessageId != null),
-        canReleasePages = !isTailRendering && !isBottomSettling && (!journal || chapter == turnStarts.lastIndex),
+        canReleasePages = !isTailRendering && !isBottomSettling,
         keepBottomAnchored = keepBottomAnchored,
         onBottomAnchorChanged = onBottomAnchorChanged,
         onLoadEarlier = onLoadEarlierMessages,
@@ -913,9 +896,6 @@ internal fun AgentConversationMessages(
     LaunchedEffect(chrome) { chrome?.reset() }
     // 滚动层保持整屏，输入器作为后绘制浮层；输入器高度进入列表的
     // afterContentPadding，确保跟到底部时最后一行停在输入器上方。
-    val hasReadingBar = !assistantOverlay && visibleMessages.isNotEmpty() &&
-        (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE || chapter >= 0)
-    var jumpId by remember { mutableStateOf<String?>(null) }
     val find = LocalChatFind.current
     val findId = find?.pending
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -930,13 +910,6 @@ internal fun AgentConversationMessages(
                 onLoadEarlierMessages()
             }
             return@LaunchedEffect
-        }
-        if (target >= 0 && journal && target !in pageStart until pageEnd) {
-            val turn = turnStarts.lastOrNull { it <= target } ?: turnStarts.firstOrNull()
-            if (turn != null) {
-                selectedChapter = visibleMessages[turn].id
-                return@LaunchedEffect
-            }
         }
         val index = timelineEntries.indexOfFirst { it is AgentTimelineEntry.Message && it.key == id }
         if (index >= 0) {
@@ -964,41 +937,7 @@ internal fun AgentConversationMessages(
             find.highlight = null
         }
     }
-    LaunchedEffect(jumpId, timelineEntries) {
-        val id = jumpId ?: return@LaunchedEffect
-        val index = timelineEntries.indexOfFirst { entry ->
-            entry.key == id || entry is AgentTimelineEntry.WorkProcess && entry.messages.any { it.id == id }
-        }
-        if (index >= 0) {
-            onBottomAnchorChanged(false)
-            scrollState.scrollToItem(index + earlierMessagesItemCount)
-            jumpId = null
-        } else {
-            val target = visibleMessages.indexOfFirst { it.id == id }
-            val turn = visibleMessages.take(target.coerceAtLeast(0)).lastOrNull { it is UserMessageUi }?.id
-            val start = timelineEntries.indexOfFirst { it.key == turn }
-            val fold = timelineEntries.getOrNull(start + 1) as? AgentTimelineEntry.TurnProcess
-            if (start >= 0 && fold != null && !fold.expanded) expandedTurns = expandedTurns + fold.key
-            else jumpId = null
-        }
-    }
-    ReadingViewport(modifier, hasReadingBar, header = {
-        if (chapter >= 0) {
-            JournalChapterBar(visibleMessages, turnStarts, chapter, hasEarlierMessages) { index ->
-                onBottomAnchorChanged(false)
-                if (index < 0) {
-                    beforeTurn = visibleMessages[turnStarts.first()].id
-                    if (historyLoadState != ConversationHistoryLoadState.Loading) onLoadEarlierMessages()
-                } else {
-                    beforeTurn = null
-                    selectedChapter = if (index == turnStarts.lastIndex) null else visibleMessages[turnStarts[index]].id
-                    scrollState.requestScrollToItem(0)
-                }
-            }
-        } else {
-            ExecutionLogBar(visibleMessages) { jumpId = it }
-        }
-    }) {
+    Box(modifier.clipToBounds()) {
         val separation = when (preset) {
             io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> 18.dp
             io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> 8.dp
@@ -1015,7 +954,7 @@ internal fun AgentConversationMessages(
                 .then(chromeScroll)
                 .overScrollVertical(),
             contentPadding = PaddingValues(
-                top = if (hasReadingBar) 12.dp else LocalTopBarInset.current + 16.dp,
+                top = LocalTopBarInset.current + 16.dp,
                 bottom = bottomInset + 16.dp,
             ),
             overscrollEffect = null,
@@ -1183,24 +1122,6 @@ internal fun AgentConversationMessages(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ReadingViewport(
-    modifier: Modifier,
-    withHeader: Boolean,
-    header: @Composable () -> Unit,
-    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
-) {
-    if (withHeader) {
-        Column(modifier.clipToBounds()) {
-            Spacer(Modifier.height(LocalTopBarInset.current))
-            header()
-            Box(Modifier.weight(1f).fillMaxWidth(), content = content)
-        }
-    } else {
-        Box(modifier.clipToBounds(), content = content)
     }
 }
 

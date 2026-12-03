@@ -12,44 +12,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class SavingsModeTest {
-    @Test fun onlyStandaloneTextEligibleInAnIdleNewChat() {
-        fun choose(s: String, fresh: Boolean = true, context: Boolean = false, files: Boolean = false, busy: Boolean = false) =
-            SavingsMode.eligible(s, fresh, context, files, busy)
-        listOf("你好！", "謝謝。", "Hello!", "1 + 2", "12 × 8", "什麼是 API？", "What is gravity?").forEach {
-            assertTrue(it, choose(it))
-        }
-        listOf("你好，帮我给朋友发信息", "谢谢，看看天气", "昨天呢", "Hello\n帮我打开", "9×8和天气", "最新版 Android 是什么", "https://example.com").forEach {
-            assertFalse(it, choose(it))
-        }
-        assertFalse(choose("hello", fresh = false))
-        assertFalse(choose("hello", context = true))
-        assertFalse(choose("hello", files = true))
-        assertFalse(choose("hello", busy = true))
-    }
-
-    @Test fun pricesAndOptInSurviveRoundTripAndDoNotTransferBetweenModels() {
-        val ctx = RuntimeEnvironment.getApplication()
-        assertFalse(SavingsMode.enabled(ctx))
-        assertEquals("", SavingsMode.modelId(ctx))
-        SavingsMode.setEnabled(ctx, true)
-        SavingsMode.setModelId(ctx, "economy")
-        SavingsMode.setRates(ctx, "normal", SavingsRates(2.0, 4.0))
-        SavingsMode.setRates(ctx, "economy", SavingsRates(0.0, 1.0))
-        assertTrue(SavingsMode.enabled(ctx))
-        assertEquals("economy", SavingsMode.modelId(ctx))
-        val turn = SavingsTurn("normal", "Example", SavingsMode.rates(ctx, "normal"), SavingsMode.rates(ctx, "economy"))
-        SavingsMode.setRates(ctx, "economy", null)
-        assertNull(SavingsMode.rates(ctx, "economy"))
-        assertNull(SavingsMode.rates(ctx, "other-provider"))
-        assertEquals(3.5, turn.estimate(1_000_000, 500_000)!!, 1e-9)
-        assertEquals(-3.5, turn.copy(normalRates = turn.economyRates, economyRates = turn.normalRates).estimate(1_000_000, 500_000)!!, 1e-9)
-        assertNull(turn.estimate(100, null))
-        assertNull(turn.estimate(-1, 0))
-        assertNull(turn.copy(normalRates = null).estimate(100, 10))
-        assertNull(SavingsRates.parse("NaN", "0"))
-        assertNull(SavingsRates.parse("1000001", "1"))
-        assertNull(SavingsRates.parse("1", "-1"))
-        assertEquals(SavingsRates(0.0, .25), SavingsRates.parse("0", "0.25"))
+    @Test fun ratesParseOnlyFiniteBoundedDecimals() {
+        assertEquals(SavingsRates(2.0, 0.5), SavingsRates.parse("2", ".5"))
+        assertNull(SavingsRates.parse("-1", "1"))
+        assertNull(SavingsRates.parse("1e3", "1"))
+        assertNull(SavingsRates.parse("2000000", "1"))
     }
 
     @Test fun requestedModelAndLabelsSurviveBinderAndLegacyRequestsHaveNoMode() {

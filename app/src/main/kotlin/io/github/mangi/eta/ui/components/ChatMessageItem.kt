@@ -436,8 +436,6 @@ private fun UserMessageBubble(
             .widthIn(max = if (article) maxWidth else maxWidth * 0.85f)
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
-            if (board) Text(stringResource(R.string.board_brief), style = EtaTheme.type.footnote,
-                color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
             if (message.images.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // 点图片在原位放大到全屏，可左右翻页、双指缩放，下滑关闭。
                 val previewer = LocalChatImagePreviewer.current
@@ -460,7 +458,8 @@ private fun UserMessageBubble(
                     journal -> Modifier.fillMaxWidth().drawBehind {
                         drawRect(quoteInk, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
                     }
-                    focus -> Modifier
+                    // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
+                    focus -> Modifier.background(EtaTheme.colors.accentSoft, shape)
                     else -> Modifier.background(EtaTheme.colors.surfaceSunken, shape)
                 })
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
@@ -477,7 +476,7 @@ private fun UserMessageBubble(
                     board -> EtaTheme.type.headline
                     focus -> EtaTheme.type.body
                     else -> EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp)
-                }, color = if (focus) EtaTheme.colors.textSecondary else EtaTheme.colors.textPrimary)
+                }, color = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary)
                 if (message.isEdited) Text(stringResource(R.string.ui_edited_c36776), style = EtaTheme.type.caption,
                     color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(top = 4.dp))
             }

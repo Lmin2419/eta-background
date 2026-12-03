@@ -2465,14 +2465,9 @@
     <string name="focus_invite">想聊些什么？</string>
     <string name="focus_input_hint">写下你的问题</string>
     <string name="focus_send">发送消息</string>
-    <string name="history_manage">管理</string>
-    <string name="board_browse">浏览对话</string>
     <string name="history_recent">最近</string>
-    <string name="board_no_matches">此分类下暂无对话</string>
-    <string name="journal_date_index">按日期查找</string>
     <string name="board_running">进行中</string>
     <string name="board_saved">常用任务</string>
-    <string name="board_pinned">置顶会话</string>
     <string name="board_empty_running">目前没有运行中的会话</string>
     <string name="board_empty_saved">还没有常用任务</string>
     <string name="board_all_tasks">全部任务</string>
@@ -2482,18 +2477,6 @@
     <string name="journal_empty_day">这一天没有手记</string>
     <string name="me_index_title">设置目录</string>
     <string name="board_access_count">%1$d/%2$d</string>
-    <string name="me_tools_and_shortcuts">工具与快捷入口</string>
-    <string name="board_brief">任务简报</string>
-    <string name="board_log_count">执行记录 · %1$d 步</string>
-    <string name="board_log_empty">暂无工具调用</string>
-    <string name="journal_untitled">无标题章节</string>
-    <string name="board_tool_running">进行中</string>
-    <string name="board_tool_success">已完成</string>
-    <string name="board_tool_failed">失败</string>
-    <string name="board_tool_unknown">未知</string>
-    <string name="journal_chapter_position">目录 · 第 %1$d / %2$d 节</string>
-    <string name="journal_prev_chapter">上一节</string>
-    <string name="journal_next_chapter">下一节</string>
   <string name="widget_name">对话与任务</string>
   <string name="widget_description">写下一条消息，或打开正在进行的任务</string>
   <string name="widget_compose">写消息</string>
@@ -2539,4 +2522,9 @@
         <item>通过</item>
         <item>失败</item>
     </string-array>
+  <string name="theme_all_conversations">全部对话</string>
+  <string name="journal_prev_week">上一周</string>
+  <string name="journal_next_week">下一周</string>
+  <string name="journal_show_month">展开整月</string>
+  <string name="journal_show_week">只看这一周</string>
 </resources>

@@ -57,29 +57,18 @@ class AppearanceColorsScreensTest {
                     themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
                 val name = "theme-" + preset.key + if (dark) "-dark" else "-light"
                 val shot = DeviceModeScreens.capture(name, dark = dark, deviceMode = false, act = { panel ->
-                    if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) {
-                        fun turnVisible(id: String) = panel.nodes().any { node ->
-                            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == id }
-                        }
-                        fun press(res: Int) {
-                            val label = org.robolectric.RuntimeEnvironment.getApplication().getString(res)
-                            panel.click(panel.nodes().first { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
-                            panel.advance(10)
-                        }
-                        val first = (DeviceModeScreens.sampleMessages.first() as io.github.mangi.eta.ui.model.UserMessageUi).content
-                        val last = (DeviceModeScreens.sampleMessages[2] as io.github.mangi.eta.ui.model.UserMessageUi).content
-                        assertTrue(turnVisible(last) && !turnVisible(first))
-                        press(io.github.mangi.eta.R.string.journal_prev_chapter)
-                        assertTrue(turnVisible(first) && !turnVisible(last))
-                        press(io.github.mangi.eta.R.string.journal_next_chapter)
-                        assertTrue(turnVisible(last) && !turnVisible(first))
-                        press(io.github.mangi.eta.R.string.journal_prev_chapter)
+                    // 19 号方案：四套主题都连续显示整段对话（手记不再按问题分页）。
+                    fun turnVisible(id: String) = panel.nodes().any { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == id }
                     }
+                    val first = (DeviceModeScreens.sampleMessages.first() as io.github.mangi.eta.ui.model.UserMessageUi).content
+                    val last = (DeviceModeScreens.sampleMessages[2] as io.github.mangi.eta.ui.model.UserMessageUi).content
+                    assertTrue(turnVisible(first) && turnVisible(last))
                     fun top(tag: String) = panel.nodes().single { node ->
                         node.config.getOrNull(SemanticsProperties.TestTag) == tag
                     }.boundsInRoot.top
-                    assertEquals(preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE,
-                        top("composer-tool-row") < top("composer-draft-field"))
+                    // 输入区统一「正文在上、工具行在下」。
+                    assertTrue(top("composer-draft-field") < top("composer-tool-row"))
                 }) {
                     AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
                         DeviceModeScreens.Home(DeviceModeScreens.sampleMessages.toMutableList().apply {

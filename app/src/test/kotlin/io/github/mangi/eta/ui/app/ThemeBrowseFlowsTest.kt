@@ -109,24 +109,16 @@ class ThemeBrowseFlowsTest {
         assertTrue("Blank " + preset.key, shot.ink > 180)
     }
 
-    @Test fun classicAndJournalReturnToTheRightConversationAndChapter() {
+    /** 19 号方案：手记的对话页不再按问题分页，切换会话后回来仍是同一条连续时间线。 */
+    @Test fun classicAndJournalReturnToTheRightConversation() {
         val first = AgentChatUiState(messages = listOf(UserMessageUi("u1", "第一章的约定"), AgentMessageUi("a1", "约定周五见面。"),
             UserMessageUi("u2", "第二章的手记"), AgentMessageUi("a2", "已经整理完成。")), input = "", isStreaming = false, thinkingEnabled = false)
         val second = first.copy(messages = listOf(UserMessageUi("u3", "另一份行程"), AgentMessageUi("a3", "明天出发。")))
         for (preset in listOf(AppearanceThemePreset.CLASSIC, AppearanceThemePreset.MULBERRY)) {
             val original = androidx.compose.runtime.mutableStateOf(true)
             val shot = DeviceModeScreens.capture("maintenance-conversation-" + preset.key, deviceMode = false, act = { panel ->
-                if (preset == AppearanceThemePreset.MULBERRY) {
-                    panel.tap(label(R.string.journal_prev_chapter))
-                    assertFalse("第二章的手记" in panel.labels())
-                    val position = RuntimeEnvironment.getApplication().getString(R.string.journal_chapter_position, 1, 2)
-                    panel.assertSystemText(position)
-                    panel.assertSystemText("第一章的约定")
-                    panel.tap(position)
-                    panel.assertSystemText("第二章的手记")
-                    panel.tap(position)
-                }
                 assertTrue("第一章的约定" in panel.labels())
+                assertTrue("第二章的手记" in panel.labels())
                 original.value = false
                 panel.advance(32)
                 assertTrue("另一份行程" in panel.labels())
@@ -134,8 +126,8 @@ class ThemeBrowseFlowsTest {
                 original.value = true
                 panel.advance(32)
                 assertTrue("第一章的约定" in panel.labels())
+                assertTrue("第二章的手记" in panel.labels())
                 assertFalse("另一份行程" in panel.labels())
-                if (preset == AppearanceThemePreset.MULBERRY) assertFalse("第二章的手记" in panel.labels())
             }) {
                 AgentAppTheme(AppearanceSettings(themePreset = preset, blurEnabled = false), applyInterfaceScale = false, couiOverlayHost = false) {
                     AgentHomeScreen(if (original.value) first else second, AgentModelPickerUiState(),
@@ -146,6 +138,7 @@ class ThemeBrowseFlowsTest {
         }
     }
 
+    /** 留白：搜索直接进「全部对话」，返回后首页的草稿还在；再进搜索，上次的搜索词也还在。 */
     @Test fun focusKeepsFullTextQueryAndUnsentDraftAcrossDestinations() = capture(AppearanceThemePreset.CELADON) {
         edit("待补充的行程")
         tap(label(R.string.conversation_search_hint))
@@ -154,34 +147,22 @@ class ThemeBrowseFlowsTest {
         tap(old.title)
         tap("返回 · old")
         assertEquals("建筑", input())
-        tap(label(R.string.history_manage))
-        assertEquals("", input())
-        edit("徒步")
-        tap(label(R.string.action_back))
-        assertEquals("建筑", input())
         tap(label(R.string.action_back))
         assertEquals("待补充的行程", input())
-        tap(label(R.string.conversation_search_hint))
-        assertEquals("建筑", input())
     }
 
-    @Test fun boardReturnsToPreviewWithinTheSelectedFilter() = capture(AppearanceThemePreset.TIDE) {
-        tap(label(R.string.board_browse))
-        tap(label(R.string.board_running))
-        assertFalse(pinned.title in labels())
-        tap(running.title)
-        assertTrue(running.preview in labels())
-        tap(label(R.string.overlay_open_conversation))
-        tap("返回 · run")
-        assertTrue(running.preview in labels())
-        assertFalse(pinned.title in labels())
-        tap(label(R.string.conversation_section_pinned))
-        assertFalse(running.title in labels())
+    /** 看板：首页列出进行中和最近对话；「全部对话」进完整列表（不含归档），返回回到看板。 */
+    @Test fun boardOpensAllChatsAndReturnsToTheBoard() = capture(AppearanceThemePreset.TIDE) {
+        assertTrue(running.title in labels())
+        assertTrue(pinned.title in labels())
+        tap(label(R.string.theme_all_conversations))
+        assertTrue(pinned.title in labels())
         assertFalse("已归档样本" in labels())
-        tap(pinned.title)
-        tap(label(R.string.history_manage))
+        tap(running.title)
+        tap("返回 · run")
+        assertTrue(pinned.title in labels())
         tap(label(R.string.action_back))
-        assertTrue(pinned.preview in labels())
+        assertTrue(label(R.string.theme_workspace_title) in labels())
     }
 
     @Test fun journalCalendarAnnouncesRecordedDaysAndKeepsDateSelection() = capture(AppearanceThemePreset.MULBERRY, "day-accessibility") {
@@ -196,6 +177,8 @@ class ThemeBrowseFlowsTest {
             node.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton &&
                 description in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         }
+        // 默认只显示这一周；展开整月后每一天都能选。
+        tap(label(R.string.journal_show_month))
         assertTrue(dateCell(recorded).config[SemanticsProperties.Selected])
         assertFalse(dateCell(emptyLabel).config[SemanticsProperties.Selected])
         click(dateCell(emptyLabel))
@@ -209,23 +192,25 @@ class ThemeBrowseFlowsTest {
         assertTrue(pinned.title in labels())
     }
 
-    @Test fun journalJumpsToAnOlderMonthAndRestoresThatDay() = capture(AppearanceThemePreset.MULBERRY) {
-        tap(label(R.string.journal_date_index))
-        assertFalse("已归档样本" in labels())
-        tap(old.title)
+    /** 手记：默认一周一行，前后翻周；展开后按月翻；搜索进「全部对话」能找到两年前的记录。 */
+    @Test fun journalMovesByWeekAndOpensAllChats() = capture(AppearanceThemePreset.MULBERRY) {
+        val context = RuntimeEnvironment.getApplication()
+        val format = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
+            .withLocale(context.resources.configuration.locales[0])
+        fun shown(day: LocalDate) = nodes().any { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { format.format(day) in it }
+        }
+        assertTrue(pinned.title in labels())
+        assertFalse(shown(today.plusDays(14)))
+        tap(label(R.string.journal_prev_week))
         assertFalse(pinned.title in labels())
-        tap(old.title)
-        tap("返回 · old")
+        assertTrue(shown(today.minusDays(7)))
+        tap(label(R.string.journal_next_week))
+        assertTrue(pinned.title in labels())
+        tap(label(R.string.conversation_search_hint))
         assertTrue(old.title in labels())
-        assertFalse(pinned.title in labels())
-        tap(label(R.string.history_manage))
-        tap(label(R.string.action_back))
-        assertFalse(pinned.title in labels())
         tap(label(R.string.action_back))
         assertTrue(pinned.title in labels())
-        tap(label(R.string.history_manage))
-        tap(label(R.string.action_back))
-        assertTrue(old.title in labels())
     }
 
     @Test fun journalReadingTitleUsesSystemScaleAlongsideCompactControls() {
@@ -248,26 +233,15 @@ class ThemeBrowseFlowsTest {
         }
     }
 
-    @Test fun themedBrowsersAtLargeTypeAndInDarkMode() {
-        for ((preset, entry) in listOf(AppearanceThemePreset.CELADON to R.string.conversation_search_hint,
-            AppearanceThemePreset.TIDE to R.string.board_browse, AppearanceThemePreset.MULBERRY to R.string.journal_date_index)) {
+    /** 三套主题首页和「全部对话」：大字号、深色截图（browse-*）。 */
+    @Test fun themedHomesAndAllChatsAtLargeTypeAndInDarkMode() {
+        for (preset in listOf(AppearanceThemePreset.CELADON, AppearanceThemePreset.TIDE, AppearanceThemePreset.MULBERRY)) {
             for (dark in listOf(false, true)) capture(preset, if (dark) "dark" else "font200", dark, if (dark) 1f else 2f) {
-                tap(label(entry))
-                assertTrue(label(R.string.history_manage) in labels())
+                assertTrue(label(R.string.conversation_search_hint) in labels())
+                assertTrue(label(R.string.eta_new_session) in labels())
+                tap(label(R.string.conversation_search_hint))
                 assertTrue(pinned.title in labels())
-                if (preset == AppearanceThemePreset.TIDE) tap(pinned.title)
-                if (preset == AppearanceThemePreset.MULBERRY && !dark) {
-                    tap(old.title)
-                    tap(old.title)
-                    tap("返回 · old")
-                    assertFalse(pinned.title in labels())
-                    val title = nodes().single { node ->
-                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { past.year.toString() in it.text }
-                    }
-                    val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                    assertTrue(title.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
-                    assertEquals(1, layouts.single().lineCount)
-                }
+                assertTrue(label(R.string.action_back) in labels())
             }
         }
     }

@@ -54,7 +54,6 @@ import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
 import io.github.mangi.eta.data.model.ProviderSetting
 import io.github.mangi.eta.data.model.ReasoningEffort
-import io.github.mangi.eta.agent.runtime.SavingsMode
 import io.github.mangi.eta.agent.runtime.SavingsTurn
 import io.github.mangi.eta.data.model.enabledModel
 import io.github.mangi.eta.data.repository.EtaBackupRepository
@@ -2053,12 +2052,6 @@ internal class AgentAppState(
                 )
             },
             reasoningEffort = state.reasoningEffort,
-            allowSavings = SavingsMode.eligible(
-                prompt, freshOrdinaryChat = isInitialTurn && roleplay == null && !preserveCurrentDraft,
-                hasContext = history.isNotEmpty() || state.journal.isNotEmpty(),
-                attachments = pendingImages.isNotEmpty() || fileReferences.isNotEmpty(),
-                busy = runStore.observedRunIds.isNotEmpty(),
-            ),
         )
     }
 
@@ -2318,12 +2311,10 @@ internal class AgentAppState(
         reasoningEffort: ReasoningEffort,
         operation: String = AgentRuntimeWire.OP_CHAT,
         rewriteTargetMessageId: String? = null,
-        allowSavings: Boolean = false,
     ) {
         if (conversationId in pendingConversationDeletes || !runStore.register(runId, conversationId)) return
         // 发送即绑定：会话记住本轮实际使用的模型，回落到默认模型时也随之更新。
         val runModelId = state.effectiveModelId
-        val mayUseEconomyModel = allowSavings && runModelId != null && runModelId == defaultModelPickerState.selectedModel?.id
         val runReasoningEffort = providers.enabledModel(runModelId)?.let { (provider, model) ->
             RuntimeConfigRepository.reasoningCapabilities(provider, model)?.normalize(reasoningEffort)
         } ?: ReasoningEffort.OFF
@@ -2389,24 +2380,9 @@ internal class AgentAppState(
                     return@launch
                 }
             }
-            val economyId = if (mayUseEconomyModel && SavingsMode.enabled(appContext)) SavingsMode.modelId(appContext) else ""
-            val economyConfig = if (economyId.isNotBlank() && economyId != runModelId) {
-                ProviderRepository.allProviders().enabledModel(economyId)?.let { (provider, model) ->
-                    RuntimeConfigRepository.buildRuntimeConfig(provider, model)
-                }?.takeIf { it.customBody.isEmpty() && it.extraBodyJson.isBlank() }
-            } else null
-            val savings = if (economyConfig != null && runModelId != null) SavingsTurn(
-                defaultModelId = runModelId,
-                modelName = listOf(economyConfig.providerName, economyConfig.modelDisplayName.ifBlank { economyConfig.model })
-                    .filter(String::isNotBlank).joinToString(" · "),
-                normalRates = SavingsMode.rates(appContext, runModelId),
-                economyRates = SavingsMode.rates(appContext, economyId),
-            ) else null
-            val config = if (economyConfig != null) economyConfig.copy(
-                hostedWebSearchEnabled = false, terminalTools = false, browserTools = false,
-                deviceDirectTools = false, deviceSensitiveReadTools = false, deviceSensitiveActionTools = false,
-                subagentTools = false, autoCompactionEnabled = false,
-            ) else RuntimeConfigRepository.runtimeConfigFor(runModelId)?.copy(
+            // 2026120301：省钱模式下线。运行请求里的字段保留，旧的省钱回复照常显示。
+            val savings: SavingsTurn? = null
+            val config = RuntimeConfigRepository.runtimeConfigFor(runModelId)?.copy(
                 terminalTools = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS),
                 browserTools = agentBooleanForUi(Prefs.Keys.AGENT_BROWSER_TOOLS),
                 deviceDirectTools = agentBooleanForUi(Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS),

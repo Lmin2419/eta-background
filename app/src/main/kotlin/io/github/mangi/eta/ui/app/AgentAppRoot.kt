@@ -1305,7 +1305,7 @@ fun AgentAppRoot(
                     onOpenTimeline = { pushRoute(AppRoute.ActionTimeline) })
             }
             entry<AppRoute.Usage>(swipeDismiss = swipeDismiss) {
-                io.github.mangi.eta.ui.screens.usage.UsageScreen(onBack = ::popRoute, models = agentState.defaultModelPickerState)
+                io.github.mangi.eta.ui.screens.usage.UsageScreen(onBack = ::popRoute)
             }
             entry<AppRoute.ActionTimeline>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen(onBack = ::popRoute)

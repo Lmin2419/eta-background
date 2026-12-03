@@ -1,19 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="savings_title">Savings mode</string>
-    <string name="savings_help">Use a model you choose for simple opening messages such as greetings and arithmetic. Other turns use your usual model.</string>
-    <string name="savings_model">Model for simple messages</string>
-    <string name="savings_choose">Choose a model</string>
-    <string name="savings_unavailable">Enable a second model in model providers to choose it here.</string>
-    <string name="savings_input">Input price</string>
-    <string name="savings_output">Output price</string>
-    <string name="savings_save">Save prices</string>
-    <string name="savings_clear">Clear prices</string>
-    <string name="savings_price_default">Default model prices</string>
-    <string name="savings_price_economy">Savings model prices</string>
-    <string name="savings_price_help">Optional average prices in CNY per million tokens. The estimate compares both models at the same input and output usage. Cache discounts and subscriptions are not calculated separately.</string>
-    <string name="savings_unknown">Last 7 days · %1$d savings-mode turns. No priced turns yet.</string>
-    <string name="savings_estimate">Last 7 days · %1$d turns, %2$d priced. Estimated savings: %3$s.</string>
     <string name="savings_answer_model">Savings mode · %1$s</string>
     <string name="savings_retry_default">Answer again with the default model</string>
 </resources>

@@ -148,15 +148,15 @@ class MainHubScreensTest {
                         val chat = tab("Chat")
                         val me = tab("Me")
                         assertTrue("tabs must have a visible area", chat.width > 0 && me.width > 0)
+                        // 19 号方案：手机上导航一律在底部、横排，字号变大也不换位置。
+                        assertTrue("horizontal tabs remain in order", me.left >= chat.right)
+                        assertTrue("navigation sits at the bottom", chat.top > 1200f)
                         if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE && scale == 1f) {
-                            assertTrue("the workspace rail stacks tabs", me.top >= chat.bottom)
                             fun titleY(label: String) = panel.nodes().first { node ->
                                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
                             }.boundsInRoot.center.y
                             assertEquals("first task titles align across lanes",
                                 titleY("查一下明天的天气"), titleY("整理会议纪要"), 1f)
-                        } else {
-                            assertTrue("horizontal tabs remain in order", me.left >= chat.right)
                         }
                     }
                 }) {
@@ -213,14 +213,12 @@ class MainHubScreensTest {
         for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries.drop(1)) {
             var selected = HubTab.Chat
             DeviceModeScreens.capture("theme-keyboard-" + preset.key, deviceMode = false, act = { panel ->
-                if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON) {
-                    val action = panel.nodes().flatMap { node ->
-                        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty()
-                    }.single { it.label == me }
-                    assertTrue(action.action())
-                } else {
-                    panel.click(panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "theme-tab-Me" })
-                }
+                // 键盘弹出时三套主题都收起导航，读屏用自定义操作切换。
+                assertTrue(panel.nodes().none { it.config.getOrNull(SemanticsProperties.TestTag) == "theme-tab-Me" })
+                val action = panel.nodes().flatMap { node ->
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty()
+                }.single { it.label == me }
+                assertTrue(action.action())
             }) {
                 io.github.mangi.eta.ui.app.hub.ThemedHub(preset, tabs, HubTab.Chat, listOf(0, 0, 0),
                     onTab = { selected = it }, onEdit = null, keyboardVisible = true) { }
@@ -269,19 +267,19 @@ class MainHubScreensTest {
                         val past = java.time.LocalDate.now(zone).minusDays(1)
                         val label = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL)
                             .withLocale(context.resources.configuration.locales[0]).format(past)
-                        if (past.month != java.time.LocalDate.now(zone).month) tap(context.getString(io.github.mangi.eta.R.string.journal_prev_month))
-                        tap(context.getString(io.github.mangi.eta.R.string.journal_day_with_entries, label))
+                        val cell = context.getString(io.github.mangi.eta.R.string.journal_day_with_entries, label)
+                        // 默认只显示这一周；昨天在上一周时先往前翻一周。
+                        if (panel.nodes().none { cell in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                            tap(context.getString(io.github.mangi.eta.R.string.journal_prev_week))
+                        tap(cell)
                         assertFalse("整理本周工作进展" in panel.texts())
                         tap("把会议纪要改成待办清单")
                         assertEquals("c", opened.last())
                     }
                     else -> error("unexpected preset")
                 }
-                tap(context.getString(when (preset) {
-                    io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> io.github.mangi.eta.R.string.conversation_search_hint
-                    io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> io.github.mangi.eta.R.string.board_browse
-                    else -> io.github.mangi.eta.R.string.journal_date_index
-                }))
+                // 三套主题的搜索按钮都在首页右上角，进的是同一个「全部对话」。
+                tap(context.getString(io.github.mangi.eta.R.string.conversation_search_hint))
                 assertTrue("整理本周工作进展" in panel.texts())
                 tap(context.getString(io.github.mangi.eta.R.string.action_back))
             }) {
@@ -299,7 +297,8 @@ class MainHubScreensTest {
         for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries) {
             val shot = DeviceModeScreens.capture("layout-me-" + preset.key, deviceMode = false, act = { panel ->
                 val expected = when (preset) {
-                    io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> "工具与快捷入口"
+                    // 19 号方案：留白也直接显示默认模型和能力格（不再折叠在「工具与快捷入口」后面）。
+                    io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON -> "默认模型"
                     io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE -> "1/2"
                     io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY -> "设置目录"
                     else -> "默认模型"

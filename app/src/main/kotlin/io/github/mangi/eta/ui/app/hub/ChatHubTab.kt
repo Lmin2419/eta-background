@@ -88,40 +88,31 @@ internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, act
     layouts.SaveableStateProvider(preset.key) { ChatHubPage(preset, state, modelLabel, actions) }
 }
 
-private enum class ChatHubLevel { Home, Browse, Manage }
+private enum class ChatHubLevel { Home, Manage }
 
+/**
+ * 19 号方案：主题首页只有两层——首页（各主题自己的布局）和「全部对话」（经典的完整列表，带搜索、分组、多选）。
+ * 以前中间还有一层各主题自己的「浏览对话」页，找对话有五条路，现在合成一条。
+ */
 @Composable
 private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
     var level by rememberSaveable { mutableStateOf(ChatHubLevel.Home) }
     var selectedDay by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toEpochDay()) }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    fun back() {
-        level = if (level == ChatHubLevel.Manage) ChatHubLevel.Browse else ChatHubLevel.Home
-    }
+    fun back() { level = ChatHubLevel.Home }
     BackHandler(enabled = level != ChatHubLevel.Home, onBack = ::back)
     pages.SaveableStateProvider(level.name) {
         if (preset == AppearanceThemePreset.CLASSIC || level == ChatHubLevel.Manage) {
             ConversationManager(state, modelLabel, actions, bottom, if (level == ChatHubLevel.Manage) ::back else null)
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
-                val browse = { level = ChatHubLevel.Browse }
-                val manage = { level = ChatHubLevel.Manage }
-                if (level == ChatHubLevel.Home) {
-                    when (preset) {
-                        AppearanceThemePreset.CELADON -> FocusHome(modelLabel, actions, browse)
-                        AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, browse)
-                        AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, browse)
-                        AppearanceThemePreset.CLASSIC -> Unit
-                    }
-                } else {
-                    when (preset) {
-                        AppearanceThemePreset.CELADON -> FocusHistory(state, actions, ::back, manage)
-                        AppearanceThemePreset.TIDE -> BoardHistory(state.conversations, actions.onConversationSelected, ::back, manage)
-                        AppearanceThemePreset.MULBERRY -> JournalIndex(state.conversations, selectedDay, { selectedDay = it },
-                            actions.onConversationSelected, ::back, manage)
-                        AppearanceThemePreset.CLASSIC -> Unit
-                    }
+                val all = { level = ChatHubLevel.Manage }
+                when (preset) {
+                    AppearanceThemePreset.CELADON -> FocusHome(state, modelLabel, actions, all)
+                    AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, all)
+                    AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, all)
+                    AppearanceThemePreset.CLASSIC -> Unit
                 }
             }
         }

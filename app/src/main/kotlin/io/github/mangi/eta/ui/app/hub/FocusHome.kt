@@ -58,10 +58,15 @@ import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
 internal fun FocusHome(
+    state: io.github.mangi.eta.ui.model.ConversationPaneUiState,
     modelLabel: String?,
     actions: ChatHubActions,
-    openHistory: () -> Unit,
+    openAll: () -> Unit,
 ) {
+    // 留白：整页只有一句提问；下面最多三条最近对话，不抢输入框的位置。
+    val recent = remember(state.conversations) {
+        state.conversations.filter { it.archivedAt == null }.sortedByDescending { it.updatedAtMillis }.take(3)
+    }
     var draft by rememberSaveable { mutableStateOf("") }
     val sendLabel = stringResource(R.string.focus_send)
     val canSend = draft.isNotBlank()
@@ -87,20 +92,7 @@ internal fun FocusHome(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.clip(EtaTheme.shapes.radiusSm).clickable(role = Role.Button, onClick = openHistory)
-                .heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = EtaTheme.colors.textPrimary)
-                Text(stringResource(R.string.conversation_search_hint), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
-            }
-            Spacer(Modifier.weight(1f))
-            ThemeAction(
-                icon = Icons.Outlined.Add,
-                label = stringResource(R.string.eta_new_session),
-                onClick = actions.onCompose,
-            )
-        }
+        ThemeHomeHeader(title = null, onSearch = openAll, onVoice = null, onNew = actions.onCompose)
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val available = maxHeight
@@ -168,6 +160,11 @@ internal fun FocusHome(
                         actions.onVoice, Modifier.align(Alignment.CenterEnd))
                 }
 
+                if (recent.isNotEmpty() && !expanded) {
+                    Spacer(modifier = Modifier.height(28.dp))
+                    ThemeSectionTitle(stringResource(R.string.history_recent), stringResource(R.string.theme_all_conversations), openAll)
+                    recent.forEach { ThemeConversationRow(it, actions.onConversationSelected) }
+                }
                 Spacer(modifier = Modifier.height(48.dp))
             }
         }

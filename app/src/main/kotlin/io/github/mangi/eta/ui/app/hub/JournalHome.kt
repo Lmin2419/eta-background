@@ -30,9 +30,13 @@ import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 
+/**
+ * 手记首页（19 号方案）：标题行和另外两套主题一样（搜索、语音、新对话）；日期区默认只显示选中日期所在的一周，
+ * 点月份展开整月——以前整月日历占掉大半屏，当天的对话要往下翻才看得到。
+ */
 @Composable
 internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions, selectedEpoch: Long,
-    onDay: (Long) -> Unit, openHistory: () -> Unit) {
+    onDay: (Long) -> Unit, openAll: () -> Unit) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
     val selected = LocalDate.ofEpochDay(selectedEpoch)
@@ -42,6 +46,7 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
     }
     val activeDays = byDate.keys
     val dayEntries = byDate[selected].orEmpty()
+    var monthOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     val monthFmt = remember(locale) {
         DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale)
     }
@@ -49,40 +54,38 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
         DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEE"), locale)
     }
     fun move(delta: Long) {
-        val target = month.plusMonths(delta)
-        onDay(target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())).toEpochDay())
+        if (monthOpen) {
+            val target = month.plusMonths(delta)
+            onDay(target.atDay(selected.dayOfMonth.coerceAtMost(target.lengthOfMonth())).toEpochDay())
+        } else onDay(selected.plusWeeks(delta).toEpochDay())
     }
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.theme_journal_title), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-            ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), actions.onVoice)
-            ThemeAction(Icons.Outlined.Add, stringResource(R.string.eta_new_session), actions.onCompose)
-        }
+        ThemeHomeHeader(stringResource(R.string.theme_journal_title), openAll, actions.onVoice, actions.onCompose,
+            Modifier.padding(start = 16.dp, end = 4.dp))
         LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
             item(key = "calendar") {
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
-                    Text(selected.dayOfMonth.toString(), style = EtaTheme.type.title1.copy(fontSize = 72.sp, lineHeight = 78.sp), color = EtaTheme.colors.textPrimary)
-                    Column(Modifier.padding(start = 12.dp, bottom = 6.dp)) {
-                        Text(weekdayFmt.format(selected), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-                    }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    Text(selected.dayOfMonth.toString(), style = EtaTheme.type.title1.copy(fontSize = 44.sp, lineHeight = 50.sp), color = EtaTheme.colors.textPrimary)
+                    Text(weekdayFmt.format(selected), Modifier.padding(start = 10.dp, bottom = 6.dp),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ThemeAction(Icons.Outlined.ChevronLeft, stringResource(R.string.journal_prev_month), onClick = { move(-1) })
-                    val dateIndex = stringResource(R.string.journal_date_index)
+                    ThemeAction(Icons.Outlined.ChevronLeft, stringResource(if (monthOpen) R.string.journal_prev_month else R.string.journal_prev_week), onClick = { move(-1) })
+                    val toggle = stringResource(if (monthOpen) R.string.journal_show_week else R.string.journal_show_month)
                     Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusSm)
-                        .clickable(role = Role.Button, onClickLabel = dateIndex, onClick = openHistory)
+                        .clickable(role = Role.Button, onClickLabel = toggle) { monthOpen = !monthOpen }
                         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center) {
                         Text(monthFmt.format(month.atDay(1)), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
-                        top.yukonga.miuix.kmp.basic.Icon(Icons.Outlined.ArrowDropDown, dateIndex, Modifier.size(20.dp),
-                            tint = EtaTheme.colors.textSecondary)
+                        top.yukonga.miuix.kmp.basic.Icon(if (monthOpen) Icons.Outlined.ArrowDropUp else Icons.Outlined.ArrowDropDown,
+                            toggle, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
                     }
-                    ThemeAction(Icons.Outlined.ChevronRight, stringResource(R.string.journal_next_month), onClick = { move(1) })
+                    ThemeAction(Icons.Outlined.ChevronRight, stringResource(if (monthOpen) R.string.journal_next_month else R.string.journal_next_week), onClick = { move(1) })
                 }
-                val minGridWidth = 7 * 48.dp
+                val minGridWidth = 7 * 44.dp
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val gridMod = if (maxWidth < minGridWidth) Modifier.horizontalScroll(rememberScrollState()).width(minGridWidth) else Modifier.fillMaxWidth()
-                    Column(gridMod) { MonthGrid(month, selected, activeDays) { onDay(it.toEpochDay()) } }
+                    Column(gridMod) { MonthGrid(month, selected, activeDays, weekOnly = !monthOpen) { onDay(it.toEpochDay()) } }
                 }
             }
             journalDayEntries(dayEntries, actions.onConversationSelected)
@@ -107,7 +110,7 @@ internal fun LazyListScope.journalDayEntries(dayEntries: List<ConversationSummar
 }
 
 @Composable
-private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<LocalDate>, onSelect: (LocalDate) -> Unit) {
+private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<LocalDate>, weekOnly: Boolean = false, onSelect: (LocalDate) -> Unit) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val firstDow = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val weekdayFmt = remember(locale) { DateTimeFormatter.ofPattern("EEEEE", locale) }
@@ -119,7 +122,16 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, activeDays: Set<Loc
                 Text(weekdayFmt.format(firstDow.plus(i.toLong())), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
             }
         }
-        repeat((offset + days + 6) / 7) { row ->
+        if (weekOnly) {
+            // 只显示选中日期这一周（可以跨月：周首按当地习惯）。
+            val start = selected.minusDays(((selected.dayOfWeek.value - firstDow.value + 7) % 7).toLong())
+            Row(Modifier.fillMaxWidth()) {
+                repeat(7) { i ->
+                    val day = start.plusDays(i.toLong())
+                    DayCell(day, day == selected, day in activeDays, { onSelect(day) }, Modifier.weight(1f))
+                }
+            }
+        } else repeat((offset + days + 6) / 7) { row ->
             Row(Modifier.fillMaxWidth()) {
                 repeat(7) { col ->
                     val n = row * 7 + col - offset + 1

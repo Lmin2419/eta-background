@@ -104,7 +104,6 @@ internal fun MeHubTab(
     val preset = LocalAppearanceSettings.current.themePreset
     val cardShape = if (preset == AppearanceThemePreset.CLASSIC) EtaTheme.shapes.radiusLg else RoundedCornerShape(EtaTheme.shapes.cardRadius(preset))
     var indexTarget by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    var showAbilities by androidx.compose.runtime.saveable.rememberSaveable(preset.key) { androidx.compose.runtime.mutableStateOf(false) }
     val header = buildMap<String, @Composable () -> Unit> {
         put("title") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -149,15 +148,9 @@ internal fun MeHubTab(
         onFocused = { indexTarget = null; onFocused() },
         header = if (preset == AppearanceThemePreset.CLASSIC) header else buildMap {
             put("layout-header") { MeLayoutHeader(preset, state, actions) { indexTarget = it } }
-            put("abilities") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
-                    EtaArrowPreference(stringResource(R.string.me_tools_and_shortcuts), onClick = { showAbilities = !showAbilities })
-                    if (showAbilities) {
-                        header.getValue("model")()
-                        header.getValue("tiles")()
-                    }
-                }
-            }
+            // 19 号方案：三套主题也直接显示默认模型和能力格，不再折叠在「工具与快捷入口」后面（经典一直是直接显示的）。
+            put("model", header.getValue("model"))
+            put("tiles", header.getValue("tiles"))
             put("more", header.getValue("more"))
         },
         hubList = { listState, rows ->

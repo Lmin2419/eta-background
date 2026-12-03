@@ -2465,14 +2465,9 @@
     <string name="focus_invite">想聊些什麼？</string>
     <string name="focus_input_hint">寫下你的問題</string>
     <string name="focus_send">傳送訊息</string>
-    <string name="history_manage">管理</string>
-    <string name="board_browse">瀏覽對話</string>
     <string name="history_recent">最近</string>
-    <string name="board_no_matches">此分類下暫無對話</string>
-    <string name="journal_date_index">依日期查找</string>
     <string name="board_running">進行中</string>
     <string name="board_saved">常用任務</string>
-    <string name="board_pinned">置頂對話</string>
     <string name="board_empty_running">目前沒有執行中的對話</string>
     <string name="board_empty_saved">還沒有常用任務</string>
     <string name="board_all_tasks">所有任務</string>
@@ -2482,18 +2477,6 @@
     <string name="journal_empty_day">這一天沒有手記</string>
     <string name="me_index_title">設定目錄</string>
     <string name="board_access_count">%1$d/%2$d</string>
-    <string name="me_tools_and_shortcuts">工具與快捷入口</string>
-    <string name="board_brief">任務簡報</string>
-    <string name="board_log_count">執行記錄 · %1$d 步</string>
-    <string name="board_log_empty">暫無工具呼叫</string>
-    <string name="journal_untitled">無標題章節</string>
-    <string name="board_tool_running">進行中</string>
-    <string name="board_tool_success">已完成</string>
-    <string name="board_tool_failed">失敗</string>
-    <string name="board_tool_unknown">未知</string>
-    <string name="journal_chapter_position">目錄 · 第 %1$d / %2$d 節</string>
-    <string name="journal_prev_chapter">上一節</string>
-    <string name="journal_next_chapter">下一節</string>
   <string name="widget_name">對話與任務</string>
   <string name="widget_description">寫一則訊息，或開啟進行中的任務</string>
   <string name="widget_compose">寫訊息</string>
@@ -2539,4 +2522,9 @@
         <item>通過</item>
         <item>失敗</item>
     </string-array>
+  <string name="theme_all_conversations">全部對話</string>
+  <string name="journal_prev_week">上一週</string>
+  <string name="journal_next_week">下一週</string>
+  <string name="journal_show_month">展開整月</string>
+  <string name="journal_show_week">只看這一週</string>
 </resources>

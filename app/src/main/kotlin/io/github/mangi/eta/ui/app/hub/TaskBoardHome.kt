@@ -43,16 +43,18 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
-private val MastheadBg = Color(0xFF14263A)
-private val MastheadFg = Color(0xFFF4F5F7)
-
+/**
+ * 看板首页（19 号方案）：深色刊头（工作台 + 进行中的数量）→ 进行中 / 常用任务两栏 → 最近对话。
+ * 刊头颜色跟着主题走（浅色用主题的正文色当底，深色用抬高的面），不再写死海军蓝。
+ */
 @Composable
-internal fun TaskBoardHome(state: ConversationPaneUiState, actions: ChatHubActions, openHistory: () -> Unit) {
-    val running = state.conversations.filter { it.archivedAt == null && it.isActiveRun }
-    val pinned = state.conversations.filter { it.archivedAt == null && it.isPinned && !it.isActiveRun }
+internal fun TaskBoardHome(state: ConversationPaneUiState, actions: ChatHubActions, openAll: () -> Unit) {
+    val live = state.conversations.filter { it.archivedAt == null }
+    val running = live.filter { it.isActiveRun }
+    val recent = (live.filter { it.isPinned && !it.isActiveRun } +
+        live.filter { !it.isPinned && !it.isActiveRun }.sortedByDescending { it.updatedAtMillis }).take(5)
     val fontScale = LocalDensity.current.fontScale
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
-        Masthead(running.size, openHistory, actions.onCompose, actions.onVoice, actions.onOpenTasks)
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val wide = maxWidth >= 310.dp && fontScale < 1.5f
             Column(
@@ -60,6 +62,7 @@ internal fun TaskBoardHome(state: ConversationPaneUiState, actions: ChatHubActio
                     .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Masthead(running.size, openAll, actions.onCompose, actions.onVoice, actions.onOpenTasks)
                 if (wide) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         RunningLane(running, actions, Modifier.weight(1f))
@@ -69,40 +72,31 @@ internal fun TaskBoardHome(state: ConversationPaneUiState, actions: ChatHubActio
                     RunningLane(running, actions, Modifier.fillMaxWidth())
                     SavedLane(actions.commonTasks, actions, Modifier.fillMaxWidth())
                 }
-                if (pinned.isNotEmpty()) PinnedLane(pinned, actions)
+                if (recent.isNotEmpty()) Column {
+                    ThemeSectionTitle(stringResource(R.string.history_recent), stringResource(R.string.theme_all_conversations), openAll)
+                    recent.forEach { ThemeConversationRow(it, actions.onConversationSelected) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Masthead(runningCount: Int, onHistory: () -> Unit, onCompose: () -> Unit, onVoice: () -> Unit, onOpenTasks: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp)
-        .clip(EtaTheme.shapes.radiusMd).background(MastheadBg).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.theme_workspace_title),
-                style = EtaTheme.type.title1,
-                color = MastheadFg,
-                modifier = Modifier.weight(1f).padding(end = 8.dp)
-            )
-            ThemeAction(Icons.Outlined.Add, stringResource(R.string.eta_new_session), onCompose, tint = MastheadFg)
-            ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), onVoice, tint = MastheadFg)
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusXs).clickable(role = Role.Button,
+private fun Masthead(runningCount: Int, onSearch: () -> Unit, onCompose: () -> Unit, onVoice: () -> Unit, onOpenTasks: () -> Unit) {
+    val colors = EtaTheme.colors
+    val bg = if (colors.isDark) colors.surfaceRaised else colors.textPrimary
+    val fg = if (colors.isDark) colors.textPrimary else colors.canvas
+    Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(bg)
+        .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)) {
+        ThemeHomeHeader(stringResource(R.string.theme_workspace_title), onSearch, onVoice, onCompose, ink = fg)
+        Row(Modifier.fillMaxWidth().padding(end = 12.dp).clip(EtaTheme.shapes.radiusXs).clickable(role = Role.Button,
             onClickLabel = stringResource(R.string.board_all_tasks), onClick = onOpenTasks)
             .heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(runningCount.toString(), style = EtaTheme.type.title1.copy(fontSize = 48.sp, lineHeight = 52.sp),
-                color = MastheadFg)
+            Text(runningCount.toString(), style = EtaTheme.type.title1.copy(fontSize = 44.sp, lineHeight = 48.sp), color = fg)
             Text(stringResource(R.string.board_running), Modifier.weight(1f).padding(horizontal = 12.dp),
-                style = EtaTheme.type.footnote, color = MastheadFg)
-            Text(stringResource(R.string.board_all_tasks), style = EtaTheme.type.footnote, color = MastheadFg)
-        }
-        Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusXs).clickable(role = Role.Button, onClick = onHistory)
-            .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.board_browse), Modifier.weight(1f), style = EtaTheme.type.subhead, color = MastheadFg)
-            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(20.dp), tint = MastheadFg)
+                style = EtaTheme.type.footnote, color = fg)
+            Text(stringResource(R.string.board_all_tasks), style = EtaTheme.type.footnote, color = fg)
+            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = fg)
         }
     }
 }
@@ -173,26 +167,6 @@ private fun SavedLane(tasks: List<CommonTask>, actions: ChatHubActions, modifier
 @Composable
 private fun LaneRule() {
     Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(0.5.dp).background(EtaTheme.colors.outline))
-}
-
-@Composable
-private fun PinnedLane(pinned: List<ConversationSummaryUi>, actions: ChatHubActions) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.board_pinned), style = EtaTheme.type.footnote,
-            color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(bottom = 6.dp))
-        pinned.take(5).forEachIndexed { index, item ->
-            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
-                    .clickable(role = Role.Button, onClick = { actions.onConversationSelected(item.id) })
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(item.title, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
-        }
-    }
 }
 
 @Composable

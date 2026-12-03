@@ -124,7 +124,7 @@ internal fun HomeConversationTopBar(
                 else models.selectedModel?.displayName ?: stringResource(R.string.model_not_selected)
             ThemeConversationHeader(preset, historyButton, conversationTitle, name,
                 Modifier.etaMenuAnchor(pillAnchor), { if (locked) toast(lockedText) else pillAnchor.open { settings = true } },
-                onNew, onTasks)
+                onNew)
         } else CappedFontScale {
             Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

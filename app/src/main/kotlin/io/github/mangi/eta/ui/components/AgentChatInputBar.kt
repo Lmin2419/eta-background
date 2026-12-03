@@ -433,8 +433,6 @@ internal fun AgentChatInputBar(
             )
         }
 
-                val toolbarFirst = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset ==
-                    io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE
                 val draftField: @Composable () -> Unit = {
                     Box(
                         modifier = Modifier
@@ -493,7 +491,7 @@ internal fun AgentChatInputBar(
                         )
                     }
                 }
-                if (!toolbarFirst) draftField()
+                draftField()
 
                 Row(
                     modifier = Modifier.fillMaxWidth().testTag("composer-tool-row"),
@@ -624,7 +622,6 @@ internal fun AgentChatInputBar(
                             },
                         )
                 }
-                if (toolbarFirst) draftField()
             }
             }
         }

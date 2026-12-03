@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111699`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026120301`**，引擎 `20261130-e53-recents-takeover`。
 
-常用任务支持运行前填参，定时任务可限定充电时运行。技能可用 ZIP、链接和二维码分享，安装前可预览。普通本机会话支持搜索定位和精确多选删除；宽屏可同时看列表和对话。已配对电脑支持就地审批，配合 0.6.2 插件可将电脑文件路径插入草稿。
+四套界面主题统一骨架：导航都在底部，首页顶行一样，搜索直达全部对话，对话页连续显示；省钱模式下线。常用任务支持运行前填参，定时任务可限定充电时运行。技能可用 ZIP、链接和二维码分享，安装前可预览。普通本机会话支持搜索定位和精确多选删除；宽屏可同时看列表和对话。已配对电脑支持就地审批，配合 0.6.2 插件可将电脑文件路径插入草稿。
 
-安装包 **`Pangxiaopang-3.3.5-2026111699.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026120301.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [更新记录](etax/README.md#release-2026111699)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [更新记录](etax/README.md#release-2026120301)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

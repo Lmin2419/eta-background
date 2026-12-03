@@ -32,7 +32,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChatFindRootTest {
     @Test fun openOldResultInItsOriginalConversationAndKeepDraft() = checkOldResult(AppearanceThemePreset.CLASSIC)
-    @Test fun openOldJournalResultInItsOriginalChapterAndKeepDraft() = checkOldResult(AppearanceThemePreset.MULBERRY)
+    /** 19 号方案：手记不再按问题分页，搜到的旧消息和经典一样在连续的时间线里定位。 */
+    @Test fun openOldJournalResultOnTheContinuousTimelineAndKeepDraft() = checkOldResult(AppearanceThemePreset.MULBERRY)
 
     private fun checkOldResult(preset: AppearanceThemePreset) {
         val app = RuntimeEnvironment.getApplication()
@@ -89,13 +90,8 @@ class ChatFindRootTest {
             assertNull(text(other))
             panel.click(checkNotNull(text(target)))
             panel.advance(30)
-            val journal = preset == AppearanceThemePreset.MULBERRY
-            waitFor("eighth message on the timeline") { text(target) != null && (journal || text("样本消息 8") != null) &&
+            waitFor("eighth message on the timeline") { text(target) != null && text("样本消息 8") != null &&
                 text(app.getString(R.string.find_chat_messages)) == null }
-            if (journal) {
-                assertNull(text("样本消息 8"))
-                assertNotNull(text(app.getString(R.string.journal_chapter_position, 8, 640)))
-            }
             assertNull(text("样本消息 639"))
             assertEquals("未发送草稿", draft().config[SemanticsProperties.EditableText].text)
         } finally {

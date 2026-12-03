@@ -1,19 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="savings_title">省钱模式</string>
-    <string name="savings_help">单独为问候、简单算式等开场白选一个模型。其他对话轮次使用原模型。</string>
-    <string name="savings_model">简单消息使用的模型</string>
-    <string name="savings_choose">选择模型</string>
-    <string name="savings_unavailable">请先在模型服务商中启用另一个模型。</string>
-    <string name="savings_input">输入单价</string>
-    <string name="savings_output">输出单价</string>
-    <string name="savings_save">保存单价</string>
-    <string name="savings_clear">清除单价</string>
-    <string name="savings_price_default">默认模型单价</string>
-    <string name="savings_price_economy">省钱模型单价</string>
-    <string name="savings_price_help">可选，单位为人民币元／百万 token。按相同的实际输入、输出量和你填写的平均单价估算，缓存折扣及订阅费用不单独计算。</string>
-    <string name="savings_unknown">近 7 天使用 %1$d 次，暂无可估算金额。</string>
-    <string name="savings_estimate">近 7 天使用 %1$d 次，其中 %2$d 次有估价，预计节省 %3$s。</string>
     <string name="savings_answer_model">省钱模式 · %1$s</string>
     <string name="savings_retry_default">用默认模型重答</string>
 </resources>

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.PlaylistAddCheck
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +23,7 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 internal fun ThemeConversationHeader(
     preset: AppearanceThemePreset, history: @Composable () -> Unit, title: String?, model: String,
-    menuAnchor: Modifier, onModels: () -> Unit, onNew: () -> Unit, onTasks: () -> Unit,
+    menuAnchor: Modifier, onModels: () -> Unit, onNew: () -> Unit,
 ) {
     val journal = preset == AppearanceThemePreset.MULBERRY
     val work = preset == AppearanceThemePreset.TIDE
@@ -45,8 +44,6 @@ internal fun ThemeConversationHeader(
                     }
                     Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textSecondary)
                 }
-                if (work) CircleIconButton(Icons.Outlined.PlaylistAddCheck, stringResource(R.string.hub_tab_tasks),
-                    onTasks, glass = false)
                 CircleIconButton(Icons.Outlined.Add, stringResource(R.string.action_new_conversation), onNew, glass = false)
             }
         }

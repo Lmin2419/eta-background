@@ -59,8 +59,7 @@ private val LIMIT_CHOICES = listOf(0L, 100_000L, 500_000L, 1_000_000L, 2_000_000
  * 从这一版开始记账，只算手机上的对话和任务；不估算花费（各家价格不同）。
  */
 @Composable
-internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = null,
-    models: io.github.mangi.eta.ui.model.AgentModelPickerUiState = io.github.mangi.eta.ui.model.AgentModelPickerUiState()) {
+internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = null) {
     val context = LocalContext.current
     val version by UsageLedger.changes.collectAsState()
     val summary by produceState(summaryOverride, version) {
@@ -75,7 +74,6 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
         val data = summary ?: return@MiuixScaffoldPage
         item(key = "today") { TodayCard(data.today) }
         item(key = "week") { WeekChart(data.days) }
-        item(key = "savings") { SavingsPreferences(models, data.savingsRuns, data.pricedRuns, data.estimatedSavingsCny) }
         item(key = "models") {
             EtaListGroup(title = stringResource(R.string.usage_by_model)) {
                 if (data.byModelWeek.isEmpty()) {
