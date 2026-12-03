@@ -260,14 +260,20 @@ class SettingsSearchTest {
      * （a2338d9 那次就是卡在这里）。改成后台线程等结果、主线程继续处理消息。
      */
     private fun <T> awaitOffMain(block: suspend () -> T): T {
-        val future = java.util.concurrent.CompletableFuture.supplyAsync { runBlocking { block() } }
-        val end = System.nanoTime() + 15_000_000_000L
-        while (!future.isDone) {
-            check(System.nanoTime() < end) { "DataStore did not settle" }
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-            Thread.sleep(5)
+        // 用自己的线程：CI 机器核少，ForkJoin 公共线程池可能被别的工作占着，任务一直排不上。
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            val future = executor.submit<T> { runBlocking { block() } }
+            val end = System.nanoTime() + 30_000_000_000L
+            while (!future.isDone) {
+                check(System.nanoTime() < end) { "DataStore did not settle" }
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+                Thread.sleep(5)
+            }
+            return future.get()
+        } finally {
+            executor.shutdownNow()
         }
-        return future.get()
     }
 
     @Test fun resultsAtNormalAndLargeTypeInBothColorModes() {
