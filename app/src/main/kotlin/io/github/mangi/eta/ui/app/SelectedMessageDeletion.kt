@@ -47,7 +47,6 @@ internal object SelectedMessageDeletion {
                 ((whole && msg.messageId.isEmpty()) || row.id == msg.messageId ||
                     (row.role == "assistant" && msg.messageId.isNotEmpty() && row.id.startsWith("${msg.messageId}-")))
         }
-        val positions = if (aligned) visible.withIndex().associate { it.value.id to offset + it.index } else emptyMap()
         val assistantOwners = HashMap<String, Int>()
         for (row in visible) {
             if (row.role != "assistant") continue
@@ -57,10 +56,26 @@ internal object SelectedMessageDeletion {
                 candidate = candidate.substringBeforeLast('-', "")
             }
         }
+        val visibleIndices = visible.withIndex().associate { it.value.id to it.index }
         val removed = HashSet<Int>()
         for (row in chosen) {
-            val direct = byId[row.id]
-            val index = if (direct == null) positions[row.id] else direct.singleOrNull()?.index
+            var matchId = row.id
+            if (matchId !in byId && row.role == "assistant" && row.id.startsWith("assistant-")) {
+                // The projector appends a part number (or "result") to the durable run/round ID.
+                val part = row.id.substringAfterLast('-')
+                val roundId = row.id.substringBeforeLast('-')
+                if ((part.toIntOrNull() != null || part == "result") && roundId.substringAfterLast('-').toIntOrNull() != null) {
+                    val run = roundId.removePrefix("assistant-").substringBeforeLast('-')
+                    val prompt = visibleIndices["user-$run"]
+                    if (whole || (prompt != null && prompt < visibleIndices.getValue(row.id))) matchId = roundId
+                }
+            }
+            val matches = byId[matchId]
+            val index = when {
+                matches != null -> matches.singleOrNull()?.index
+                aligned -> offset + visibleIndices.getValue(row.id)
+                else -> null
+            }
             if (index == null || !removed.add(index)) return null
             val match = transcript[index]
             if (!whole && row.role == "assistant" && row == visible.first() && match.messageId != row.id) return null

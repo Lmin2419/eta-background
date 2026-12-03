@@ -43,6 +43,16 @@ class SelectedMessageDeletionTest {
         assertNull(SelectedMessageDeletion.apply(chat.copy(journal = listOf(transcript.first())), setOf("u1")))
     }
 
+    @Test fun verifiedPlainAnswerAfterToolsPreservesTheEntireUnselectedToolExchange() {
+        val call = ConversationMessage("assistant", toolCallsJson = "[{}]", messageId = "assistant-a-0")
+        val answer = ConversationMessage("tool", "tool output", toolCallId = "call")
+        val mixed = transcript.take(1) + call + answer + transcript.drop(1)
+        val edit = checkNotNull(SelectedMessageDeletion.apply(chat.copy(history = mixed, journal = mixed), setOf(rows.last().id)))
+        assertEquals(rows.dropLast(1), edit.messages)
+        assertEquals(mixed.dropLast(1), edit.history)
+        assertEquals(edit.history, edit.journal)
+    }
+
     @Test fun stableRowsInPagedSuffixPreserveEarlierTranscriptInBothCopies() {
         val partial = chat.copy(messages = rows.drop(2), messageStartIndex = 2, hasEarlierMessages = true)
         val edit = checkNotNull(SelectedMessageDeletion.apply(partial, setOf(rows.last().id)))

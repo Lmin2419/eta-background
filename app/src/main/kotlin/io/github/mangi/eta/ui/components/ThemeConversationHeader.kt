@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.PlaylistAddCheck
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,7 +35,7 @@ internal fun ThemeConversationHeader(
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 52.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 history()
-                Row(Modifier.weight(1f).then(menuAnchor).clickable(role = Role.Button, onClick = onModels)
+                Row(Modifier.weight(1f).then(menuAnchor).testTag("themed-conversation-menu").clickable(role = Role.Button, onClick = onModels)
                     .heightIn(min = 48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f, fill = false)) {
                         Text(name, style = if (journal) EtaTheme.type.subhead else EtaTheme.type.rowTitle,

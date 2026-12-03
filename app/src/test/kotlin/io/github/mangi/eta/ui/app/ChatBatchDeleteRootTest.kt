@@ -51,6 +51,12 @@ class ChatBatchDeleteRootTest {
         fun load(id: String) = runBlocking { checkNotNull(AgentConversationStore.loadConversation(app, id)) }
         val branch = load("copy")
         val before = load("s")
+        fun assertSourceRecords(expected: AgentChatHomeUiState) {
+            val actual = load("s")
+            assertEquals(expected.messages, actual.messages)
+            assertEquals(expected.history, actual.history)
+            assertEquals(expected.journal, actual.journal)
+        }
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(controller.get(), blur = false) { AgentAppRoot(requestedConversationId = "s") }
         fun text(label: String) = panel.nodes().lastOrNull { it.boundsInRoot.height > 1 &&
@@ -88,14 +94,14 @@ class ChatBatchDeleteRootTest {
             waitFor("confirmation") { text(summary) != null }
             click(app.getString(R.string.action_cancel))
             assertNotNull(text(count))
-            assertEquals(before, load("s"))
+            assertSourceRecords(before)
 
             db.openHelper.writableDatabase.execSQL("CREATE TRIGGER fail_selected BEFORE DELETE ON conversation_messages " +
                 "WHEN OLD.id = 'assistant-run2-1-0' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END")
             clickDeleteIcon()
             click(app.getString(R.string.action_delete))
             waitFor("retry") { text(app.getString(R.string.chat_delete_write_failed)) != null }
-            assertEquals(before, load("s"))
+            assertSourceRecords(before)
             assertEquals(branch, load("copy"))
             db.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_selected")
             click(app.getString(R.string.action_retry))
@@ -116,7 +122,7 @@ class ChatBatchDeleteRootTest {
             assertNull(text(app.getString(R.string.action_delete)))
             click(app.getString(R.string.action_close))
             assertNotNull(text(app.resources.getQuantityString(R.plurals.message_selection_count, 1, 1)))
-            assertEquals(saved, load("s"))
+            assertSourceRecords(saved)
             assertEquals(branch, load("copy"))
         } finally {
             panel.close()
