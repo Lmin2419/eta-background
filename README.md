@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111696`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111697`**，引擎 `20261130-e53-recents-takeover`。
 
-角色资料页可展示和分享二维码，角色库可从 PNG 或 JPEG 预览并确认导入。大卡可改用文字链接或导出 JSON。修复新角色开场白串用和长链接粘贴截断。
+长描述在角色卡导入预览中可点「阅读全文」，关闭后回到同一张卡，再决定导入或取消。资料页重新创建时恢复打开的描述或开场白。
 
-安装包 **`Pangxiaopang-3.3.5-2026111696.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111697.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-qr)** · [更新记录](etax/README.md#release-2026111696)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-character-reader)** · [更新记录](etax/README.md#release-2026111697)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

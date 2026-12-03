@@ -27,6 +27,9 @@ import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.repository.CharacterRepository
 import io.github.mangi.eta.ui.navigation.AppRoute
+import io.github.mangi.eta.ui.screens.characters.CharacterImportDialog
+import io.github.mangi.eta.ui.screens.characters.CharacterDetailScreen
+import io.github.mangi.eta.ui.screens.characters.characterTextBlock
 import io.github.mangi.eta.ui.screens.characters.CharacterQrPreference
 import io.github.mangi.eta.ui.screens.characters.CharacterSharePreference
 import io.github.mangi.eta.ui.screens.characters.CharacterLibraryScreen
@@ -258,6 +261,62 @@ class CharacterImportPreviewTest {
         for ((uri, name) in listOf(first to "一", second to "二")) {
             val prepared = app.contentResolver.openInputStream(uri)!!.use(CharacterRepository::prepareImport)
             assertEquals(name, prepared.card.name)
+        }
+    }
+
+    @Test fun fullImportDescriptionCanBeReadAndClosedBeforeDeciding() {
+        val description = "甲".repeat(2047) + "🙂" + "文字 ".repeat(900) + "末尾凭据"
+        val blocks = (0..description.lastIndex / 2048).map { characterTextBlock(description, it) }
+        assertEquals(description, blocks.joinToString(""))
+        assertTrue(blocks.none { it.first().isLowSurrogate() || it.last().isHighSurrogate() })
+        val card = CharacterCardCodec.create("长文角色").withEdits(description = description)
+        pick(CharacterCardCodec.encodeJson(card).toByteArray())
+        val preview = checkNotNull(store.importPreview)
+        val shot = DeviceModeScreens.capture("role-read-full-before-import", fontScale = 2f, deviceMode = false, act = { panel ->
+            panel.clickWhenEnabled(R.string.character_greeting_read_full)
+            panel.advance(20)
+            val reader = panel.nodes().single { SemanticsActions.ScrollToIndex in it.config }
+            assertTrue(reader.config[SemanticsActions.ScrollToIndex].action!!.invoke(blocks.lastIndex))
+            panel.advance(25)
+            assertTrue(panel.nodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.endsWith("末尾凭据") }
+            })
+            panel.clickWhenEnabled(R.string.action_close)
+            panel.advance(15)
+            assertTrue(panel.nodes().any { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                .any { it.text == app.getString(R.string.card_import_preview) } })
+            assertTrue(runBlocking { CharacterRepository.list() }.isEmpty())
+            panel.clickWhenEnabled(R.string.action_cancel)
+            assertNull(store.importPreview)
+        }) { CharacterImportDialog(preview, false, false, store::discardImport, { fail("Read should not import") }) }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
+    }
+
+    @Test fun detailReaderRestoresTheCurrentRoleField() {
+        val description = "需要保留的描述" + "一段文字".repeat(120)
+        val card = CharacterCardCodec.create("角色").withEdits(description = description)
+        val id = runBlocking { CharacterRepository.create(card) }.id
+        store.loadDetail(id)
+        waitUntil { !store.busy }
+        val visible = mutableStateOf(true)
+        DeviceModeScreens.capture("role-detail-restored-reader", deviceMode = false, act = { panel ->
+            panel.click(panel.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == description } })
+            fun readerOpen() = panel.nodes().count { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == description } } > 1
+            waitUntil { panel.advance(1); readerOpen() }
+            visible.value = false
+            panel.advance(12)
+            assertFalse(readerOpen())
+            visible.value = true
+            panel.advance(25)
+            assertTrue(readerOpen())
+            panel.clickWhenEnabled(R.string.action_close)
+            panel.advance(15)
+            assertFalse(readerOpen())
+        }) {
+            val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            if (visible.value) holder.SaveableStateProvider(id) {
+                CharacterDetailScreen(id, store, onBack = {}, onNavigate = {}, onStart = { _, _ -> })
+            }
         }
     }
 

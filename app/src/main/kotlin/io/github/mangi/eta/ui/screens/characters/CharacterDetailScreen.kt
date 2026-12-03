@@ -25,7 +25,6 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaWindowDialog
-import io.github.mangi.eta.ui.components.ItemDescriptionDialog
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.navigation.AppRoute
@@ -40,7 +39,7 @@ internal fun greetingTitle(index: Int) = if (index == 0) {
     AppStrings.get(R.string.character_greeting_numbered, "开场白 %1\$d", index + 1)
 }
 
-private data class CharacterTextPreview(val title: String, val text: String)
+private const val DESCRIPTION_FIELD = -1
 
 @Composable
 internal fun CharacterDetailScreen(
@@ -52,7 +51,7 @@ internal fun CharacterDetailScreen(
 ) {
     var showCompatibility by rememberSaveable(id) { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable(id) { mutableStateOf(false) }
-    var preview by remember(id) { mutableStateOf<CharacterTextPreview?>(null) }
+    var readingField by rememberSaveable(id) { mutableStateOf<Int?>(null) }
     val pngExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) {
         if (it != null) store.export(id, CharacterCardFormat.PNG, it)
     }
@@ -64,7 +63,7 @@ internal fun CharacterDetailScreen(
     }
     val profile = store.selected?.takeIf { it.id == id }
     val defaultUserName = stringResource(R.string.character_default_user_name)
-    val descriptionTitle = stringResource(R.string.character_section_description)
+    val userName = if (store.usePersona) store.persona.name.ifBlank { defaultUserName } else defaultUserName
     MiuixScaffoldPage(title = "", onBack = onBack, compactTitle = true) {
         if (profile == null) {
             item {
@@ -74,7 +73,6 @@ internal fun CharacterDetailScreen(
             }
             return@MiuixScaffoldPage
         }
-        val userName = if (store.usePersona) store.persona.name.ifBlank { defaultUserName } else defaultUserName
         item(key = "hero") {
             CharacterHero(
                 profile = profile,
@@ -82,12 +80,7 @@ internal fun CharacterDetailScreen(
                 onChangeAvatar = { avatarPicker.launch("image/*") },
                 onToggleFavorite = { store.toggleFavorite(id) },
                 onStart = { store.startConversation(id, onStart) },
-                onReadDescription = {
-                    preview = CharacterTextPreview(
-                        descriptionTitle,
-                        CharacterMacros.expand(profile.card.description, profile.card, userName),
-                    )
-                },
+                onReadDescription = { readingField = DESCRIPTION_FIELD },
                 userName = userName,
             )
         }
@@ -114,7 +107,7 @@ internal fun CharacterDetailScreen(
                 greetings = greetings,
                 selected = store.greetingIndex,
                 onSelect = { store.greetingIndex = it },
-                onRead = { index -> preview = CharacterTextPreview(greetingTitle(index), greetings[index]) },
+                onRead = { index -> readingField = index },
             )
         }
         item(key = "management-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_detail_section_manage)) }
@@ -215,11 +208,18 @@ internal fun CharacterDetailScreen(
         }
     }
 
-    preview?.let { current ->
-        ItemDescriptionDialog(
-            title = current.title,
-            description = current.text,
-            onDismiss = { preview = null },
+    val field = readingField
+    if (field != null && profile != null) {
+        val card = profile.card
+        val raw = when (field) {
+            DESCRIPTION_FIELD -> card.description
+            0 -> card.firstMessage
+            else -> card.alternateGreetings.getOrNull(field - 1)
+        }
+        if (raw != null) CharacterReaderDialog(
+            title = if (field == DESCRIPTION_FIELD) stringResource(R.string.character_section_description) else greetingTitle(field),
+            text = remember(raw, card, userName) { CharacterMacros.expand(raw, card, userName) },
+            onDismiss = { readingField = null },
         )
     }
 }

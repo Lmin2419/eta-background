@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -13,6 +17,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.roleplay.CharacterCompatibilityIssue
 import io.github.mangi.eta.agent.roleplay.CharacterCompatibilityNote
 import io.github.mangi.eta.data.repository.PreparedCharacterImport
+import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -34,6 +39,11 @@ internal fun compatibilityText(note: CharacterCompatibilityNote): String = when 
 internal fun CharacterImportDialog(preview: PreparedCharacterImport, sameName: Boolean, busy: Boolean,
     onCancel: () -> Unit, onImport: () -> Unit) {
     val card = preview.card
+    var readingDescription by rememberSaveable(preview) { mutableStateOf(false) }
+    if (readingDescription) {
+        CharacterReaderDialog(stringResource(R.string.character_section_description), card.description) { readingDescription = false }
+        return
+    }
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val bodyHeight = with(LocalDensity.current) { (windowHeight * 0.42f).toDp().coerceAtMost(320.dp) }
     EtaCouiDialog(show = true, title = stringResource(R.string.card_import_preview), message = null,
@@ -46,6 +56,9 @@ internal fun CharacterImportDialog(preview: PreparedCharacterImport, sameName: B
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             if (card.description.isNotBlank()) {
                 Text(card.description.previewExcerpt(480), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
+                if (card.description.length > 480) {
+                    EtaButton(stringResource(R.string.character_greeting_read_full), onClick = { readingDescription = true })
+                }
             }
             if (sameName) Text(stringResource(R.string.card_import_same_name), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             if (preview.warnings.isNotEmpty()) {
