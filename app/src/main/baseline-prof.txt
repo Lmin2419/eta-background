@@ -1,0 +1,8 @@
+Lio/github/mangi/eta/EtaApp;
+HSPLio/github/mangi/eta/EtaApp;->onCreate()V
+Lio/github/mangi/eta/ui/MainActivity;
+HSPLio/github/mangi/eta/ui/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lio/github/mangi/eta/ui/app/StartupSplash;
+HSPLio/github/mangi/eta/ui/app/StartupSplash;->onPreDraw()Z
+Lio/github/mangi/eta/ui/app/AgentAppViewModel;
+HSPLio/github/mangi/eta/ui/app/AgentAppViewModel;->loadInitialConversations()V

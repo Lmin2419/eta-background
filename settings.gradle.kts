@@ -24,3 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Eta"
 include(":app")
+
+if (providers.gradleProperty("eta.benchmark").orNull == "true") include(":macrobenchmark")

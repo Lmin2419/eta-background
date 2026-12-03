@@ -620,7 +620,12 @@ internal fun AgentConversationMessages(
         // 回复完成时出现的过程摘要行替换的是原地的过程，不算新消息，不升起。
         else timelineEntries.takeLast(2).filterNot { it is AgentTimelineEntry.TurnProcess }
             .map<AgentTimelineEntry, Any> { it.key }.filterNotTo(HashSet()) { it in seenTimelineKeys }
-    SideEffect { timelineEntries.forEach { seenTimelineKeys += it.key } }
+    // Only a new timeline can introduce keys. Composer, viewport and toolbar invalidations reuse it.
+    val lastRecordedTimeline = remember { arrayOfNulls<List<AgentTimelineEntry>>(1) }
+    if (lastRecordedTimeline[0] !== timelineEntries) SideEffect {
+        timelineEntries.forEach { seenTimelineKeys += it.key }
+        lastRecordedTimeline[0] = timelineEntries
+    }
     val activeWorkProcessKey = if (pageStreaming) {
         (timelineEntries.lastOrNull() as? AgentTimelineEntry.WorkProcess)?.key
     } else {

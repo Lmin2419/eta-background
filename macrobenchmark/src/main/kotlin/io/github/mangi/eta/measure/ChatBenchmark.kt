@@ -1,0 +1,84 @@
+package io.github.mangi.eta.measure
+
+import android.content.ComponentName
+import android.content.Intent
+import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.MacrobenchmarkScope
+import androidx.benchmark.macro.StartupMode
+import androidx.benchmark.macro.StartupTimingMetric
+import androidx.benchmark.macro.junit4.BaselineProfileRule
+import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+private const val target = "io.github.mangi.etax.benchmark"
+private const val waitMs = 15_000L
+
+private fun prepareFixture() {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val device = UiDevice.getInstance(instrumentation)
+    val intent = Intent().setClassName(target, "io.github.mangi.eta.measure.ChatFixtureActivity")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    instrumentation.context.startActivity(intent)
+    check(device.wait(Until.hasObject(By.text("500 fixture messages ready")), waitMs))
+    device.pressHome()
+}
+
+private fun MacrobenchmarkScope.openConversation() {
+    val intent = Intent("io.github.mangi.eta.action.OPEN_CONVERSATION_ID").apply {
+        component = ComponentName(target, "io.github.mangi.eta.ui.MainActivity")
+        putExtra("io.github.mangi.eta.extra.CONVERSATION_ID", "benchmark-500")
+    }
+    startActivityAndWait(intent)
+    check(device.wait(Until.hasObject(By.textContains("Benchmark message 499")), waitMs))
+}
+
+private fun MacrobenchmarkScope.scrollHistory() {
+    val list = checkNotNull(device.wait(Until.findObject(By.scrollable(true)
+        .hasDescendant(By.textContains("Benchmark message 499"))), waitMs))
+    list.setGestureMargin(list.visibleBounds.width() / 8)
+    list.fling(androidx.test.uiautomator.Direction.UP)
+    check(device.wait(Until.gone(By.textContains("Benchmark message 499")), waitMs))
+    device.waitForIdle()
+}
+
+@RunWith(AndroidJUnit4::class)
+class ChatBenchmark {
+    @get:Rule val benchmark = MacrobenchmarkRule()
+    @Before fun seed() = prepareFixture()
+
+    @Test fun coldStartup() = benchmark.measureRepeated(
+        packageName = target, metrics = listOf(StartupTimingMetric()), iterations = 5,
+        startupMode = StartupMode.COLD, setupBlock = { pressHome() },
+    ) { startActivityAndWait() }
+
+    @Test fun openLongConversation() = benchmark.measureRepeated(
+        packageName = target, metrics = listOf(StartupTimingMetric(), FrameTimingMetric()), iterations = 5,
+        startupMode = StartupMode.COLD, setupBlock = { pressHome() },
+    ) { openConversation() }
+
+    @Test fun scrollLongConversation() = benchmark.measureRepeated(
+        packageName = target, metrics = listOf(FrameTimingMetric()), iterations = 5,
+        setupBlock = { killProcess(); openConversation() },
+    ) { scrollHistory() }
+}
+
+@RunWith(AndroidJUnit4::class)
+class ChatBaselineProfile {
+    @get:Rule val profile = BaselineProfileRule()
+    @Before fun seed() = prepareFixture()
+
+    @Test fun startupAndHistory() = profile.collect(packageName = target) {
+        pressHome()
+        startActivityAndWait()
+        openConversation()
+        scrollHistory()
+    }
+}

@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <permission android:name="${applicationId}.permission.SEED_FIXTURE" android:protectionLevel="signature" />
+    <application>
+        <profileable android:shell="true" />
+        <activity android:name=".measure.ChatFixtureActivity" android:exported="true"
+            android:permission="${applicationId}.permission.SEED_FIXTURE" android:excludeFromRecents="true" />
+    </application>
+</manifest>
