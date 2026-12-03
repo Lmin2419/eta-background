@@ -12,6 +12,7 @@ import io.github.mangi.eta.agent.roleplay.CharacterCard
 import io.github.mangi.eta.agent.roleplay.CharacterCardCompatibility
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardException
+import io.github.mangi.eta.agent.roleplay.CharacterQr
 import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
 import io.github.mangi.eta.agent.roleplay.CharacterCardPng
@@ -136,12 +137,20 @@ internal object CharacterRepository {
 
     fun prepareImport(input: InputStream): PreparedCharacterImport {
         val bytes = input.readRoleplayBytes()
+        if (CharacterQr.isJpeg(bytes)) {
+            val link = CharacterQr.read(bytes) ?: throw CharacterCardException("CARD_QR_MISSING", "No readable QR code")
+            return prepareQrLink(link)
+        }
         val png = CharacterCardPng.isPng(bytes)
         try {
             val card = if (png) CharacterCardPng.read(bytes) else CharacterCardCodec.decodeBytes(bytes)
             // Retain the original PNG chunks for later export, including metadata unrelated to the card.
             return PreparedCharacterImport(validated(card), if (png) bytes else null)
         } catch (failure: CharacterCardException) {
+            // Embedded role data takes precedence, including a corrupt V3 record.
+            if (png && failure.code == "CARD_METADATA_MISSING") {
+                CharacterQr.read(bytes)?.let { return prepareQrLink(it) }
+            }
             throw failure
         } catch (failure: IllegalArgumentException) {
             throw CharacterCardException(
@@ -150,6 +159,13 @@ internal object CharacterRepository {
                 failure,
             )
         }
+    }
+
+    private fun prepareQrLink(link: String): PreparedCharacterImport = try {
+        prepareLink(link)
+    } catch (failure: CharacterCardException) {
+        if (failure.code == "CARD_LINK_INVALID") throw CharacterCardException("CARD_QR_FOREIGN", "Not a character QR code", failure)
+        throw failure
     }
 
     suspend fun import(prepared: PreparedCharacterImport): CharacterProfile = withContext(Dispatchers.IO) {

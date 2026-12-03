@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111695`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111696`**，引擎 `20261130-e53-recents-takeover`。
 
-手记月历中，有对话的日期会向读屏提供完整日期和「有对话」提示。切换日期时，选中状态与当天的对话列表同步更新。
+角色资料页可展示和分享二维码，角色库可从 PNG 或 JPEG 预览并确认导入。大卡可改用文字链接或导出 JSON。修复新角色开场白串用和长链接粘贴截断。
 
-安装包 **`Pangxiaopang-3.3.5-2026111695.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111696.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-journal-accessibility)** · [更新记录](etax/README.md#release-2026111695)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-qr)** · [更新记录](etax/README.md#release-2026111696)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

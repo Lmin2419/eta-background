@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.runtime.rememberCoroutineScope
@@ -18,13 +19,16 @@ import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.roleplay.CharacterCard
 import io.github.mangi.eta.ui.components.EtaArrowPreference
+import io.github.mangi.eta.ui.components.EtaWindowDialog
+import io.github.mangi.eta.ui.components.MiuixDialogActions
 
 @Composable
-internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean) {
+internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean, exportFile: () -> Unit) {
     val context = LocalContext.current
     val shareScope = rememberCoroutineScope()
     val shareTitle = stringResource(R.string.role_link_share)
     var sharing by remember(card) { mutableStateOf(false) }
+    var showExport by remember(card) { mutableStateOf(false) }
     EtaArrowPreference(
         title = shareTitle,
         summary = stringResource(R.string.role_link_share_summary),
@@ -35,10 +39,9 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean) {
                 try {
                     val link = withContext(Dispatchers.Default) { CharacterShareLink.encode(card) }
                     if (link == null) {
-                        Toast.makeText(context, R.string.role_link_large, Toast.LENGTH_LONG).show()
+                        showExport = true
                     } else {
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
-                        context.startActivity(Intent.createChooser(send, shareTitle))
+                        shareCharacterLink(context, link, shareTitle)
                     }
                 } catch (_: ActivityNotFoundException) {
                     Toast.makeText(context, R.string.character_error_export, Toast.LENGTH_LONG).show()
@@ -48,4 +51,15 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean) {
             }
         },
     )
+    if (showExport) EtaWindowDialog(show = true, title = shareTitle, summary = stringResource(R.string.role_link_large),
+        onDismissRequest = { showExport = false }) {
+        MiuixDialogActions(confirmText = stringResource(R.string.character_action_export_json),
+            cancelText = stringResource(R.string.action_close), onCancel = { showExport = false },
+            onConfirm = { showExport = false; exportFile() })
+    }
+}
+
+internal fun shareCharacterLink(context: Context, link: String, title: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+    context.startActivity(Intent.createChooser(send, title))
 }

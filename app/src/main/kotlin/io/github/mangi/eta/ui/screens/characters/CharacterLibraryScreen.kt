@@ -95,7 +95,7 @@ internal fun CharacterLibraryScreen(
             busy = store.busy, onCancel = store::discardImport, onImport = { store.confirmImport(preview) })
     }
     val importCard = {
-        importer.launch(arrayOf("image/png", "application/json", "text/plain", "application/octet-stream"))
+        importer.launch(arrayOf("image/png", "image/jpeg", "application/json", "text/plain", "application/octet-stream"))
     }
     val createCharacter = {
         store.discardEditor()

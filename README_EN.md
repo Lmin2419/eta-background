@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111695`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111696`**, engine `20261130-e53-recents-takeover`.
 
-Journal calendar dates with conversations announce the full date and the presence of entries to screen readers. Selecting a date updates its selection state and conversation list.
+Share offline character QR images and preview PNG or JPEG imports in the library. Larger cards offer a text link or JSON export. Imported characters start with their own greeting, and surrounding whitespace no longer truncates pasted links.
 
-APK: **`Pangxiaopang-3.3.5-2026111695.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111696.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-journal-accessibility)** · [Changelog](etax/README.md#release-2026111695)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-role-qr)** · [Changelog](etax/README.md#release-2026111696)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

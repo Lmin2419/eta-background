@@ -12,7 +12,7 @@
   <string name="character_action_new">新增角色</string>
   <string name="character_action_edit">編輯角色</string>
   <string name="character_action_save">儲存角色</string>
-  <string name="character_action_import_card">匯入角色卡</string>
+  <string name="character_action_import_card">匯入卡片或 QR 碼</string>
   <string name="character_action_restore_default">還原預設角色</string>
   <string name="character_action_change_avatar">更換頭像</string>
   <string name="character_action_favorite">收藏</string>
@@ -146,7 +146,7 @@
   <string name="character_notice_memory_conflict">劇情記憶已被對話更新。目前草稿仍保留，請複製需要的內容後重新載入，再合併儲存。</string>
 
   <string name="character_import_error_v3_invalid">PNG 中優先使用的 V3 角色資料損毀，未回退至 V2。請重新下載原始角色卡。</string>
-  <string name="character_import_error_metadata_missing">這張 PNG 沒有角色卡資訊，請選擇原始角色卡圖片，而非截圖或壓縮後的圖片。</string>
+  <string name="character_import_error_metadata_missing">沒有找到角色卡資訊或可辨識的 QR 碼，請選擇原始角色卡或清晰的 QR 碼圖片。</string>
   <string name="character_import_error_invalid_json">角色卡 JSON 格式無效，請檢查檔案是否完整。</string>
   <string name="character_import_error_too_large">角色卡超出大小限制，請簡化設定或選擇較小的檔案。</string>
   <string name="character_import_error_invalid_utf8">角色卡文字編碼無效，需要 UTF-8 編碼的 JSON 檔案。</string>
@@ -201,4 +201,12 @@
   <string name="role_link_share">分享角色連結</string>
   <string name="role_link_share_summary">包含角色文字和設定。分享頭像請匯出 PNG。</string>
   <string name="role_link_preview">預覽</string>
+  <string name="role_qr_title">角色 QR 碼</string>
+  <string name="role_qr_image">%1$s 的分享 QR 碼</string>
+  <string name="role_qr_hint">在角色庫點「匯入」，選擇這張 QR 碼圖片即可預覽角色。</string>
+  <string name="role_qr_send">分享圖片</string>
+  <string name="role_qr_use_link">角色內容超出 QR 碼容量，可用連結分享完整文字。</string>
+  <string name="role_qr_large">角色內容超出單一 QR 碼容量，可匯出檔案分享完整角色卡。</string>
+  <string name="role_qr_missing">未找到可辨識的 QR 碼，請選擇清晰的原圖。</string>
+  <string name="role_qr_foreign">這個 QR 碼不是胖小胖角色卡。</string>
 </resources>

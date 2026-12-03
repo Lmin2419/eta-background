@@ -107,6 +107,11 @@ internal class CharacterLibraryStore(
         characters = io { CharacterRepository.list() }
     }
 
+    private fun selectProfile(profile: CharacterProfile?) {
+        if (selected?.id != profile?.id) greetingIndex = 0
+        selected = profile
+    }
+
     fun dismissNotice() { notice = null }
 
     fun loadDetail(id: String) = runOperation(
@@ -116,8 +121,7 @@ internal class CharacterLibraryStore(
     ) {
         val profile = io { CharacterRepository.get(id) } ?: error("CHARACTER_NOT_FOUND")
         val warnings = io { CharacterCardCompatibility.warnings(profile.card) }
-        if (selected?.id != id) greetingIndex = 0
-        selected = profile
+        selectProfile(profile)
         compatibilityWarnings = warnings
         persona = io { CharacterRepository.persona() }
     }
@@ -130,7 +134,7 @@ internal class CharacterLibraryStore(
             queueIfBusy = true,
         ) {
             val profile = id?.let { io { CharacterRepository.get(it) } ?: error("CHARACTER_NOT_FOUND") }
-            selected = profile
+            selectProfile(profile)
             draft = profile?.card ?: CharacterCardCodec.create(
                 AppStrings.get(R.string.character_draft_default_name, "新角色"),
             )
@@ -172,14 +176,14 @@ internal class CharacterLibraryStore(
     fun editLinkDraft(value: String?) {
         if (readingImport) discardImport()
         linkError = null
-        linkDraft = value?.take(CharacterShareLink.MAX_LENGTH + 1)
+        linkDraft = value?.trim()?.take(CharacterShareLink.MAX_LENGTH + 1)
     }
 
     fun previewLink(link: String) = readImport(linkDraft ?: link) { CharacterRepository.prepareLink(link) }
 
     private fun readImport(retainLink: String? = null, read: () -> PreparedCharacterImport) {
         discardImport()
-        linkDraft = retainLink?.take(CharacterShareLink.MAX_LENGTH + 1)
+        linkDraft = retainLink?.trim()?.take(CharacterShareLink.MAX_LENGTH + 1)
         readingImport = true
         importRead = scope.launch {
             try {
@@ -217,7 +221,7 @@ internal class CharacterLibraryStore(
         characters = listOf(profile) + characters
         if (importPreview === expected) {
             importPreview = null
-            selected = profile
+            selectProfile(profile)
             compatibilityWarnings = expected.warnings
             importedCharacterId = profile.id
         }
@@ -236,7 +240,7 @@ internal class CharacterLibraryStore(
                 if (original == null) CharacterRepository.create(card)
                 else CharacterRepository.save(original.copy(card = card))
             }
-            selected = profile
+            selectProfile(profile)
             compatibilityWarnings = emptyList()
             discardEditor()
             characters = io { CharacterRepository.list() }

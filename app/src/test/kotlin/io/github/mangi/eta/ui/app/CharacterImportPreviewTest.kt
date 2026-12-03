@@ -1,6 +1,10 @@
 package io.github.mangi.eta.ui.app
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Rect
 import android.content.Intent
 import android.net.Uri
 import android.os.Looper
@@ -15,12 +19,15 @@ import org.robolectric.Robolectric
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.roleplay.CharacterCardPng
+import io.github.mangi.eta.agent.roleplay.CharacterQr
 import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.repository.CharacterRepository
 import io.github.mangi.eta.ui.navigation.AppRoute
+import io.github.mangi.eta.ui.screens.characters.CharacterQrPreference
 import io.github.mangi.eta.ui.screens.characters.CharacterSharePreference
 import io.github.mangi.eta.ui.screens.characters.CharacterLibraryScreen
 import java.io.ByteArrayOutputStream
@@ -77,6 +84,181 @@ class CharacterImportPreviewTest {
         source.writeBytes(bytes)
         store.previewImport(Uri.fromFile(source))
         waitUntil { !store.readingImport }
+    }
+
+    private fun Bitmap.encoded(format: Bitmap.CompressFormat): ByteArray =
+        ByteArrayOutputStream().use { output ->
+            check(compress(format, 95, output))
+            output.toByteArray()
+        }
+
+    private fun Stage3TestPanel.clickWhenEnabled(resource: Int) {
+        val label = app.getString(resource)
+        waitUntil {
+            advance(2)
+            val target = nodes().filter { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+            }.mapNotNull { node ->
+                generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }
+            }.firstOrNull { SemanticsProperties.Disabled !in it.config }
+            if (target != null) click(target)
+            target != null
+        }
+    }
+
+    @Test fun qrShareImageCanBePreviewedThenConfirmedFromTheFilePicker() {
+        val card = CharacterCardCodec.decodeJson(json)
+        val shot = DeviceModeScreens.capture("role-qr-share", deviceMode = false, act = { panel ->
+            panel.clickWhenEnabled(R.string.role_qr_title)
+            val description = app.getString(R.string.role_qr_image, card.name)
+            waitUntil {
+                panel.advance(2)
+                panel.nodes().any { description in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            }
+            panel.clickWhenEnabled(R.string.role_qr_send)
+            var chooser: Intent? = null
+            waitUntil {
+                panel.advance(2)
+                chooser = shadowOf(app).nextStartedActivity
+                assertNotEquals(app.getString(R.string.character_error_export), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+                chooser != null
+            }
+            val intent = checkNotNull(chooser)
+            assertEquals(Intent.ACTION_CHOOSER, intent.action)
+            val send = checkNotNull(intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+            assertEquals(Intent.ACTION_SEND, send.action)
+            assertEquals("image/png", send.type)
+            val uri = checkNotNull(send.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+            assertEquals("content", uri.scheme)
+            assertEquals(uri, send.clipData?.getItemAt(0)?.uri)
+            assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+            assertEquals(0, send.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            store.previewImport(uri)
+            waitUntil { !store.readingImport }
+            val reviewed = checkNotNull(store.importPreview)
+            assertEquals(card.description, reviewed.card.description)
+            assertNull(reviewed.originalPng)
+            assertTrue(runBlocking { CharacterRepository.list() }.isEmpty())
+            store.confirmImport(reviewed)
+            waitUntil { store.importedCharacterId != null }
+            assertEquals(card.name, runBlocking { CharacterRepository.list().single() }.card.name)
+        }) { CharacterQrPreference(card, true) { fail("Unexpected file fallback") } }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
+    }
+
+    @Test fun qrCapacityOffersAFullLinkOrAFileAtLargeFont() {
+        for (length in listOf(3000, 14000)) {
+            val card = CharacterCardCodec.create("云").withEdits(description = "a".repeat(length))
+            var exports = 0
+            val shot = DeviceModeScreens.capture("role-qr-fallback-$length", fontScale = 2f, deviceMode = false, act = { panel ->
+                panel.clickWhenEnabled(R.string.role_qr_title)
+                if (length == 3000) {
+                    panel.clickWhenEnabled(R.string.role_link_share)
+                    val chooser = checkNotNull(shadowOf(app).nextStartedActivity)
+                    val send = checkNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+                    assertEquals(card.description, CharacterShareLink.decode(checkNotNull(send.getStringExtra(Intent.EXTRA_TEXT))).description)
+                    assertEquals(0, exports)
+                } else {
+                    panel.clickWhenEnabled(R.string.character_action_export_json)
+                    assertEquals(1, exports)
+                }
+            }) { CharacterQrPreference(card, true) { exports++ } }
+            assertEquals(PixelCopy.SUCCESS, shot.result)
+        }
+    }
+
+    @Test fun jpegScreenshotAndPngMetadataAreDistinguishedFromUnrelatedImages() {
+        val card = CharacterCardCodec.decodeJson(json)
+        val link = checkNotNull(CharacterShareLink.encode(card))
+        val qr = checkNotNull(CharacterQr.render(link))
+        val screenshot = Bitmap.createBitmap(2304, 2048, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(screenshot)
+        canvas.drawColor(Color.WHITE)
+        pick(screenshot.encoded(Bitmap.CompressFormat.JPEG))
+        assertNull(store.importPreview)
+        assertEquals(app.getString(R.string.role_qr_missing), store.notice)
+        canvas.drawBitmap(qr, null, Rect(344, 224, 1944, 1824), null)
+        pick(screenshot.encoded(Bitmap.CompressFormat.JPEG))
+        assertEquals(card.creator, checkNotNull(store.importPreview).card.creator)
+        val embedded = CharacterCardPng.write(qr.encoded(Bitmap.CompressFormat.PNG), CharacterCardCodec.create("文件角色"))
+        pick(embedded)
+        assertEquals("文件角色", checkNotNull(store.importPreview).card.name)
+        assertArrayEquals(embedded, checkNotNull(store.importPreview).originalPng)
+        pick(checkNotNull(CharacterQr.render("https://example.invalid")).encoded(Bitmap.CompressFormat.PNG))
+        assertNull(store.importPreview)
+        assertEquals(app.getString(R.string.role_qr_foreign), store.notice)
+        pick(qr.encoded(Bitmap.CompressFormat.PNG))
+        assertEquals(card.name, checkNotNull(store.importPreview).card.name)
+    }
+
+    @Test fun importedCardsStartWithTheirOwnDefaultGreeting() {
+        val data = """{"name":"乙","first_mes":"默认","alternate_greetings":["第二条"]}"""
+        for (useLink in listOf(false, true)) {
+            store.greetingIndex = 1
+            if (useLink) store.previewLink(checkNotNull(CharacterShareLink.encode(CharacterCardCodec.decodeJson(data))))
+            else pick(data.toByteArray())
+            waitUntil { !store.readingImport }
+            store.confirmImport(checkNotNull(store.importPreview))
+            waitUntil { store.importedCharacterId != null && !store.busy }
+            val id = checkNotNull(store.importedCharacterId)
+            store.loadDetail(id)
+            waitUntil { !store.busy }
+            for ((index, expected) in listOf("默认", "第二条").withIndex()) {
+                if (index == 1) store.greetingIndex = index
+                var greeting: String? = null
+                store.startConversation(id) { _, text -> greeting = text }
+                waitUntil { greeting != null }
+                assertEquals(expected, greeting)
+            }
+        }
+    }
+
+    @Test fun maximumLengthLinkSurvivesPastingWithWhitespace() {
+        val data = """{"name":"乙"}"""
+        val padded = data + " ".repeat(12 * 1024 - data.toByteArray().size)
+        val prefix = "etax://character/v1#"
+        val link = prefix + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(padded.toByteArray())
+        assertEquals(CharacterShareLink.MAX_LENGTH, link.length)
+        store.editLinkDraft("  $link  ")
+        assertEquals(link, store.linkDraft)
+        store.previewLink(checkNotNull(store.linkDraft))
+        waitUntil { !store.readingImport }
+        assertEquals("乙", checkNotNull(store.importPreview).card.name)
+        store.editLinkDraft(" $link!! ")
+        assertTrue(checkNotNull(store.linkDraft).length > CharacterShareLink.MAX_LENGTH)
+        store.previewLink(prefix + "x x")
+        waitUntil { !store.readingImport }
+        assertNull(store.importPreview)
+        assertNotNull(store.linkError)
+    }
+
+    @Test fun oversizedTextLinkOffersExportAndKeepsTheProfileOnCancel() {
+        val card = CharacterCardCodec.create("长卡").withEdits(description = "山".repeat(4200))
+        var exports = 0
+        DeviceModeScreens.capture("role-link-export-fallback", deviceMode = false, act = { panel ->
+            panel.clickWhenEnabled(R.string.role_link_share)
+            panel.clickWhenEnabled(R.string.action_close)
+            assertEquals(0, exports)
+            panel.clickWhenEnabled(R.string.role_link_share)
+            panel.clickWhenEnabled(R.string.character_action_export_json)
+            assertEquals(1, exports)
+        }) { CharacterSharePreference(card, true) { exports++ } }
+    }
+
+    @Test fun anotherShareKeepsTheEarlierQrAttachmentReadable() {
+        val readIntent = { name: String ->
+            val card = CharacterCardCodec.create(name)
+            val qr = checkNotNull(CharacterQr.render(checkNotNull(CharacterShareLink.encode(card))))
+            val intent = io.github.mangi.eta.ui.screens.characters.characterQrShareIntent(app, qr)
+            checkNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
+        }
+        val first = readIntent("一")
+        val second = readIntent("二")
+        assertNotEquals(first, second)
+        for ((uri, name) in listOf(first to "一", second to "二")) {
+            val prepared = app.contentResolver.openInputStream(uri)!!.use(CharacterRepository::prepareImport)
+            assertEquals(name, prepared.card.name)
+        }
     }
 
     @Test fun pastedLinksRequireReviewAndConfirmation() {
@@ -161,7 +343,7 @@ class CharacterImportPreviewTest {
             assertEquals("text/plain", send.type)
             val link = checkNotNull(send.getStringExtra(Intent.EXTRA_TEXT))
             assertEquals(card.description, CharacterShareLink.decode(link).description)
-        }) { CharacterSharePreference(card, true) }
+        }) { CharacterSharePreference(card, true) {} }
     }
 
     @Test fun linkEntryCanBeOpenedInLightDarkAndLargeText() {

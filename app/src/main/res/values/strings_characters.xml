@@ -12,7 +12,7 @@
   <string name="character_action_new">New character</string>
   <string name="character_action_edit">Edit character</string>
   <string name="character_action_save">Save character</string>
-  <string name="character_action_import_card">Import character card</string>
+  <string name="character_action_import_card">Import card or QR</string>
   <string name="character_action_restore_default">Restore default character</string>
   <string name="character_action_change_avatar">Change avatar</string>
   <string name="character_action_favorite">Favorite</string>
@@ -148,7 +148,7 @@
   <string name="character_notice_memory_conflict">Story memory was updated by a conversation. Your draft is preserved — copy what you need, reload, then merge and save.</string>
 
   <string name="character_import_error_v3_invalid">The prioritized V3 character data in this PNG is corrupted and did not fall back to V2. Please redownload the original character card.</string>
-  <string name="character_import_error_metadata_missing">This PNG contains no character card data. Choose the original character card image instead of a screenshot or compressed copy.</string>
+  <string name="character_import_error_metadata_missing">No character card data or readable QR code found. Choose the original card or a clear QR image.</string>
   <string name="character_import_error_invalid_json">Invalid character card JSON format. Check that the file is complete.</string>
   <string name="character_import_error_too_large">Character card exceeds the size limit. Simplify the card or choose a smaller file.</string>
   <string name="character_import_error_invalid_utf8">Invalid text encoding. A UTF-8 encoded JSON file is required.</string>
@@ -203,4 +203,12 @@
   <string name="role_link_share">Share character link</string>
   <string name="role_link_share_summary">Includes the text card and its settings. Use PNG to share the portrait.</string>
   <string name="role_link_preview">Preview</string>
+  <string name="role_qr_title">Character QR code</string>
+  <string name="role_qr_image">Shareable QR code for %1$s</string>
+  <string name="role_qr_hint">To import this card, choose the QR image under Import in the character library.</string>
+  <string name="role_qr_send">Share image</string>
+  <string name="role_qr_use_link">This card exceeds QR capacity. Share the full text as a character link.</string>
+  <string name="role_qr_large">This card has too much text for one QR code. Export a file to share the full card.</string>
+  <string name="role_qr_missing">No readable QR code found. Choose a clear original image.</string>
+  <string name="role_qr_foreign">This QR code does not contain a Pangxiaopang character card.</string>
 </resources>
