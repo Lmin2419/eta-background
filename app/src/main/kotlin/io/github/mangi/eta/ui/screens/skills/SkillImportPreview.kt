@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.screens.skills
 
-import android.content.ContentResolver
+import io.github.mangi.eta.agent.skill.SkillTransferSource
+import kotlinx.coroutines.CancellationException
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,32 +22,42 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun SkillImportPreview(value: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun SkillImportPreview(value: String, onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
     val app = LocalContext.current.applicationContext
     var result by remember(value) { mutableStateOf<SkillArchiveInspectionResult?>(null) }
+    var canonicalSource by remember(value) { mutableStateOf<String?>(null) }
+    var unreadable by remember(value) { mutableStateOf(false) }
     LaunchedEffect(value) {
-        result = withContext(Dispatchers.IO) {
-            val job = currentCoroutineContext()
-            val uri = Uri.parse(value)
-            SkillRuntime.createPackageInstaller(app).inspectLocalZip(openStream = {
-                if (uri.scheme != ContentResolver.SCHEME_CONTENT) throw java.io.IOException()
-                app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
-            }, isCancelled = { !job.isActive })
+        try {
+            val (source, inspection) = withContext(Dispatchers.IO) {
+                val job = currentCoroutineContext()
+                val source = SkillTransferSource.forPreview(app, value)
+                source to SkillRuntime.createPackageInstaller(app).inspectLocalZip(
+                    openStream = { SkillTransferSource.open(app, Uri.parse(source)) },
+                    isCancelled = { !job.isActive },
+                )
+            }
+            canonicalSource = source
+            result = inspection
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            unreadable = true
         }
     }
     val success = result as? SkillArchiveInspectionResult.Success
     val candidate = success?.candidates?.singleOrNull()
     val summary = when (val checked = result) {
-        null -> stringResource(R.string.skills_checking_package)
+        null -> stringResource(if (unreadable) R.string.skill_transfer_invalid else R.string.skills_checking_package)
         is SkillArchiveInspectionResult.Failure -> checked.error.message
         is SkillArchiveInspectionResult.Success -> listOfNotNull(candidate?.name, candidate?.description)
             .filter(String::isNotBlank).joinToString("\n").take(800)
     }
     EtaWindowDialog(show = true, title = stringResource(R.string.skill_package_preview), summary = summary,
         onDismissRequest = onDismiss) {
-        if (result !is SkillArchiveInspectionResult.Failure) {
+        if (!unreadable && result !is SkillArchiveInspectionResult.Failure) {
             MiuixDialogActions(confirmText = stringResource(R.string.skill_package_install), confirmEnabled = success?.archiveSha256 != null,
-                onCancel = onDismiss, onConfirm = { success?.archiveSha256?.let(onConfirm) })
+                onCancel = onDismiss, onConfirm = { canonicalSource?.let { source -> success?.archiveSha256?.let { onConfirm(source, it) } } })
         }
     }
 }

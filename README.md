@@ -6,13 +6,13 @@
 
 ## 最新测试版本
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111698`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111699`**，引擎 `20261130-e53-recents-takeover`。
 
-角色库可直接从分享弹窗整屏截图识别角色，兼容旧版截图和系统大字号，选图后仍会预览再保存。
+常用任务支持运行前填参，定时任务可限定充电时运行。技能可用 ZIP、链接和二维码分享，安装前可预览。普通本机会话支持搜索定位和精确多选删除；宽屏可同时看列表和对话。已配对电脑支持就地审批，配合 0.6.2 插件可将电脑文件路径插入草稿。
 
-安装包 **`Pangxiaopang-3.3.5-2026111698.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026111699.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-qr-screenshots)** · [更新记录](etax/README.md#release-2026111698)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [更新记录](etax/README.md#release-2026111699)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

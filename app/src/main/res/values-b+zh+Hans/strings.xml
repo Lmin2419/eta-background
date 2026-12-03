@@ -1070,10 +1070,10 @@
   <string name="provider_selected">已选中</string>
   <string name="provider_set_current">设为默认</string>
   <string name="skills_checking_package">正在检查 Skill 包</string>
-  <string name="skills_import_zip">从 ZIP 导入</string>
+  <string name="skills_import_zip">从文件或二维码导入</string>
   <string name="skills_installing_package">正在验证并安装，请稍候</string>
-  <string name="skills_choose_package">选择包含 SKILL.md 的 Skill 包</string>
-  <string name="skills_choose_zip">选择 ZIP Skill 包</string>
+  <string name="skills_choose_package">选择含 SKILL.md 的 ZIP，或选择技能二维码图片。</string>
+  <string name="skills_choose_zip">从文件或二维码导入</string>
   <string name="skills_replace_summary">已存在用户 Skill“%1$s”（%2$s）。替换会覆盖它当前的全部文件。</string>
   <string name="settings_context_extensions">上下文与扩展</string>
   <string name="settings_llm_providers">LLM 提供商</string>

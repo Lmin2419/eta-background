@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_file_browse">电脑上的文件</string>
+    <string name="desktop_file_query">搜索工作区路径</string>
+    <string name="desktop_file_searching">正在搜索…</string>
+    <string name="desktop_file_empty">没有匹配的路径</string>
+    <string name="desktop_file_retry">重试</string>
+    <string name="desktop_file_open_folder">打开目录</string>
+</resources>

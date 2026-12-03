@@ -710,6 +710,33 @@ test('retry sends the empty continuation and explains a refusal', async () => {
   await handle.close()
 })
 
+test('paired file completion is scoped to the session and projects paths only', async () => {
+  const agent = { id: 'agent-s1' }
+  const calls = []
+  const { fake, handle, url } = await setup({ fileReferences: {
+    async list(target, query, signal) {
+      assert.equal(target, agent)
+      assert.ok(signal instanceof AbortSignal)
+      calls.push(query)
+      return [{ path: 'docs/my notes.md', kind: 'file', body: 'private content' },
+        { path: '../outside', kind: 'file' }, { path: 'docs', kind: 'directory' }]
+    },
+  } })
+  fake.controller.resolveAgent = async id => id === 's1' ? { agent } : { error: { code: 'not-found' } }
+  const c = await connect(url)
+  try {
+    assert.ok((await c.call('hello')).features.includes('file-references'))
+    assert.deepEqual(await c.call('files.complete', { sessionId: 's1', query: 'doc' }),
+      { items: [{ path: 'docs/my notes.md', kind: 'file' }, { path: 'docs', kind: 'directory' }] })
+    await assert.rejects(c.call('files.complete', { sessionId: 's1', query: '../' }), error => error.code === 'bad-request')
+    await assert.rejects(c.call('files.complete', { sessionId: 'other', query: '' }), error => error.code === 'not-found')
+    assert.deepEqual(calls, ['doc'])
+  } finally {
+    c.ws.close()
+    await handle.close()
+  }
+})
+
 test('slash commands are listed and run on the session agent', async () => {
   const agent = { id: 'agent-s1' }
   const runs = []

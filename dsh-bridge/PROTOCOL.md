@@ -22,6 +22,7 @@
 | `hello` | – | `{server, protocol, version, host, platform, runtime, dsh:{version, api}, approvals:[Approval], questions:[Question], features}` |
 | `client.heartbeat` | `intervalMs` | `{intervalMs}`（实际生效值） |
 | `ping` | – | `{now}` |
+| `files.complete` | `sessionId, query` | `{items:[{path,kind}]}`；0.6.2 起，握手声明 `file-references` 时可用。仅返回当前会话工作区相对路径，最多 24 项。 |
 | `sessions.list` | – | `{sessions:[SessionRow], workspaces:[{id,title,path}]}`（从 0.3.0 起归档会话也返回，带 `archived`） |
 | `sessions.search` | `query` | `{items:[{sessionId,snippet}], hasMore}` |
 | `sessions.create` | `workspaceId?` 或 `cwd?`、`agentPreset?` | `{sessionId}` |

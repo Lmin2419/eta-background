@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111698`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026111699`**, engine `20261130-e53-recents-takeover`.
 
-Import a character from a full screenshot of the sharing dialog, including older captures and large-text layouts. Review the card before saving it.
+Fill in saved task parameters before running, restrict scheduled runs to charging, and preview skills shared as ZIPs, links or QR images. Find a message or delete selected messages in local chats. Wide screens keep the chat beside the list. Paired desktop sessions support inline approvals and workspace path references with bridge 0.6.2.
 
-APK: **`Pangxiaopang-3.3.5-2026111698.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026111699.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-qr-screenshots)** · [Changelog](etax/README.md#release-2026111698)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [Changelog](etax/README.md#release-2026111699)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

@@ -32,7 +32,7 @@ internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun:
         Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             names.forEachIndexed { index, name ->
                 TextField(value = values[index], onValueChange = { value ->
-                    if (value.length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) {
+                    if (value.length + values.sumOf(String::length) - values[index].length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) {
                         values = values.copyOf().also { it[index] = value }
                     }
                 }, label = name, modifier = Modifier.fillMaxWidth())

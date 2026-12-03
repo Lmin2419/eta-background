@@ -12,6 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.key
+import io.github.mangi.eta.agent.skill.SkillTransfer
+import io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,17 +53,35 @@ fun AgentSkillsScreen(
 ) {
     var deleteTarget by remember { mutableStateOf<SkillItemUi?>(null) }
     val operationPending = state.isImporting || state.busySkillId != null
-    var previewUri by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var previewUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var shareId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pastedLink by rememberSaveable { mutableStateOf<String?>(null) }
+    shareId?.let { id -> SkillShareDialog(id) { shareId = null } }
+    var invalidLink by rememberSaveable { mutableStateOf(false) }
+    pastedLink?.let { value ->
+        EtaCouiInputDialog(
+            visible = true, title = stringResource(R.string.skill_transfer_paste), value = value,
+            onValueChange = { pastedLink = it.take(SkillTransfer.MAX_LINK_LENGTH + 1); invalidLink = false },
+            error = if (invalidLink) stringResource(R.string.skill_transfer_invalid) else null,
+            confirmText = stringResource(R.string.skill_package_preview), confirmEnabled = value.isNotBlank(),
+            onConfirm = {
+                val link = value.trim()
+                if (SkillTransfer.decode(link) == null) invalidLink = true
+                else { previewUri = link; pastedLink = null }
+            },
+            onDismissRequest = { pastedLink = null },
+        )
+    }
     val zipPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) previewUri = uri.toString()
     }
     previewUri?.let { value ->
-        androidx.compose.runtime.key(value) {
-            SkillImportPreview(value, onDismiss = { previewUri = null }) { digest ->
+        key(value) {
+            SkillImportPreview(value, onDismiss = { previewUri = null }) { source, digest ->
                 previewUri = null
-                onAction(AgentSkillsAction.ImportZip(value, digest))
+                onAction(AgentSkillsAction.ImportZip(source, digest))
             }
         }
     }
@@ -69,6 +91,7 @@ fun AgentSkillsScreen(
                 "application/zip",
                 "application/x-zip-compressed",
                 "application/octet-stream",
+                "image/png", "image/jpeg",
             ),
         )
     }
@@ -114,6 +137,8 @@ fun AgentSkillsScreen(
                     onClick = openZipPicker,
                     onClickLabel = stringResource(R.string.skills_choose_zip),
                 )
+                EtaPreferenceDivider()
+                EtaPreference(title = stringResource(R.string.skill_transfer_paste), enabled = !operationPending, onClick = { invalidLink = false; pastedLink = "" })
             }
         }
 
@@ -129,6 +154,7 @@ fun AgentSkillsScreen(
                         if (index > 0) EtaPreferenceDivider()
                         SkillSwitchRow(
                             skill = skill,
+                            onShare = { shareId = skill.id },
                             enabled = !operationPending,
                             onToggle = { enabled ->
                                 onAction(AgentSkillsAction.ToggleSkill(skill.id, enabled))
@@ -151,6 +177,7 @@ fun AgentSkillsScreen(
                         if (index > 0) EtaPreferenceDivider()
                         SkillSwitchRow(
                             skill = skill,
+                            onShare = { shareId = skill.id },
                             enabled = !operationPending,
                             onToggle = { enabled ->
                                 onAction(AgentSkillsAction.ToggleSkill(skill.id, enabled))

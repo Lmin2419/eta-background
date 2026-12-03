@@ -7,4 +7,5 @@
         name="shared_images"
         path="shared_images/" />
     <files-path name="task_evidence" path="evidence/" />
+    <cache-path name="skill_transfers" path="skill_transfers/" />
 </paths>

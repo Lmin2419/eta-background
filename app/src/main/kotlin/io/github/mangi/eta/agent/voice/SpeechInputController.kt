@@ -76,13 +76,15 @@ internal class SpeechInputController(
             try {
                 val rawConfig = settings ?: SpeechSettingsRepository.settings()
                 if (!rawConfig.recognitionEnabled) return@launch
-                lease = SpeechAudioLease(context) { cancel() }.also { it.acquire(playback = false) }
                 val rawSecrets = credentials ?: if (rawConfig.asr == AsrProvider.SYSTEM || rawConfig.asr == AsrProvider.BOUND) SpeechCredentials()
                     else SpeechSettingsRepository.credentials(context)
                 // 上游 3.4.4：DeepSeek 语音未单独填 Key 时，沿用模型服务里配置的 DeepSeek Key。
                 val (config, secrets) = if (rawConfig.asr == AsrProvider.BOUND) rawConfig to rawSecrets
                     else SpeechSettingsRepository.resolveDeepSeekFallback(rawConfig, rawSecrets)
                 validateSpeechSettings(config, secrets, synthesis = false)
+                // Fail before taking microphone focus if a saved provider was removed or disabled.
+                if (config.asr == AsrProvider.BOUND) boundSpeechConnection(config.asrBinding, synthesis = false)
+                lease = SpeechAudioLease(context) { cancel() }.also { it.acquire(playback = false) }
                 val endpointSilenceMs = if (automaticEndpoint && !holdToTalk) config.autoSendSilenceMs else 0
                 autoSubmit = endpointSilenceMs > 0
                 refineTranscript = config.refineTranscript

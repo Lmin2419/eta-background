@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_file_browse">電腦上的檔案</string>
+    <string name="desktop_file_query">搜尋工作區路徑</string>
+    <string name="desktop_file_searching">正在搜尋…</string>
+    <string name="desktop_file_empty">沒有符合的路徑</string>
+    <string name="desktop_file_retry">重試</string>
+    <string name="desktop_file_open_folder">開啟目錄</string>
+</resources>

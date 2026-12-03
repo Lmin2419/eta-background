@@ -148,6 +148,7 @@ internal data class RemoteComposer(
     /** 输入内容每次变化时回调，用来按会话保存草稿。 */
     val onDraftChange: (String) -> Unit = {},
     /** 输入框上方的内嵌内容：运行状态条、审批与提问卡片。 */
+    val onBrowseDesktopFiles: (() -> Unit)? = null,
     val aboveInput: (@Composable () -> Unit)? = null,
 )
 

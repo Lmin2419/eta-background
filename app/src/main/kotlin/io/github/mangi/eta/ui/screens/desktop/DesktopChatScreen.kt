@@ -158,6 +158,8 @@ internal fun DesktopChatScreen(
     var pendingImages by remember(sessionId) { mutableStateOf(emptyList<PendingImageUi>()) }
     var pendingFiles by remember(sessionId) { mutableStateOf(emptyList<PendingFileReferenceUi>()) }
     val server by DesktopBridge.server.collectAsState()
+    var showDesktopFiles by remember(sessionId) { mutableStateOf(false) }
+    val browseSupported = !isChild && connection is DesktopBridgeClient.State.Connected && server?.supports("file-references") == true
     val filesSupported = server?.supports("files") == true
     // 分支、重新回答、编辑重发都按 DSH 事件序号切分支（插件 0.6.0 起）；子代理会话不能分支。
     val canFork = !isChild && server?.supports("fork") == true
@@ -387,6 +389,18 @@ internal fun DesktopChatScreen(
         sendPrompt(text, interrupt, steer)
     }
 
+    if (showDesktopFiles && browseSupported) {
+        DesktopFileReferenceDialog(sessionId, onDismiss = { showDesktopFiles = false }) { selected ->
+            val current = draftText
+            val prefix = if (current.isEmpty() || current.last().isWhitespace()) current else "$current "
+            val updated = prefix + selected.mention() + " "
+            setInput(updated)
+            DesktopBridge.setDraft(sessionId, updated)
+            showDesktopFiles = false
+        }
+    }
+    LaunchedEffect(browseSupported) { if (!browseSupported) showDesktopFiles = false }
+
     fun openSubagents() {
         showSubagents = true
         subagentDirectory = null
@@ -509,11 +523,12 @@ internal fun DesktopChatScreen(
                 }
                 return@DesktopChatFrame
             }
-            val remoteComposer = remember(sessionId, isChild) {
+            val remoteComposer = remember(sessionId, isChild, browseSupported) {
                 RemoteComposer(
                     workingHint = resources.getString(R.string.desktop_working_hint),
                     idleHint = resources.getString(R.string.desktop_idle_hint),
                     onDraftChange = { text -> draftText = text; DesktopBridge.setDraft(sessionId, text) },
+                    onBrowseDesktopFiles = if (browseSupported) ({ showDesktopFiles = true }) else null,
                     aboveInput = { aboveInput.value() },
                 )
             }

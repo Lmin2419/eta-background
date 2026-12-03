@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -94,7 +95,7 @@ internal object ScheduledTaskRunner {
             )
             when (decision) {
                 is ScheduledTaskScheduleCalculator.MisfireDecision.Skip -> {
-                    recordSkippedAndAdvance(
+                    recordSkipped(
                         context = appContext,
                         task = task,
                         triggerSource = ScheduledTaskTriggerSource.SCHEDULE,
@@ -162,7 +163,7 @@ internal object ScheduledTaskRunner {
         // 若上次运行仍在进行，记为跳过并推进下次排期，防止重叠并发。
         if (activeByTaskId.containsKey(task.id)) {
             if (advanceSchedule) {
-                recordSkippedAndAdvance(
+                recordSkipped(
                     context = context,
                     task = task,
                     triggerSource = triggerSource,
@@ -179,12 +180,13 @@ internal object ScheduledTaskRunner {
             shouldDeferLockedGuiTask(context, task)
         ) {
             val reason = context.getString(R.string.scheduled_skip_locked_gui_deferred)
-            recordSkippedAndAdvance(
+            recordSkipped(
                 context = context,
                 task = task,
                 triggerSource = triggerSource,
                 scheduledForAt = scheduledForAt,
                 reason = reason,
+                advanceSchedule = advanceSchedule,
             )
             ScheduledTaskNotificationManager.notifyGuiReadyForUser(context, task, reason)
             return false
@@ -193,7 +195,7 @@ internal object ScheduledTaskRunner {
         // 未开启「运行时显示进度通知」且设备具备免 FGS 后台网络豁免（电池无限制 / Root / 前台）时，
         // 跳过 AgentExecutionService，仅持有有界 WakeLock 与绑定服务，实现运行时 0 通知静默执行。
         val leaseId = "scheduled:$runId"
-        val executionJobHolder = arrayOfNulls<ActiveExecution>(1)
+        lateinit var active: ActiveExecution
         val allowBoundFallback = RootAccess.isGranted
         val needForegroundLease = task.showRunningNotification || !canRunSilentlyWithoutForegroundService(context)
         if (needForegroundLease) {
@@ -202,15 +204,16 @@ internal object ScheduledTaskRunner {
                 id = leaseId,
                 allowBoundFallback = allowBoundFallback,
             ) {
-                cancelRunningTask(context, task.id)
+                if (activeByTaskId[task.id]?.runId == runId) cancelRunningTask(context, task.id)
             }
             if (!fgsAcquired && !allowBoundFallback) {
-                recordSkippedAndAdvance(
+                recordSkipped(
                     context = context,
                     task = task,
                     triggerSource = triggerSource,
                     scheduledForAt = scheduledForAt,
                     reason = context.getString(R.string.scheduled_skip_fgs_denied),
+                    advanceSchedule = advanceSchedule,
                 )
                 return false
             }
@@ -222,8 +225,7 @@ internal object ScheduledTaskRunner {
         ) * 1000L
         val wakeLock = acquireBoundedWakeLock(context, timeoutMs + 30_000L)
 
-        val job = scope.launch {
-            val execution = executionJobHolder[0]
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 executeInternal(
                     context = context,
@@ -234,7 +236,7 @@ internal object ScheduledTaskRunner {
                     startedAt = startedAt,
                     advanceSchedule = advanceSchedule,
                     timeoutMs = timeoutMs,
-                    execution = execution,
+                    execution = active,
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -267,24 +269,21 @@ internal object ScheduledTaskRunner {
                         autoDisabled = commit.autoDisabledNow,
                     )
                 }
-            } finally {
-                ScheduledTaskRunReportRegistry.clear(runId)
-                activeByTaskId.remove(task.id)
-                publishActiveTasks()
-                if (needForegroundLease) AgentExecutionService.release(leaseId)
-                releaseWakeLockSafely(wakeLock)
             }
         }
-        val active = ActiveExecution(taskId = task.id, runId = runId, job = job)
-        executionJobHolder[0] = active
-        val previous = activeByTaskId.putIfAbsent(task.id, active)
-        if (previous != null) {
-            job.cancel()
+        active = ActiveExecution(taskId = task.id, runId = runId, job = job)
+        job.invokeOnCompletion {
+            ScheduledTaskRunReportRegistry.clear(runId)
+            if (activeByTaskId.remove(task.id, active)) publishActiveTasks()
             if (needForegroundLease) AgentExecutionService.release(leaseId)
             releaseWakeLockSafely(wakeLock)
+        }
+        if (activeByTaskId.putIfAbsent(task.id, active) != null) {
+            job.cancel()
             return false
         }
         publishActiveTasks()
+        job.start()
         return true
     }
 
@@ -484,12 +483,13 @@ internal object ScheduledTaskRunner {
         }
     }
 
-    private suspend fun recordSkippedAndAdvance(
+    private suspend fun recordSkipped(
         context: Context,
         task: ScheduledTask,
         triggerSource: ScheduledTaskTriggerSource,
         scheduledForAt: Long?,
         reason: String,
+        advanceSchedule: Boolean = true,
     ) {
         val nowMs = System.currentTimeMillis()
         val skippedRun = ScheduledTaskRun(
@@ -505,7 +505,7 @@ internal object ScheduledTaskRunner {
         )
         ScheduledTaskRepository.recordRunFinished(
             run = skippedRun,
-            advanceSchedule = true,
+            advanceSchedule = advanceSchedule,
             nowMs = nowMs,
             context = context,
         )
@@ -617,6 +617,7 @@ internal object ScheduledTaskRunner {
         }
     }
 
+    @Synchronized
     private fun publishActiveTasks() {
         _activeTaskIds.value = activeByTaskId.keys.toSet()
     }

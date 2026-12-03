@@ -35,6 +35,31 @@ class SkillPackageInstallerTest {
         RuntimeEnvironment.getApplication().deleteDatabase("eta.db")
     }
 
+    @Test
+    fun installedSkillExportsWithAssetsAndImportsFromTheReviewedLink() {
+        val sender = fixture("sender")
+        val receiver = fixture("receiver")
+        val archive = zip(
+            "share/SKILL.md" to skill("share", "Share a package."),
+            "share/assets/sample.bin" to byteArrayOf(0, 1, 2, 127),
+        )
+        assertTrue(sender.installer.installLocalZip({ archive.inputStream() }) is SkillInstallResult.Success)
+        val output = temporaryFolder.newFile("shared.zip")
+        sender.service.exportInstalledArchive("share", output)
+        val link = requireNotNull(SkillTransfer.encode(output.readBytes()))
+        val context = RuntimeEnvironment.getApplication()
+        val reviewed = SkillTransferSource.forPreview(context, link)
+        val open = { SkillTransferSource.open(context, android.net.Uri.parse(reviewed)) }
+        val inspected = receiver.installer.inspectLocalZip(open) as SkillArchiveInspectionResult.Success
+        assertEquals("share", inspected.candidates.single().id)
+        assertFalse(File(receiver.skillsRoot, "share").exists())
+        assertTrue(receiver.installer.installLocalZip(open, expectedArchiveSha256 = inspected.archiveSha256) is SkillInstallResult.Success)
+        assertTrue(File(receiver.skillsRoot, "share/assets/sample.bin").readBytes().contentEquals(byteArrayOf(0, 1, 2, 127)))
+        assertEquals(null, SkillTransfer.encode(ByteArray(SkillTransfer.MAX_LINK_BYTES + 1)))
+        assertEquals(null, SkillTransfer.decode(link + "="))
+        assertEquals(null, SkillTransfer.decode(link.replace("etax://skill/", "https://example.com/")))
+    }
+
     @Test fun reviewedLocalArchiveMustMatchBeforeFirstInstall() {
         val fixture = fixture("local-review")
         val original = zip("SKILL.md" to skill("zip-demo", "Reviewed description."))

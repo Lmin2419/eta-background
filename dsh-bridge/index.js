@@ -97,6 +97,10 @@ export function apply(ctx, config = {}) {
       child.effect(() => () => { services.subagents = undefined }, 'dsh-bridge: subagents')
     })
     // Optional: answering continued questions needs the userQuestions service.
+    ctx.inject(['fileReferences'], (child) => {
+      services.fileReferences = child.fileReferences
+      child.effect(() => () => { services.fileReferences = undefined }, 'dsh-bridge: file references')
+    })
     ctx.inject(['userQuestions'], (child) => {
       services.userQuestions = child.userQuestions
       child.effect(() => () => { services.userQuestions = undefined }, 'dsh-bridge: userQuestions')

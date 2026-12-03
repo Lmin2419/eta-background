@@ -2,6 +2,8 @@ package io.github.mangi.eta.ui.app
 
 import android.content.ContentResolver
 import android.content.Context
+import io.github.mangi.eta.agent.skill.SkillTransfer
+import io.github.mangi.eta.agent.skill.SkillTransferSource
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,7 +137,7 @@ internal class AgentSkillsStore(
     fun importSkillZip(uriValue: String, reviewedDigest: String) {
         if (skillsState.isImporting || skillsState.busySkillId != null) return
         val uri = runCatching { Uri.parse(uriValue) }.getOrNull()
-            ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT }
+            ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT || SkillTransfer.decode(uriValue) != null }
         if (uri == null) {
             skillsState = skillsState.copy(
                 notice = newSkillNotice(
@@ -216,8 +218,7 @@ internal class AgentSkillsStore(
             val outcome = runCatching {
                 skillZipImportGateway.installLocalZip(
                     openStream = {
-                        appContext.contentResolver.openInputStream(uri)
-                            ?: error(appContext.getString(R.string.state_ui_unable_to_open_selection_9f0004))
+                        SkillTransferSource.open(appContext, uri)
                     },
                     replaceUserSkill = replaceUserSkill,
                     expectedReplacementId = expectedReplacementId,

@@ -1,0 +1,9 @@
+<resources>
+    <string name="skill_transfer_share">分享技能</string>
+    <string name="skill_transfer_paste">貼上技能連結</string>
+    <string name="skill_transfer_zip">儲存 ZIP 檔案</string>
+    <string name="skill_transfer_link">分享連結</string>
+    <string name="skill_transfer_qr">分享 QR 碼</string>
+    <string name="skill_transfer_failed">無法匯出此技能。</string>
+    <string name="skill_transfer_invalid">請選擇技能 ZIP、技能 QR 碼圖片或有效的技能連結。</string>
+</resources>

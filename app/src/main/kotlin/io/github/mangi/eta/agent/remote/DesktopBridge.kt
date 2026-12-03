@@ -381,6 +381,29 @@ internal object DesktopBridge {
         client.call("sessions.retry", mapOf("sessionId" to JsonPrimitive(sessionId), "requestId" to JsonPrimitive(UUID.randomUUID().toString())))
     }
 
+    internal data class FileCandidate(val path: String, val directory: Boolean) {
+        fun mention(): String {
+            val value = if (directory) path.trimEnd('/') + "/" else path
+            return if (value.any(Char::isWhitespace)) "@\"$value\"" else "@$value"
+        }
+    }
+
+    internal suspend fun completeFiles(sessionId: String, query: String): List<FileCandidate> {
+        val data = client.call("files.complete", mapOf(
+            "sessionId" to JsonPrimitive(sessionId), "query" to JsonPrimitive(query),
+        )).jsonObject
+        return (data["items"] as? JsonArray).orEmpty().take(24).mapNotNull { element ->
+            val row = element as? JsonObject ?: return@mapNotNull null
+            val path = row.string("path") ?: return@mapNotNull null
+            val kind = row.string("kind")
+            if (kind !in listOf("file", "directory") || path.isBlank() || path.length > 1024 ||
+                path.any { it.isISOControl() || it == '"' || it == '\\' } ||
+                path.startsWith("/") || path.startsWith("~") || Regex("^[A-Za-z]:").containsMatchIn(path) ||
+                ".." in path.split('/')) return@mapNotNull null
+            FileCandidate(path, kind == "directory")
+        }
+    }
+
     private val commandCache = ConcurrentHashMap<String, List<DesktopCommand>>()
 
     /** 会话可用的斜杠命令；插件不支持时为空。同一会话只问一次电脑。 */

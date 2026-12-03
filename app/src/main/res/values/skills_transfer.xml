@@ -1,0 +1,9 @@
+<resources>
+    <string name="skill_transfer_share">Share skill</string>
+    <string name="skill_transfer_paste">Paste a skill link</string>
+    <string name="skill_transfer_zip">Save ZIP file</string>
+    <string name="skill_transfer_link">Share link</string>
+    <string name="skill_transfer_qr">Share QR code</string>
+    <string name="skill_transfer_failed">Could not export this skill.</string>
+    <string name="skill_transfer_invalid">Choose a skill ZIP, a skill QR image or a valid skill link.</string>
+</resources>

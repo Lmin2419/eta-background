@@ -286,6 +286,13 @@ class SkillIndexService(
             }
         }
 
+    internal fun exportInstalledArchive(skillId: String, target: File) = withMutationLock {
+        val entry = listSkillsForManagement().singleOrNull { it.installed && it.id == skillId }
+            ?: throw java.io.IOException("Skill unavailable")
+        val directory = managedSkillDirectory(entry) ?: throw java.io.IOException("Invalid skill directory")
+        SkillTransfer.writeArchive(directory, target)
+    }
+
     fun listInstalledSkills(): List<SkillIndexEntry> =
         listSkillsForManagement().filter { it.installed && it.enabled }
 

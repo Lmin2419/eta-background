@@ -145,12 +145,22 @@ internal fun AgentAttachmentPickerButton(
         EtaMenuItem(stringResource(R.string.attachment_file), icon = Icons.Outlined.Description, onClick = {
             showPopup = false; filePicker.launch(arrayOf("*/*"))
         })
-        EtaMenuItem(stringResource(R.string.attachment_folder), icon = Icons.Outlined.Folder, onClick = {
-            showPopup = false; folderPicker.launch(null)
-        })
-        EtaMenuItem(stringResource(R.string.attachment_enter_path), icon = Icons.Outlined.Terminal, onClick = {
-            showPopup = false; pathInput = ""; showPathDialog = true
-        })
+        val remote = LocalRemoteComposer.current
+        if (remote == null) {
+            EtaMenuItem(stringResource(R.string.attachment_folder), icon = Icons.Outlined.Folder, onClick = {
+                showPopup = false; folderPicker.launch(null)
+            })
+            EtaMenuItem(stringResource(R.string.attachment_enter_path), icon = Icons.Outlined.Terminal, onClick = {
+                showPopup = false; pathInput = ""; showPathDialog = true
+            })
+        } else {
+            remote.onBrowseDesktopFiles?.let { browse ->
+                EtaMenuItem(stringResource(R.string.desktop_file_browse), icon = Icons.Outlined.Folder, onClick = {
+                    showPopup = false
+                    browse()
+                })
+            }
+        }
     }
 
     io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog(

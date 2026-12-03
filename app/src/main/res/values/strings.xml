@@ -1105,10 +1105,10 @@
   <string name="provider_selected">Selected</string>
   <string name="provider_set_current">Set as default</string>
   <string name="skills_checking_package">Checking skill package</string>
-  <string name="skills_import_zip">Import from ZIP</string>
+  <string name="skills_import_zip">Import a skill file or QR image</string>
   <string name="skills_installing_package">Verifying and installing. Please wait</string>
-  <string name="skills_choose_package">Choose a skill package containing SKILL.md</string>
-  <string name="skills_choose_zip">Choose ZIP skill package</string>
+  <string name="skills_choose_package">Choose a ZIP containing SKILL.md, or a skill QR image.</string>
+  <string name="skills_choose_zip">Import a skill file or QR image</string>
   <string name="skills_replace_summary">A user skill named “%1$s” (%2$s) already exists. Replacing it will overwrite all of its current files.</string>
   <string name="settings_context_extensions">Context &amp; extensions</string>
   <string name="settings_llm_providers">LLM providers</string>

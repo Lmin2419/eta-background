@@ -38,6 +38,13 @@ class DeviceModeScreensTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun sharedSkillImport() = variants("skills-transfer", deviceMode = false) {
+        val timer = io.github.mangi.eta.ui.model.SkillItemUi("timer", "日程提醒", "提醒我处理日常事项。", "user", true, true, emptyList())
+        io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen(io.github.mangi.eta.ui.model.AgentSkillsUiState(listOf(timer)), {})
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun storageCleanup() = variants("storage-cleanup", deviceMode = false) {
         val usages = io.github.mangi.eta.agent.runtime.StorageCategory.entries.associateWith { category ->
             io.github.mangi.eta.core.StorageUsage(category.ordinal + 1, 1024L * 300 * category.ordinal + 256)

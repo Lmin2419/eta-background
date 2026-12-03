@@ -1,0 +1,8 @@
+<resources>
+    <string name="desktop_file_browse">Computer files</string>
+    <string name="desktop_file_query">Search workspace paths</string>
+    <string name="desktop_file_searching">Searching…</string>
+    <string name="desktop_file_empty">No matching paths</string>
+    <string name="desktop_file_retry">Try again</string>
+    <string name="desktop_file_open_folder">Open folder</string>
+</resources>

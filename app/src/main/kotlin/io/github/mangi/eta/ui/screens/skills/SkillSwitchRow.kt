@@ -40,6 +40,7 @@ internal fun SkillSwitchRow(
     skill: SkillItemUi,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
+    onShare: () -> Unit,
     onDelete: (() -> Unit)? = null,
 ) {
     var showDescription by remember(skill.id) { mutableStateOf(false) }
@@ -55,6 +56,7 @@ internal fun SkillSwitchRow(
                             text = stringResource(R.string.ui_view_description),
                             onClick = { showDescription = true },
                         ),
+                        DropdownItem(text = stringResource(R.string.skill_transfer_share), enabled = enabled, onClick = onShare),
                         onDelete?.let { delete ->
                             DropdownItem(
                                 text = stringResource(R.string.ui_delete_3755f5),

@@ -42,6 +42,7 @@ export const RUNTIME = typeof process.versions.electron === 'string' ? 'desktop'
 /**
  * @typedef {object} BridgeHost
  * @property {any} controller - DSH `sessionController` service.
+ * @property {any} [fileReferences] - Host path completion for the addressed session.
  * @property {any} [workspaces] - DSH `workspaceRegistry` service.
  * @property {any} [subagents] - DSH `subagents` runtime (optional).
  * @property {any} [userQuestions] - DSH `userQuestions` service (optional).
@@ -619,6 +620,7 @@ class Client {
           questions: this.bridge.pendingQuestions(),
           features: ['archive', 'pin', 'questions', 'turns', 'heartbeat', 'titles', 'workspaces', 'queue-by-request', 'image-preview', 'files', 'tunnel',
             ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry',
+            ...(typeof this.host.fileReferences?.list === 'function' ? ['file-references'] : []),
             ...(this.host.commands === undefined ? [] : ['commands'])],
           tunnel: this.host.tunnel?.() ?? null,
         }
@@ -648,6 +650,8 @@ class Client {
         return this.fork(m)
       case 'sessions.retry':
         return this.retry(m)
+      case 'files.complete':
+        return this.completeFiles(requireString(m.sessionId, 'sessionId'), m.query)
       case 'commands.list':
         return this.listCommands(requireString(m.sessionId, 'sessionId'))
       case 'commands.run':
@@ -950,6 +954,24 @@ class Client {
     const agent = this.host.agentOf?.(sessionId)
     if (agent === undefined || agent === null) throw new BridgeError('not-live', 'open the session on the computer once, then try again')
     return agent
+  }
+
+  /** Path candidates come exclusively from the addressed session's host provider. */
+  async completeFiles(sessionId, query) {
+    const provider = this.host.fileReferences
+    if (typeof provider?.list !== 'function') throw new BridgeError('unavailable', 'file references are unavailable')
+    const relative = value => typeof value === 'string' && value.length <= 1024 &&
+      !/[\x00-\x1f\x7f"\\]/u.test(value) && !/^(?:\/|[A-Za-z]:|~)/u.test(value) && !value.split('/').includes('..')
+    if (!relative(query)) throw new BridgeError('bad-request', 'expected a workspace-relative query')
+    const agent = await this.agentFor(sessionId)
+    const paths = await provider.list(agent, query, this.opSignal())
+    const items = []
+    for (const entry of paths ?? []) {
+      if (!relative(entry?.path) || !entry.path || !['file', 'directory'].includes(entry.kind)) continue
+      items.push({ path: entry.path, kind: entry.kind })
+      if (items.length === 24) break
+    }
+    return { items }
   }
 
   /** Slash commands the Session's Agent offers (the desktop composer's list). @param {string} sessionId */

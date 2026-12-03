@@ -187,7 +187,10 @@ private fun SpeechResultSection(store: SpeechSettingsStore) {
 private fun SpeechRecognitionTestSection(store: SpeechSettingsStore) {
     val state by store.recognition.state.collectAsState()
     val request = rememberSpeechPermission { store.recognition.start(store.settings, store.credentials) }
+    val missingBinding = store.settings.asr == AsrProvider.BOUND &&
+        store.boundInputs.none { it.binding == store.settings.asrBinding }
     val summary = state.error
+        ?: if (missingBinding) stringResource(R.string.speech_bound_unavailable) else null
         ?: state.preview.take(200).ifBlank { state.progress }.ifBlank { null }
 
     Column {
@@ -201,7 +204,7 @@ private fun SpeechRecognitionTestSection(store: SpeechSettingsStore) {
                 summaryColor = BasicComponentDefaults.summaryColor(
                     color = if (state.error != null) StatusError else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 ),
-                enabled = !store.saving,
+                enabled = !store.saving && (state.active || !missingBinding),
                 onClick = { if (state.active) store.recognition.finish() else request() },
                 endActions = {
                     if (state.active) {
