@@ -65,6 +65,8 @@ internal object ScheduledTaskRunner {
 
     fun isTaskRunning(taskId: String): Boolean = activeByTaskId.containsKey(taskId)
 
+    internal fun isRunActive(taskId: String, runId: String): Boolean = activeByTaskId[taskId]?.runId == runId
+
     /** 取消某个正在运行的定时任务，并同步通知 AgentRuntimeService 停止模型流与工具资源。 */
     fun cancelRunningTask(context: Context, taskId: String): Boolean {
         val active = activeByTaskId[taskId] ?: return false
@@ -339,7 +341,7 @@ internal object ScheduledTaskRunner {
             .filter { it.isNotBlank() }
             .joinToString(" / ")
 
-        ScheduledTaskRepository.recordRunStarted(
+        val claimed = ScheduledTaskRepository.recordRunStarted(
             run = ScheduledTaskRun(
                 id = runId,
                 taskId = task.id,
@@ -352,6 +354,7 @@ internal object ScheduledTaskRunner {
             ),
             context = context,
         )
+        if (!claimed) return
 
         val runContext = ScheduledTaskRunContext(
             taskId = task.id,

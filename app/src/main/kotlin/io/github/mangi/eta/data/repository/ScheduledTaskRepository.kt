@@ -5,6 +5,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskAlarmScheduler
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator
 import io.github.mangi.eta.core.AppStrings
+import androidx.room.withTransaction
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.ScheduledTaskDao
 import io.github.mangi.eta.data.db.ScheduledTaskEntity
@@ -40,11 +41,13 @@ internal object ScheduledTaskRepository {
         appContext = context.applicationContext
     }
 
-    private fun dao(context: Context? = null): ScheduledTaskDao {
+    private fun database(context: Context?): EtaDatabase {
         val ctx = context?.applicationContext ?: appContext
             ?: error("ScheduledTaskRepository 未初始化")
-        return EtaDatabase.get(ctx).scheduledTaskDao()
+        return EtaDatabase.get(ctx)
     }
+
+    private fun dao(context: Context? = null): ScheduledTaskDao = database(context).scheduledTaskDao()
 
     fun observeTasks(context: Context? = null): Flow<List<ScheduledTask>> =
         dao(context).observeTasks().map { list -> list.map { it.toDomain() } }
@@ -180,19 +183,17 @@ internal object ScheduledTaskRepository {
         }
     }
 
-    suspend fun recordRunStarted(
-        run: ScheduledTaskRun,
-        context: Context? = null,
-    ) {
-        dao(context).upsertRun(run.toEntity())
-        val current = getTask(run.taskId, context) ?: return
-        dao(context).upsertTask(
-            current.copy(
-                lastRunAt = run.startedAt,
-                lastStatus = ScheduledTaskRunStatus.RUNNING,
-                updatedAt = run.startedAt,
-            ).toEntity()
-        )
+    suspend fun recordRunStarted(run: ScheduledTaskRun, context: Context? = null): Boolean {
+        require(run.status == ScheduledTaskRunStatus.RUNNING)
+        val db = database(context)
+        return db.withTransaction {
+            val d = db.scheduledTaskDao()
+            val task = d.getTask(run.taskId) ?: return@withTransaction false
+            if (d.getRun(run.id) != null) return@withTransaction false
+            d.upsertRun(run.toEntity())
+            d.upsertTask(task.copy(lastRunAt = run.startedAt, lastStatus = run.status.wireValue, updatedAt = run.startedAt))
+            true
+        }
     }
 
     /**
@@ -208,66 +209,75 @@ internal object ScheduledTaskRepository {
         rescheduleAlarm: Boolean = true,
         context: Context? = null,
     ): FinishedRunCommit? {
-        val d = dao(context)
-        d.upsertRun(run.toEntity())
-        d.trimRuns(run.taskId, keepCount = 100)
-        val current = getTask(run.taskId, context) ?: return null
+        require(run.status.isTerminal)
+        val db = database(context)
+        val commit = db.withTransaction {
+            val d = db.scheduledTaskDao()
+            val current = d.getTask(run.taskId)?.toDomain() ?: return@withTransaction null
+            val existing = d.getRun(run.id)
+            if (existing != null && (existing.taskId != run.taskId || existing.status != ScheduledTaskRunStatus.RUNNING.wireValue)) {
+                return@withTransaction null
+            }
+            d.upsertRun(run.toEntity())
+            d.trimRuns(run.taskId, keepCount = 100)
 
-        val nextFailures = when {
-            run.status.isSuccess -> 0
-            run.status.countsAsFailure -> current.consecutiveFailures + 1
-            else -> current.consecutiveFailures
-        }
-        val autoDisabled = run.status.countsAsFailure &&
-            current.enabled &&
-            nextFailures >= ScheduledTask.MAX_CONSECUTIVE_FAILURES
-        val autoDisableReason = if (autoDisabled) {
-            AppStrings.quantity(
-                R.plurals.scheduled_auto_disabled_consecutive_failures,
-                nextFailures,
-                "连续失败 %1\$d 次，已自动暂停以避免反复耗电与重试",
-                "连续失败 %1\$d 次，已自动暂停以避免反复耗电与重试",
-                nextFailures,
-            )
-        } else if (run.status.isSuccess) {
-            null
-        } else {
-            current.autoDisabledReason
-        }
+            val nextFailures = when {
+                run.status.isSuccess -> 0
+                run.status.countsAsFailure -> current.consecutiveFailures + 1
+                else -> current.consecutiveFailures
+            }
+            val autoDisabled = run.status.countsAsFailure &&
+                current.enabled &&
+                nextFailures >= ScheduledTask.MAX_CONSECUTIVE_FAILURES
+            val autoDisableReason = if (autoDisabled) {
+                AppStrings.quantity(
+                    R.plurals.scheduled_auto_disabled_consecutive_failures,
+                    nextFailures,
+                    "连续失败 %1\$d 次，已自动暂停以避免反复耗电与重试",
+                    "连续失败 %1\$d 次，已自动暂停以避免反复耗电与重试",
+                    nextFailures,
+                )
+            } else if (run.status.isSuccess) {
+                null
+            } else {
+                current.autoDisabledReason
+            }
 
-        val isOneShotFinished = advanceSchedule &&
-            current.schedule.kind == ScheduledTaskTriggerKind.ONCE &&
-            run.status != ScheduledTaskRunStatus.RUNNING
-        val nextEnabled = when {
-            autoDisabled -> false
-            isOneShotFinished -> false
-            else -> current.enabled
-        }
-        val nextRunAt = when {
-            !nextEnabled -> null
-            advanceSchedule -> ScheduledTaskScheduleCalculator.computeNextRunAt(
-                schedule = current.schedule,
-                afterMs = maxOf(nowMs, run.scheduledForAt ?: nowMs),
-                quietHours = current.quietHours,
-                defaultZone = defaultZone,
+            val isOneShotFinished = advanceSchedule &&
+                current.schedule.kind == ScheduledTaskTriggerKind.ONCE &&
+                run.status != ScheduledTaskRunStatus.RUNNING
+            val nextEnabled = when {
+                autoDisabled -> false
+                isOneShotFinished -> false
+                else -> current.enabled
+            }
+            val nextRunAt = when {
+                !nextEnabled -> null
+                advanceSchedule -> ScheduledTaskScheduleCalculator.computeNextRunAt(
+                    schedule = current.schedule,
+                    afterMs = maxOf(nowMs, run.scheduledForAt ?: nowMs),
+                    quietHours = current.quietHours,
+                    defaultZone = defaultZone,
+                )
+                else -> current.nextRunAt
+            }
+            val updatedTask = current.copy(
+                enabled = nextEnabled,
+                nextRunAt = nextRunAt,
+                lastRunAt = run.finishedAt ?: nowMs,
+                lastStatus = run.status,
+                lastSummary = run.summary.take(300),
+                consecutiveFailures = nextFailures,
+                autoDisabledReason = autoDisableReason,
+                updatedAt = nowMs,
             )
-            else -> current.nextRunAt
-        }
-        val updatedTask = current.copy(
-            enabled = nextEnabled,
-            nextRunAt = nextRunAt,
-            lastRunAt = run.finishedAt ?: nowMs,
-            lastStatus = run.status,
-            lastSummary = run.summary.take(300),
-            consecutiveFailures = nextFailures,
-            autoDisabledReason = autoDisableReason,
-            updatedAt = nowMs,
-        )
-        d.upsertTask(updatedTask.toEntity())
+            d.upsertTask(updatedTask.toEntity())
+            FinishedRunCommit(task = updatedTask, autoDisabledNow = autoDisabled)
+        } ?: return null
         if (rescheduleAlarm) {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
         }
-        return FinishedRunCommit(task = updatedTask, autoDisabledNow = autoDisabled)
+        return commit
     }
 
     /** 进程重启或系统时间/时区变化时，清理上次进程残留的 running 状态并重算所有已启用任务的下次触发点。 */
@@ -277,52 +287,57 @@ internal object ScheduledTaskRepository {
         recomputeAllSchedules: Boolean = false,
         rescheduleAlarm: Boolean = true,
         context: Context? = null,
+        isActiveRun: (String, String) -> Boolean = io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner::isRunActive,
     ) {
-        val d = dao(context)
-        val interruptedSummary = AppStrings.get(
-            R.string.scheduled_run_interrupted_process_exit,
-            "执行期间应用进程退出，任务已中断",
-        )
-        val dangling = d.runningRuns()
-        dangling.forEach { entity ->
-            d.upsertRun(
-                entity.copy(
-                    status = ScheduledTaskRunStatus.FAILED.wireValue,
-                    finishedAt = nowMs,
-                    summary = entity.summary.ifBlank { interruptedSummary },
-                )
+        val db = database(context)
+        db.withTransaction {
+            val d = db.scheduledTaskDao()
+            val interruptedSummary = AppStrings.get(
+                R.string.scheduled_run_interrupted_process_exit,
+                "执行期间应用进程退出，任务已中断",
             )
-        }
-        val tasks = d.allTasks().map { it.toDomain() }
-        tasks.forEach { task ->
-            val wasRunning = task.lastStatus == ScheduledTaskRunStatus.RUNNING
-            var updated = if (wasRunning) {
-                task.copy(
-                    lastStatus = ScheduledTaskRunStatus.FAILED,
-                    lastSummary = task.lastSummary.ifBlank { interruptedSummary },
-                    updatedAt = nowMs,
-                )
-            } else {
-                task
-            }
-            if (updated.enabled) {
-                val shouldRecompute = recomputeAllSchedules || updated.nextRunAt == null
-                if (shouldRecompute) {
-                    val recomputed = ScheduledTaskScheduleCalculator.computeNextRunAt(
-                        schedule = updated.schedule,
-                        afterMs = nowMs,
-                        quietHours = updated.quietHours,
-                        defaultZone = defaultZone,
+            val (active, dangling) = d.runningRuns().partition { isActiveRun(it.taskId, it.id) }
+            val activeTasks = active.mapTo(mutableSetOf()) { it.taskId }
+            dangling.forEach { entity ->
+                d.upsertRun(
+                    entity.copy(
+                        status = ScheduledTaskRunStatus.FAILED.wireValue,
+                        finishedAt = nowMs,
+                        summary = entity.summary.ifBlank { interruptedSummary },
                     )
-                    updated = if (recomputed == null && updated.schedule.kind == ScheduledTaskTriggerKind.ONCE) {
-                        updated.copy(enabled = false, nextRunAt = null, updatedAt = nowMs)
-                    } else {
-                        updated.copy(nextRunAt = recomputed, updatedAt = nowMs)
+                )
+            }
+            val tasks = d.allTasks().map { it.toDomain() }
+            tasks.forEach { task ->
+                val wasRunning = task.lastStatus == ScheduledTaskRunStatus.RUNNING && task.id !in activeTasks
+                var updated = if (wasRunning) {
+                    task.copy(
+                        lastStatus = ScheduledTaskRunStatus.FAILED,
+                        lastSummary = task.lastSummary.ifBlank { interruptedSummary },
+                        updatedAt = nowMs,
+                    )
+                } else {
+                    task
+                }
+                if (updated.enabled) {
+                    val shouldRecompute = recomputeAllSchedules || updated.nextRunAt == null
+                    if (shouldRecompute) {
+                        val recomputed = ScheduledTaskScheduleCalculator.computeNextRunAt(
+                            schedule = updated.schedule,
+                            afterMs = nowMs,
+                            quietHours = updated.quietHours,
+                            defaultZone = defaultZone,
+                        )
+                        updated = if (recomputed == null && updated.schedule.kind == ScheduledTaskTriggerKind.ONCE) {
+                            updated.copy(enabled = false, nextRunAt = null, updatedAt = nowMs)
+                        } else {
+                            updated.copy(nextRunAt = recomputed, updatedAt = nowMs)
+                        }
                     }
                 }
-            }
-            if (updated != task) {
-                d.upsertTask(updated.toEntity())
+                if (updated != task) {
+                    d.upsertTask(updated.toEntity())
+                }
             }
         }
         if (rescheduleAlarm) {

@@ -12,6 +12,9 @@ import io.github.mangi.eta.data.model.ScheduledTaskTriggerKind
 import io.github.mangi.eta.data.model.ScheduledTaskTriggerSource
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,6 +45,52 @@ class ScheduledTaskRepositoryTest {
     @After
     fun tearDown() {
         EtaDatabase.closeForTests()
+    }
+
+    @Test
+    fun oneRunCanBeClaimedAndFinishedOnlyOnceAcrossConcurrentCallbacks() = runBlocking {
+        val task = ScheduledTaskRepository.saveTask(
+            ScheduledTask(id = "task-duplicate", name = "Reminder", prompt = "Summarize my notes"),
+            rescheduleAlarm = false, context = context,
+        )
+        val run = ScheduledTaskRun("same-event", task.id, ScheduledTaskTriggerSource.MANUAL,
+            scheduledForAt = null, startedAt = 100, status = ScheduledTaskRunStatus.RUNNING)
+        val claims = (1..6).map { async(Dispatchers.Default) { ScheduledTaskRepository.recordRunStarted(run, context) } }.awaitAll()
+        assertEquals(1, claims.count { it })
+        val completed = run.copy(status = ScheduledTaskRunStatus.FAILED, finishedAt = 101, summary = "failed")
+        val commits = (1..6).map { async(Dispatchers.Default) {
+            ScheduledTaskRepository.recordRunFinished(completed, false, rescheduleAlarm = false, context = context)
+        } }.awaitAll()
+        assertEquals(1, commits.count { it != null })
+        assertFalse(ScheduledTaskRepository.recordRunStarted(run, context))
+        val saved = requireNotNull(ScheduledTaskRepository.getTask(task.id, context))
+        assertEquals(1, saved.consecutiveFailures)
+        assertEquals(task.nextRunAt, saved.nextRunAt)
+        assertEquals(listOf(completed), ScheduledTaskRepository.listRuns(task.id, context = context))
+    }
+
+    @Test
+    fun terminalWriteFailureRollsBackBothRowsAndAnExplicitRetrySucceeds() = runBlocking {
+        val task = ScheduledTaskRepository.saveTask(
+            ScheduledTask(id = "task-rollback", name = "Timer", prompt = "Show an update"),
+            rescheduleAlarm = false, context = context,
+        )
+        val run = ScheduledTaskRun("rollback", task.id, ScheduledTaskTriggerSource.MANUAL, null, 100,
+            status = ScheduledTaskRunStatus.RUNNING)
+        assertTrue(ScheduledTaskRepository.recordRunStarted(run, context))
+        val db = EtaDatabase.get(context).openHelper.writableDatabase
+        db.execSQL("CREATE TRIGGER fail_finish BEFORE UPDATE ON scheduled_tasks WHEN NEW.last_status = 'failed' " +
+            "BEGIN SELECT RAISE(ABORT, 'test rollback'); END")
+        val final = run.copy(status = ScheduledTaskRunStatus.FAILED, finishedAt = 101)
+        try {
+            assertTrue(runCatching {
+                ScheduledTaskRepository.recordRunFinished(final, false, rescheduleAlarm = false, context = context)
+            }.isFailure)
+            assertEquals(run, ScheduledTaskRepository.getRun(run.id, context))
+            assertEquals(ScheduledTaskRunStatus.RUNNING, ScheduledTaskRepository.getTask(task.id, context)?.lastStatus)
+        } finally { db.execSQL("DROP TRIGGER fail_finish") }
+        assertNotNull(ScheduledTaskRepository.recordRunFinished(final, false, rescheduleAlarm = false, context = context))
+        assertEquals(final, ScheduledTaskRepository.getRun(run.id, context))
     }
 
     @Test
@@ -119,6 +168,19 @@ class ScheduledTaskRepositoryTest {
         assertEquals(0, reenabled.consecutiveFailures)
         assertNull(reenabled.autoDisabledReason)
         assertNotNull(reenabled.nextRunAt)
+    }
+
+    @Test
+    fun changingTimezoneWhileARunIsLivePreservesItsHistory() = runBlocking {
+        val task = ScheduledTaskRepository.saveTask(ScheduledTask("live", "My task", "Remind me"),
+            rescheduleAlarm = false, context = context)
+        val run = ScheduledTaskRun("live-run", task.id, ScheduledTaskTriggerSource.MANUAL, null, 100,
+            status = ScheduledTaskRunStatus.RUNNING)
+        assertTrue(ScheduledTaskRepository.recordRunStarted(run, context))
+        ScheduledTaskRepository.reconcileAfterRestartOrClockChange(defaultZone = zone, recomputeAllSchedules = true,
+            rescheduleAlarm = false, context = context, isActiveRun = { taskId, id -> taskId == task.id && id == run.id })
+        assertEquals(run, ScheduledTaskRepository.getRun(run.id, context))
+        assertEquals(ScheduledTaskRunStatus.RUNNING, ScheduledTaskRepository.getTask(task.id, context)?.lastStatus)
     }
 
     @Test
