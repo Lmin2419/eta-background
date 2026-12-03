@@ -43,6 +43,48 @@ internal object ConversationSearchRepository {
         }
     }
 
+    data class Hit(val id: String, val excerpt: String, val fromUser: Boolean)
+
+    private fun hit(id: String, text: String, fromUser: Boolean, query: String): Hit? {
+        val body = if (fromUser) io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec.parse(text).request else text
+        val index = body.indexOf(query, ignoreCase = true)
+        if (index < 0) return null
+        val start = (index - 28).coerceAtLeast(0)
+        val end = (index + query.length + 64).coerceAtMost(body.length)
+        return Hit(id, body.substring(start, end), fromUser)
+    }
+
+    suspend fun messages(context: Context, id: String, loaded: io.github.mangi.eta.ui.model.AgentChatHomeUiState,
+        query: String, limit: Int): List<Hit> = withContext(Dispatchers.IO) {
+        if (query.isBlank() || limit <= 0) return@withContext emptyList()
+        val matches = mutableListOf<Hit>()
+        for (message in loaded.messages.asReversed()) {
+            ensureActive()
+            val match = when (message) {
+                is io.github.mangi.eta.ui.model.UserMessageUi -> hit(message.id, message.content, true, query)
+                is io.github.mangi.eta.ui.model.AgentMessageUi -> hit(message.id, message.content, false, query)
+                else -> null
+            }
+            if (match != null) matches += match
+            if (matches.size >= limit) return@withContext matches
+        }
+        if (loaded.hasEarlierMessages) {
+            val db = EtaDatabase.get(context.applicationContext)
+            db.withTransaction {
+                val dao = db.conversationDao()
+                dao.conversationTextCandidates(id, loaded.messageStartIndex, MessageSearchIndex.query(query)).use { rows ->
+                    while (matches.size < limit && rows.moveToNext()) {
+                        ensureActive()
+                        val key = rows.getString(0)
+                        val text = dao.restoreText("conversation_messages", key, "content", rows.getString(3))
+                        hit(key, text, rows.getString(2) == "user", query)?.let(matches::add)
+                    }
+                }
+            }
+        }
+        matches
+    }
+
     private suspend fun searchMessageStreams(dao: ConversationDao, query: String): Set<String> {
         val matches = mutableSetOf<String>()
         val cancellation = currentCoroutineContext()

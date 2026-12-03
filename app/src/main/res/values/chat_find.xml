@@ -1,0 +1,8 @@
+<resources>
+    <string name="find_chat_messages">Find in conversation</string>
+    <string name="find_chat_hint">Search messages</string>
+    <string name="find_chat_user">You</string>
+    <string name="find_chat_assistant">Assistant</string>
+    <string name="find_chat_more">Show more matches</string>
+    <string name="find_chat_unavailable">Could not open that message. Search again.</string>
+</resources>

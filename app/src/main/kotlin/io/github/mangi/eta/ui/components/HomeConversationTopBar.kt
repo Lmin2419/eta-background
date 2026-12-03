@@ -82,6 +82,7 @@ internal fun HomeConversationTopBar(
     showBackgroundCapsule: Boolean = true,
     // 09 第五期 5.1：标题胶囊菜单里的「多选消息」。
     onSelectMessages: (() -> Unit)? = null,
+    onFindMessages: (() -> Unit)? = null,
 ) {
     var settings by remember { mutableStateOf(false) }
     var savingPreset by remember { mutableStateOf(false) }
@@ -157,6 +158,7 @@ internal fun HomeConversationTopBar(
     val conversationActions = ConversationMenuActions(
         onRename = onRename?.takeIf { titled }?.let { rename -> { settings = false; rename() } },
         onExport = if (titled && canExport) ({ settings = false; onExport() }) else null,
+        onFindMessages = onFindMessages?.let { find -> { settings = false; find() } },
         onSelectMessages = onSelectMessages?.takeIf { titled }?.let { select -> { settings = false; select() } },
     )
     val presetState = onApplyPreset?.let { apply ->
@@ -362,14 +364,15 @@ private fun PresetMenuItems(state: PresetMenuState, models: AgentModelPickerUiSt
 
 /** 标题胶囊菜单里「这个对话」的操作；为 null 的不显示（新对话没有标题时两项都不显示）。 */
 internal class ConversationMenuActions(val onRename: (() -> Unit)?, val onExport: (() -> Unit)?,
-    val onSelectMessages: (() -> Unit)? = null) {
-    val any: Boolean get() = onRename != null || onExport != null || onSelectMessages != null
+    val onSelectMessages: (() -> Unit)? = null, val onFindMessages: (() -> Unit)? = null) {
+    val any: Boolean get() = onRename != null || onExport != null || onSelectMessages != null || onFindMessages != null
 }
 
 @Composable
 private fun ConversationMenuItems(actions: ConversationMenuActions) {
     actions.onRename?.let { EtaMenuItem(stringResource(R.string.action_rename), onClick = it) }
     actions.onExport?.let { EtaMenuItem(stringResource(R.string.action_export), onClick = it) }
+    actions.onFindMessages?.let { EtaMenuItem(stringResource(R.string.find_chat_messages), onClick = it) }
     actions.onSelectMessages?.let { EtaMenuItem(stringResource(R.string.message_selection_start), onClick = it) }
 }
 

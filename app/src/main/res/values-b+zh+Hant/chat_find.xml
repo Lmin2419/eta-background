@@ -1,0 +1,8 @@
+<resources>
+    <string name="find_chat_messages">尋找對話正文</string>
+    <string name="find_chat_hint">輸入訊息關鍵字</string>
+    <string name="find_chat_user">我</string>
+    <string name="find_chat_assistant">助手</string>
+    <string name="find_chat_more">顯示更多結果</string>
+    <string name="find_chat_unavailable">未能定位到這則訊息，請重新尋找。</string>
+</resources>

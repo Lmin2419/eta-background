@@ -916,6 +916,54 @@ internal fun AgentConversationMessages(
     val hasReadingBar = !assistantOverlay && visibleMessages.isNotEmpty() &&
         (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE || chapter >= 0)
     var jumpId by remember { mutableStateOf<String?>(null) }
+    val find = LocalChatFind.current
+    val findId = find?.pending
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(findId, messageStartIndex, historyLoadState, pageStart, timelineEntries, isStreaming, editTargetMessageId) {
+        val id = findId ?: return@LaunchedEffect
+        onBottomAnchorChanged(false)
+        val target = visibleMessages.indexOfFirst { it.id == id }
+        if (target < 0 && hasEarlierMessages && !isStreaming && editTargetMessageId == null &&
+            historyLoadState != ConversationHistoryLoadState.Failed) {
+            if (historyLoadState == ConversationHistoryLoadState.Idle) {
+                onHistoryViewportChanged(false)
+                onLoadEarlierMessages()
+            }
+            return@LaunchedEffect
+        }
+        if (target >= 0 && journal && target !in pageStart until pageEnd) {
+            val turn = turnStarts.lastOrNull { it <= target } ?: turnStarts.firstOrNull()
+            if (turn != null) {
+                selectedChapter = visibleMessages[turn].id
+                return@LaunchedEffect
+            }
+        }
+        val index = timelineEntries.indexOfFirst { it is AgentTimelineEntry.Message && it.key == id }
+        if (index >= 0) {
+            scrollState.scrollToItem(index + earlierMessagesItemCount)
+            find.highlight = id
+        } else {
+            // A completed turn may hide intermediate assistant text under its summary.
+            val collapsed = rawTimelineEntries.takeWhile { it.key != id }.lastOrNull {
+                it is AgentTimelineEntry.Message && it.message is UserMessageUi
+            }?.key
+            val group = timelineEntries.indexOfFirst { it.key == collapsed }
+            val fold = timelineEntries.getOrNull(group + 1) as? AgentTimelineEntry.TurnProcess
+            if (target >= 0 && group >= 0 && fold != null && !fold.expanded) {
+                expandedTurns = expandedTurns + fold.key
+                return@LaunchedEffect
+            }
+            EtaToastCenter.show(context, R.string.find_chat_unavailable)
+            find.open = true
+        }
+        find.pending = null
+    }
+    LaunchedEffect(find?.highlight) {
+        if (find?.highlight != null) {
+            kotlinx.coroutines.delay(1800)
+            find.highlight = null
+        }
+    }
     LaunchedEffect(jumpId, timelineEntries) {
         val id = jumpId ?: return@LaunchedEffect
         val index = timelineEntries.indexOfFirst { entry ->
@@ -993,7 +1041,10 @@ internal fun AgentConversationMessages(
                     // 历史轮次被编辑、删除或重新生成时必须立即退出；退出动画会让已从
                     // 状态中裁掉的旧消息继续绘制，并与同位置的新流式消息短暂重叠。
                     fadeOutSpec = null,
-                ).etaRiseIn(remember { entry.key in freshTimelineKeys })
+                ).etaRiseIn(remember { entry.key in freshTimelineKeys }).then(
+                    if (find?.highlight == entry.key) Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
+                    else Modifier
+                )
                 when (entry) {
                     is AgentTimelineEntry.Message -> {
                         val message = entry.message

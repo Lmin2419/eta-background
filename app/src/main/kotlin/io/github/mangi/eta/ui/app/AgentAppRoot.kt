@@ -338,6 +338,7 @@ fun AgentAppRoot(
     }
     var conversationRenameTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     // 09 第五期 5.1：消息多选的状态放在根上，标题胶囊菜单和消息列表共用。
+    val findMessages = remember(agentState.conversationPaneState.selectedConversationId) { io.github.mangi.eta.ui.components.ChatFindState() }
     val messageSelection = remember { io.github.mangi.eta.ui.components.MessageSelectionState() }
     var conversationDeleteTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     var conversationExportTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
@@ -908,6 +909,10 @@ fun AgentAppRoot(
                         conversationRenameTarget = pane.conversations.firstOrNull { it.id == pane.selectedConversationId }
                     },
                     showBackgroundCapsule = home.messages.isNotEmpty(),
+                    onFindMessages = { findMessages.open = true }.takeIf {
+                        home.roleplay == null && home.isConversationLoaded && !home.isStreaming && home.messageEdit == null &&
+                            agentState.conversationPaneState.selectedConversationId != null
+                    },
                     onSelectMessages = { messageSelection.start() }.takeIf { !home.isStreaming && home.messages.isNotEmpty() },
                     presets = modelPresets,
                     reasoningEffort = home.reasoningEffort,
@@ -1002,7 +1007,11 @@ fun AgentAppRoot(
                     },
                 )
                 RoutedShell(route = AppRoute.Home) {
-                    androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides turnReuse) {
+                    androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides turnReuse,
+                        io.github.mangi.eta.ui.components.LocalChatFind provides findMessages) {
+                    if (findMessages.open && selectedId != null) io.github.mangi.eta.ui.components.ChatFindDialog(
+                        findMessages, selectedId, agentState.homeState)
+
                     AgentHomeScreen(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,

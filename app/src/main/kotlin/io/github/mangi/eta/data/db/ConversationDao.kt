@@ -187,6 +187,13 @@ internal interface ConversationDao : ChunkedTextDao {
         "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id WHERE f.terms MATCH 'overflow'")
     fun messageSearchCursor(query: String): Cursor
 
+    @Query("SELECT m.id, m.sort_index, m.type, m.content FROM conversation_messages m " +
+        "WHERE m.conversation_id = :conversation AND m.sort_index < :before AND m.type IN ('user','assistant') " +
+        "AND m.id IN (SELECT message_id FROM message_search_fts WHERE terms MATCH :query " +
+        "UNION SELECT message_id FROM message_search_fts WHERE terms MATCH 'overflow') ORDER BY m.sort_index DESC")
+    fun conversationTextCandidates(conversation: String, before: Int, query: String): Cursor
+
+
     @Query("UPDATE message_search_fts SET terms = :terms WHERE rowid IN (SELECT rowid FROM message_search_fts WHERE lookup MATCH :lookup)")
     suspend fun setSearchTerms(lookup: String, terms: String): Int
 
