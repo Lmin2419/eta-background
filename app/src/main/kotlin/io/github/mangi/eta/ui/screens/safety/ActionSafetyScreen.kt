@@ -137,7 +137,7 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
             })
     }
 
-    if (adding) AddProtectedAppDialog(installed.filterNot { it.packageName in protected.mapTo(mutableSetOf()) { p -> p.packageName } },
+    if (adding) AppPickerDialog(stringResource(R.string.safety_apps_add), installed.filterNot { it.packageName in protected.mapTo(mutableSetOf()) { p -> p.packageName } },
         onPick = { app -> adding = false; ActionSafetySettings.setProtectedApps(protected + app) },
         onDismiss = { adding = false })
 }
@@ -151,14 +151,15 @@ private fun ConfirmSwitch(kind: CriticalActionKind, version: Int, title: Int, su
         onCheckedChange = { ActionSafetySettings.setConfirm(kind, it) })
 }
 
+/** 从装着的应用里选一个（「AI 不碰的应用」、定时任务的「收到通知」共用）。 */
 @Composable
-private fun AddProtectedAppDialog(candidates: List<ProtectedApp>, onPick: (ProtectedApp) -> Unit, onDismiss: () -> Unit) {
+internal fun AppPickerDialog(title: String, candidates: List<ProtectedApp>, onPick: (ProtectedApp) -> Unit, onDismiss: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val filtered = remember(query, candidates) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) candidates else candidates.filter { q in it.label.lowercase() || q in it.packageName.lowercase() }
     }
-    EtaCouiDialog(show = true, title = stringResource(R.string.safety_apps_add), message = null, onDismissRequest = onDismiss,
+    EtaCouiDialog(show = true, title = title, message = null, onDismissRequest = onDismiss,
         closeText = stringResource(R.string.action_cancel)) {
         Column(Modifier.fillMaxWidth()) {
             EtaSearchField(query, { query = it }, stringResource(R.string.safety_apps_search), Modifier.fillMaxWidth())

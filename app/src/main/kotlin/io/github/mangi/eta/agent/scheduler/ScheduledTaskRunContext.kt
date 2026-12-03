@@ -63,6 +63,8 @@ internal data class ScheduledTaskRunContext(
                 }.orEmpty()
                 "因设备先前休眠/离线，当前为延迟补跑（原计划时间：$scheduledText）"
             }
+            ScheduledTaskTriggerSource.EVENT -> "由事件触发（连上指定 Wi-Fi，或指定应用来了新通知），触发原因写在任务说明末尾"
+            ScheduledTaskTriggerSource.CHAIN -> "作为任务链的下一步，在上一步成功完成后自动触发；上一步的结果写在任务说明末尾"
         }
         val deliveryDesc = when (deliveryMode) {
             ScheduledTaskDeliveryMode.ALWAYS ->

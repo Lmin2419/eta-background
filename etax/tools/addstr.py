@@ -15,7 +15,7 @@ LOCALES = {"values": 0, "values-b+zh+Hans": 1, "values-b+zh+Hant": 2}
 
 
 def escape(value: str) -> str:
-    value = value.replace("&", "&amp;").replace("<", "&lt;")
+    value = value.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "\\n")
     value = value.replace("'", "\\'").replace('"', '\\"')
     if value[:1] in ("@", "?"):
         value = "\\" + value

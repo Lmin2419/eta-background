@@ -116,6 +116,8 @@ internal object ScheduledTaskScheduleCalculator {
                 val parsed = parseCron(schedule.cronExpression) ?: return null
                 findNextCronOccurrence(parsed, afterMs, zone, quietHours)
             }
+            // 事件触发没有排期时间，不进闹钟。
+            ScheduledTaskTriggerKind.WIFI, ScheduledTaskTriggerKind.NOTIFICATION -> null
         }
     }
 
@@ -185,6 +187,16 @@ internal object ScheduledTaskScheduleCalculator {
                         )
                     else -> null
                 }
+            }
+            ScheduledTaskTriggerKind.WIFI -> when {
+                schedule.wifiSsid.isBlank() -> AppStrings.get(R.string.scheduled_error_wifi_required, "请填写要连上的 Wi-Fi 名称")
+                schedule.eventCooldownMinutes !in 0..24 * 60 -> AppStrings.get(R.string.scheduled_error_cooldown_range, "冷却时间需在 0 到 24 小时之间")
+                else -> null
+            }
+            ScheduledTaskTriggerKind.NOTIFICATION -> when {
+                schedule.notificationPackage.isBlank() -> AppStrings.get(R.string.scheduled_error_notification_app_required, "请选择哪个应用的通知")
+                schedule.eventCooldownMinutes !in 0..24 * 60 -> AppStrings.get(R.string.scheduled_error_cooldown_range, "冷却时间需在 0 到 24 小时之间")
+                else -> null
             }
         }
     }
@@ -313,6 +325,11 @@ internal object ScheduledTaskScheduleCalculator {
                 }
                 AppStrings.get(R.string.scheduled_schedule_cron, "Cron · %1\$s", expr)
             }
+            ScheduledTaskTriggerKind.WIFI ->
+                AppStrings.get(R.string.scheduled_schedule_wifi, "连上 Wi-Fi「%1\$s」时", schedule.wifiSsid)
+            ScheduledTaskTriggerKind.NOTIFICATION ->
+                AppStrings.get(R.string.scheduled_schedule_notification, "收到「%1\$s」的新通知时",
+                    schedule.notificationAppLabel.ifBlank { schedule.notificationPackage })
         }
         return if (schedule.requiresCharging) timing + " · " +
             AppStrings.get(R.string.scheduled_only_charging, "仅充电时运行") else timing

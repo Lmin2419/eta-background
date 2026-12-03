@@ -12,12 +12,17 @@ class AgentNotificationHistoryService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         record(sbn)
+        // C6：指定应用来新通知时运行定时任务（只认新到的，见 NotificationArrivals）。
+        runCatching { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.onNotificationPosted(this, sbn) }
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
         connectedService = this
-        activeNotifications?.forEach(::record)
+        val active = runCatching { activeNotifications }.getOrNull()
+        active?.forEach(::record)
+        // 重连时已经在通知栏里的不算新到，避免回放触发任务。
+        io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.onListenerConnected(active)
     }
 
     override fun onListenerDisconnected() {

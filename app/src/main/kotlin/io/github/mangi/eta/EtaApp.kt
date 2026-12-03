@@ -91,6 +91,9 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
                     rescheduleAlarm = true,
                     context = this@EtaApp,
                 )
+                // C6：登记「连上 Wi-Fi 时」，补跑进程被杀时没接上的任务链下一步。
+                io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatch(this@EtaApp)
+                io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.resumePending(this@EtaApp)
             }.onFailure { throwable ->
                 AndroidAgentLogger.warn(
                     "Scheduled task reconcile failed: type=${throwable.safeLogType()}"

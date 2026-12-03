@@ -77,6 +77,10 @@ internal class ScheduledTaskSystemReceiver : BroadcastReceiver() {
                         context = appContext,
                     )
                 }
+                // C6：「连上 Wi-Fi 时」的系统登记不跨重启、不跨覆盖安装，重新登记。
+                if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+                    ScheduledTaskEvents.syncWifiWatch(appContext)
+                }
             } catch (failure: Throwable) {
                 AndroidAgentLogger.warn("Scheduled system reconcile failed: type=${failure.safeLogType()}")
             } finally {

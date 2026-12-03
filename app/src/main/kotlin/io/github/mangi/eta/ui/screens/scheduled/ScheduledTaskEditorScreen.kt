@@ -15,6 +15,10 @@ import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -32,7 +37,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.safety.ActionSafetySettings
+import io.github.mangi.eta.agent.device.AgentNotificationHistoryService
+import io.github.mangi.eta.agent.safety.ProtectedApp
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskChains
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator
+import io.github.mangi.eta.ui.screens.safety.AppPickerDialog
+import io.github.mangi.eta.ui.screens.safety.installedLauncherApps
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskCapabilities
@@ -112,6 +124,15 @@ internal fun ScheduledTaskEditorScreen(
     var onceTriggerAtMs by remember { mutableLongStateOf(System.currentTimeMillis() + 60 * 60_000L) }
     var requiresCharging by remember { mutableStateOf(preset?.schedule?.requiresCharging ?: false) }
     var cronExpression by remember { mutableStateOf("0 9 * * 1-5") }
+    // C6：连上 Wi-Fi、收到通知时运行；做完接着做哪个任务。
+    var wifiSsid by remember { mutableStateOf("") }
+    var notificationPackage by remember { mutableStateOf("") }
+    var notificationAppLabel by remember { mutableStateOf("") }
+    var eventCooldownMinutes by remember { mutableIntStateOf(30) }
+    var thenTaskId by remember { mutableStateOf<String?>(null) }
+    var showAppPicker by remember { mutableStateOf(false) }
+    // 新建的任务也先定好 ID，「完成后接着做」的检查（不能接自己、不成环）要用。
+    val draftId = remember(taskId) { taskId?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString() }
     var deliveryMode by remember { mutableStateOf(preset?.deliveryMode ?: ScheduledTaskDeliveryMode.ALWAYS) }
     var showRunningNotification by remember { mutableStateOf(false) }
     var sessionMode by remember { mutableStateOf(preset?.sessionMode ?: ScheduledTaskSessionMode.ISOLATED) }
@@ -140,6 +161,11 @@ internal fun ScheduledTaskEditorScreen(
                 existing.schedule.triggerAtEpochMs?.let { onceTriggerAtMs = it }
                 requiresCharging = existing.schedule.requiresCharging
                 cronExpression = existing.schedule.cronExpression.ifBlank { "0 9 * * 1-5" }
+                wifiSsid = existing.schedule.wifiSsid
+                notificationPackage = existing.schedule.notificationPackage
+                notificationAppLabel = existing.schedule.notificationAppLabel
+                eventCooldownMinutes = existing.schedule.eventCooldownMinutes
+                thenTaskId = existing.thenTaskId
                 deliveryMode = existing.deliveryMode
                 showRunningNotification = existing.showRunningNotification
                 sessionMode = existing.sessionMode
@@ -154,7 +180,8 @@ internal fun ScheduledTaskEditorScreen(
         initialized = true
     }
 
-    val currentSchedule = remember(triggerKind, hour, minute, daysOfWeek, intervalMinutes, onceTriggerAtMs, cronExpression, requiresCharging) {
+    val currentSchedule = remember(triggerKind, hour, minute, daysOfWeek, intervalMinutes, onceTriggerAtMs, cronExpression, requiresCharging,
+        wifiSsid, notificationPackage, notificationAppLabel, eventCooldownMinutes) {
         ScheduledTaskSchedule(
             kind = triggerKind,
             triggerAtEpochMs = if (triggerKind == ScheduledTaskTriggerKind.ONCE) onceTriggerAtMs else null,
@@ -164,6 +191,10 @@ internal fun ScheduledTaskEditorScreen(
             intervalMinutes = intervalMinutes,
             cronExpression = cronExpression.trim(),
             requiresCharging = requiresCharging,
+            wifiSsid = wifiSsid.trim(),
+            notificationPackage = notificationPackage,
+            notificationAppLabel = notificationAppLabel,
+            eventCooldownMinutes = eventCooldownMinutes,
         )
     }
     val previewNowMs = remember(currentSchedule, quietHoursEnabled) { System.currentTimeMillis() }
@@ -182,7 +213,52 @@ internal fun ScheduledTaskEditorScreen(
             ScheduledTaskScheduleCalculator.formatNextRunLabel(next, previewNowMs)
         }
     }
-    val nextRunPreview = scheduleError ?: stringResource(R.string.scheduled_next_run_prefix, nextRunLabel.orEmpty())
+    val isEvent = triggerKind.isEvent
+    val nextRunPreview = scheduleError ?: if (isEvent) stringResource(R.string.scheduled_event_preview,
+        ScheduledTaskScheduleCalculator.describeSchedule(currentSchedule.copy(requiresCharging = false)),
+        ScheduledTaskEvents.cooldownText(context, eventCooldownMinutes))
+    else stringResource(R.string.scheduled_next_run_prefix, nextRunLabel.orEmpty())
+
+    // 「连上 Wi-Fi」：填入当前 Wi-Fi 要定位权限；在后台认出 Wi-Fi 要「始终允许」。「收到通知」：要通知使用权。
+    fun granted(permission: String) = context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var backgroundLocation by remember { mutableStateOf(granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) }
+    var listenerEnabled by remember { mutableStateOf(AgentNotificationHistoryService.isEnabled(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        backgroundLocation = granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        listenerEnabled = AgentNotificationHistoryService.isEnabled(context)
+        onPauseOrDispose { }
+    }
+    val wifiUnreadableText = stringResource(R.string.scheduled_wifi_unreadable)
+    val readCurrentWifi: () -> Unit = {
+        val ssid = ScheduledTaskEvents.currentSsid(context)
+        if (ssid != null) wifiSsid = ssid else EtaToastCenter.show(context, wifiUnreadableText, Toast.LENGTH_SHORT)
+    }
+    val locationLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { ok -> if (ok) readCurrentWifi() else EtaToastCenter.show(context, wifiUnreadableText, Toast.LENGTH_SHORT) }
+    val fillCurrentWifi: () -> Unit = {
+        if (granted(android.Manifest.permission.ACCESS_FINE_LOCATION)) readCurrentWifi()
+        else locationLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+    val openAppDetails: () -> Unit = {
+        runCatching {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", context.packageName, null)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+    val openListenerSettings: () -> Unit = {
+        runCatching {
+            context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+    val cooldownChoices = listOf(5, 15, 30, 60, 180)
+    val allTasks by produceState(emptyList<ScheduledTask>(), taskId) {
+        value = withContext(Dispatchers.IO) { runCatching { ScheduledTaskRepository.allTasks(context) }.getOrDefault(emptyList()) }
+    }
+    val chainCandidates = remember(allTasks, draftId) {
+        allTasks.filter { it.id != draftId && ScheduledTaskChains.checkLink(draftId, it.id, allTasks) == null }
+    }
 
     val pickerState = remember(providers, primaryProviderId, primaryModelId) {
         AgentModelPickerProjector.project(providers, primaryProviderId, primaryModelId)
@@ -245,7 +321,7 @@ internal fun ScheduledTaskEditorScreen(
             scope.launch {
                 val nowMs = System.currentTimeMillis()
                 val existing = loadedExisting
-                val taskToSave = (existing ?: ScheduledTask(id = UUID.randomUUID().toString(), name = name.trim(), prompt = prompt.trim())).copy(
+                val taskToSave = (existing ?: ScheduledTask(id = draftId, name = name.trim(), prompt = prompt.trim())).copy(
                     name = name.trim(),
                     prompt = prompt.trim(),
                     enabled = existing?.enabled ?: true,
@@ -259,6 +335,7 @@ internal fun ScheduledTaskEditorScreen(
                     reasoningEffort = selectedReasoningEffort,
                     capabilities = capabilities,
                     timeoutSeconds = timeoutSeconds,
+                    thenTaskId = thenTaskId,
                 )
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
@@ -287,6 +364,8 @@ internal fun ScheduledTaskEditorScreen(
         ScheduledTaskTriggerKind.INTERVAL to stringResource(R.string.scheduled_trigger_interval),
         ScheduledTaskTriggerKind.ONCE to stringResource(R.string.scheduled_trigger_once),
         ScheduledTaskTriggerKind.CRON to stringResource(R.string.scheduled_trigger_cron),
+        ScheduledTaskTriggerKind.WIFI to stringResource(R.string.scheduled_trigger_wifi),
+        ScheduledTaskTriggerKind.NOTIFICATION to stringResource(R.string.scheduled_trigger_notification),
     )
     val deliveryOptions = listOf(
         ScheduledTaskDeliveryMode.ALWAYS to stringResource(R.string.scheduled_delivery_option_always),
@@ -356,6 +435,19 @@ internal fun ScheduledTaskEditorScreen(
                         pickerTarget = null
                     },
                 )
+            }
+            if (showAppPicker) {
+                val apps by produceState(emptyList<ProtectedApp>()) {
+                    value = withContext(Dispatchers.IO) {
+                        ActionSafetySettings.init(context)
+                        val guarded = ActionSafetySettings.protectedApps().mapTo(mutableSetOf()) { it.packageName }
+                        // 「AI 不碰的应用」不能用来触发任务。
+                        installedLauncherApps(context).filterNot { it.packageName in guarded }
+                    }
+                }
+                AppPickerDialog(stringResource(R.string.scheduled_notification_app_pick), apps,
+                    onPick = { app -> notificationPackage = app.packageName; notificationAppLabel = app.label; showAppPicker = false },
+                    onDismiss = { showAppPicker = false })
             }
             EtaSheet(
                 show = showModelSheet,
@@ -479,6 +571,66 @@ internal fun ScheduledTaskEditorScreen(
                             )
                         }
                     }
+                    ScheduledTaskTriggerKind.WIFI -> {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            TextField(
+                                value = wifiSsid,
+                                onValueChange = { wifiSsid = it.take(64) },
+                                label = stringResource(R.string.scheduled_wifi_ssid_label),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        EtaPreferenceDivider(hasLeading = false)
+                        EtaArrowPreference(
+                            title = stringResource(R.string.scheduled_wifi_use_current),
+                            startAction = { EtaPreferenceIcon(Icons.Outlined.Wifi, tint = EtaPreferenceColors.Blue) },
+                            onClick = fillCurrentWifi,
+                        )
+                        if (!backgroundLocation) {
+                            EtaPreferenceDivider()
+                            EtaArrowPreference(
+                                title = stringResource(R.string.scheduled_wifi_background_title),
+                                summary = stringResource(R.string.scheduled_wifi_background_summary),
+                                startAction = { EtaPreferenceIcon(Icons.Outlined.LocationOn, tint = EtaPreferenceColors.Orange) },
+                                onClick = openAppDetails,
+                            )
+                        }
+                    }
+                    ScheduledTaskTriggerKind.NOTIFICATION -> {
+                        EtaArrowPreference(
+                            title = stringResource(R.string.scheduled_notification_app),
+                            startAction = { EtaPreferenceIcon(Icons.Outlined.Apps, tint = EtaPreferenceColors.Blue) },
+                            endActions = {
+                                Text(
+                                    notificationAppLabel.ifBlank { stringResource(R.string.scheduled_notification_app_pick) },
+                                    style = EtaTheme.type.body,
+                                    color = EtaTheme.colors.textSecondary,
+                                    maxLines = 1,
+                                )
+                            },
+                            onClick = { showAppPicker = true },
+                        )
+                        if (!listenerEnabled) {
+                            EtaPreferenceDivider()
+                            EtaArrowPreference(
+                                title = stringResource(R.string.scheduled_notification_access_missing),
+                                summary = stringResource(R.string.scheduled_notification_access_summary),
+                                startAction = { EtaPreferenceIcon(Icons.Outlined.Notifications, tint = EtaPreferenceColors.Orange) },
+                                onClick = openListenerSettings,
+                            )
+                        }
+                    }
+                }
+                if (isEvent) {
+                    EtaPreferenceDivider(hasLeading = false)
+                    EtaOverlayDropdownPreference(
+                        title = stringResource(R.string.scheduled_event_cooldown),
+                        items = cooldownChoices.map { ScheduledTaskEvents.cooldownText(context, it) },
+                        selectedIndex = cooldownChoices.indexOf(eventCooldownMinutes).takeIf { it >= 0 } ?: 2,
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.AccessTime, tint = EtaPreferenceColors.Blue) },
+                        onSelectedIndexChange = { eventCooldownMinutes = cooldownChoices[it] },
+                    )
                 }
                 EtaPreferenceDivider(hasLeading = false)
                 EtaPreference(
@@ -488,6 +640,19 @@ internal fun ScheduledTaskEditorScreen(
                     } else {
                         top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor()
                     },
+                )
+            }
+        }
+        item(key = "chain") {
+            EtaListGroup {
+                val noneLabel = stringResource(R.string.scheduled_chain_none)
+                EtaOverlayDropdownPreference(
+                    title = stringResource(R.string.scheduled_chain_then),
+                    summary = stringResource(R.string.scheduled_chain_hint, ScheduledTask.MAX_CHAIN_STEPS),
+                    items = listOf(noneLabel) + chainCandidates.map { it.name },
+                    selectedIndex = chainCandidates.indexOfFirst { it.id == thenTaskId }.let { if (it >= 0) it + 1 else 0 },
+                    startAction = { EtaPreferenceIcon(Icons.Outlined.Link, tint = EtaPreferenceColors.Teal) },
+                    onSelectedIndexChange = { thenTaskId = if (it == 0) null else chainCandidates[it - 1].id },
                 )
             }
         }
@@ -600,13 +765,16 @@ internal fun ScheduledTaskEditorScreen(
         }
         item(key = "advanced") {
             EtaListGroup(title = stringResource(R.string.scheduled_ed_section_advanced)) {
-                EtaOverlayDropdownPreference(
-                    title = stringResource(R.string.scheduled_ed_misfire),
-                    items = misfireOptions.map { it.second },
-                    selectedIndex = misfireOptions.indexOfFirst { it.first == misfirePolicy }.coerceAtLeast(0),
-                    onSelectedIndexChange = { misfirePolicy = misfireOptions[it].first },
-                )
-                EtaPreferenceDivider(hasLeading = false)
+                // 事件触发没有「错过的时间点」，不显示补跑设置。
+                if (!isEvent) {
+                    EtaOverlayDropdownPreference(
+                        title = stringResource(R.string.scheduled_ed_misfire),
+                        items = misfireOptions.map { it.second },
+                        selectedIndex = misfireOptions.indexOfFirst { it.first == misfirePolicy }.coerceAtLeast(0),
+                        onSelectedIndexChange = { misfirePolicy = misfireOptions[it].first },
+                    )
+                    EtaPreferenceDivider(hasLeading = false)
+                }
                 EtaSwitchPreference(
                     title = stringResource(R.string.scheduled_ed_quiet_hours),
                     summary = stringResource(R.string.scheduled_ed_quiet_hours_summary),

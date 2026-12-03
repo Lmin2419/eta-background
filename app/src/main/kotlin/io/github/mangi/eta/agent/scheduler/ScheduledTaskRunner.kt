@@ -146,6 +146,35 @@ internal object ScheduledTaskRunner {
         return if (launched) ManualTriggerResult.Started else ManualTriggerResult.AlreadyRunning
     }
 
+    /**
+     * C6 事件触发（Wi-Fi、通知）：[runId] 由事件决定（同一事件同一个 ID，重复回调只会开始一次）；
+     * 冷却时间内、免打扰时段、要求充电但没在充电时静默不跑（事件可能很频繁，不往历史里堆「已跳过」）。
+     */
+    suspend fun triggerEvent(context: Context, task: ScheduledTask, runId: String, eventNote: String,
+        nowMs: Long = System.currentTimeMillis()): Boolean {
+        val appContext = context.applicationContext
+        if (!task.enabled || !task.schedule.kind.isEvent) return false
+        val cooldownMs = task.schedule.eventCooldownMinutes.coerceIn(0, 24 * 60) * 60_000L
+        val last = task.lastRunAt
+        if (last != null && cooldownMs > 0 && nowMs - last < cooldownMs) return false
+        val zone = ScheduledTaskScheduleCalculator.resolveZone(task.schedule)
+        if (ScheduledTaskScheduleCalculator.isInQuietHours(nowMs, task.quietHours, zone)) return false
+        if (task.schedule.requiresCharging &&
+            appContext.getSystemService(android.os.BatteryManager::class.java)?.isCharging != true) return false
+        if (ScheduledTaskRepository.getRun(runId, appContext) != null) return false
+        return launchExecution(appContext, task, ScheduledTaskTriggerSource.EVENT, scheduledForAt = null,
+            advanceSchedule = false, runIdOverride = runId, promptNote = eventNote)
+    }
+
+    /** C6 任务链的下一步（[runId] = `chain-<上一步>`，见 [ScheduledTaskChains]）。 */
+    suspend fun triggerChained(context: Context, task: ScheduledTask, runId: String, handoff: String): Boolean {
+        val appContext = context.applicationContext
+        if (!task.enabled) return false
+        if (ScheduledTaskRepository.getRun(runId, appContext) != null) return false
+        return launchExecution(appContext, task, ScheduledTaskTriggerSource.CHAIN, scheduledForAt = null,
+            advanceSchedule = false, runIdOverride = runId, promptNote = handoff)
+    }
+
     sealed interface ManualTriggerResult {
         data object Started : ManualTriggerResult
         data object AlreadyRunning : ManualTriggerResult
@@ -158,9 +187,11 @@ internal object ScheduledTaskRunner {
         triggerSource: ScheduledTaskTriggerSource,
         scheduledForAt: Long?,
         advanceSchedule: Boolean,
+        runIdOverride: String? = null,
+        promptNote: String? = null,
     ): Boolean {
         val startedAt = System.currentTimeMillis()
-        val runId = "sched-${UUID.randomUUID()}"
+        val runId = runIdOverride ?: "sched-${UUID.randomUUID()}"
 
         // 若上次运行仍在进行，记为跳过并推进下次排期，防止重叠并发。
         if (activeByTaskId.containsKey(task.id)) {
@@ -239,6 +270,7 @@ internal object ScheduledTaskRunner {
                     advanceSchedule = advanceSchedule,
                     timeoutMs = timeoutMs,
                     execution = active,
+                    promptNote = promptNote,
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -299,7 +331,10 @@ internal object ScheduledTaskRunner {
         advanceSchedule: Boolean,
         timeoutMs: Long,
         execution: ActiveExecution?,
+        promptNote: String? = null,
     ) {
+        // 事件、任务链把「为什么现在跑 / 上一步的结果」接在提示后面。
+        val prompt = if (promptNote.isNullOrBlank()) task.prompt else task.prompt + "\n\n" + promptNote
         val archiveKey = when (task.sessionMode) {
             ScheduledTaskSessionMode.DEDICATED ->
                 task.dedicatedConversationKey?.takeIf { it.isNotBlank() } ?: "task-${task.id}"
@@ -370,7 +405,7 @@ internal object ScheduledTaskRunner {
             startedAt = startedAt,
         )
         val archivePayload = AgentExternalArchivePayload(
-            userText = task.prompt,
+            userText = prompt,
             conversationKey = archiveKey,
             title = task.name.ifBlank { context.getString(R.string.route_scheduled_tasks) },
             thinkingEnabled = baseModelConfig.thinkingEnabled,
@@ -379,7 +414,7 @@ internal object ScheduledTaskRunner {
         )
         val request = AgentRuntimeWire.RunRequest(
             runId = runId,
-            prompt = task.prompt,
+            prompt = prompt,
             images = emptyList(),
             config = baseModelConfig,
             handoff = AgentRuntimeWire.EntryHandoff(
@@ -483,6 +518,11 @@ internal object ScheduledTaskRunner {
                 reason = commit.task.autoDisabledReason ?: summary,
                 autoDisabled = commit.autoDisabledNow,
             )
+        }
+        // C6 任务链：成功落库后才接着拉起下一步（下一步的运行 ID 由这一步决定，重复调用只会开始一次）。
+        if (commit != null && status.isSuccess) {
+            runCatching { ScheduledTaskChains.onRunFinished(context, commit.task, committedRun) }
+                .onFailure { AndroidAgentLogger.warn("Scheduled chain hand-off failed: ${it.javaClass.simpleName}") }
         }
     }
 

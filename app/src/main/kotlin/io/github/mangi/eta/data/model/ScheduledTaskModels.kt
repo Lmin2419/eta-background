@@ -16,7 +16,14 @@ enum class ScheduledTaskTriggerKind(val wireValue: String) {
     WEEKDAYS("weekdays"),
     WEEKLY("weekly"),
     INTERVAL("interval"),
-    CRON("cron");
+    CRON("cron"),
+    /** C6：连上指定 Wi-Fi 时运行（[ScheduledTaskSchedule.wifiSsid]）。 */
+    WIFI("wifi"),
+    /** C6：指定应用发来新通知时运行（[ScheduledTaskSchedule.notificationPackage]）。 */
+    NOTIFICATION("notification");
+
+    /** 事件触发：没有排期时间，不进闹钟；由系统事件拉起。 */
+    val isEvent: Boolean get() = this == WIFI || this == NOTIFICATION
 
     companion object {
         fun fromWireValue(raw: String?): ScheduledTaskTriggerKind =
@@ -87,6 +94,13 @@ data class ScheduledTaskSchedule(
     /** IANA 时区 ID；空字符串表示跟随设备当前本地时区。 */
     val timezoneId: String = "",
     val requiresCharging: Boolean = false,
+    /** [ScheduledTaskTriggerKind.WIFI]：要连上的网络名称（精确匹配，不含引号）。 */
+    val wifiSsid: String = "",
+    /** [ScheduledTaskTriggerKind.NOTIFICATION]：哪个应用的通知（包名）和显示名。 */
+    val notificationPackage: String = "",
+    val notificationAppLabel: String = "",
+    /** 事件触发的冷却：上次运行后这么多分钟内同一事件再来不重复运行（Wi-Fi 抖动、消息连发）。 */
+    val eventCooldownMinutes: Int = 30,
 )
 
 /** 可选的安静免打扰时段；处于该窗口内的周期触发将被跳过。 */
@@ -146,7 +160,11 @@ enum class ScheduledTaskRunStatus(val wireValue: String) {
 enum class ScheduledTaskTriggerSource(val wireValue: String) {
     SCHEDULE("schedule"),
     MANUAL("manual"),
-    MISFIRE_CATCHUP("misfire_catchup");
+    MISFIRE_CATCHUP("misfire_catchup"),
+    /** C6：Wi-Fi、通知等系统事件拉起。 */
+    EVENT("event"),
+    /** C6：任务链里上一步成功后接着运行。 */
+    CHAIN("chain");
 
     companion object {
         fun fromWireValue(raw: String?): ScheduledTaskTriggerSource =
@@ -184,6 +202,8 @@ data class ScheduledTask(
     val lastSummary: String = "",
     val consecutiveFailures: Int = 0,
     val autoDisabledReason: String? = null,
+    /** C6 任务链：这次成功做完后接着运行的任务；一条链最多 [MAX_CHAIN_STEPS] 步，不能成环。 */
+    val thenTaskId: String? = null,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
 ) {
@@ -197,6 +217,7 @@ data class ScheduledTask(
         const val DEFAULT_MISFIRE_WINDOW_MINUTES = 180
         const val MAX_CONSECUTIVE_FAILURES = 5
         const val MAX_MEMO_CHARS = 16_000
+        const val MAX_CHAIN_STEPS = 5
     }
 }
 

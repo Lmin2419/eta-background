@@ -38,6 +38,7 @@ internal data class ScheduledTaskEntity(
     @ColumnInfo(name = "last_summary") val lastSummary: String,
     @ColumnInfo(name = "consecutive_failures") val consecutiveFailures: Int,
     @ColumnInfo(name = "auto_disabled_reason") val autoDisabledReason: String?,
+    @ColumnInfo(name = "then_task_id") val thenTaskId: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )

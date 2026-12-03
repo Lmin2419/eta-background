@@ -30,7 +30,7 @@ import androidx.room.migration.Migration
         ScheduledTaskEntity::class,
         ScheduledTaskRunEntity::class,
     ],
-    version = 33,
+    version = 34,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -89,6 +89,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_30_31,
                     MIGRATION_31_32,
                     MIGRATION_32_33,
+                    MIGRATION_33_34,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -259,6 +260,10 @@ internal abstract class EtaDatabase : RoomDatabase() {
         }
 
         internal val MIGRATION_32_33 = Migration(32, 33) { db -> MessageSearchIndex.migrate(db) }
+        /** C6 任务链：定时任务「做完接着做」哪一个。 */
+        internal val MIGRATION_33_34 = Migration(33, 34) { db ->
+            db.execSQL("ALTER TABLE scheduled_tasks ADD COLUMN then_task_id TEXT")
+        }
 
         internal val MIGRATION_31_32 = Migration(31, 32) { database ->
             for (table in listOf("conversation_messages", "runtime_results", "runtime_archive_runs")) {

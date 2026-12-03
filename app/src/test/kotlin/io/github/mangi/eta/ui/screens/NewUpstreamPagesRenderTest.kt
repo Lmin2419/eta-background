@@ -74,6 +74,21 @@ class NewUpstreamPagesRenderTest {
                 ) {
                     ScheduledTaskEditorScreen(taskId = null, presetId = "evening_briefing", onSaved = {}, onBack = {})
                 }
+                // C6：连上 Wi-Fi、收到通知两种触发，和「完成后接着做」。
+                render(
+                    activity.get(), dark, "scheduled-editor-wifi-$suffix", text(io.github.mangi.eta.R.string.scheduled_chain_then),
+                    tapAfter = text(io.github.mangi.eta.R.string.scheduled_trigger_wifi),
+                    expectAfterTap = text(io.github.mangi.eta.R.string.scheduled_wifi_use_current),
+                ) {
+                    ScheduledTaskEditorScreen(taskId = null, presetId = "evening_briefing", onSaved = {}, onBack = {})
+                }
+                render(
+                    activity.get(), dark, "scheduled-editor-notification-$suffix", text(io.github.mangi.eta.R.string.scheduled_trigger_notification),
+                    tapAfter = text(io.github.mangi.eta.R.string.scheduled_trigger_notification),
+                    expectAfterTap = text(io.github.mangi.eta.R.string.scheduled_notification_access_missing),
+                ) {
+                    ScheduledTaskEditorScreen(taskId = null, presetId = "evening_briefing", onSaved = {}, onBack = {})
+                }
                 render(activity.get(), dark, "imagegen-settings-$suffix", text(io.github.mangi.eta.R.string.imagegen_enable_title)) {
                     ImageGenSettingsScreen(onBack = {}, onOpenGallery = {})
                 }

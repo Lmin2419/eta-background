@@ -192,6 +192,9 @@ internal fun ScheduledTaskDetailScreen(
             val scheduleText = ScheduledTaskScheduleCalculator.describeSchedule(currentTask.schedule)
             val nextText = when {
                 isRunning -> stringResource(R.string.scheduled_status_running_background)
+                // C6：连上 Wi-Fi、收到通知时运行的任务没有「下次时间」，显示在等事件和两次的间隔。
+                currentTask.enabled && currentTask.schedule.kind.isEvent -> stringResource(R.string.scheduled_event_waiting,
+                    io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.cooldownText(context, currentTask.schedule.eventCooldownMinutes))
                 currentTask.enabled -> stringResource(
                     R.string.scheduled_next_run_prefix,
                     ScheduledTaskScheduleCalculator.formatNextRunLabel(currentTask.nextRunAt, nowMs),
@@ -206,6 +209,16 @@ internal fun ScheduledTaskDetailScreen(
                     onCheckedChange = onToggleEnabled,
                     startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
                 )
+                val nextTaskName by androidx.compose.runtime.produceState<String?>(null, currentTask.thenTaskId) {
+                    value = currentTask.thenTaskId?.let { id ->
+                        withContext(Dispatchers.IO) { runCatching { ScheduledTaskRepository.getTask(id, context)?.name }.getOrNull() }
+                    }
+                }
+                nextTaskName?.let { next ->
+                    EtaPreferenceDivider()
+                    EtaPreference(title = stringResource(R.string.scheduled_chain_detail, next),
+                        summary = stringResource(R.string.scheduled_chain_hint, io.github.mangi.eta.data.model.ScheduledTask.MAX_CHAIN_STEPS))
+                }
                 currentTask.autoDisabledReason?.takeIf { it.isNotBlank() }?.let { reason ->
                     EtaPreferenceDivider()
                     EtaPreference(title = stringResource(R.string.scheduled_auto_paused_title), summary = reason, titleColor = errorTitleColor())

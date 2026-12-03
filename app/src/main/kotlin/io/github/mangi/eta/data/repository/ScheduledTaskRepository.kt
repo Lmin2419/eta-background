@@ -90,6 +90,18 @@ internal object ScheduledTaskRepository {
     ): ScheduledTask {
         val normalizedId = task.id.ifBlank { UUID.randomUUID().toString() }
         val existing = dao(context).getTask(normalizedId)?.toDomain()
+        // C6 任务链：不能接自己、不能成环、整条链不超过 5 步。
+        val thenId = task.thenTaskId?.takeIf { it.isNotBlank() }
+        if (thenId != null) {
+            val others = dao(context).allTasks().map { it.toDomain() }.filter { it.id != normalizedId }
+            val problem = io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.checkLink(normalizedId, thenId,
+                others + task.copy(id = normalizedId))
+            if (problem != null) {
+                val ctx = resolveContext(context)
+                throw IllegalArgumentException(ctx?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskChains.problemText(it, problem) }
+                    ?: problem.toString())
+            }
+        }
         val dedicatedKey = if (task.sessionMode == ScheduledTaskSessionMode.DEDICATED) {
             task.dedicatedConversationKey?.takeIf { it.isNotBlank() }
                 ?: existing?.dedicatedConversationKey?.takeIf { it.isNotBlank() }
@@ -114,6 +126,7 @@ internal object ScheduledTaskRepository {
         }
         val normalized = task.copy(
             id = normalizedId,
+            thenTaskId = thenId,
             name = task.name.trim(),
             prompt = task.prompt.trim(),
             enabled = effectiveEnabled,
@@ -133,6 +146,9 @@ internal object ScheduledTaskRepository {
         dao(context).upsertTask(normalized.toEntity())
         if (rescheduleAlarm) {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
+        }
+        if (normalized.schedule.kind == ScheduledTaskTriggerKind.WIFI || existing?.schedule?.kind == ScheduledTaskTriggerKind.WIFI) {
+            resolveContext(context)?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatchAsync(it, seedCurrent = true) }
         }
         return normalized
     }
@@ -177,7 +193,12 @@ internal object ScheduledTaskRepository {
         rescheduleAlarm: Boolean = true,
         context: Context? = null,
     ) {
+        // 别的任务「做完接着做」指着它的，断开（不然链会停在一个不存在的任务上）。
+        dao(context).allTasks().map { it.toDomain() }.filter { it.thenTaskId == taskId }.forEach { pointing ->
+            dao(context).upsertTask(pointing.copy(thenTaskId = null).toEntity())
+        }
         dao(context).deleteTask(taskId)
+        resolveContext(context)?.let { io.github.mangi.eta.agent.scheduler.ScheduledTaskEvents.syncWifiWatchAsync(it) }
         if (rescheduleAlarm) {
             resolveContext(context)?.let { ScheduledTaskAlarmScheduler.syncNextAlarm(it) }
         }
@@ -389,6 +410,7 @@ internal object ScheduledTaskRepository {
             lastSummary = lastSummary,
             consecutiveFailures = consecutiveFailures,
             autoDisabledReason = autoDisabledReason,
+            thenTaskId = thenTaskId,
             createdAt = createdAt,
             updatedAt = updatedAt,
         )
@@ -421,6 +443,7 @@ internal object ScheduledTaskRepository {
             lastSummary = lastSummary,
             consecutiveFailures = consecutiveFailures,
             autoDisabledReason = autoDisabledReason,
+            thenTaskId = thenTaskId,
             createdAt = createdAt,
             updatedAt = updatedAt,
         )

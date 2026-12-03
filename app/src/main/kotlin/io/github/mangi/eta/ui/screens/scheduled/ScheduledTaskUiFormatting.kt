@@ -54,6 +54,8 @@ internal object ScheduledTaskUiFormatting {
         ScheduledTaskTriggerSource.SCHEDULE -> AppStrings.get(R.string.scheduled_trigger_source_schedule, "定时触发")
         ScheduledTaskTriggerSource.MANUAL -> AppStrings.get(R.string.scheduled_trigger_source_manual, "手动试跑")
         ScheduledTaskTriggerSource.MISFIRE_CATCHUP -> AppStrings.get(R.string.scheduled_trigger_source_misfire_catchup, "延迟补跑")
+        ScheduledTaskTriggerSource.EVENT -> AppStrings.get(R.string.scheduled_trigger_source_event, "事件触发")
+        ScheduledTaskTriggerSource.CHAIN -> AppStrings.get(R.string.scheduled_trigger_source_chain, "上一步做完后")
     }
 
     fun formatTimestamp(epochMs: Long?, nowMs: Long = System.currentTimeMillis()): String {

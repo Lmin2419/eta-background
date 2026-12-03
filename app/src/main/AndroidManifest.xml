@@ -270,6 +270,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".agent.scheduler.ScheduledTaskWifiReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".agent.scheduler.ScheduledTaskSystemReceiver"
             android:exported="false">
             <intent-filter>
