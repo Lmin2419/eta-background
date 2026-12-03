@@ -6,7 +6,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -70,10 +71,11 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
             fallbackLink != null -> R.string.role_qr_use_link
             else -> R.string.role_qr_large
         })) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (loading) InfiniteProgressIndicator(size = 24.dp)
             if (image != null) {
-                val size = minOf(260.dp, (LocalConfiguration.current.screenHeightDp * 0.34f).dp)
+                val limit = minOf(maxWidth, 260.dp, (LocalConfiguration.current.screenHeightDp * 0.34f).dp)
+                val size = with(LocalDensity.current) { CharacterQr.fittedSide(image.width, limit.roundToPx()).toDp() }
                 Image(bitmap = image.asImageBitmap(), contentDescription = stringResource(R.string.role_qr_image, card.name), modifier = Modifier.size(size),
                     filterQuality = FilterQuality.None)
             }
