@@ -274,4 +274,7 @@
     <string name="scheduled_preset_weekly_review_subtitle">Sunday evening summary of weekly app time, storage usage, and memory cleanup</string>
     <string name="scheduled_preset_weekly_review_name">Weekly phone review</string>
     <string name="scheduled_preset_weekly_review_prompt">Create a lightweight weekly review for me:\n1. Summarize this week\'s app usage changes and top time-consuming apps.\n2. Check device storage space and notable large files or unusual usage (if permissions allow).\n3. Suggest 3 concrete, actionable improvements for next week.\nStick strictly to observed facts without speculation.</string>
+    <string name="scheduled_only_charging">Run only while charging</string>
+    <string name="scheduled_charging_hint">If the device is unplugged at the scheduled time, skip this run. You can still run it manually.</string>
+    <string name="scheduled_skip_unplugged">Skipped because the device was not charging at the scheduled time.</string>
 </resources>

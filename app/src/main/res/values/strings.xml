@@ -2549,4 +2549,21 @@
     <string name="skill_package_preview">Review skill package</string>
     <string name="skill_package_install">Install skill</string>
     <string name="desktop_connection_version_line">%1$s · Plugin %2$s</string>
+    <string name="engine_smoke_report">Engine test report</string>
+    <string name="engine_smoke_select_file">Open report.txt from a simulator test run.</string>
+    <string name="engine_smoke_invalid">Select a valid six-stage engine report (up to 256 KiB).</string>
+    <string-array name="engine_smoke_steps">
+        <item>Installation</item>
+        <item>Display</item>
+        <item>Launch</item>
+        <item>Input</item>
+        <item>Handoff</item>
+        <item>Recents</item>
+    </string-array>
+    <string-array name="engine_smoke_states">
+        <item>Not run</item>
+        <item>Incomplete</item>
+        <item>Passed</item>
+        <item>Failed</item>
+    </string-array>
 </resources>

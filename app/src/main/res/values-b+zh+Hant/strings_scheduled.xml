@@ -266,4 +266,7 @@
     <string name="scheduled_preset_weekly_review_subtitle">週日晚間總結本週應用程式時長、儲存空間與記憶整理</string>
     <string name="scheduled_preset_weekly_review_name">每週手機回顧</string>
     <string name="scheduled_preset_weekly_review_prompt">幫我做一次輕量級的本週回顧：\n1. 彙整本週的應用程式使用時長變化與主要耗時應用；\n2. 檢查裝置儲存空間和明顯的大檔案/異常佔用（如目前權限允許）；\n3. 總結 3 條具體、不空泛的下週最佳化建議。\n客觀陳述觀察到的事實，不要過度臆測。</string>
+    <string name="scheduled_only_charging">僅充電時執行</string>
+    <string name="scheduled_charging_hint">到點時未在充電會略過本次，仍可手動執行。</string>
+    <string name="scheduled_skip_unplugged">本次到點時未在充電，已略過。</string>
 </resources>

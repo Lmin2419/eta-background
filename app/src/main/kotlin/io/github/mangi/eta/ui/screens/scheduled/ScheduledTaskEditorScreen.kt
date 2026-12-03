@@ -110,6 +110,7 @@ internal fun ScheduledTaskEditorScreen(
     var daysOfWeek by remember { mutableStateOf(preset?.schedule?.daysOfWeek ?: setOf(1, 2, 3, 4, 5)) }
     var intervalMinutes by remember { mutableIntStateOf(preset?.schedule?.intervalMinutes ?: 120) }
     var onceTriggerAtMs by remember { mutableLongStateOf(System.currentTimeMillis() + 60 * 60_000L) }
+    var requiresCharging by remember { mutableStateOf(preset?.schedule?.requiresCharging ?: false) }
     var cronExpression by remember { mutableStateOf("0 9 * * 1-5") }
     var deliveryMode by remember { mutableStateOf(preset?.deliveryMode ?: ScheduledTaskDeliveryMode.ALWAYS) }
     var showRunningNotification by remember { mutableStateOf(false) }
@@ -137,6 +138,7 @@ internal fun ScheduledTaskEditorScreen(
                 daysOfWeek = existing.schedule.daysOfWeek
                 intervalMinutes = existing.schedule.intervalMinutes
                 existing.schedule.triggerAtEpochMs?.let { onceTriggerAtMs = it }
+                requiresCharging = existing.schedule.requiresCharging
                 cronExpression = existing.schedule.cronExpression.ifBlank { "0 9 * * 1-5" }
                 deliveryMode = existing.deliveryMode
                 showRunningNotification = existing.showRunningNotification
@@ -152,7 +154,7 @@ internal fun ScheduledTaskEditorScreen(
         initialized = true
     }
 
-    val currentSchedule = remember(triggerKind, hour, minute, daysOfWeek, intervalMinutes, onceTriggerAtMs, cronExpression) {
+    val currentSchedule = remember(triggerKind, hour, minute, daysOfWeek, intervalMinutes, onceTriggerAtMs, cronExpression, requiresCharging) {
         ScheduledTaskSchedule(
             kind = triggerKind,
             triggerAtEpochMs = if (triggerKind == ScheduledTaskTriggerKind.ONCE) onceTriggerAtMs else null,
@@ -161,6 +163,7 @@ internal fun ScheduledTaskEditorScreen(
             daysOfWeek = daysOfWeek,
             intervalMinutes = intervalMinutes,
             cronExpression = cronExpression.trim(),
+            requiresCharging = requiresCharging,
         )
     }
     val previewNowMs = remember(currentSchedule, quietHoursEnabled) { System.currentTimeMillis() }
@@ -512,6 +515,13 @@ internal fun ScheduledTaskEditorScreen(
                     checked = showRunningNotification,
                     onCheckedChange = { showRunningNotification = it },
                 )
+            }
+        }
+        item(key = "charging-condition") {
+            EtaListGroup {
+                EtaSwitchPreference(title = stringResource(R.string.scheduled_only_charging),
+                    summary = stringResource(R.string.scheduled_charging_hint), checked = requiresCharging,
+                    onCheckedChange = { requiresCharging = it })
             }
         }
         item(key = "model") {

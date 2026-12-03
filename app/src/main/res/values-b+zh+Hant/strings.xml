@@ -2522,4 +2522,21 @@
     <string name="skill_package_preview">預覽技能包</string>
     <string name="skill_package_install">安裝技能</string>
     <string name="desktop_connection_version_line">%1$s · 外掛程式 %2$s</string>
+    <string name="engine_smoke_report">引擎測試報告</string>
+    <string name="engine_smoke_select_file">選擇模擬器測試產生的 report.txt。</string>
+    <string name="engine_smoke_invalid">請選擇有效的六步引擎報告（最大 256 KiB）。</string>
+    <string-array name="engine_smoke_steps">
+        <item>部署</item>
+        <item>建立螢幕</item>
+        <item>啟動應用程式</item>
+        <item>輸入</item>
+        <item>螢幕交接</item>
+        <item>最近任務</item>
+    </string-array>
+    <string-array name="engine_smoke_states">
+        <item>未執行</item>
+        <item>未完成</item>
+        <item>通過</item>
+        <item>失敗</item>
+    </string-array>
 </resources>

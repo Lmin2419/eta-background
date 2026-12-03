@@ -195,7 +195,11 @@ internal object ScheduledTaskScheduleCalculator {
         scheduledForAt: Long,
         nowMs: Long,
         defaultZone: ZoneId = ZoneId.systemDefault(),
+        charging: Boolean = false,
     ): MisfireDecision {
+        if (task.schedule.requiresCharging && !charging) {
+            return MisfireDecision.Skip(AppStrings.get(R.string.scheduled_skip_unplugged, "本次到点时未在充电，已跳过"))
+        }
         val zone = resolveZone(task.schedule, defaultZone)
         if (task.schedule.kind != ScheduledTaskTriggerKind.ONCE &&
             isInQuietHours(nowMs, task.quietHours, zone)
@@ -273,7 +277,7 @@ internal object ScheduledTaskScheduleCalculator {
         defaultZone: ZoneId = ZoneId.systemDefault(),
     ): String {
         val timeText = formatHourMinute(schedule.hour, schedule.minute)
-        return when (schedule.kind) {
+        val timing = when (schedule.kind) {
             ScheduledTaskTriggerKind.ONCE -> {
                 val target = schedule.triggerAtEpochMs
                 if (target == null) {
@@ -310,6 +314,8 @@ internal object ScheduledTaskScheduleCalculator {
                 AppStrings.get(R.string.scheduled_schedule_cron, "Cron · %1\$s", expr)
             }
         }
+        return if (schedule.requiresCharging) timing + " · " +
+            AppStrings.get(R.string.scheduled_only_charging, "仅充电时运行") else timing
     }
 
     /** 将下一次执行时间格式化为易读的相对+绝对文本，如 “今天 22:00” / “明天 08:00” / “30 分钟后”。 */

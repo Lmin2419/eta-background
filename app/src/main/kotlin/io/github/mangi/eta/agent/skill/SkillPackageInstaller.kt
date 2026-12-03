@@ -98,7 +98,7 @@ class SkillPackageInstaller internal constructor(
                     ),
                 )
             }
-        } else if (expectedReplacementId != null || expectedArchiveSha256 != null) {
+        } else if (expectedReplacementId != null) {
             fail(
                 SkillInstallErrorCode.INVALID_SELECTION,
                 AppStrings.get(

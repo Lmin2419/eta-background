@@ -167,12 +167,24 @@ internal fun DesktopSessionsScreen(
         }
     }
 
+    var answering by remember { mutableStateOf(emptySet<String>()) }
     DesktopSessionsContent(
         configured = config?.isComplete == true,
         enabled = prefs.enabled,
         connection = connection,
         sessions = sessions,
         approvals = approvals,
+        answering = answering,
+        onAnswerApproval = { approval, allow ->
+            if (approval.id !in answering && connection is DesktopBridgeClient.State.Connected &&
+                DesktopBridge.approvals.value.any { it == approval }) {
+                answering = answering + approval.id
+                act {
+                    try { DesktopBridge.answerApproval(approval.id, allow) }
+                    finally { answering = answering - approval.id }
+                }
+            }
+        },
         questions = questions,
         unread = unread,
         touched = touched,
@@ -222,6 +234,8 @@ internal fun DesktopSessionsContent(
     onCreate: (DesktopWorkspace?) -> Unit,
     onRetry: () -> Unit,
     enabled: Boolean = true,
+    answering: Set<String> = emptySet(),
+    onAnswerApproval: ((DesktopApproval, Boolean) -> Unit)? = null,
     questions: List<DesktopQuestion> = emptyList(),
     unread: Set<String> = emptySet(),
     touched: Map<String, Long> = emptyMap(),
@@ -330,6 +344,15 @@ internal fun DesktopSessionsContent(
                     onLongClick = { onMore(row) },
                     modifier = etaAnimateItem(),
                 )
+                if (configured && enabled && onAnswerApproval != null && group != RECENT_GROUP) {
+                    for (approval in approvals.filter { it.sessionId == row.id }) {
+                        androidx.compose.runtime.key(approval.id) {
+                            DesktopApprovalCard(approval, enabled = connection is DesktopBridgeClient.State.Connected && approval.id !in answering) {
+                                onAnswerApproval(approval, it)
+                            }
+                        }
+                    }
+                }
             }
         }
 

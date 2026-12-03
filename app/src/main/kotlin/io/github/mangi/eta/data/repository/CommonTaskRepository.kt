@@ -112,17 +112,19 @@ internal class CommonTaskRepository(private val file: File) {
         })
         val bytes = root.toString().toByteArray(Charsets.UTF_8)
         require(bytes.size <= MAX_FILE_BYTES)
-        file.parentFile?.mkdirs()
-        val atomic = AtomicFile(file)
-        val stream = atomic.startWrite()
+        val parent = file.absoluteFile.parentFile ?: throw IOException("COMMON_TASK_DIRECTORY_UNAVAILABLE")
+        parent.mkdirs()
+        val pending = File.createTempFile("common-tasks-", ".tmp", parent)
         try {
-            stream.write(bytes)
-            atomic.finishWrite(stream)
-            // UI and AgentRuntime execute in the same process; no polling or second database needed.
+            pending.outputStream().use { output ->
+                output.write(bytes)
+                output.fd.sync()
+            }
+            java.nio.file.Files.move(pending.toPath(), file.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             mutableChanges.value += 1
-        } catch (error: Throwable) {
-            atomic.failWrite(stream)
-            throw error
+        } finally {
+            pending.delete()
         }
     }
 

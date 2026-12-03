@@ -89,7 +89,7 @@ private fun AttentionCard(title: String, body: (@Composable () -> Unit)? = null,
 
 /** 审批：在会话里直接允许或拒绝，不再弹窗打断。说明较长时折叠，点开看全文。 */
 @Composable
-internal fun DesktopApprovalCard(approval: DesktopApproval, onAnswer: (Boolean) -> Unit) {
+internal fun DesktopApprovalCard(approval: DesktopApproval, enabled: Boolean = true, onAnswer: (Boolean) -> Unit) {
     var expanded by remember(approval.id) { mutableStateOf(false) }
     AttentionCard(
         title = stringResource(R.string.desktop_approval_title, approval.toolName),
@@ -106,8 +106,8 @@ internal fun DesktopApprovalCard(approval: DesktopApproval, onAnswer: (Boolean) 
             }
         },
     ) {
-        EtaButton(stringResource(R.string.desktop_approval_reject), { onAnswer(false) }, kind = EtaButtonKind.Secondary, modifier = Modifier.weight(1f))
-        EtaButton(stringResource(R.string.desktop_approval_allow), { onAnswer(true) }, kind = EtaButtonKind.Primary, modifier = Modifier.weight(1f))
+        EtaButton(stringResource(R.string.desktop_approval_reject), { onAnswer(false) }, enabled = enabled, kind = EtaButtonKind.Secondary, modifier = Modifier.weight(1f))
+        EtaButton(stringResource(R.string.desktop_approval_allow), { onAnswer(true) }, enabled = enabled, kind = EtaButtonKind.Primary, modifier = Modifier.weight(1f))
     }
 }
 

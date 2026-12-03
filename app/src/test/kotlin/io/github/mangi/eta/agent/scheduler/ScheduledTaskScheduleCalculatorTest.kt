@@ -22,6 +22,16 @@ class ScheduledTaskScheduleCalculatorTest {
     private fun zdt(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         ZonedDateTime.of(year, month, day, hour, minute, 0, 0, shanghai).toInstant().toEpochMilli()
 
+    @Test fun scheduledChargingConditionSkipsOnlyTheUnpluggedOccurrence() {
+        val task = ScheduledTask(id = "charging", name = "Reminder", prompt = "Read calendar",
+            schedule = ScheduledTaskSchedule(kind = ScheduledTaskTriggerKind.DAILY, requiresCharging = true))
+        val time = zdt(2026, 11, 19, 8, 0)
+        assertTrue(ScheduledTaskScheduleCalculator.evaluateMisfire(task, time, time, shanghai, charging = false)
+            is ScheduledTaskScheduleCalculator.MisfireDecision.Skip)
+        assertEquals(ScheduledTaskScheduleCalculator.MisfireDecision.RunNow,
+            ScheduledTaskScheduleCalculator.evaluateMisfire(task, time, time, shanghai, charging = true))
+    }
+
     @Test
     fun dailySchedulePicksTodayOrTomorrow() {
         val schedule = ScheduledTaskSchedule(kind = ScheduledTaskTriggerKind.DAILY, hour = 22, minute = 30)

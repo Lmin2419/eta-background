@@ -89,6 +89,8 @@ internal object ScheduledTaskRunner {
                 task = task,
                 scheduledForAt = scheduledFor,
                 nowMs = nowMs,
+                charging = task.schedule.requiresCharging &&
+                    appContext.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true,
             )
             when (decision) {
                 is ScheduledTaskScheduleCalculator.MisfireDecision.Skip -> {

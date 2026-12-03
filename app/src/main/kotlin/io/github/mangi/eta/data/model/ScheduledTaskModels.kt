@@ -86,6 +86,7 @@ data class ScheduledTaskSchedule(
     val cronExpression: String = "",
     /** IANA 时区 ID；空字符串表示跟随设备当前本地时区。 */
     val timezoneId: String = "",
+    val requiresCharging: Boolean = false,
 )
 
 /** 可选的安静免打扰时段；处于该窗口内的周期触发将被跳过。 */

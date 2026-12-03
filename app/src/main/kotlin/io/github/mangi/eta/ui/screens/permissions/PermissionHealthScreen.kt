@@ -71,6 +71,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                 busyLabel = if (engineRow && startingEngine) stringResource(R.string.eta_engine_starting) else null,
                 onActionClick = { if (engineRow) onEngine() else onAction(PermissionHealthAction.OpenItemAction(item.id)) })
         }
+        item(key = "engine_smoke_report") { EngineSmokeReportPreference() }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
 }

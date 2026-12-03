@@ -266,4 +266,7 @@
     <string name="scheduled_preset_weekly_review_subtitle">周日晚总结本周应用时长、存储空间与记忆整理</string>
     <string name="scheduled_preset_weekly_review_name">每周手机复盘</string>
     <string name="scheduled_preset_weekly_review_prompt">帮我做一次轻量级的本周复盘：\n1. 汇总本周的应用使用时长变化与主要耗时应用；\n2. 检查设备存储空间和明显的大文件/异常占用（如当前权限允许）；\n3. 总结 3 条具体、不空泛的下周优化建议。\n客观陈述观察到的事实，不要过度臆测。</string>
+    <string name="scheduled_only_charging">仅充电时运行</string>
+    <string name="scheduled_charging_hint">到点时未在充电会跳过本次，仍可手动运行。</string>
+    <string name="scheduled_skip_unplugged">本次到点时未在充电，已跳过。</string>
 </resources>
