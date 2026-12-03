@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +63,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
         loading = false
     }
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val scope = rememberCoroutineScope()
     val image = bitmap
     val tooLarge = !loading && image == null
@@ -103,11 +105,16 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
                     sharing = true
                     scope.launch {
                         try {
-                            val send = withContext(Dispatchers.IO) { characterQrShareIntent(context, image) }
-                            context.startActivity(Intent.createChooser(send, title))
+                            val app = context.applicationContext
+                            val file = withContext(Dispatchers.IO) { writeCharacterQr(app, image) }
+                            val send = characterQrShareIntent(app, file)
+                            val chooser = Intent.createChooser(send, title)
+                            if (activity != null) activity.startActivity(chooser)
+                            else context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (cancelled: CancellationException) {
                             throw cancelled
-                        } catch (_: Exception) {
+                        } catch (error: Exception) {
+                            android.util.Log.w("CharacterQrShare", "Image share failed (" + error.javaClass.simpleName + ")")
                             Toast.makeText(context, R.string.character_error_export, Toast.LENGTH_LONG).show()
                         } finally {
                             sharing = false
@@ -119,17 +126,21 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
     }
 }
 
-internal fun characterQrShareIntent(context: Context, bitmap: Bitmap): Intent {
+internal fun writeCharacterQr(context: Context, bitmap: Bitmap): File {
     val directory = File(context.cacheDir, "shared_images")
     if (!directory.isDirectory && !directory.mkdirs() && !directory.isDirectory) throw IOException("Share directory unavailable")
     val file = File.createTempFile("character-qr-", ".png", directory)
     try {
         file.outputStream().use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("PNG encoding failed") }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        return Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }
+        return file
     } catch (error: Exception) {
         file.delete()
         throw error
     }
+}
+
+internal fun characterQrShareIntent(context: Context, file: File): Intent {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    return Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(null, uri) }
 }

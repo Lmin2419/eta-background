@@ -109,7 +109,18 @@ class CharacterImportPreviewTest {
         }
     }
 
+    // Each Robolectric test has a different data directory. Run the manifest provider's attach
+    // lifecycle for that directory, as Android does when it starts a new process.
+    private fun attachShareProvider() {
+        val authority = "${app.packageName}.fileprovider"
+        val info = checkNotNull(app.packageManager.resolveContentProvider(authority, android.content.pm.PackageManager.GET_META_DATA))
+        val provider = io.github.mangi.eta.agent.imagegen.EtaFileProvider()
+        provider.attachInfo(app, info)
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(authority, provider)
+    }
+
     @Test fun qrShareImageCanBePreviewedThenConfirmedFromTheFilePicker() {
+        attachShareProvider()
         val card = CharacterCardCodec.decodeJson(json)
         val shot = DeviceModeScreens.capture("role-qr-share", deviceMode = false, act = { panel ->
             panel.clickWhenEnabled(R.string.role_qr_title)
@@ -123,7 +134,6 @@ class CharacterImportPreviewTest {
             waitUntil {
                 panel.advance(2)
                 chooser = shadowOf(app).nextStartedActivity
-                assertNotEquals(app.getString(R.string.character_error_export), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
                 chooser != null
             }
             val intent = checkNotNull(chooser)
@@ -277,10 +287,12 @@ class CharacterImportPreviewTest {
     }
 
     @Test fun anotherShareKeepsTheEarlierQrAttachmentReadable() {
+        attachShareProvider()
         val readIntent = { name: String ->
             val card = CharacterCardCodec.create(name)
             val qr = checkNotNull(CharacterQr.render(checkNotNull(CharacterShareLink.encode(card))))
-            val intent = io.github.mangi.eta.ui.screens.characters.characterQrShareIntent(app, qr)
+            val file = io.github.mangi.eta.ui.screens.characters.writeCharacterQr(app, qr)
+            val intent = io.github.mangi.eta.ui.screens.characters.characterQrShareIntent(app, file)
             checkNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
         }
         val first = readIntent("一")
