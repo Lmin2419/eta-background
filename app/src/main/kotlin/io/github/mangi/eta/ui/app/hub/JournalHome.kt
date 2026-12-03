@@ -101,7 +101,7 @@ internal fun LazyListScope.journalDayEntries(dayEntries: List<ConversationSummar
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
                 .clickable(role = Role.Button) { open(entry.id) }.padding(vertical = 10.dp)) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
-                Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(entry.preview, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
         }

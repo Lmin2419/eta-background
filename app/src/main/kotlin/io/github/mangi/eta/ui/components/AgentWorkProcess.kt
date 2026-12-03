@@ -68,7 +68,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.model.TaskVisualStatus
@@ -208,7 +207,7 @@ private fun AgentWorkHeader(
         ShimmerText(
             text = text,
             active = working,
-            style = EtaTheme.type.footnote.copy(fontSize = 13.5.sp),
+            style = EtaTheme.type.footnote,
             color = if (failed) EtaTheme.colors.textSecondary else EtaTheme.colors.textTertiary,
             modifier = Modifier.weight(1f, fill = false),
         )
@@ -259,7 +258,7 @@ internal fun TurnProcessRow(summary: TurnProcessSummary, expanded: Boolean, onCl
                 modifier = Modifier.size(14.5.dp), tint = if (failed) EtaTheme.colors.danger else EtaTheme.colors.textTertiary)
         }
         Spacer(modifier = Modifier.width(WorkGutterGap))
-        Text(text, style = EtaTheme.type.footnote.copy(fontSize = 13.5.sp),
+        Text(text, style = EtaTheme.type.footnote,
             color = EtaTheme.colors.textTertiary,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         ExpandChevron(expanded = expanded,

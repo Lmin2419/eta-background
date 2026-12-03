@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.ui.app.ConversationTimeLabels
 import io.github.mangi.eta.ui.components.EtaSearchField
 import io.github.mangi.eta.ui.components.etaAnimateItem
@@ -583,7 +582,7 @@ private fun DesktopSessionLine(
             status?.let { StatusRing(it, size = 12.dp, contentDescription = null) }
             Text(
                 text = row.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled),
-                style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp),
+                style = EtaTheme.type.rowTitle,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

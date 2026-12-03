@@ -102,7 +102,7 @@ internal fun GlassPageTopBar(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                             ) {
-                                Text(title, style = EtaTheme.type.subhead.copy(fontWeight = FontWeight.SemiBold, lineHeight = 18.sp),
+                                Text(title, style = EtaTheme.type.rowTitle.copy(fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
                                     color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (!subtitle.isNullOrBlank()) Text(subtitle,
                                     style = EtaTheme.type.caption.copy(fontWeight = FontWeight.Normal, lineHeight = 14.sp),

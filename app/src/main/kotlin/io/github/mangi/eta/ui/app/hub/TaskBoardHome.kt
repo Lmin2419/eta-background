@@ -123,7 +123,7 @@ private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubAc
                         .padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {
-                    Text(item.title, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+                    Text(item.title, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                     item.runStatus?.let {
                         Text(it, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary,
@@ -154,7 +154,7 @@ private fun SavedLane(tasks: List<CommonTask>, actions: ChatHubActions, modifier
                         .padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(task.name, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+                    Text(task.name, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Icon(Icons.Outlined.ArrowUpward, contentDescription = null,
                         tint = EtaTheme.colors.accent, modifier = Modifier.size(18.dp))

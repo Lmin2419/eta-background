@@ -68,7 +68,7 @@ private fun FocusHeader(state: MeHubState, actions: MeHubActions) {
                 Spacer(Modifier.width(12.dp))
                 Text(
                     stringResource(R.string.hub_settings_search),
-                    style = EtaTheme.type.body,
+                    style = EtaTheme.type.subhead,
                     color = EtaTheme.colors.textSecondary,
                 )
             }
@@ -92,7 +92,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.hub_tab_me), style = EtaTheme.type.headline, color = ink)
+            Text(stringResource(R.string.hub_tab_me), style = EtaTheme.type.title1, color = ink)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.hub_settings_search),
@@ -192,7 +192,7 @@ private fun JournalEntry(label: String, onClick: () -> Unit) {
         Text(
             label,
             modifier = Modifier.weight(1f),
-            style = EtaTheme.type.body,
+            style = EtaTheme.type.rowTitle,
             color = EtaTheme.colors.textPrimary,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,

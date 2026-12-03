@@ -71,7 +71,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.data.model.AppearanceThemePreset
 import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.R
@@ -252,7 +251,7 @@ internal fun ConversationPanePanel(
                         .combinedClickable(onClick = { management.toggleGroup(group.id) }, onLongClick = { groupDialogs.menuId = group.id })
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size), Modifier.weight(1f),
-                            style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
                         Icon(MiuixIcons.Glass.ChevronForward, null,
@@ -436,7 +435,7 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-        } else Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp),
+        } else Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
             color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (selecting && taskStatus != null) StatusRing(taskStatus, size = 12.dp)
         if (conversation.archivedAt != null && query.isNotBlank()) Text(stringResource(R.string.eta_archived),
@@ -488,7 +487,7 @@ private fun DesktopPaneRow(row: PaneDesktopSession, onClick: () -> Unit, modifie
             if (row.status != null) StatusRing(row.status, size = 14.dp)
             else Icon(MiuixIcons.Glass.Computer, stringResource(R.string.desktop_entry), Modifier.size(22.dp), tint = colors.textSecondary)
         }
-        Text(row.title.ifBlank { stringResource(R.string.desktop_untitled) }, Modifier.weight(1f), style = EtaTheme.type.rowTitle.copy(fontSize = 15.sp),
+        Text(row.title.ifBlank { stringResource(R.string.desktop_untitled) }, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
             color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (row.unread && row.status == null) UnseenDot(UnseenLevel.Done)
         val yesterday = stringResource(R.string.eta_yesterday)

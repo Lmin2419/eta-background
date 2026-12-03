@@ -8,13 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026120301`**, engine `20261130-e53-recents-takeover`.
+**2026-12-03 · `3.3.5` 胖小胖 · versionCode `2026120302`**, engine `20261130-e53-recents-takeover`.
 
-The four interface themes now share one skeleton: navigation at the bottom, the same home header, search straight to all chats, and continuous conversations; savings mode is retired. Fill in saved task parameters before running, restrict scheduled runs to charging, and preview skills shared as ZIPs, links or QR images. Find a message or delete selected messages in local chats. Wide screens keep the chat beside the list. Paired desktop sessions support inline approvals and workspace path references with bridge 0.6.2.
+Font sizes are now consistent across pages and themes for list rows, section labels, your messages and the conversation title. The four interface themes now share one skeleton: navigation at the bottom, the same home header, search straight to all chats, and continuous conversations; savings mode is retired. Fill in saved task parameters before running, restrict scheduled runs to charging, and preview skills shared as ZIPs, links or QR images. Find a message or delete selected messages in local chats. Wide screens keep the chat beside the list. Paired desktop sessions support inline approvals and workspace path references with bridge 0.6.2.
 
-APK: **`Pangxiaopang-3.3.5-2026120301.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026120302.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [Changelog](etax/README.md#release-2026120301)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [Changelog](etax/README.md#release-2026120302)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

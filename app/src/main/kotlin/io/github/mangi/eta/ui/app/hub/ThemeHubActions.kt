@@ -57,13 +57,13 @@ internal fun ThemeHomeHeader(
 @Composable
 internal fun ThemeSectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f), style = EtaTheme.type.footnote,
+        top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f), style = EtaTheme.type.caption,
             color = EtaTheme.colors.textSecondary)
         if (action != null && onAction != null) {
             top.yukonga.miuix.kmp.basic.Text(action, Modifier.clip(EtaTheme.shapes.radiusSm)
                 .clickable(role = Role.Button, onClick = onAction).heightIn(min = 40.dp)
                 .wrapContentHeight().padding(horizontal = 8.dp),
-                style = EtaTheme.type.footnote, color = EtaTheme.colors.accent)
+                style = EtaTheme.type.caption, color = EtaTheme.colors.accent)
         }
     }
 }

@@ -232,7 +232,7 @@ private fun PlainHubBar(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icons[i], null, Modifier.size(25.dp), tint = color)
-                    Text(labels[i], fontSize = 11.sp, color = color)
+                    Text(labels[i], style = EtaTheme.type.caption, color = color)
                 }
                 if (counts[i] > 0) Box(Modifier.align(Alignment.TopEnd)) { HubBadge(counts[i]) }
             }

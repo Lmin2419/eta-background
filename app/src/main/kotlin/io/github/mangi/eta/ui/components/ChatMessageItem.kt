@@ -472,10 +472,9 @@ private fun UserMessageBubble(
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
                 else if (visiblePrompt.request.isNotBlank()) Text(visiblePrompt.request, style = when {
-                    journal -> EtaTheme.type.headline.copy(lineHeight = 29.sp)
-                    board -> EtaTheme.type.headline
-                    focus -> EtaTheme.type.body
-                    else -> EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp)
+                    // 你发的话和回答同一个字号（16）；看板的简报、手记的引文只加粗，不再放大。
+                    journal || board -> EtaTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    else -> EtaTheme.type.body
                 }, color = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary)
                 if (message.isEdited) Text(stringResource(R.string.ui_edited_c36776), style = EtaTheme.type.caption,
                     color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(top = 4.dp))

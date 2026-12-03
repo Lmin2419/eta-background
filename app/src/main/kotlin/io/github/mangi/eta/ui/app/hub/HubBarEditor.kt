@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
@@ -107,7 +106,7 @@ private fun BarPreview(tabs: List<HubTab>, slots: List<HubTab?>) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(hubTabIcon(tab), null, Modifier.size(20.dp), tint = color)
-                Text(hubTabLabel(tab), fontSize = 11.sp, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(hubTabLabel(tab), style = EtaTheme.type.caption, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
