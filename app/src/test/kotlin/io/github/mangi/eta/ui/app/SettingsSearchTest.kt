@@ -235,10 +235,25 @@ class SettingsSearchTest {
             }) {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({ error("Unexpected route: $it") }, {}) }
             }
-            assertEquals(AppearanceThemePreset.TIDE, runBlocking { AppearanceSettingsRepository.settings() }.themePreset)
+            assertEquals(AppearanceThemePreset.TIDE, awaitOffMain { AppearanceSettingsRepository.settings() }.themePreset)
         } finally {
-            runBlocking { AppearanceSettingsRepository.update(before) }
+            awaitOffMain { AppearanceSettingsRepository.update(before) }
         }
+    }
+
+    /**
+     * 界面里点选后 DataStore 的写入要回主线程跑；主线程上直接 runBlocking 读设置会和它互相等，CI 上偶发卡到超时
+     * （a2338d9 那次就是卡在这里）。改成后台线程等结果、主线程继续处理消息。
+     */
+    private fun <T> awaitOffMain(block: suspend () -> T): T {
+        val future = java.util.concurrent.CompletableFuture.supplyAsync { runBlocking { block() } }
+        val end = System.nanoTime() + 15_000_000_000L
+        while (!future.isDone) {
+            check(System.nanoTime() < end) { "DataStore did not settle" }
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        return future.get()
     }
 
     @Test fun resultsAtNormalAndLargeTypeInBothColorModes() {
