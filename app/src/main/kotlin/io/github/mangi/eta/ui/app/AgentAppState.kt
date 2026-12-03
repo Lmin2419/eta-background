@@ -131,6 +131,8 @@ internal class AgentAppState(
     private var persistenceJob: Job? = null
     // 导入期间暂停保存：旧状态的增量保存会删除刚导入的会话；导入成功后整体重载，失败时数据库已回滚。
     private var persistencePaused = false
+    @Volatile private var selectedDeleteSave: CompletableDeferred<Unit>? = null
+    private var selectedDeleteConversation: String? = null
     private val runtimeRecoveryInProgress = AtomicBoolean(false)
     private val runtimeReconcileMutex = Mutex()
     @Volatile
@@ -391,7 +393,7 @@ internal class AgentAppState(
         }
 
         val pendingPersistence = synchronized(persistenceLock) {
-            check(!persistencePaused && branchingConversationId == null) {
+            check(!persistencePaused && branchingConversationId == null && selectedDeleteSave == null) {
                 appContext.getString(R.string.ui_misc_backup_wait_persistence)
             }
             persistencePaused = true
@@ -1272,7 +1274,7 @@ internal class AgentAppState(
 
     private fun changeMessageWindow(loadEarlier: Boolean) {
         val conversationId = selectedConversationId ?: return
-        if (historyPageJob?.isActive == true || !homeState.isConversationLoaded ||
+        if (conversationId == selectedDeleteConversation || historyPageJob?.isActive == true || !homeState.isConversationLoaded ||
             (loadEarlier && !homeState.hasEarlierMessages) ||
             homeState.isStreaming || homeState.messageEdit != null) return
         val pageVersion = ++historyPageVersion
@@ -1352,11 +1354,11 @@ internal class AgentAppState(
                     conversationPersistence.forgetConversation(id)
                     continue
                 }
-                if (!state.isConversationLoaded || id == selectedConversationId || id in conversationContentPins ||
+                if (!state.isConversationLoaded || id == selectedConversationId || id == selectedDeleteConversation || id in conversationContentPins ||
                     state.isStreaming || runStore.activeRunId(id) != null ||
                     state.messageEdit != null || conversationsById[id] !== state) continue
                 conversationPersistence.forgetConversation(id)
-                if (id == selectedConversationId || id in conversationContentPins ||
+                if (id == selectedConversationId || id == selectedDeleteConversation || id in conversationContentPins ||
                     runStore.activeRunId(id) != null || conversationsById[id] !== state) continue
                 conversationsById = conversationsById + (id to AgentConversationStore.unloadConversation(state))
                 contentMatchCache.remove(id)
@@ -1402,7 +1404,7 @@ internal class AgentAppState(
     }
 
     fun branchConversation(conversationId: String, messageId: String, draftText: String = homeState.input) {
-        if (selectedConversationId != conversationId || branchingConversationId != null || persistencePaused ||
+        if (selectedConversationId != conversationId || branchingConversationId != null || selectedDeleteSave != null || persistencePaused ||
             !homeState.isConversationLoaded || homeState.isStreaming || homeState.isCompacting ||
             homeState.messageEdit != null || homeState.roleplayMessages.pendingRewrites.isNotEmpty() ||
             runStore.activeRunId(conversationId) != null || conversationId in pendingConversationDeletes) return
@@ -2133,6 +2135,48 @@ internal class AgentAppState(
                 io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_load_turn_start, Toast.LENGTH_SHORT)
             }
         }
+
+    val canDeleteSelectedMessages: Boolean
+        get() = selectedConversationId?.let { id ->
+            !id.isReadOnlyExternalArchiveConversation() && !persistencePaused && selectedDeleteSave == null &&
+                branchingConversationId == null && id !in pendingConversationDeletes && runStore.activeRunId(id) == null &&
+                homeState.roleplay == null && homeState.isConversationLoaded && !homeState.isStreaming &&
+                !homeState.isCompacting && !homeState.backgroundCompacting && homeState.messageEdit == null
+        } == true
+
+    fun deleteSelectedMessages(
+        conversationId: String, expected: AgentChatHomeUiState, ids: Set<String>,
+    ): Deferred<SelectedMessageDeletion.Result> {
+        val before = homeState
+        if (!canDeleteSelectedMessages || selectedConversationId != conversationId ||
+            !before.canReplaceMessageWindowOf(expected)) return CompletableDeferred(SelectedMessageDeletion.Result.Changed)
+        val revised = SelectedMessageDeletion.apply(before, ids) ?: return CompletableDeferred(SelectedMessageDeletion.Result.Unmapped)
+        cancelHistoryPageLoad()
+        val gate = CompletableDeferred<Unit>()
+        selectedDeleteSave = gate
+        selectedDeleteConversation = conversationId
+        // Save the proposed rows and both transcripts in one transaction before publishing them to the UI.
+        val saved = enqueueConversationSave(conversationsById + (conversationId to revised), null)
+        return scope.async {
+            try {
+                if (!saved.await()) return@async SelectedMessageDeletion.Result.WriteFailed
+                val current = conversationsById[conversationId]
+                if (current == null || !current.canReplaceMessageWindowOf(before)) {
+                    // A concurrent runtime update wins. Reconcile its full snapshot before allowing another edit.
+                    val restored = enqueueConversationSave(conversationsById, null).await()
+                    return@async if (restored) SelectedMessageDeletion.Result.Changed else SelectedMessageDeletion.Result.WriteFailed
+                }
+                updateConversation(conversationId, current.copy(messages = revised.messages,
+                    history = revised.history, journal = revised.journal), updateTimestamp = false)
+                refreshConversationSummaries()
+                SelectedMessageDeletion.Result.Saved
+            } finally {
+                selectedDeleteConversation = null
+                selectedDeleteSave = null
+                gate.complete(Unit)
+            }
+        }
+    }
 
     fun deleteMessageTurn(messageId: String) {
         if (homeState.isStreaming || homeState.messageEdit != null || isBranchingCurrentConversation) return
@@ -3391,8 +3435,17 @@ internal class AgentAppState(
     }
 
     private fun persistConversations(onSaved: (() -> Unit)? = null): Deferred<Boolean> {
+        // Saves requested during confirmation take their snapshots after the staged transaction has settled.
+        selectedDeleteSave?.let { gate ->
+            return scope.async(Dispatchers.Main.immediate) { gate.await(); persistConversations(onSaved).await() }
+        }
+        return enqueueConversationSave(conversationsById, onSaved)
+    }
+
+    private fun enqueueConversationSave(
+        conversations: Map<String, AgentChatHomeUiState>, onSaved: (() -> Unit)?,
+    ): Deferred<Boolean> {
         val selected = selectedConversationId
-        val conversations = conversationsById
         val titles = conversationTitles
         val timestamps = conversationUpdatedAt
         val groups = conversationGroups

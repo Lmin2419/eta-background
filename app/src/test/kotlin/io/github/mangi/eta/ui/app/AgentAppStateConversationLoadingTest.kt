@@ -561,6 +561,59 @@ class AgentAppStateConversationLoadingTest {
         assertNull(runBlocking { EtaDatabase.get(context).conversationDao().conversation("first") }?.archivedAt)
     }
 
+    @Test
+    fun selectedDeletionKeepsOffscreenPrefixAndQueuedRenameWhenTheUserSwitchesChats() {
+        val source = conversation("primary", 180)
+        val other = conversation("other")
+        seed("primary" to source, "other" to other)
+        val state = AgentAppState(context, scope)
+        awaitLoaded(state, "primary")
+        val window = state.homeState
+        assertTrue(window.hasEarlierMessages)
+        val ids = setOf("primary-69", "primary-172")
+        val saved = state.deleteSelectedMessages("primary", window, ids)
+        val duplicate = state.deleteSelectedMessages("primary", window, ids)
+        state.renameConversation("primary", "Renamed during save")
+        state.selectConversation("other")
+        awaitCondition { saved.isCompleted && duplicate.isCompleted }
+        assertEquals(SelectedMessageDeletion.Result.Saved, runBlocking { saved.await() })
+        assertEquals(SelectedMessageDeletion.Result.Changed, runBlocking { duplicate.await() })
+        awaitLoaded(state, "other")
+        awaitCondition { runBlocking { EtaDatabase.get(context).conversationDao().conversation("primary")?.title == "Renamed during save" } }
+        val expected = source.messages.filterNot { it.id in ids }
+        val history = source.history.filterNot { it.messageId in ids }
+        runBlocking {
+            assertEquals(expected, AgentConversationStore.loadAllMessages(context, "primary"))
+            val reopened = checkNotNull(AgentConversationStore.loadConversation(context, "primary"))
+            assertEquals(history, reopened.history)
+            assertEquals(history, reopened.journal)
+            assertEquals(other.messages, AgentConversationStore.loadAllMessages(context, "other"))
+        }
+    }
+
+    @Test
+    fun selectedDeletionReconcilesAConcurrentContentEditWithoutOverwritingItsHistory() {
+        val source = conversation("primary", 6)
+        seed("primary" to source)
+        val app = AgentAppState(context, scope)
+        awaitLoaded(app, "primary")
+        awaitPersistence(app)
+        val hold = CompletableDeferred<Unit>()
+        val queue = AgentAppState::class.java.getDeclaredField("persistenceJob").apply { isAccessible = true }
+        queue.set(app, hold)
+        val result = app.deleteSelectedMessages("primary", app.homeState, setOf("primary-1"))
+        app.deleteMessageTurn("primary-4")
+        assertEquals(source.messages.take(4), app.homeState.messages)
+        hold.complete(Unit)
+        awaitCondition { result.isCompleted }
+        assertEquals(SelectedMessageDeletion.Result.Changed, runBlocking { result.await() })
+        awaitPersistence(app)
+        val saved = runBlocking { checkNotNull(AgentConversationStore.loadConversation(context, "primary")) }
+        assertEquals(app.homeState.messages, saved.messages)
+        assertEquals(source.history.take(4), saved.history)
+        assertEquals(saved.history, saved.journal)
+    }
+
     private fun awaitPersistence(state: AgentAppState) {
         awaitCondition {
             val job = AgentAppState::class.java.getDeclaredField("persistenceJob").apply { isAccessible = true }.get(state) as? Job

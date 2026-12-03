@@ -1,0 +1,10 @@
+<resources>
+    <string name="chat_delete_selected">Delete selected messages</string>
+    <string name="chat_delete_changed">This chat changed. Review your selection and try again.</string>
+    <string name="chat_delete_unmapped">These messages cannot be matched individually to the saved model history. Your selection has been kept.</string>
+    <string name="chat_delete_write_failed">Could not save the deletion. Your selection is ready to retry.</string>
+    <plurals name="chat_delete_count">
+        <item quantity="one">Delete only the %1$d selected message from this chat and its model history? Other messages and branches will be kept.</item>
+        <item quantity="other">Delete only the %1$d selected messages from this chat and its model history? Other messages and branches will be kept.</item>
+    </plurals>
+</resources>

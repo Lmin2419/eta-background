@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.runtime.Composable
@@ -53,6 +54,7 @@ internal class MessageSelectionState {
     fun clear() { selected = null }
 }
 
+internal val LocalMessageDelete = staticCompositionLocalOf<((Set<String>) -> Unit)?> { null }
 internal val LocalMessageSelection = staticCompositionLocalOf<MessageSelectionState?> { null }
 
 /**
@@ -93,7 +95,7 @@ internal fun Modifier.selectionHighlight(selected: Boolean): Modifier {
  * 采样源用输入框那一个（调用方在同一个 LocalEtaCouiBackdrop 下组合）。
  */
 @Composable
-internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onDelete: (() -> Unit)? = null) {
     io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
         // 高度定死：底部栏给的是整屏的高度约束，不定高时玻璃面会铺满（真机模式截图里发现）。
         modifier = modifier.fillMaxWidth().height(56.dp),
@@ -105,6 +107,7 @@ internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> 
                 color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f), maxLines = 1)
             SelectionAction(Icons.Outlined.ContentCopy, stringResource(R.string.ui_copy_4edd1d), count > 0, onCopy)
             SelectionAction(Icons.Outlined.IosShare, stringResource(R.string.message_selection_share), count > 0, onShare)
+            if (onDelete != null) SelectionAction(Icons.Outlined.Delete, stringResource(R.string.chat_delete_selected), count > 0, onDelete)
             EtaButton(stringResource(R.string.action_cancel), onCancel, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
         }
     }

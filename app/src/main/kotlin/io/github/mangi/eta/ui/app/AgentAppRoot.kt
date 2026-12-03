@@ -1007,7 +1007,11 @@ fun AgentAppRoot(
                     },
                 )
                 RoutedShell(route = AppRoute.Home) {
+                    val requestDelete = androidx.compose.runtime.key(selectedId) {
+                        chatDeleteSelectionAction(agentState, selectedId, messageSelection)
+                    }
                     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides turnReuse,
+                        io.github.mangi.eta.ui.components.LocalMessageDelete provides requestDelete,
                         io.github.mangi.eta.ui.components.LocalChatFind provides findMessages) {
                     if (findMessages.open && selectedId != null) io.github.mangi.eta.ui.components.ChatFindDialog(
                         findMessages, selectedId, agentState.homeState)

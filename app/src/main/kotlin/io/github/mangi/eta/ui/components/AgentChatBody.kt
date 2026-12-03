@@ -1355,6 +1355,7 @@ private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, select
     val context = androidx.compose.ui.platform.LocalContext.current
     @Suppress("DEPRECATION")
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val requestDelete = LocalMessageDelete.current
     val userName = stringResource(R.string.message_selection_user)
     val assistantName = LocalRoleplayChat.current?.characterName ?: stringResource(R.string.app_name)
     val copied = androidx.compose.ui.res.pluralStringResource(R.plurals.message_selection_copied, selected.size, selected.size)
@@ -1374,6 +1375,7 @@ private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, select
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 selection.clear()
             },
+            onDelete = requestDelete?.let { request -> { request(selected) } },
             onCancel = selection::clear,
             modifier = Modifier.padding(horizontal = 12.dp).padding(top = 8.dp, bottom = 12.dp).navigationBarsPadding(),
         )

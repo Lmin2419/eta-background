@@ -1,0 +1,9 @@
+<resources>
+    <string name="chat_delete_selected">删除所选消息</string>
+    <string name="chat_delete_changed">会话已变更，请核对选择后重试。</string>
+    <string name="chat_delete_unmapped">所选消息与已保存的模型历史无法逐条对应。已保留全部消息和当前选择。</string>
+    <string name="chat_delete_write_failed">保存失败，已保留当前选择。可以重试。</string>
+    <plurals name="chat_delete_count">
+        <item quantity="other">从本会话和模型历史中删除选中的 %1$d 条消息？其他消息和已有分支会保留。</item>
+    </plurals>
+</resources>
