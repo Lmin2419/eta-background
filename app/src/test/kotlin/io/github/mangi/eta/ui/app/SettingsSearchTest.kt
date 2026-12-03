@@ -232,6 +232,20 @@ class SettingsSearchTest {
                 panel.type("留白")
                 panel.tap("界面主题")
                 panel.tap("看板")
+                // 等页面显示已保存的「看板」（选择框外的那一行）再结束：截图结束会关掉页面和它的协程，
+                // 写入还没落盘就被取消，CI 上偶发读不到。
+                fun savedBoard() = panel.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "看板" } == true &&
+                        generateSequence(node) { it.parent }.none { ancestor ->
+                            ancestor.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton
+                        }
+                }
+                val deadline = System.nanoTime() + 10_000_000_000L
+                while (!savedBoard() && System.nanoTime() < deadline) {
+                    panel.advance(2)
+                    Thread.sleep(15)
+                }
+                assertTrue("The search page should show the saved board layout", savedBoard())
             }) {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({ error("Unexpected route: $it") }, {}) }
             }
