@@ -104,6 +104,8 @@ private fun Masthead(runningCount: Int, onSearch: () -> Unit, onCompose: () -> U
 
 @Composable
 private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubActions, modifier: Modifier = Modifier) {
+    val longPress = LocalThemeConversationLongPress.current
+    val moreLabel = stringResource(R.string.action_more)
     Column(
         modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surfaceRaised)
             .border(1.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusMd).padding(8.dp),
@@ -120,7 +122,7 @@ private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubAc
                 LaneRule()
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusXs)
-                        .clickable(role = Role.Button, onClick = { actions.onConversationSelected(item.id) })
+                        .themeConversationClick(item, actions.onConversationSelected, longPress, moreLabel)
                         .padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)
                 ) {

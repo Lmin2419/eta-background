@@ -342,26 +342,12 @@ internal fun ConversationPanePanel(
             EtaArrowPreference(stringResource(R.string.action_export), enabled = target != null, onClick = { target?.let(onConversationExport); showMore = false })
         }
     }
-    // 长按对话：从这一行展开玻璃小窗（置顶 / 移到分组 / 改名 / 导出 / 多选 / 删除）。
-    val menuConversation = menuTarget
-    EtaContextMenu(menuConversation != null, onDismiss = { menuTarget = null }, couiAnchor = paneMenuAnchor,
-        header = menuConversation?.title?.takeIf { it.isNotBlank() }) {
-        val target = menuConversation ?: return@EtaContextMenu
-        val ids = setOf(target.id)
-        EtaMenuItem(stringResource(if (target.isPinned) R.string.eta_unpin else R.string.eta_pin), icon = MiuixIcons.Glass.Pin,
-            enabled = target.archivedAt == null, onClick = { management.pin(ids, !target.isPinned); menuTarget = null })
-        EtaMenuItem(stringResource(R.string.eta_move_to_group), icon = MiuixIcons.Glass.FolderOutline,
-            onClick = { groupDialogs.moveIds = ids; menuTarget = null })
-        EtaMenuItem(stringResource(R.string.action_rename), icon = MiuixIcons.Glass.Edit,
-            onClick = { onConversationRename(target); menuTarget = null })
-        EtaMenuItem(stringResource(R.string.action_export), icon = MiuixIcons.Glass.Share,
-            onClick = { onConversationExport(target); menuTarget = null })
-        EtaMenuItem(stringResource(R.string.conversation_select_multiple), icon = MiuixIcons.Glass.MultiSelect,
-            onClick = { selectedIds = ids; menuTarget = null })
-        EtaMenuDivider()
-        EtaMenuItem(stringResource(R.string.action_delete), icon = MiuixIcons.Glass.Delete, destructive = true,
-            onClick = { deleteTarget = ids; menuTarget = null })
-    }
+    // 长按对话：从这一行展开玻璃小窗（置顶 / 移到分组 / 改名 / 导出 / 多选 / 删除）；三套主题首页也弹这一个（20 号方案 L2）。
+    ConversationRowMenu(menuTarget, paneMenuAnchor, onDismiss = { menuTarget = null },
+        onPin = { management.pin(setOf(it.id), !it.isPinned) },
+        onMoveToGroup = { groupDialogs.moveIds = setOf(it.id) },
+        onRename = onConversationRename, onExport = onConversationExport,
+        onSelect = { selectedIds = setOf(it.id) }, onDelete = { deleteTarget = setOf(it.id) })
     ConversationGroupDialogs(state, management, groupDialogs) { selectedIds = emptySet() }
     if (deleteTarget.isNotEmpty()) {
         val running = state.conversations.count { it.id in deleteTarget && (it.isActiveRun || taskStatuses[it.id] != null) }

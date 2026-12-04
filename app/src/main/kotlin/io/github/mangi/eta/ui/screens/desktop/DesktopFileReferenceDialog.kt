@@ -49,7 +49,7 @@ internal fun DesktopFileReferenceDialog(
             rows == null -> Text(stringResource(R.string.desktop_file_searching))
             rows.isEmpty() -> Text(stringResource(R.string.desktop_file_empty))
             else -> LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 288.dp)) {
-                items(rows) { item ->
+                items(rows, key = { it.path }) { item ->
                     EtaPreference(title = if (item.directory) item.path.trimEnd('/') + "/" else item.path,
                         onClick = { onSelect(item) }, endActions = {
                             if (item.directory) EtaButton(text = stringResource(R.string.desktop_file_open_folder),

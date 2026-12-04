@@ -26,6 +26,8 @@ import io.github.mangi.eta.data.model.WebToolsSettings
 import kotlinx.serialization.json.Json
 import io.github.mangi.eta.data.model.Settings
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -58,7 +60,7 @@ internal object SettingsDataStore {
 
     suspend fun setSpeechSettings(settings: SpeechSettings) {
         ensureInitialized()
-        dataStore.edit { it[SPEECH_SETTINGS] = speechJson.encodeToString(settings) }
+        write { it[SPEECH_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
     fun webToolsSettingsFlow(): Flow<WebToolsSettings> {
@@ -78,7 +80,7 @@ internal object SettingsDataStore {
 
     suspend fun setWebToolsSettings(settings: WebToolsSettings) {
         ensureInitialized()
-        dataStore.edit { it[WEB_TOOLS_SETTINGS] = speechJson.encodeToString(settings) }
+        write { it[WEB_TOOLS_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
     fun imageGenSettingsFlow(): Flow<ImageGenSettings> {
@@ -98,7 +100,7 @@ internal object SettingsDataStore {
 
     suspend fun setImageGenSettings(settings: ImageGenSettings) {
         ensureInitialized()
-        dataStore.edit { it[IMAGE_GEN_SETTINGS] = speechJson.encodeToString(settings) }
+        write { it[IMAGE_GEN_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
     fun subagentSettingsFlow(): Flow<SubagentSettings> {
@@ -118,12 +120,12 @@ internal object SettingsDataStore {
 
     suspend fun setSubagentSettings(settings: SubagentSettings) {
         ensureInitialized()
-        dataStore.edit { it[SUBAGENT_SETTINGS] = speechJson.encodeToString(settings) }
+        write { it[SUBAGENT_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
     suspend fun updateSubagentSettings(transform: (SubagentSettings) -> SubagentSettings) {
         ensureInitialized()
-        dataStore.edit { preferences ->
+        write { preferences ->
             val current = preferences[SUBAGENT_SETTINGS]?.let { raw ->
                 speechJson.decodeFromString<SubagentSettings>(raw)
             } ?: SubagentSettings()
@@ -141,7 +143,7 @@ internal object SettingsDataStore {
 
     suspend fun setModelPresetsRaw(raw: String) {
         ensureInitialized()
-        dataStore.edit { it[MODEL_PRESETS] = raw }
+        write { it[MODEL_PRESETS] = raw }
     }
 
     fun conversationTitleSettingsFlow(): Flow<ConversationTitleSettings> {
@@ -161,7 +163,7 @@ internal object SettingsDataStore {
 
     suspend fun setConversationTitleSettings(settings: ConversationTitleSettings) {
         ensureInitialized()
-        dataStore.edit { it[CONVERSATION_TITLE_SETTINGS] = speechJson.encodeToString(settings) }
+        write { it[CONVERSATION_TITLE_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
     fun contextCompactionSettingsFlow(): Flow<io.github.mangi.eta.data.model.ContextCompactionSettings> {
@@ -182,7 +184,7 @@ internal object SettingsDataStore {
 
     suspend fun setContextCompactionSettings(settings: io.github.mangi.eta.data.model.ContextCompactionSettings) {
         ensureInitialized()
-        dataStore.edit { it[CONTEXT_COMPACTION_SETTINGS] = speechJson.encodeToString(settings.normalized()) }
+        write { it[CONTEXT_COMPACTION_SETTINGS] = speechJson.encodeToString(settings.normalized()) }
     }
 
     fun assistantOverlaySettingsFlow(): Flow<AssistantOverlaySettings> {
@@ -202,7 +204,7 @@ internal object SettingsDataStore {
 
     suspend fun setAssistantOverlaySettings(settings: AssistantOverlaySettings) {
         ensureInitialized()
-        dataStore.edit { it[ASSISTANT_OVERLAY_SETTINGS] = speechJson.encodeToString(settings) }
+        write { it[ASSISTANT_OVERLAY_SETTINGS] = speechJson.encodeToString(settings) }
     }
 
     private const val STORE_NAME = "eta_settings"
@@ -284,14 +286,14 @@ internal object SettingsDataStore {
 
     suspend fun setOfficialModelCatalogRevision(revision: Int) {
         ensureInitialized()
-        dataStore.edit { preferences ->
+        write { preferences ->
             preferences[OFFICIAL_MODEL_CATALOG_REVISION] = revision
         }
     }
 
     suspend fun updateSettings(transform: (Settings) -> Settings) {
         ensureInitialized()
-        dataStore.edit { prefs ->
+        write { prefs ->
             val current = prefs.toSettings()
             val updated = transform(current)
             prefs.putOrRemove(SELECTED_PROVIDER_ID, updated.selectedProviderId)
@@ -342,7 +344,7 @@ internal object SettingsDataStore {
 
     suspend fun setLinuxBackend(distribution: String, backend: String?) {
         ensureInitialized()
-        dataStore.edit { preferences ->
+        write { preferences ->
             val key = stringPreferencesKey("linux_backend.$distribution")
             if (backend == null) preferences.remove(key) else preferences[key] = backend
         }
@@ -361,7 +363,7 @@ internal object SettingsDataStore {
 
     suspend fun setSelection(providerId: String?, modelId: String?) {
         ensureInitialized()
-        dataStore.edit { prefs ->
+        write { prefs ->
             val previousProviderId = prefs[SELECTED_PROVIDER_ID]
             val previousModelId = prefs[SELECTED_MODEL_ID]
             if (previousProviderId != null && previousModelId != null) {
@@ -378,7 +380,7 @@ internal object SettingsDataStore {
 
     suspend fun clearSelectedModelIdForProvider(providerId: String) {
         ensureInitialized()
-        dataStore.edit { prefs ->
+        write { prefs ->
             prefs.remove(selectedModelByProviderKey(providerId))
         }
     }
@@ -389,7 +391,7 @@ internal object SettingsDataStore {
 
     suspend fun setLinuxDistribution(value: String?) {
         ensureInitialized()
-        dataStore.edit { preferences -> preferences.putOrRemove(LINUX_DISTRIBUTION, value) }
+        write { preferences -> preferences.putOrRemove(LINUX_DISTRIBUTION, value) }
     }
 
     suspend fun setAppearanceSettings(settings: AppearanceSettings) {
@@ -401,6 +403,15 @@ internal object SettingsDataStore {
             settings.copy(appearance = transform(settings.appearance).normalized())
         }
     }
+
+    /**
+     * 写入一律切到 IO 线程再交给 DataStore。DataStore 会回到「调用方的上下文」去跑 edit 的转换函数：界面里在主线程
+     * 发起的保存，如果主线程一直排不上（页面已关、测试结束清掉了主线程消息），这次写入就永远完不成，DataStore 的
+     * 写队列跟着卡死，之后所有读写都等不到（2026120402–04 CI 上 SettingsSearchTest、HubVoiceEntryTest 轮流超时）。
+     * 转换函数都是纯的 copy / JSON 编码，放在 IO 线程上跑也少占主线程。
+     */
+    private suspend fun write(transform: suspend (MutablePreferences) -> Unit): Preferences =
+        withContext(Dispatchers.IO) { dataStore.edit(transform) }
 
     private fun ensureInitialized() {
         check(::dataStore.isInitialized) {

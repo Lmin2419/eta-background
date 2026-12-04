@@ -99,7 +99,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
                     } else try {
                         shareCharacterLink(context, link, title)
                     } catch (_: android.content.ActivityNotFoundException) {
-                        Toast.makeText(context, R.string.character_error_export, Toast.LENGTH_LONG).show()
+                        io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
                     }
                 } else if (image != null && !sharing) {
                     sharing = true
@@ -115,7 +115,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
                             throw cancelled
                         } catch (error: Exception) {
                             android.util.Log.w("CharacterQrShare", "Image share failed (" + error.javaClass.simpleName + ")")
-                            Toast.makeText(context, R.string.character_error_export, Toast.LENGTH_LONG).show()
+                            io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
                         } finally {
                             sharing = false
                         }

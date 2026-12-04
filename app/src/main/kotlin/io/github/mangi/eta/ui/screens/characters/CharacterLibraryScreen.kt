@@ -134,14 +134,7 @@ internal fun CharacterLibraryScreen(
         }
         when {
             store.busy && store.characters.isEmpty() -> {
-                item(key = "loading") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        InfiniteProgressIndicator(size = 28.dp)
-                    }
-                }
+                item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
             }
             store.characters.isEmpty() -> {
                 item(key = "empty-library") {

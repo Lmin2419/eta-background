@@ -211,14 +211,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
             }
         }
         when {
-            currentEntries == null -> item(key = "loading") {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    InfiniteProgressIndicator(size = 24.dp)
-                }
-            }
+            currentEntries == null -> item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
             currentEntries.isEmpty() -> item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.capability_workspace_empty),

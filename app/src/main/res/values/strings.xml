@@ -2591,4 +2591,5 @@
   <string name="scheduled_trigger_source_chain">After the previous step</string>
   <string name="hub_me_tasks_entry_summary">Scheduled, completed and saved tasks</string>
   <string name="hub_me_tasks_entry_running">%1$d running · scheduled, completed, saved</string>
+    <string name="list_loading">Loading…</string>
 </resources>

@@ -424,13 +424,13 @@ private fun GeneratedImagesGalleryCard(
                                 } else {
                                     resources.getString(R.string.imagegen_card_saved_multiple, okCount)
                                 }
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                EtaToastCenter.show(context, msg, Toast.LENGTH_SHORT)
                             } else {
-                                Toast.makeText(
+                                EtaToastCenter.show(
                                     context,
                                     resources.getString(R.string.imagegen_card_save_failed),
                                     Toast.LENGTH_SHORT,
-                                ).show()
+                                )
                             }
                         }
                     },
@@ -446,11 +446,11 @@ private fun GeneratedImagesGalleryCard(
                                 GeneratedImageStore.shareImage(context, firstPath)
                             }
                             if (res.isFailure) {
-                                Toast.makeText(
+                                EtaToastCenter.show(
                                     context,
                                     resources.getString(R.string.imagegen_card_share_failed),
                                     Toast.LENGTH_SHORT,
-                                ).show()
+                                )
                             }
                         }
                     },
@@ -464,11 +464,11 @@ private fun GeneratedImagesGalleryCard(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onEditImage(toAttachableUri(firstPath))
-                            Toast.makeText(
+                            EtaToastCenter.show(
                                 context,
                                 resources.getString(R.string.imagegen_card_edit_loaded_hint),
                                 Toast.LENGTH_SHORT,
-                            ).show()
+                            )
                         },
                     )
                 }

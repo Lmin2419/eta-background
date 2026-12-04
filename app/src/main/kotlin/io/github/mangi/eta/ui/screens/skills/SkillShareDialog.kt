@@ -96,14 +96,14 @@ internal fun SkillShareDialog(id: String, onDismiss: () -> Unit) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                Toast.makeText(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG).show()
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
             } finally { saving = false }
         }
     }
     fun send(intent: Intent) {
         try { context.startActivity(Intent.createChooser(intent, title)) }
         catch (_: android.content.ActivityNotFoundException) {
-            Toast.makeText(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG).show()
+            io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
         }
     }
     EtaWindowDialog(show = true, title = title, onDismissRequest = { if (!saving) onDismiss() },
@@ -124,7 +124,7 @@ internal fun SkillShareDialog(id: String, onDismiss: () -> Unit) {
                 pendingZip = export.zip.name
                 try { save.launch("${id}.zip") } catch (_: android.content.ActivityNotFoundException) {
                     pendingZip = null
-                    Toast.makeText(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG).show()
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
                 }
             }, modifier = Modifier.fillMaxWidth())
             export.link?.let { link ->

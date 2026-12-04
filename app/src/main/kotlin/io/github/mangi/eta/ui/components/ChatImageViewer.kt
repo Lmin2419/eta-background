@@ -390,17 +390,17 @@ private fun ChatImageViewerOverlay(
                             saving = false
                             if (result.isSuccess) {
                                 viewerHaptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                Toast.makeText(
+                                EtaToastCenter.show(
                                     viewerContext,
                                     viewerResources.getString(R.string.ui_misc_image_saved_gallery),
                                     Toast.LENGTH_SHORT,
-                                ).show()
+                                )
                             } else {
-                                Toast.makeText(
+                                EtaToastCenter.show(
                                     viewerContext,
                                     viewerResources.getString(R.string.ui_misc_save_failed_retry),
                                     Toast.LENGTH_SHORT,
-                                ).show()
+                                )
                             }
                         }
                     },
@@ -414,11 +414,11 @@ private fun ChatImageViewerOverlay(
                                 GeneratedImageStore.shareImage(viewerContext, currentSource)
                             }
                             if (result.isFailure) {
-                                Toast.makeText(
+                                EtaToastCenter.show(
                                     viewerContext,
                                     viewerResources.getString(R.string.ui_misc_share_failed),
                                     Toast.LENGTH_SHORT,
-                                ).show()
+                                )
                             }
                         }
                     },

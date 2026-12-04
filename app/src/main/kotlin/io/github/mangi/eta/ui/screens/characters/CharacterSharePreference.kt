@@ -44,7 +44,7 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean, exp
                         shareCharacterLink(context, link, shareTitle)
                     }
                 } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(context, R.string.character_error_export, Toast.LENGTH_LONG).show()
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.character_error_export, Toast.LENGTH_LONG)
                 } finally {
                     sharing = false
                 }

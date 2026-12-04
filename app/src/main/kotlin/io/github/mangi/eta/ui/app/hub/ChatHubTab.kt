@@ -118,11 +118,14 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
             pages.SaveableStateProvider(ChatHubLevel.Home.name) {
                 Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
                     val all = { level = ChatHubLevel.Manage }
-                    when (preset) {
-                        AppearanceThemePreset.CELADON -> FocusHome(state, modelLabel, actions, all)
-                        AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, all)
-                        AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, all)
-                        AppearanceThemePreset.CLASSIC -> Unit
+                    // 20 号方案 L2：三套主题首页长按对话，弹和「全部对话」同一个菜单。
+                    ThemeConversationMenuHost(state, actions) {
+                        when (preset) {
+                            AppearanceThemePreset.CELADON -> FocusHome(state, modelLabel, actions, all)
+                            AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, all)
+                            AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, all)
+                            AppearanceThemePreset.CLASSIC -> Unit
+                        }
                     }
                 }
             }

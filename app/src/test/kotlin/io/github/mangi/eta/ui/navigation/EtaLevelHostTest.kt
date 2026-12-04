@@ -27,12 +27,17 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import top.yukonga.miuix.kmp.basic.Text
+import org.junit.After
+import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 
 /** 20 号方案 20.1：首页 ↔ 对话页、对话首页 ↔ 全部对话这两层的推入过渡。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EtaLevelHostTest {
+    /** 建了活动的测试最后把主线程消息跑完，见 [flushMainLooperAfterTest]。 */
+    @After fun flushMainLooper() = flushMainLooperAfterTest()
+
     @Before fun setUp() = DeviceModeScreens.initEnvironment()
 
     @Test fun geometryMatchesTheSecondaryPagePush() {

@@ -1722,11 +1722,11 @@ internal class AgentAppState(
                 if (headState !== homeState) {
                     updateCurrentConversation(headState, updateTimestamp = false)
                 }
-                Toast.makeText(
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     appContext,
                     appContext.getString(R.string.chat_queue_steer_images_deferred),
                     Toast.LENGTH_SHORT,
-                ).show()
+                )
                 return
             }
             val fileReferences = target.pendingFileReferences.map { it.reference }
@@ -1737,11 +1737,11 @@ internal class AgentAppState(
                         (Prefs.isToolEnabled("read_file") || Prefs.isToolEnabled("terminal")),
                 )
             ) {
-                Toast.makeText(
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     appContext,
                     appContext.getString(R.string.state_ui_file_path_reference_requires_opening_the_termina_deca4c),
                     Toast.LENGTH_SHORT,
-                ).show()
+                )
                 return
             }
             val (nextState, promoted) = AgentMessageQueueReducer.promoteToInterrupt(homeState, id)
@@ -1829,11 +1829,11 @@ internal class AgentAppState(
                     state = AgentMessageQueueReducer.enqueueAtHead(homeState, queued),
                     updateTimestamp = false,
                 )
-                Toast.makeText(
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     appContext,
                     appContext.getString(R.string.chat_queue_steer_images_deferred),
                     Toast.LENGTH_SHORT,
-                ).show()
+                )
                 return
             }
             updateCurrentConversation(
@@ -2522,21 +2522,21 @@ internal class AgentAppState(
                     is AgentImageCodec.StageResult.Success -> staged.image
                     AgentImageCodec.StageResult.InsufficientStorage -> {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(
+                            io.github.mangi.eta.ui.components.EtaToastCenter.show(
                                 appContext,
                                 appContext.getString(R.string.capability_import_insufficient_storage),
                                 Toast.LENGTH_SHORT,
-                            ).show()
+                            )
                         }
                         return@launch
                     }
                     AgentImageCodec.StageResult.InvalidImage -> {
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(
+                            io.github.mangi.eta.ui.components.EtaToastCenter.show(
                                 appContext,
                                 appContext.getString(R.string.state_ui_unable_to_read_this_image_please_try_again_or_us_d94978),
                                 Toast.LENGTH_SHORT,
-                            ).show()
+                            )
                         }
                         return@launch
                     }
@@ -2701,11 +2701,11 @@ internal class AgentAppState(
             }
             withContext(Dispatchers.Main) {
                 if (ownerVersion != fileAttachmentOwnerVersion) {
-                    Toast.makeText(
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(
                         appContext,
                         appContext.getString(R.string.state_ui_conversation_switched_selected_path_not_added_5bf91e),
                         Toast.LENGTH_SHORT,
-                    ).show()
+                    )
                     return@withContext
                 }
                 val existingPaths = homeState.pendingFileReferences
@@ -2742,7 +2742,7 @@ internal class AgentAppState(
                     else -> null
                 }
                 if (message != null) {
-                    Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, message, Toast.LENGTH_SHORT)
                 }
             }
         }

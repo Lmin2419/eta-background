@@ -99,8 +99,10 @@ internal fun LazyListScope.journalDayEntries(dayEntries: List<ConversationSummar
         item { Text(stringResource(R.string.journal_empty_day), style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(vertical = 24.dp)) }
     } else {
         items(dayEntries, key = { "entry-" + it.id }) { entry ->
+            val longPress = LocalThemeConversationLongPress.current
+            val moreLabel = stringResource(R.string.action_more)
             Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
-                .clickable(role = Role.Button) { open(entry.id) }.padding(vertical = 10.dp)) {
+                .themeConversationClick(entry, open, longPress, moreLabel).padding(vertical = 10.dp)) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
                 Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(entry.preview, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))

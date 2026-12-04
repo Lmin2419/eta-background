@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import top.yukonga.miuix.kmp.icon.glass.Delete
+import top.yukonga.miuix.kmp.icon.glass.AddWindow
+import top.yukonga.miuix.kmp.icon.glass.Copy
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
+import androidx.compose.foundation.combinedClickable
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.ui.components.etaPageScroll
 import android.widget.Toast
@@ -128,7 +136,13 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         }
         items(store.tasks, key = { it.id }) { task ->
             // 2026120401：和设置行同一套字号（名字 16 Medium、指令 13），运行和更多放在右边，一张卡一行，不再像大标题。
-            EtaCard(modifier = etaAnimateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            val menuAnchor = rememberEtaMenuAnchor()
+            // 20 号方案 L2：点卡片改这条，长按卡片和「⋯」弹同一个菜单。
+            EtaCard(modifier = etaAnimateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                .etaMenuAnchor(menuAnchor).clip(EtaTheme.shapes.radiusMd)
+                .combinedClickable(enabled = editable, onClickLabel = stringResource(R.string.common_tasks_edit),
+                    onLongClickLabel = stringResource(R.string.common_tasks_manage),
+                    onLongClick = { menuAnchor.open { menuId = task.id } }) { edit(task) },
                 insideMargin = PaddingValues(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -139,11 +153,20 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                     }
                     EtaButton(stringResource(R.string.common_tasks_run), { onRun(task) },
                         enabled = editable, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-                    EtaIconButton({ menuId = task.id }, enabled = editable) {
+                    EtaIconButton({ menuAnchor.open { menuId = task.id } }, enabled = editable) {
                         Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.common_tasks_manage))
                     }
                 }
             }
+            CommonTaskMenu(task, menuId == task.id, menuAnchor, onDismiss = { menuId = null },
+                canCopy = store.tasks.size < CommonTaskRepository.MAX_TASKS,
+                onEdit = { edit(task) }, onCopy = { edit(task, copy = true) },
+                onPin = {
+                    val accepted = runCatching { CommonTaskShortcuts.requestPin(context, task) }.getOrDefault(false)
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, if (accepted) R.string.common_tasks_pin_requested else R.string.common_tasks_pin_unavailable,
+                        Toast.LENGTH_LONG)
+                },
+                onDelete = { deleteId = task.id })
         }
         if (store.tasks.size >= CommonTaskRepository.MAX_TASKS) {
             item(key = "limit") {
@@ -211,22 +234,6 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         }
     }
 
-    store.tasks.firstOrNull { it.id == menuId }?.let { task ->
-        EtaSheet(show = true, title = task.name, onDismissRequest = { menuId = null }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EtaButton(stringResource(R.string.common_tasks_edit), { edit(task) }, Modifier.fillMaxWidth())
-                EtaButton(stringResource(R.string.common_tasks_copy), { edit(task, copy = true) }, Modifier.fillMaxWidth(),
-                    enabled = store.tasks.size < CommonTaskRepository.MAX_TASKS)
-                EtaButton(stringResource(R.string.common_tasks_pin), {
-                    menuId = null
-                    val accepted = runCatching { CommonTaskShortcuts.requestPin(context, task) }.getOrDefault(false)
-                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, if (accepted) R.string.common_tasks_pin_requested else R.string.common_tasks_pin_unavailable,
-                        Toast.LENGTH_LONG)
-                }, Modifier.fillMaxWidth())
-                EtaButton(stringResource(R.string.common_tasks_delete), { menuId = null; deleteId = task.id }, Modifier.fillMaxWidth())
-            }
-        }
-    }
     store.tasks.firstOrNull { it.id == deleteId }?.let { task ->
         EtaWindowDialog(show = true, title = stringResource(R.string.common_tasks_delete),
             summary = stringResource(R.string.common_tasks_delete_confirm, task.name),
@@ -235,5 +242,20 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                 onCancel = { deleteId = null }, cancelEnabled = !store.busy, confirmEnabled = editable,
                 onConfirm = { store.delete(task.id, task.revision) { deleteId = null; runCatching { CommonTaskShortcuts.disable(context, task.id) } } })
         }
+    }
+}
+
+/** 一条常用任务的菜单：长按卡片和「⋯」都弹这个（改、复制一份、放到桌面、删除）。 */
+@Composable
+private fun CommonTaskMenu(task: CommonTask, show: Boolean, anchor: io.github.mangi.eta.ui.components.coui.EtaMenuAnchor,
+    onDismiss: () -> Unit, canCopy: Boolean, onEdit: () -> Unit, onCopy: () -> Unit, onPin: () -> Unit, onDelete: () -> Unit) {
+    io.github.mangi.eta.ui.components.EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor, header = task.name) {
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_edit), onEdit, icon = MiuixIcons.Glass.Edit)
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_copy), onCopy, enabled = canCopy,
+            icon = MiuixIcons.Glass.Copy)
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_pin), onPin, icon = MiuixIcons.Glass.AddWindow)
+        io.github.mangi.eta.ui.components.EtaMenuDivider()
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_delete), onDelete, destructive = true,
+            icon = MiuixIcons.Glass.Delete)
     }
 }

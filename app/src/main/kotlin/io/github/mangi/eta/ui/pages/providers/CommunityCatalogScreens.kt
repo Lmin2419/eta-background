@@ -373,12 +373,7 @@ internal fun CommunityCatalogProviderScreen(
 
 @Composable
 private fun CatalogLoadingState() {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        InfiniteProgressIndicator(size = 28.dp)
-    }
+    io.github.mangi.eta.ui.components.EtaListSkeleton()
 }
 
 private fun CommunityCatalog.sourceLabel(): String = when (source) {

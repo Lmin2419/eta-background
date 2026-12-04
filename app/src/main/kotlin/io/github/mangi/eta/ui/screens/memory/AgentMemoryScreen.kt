@@ -262,9 +262,7 @@ private fun MemoryDocumentCard(
         )
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
-                state.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    InfiniteProgressIndicator(size = 24.dp)
-                }
+                state.isLoading -> io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
                 else -> Crossfade(targetState = mode, label = "memory_mode") { current ->
                     when (current) {
                         MemoryViewMode.Preview -> MemoryPreview(

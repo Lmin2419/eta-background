@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import top.yukonga.miuix.kmp.icon.glass.Clear
+import top.yukonga.miuix.kmp.icon.glass.Remove
+import top.yukonga.miuix.kmp.icon.glass.OpenWithOtherApp
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -52,16 +57,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.browser.BrowserSessionSnapshot
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 @Composable
 internal fun BrowserAddressBar(
@@ -165,19 +165,23 @@ internal fun BrowserAddressBar(
         }
         BrowserOverflowMenu(
             items = listOf(
-                DropdownItem(
+                BrowserMenuItem(
                     text = stringResource(R.string.browser_open_external),
                     enabled = snapshot.url.startsWith("http://") || snapshot.url.startsWith("https://"),
+                    icon = MiuixIcons.Glass.OpenWithOtherApp,
                     onClick = onOpenExternal,
                 ),
-                DropdownItem(
+                BrowserMenuItem(
                     text = stringResource(R.string.browser_close_page),
                     enabled = snapshot.available && !actionPending,
+                    icon = MiuixIcons.Glass.Remove,
                     onClick = onClosePage,
                 ),
-                DropdownItem(
+                BrowserMenuItem(
                     text = stringResource(R.string.browser_clear_shared_data),
                     enabled = !actionPending,
+                    icon = MiuixIcons.Glass.Clear,
+                    destructive = true,
                     onClick = onClearData,
                 ),
             ),
@@ -244,36 +248,32 @@ private fun BrowserSubmitAction(
 }
 
 @Composable
-private fun BrowserOverflowMenu(items: List<DropdownItem>) {
+private fun BrowserOverflowMenu(items: List<BrowserMenuItem>) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    // 20 号方案 T10：和其它「⋯」、长按菜单同一套玻璃小窗，贴着按钮展开。
+    val anchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
+    Box(Modifier.etaMenuAnchor(anchor)) {
         BrowserControlButton(
             icon = Icons.Outlined.MoreVert,
             description = stringResource(R.string.action_more),
-            onClick = { expanded = true },
+            onClick = { anchor.open { expanded = true } },
         )
-        WindowListPopup(
-            show = expanded,
-            alignment = PopupPositionProvider.Align.End,
-            onDismissRequest = { expanded = false },
-        ) {
-            ListPopupColumn {
-                items.forEachIndexed { index, item ->
-                    DropdownImpl(
-                        item = item,
-                        optionSize = items.size,
-                        isSelected = false,
-                        index = index,
-                        onSelectedIndexChange = {
-                            expanded = false
-                            item.onClick?.invoke()
-                        },
-                    )
-                }
-            }
+    }
+    io.github.mangi.eta.ui.components.EtaContextMenu(expanded, onDismiss = { expanded = false }, couiAnchor = anchor) {
+        items.forEach { item ->
+            io.github.mangi.eta.ui.components.EtaMenuItem(item.text, item.onClick, enabled = item.enabled,
+                destructive = item.destructive, icon = item.icon)
         }
     }
 }
+
+private class BrowserMenuItem(
+    val text: String,
+    val enabled: Boolean,
+    val icon: ImageVector,
+    val destructive: Boolean = false,
+    val onClick: () -> Unit,
+)
 
 @Composable
 private fun BrowserControlButton(

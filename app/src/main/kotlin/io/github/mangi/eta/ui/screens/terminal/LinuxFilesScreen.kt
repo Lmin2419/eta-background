@@ -269,12 +269,7 @@ private fun StateMessage(message: String, icon: ImageVector) {
 
 @Composable
 private fun LoadingRow() {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        InfiniteProgressIndicator(size = 24.dp)
-    }
+    io.github.mangi.eta.ui.components.EtaListSkeleton()
 }
 
 @Composable

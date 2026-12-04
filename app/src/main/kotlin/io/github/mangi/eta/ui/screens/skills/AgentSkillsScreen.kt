@@ -217,14 +217,7 @@ fun AgentSkillsScreen(
         }
 
         if (state.skills.isEmpty() && state.isLoading) {
-            item(key = "loading") {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    InfiniteProgressIndicator(size = 24.dp)
-                }
-            }
+            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
         }
         if (state.skills.isEmpty() && !state.isLoading) {
             item(key = "empty") {

@@ -2564,4 +2564,5 @@
   <string name="scheduled_trigger_source_chain">上一步做完後</string>
   <string name="hub_me_tasks_entry_summary">定時、已完成和常用任務</string>
   <string name="hub_me_tasks_entry_running">%1$d 個正在執行 · 定時、已完成、常用</string>
+    <string name="list_loading">正在載入…</string>
 </resources>

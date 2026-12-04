@@ -14,11 +14,15 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.junit.After
 
 /** 20 号方案 20.3：整页列表的回弹和到底触感、触感开关对所有触感都生效。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class FeelConsistencyTest {
+    /** 建了活动的测试最后把主线程消息跑完，见 [flushMainLooperAfterTest]。 */
+    @After fun flushMainLooper() = flushMainLooperAfterTest()
+
     private val sources = File("src/main/kotlin/io/github/mangi/eta")
 
     /** 可以滚的整页列表都挂了回弹 + 到底触感（第 5 节规则 4）。小框里的短列表不在表里。 */

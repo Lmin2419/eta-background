@@ -167,3 +167,30 @@
 | 源码检查 | `MotionTokenSourceTest`：源码里再出现 `tween(数字` 或 `spring(dampingRatio = 数字 / stiffness = 数字`（`infiniteRepeatable` 里的除外）就失败。 | 测试 |
 
 测试：`FeelConsistencyTest`（整页列表都挂了回弹；关掉触感后长按、确认都不振）、`MotionTokenSourceTest`、`MainHubScreensTest`、`ThemeBrowseFlowsTest`、`DeviceModeScreensTest`、`HomeConversationPresentationTest` 通过。全量 3295 条里两条没过：`VoiceAssistantTileServiceTest`（本机下载不了 Robolectric 的 SDK 35 包，环境问题）；`SettingsSearchTest` 选「看板」后等页面显示已保存的那一行，单独跑 9 秒能过，全量并行时机器忙超过 10 秒的墙钟时限（2026120402 的 CI 也是这一条）——等到就退出，时限放宽到 30 秒，检查的内容不变。
+
+
+### 2026120404 · 20.5 反馈统一 + 20.6 逻辑
+
+| 项 | 做法 | 位置 |
+| --- | --- | --- |
+| T10 菜单 | 终端命令块的长按菜单、浏览器地址栏的「⋯」换成和对话、消息长按同一套玻璃小窗（`EtaContextMenu`），从按住的位置 / 按钮旁展开，带图标。细查后输入框「+」、附件、外壳三处其实早就不用旧下拉菜单了，只剩没用的 import，一并删掉。界面里不再有 Miuix 普通下拉菜单。 | `UserTerminalScreen.kt`、`BrowserAddressBar.kt` |
+| T12 提示条 | 界面里 23 处直接弹系统 Toast 的（模型切换、生图保存、看图保存、来源打不开、技能 / 角色分享、设置）全部改走应用内提示条 `EtaToastCenter`；App 不在前台时它自己退回系统 Toast，后台服务里的保留原样。 | 8 个文件 |
+| F6 骨架 | 新组件 `EtaListSkeleton`：列表页首次加载用几行灰条（标题 + 摘要两条），读屏只读一次「正在加载」。技能、角色库、服务商社区目录、工作区文件、Linux 文件、记忆六页的整页转圈换成它；按钮里、顶栏上的操作仍用小转圈。 | `EtaSkeleton.kt` |
+| L1 返回表 | 「返回回到哪」收成一张表 `HomeBackRules`（KDoc 里就是第 4 节那张表），对话页的返回和返回手势要不要预览首页都从它取；表的 8 行每行一条测试。 | `HomeBackRules.kt`、`AgentAppRoot.kt` |
+| L2 长按 = ⋯ | 一条对话的菜单抽成 `ConversationRowMenu`：经典首页、「全部对话」、留白 / 看板 / 手记首页长按对话都弹它（主题首页没有多选，菜单里不显示「多选」）。常用任务：点卡片改这条，长按卡片和「⋯」弹同一个玻璃小窗（以前「⋯」弹半窗、长按没反应）。技能行只有「打开」「开关」两种直接操作，不需要菜单。 | `ConversationRowMenu.kt`、`ThemeConversationMenu.kt`、`CommonTasksScreen.kt` |
+| L3 刊头数字 | 核对代码：看板刊头现在只有「进行中」一个数字（「权限」那格在 19 号方案里已去掉），整行能点、进任务页。补一条测试。 | 测试 |
+| F5 key | 电脑文件引用对话框按路径给 key；崩溃记录按「时间 / 进程 / 种类」给 key，撞上了加序号（LazyColumn 的 key 重复会崩）。 | `DesktopFileReferenceDialog.kt`、`LocalDiagnosticsScreen.kt` |
+| F3 首页底栏录制 | 方案写的是「先量再改」；本机测试量不了真机帧时间，**待真机量**：外观 → 渲染诊断，首页列表来回滑 10 秒，和设置页比超时帧，明显更多时再改成「列表没滑到底栏下面就不录」。 | — |
+
+测试：`HomeBackRulesTest`（返回表 8 行各一条：第 6 行在留白 / 看板 / 手记首页进「全部对话」后按返回键回到主题首页；第 7 行有浮层时第一次返回只关浮层；第 8 行分享进来、开始角色故事时整页栈和窗口一起清回首页）、`SameMenuEverywhereTest`（主题首页长按对话出同一菜单且没有「多选」、改名能回调；看板刊头「进行中」点了进任务页；常用任务长按出 4 项菜单）、`FeedbackConsistencyTest`（界面里除 `EtaToast.kt` 外没有 `Toast.makeText(`；没有 `WindowListPopup` / `OverlayListPopup` / `DropdownImpl`；六页都用 `EtaListSkeleton`；骨架读屏只读一次「正在加载」）。
+
+### 测试稳定（0402–0404 CI 偶发失败的根因）
+
+0402、0403 的出包构建和本机全量轮流有一两条测试没过、单独跑都能过，查下来是两类测试之间共用状态的问题，这版一起修了：
+
+| 现象 | 根因 | 修法 |
+| --- | --- | --- |
+| `SettingsSearchTest` 选「看板」后 30 秒也等不到保存；`HubVoiceEntryTest` 在开头读语音设置就卡住（本机单跑 `ui.app` 包卡了 19 分钟） | DataStore 会回到调用方的上下文跑 `edit` 的转换函数。界面在主线程发起的保存，主线程消息被清掉后这次写入永远完不成，设置存储的写队列跟着卡死，之后所有读写都等不到。 | `SettingsDataStore` 的 15 处写入统一走 `write {}`：先切到 IO 线程再 `edit`。正式 App 里也少占主线程。同一组 `ui.app` 测试 344 条 2 分半跑完。 |
+| `ChatHistoryPagingTest` 排在新加的 `SameMenuEverywhereTest` 后面就过不了 | 活动销毁、拆组合时会写状态，Compose 的全局快照通知往 `AndroidUiDispatcher.Main` 排一次调度；Robolectric 在测试之间清空主线程队列，这条消息丢了，调度器一直以为「已经排过」（诊断看到 `scheduledTrampolineDispatch=true` 且队列里压着一个协程），之后同一进程里用普通 `ComposeView` 的测试再也收不到协程调度。 | 测试工具加 `flushMainLooperAfterTest()`：`Stage3TestPanel.close()` 和建活动的新测试 `@After` 里把主线程消息跑完两帧。 |
+
+修完后本机全量 3311 条全过。`ScheduledTaskRepositoryTest`、`AgentLocalSkillInstallIntegrationTest` 在 CI 上偶发的「数据库被锁」（同一个库文件有另一条连接占着写锁超过 2.5 秒）这次没查到源头，下次再出现时先看是哪条测试留下的后台写入。

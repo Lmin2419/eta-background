@@ -68,11 +68,13 @@ internal fun ThemeSectionTitle(title: String, action: String? = null, onAction: 
     }
 }
 
-/** 首页里的一行对话：标题、一行预览、时间；运行中的带状态环。 */
+/** 首页里的一行对话：标题、一行预览、时间；运行中的带状态环。长按弹和「全部对话」同一个菜单。 */
 @Composable
 internal fun ThemeConversationRow(item: io.github.mangi.eta.ui.model.ConversationSummaryUi, onOpen: (String) -> Unit) {
+    val longPress = LocalThemeConversationLongPress.current
+    val moreLabel = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_more)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(EtaTheme.shapes.radiusSm)
-        .clickable(role = Role.Button) { onOpen(item.id) }.padding(horizontal = 4.dp, vertical = 8.dp),
+        .themeConversationClick(item, onOpen, longPress, moreLabel).padding(horizontal = 4.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (item.isActiveRun) {
             io.github.mangi.eta.ui.components.StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running, size = 16.dp)

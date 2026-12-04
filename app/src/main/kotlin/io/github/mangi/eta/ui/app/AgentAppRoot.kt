@@ -994,9 +994,9 @@ fun AgentAppRoot(
                 // 首页被盖住后保持组合（返回时不重建），返回手势拖动时能看到首页跟着出来。
                 val chatBackState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
                 // 返回去的不是首页（回到搜索页、回到原来那个对话）时不预览首页。
-                val backShowsHub = !returnToSearch && WorkbenchBack.decide(selectedId, workbenchReturnId) { id ->
+                val backShowsHub = HomeBackRules.previewsHub(returnToSearch, selectedId, workbenchReturnId) { id ->
                     agentState.conversationPaneState.conversations.any { it.id == id }
-                } !is WorkbenchBack.Action.ToConversation
+                }
                 io.github.mangi.eta.ui.navigation.EtaLevelHost(
                     deep = !showHub,
                     backState = chatBackState,
@@ -1010,22 +1010,22 @@ fun AgentAppRoot(
                     isBackEnabled = homeLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home &&
                         !conversationPaneOpen && !tasksPanelOpen,
                     onBackCompleted = {
-                        if (returnToSearch) {
-                            returnToSearch = false
-                            focusManager.clearFocus()
-                            showHub = true
-                            navigator.push(AppRoute.SettingsSearch)
-                            return@NavigationBackHandler
-                        }
-                        val action = WorkbenchBack.decide(selectedId, workbenchReturnId) { id ->
+                        // 返回回到哪见 HomeBackRules 的总表（20 号方案 L1）。
+                        when (val action = HomeBackRules.fromChat(returnToSearch, selectedId, workbenchReturnId) { id ->
                             agentState.conversationPaneState.conversations.any { it.id == id }
-                        }
-                        // 16 号方案：对话页返回回到主页（对话保持打开，主页上点一下就回来）；
-                        // 从一个对话点「+」开的新对话，返回仍回到原来那个对话。
-                        when (action) {
-                            WorkbenchBack.Action.ToWorkbench -> { focusManager.clearFocus(); showHub = true }
-                            is WorkbenchBack.Action.ToConversation -> selectConversation(action.id)
-                            WorkbenchBack.Action.Exit -> { workbenchReturnId = null; focusManager.clearFocus(); showHub = true }
+                        }) {
+                            HomeBackRules.ChatBack.ToSettingsSearch -> {
+                                returnToSearch = false
+                                focusManager.clearFocus()
+                                showHub = true
+                                navigator.push(AppRoute.SettingsSearch)
+                            }
+                            is HomeBackRules.ChatBack.ToConversation -> selectConversation(action.id)
+                            is HomeBackRules.ChatBack.ToHub -> {
+                                if (action.forgetReturn) workbenchReturnId = null
+                                focusManager.clearFocus()
+                                showHub = true
+                            }
                         }
                     },
                 )

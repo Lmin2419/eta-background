@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -40,4 +43,21 @@ internal fun EtaSkeleton(modifier: Modifier = Modifier, visible: Boolean = true,
                 CornerRadius(6.dp.toPx()), alpha = pulse?.value ?: 1f)
         }
     })
+}
+
+/**
+ * 20 号方案 F6：列表页首次加载统一用骨架行（不再整页转圈）；按钮里、顶栏上的操作仍用小转圈。
+ * [rows] 行，每行两条灰条（标题、摘要），左右留白和设置分组的行一致；读屏只读一次「正在加载」。
+ */
+@Composable
+internal fun EtaListSkeleton(modifier: Modifier = Modifier, rows: Int = 4) {
+    val label = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.list_loading)
+    androidx.compose.foundation.layout.Column(
+        modifier.fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = label }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
+    ) {
+        repeat(rows.coerceIn(1, 8)) { EtaSkeleton(lines = 2) }
+    }
 }

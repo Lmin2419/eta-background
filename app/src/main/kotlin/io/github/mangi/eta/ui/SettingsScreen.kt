@@ -316,11 +316,11 @@ internal fun SettingsPageContent(
             if (putStringSync(targetPrefs, Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, chosen.wireValue)) {
                 savedDefaultEffort = chosen
             } else {
-                Toast.makeText(
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     context.applicationContext,
                     context.getString(R.string.settings_write_failed),
                     Toast.LENGTH_SHORT,
-                ).show()
+                )
             }
         }
     }

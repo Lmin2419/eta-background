@@ -241,8 +241,8 @@ private fun openSourceUrl(context: Context, url: String) {
             },
         )
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT).show()
+        EtaToastCenter.show(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT)
     } catch (_: SecurityException) {
-        Toast.makeText(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT).show()
+        EtaToastCenter.show(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT)
     }
 }

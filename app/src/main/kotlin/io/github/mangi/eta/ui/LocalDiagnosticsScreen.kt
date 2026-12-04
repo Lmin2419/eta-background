@@ -72,7 +72,8 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
                 EtaListGroup { EtaPreference(title = stringResource(label), onClick = if (failed) onRefresh else null) }
             }
         }
-        items(records.orEmpty()) { record ->
+        // 同一毫秒、同一进程的两条记录也要有不同的 key（LazyColumn 的 key 重复会崩）。
+        items(crashRecordKeys(records.orEmpty()), key = { it.first }) { (_, record) ->
             val kind = when (record.kind) {
                 "anr" -> R.string.local_crashes_anr
                 "native" -> R.string.local_crashes_native
@@ -94,3 +95,12 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
     }
 }
 
+/** 崩溃记录的稳定 key：时间、进程、种类，撞上了再加序号。 */
+internal fun crashRecordKeys(records: List<io.github.mangi.eta.agent.runtime.CrashRecord>): List<Pair<String, io.github.mangi.eta.agent.runtime.CrashRecord>> {
+    val seen = HashMap<String, Int>()
+    return records.map { record ->
+        val base = "${record.time}/${record.process}/${record.kind}"
+        val n = seen.merge(base, 1, Int::plus)!!
+        (if (n == 1) base else "$base#$n") to record
+    }
+}

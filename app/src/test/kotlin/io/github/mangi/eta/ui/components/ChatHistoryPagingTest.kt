@@ -104,6 +104,9 @@ class ChatHistoryPagingTest {
         }.let { it.key to it.offset }
 
         fun render() {
+            // 手动发一次快照通知：onPreScroll 在组合外改的状态要靠它才会被 snapshotFlow 看到，不只靠全局那份
+            // （它挂在 AndroidUiDispatcher.Main 上，前面的测试可能把它卡住，见 flushMainLooperAfterTest）。
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
             ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS)
             view.measure(
                 View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),

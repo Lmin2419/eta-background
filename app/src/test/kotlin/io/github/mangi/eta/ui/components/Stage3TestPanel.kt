@@ -95,7 +95,11 @@ internal class Stage3TestPanel(activity: ComponentActivity, dark: Boolean = fals
             target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally { bitmap.recycle() }
     }
-    fun close() { view.disposeComposition(); recomposer.cancel(); scope.cancel() }
+    /** 收尾后把主线程消息跑完，原因见 [flushMainLooperAfterTest]。 */
+    fun close() {
+        view.disposeComposition(); recomposer.cancel(); scope.cancel()
+        flushMainLooperAfterTest()
+    }
     fun touch(action: Int, x: Float, y: Float, downTime: Long = SystemClock.uptimeMillis()) {
         val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
         (root() as View).dispatchTouchEvent(event)
@@ -129,4 +133,14 @@ internal fun Stage3TestPanel.assertSystemText(label: String, expectedScale: Floa
         val family = layout.layoutInput.style.fontFamily ?: FontFamily.Default
         org.junit.Assert.assertTrue("$label uses $family", family == FontFamily.Default || family == FontFamily.SansSerif)
     }
+}
+
+/**
+ * 测试最后把主线程消息跑完（两帧）。活动销毁、拆组合时会写状态，Compose 的全局快照通知随即往
+ * `AndroidUiDispatcher.Main` 排一次调度；Robolectric 在测试之间清空主线程队列，这条消息丢了，调度器就一直以为
+ * 「已经排过」，同一进程里之后用普通 ComposeView 的测试再也收不到协程调度（2026120404：`ChatHistoryPagingTest`
+ * 排在新测试后面就过不了）。建活动的测试在 `@After` 里调它。
+ */
+fun flushMainLooperAfterTest() {
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(32))
 }

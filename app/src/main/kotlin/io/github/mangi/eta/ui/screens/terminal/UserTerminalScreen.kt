@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import top.yukonga.miuix.kmp.icon.glass.Edit
+import top.yukonga.miuix.kmp.icon.glass.Document
+import top.yukonga.miuix.kmp.icon.glass.Copy
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -65,17 +70,13 @@ import io.github.mangi.eta.ui.components.ansiPlainText
 import io.github.mangi.eta.ui.components.ansiToAnnotatedString
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /**
  * 用户手动终端：块式输出（命令、输出、退出码），给人用；与 AI 工具调用的任务模型分开。
@@ -238,6 +239,8 @@ private fun CommandBlock(
     onReinput: (String) -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    // 20 号方案 T10：长按命令块的菜单从按住的位置展开，和对话、消息的长按菜单同一套玻璃小窗。
+    val menuAnchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val colors = MiuixTheme.colorScheme
@@ -247,11 +250,12 @@ private fun CommandBlock(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .etaMenuAnchor(menuAnchor)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
-                    onLongClick = { showMenu = true },
+                    onLongClick = { menuAnchor.open { showMenu = true } },
                 ),
         ) {
             if (block.cwdAtStart.isNotEmpty()) {
@@ -283,6 +287,7 @@ private fun CommandBlock(
         }
         BlockMenu(
             show = showMenu,
+            anchor = menuAnchor,
             hasOutput = block.output.isNotEmpty(),
             onDismiss = { showMenu = false },
             onCopyCommand = { scope.launch { clipboard.setPlainText(block.command) } },
@@ -335,50 +340,20 @@ private suspend fun Clipboard.setPlainText(text: String) {
 @Composable
 private fun BlockMenu(
     show: Boolean,
+    anchor: io.github.mangi.eta.ui.components.coui.EtaMenuAnchor,
     hasOutput: Boolean,
     onDismiss: () -> Unit,
     onCopyCommand: () -> Unit,
     onCopyOutput: () -> Unit,
     onReinput: () -> Unit,
 ) {
-    WindowListPopup(
-        show = show,
-        alignment = PopupPositionProvider.Align.Start,
-        onDismissRequest = onDismiss,
-    ) {
-        ListPopupColumn {
-            DropdownImpl(
-                text = stringResource(R.string.terminal_copy_command),
-                optionSize = 3,
-                isSelected = false,
-                index = 0,
-                onSelectedIndexChange = {
-                    onDismiss()
-                    onCopyCommand()
-                },
-            )
-            DropdownImpl(
-                text = stringResource(R.string.terminal_copy_output),
-                optionSize = 3,
-                isSelected = false,
-                index = 1,
-                enabled = hasOutput,
-                onSelectedIndexChange = {
-                    onDismiss()
-                    onCopyOutput()
-                },
-            )
-            DropdownImpl(
-                text = stringResource(R.string.terminal_reinput),
-                optionSize = 3,
-                isSelected = false,
-                index = 2,
-                onSelectedIndexChange = {
-                    onDismiss()
-                    onReinput()
-                },
-            )
-        }
+    io.github.mangi.eta.ui.components.EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor) {
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_copy_command), onCopyCommand,
+            icon = MiuixIcons.Glass.Copy)
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_copy_output), onCopyOutput,
+            enabled = hasOutput, icon = MiuixIcons.Glass.Document)
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_reinput), onReinput,
+            icon = MiuixIcons.Glass.Edit)
     }
 }
 
