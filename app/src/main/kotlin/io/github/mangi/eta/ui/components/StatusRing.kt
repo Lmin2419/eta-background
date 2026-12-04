@@ -116,8 +116,8 @@ fun StatusRing(
             targetState = status,
             transitionSpec = {
                 // 360ms 淡入 + 带一点回弹的放大，结果「落定」而不是硬切。
-                val enter = fadeIn(tween(360, easing = motion.emphasizedDecelerate))
-                (if (motion.reduceMotion) enter else enter + scaleIn(spring(dampingRatio = 0.6f, stiffness = 420f), initialScale = 0.6f)) togetherWith
+                val enter = fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.long, easing = motion.emphasizedDecelerate))
+                (if (motion.reduceMotion) enter else enter + scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.6f)) togetherWith
                     fadeOut(tween(motion.exitDuration(motion.short), easing = motion.accelerate))
             },
             label = "eta_status",

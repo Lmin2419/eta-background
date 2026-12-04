@@ -1096,7 +1096,7 @@ internal fun AgentConversationMessages(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = bottomInset + 12.dp),
             // 回到底部按钮：淡入并带一点回弹地从 0.8 倍弹出。
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)) + scaleIn(spring(dampingRatio = 0.6f, stiffness = 520f), initialScale = 0.8f),
+            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)) + scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.8f),
             exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + scaleOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate), targetScale = 0.86f),
         ) {
             IconButton(

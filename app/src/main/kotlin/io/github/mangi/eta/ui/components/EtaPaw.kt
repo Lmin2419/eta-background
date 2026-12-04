@@ -131,10 +131,10 @@ internal fun EtaPawArrival(modifier: Modifier = Modifier, size: Dp = 52.dp) {
     val toes = remember { List(4) { Animatable(start) } }
     LaunchedEffect(Unit) {
         if (motion.reduceMotion) return@LaunchedEffect
-        launch { pad.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
+        launch { pad.animateTo(1f, io.github.mangi.eta.ui.theme.EtaMotion.Default.pop()) }
         delay(120)
         toes.forEachIndexed { i, toe ->
-            launch { delay(i * 70L); toe.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 520f)) }
+            launch { delay(i * 70L); toe.animateTo(1f, io.github.mangi.eta.ui.theme.EtaMotion.Default.pop()) }
         }
     }
     val pose = remember { PawPose(appear = { toes[it].value }, padAppear = { pad.value }) }

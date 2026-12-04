@@ -104,7 +104,7 @@ fun AgentAppTheme(
                 top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls,
             ) {
                 run {
-                    EtaTheme(colors = etaColors) {
+                    EtaTheme(colors = etaColors) { io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback {
                         if (couiOverlayHost) {
                             // 整窗内容按需记录，供玻璃对话框、菜单取样（不含这些弹层自己；没有弹层时不录）。
                             io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot(LocalBlurEnabled.current) { pageRecording ->
@@ -115,7 +115,7 @@ fun AgentAppTheme(
                         } else {
                             content()
                         }
-                    }
+                    } }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+import io.github.mangi.eta.ui.components.etaPageScroll
 import io.github.mangi.eta.ui.screens.scheduled.scheduledTasksContent
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Computer
@@ -96,22 +98,22 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
             order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
             when (tab) {
-                0 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = Icons.Outlined.TaskAlt,
                         action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
-                    items(active, key = { it.runId }) { task -> ActiveTaskCard(task, visible, onConversation) }
+                    items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
                     items(desktopRunning, key = { "desktop/${it.id}" }) { row ->
                         DesktopRunningTaskCard(row.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.desktop_untitled)) { onOpenDesktopSession(row.id) }
                     }
                 }
-                1 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = Icons.Outlined.TaskAlt) }
-                    items(completed, key = { it.runId }) { task -> CompletedTaskRow(task, onConversation, onArchivedConversation) }
+                    items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
                 }
                 3 -> {
                     val scheduled = io.github.mangi.eta.ui.screens.scheduled.rememberScheduledTasksModel()
                     io.github.mangi.eta.ui.components.EtaPreferenceTheme {
-                        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                        LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(bottom = 16.dp)) {
                             item(key = "new") {
                                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                                     EtaButton(stringResource(R.string.route_scheduled_task_new), {

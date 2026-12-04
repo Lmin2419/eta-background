@@ -240,7 +240,8 @@ class SettingsSearchTest {
                             ancestor.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton
                         }
                 }
-                val deadline = System.nanoTime() + 10_000_000_000L
+                // 等到就退出；时限按墙钟算，全量测试并行时机器忙，10 秒不够（2026120402 CI、0403 本机全量各一次）。
+                val deadline = System.nanoTime() + 30_000_000_000L
                 while (!savedBoard() && System.nanoTime() < deadline) {
                     panel.advance(2)
                     Thread.sleep(15)

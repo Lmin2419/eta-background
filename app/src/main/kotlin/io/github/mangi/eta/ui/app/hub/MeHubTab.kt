@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -164,7 +165,7 @@ internal fun MeHubTab(
             val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
             EtaPreferenceTheme {
                 LazyColumn(
-                    Modifier.fillMaxSize().statusBarsPadding(),
+                    Modifier.fillMaxSize().statusBarsPadding().etaPageScroll(),
                     state = listState,
                     contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -60,7 +60,7 @@ internal fun HomeEmptyState(showSuggestions: Boolean, onFillDraft: (String) -> U
     // 外层可竖向滚动：键盘弹出、横屏或大字体时放不下也不会裁掉。
     BoxWithConstraints(modifier) {
         val pageHeight = maxHeight
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().etaPageScroll().verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().heightIn(min = pageHeight), verticalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = if (workbench) 16.dp else pageHeight * 0.14f),
                     horizontalAlignment = Alignment.CenterHorizontally) {

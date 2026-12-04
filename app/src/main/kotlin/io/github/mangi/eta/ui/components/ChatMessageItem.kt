@@ -412,7 +412,7 @@ private fun UserMessageBubble(
     val couiAnchor = rememberEtaMenuAnchor()
     // 菜单打开时被按的气泡轻轻放大，提示「操作的是这一条」。
     val pressScale = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.03f else 1f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.7f, stiffness = 500f), label = "userBubbleMenu")
+        io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(), label = "userBubbleMenu")
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(actionsEnabled) { if (!actionsEnabled) menu = false }
     val visiblePrompt = remember(message.content) { AgentFileReferencePromptCodec.parse(message.content) }
@@ -691,7 +691,7 @@ private fun AgentMessageBlock(
     val isSelected = selection?.selected?.contains(message.id) == true
     // 长按出菜单时，这条回复轻轻「浮起」，菜单收起后落回。
     val lift = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.015f else 1f,
-        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 500f), label = "answerLift")
+        io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), label = "answerLift")
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -747,8 +747,8 @@ private fun AgentMessageBlock(
             visible = !message.isStreaming &&
                 message.sources.isNotEmpty() &&
                 revealComplete,
-            enter = fadeIn(tween(160)) + expandVertically(tween(160), expandFrom = Alignment.Top),
-            exit = fadeOut(tween(120)) + shrinkVertically(tween(120), shrinkTowards = Alignment.Top),
+            enter = fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) + expandVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short), expandFrom = Alignment.Top),
+            exit = fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + shrinkVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro), shrinkTowards = Alignment.Top),
         ) {
             MessageSourcesPill(
                 messageId = message.id,
@@ -918,8 +918,8 @@ internal fun AnswerActionButton(
         androidx.compose.animation.AnimatedContent(
             targetState = icon,
             transitionSpec = {
-                (androidx.compose.animation.fadeIn(tween(160)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), initialScale = 0.6f))
-                    .togetherWith(androidx.compose.animation.fadeOut(tween(100)) + androidx.compose.animation.scaleOut(tween(100), targetScale = 0.6f))
+                (androidx.compose.animation.fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) + androidx.compose.animation.scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.6f))
+                    .togetherWith(androidx.compose.animation.fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + androidx.compose.animation.scaleOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro), targetScale = 0.6f))
             },
             label = "answerActionIcon",
         ) { current ->

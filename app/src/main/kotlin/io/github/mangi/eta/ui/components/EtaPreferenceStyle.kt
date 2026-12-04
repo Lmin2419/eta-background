@@ -64,9 +64,10 @@ internal fun EtaPreferenceGroup(
     modifier: Modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(bottom = EtaPreferenceDefaults.GroupSpacing),
     insideMargin: PaddingValues = PaddingValues(0.dp),
     colors: CardColors = CardDefaults.defaultColors(),
+    animateSize: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    EtaListGroup(modifier = modifier, insideMargin = insideMargin, colors = colors, content = content)
+    EtaListGroup(modifier = modifier, insideMargin = insideMargin, colors = colors, animateSize = animateSize, content = content)
 }
 
 @Composable

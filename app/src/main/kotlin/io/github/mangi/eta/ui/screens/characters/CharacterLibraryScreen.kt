@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -180,7 +181,7 @@ internal fun CharacterLibraryScreen(
         val rows = tiles.chunked(columns)
         items(rows, key = { row -> row.joinToString("|") { it?.id ?: "add" } }) { row ->
             Row(
-                modifier = Modifier
+                modifier = etaAnimateItem()
                     .fillMaxWidth()
                     .padding(horizontal = CharacterCardPadding)
                     .padding(bottom = CharacterGridSpacing)

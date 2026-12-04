@@ -2,6 +2,7 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.ui.theme.EtaMotion
 
@@ -426,6 +427,7 @@ internal fun ProviderModelsTab(
                     EtaPreferenceGroupItem(
                         isFirst = index == 0,
                         isLast = index == filteredModels.lastIndex,
+                        modifier = etaAnimateItem(),
                     ) {
                         ModelListItem(
                             model = model,

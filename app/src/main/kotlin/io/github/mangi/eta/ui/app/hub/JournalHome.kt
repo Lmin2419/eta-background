@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -62,7 +63,7 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
         ThemeHomeHeader(stringResource(R.string.theme_journal_title), openAll, actions.onVoice, actions.onCompose,
             Modifier.padding(start = 16.dp, end = 4.dp))
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+        LazyColumn(Modifier.weight(1f).etaPageScroll().padding(horizontal = 16.dp)) {
             item(key = "calendar") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                     Text(selected.dayOfMonth.toString(), style = EtaTheme.type.title1.copy(fontSize = 44.sp, lineHeight = 50.sp), color = EtaTheme.colors.textPrimary)

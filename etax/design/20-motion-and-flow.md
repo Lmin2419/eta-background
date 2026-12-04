@@ -155,3 +155,15 @@
 测试：`EtaLevelHostTest`（几何、推入一半和返回一半的位置与截图、被盖住时读屏看不到、冷启动晚组合首页）。测试面板 `Stage3TestPanel.nodes()` 跳过读屏看不到的整层，和 TalkBack 看到的一致。根页面测试（`AdaptiveConversationRootTest`、`ChatFindRootTest`、`ChatBatchDeleteRootTest`、`HubVoiceEntryTest`）、`MainHubScreensTest`、`ThemeBrowseFlowsTest`、`FontAuditTest` 通过。
 
 **待真机量**（外观 → 渲染诊断）：打开长对话、返回首页各 10 次的超时帧，和 2026120401 比。本机测试量不了真机帧时间。
+
+### 2026120403 · 20.3 手感 + 20.4 动效令牌
+
+| 项 | 做法 | 位置 |
+| --- | --- | --- |
+| F4 回弹 + 到底触感 | 新修饰符 `etaPageScroll()`（Miuix 越界回弹 + 滚到头触感，和二级页、对话页同一套）。细查后真正的整页列表是 9 个文件、11 个列表（方案原写「20 个文件」，其余是小框里的短列表、终端输出、横向列表，不加）：首页对话列表、「我」、设置搜索、留白 / 看板 / 手记首页、新对话工作台、常用任务、任务页三个标签。 | `EtaScrollEffects.kt` |
+| T11 列表增删 | 任务页（进行中、已完成）、常用任务、服务商目录、服务商的模型、角色库的行加 `etaAnimateItem()`；卡片里一条条排的短列表（定时任务、三组技能）给行加 key，卡片高度用跟手弹簧平滑变化（`EtaListGroup(animateSize = true)`）。 | 各列表 |
+| L5 触感 | 直接用 Compose 触感的 16 处（长按菜单、发送、语音、看图、侧滑面板、底栏长按）以前不听设置里的「触感」开关。现在在 `AgentAppTheme` 里统一包一层 `ProvideEtaHapticFeedback`，开关关掉时这些也不振，调用处不用改。触感表写在它的注释里。 | `EtaFeedback.kt`、`AgentAppTheme.kt` |
+| T13 令牌 | 写死的 41 处时长、21 处弹簧全部换成 `EtaMotion` 令牌：100–140ms → micro，150–220 → short，260 → medium，360 → long，发送后输入框那道光 700 → page（480）；阻尼 ≥ 0.7 的弹簧 → 跟手（0.86 / 420），其余 → 弹出（0.62 / 520）。循环动画（状态环、骨架、爪印、闪光、呼吸）保留自己的周期。系统「关闭动画」时 Compose 本身把这些压到 0，令牌在应用内也压到 ≤ 120ms。 | 17 个文件 |
+| 源码检查 | `MotionTokenSourceTest`：源码里再出现 `tween(数字` 或 `spring(dampingRatio = 数字 / stiffness = 数字`（`infiniteRepeatable` 里的除外）就失败。 | 测试 |
+
+测试：`FeelConsistencyTest`（整页列表都挂了回弹；关掉触感后长按、确认都不振）、`MotionTokenSourceTest`、`MainHubScreensTest`、`ThemeBrowseFlowsTest`、`DeviceModeScreensTest`、`HomeConversationPresentationTest` 通过。全量 3295 条里两条没过：`VoiceAssistantTileServiceTest`（本机下载不了 Robolectric 的 SDK 35 包，环境问题）；`SettingsSearchTest` 选「看板」后等页面显示已保存的那一行，单独跑 9 秒能过，全量并行时机器忙超过 10 秒的墙钟时限（2026120402 的 CI 也是这一条）——等到就退出，时限放宽到 30 秒，检查的内容不变。

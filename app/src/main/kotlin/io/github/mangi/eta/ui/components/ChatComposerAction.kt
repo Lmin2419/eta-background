@@ -133,8 +133,8 @@ internal fun ComposerActionButton(
                 targetState = action,
                 transitionSpec = {
                     if (motion.reduceMotion) androidx.compose.animation.fadeIn(tween(motion.micro)) togetherWith androidx.compose.animation.fadeOut(tween(motion.micro))
-                    else (androidx.compose.animation.fadeIn(tween(160)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f), initialScale = 0.5f)) togetherWith
-                        (androidx.compose.animation.fadeOut(tween(100)) + androidx.compose.animation.scaleOut(tween(120), targetScale = 0.5f))
+                    else (androidx.compose.animation.fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) + androidx.compose.animation.scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.5f)) togetherWith
+                        (androidx.compose.animation.fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + androidx.compose.animation.scaleOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro), targetScale = 0.5f))
                 },
                 label = "composerActionIcon",
             ) { shown ->

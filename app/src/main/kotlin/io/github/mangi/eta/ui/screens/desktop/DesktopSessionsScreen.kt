@@ -516,7 +516,7 @@ private fun DesktopGroupHeader(
                 if (!expanded && attention > 0) StatusRing(TaskVisualStatus.Attention, size = 12.dp)
                 else if (!expanded && running > 0) StatusRing(TaskVisualStatus.Running, size = 12.dp)
             }
-            val rotation by animateFloatAsState(if (expanded) 90f else 0f, spring(dampingRatio = 0.8f, stiffness = 380f), label = "group_chevron")
+            val rotation by animateFloatAsState(if (expanded) 90f else 0f, io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(), label = "group_chevron")
             Icon(
                 Icons.Outlined.ChevronRight,
                 contentDescription = null,

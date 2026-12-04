@@ -143,17 +143,19 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     } else {
         item(key = "tasks") {
             val enabledCount = tasks.count { it.enabled }
-            EtaListGroup(title = stringResource(R.string.scheduled_all_tasks, enabledCount, tasks.size)) {
+            EtaListGroup(title = stringResource(R.string.scheduled_all_tasks, enabledCount, tasks.size), animateSize = true) {
                 tasks.forEachIndexed { index, task ->
-                    if (index > 0) EtaPreferenceDivider()
-                    val running = task.id in activeTaskIds
-                    ScheduledTaskRow(
-                        task = task,
-                        running = running,
-                        nowMs = nowMs,
-                        onClick = { onNavigate(AppRoute.ScheduledTaskDetail(task.id)) },
-                        onToggle = { onToggleEnabled(task, it) },
-                    )
+                    androidx.compose.runtime.key(task.id) {
+                        if (index > 0) EtaPreferenceDivider()
+                        val running = task.id in activeTaskIds
+                        ScheduledTaskRow(
+                            task = task,
+                            running = running,
+                            nowMs = nowMs,
+                            onClick = { onNavigate(AppRoute.ScheduledTaskDetail(task.id)) },
+                            onToggle = { onToggleEnabled(task, it) },
+                        )
+                    }
                 }
             }
         }

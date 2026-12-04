@@ -1,0 +1,38 @@
+package io.github.mangi.eta.ui.theme
+
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 20 号方案 20.4：动画时长、弹簧参数只从 [EtaMotion] 取（第 5 节规则 3）。
+ * 源码里出现 `tween(数字` 或 `spring(dampingRatio = 数字` / `stiffness = 数字` 就报错；
+ * 循环动画（`infiniteRepeatable` 里的一圈）有自己的周期，不算。
+ */
+class MotionTokenSourceTest {
+    private val sources = File("src/main/kotlin")
+    private val tweenLiteral = Regex("""\btween\(\s*(durationMillis\s*=\s*)?\d""")
+    private val springLiteral = Regex("""\bspring\([^)]*\b(dampingRatio|stiffness)\s*=\s*\d""")
+
+    @Test fun durationsAndSpringsComeFromEtaMotion() {
+        assertTrue("找不到源码目录 ${sources.absolutePath}", sources.isDirectory)
+        val problems = mutableListOf<String>()
+        sources.walk().filter { it.isFile && it.extension == "kt" && it.name != "EtaMotion.kt" }.forEach { file ->
+            val lines = file.readLines()
+            lines.forEachIndexed { index, line ->
+                if (!tweenLiteral.containsMatchIn(line) && !springLiteral.containsMatchIn(line)) return@forEachIndexed
+                val window = lines.subList(maxOf(0, index - 3), index + 1).joinToString("\n")
+                if ("infiniteRepeatable" in window) return@forEachIndexed
+                problems += "${file.relativeTo(sources)}:${index + 1}: ${line.trim()}"
+            }
+        }
+        assertTrue("这些地方写死了时长或弹簧，改用 EtaMotion 的令牌：\n" + problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test fun tokensStayOnTheScale() {
+        val motion = EtaMotion()
+        assertTrue(listOf(motion.micro, motion.short, motion.medium, motion.long, motion.page) == listOf(100, 180, 260, 380, 480))
+        val reduced = EtaMotion(reduceMotion = true)
+        assertTrue(listOf(reduced.micro, reduced.short, reduced.medium, reduced.long, reduced.page).all { it <= 120 })
+    }
+}

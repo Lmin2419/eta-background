@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.ui.res.pluralStringResource
@@ -155,7 +156,7 @@ internal fun CommunityCatalogScreen(
         } else {
             items(providers, key = { "provider:${it.id}" }, contentType = { "provider" }) { provider ->
                 EtaCard(
-                    modifier = Modifier
+                    modifier = etaAnimateItem()
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),

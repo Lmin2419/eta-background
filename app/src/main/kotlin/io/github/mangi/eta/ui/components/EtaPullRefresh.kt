@@ -90,7 +90,7 @@ internal class EtaPullRefreshState(
                 scope.launch { kotlinx.coroutines.delay(900); if (!external) refreshing = false }
             }
             armed = false
-            androidx.compose.animation.core.animate(distance, 0f, animationSpec = spring(dampingRatio = 0.8f, stiffness = 500f)) { v, _ -> distance = v }
+            androidx.compose.animation.core.animate(distance, 0f, animationSpec = io.github.mangi.eta.ui.theme.EtaMotion.Default.follow()) { v, _ -> distance = v }
             return available
         }
     }

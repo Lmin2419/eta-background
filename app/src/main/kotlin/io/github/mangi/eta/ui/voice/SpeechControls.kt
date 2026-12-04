@@ -251,17 +251,17 @@ internal fun SpeechDictationButton(
 
     val holdProgress by animateFloatAsState(
         targetValue = if (holdVisualActive) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        animationSpec = io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(),
         label = "mic_hold_progress",
     )
     val tapActiveProgress by animateFloatAsState(
         targetValue = if (tapActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = FastOutSlowInEasing),
         label = "mic_tap_active_progress",
     )
     val cancelProgress by animateFloatAsState(
         targetValue = if (holdVisualActive && holdCancelling) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f),
+        animationSpec = io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(),
         label = "mic_cancel_progress",
     )
 
@@ -304,7 +304,7 @@ internal fun SpeechDictationButton(
             MicGlyphState.RECOGNIZING -> primaryColor.copy(alpha = 0.56f)
             MicGlyphState.IDLE -> MiuixTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.68f else 0.34f)
         },
-        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+        animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = FastOutSlowInEasing),
         label = "mic_icon_tint",
     )
     val contentDesc = stringResource(
@@ -511,9 +511,9 @@ internal fun SpeechDictationButton(
         AnimatedContent(
             targetState = glyphState,
             transitionSpec = {
-                (fadeIn(tween(130)) + scaleIn(tween(170, easing = FastOutSlowInEasing), initialScale = 0.70f))
+                (fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + scaleIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = FastOutSlowInEasing), initialScale = 0.70f))
                     .togetherWith(
-                        fadeOut(tween(90)) + scaleOut(tween(110), targetScale = 0.70f),
+                        fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + scaleOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro), targetScale = 0.70f),
                     )
             },
             label = "mic_glyph_transition",
@@ -551,7 +551,7 @@ internal fun SpeechInputFeedback(
             isHold -> lerp(baseContainer, primaryColor, 0.07f)
             else -> baseContainer
         },
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = FastOutSlowInEasing),
         label = "speech_feedback_bg",
     )
     val borderColor by animateColorAsState(
@@ -560,18 +560,18 @@ internal fun SpeechInputFeedback(
             isHold -> primaryColor.copy(alpha = 0.36f)
             else -> MiuixTheme.colorScheme.outline.copy(alpha = 0.55f)
         },
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+        animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = FastOutSlowInEasing),
         label = "speech_feedback_border",
     )
 
     AnimatedVisibility(
         visible = state.active || state.error != null,
-        enter = fadeIn(tween(170)) + expandVertically(
-            animationSpec = spring(dampingRatio = 0.85f, stiffness = 460f),
+        enter = fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) + expandVertically(
+            animationSpec = io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(),
             expandFrom = Alignment.Bottom,
         ),
-        exit = fadeOut(tween(110)) + shrinkVertically(
-            animationSpec = spring(dampingRatio = 0.90f, stiffness = 520f),
+        exit = fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + shrinkVertically(
+            animationSpec = io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(),
             shrinkTowards = Alignment.Bottom,
         ),
     ) {
@@ -622,9 +622,9 @@ internal fun SpeechInputFeedback(
             AnimatedContent(
                 targetState = displayMode,
                 transitionSpec = {
-                    (fadeIn(tween(130)) + slideInVertically(tween(150)) { it / 4 })
+                    (fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + slideInVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) { it / 4 })
                         .togetherWith(
-                            fadeOut(tween(90)) + slideOutVertically(tween(100)) { -it / 4 },
+                            fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + slideOutVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) { -it / 4 },
                         )
                 },
                 modifier = Modifier.weight(1f),
@@ -646,7 +646,7 @@ internal fun SpeechInputFeedback(
                         0 -> MiuixTheme.colorScheme.onSurface
                         else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
                     },
-                    animationSpec = tween(durationMillis = 150),
+                    animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short),
                     label = "speech_feedback_text_color",
                 )
                 Text(

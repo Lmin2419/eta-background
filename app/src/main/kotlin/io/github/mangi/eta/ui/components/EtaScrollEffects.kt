@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import top.yukonga.miuix.kmp.utils.overScrollVertical
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -107,9 +109,15 @@ internal fun Modifier.etaChromeScale(minScale: Float = 0.86f): Modifier = compos
     val chrome = LocalEtaChrome.current ?: return@composed this
     if (EtaTheme.motion.reduceMotion) return@composed this
     val c = androidx.compose.animation.core.animateFloatAsState(chrome.collapse,
-        androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f), label = "chromeScale")
+        io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(), label = "chromeScale")
     graphicsLayer {
         val s = 1f - (1f - minScale) * c.value
         scaleX = s; scaleY = s
     }
 }
+
+/**
+ * 20 号方案 20.3：整页列表的手感——越界回弹 + 滚到头的触感，和二级页、对话页一样。
+ * 挂在滚动容器外面（`LazyColumn` 的 modifier，或 `verticalScroll` 之前）。小框里的短列表不用。
+ */
+internal fun Modifier.etaPageScroll(): Modifier = this.scrollEndHaptic().overScrollVertical()

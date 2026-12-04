@@ -124,7 +124,7 @@ internal fun AgentWorkProcess(
         AnimatedVisibility(
             visible = bodyVisible,
             // 先让出高度，内容晚 60ms 再淡入，展开时不会和高度变化挤在一起。
-            enter = fadeIn(tween(220, delayMillis = 60, easing = EtaMotion.Default.standard)) + expandVertically(
+            enter = fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, delayMillis = 60, easing = EtaMotion.Default.standard)) + expandVertically(
                 animationSpec = spring(
                     dampingRatio = 0.92f,
                     stiffness = 320f,

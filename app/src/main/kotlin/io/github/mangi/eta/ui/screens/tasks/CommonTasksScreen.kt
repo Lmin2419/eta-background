@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+import io.github.mangi.eta.ui.components.etaPageScroll
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -126,7 +128,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         }
         items(store.tasks, key = { it.id }) { task ->
             // 2026120401：和设置行同一套字号（名字 16 Medium、指令 13），运行和更多放在右边，一张卡一行，不再像大标题。
-            EtaCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            EtaCard(modifier = etaAnimateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 insideMargin = PaddingValues(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -170,7 +172,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         }
     }
     if (embedded) Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 96.dp), content = taskContent)
+        LazyColumn(Modifier.fillMaxSize().etaPageScroll(), state = listState, contentPadding = PaddingValues(bottom = 96.dp), content = taskContent)
         createButton()
     } else MiuixScaffoldPage(title = stringResource(R.string.common_tasks_title), onBack = onBack, listState = listState,
         overlay = createButton, content = { taskContent(); item { Spacer(Modifier.height(96.dp)) } })

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,7 +72,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                     }, stringResource(R.string.hub_settings_search_hint),
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
                         onSearch = { focusManager.clearFocus() })
-                    LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f),
+                    LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f).etaPageScroll(),
                         contentPadding = PaddingValues(bottom = 16.dp)) {
                         if (extra != null) globalRows(extra.groups, expanded.toSet(), { expanded += it }, extra.failed) { key ->
                             openedRow = key

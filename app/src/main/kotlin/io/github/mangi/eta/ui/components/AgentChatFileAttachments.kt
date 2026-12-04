@@ -214,7 +214,7 @@ internal fun PendingFileReferenceStrip(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow,
                         ),
-                        fadeOutSpec = tween(durationMillis = 120),
+                        fadeOutSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro),
                     )
                     .attachmentItemEntrance()
                     .height(42.dp)

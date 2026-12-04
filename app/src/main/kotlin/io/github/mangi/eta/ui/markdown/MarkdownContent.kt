@@ -320,9 +320,9 @@ private fun CopyButton(text: String, tint: Color) {
         androidx.compose.animation.AnimatedContent(
             targetState = copied,
             transitionSpec = {
-                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
-                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 700f), initialScale = 0.6f))
-                    .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)))
+                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) +
+                    androidx.compose.animation.scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.6f))
+                    .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)))
             },
             label = "codeCopy",
         ) { done ->

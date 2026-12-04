@@ -218,7 +218,7 @@ internal fun AgentChatInputBar(
     LaunchedEffect(sendSweep) {
         if (sendSweep > 0 && !EtaMotion.Default.reduceMotion) {
             sweepProgress.snapTo(0f)
-            sweepProgress.animateTo(1f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            sweepProgress.animateTo(1f, androidx.compose.animation.core.tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.page, easing = androidx.compose.animation.core.FastOutSlowInEasing))
             sweepProgress.snapTo(0f)
         }
     }
@@ -451,7 +451,7 @@ internal fun AgentChatInputBar(
                                     isHoldingSpeech -> MiuixTheme.colorScheme.primary
                                     else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 },
-                                animationSpec = tween(durationMillis = 150),
+                                animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short),
                                 label = "input_hint_color",
                             )
                             Text(
@@ -478,7 +478,7 @@ internal fun AgentChatInputBar(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 // 多行输入时高度用弹簧平滑变化，不跳。
-                                .animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 500f))
+                                .animateContentSize(io.github.mangi.eta.ui.theme.EtaMotion.Default.follow())
                                 .focusRequester(focusRequester)
                                 .onPreviewKeyEvent { event -> commandMenu?.handle(event, textFieldState.composition != null) == true },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),

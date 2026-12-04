@@ -149,8 +149,9 @@ fun AgentSkillsScreen(
                     modifier = Modifier
                         .padding(horizontal = CardHorizontalPadding)
                         .padding(bottom = CardBottomPadding),
+                    animateSize = true,
                 ) {
-                    builtinInstalled.forEachIndexed { index, skill ->
+                    builtinInstalled.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
                         if (index > 0) EtaPreferenceDivider()
                         SkillSwitchRow(
                             skill = skill,
@@ -160,7 +161,7 @@ fun AgentSkillsScreen(
                                 onAction(AgentSkillsAction.ToggleSkill(skill.id, enabled))
                             },
                         )
-                    }
+                    } }
                 }
             }
         }
@@ -172,8 +173,9 @@ fun AgentSkillsScreen(
                     modifier = Modifier
                         .padding(horizontal = CardHorizontalPadding)
                         .padding(bottom = CardBottomPadding),
+                    animateSize = true,
                 ) {
-                    userInstalled.forEachIndexed { index, skill ->
+                    userInstalled.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
                         if (index > 0) EtaPreferenceDivider()
                         SkillSwitchRow(
                             skill = skill,
@@ -184,7 +186,7 @@ fun AgentSkillsScreen(
                             },
                             onDelete = { deleteTarget = skill },
                         )
-                    }
+                    } }
                 }
             }
         }
@@ -196,8 +198,9 @@ fun AgentSkillsScreen(
                     modifier = Modifier
                         .padding(horizontal = CardHorizontalPadding)
                         .padding(bottom = CardBottomPadding),
+                    animateSize = true,
                 ) {
-                    removed.forEachIndexed { index, skill ->
+                    removed.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
                         if (index > 0) EtaPreferenceDivider()
                         EtaPreference(
                             title = skill.name,
@@ -208,7 +211,7 @@ fun AgentSkillsScreen(
                                 onAction(AgentSkillsAction.ReinstallBuiltin(skill.id))
                             },
                         )
-                    }
+                    } }
                 }
             }
         }

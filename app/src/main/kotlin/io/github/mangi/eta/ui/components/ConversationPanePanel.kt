@@ -201,7 +201,7 @@ internal fun ConversationPanePanel(
         // 列表从底部玻璃栏下面穿过：玻璃栏采样这块列表做液态玻璃折射。
         Box(Modifier.fillMaxSize().then(if (paneBackdrop != null) Modifier.etaBackdrop(paneBackdrop)
             .background(listBackground) else Modifier)) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().etaMenuAnchor(paneMenuAnchor),
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().etaMenuAnchor(paneMenuAnchor).etaPageScroll(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp,
                 bottom = if (hub) hubBottomInset + 8.dp else if (showDock) PaneDockHeight + 8.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {

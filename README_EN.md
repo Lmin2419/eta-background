@@ -8,14 +8,14 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-04 · `3.3.5` 胖小胖 · versionCode `2026120402`**, engine `20261130-e53-recents-takeover`.
+**2026-12-04 · `3.3.5` 胖小胖 · versionCode `2026120403`**, engine `20261130-e53-recents-takeover`.
 
-Home and a conversation, and home and All chats, now slide like secondary pages, and the back gesture previews home before you let go. Home is no longer rebuilt when you return. Switching bottom tabs fades in only the new page in all four themes. Secondary page titles are now as bold as top-level titles. Tasks moved out of the bottom bar into Me. Saved task cards and long-press menus use smaller text and narrower popups. "Select text" from a long-pressed answer opens again. A motion and flow review with a staged plan is in [plan 20](etax/design/20-motion-and-flow.md).
+Every full-page list now bounces and gives a haptic tick at the end, rows slide smoothly when one is added or removed, the Haptics switch silences every vibration, and animation speeds are consistent across the app. Home and a conversation, and home and All chats, now slide like secondary pages, and the back gesture previews home before you let go. Home is no longer rebuilt when you return. Switching bottom tabs fades in only the new page in all four themes. Secondary page titles are now as bold as top-level titles. Tasks moved out of the bottom bar into Me. Saved task cards and long-press menus use smaller text and narrower popups. "Select text" from a long-pressed answer opens again. A motion and flow review with a staged plan is in [plan 20](etax/design/20-motion-and-flow.md).
 Saved tasks can run when you join a chosen Wi-Fi network or a chosen app posts a new notification, and tasks can chain up to five steps, each starting only after the previous one succeeds. Font sizes are now consistent across pages and themes for list rows, section labels, your messages and the conversation title. The four interface themes now share one skeleton: navigation at the bottom, the same home header, search straight to all chats, and continuous conversations; savings mode is retired. Fill in saved task parameters before running, restrict scheduled runs to charging, and preview skills shared as ZIPs, links or QR images. Find a message or delete selected messages in local chats. Wide screens keep the chat beside the list. Paired desktop sessions support inline approvals and workspace path references with bridge 0.6.2.
 
-APK: **`Pangxiaopang-3.3.5-2026120402.apk`**.
+APK: **`Pangxiaopang-3.3.5-2026120403.apk`**.
 
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [Changelog](etax/README.md#release-2026120402)
+**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [Changelog](etax/README.md#release-2026120403)
 
 > Development baseline: `main` is the latest version. New work starts from `main`.
 

@@ -59,6 +59,28 @@ internal object EtaHaptics {
     }
 }
 
+/**
+ * 20 号方案 L5：直接用 Compose 触感（`LocalHapticFeedback`）的地方——长按菜单、发送、语音、看图、滚到头的触感——
+ * 也听设置里的「触感」开关，不用逐处改调用。放在 [io.github.mangi.eta.ui.app.AgentAppTheme] 里。
+ *
+ * 触感表：长按出菜单 = LongPress；完成、发送成功、复制成功 = Confirm；拖动、调节 = TextHandleMove；
+ * 下拉选项展开 = ContextClick；滚到头 = 到底触感（`etaPageScroll`）；开关、轻点 = [EtaHaptics.tick]。
+ */
+@Composable
+internal fun ProvideEtaHapticFeedback(content: @Composable () -> Unit) {
+    val base = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val view = LocalView.current
+    val gated = remember(base, view) {
+        EtaHaptics.init(view.context)
+        object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType) {
+                if (EtaHaptics.enabled.value) base.performHapticFeedback(hapticFeedbackType)
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides gated, content = content)
+}
+
 /** 当前 View 上的触感入口；首次使用时读取设置。 */
 @Composable
 internal fun rememberEtaHaptics(): EtaHapticsHandle {
@@ -82,7 +104,7 @@ internal fun Modifier.etaPressScale(interactionSource: InteractionSource, enable
     val down = pressed && enabled && !motion.reduceMotion
     val scale by animateFloatAsState(
         if (down) pressedScale else 1f,
-        if (down) tween(motion.micro, easing = motion.standard) else spring(dampingRatio = 0.55f, stiffness = 600f),
+        if (down) tween(motion.micro, easing = motion.standard) else io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(),
         label = "pressScale",
     )
     graphicsLayer { scaleX = scale; scaleY = scale }
@@ -98,7 +120,7 @@ internal fun Modifier.etaTouchScale(pressedScale: Float = 0.98f): Modifier = com
     val down = pressed && !motion.reduceMotion
     val scale by animateFloatAsState(
         if (down) pressedScale else 1f,
-        if (down) tween(motion.micro, easing = motion.standard) else spring(dampingRatio = 0.55f, stiffness = 600f),
+        if (down) tween(motion.micro, easing = motion.standard) else io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(),
         label = "touchScale",
     )
     graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {

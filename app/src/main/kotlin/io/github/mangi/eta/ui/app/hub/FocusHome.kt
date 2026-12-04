@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.remember
@@ -96,7 +97,7 @@ internal fun FocusHome(
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val available = maxHeight
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = available),
+            Column(Modifier.fillMaxWidth().etaPageScroll().verticalScroll(rememberScrollState()).heightIn(min = available),
                 verticalArrangement = Arrangement.Center) {
                 Text(
                     text = stringResource(R.string.focus_invite),
