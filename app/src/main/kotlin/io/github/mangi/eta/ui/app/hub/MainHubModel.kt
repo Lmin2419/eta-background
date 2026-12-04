@@ -20,8 +20,24 @@ internal object HubBar {
     val choices = listOf(HubTab.Tasks, HubTab.Desktop, HubTab.Scheduled, HubTab.Terminal,
         HubTab.Characters, HubTab.Skills, HubTab.Memory, HubTab.Images)
 
-    /** 默认：任务 +（配对过电脑才有的）电脑。 */
-    fun defaults(desktopPaired: Boolean): List<HubTab?> = listOf(HubTab.Tasks, if (desktopPaired) HubTab.Desktop else null)
+    /**
+     * 默认只放（配对过电脑才有的）电脑。「任务」从 2026120401 起不再默认占底栏：里面的常用、已完成平时用得少，
+     * 放在「我」里；正在跑的任务有胶囊和通知，不靠底栏找。
+     */
+    fun defaults(desktopPaired: Boolean): List<HubTab?> = listOf(if (desktopPaired) HubTab.Desktop else null, null)
+
+    /** 只做一次的迁移标记（见 [dropTasksOnce]）。 */
+    const val TASKS_MOVED_KEY = "bar_tasks_moved_2026120401"
+
+    /**
+     * 2026120401：以前存下来的底栏里有「任务」的，一次性拿掉；拿掉后两格都空就返回 null（回到默认）。
+     * 只在升级后第一次打开时做，之后用户自己再把「任务」加回底栏就照存的来。
+     */
+    fun dropTasksOnce(stored: String?): String? {
+        val parts = stored?.split(',')?.takeIf { it.size == 2 && HubTab.Tasks.name in it } ?: return stored
+        val moved = parts.map { if (it == HubTab.Tasks.name) "-" else it }
+        return if (moved.all { it == "-" }) null else moved.joinToString(",")
+    }
 
     /** 读存的值；没存过或坏了用默认值。两格一样时只留第一格。 */
     fun decode(stored: String?, desktopPaired: Boolean): List<HubTab?> {

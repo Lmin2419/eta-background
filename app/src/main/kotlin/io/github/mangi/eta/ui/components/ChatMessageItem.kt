@@ -810,7 +810,8 @@ private fun AgentMessageBlock(
     // 选择文字仍用底部面板（需要整段可选的大区域）；其余操作是贴着回答弹出的气泡菜单。
     // 整轮的思考与回答在同一个可选区域里：可以从思考一直选到回答（手机对话、电脑会话一样）。
     val segmentsOf = LocalTurnSegments.current
-    EtaSheet(menu && selectingText, title = stringResource(R.string.eta_select_text), onDismissRequest = { menu = false; selectingText = false }) {
+    // 只看 selectingText：点菜单项时菜单会顺手把 menu 关掉，以前写成 menu && selectingText，面板永远打不开（2026120303 反馈）。
+    EtaSheet(selectingText, title = stringResource(R.string.eta_select_text), onDismissRequest = { menu = false; selectingText = false }) {
         val segments = remember(message.id, message.content, segmentsOf) {
             segmentsOf?.invoke(message.id)?.takeIf { it.isNotEmpty() } ?: listOf(TurnSegment(message.content, thinking = false))
         }
@@ -823,7 +824,7 @@ private fun AgentMessageBlock(
         onPick = { modelId -> choosingModel = false; regenerateWith.onRegenerate(message.id, modelId) },
         onDismiss = { choosingModel = false })
     EtaContextMenu(menu && !selectingText, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
-        EtaMenuItem(stringResource(R.string.eta_select_text), icon = Icons.Outlined.TextFields, onClick = { selectingText = true })
+        EtaMenuItem(stringResource(R.string.eta_select_text), icon = Icons.Outlined.TextFields, onClick = { menu = false; selectingText = true })
         EtaMenuItem(stringResource(R.string.copy_answer), icon = Icons.Outlined.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); copied = true; menu = false
         })

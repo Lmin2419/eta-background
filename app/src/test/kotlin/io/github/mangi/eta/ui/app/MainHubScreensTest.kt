@@ -102,8 +102,8 @@ class MainHubScreensTest {
         }
     }
 
-    // 17.0：没配对电脑时默认三格（对话 · 任务 · 我）。
-    @Test fun threeTabsWithoutDesktop() = shoot("chat-3tabs", HubTab.Chat, listOf("Chats", "Tasks", "Me"), absent = listOf("Computer")) {
+    // 2026120401：任务挪到「我」里，没配对电脑时默认只有两格（对话 · 我）。
+    @Test fun threeTabsWithoutDesktop() = shoot("chat-2tabs", HubTab.Chat, listOf("Chats", "Me"), absent = listOf("Computer", "Tasks")) {
         Hub(HubTab.Chat, HubBar.tabs(HubBar.defaults(desktopPaired = false)))
     }
 
@@ -115,10 +115,19 @@ class MainHubScreensTest {
     }
 
     @Test fun barRules() {
-        // 默认：配对过电脑「任务 · 电脑」，没配对只有「任务」。
-        assertEquals(listOf(HubTab.Tasks, HubTab.Desktop), HubBar.defaults(desktopPaired = true))
-        assertEquals(listOf(HubTab.Tasks, null), HubBar.defaults(desktopPaired = false))
-        assertEquals(listOf(HubTab.Chat, HubTab.Tasks, HubTab.Me), HubBar.tabs(HubBar.defaults(desktopPaired = false)))
+        // 默认（2026120401 起）：任务不占底栏；配对过电脑放「电脑」，没配对中间两格都空。
+        assertEquals(listOf(HubTab.Desktop, null), HubBar.defaults(desktopPaired = true))
+        assertEquals(listOf(null, null), HubBar.defaults(desktopPaired = false))
+        assertEquals(listOf(HubTab.Chat, HubTab.Me), HubBar.tabs(HubBar.defaults(desktopPaired = false)))
+        // 老用户存过的底栏：一次性把「任务」拿掉，别的格不动；两格都空时回到默认（按配对与否）。
+        assertEquals("-,Desktop", HubBar.dropTasksOnce("Tasks,Desktop"))
+        assertEquals("Terminal,-", HubBar.dropTasksOnce("Terminal,Tasks"))
+        assertEquals("Skills,Memory", HubBar.dropTasksOnce("Skills,Memory"))
+        assertEquals(null, HubBar.dropTasksOnce("Tasks,-"))
+        assertEquals(null, HubBar.dropTasksOnce(null))
+        assertEquals("garbage", HubBar.dropTasksOnce("garbage"))
+        // 用户自己选了两格都不显示的，不动。
+        assertEquals("-,-", HubBar.dropTasksOnce("-,-"))
         // 改过就按存的来，不再看有没有配对；两格都不显示时只剩「对话」「我」。
         assertEquals(listOf(HubTab.Terminal, null), HubBar.decode("Terminal,-", desktopPaired = true))
         assertEquals(listOf(HubTab.Chat, HubTab.Me), HubBar.tabs(HubBar.decode("-,-", desktopPaired = true)))
@@ -378,7 +387,7 @@ class MainHubScreensTest {
         }
     }
 
-    @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Tasks", "Computer", "Me"))
+    @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Computer", "Me"))
 
     @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills"))
 

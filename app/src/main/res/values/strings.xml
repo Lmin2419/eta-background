@@ -2589,4 +2589,6 @@
   <string name="scheduled_chain_detail">Then: %1$s</string>
   <string name="scheduled_trigger_source_event">Event</string>
   <string name="scheduled_trigger_source_chain">After the previous step</string>
+  <string name="hub_me_tasks_entry_summary">Scheduled, completed and saved tasks</string>
+  <string name="hub_me_tasks_entry_running">%1$d running · scheduled, completed, saved</string>
 </resources>

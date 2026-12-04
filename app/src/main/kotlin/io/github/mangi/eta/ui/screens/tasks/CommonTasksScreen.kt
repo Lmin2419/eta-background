@@ -125,19 +125,20 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
             }
         }
         items(store.tasks, key = { it.id }) { task ->
-            EtaCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(task.name, style = EtaTheme.type.headline)
-                    Text(task.instruction, style = EtaTheme.type.subhead,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        EtaButton(stringResource(R.string.common_tasks_run), { onRun(task) },
-                            enabled = editable, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-                        Spacer(Modifier.weight(1f))
-                        EtaIconButton({ menuId = task.id }, enabled = editable) {
-                            Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.common_tasks_manage))
-                        }
+            // 2026120401：和设置行同一套字号（名字 16 Medium、指令 13），运行和更多放在右边，一张卡一行，不再像大标题。
+            EtaCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                insideMargin = PaddingValues(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(task.name, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(task.instruction, style = EtaTheme.type.footnote,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    EtaButton(stringResource(R.string.common_tasks_run), { onRun(task) },
+                        enabled = editable, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
+                    EtaIconButton({ menuId = task.id }, enabled = editable) {
+                        Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.common_tasks_manage))
                     }
                 }
             }

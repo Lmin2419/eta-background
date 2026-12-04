@@ -289,7 +289,17 @@ fun AgentAppRoot(
     var returnToSearch by rememberSaveable { mutableStateOf(false) }
     var workbenchReturnId by rememberSaveable { mutableStateOf<String?>(null) }
     // 16 号方案：主页（对话、任务、电脑、我四个标签）。没打开对话时显示；打开对话是全屏对话页，返回回到主页。
-    val hubPrefs = remember { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
+    val hubPrefs = remember {
+        context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE).also { prefs ->
+            // 2026120401：「任务」不再默认占底栏，旧的存值里有它的一次性拿掉（之后用户再加回来照存的来）。
+            val bar = io.github.mangi.eta.ui.app.hub.HubBar
+            if (!prefs.getBoolean(bar.TASKS_MOVED_KEY, false)) {
+                val moved = bar.dropTasksOnce(prefs.getString(bar.PREF_KEY, null))
+                prefs.edit().apply { if (moved == null) remove(bar.PREF_KEY) else putString(bar.PREF_KEY, moved) }
+                    .putBoolean(bar.TASKS_MOVED_KEY, true).apply()
+            }
+        }
+    }
     var hubTab by rememberSaveable { mutableStateOf(io.github.mangi.eta.ui.app.hub.HubTab.Chat) }
     // 17.0 底部导航：中间两格（没改过时按是否配对电脑给默认值）。
     var hubBarStored by remember { mutableStateOf(hubPrefs.getString(io.github.mangi.eta.ui.app.hub.HubBar.PREF_KEY, null)) }
@@ -820,6 +830,7 @@ fun AgentAppRoot(
                                 onEditBar = { hubBarEditing = true },
                                 onOnboarding = { pushRoute(AppRoute.Onboarding) },
                                 onUsage = { pushRoute(AppRoute.Usage) },
+                                onTasks = { openTasks() },
                                 onPickDefaultModel = { id -> agentState.selectDefaultModel(id) },
                             ),
                         )

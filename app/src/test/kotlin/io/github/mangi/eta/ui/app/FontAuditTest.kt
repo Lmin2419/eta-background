@@ -70,8 +70,10 @@ class FontAuditTest {
         val top = node.boundsInRoot.top.toInt()
         results.map { layout ->
             val style = layout.layoutInput.style
+            // 固定字重字体族（EtaFixedWeight）不管请求的字重，按它实际的 600 记。
+            val weight = if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold) 600 else style.fontWeight?.weight ?: 400
             Entry(page, layout.layoutInput.text.text.replace('\n', ' ').take(28), style.fontSize.value,
-                style.fontWeight?.weight ?: 400, style.lineHeight.value, top)
+                weight, style.lineHeight.value, top)
         }
     }.distinctBy { Triple(it.text, it.size, it.top) }.sortedBy { it.top }
 
@@ -137,6 +139,11 @@ internal object FontRules {
         for (page in mes) {
             val title = sizes(page, "我") + sizes(page, "设置目录")
             if (24f !in title) problems += "$page 页面标题 $title"
+        }
+        // 二级页面（设置、外观）的大标题和一级页面一样：24 SemiBold（2026120401 起，以前是 Miuix 的 24 Regular）。
+        for ((page, title) in listOf("settings" to "设置", "appearance" to "外观与主题")) {
+            val large = all.filter { it.page == page && it.text == title && it.size == 24f }.map { it.weight }.toSet()
+            if (large != setOf(600)) problems += "$page 大标题字重 $large"
         }
         // 不出现半号字（13.5 之类）。
         all.filter { it.size % 1f != 0f }.forEach { problems += "${it.page} 半号字 ${it.size}「${it.text}」" }

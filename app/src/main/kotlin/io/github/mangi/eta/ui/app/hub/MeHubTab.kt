@@ -61,6 +61,7 @@ import top.yukonga.miuix.kmp.icon.glass.Processor
 import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
 import top.yukonga.miuix.kmp.icon.glass.Tasks
+import top.yukonga.miuix.kmp.icon.glass.BottomSplitScreenOutline
 
 /** 「我」标签上显示的数据：默认模型、今天的概览、权限状态。今日数字都来自已有的会话和任务记录，不估算。 */
 internal data class MeHubState(
@@ -89,6 +90,8 @@ internal class MeHubActions(
     val onEditBar: () -> Unit = {},
     val onOnboarding: () -> Unit = {},
     val onUsage: () -> Unit = {},
+    /** 2026120401：任务页（进行中、定时、已完成、常用）从底栏挪到「我」里。 */
+    val onTasks: () -> Unit = {},
     /** 选了一个模型当默认模型。 */
     val onPickDefaultModel: (String) -> Unit = {},
 )
@@ -112,7 +115,7 @@ internal fun MeHubTab(
                     onClick = actions.onSettingsSearch, glass = false, iconSize = GlassIconSize)
             }
         }
-        put("model") { Box(Modifier.padding(horizontal = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel) } }
+        put("model") { Box(Modifier.padding(horizontal = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel, actions.onTasks) } }
         put("tiles") {
             val tiles = listOf(
                 MeTile(MiuixIcons.Glass.Processor, stringResource(R.string.hub_me_models), actions.onModels),
@@ -128,9 +131,13 @@ internal fun MeHubTab(
         }
         put("more") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
+                EtaArrowPreference(stringResource(R.string.eta_tasks),
+                    summary = if (state.tasksRunning > 0) stringResource(R.string.hub_me_tasks_entry_running, state.tasksRunning)
+                        else stringResource(R.string.hub_me_tasks_entry_summary),
+                    startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onTasks)
                 state.barSummary?.let { summary ->
                     EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = summary,
-                        startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onEditBar)
+                        startAction = { RowIcon(MiuixIcons.Glass.BottomSplitScreenOutline) }, onClick = actions.onEditBar)
                 }
                 EtaArrowPreference(stringResource(R.string.usage_title), summary = stringResource(R.string.usage_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.Processor) }, onClick = actions.onUsage)
@@ -174,7 +181,7 @@ private fun RowIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) -> Unit) {
+private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) -> Unit, onTasks: () -> Unit = {}) {
     // 点卡片弹出模型列表直接换默认模型（模型少时贴着卡片的小菜单，多时是带搜索的小框）；没有可选模型时去模型页。
     val models = state.models?.takeIf { picker -> picker.providerGroups.any { it.models.isNotEmpty() } }
     val anchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
@@ -204,15 +211,18 @@ private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) 
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Stat(state.conversationsToday, stringResource(R.string.hub_me_today_conversations), Modifier.weight(1f))
-            Stat(state.tasksRunning, stringResource(R.string.hub_me_tasks_running), Modifier.weight(1f))
+            // 2026120401：任务不在底栏了，「进行中」这一格点了直接进任务页。
+            Stat(state.tasksRunning, stringResource(R.string.hub_me_tasks_running), Modifier.weight(1f), onClick = onTasks)
             Stat(state.desktopToday, stringResource(R.string.hub_me_today_desktop), Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun Stat(value: Int, label: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
+private fun Stat(value: Int, label: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken)
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        .padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

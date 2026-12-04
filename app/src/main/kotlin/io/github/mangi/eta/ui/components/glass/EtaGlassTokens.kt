@@ -17,6 +17,10 @@ internal object EtaGlassTokens {
     /** 菜单锚点高于这个值（消息气泡、列表行）时从手指按下处弹出，否则贴着元素弹出。 */
     val MenuLargeAnchor = 64.dp
 
+    /** 长按、下拉菜单的宽度范围（2026120401：Miuix 默认 200–288，对短菜单太宽）。 */
+    val MenuMinWidth = 160.dp
+    val MenuMaxWidth = 240.dp
+
     /** 菜单收起动画的时长（GlassPopup 的弹簧大约 350ms 内停稳），收起后再移出组合。 */
     const val MenuExitMillis = 450L
 

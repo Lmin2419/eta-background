@@ -26,6 +26,10 @@ object EtaTypography {
     val headline = style(17, 24, FontWeight.SemiBold)
     val body = style(16, 26)
     val rowTitle = style(16, 22, FontWeight.Medium)
+    /** 长按菜单、下拉菜单的条目（2026120401：16 显得大，菜单比页面行小一号）。 */
+    val menuItem = style(15, 20)
+    /** 菜单条目下面的一行说明。 */
+    val menuSummary = style(12, 16)
     val subhead = style(14, 20)
     val footnote = style(13, 18)
     val caption = style(12, 16, FontWeight.Medium).copy(letterSpacing = 0.2.sp)
@@ -37,4 +41,15 @@ object EtaTypography {
     val markdownH2 = title(19, 28)
     val markdownH3 = style(17, 26, FontWeight.SemiBold)
     fun tabular(style: TextStyle) = style.copy(fontFeatureSettings = "tnum")
+}
+
+/**
+ * 不随请求字重变化的字体族：第三方组件把字重写死（例如 Miuix 顶栏大标题固定 Normal）时，
+ * 用它让文字仍按胖小胖的字重显示。系统字体按 600 字重取一次，中文跟着系统回退到同一档字重。
+ */
+internal object EtaFixedWeight {
+    val SemiBold: androidx.compose.ui.text.font.FontFamily by lazy {
+        androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Typeface(
+            android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)))
+    }
 }

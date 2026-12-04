@@ -128,6 +128,12 @@ internal fun EtaCouiScaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = if (inWindow) Color.Transparent else containerColor,
         topBar = {
+            // 二级页面的大标题和一级页面（「我」「工作台」等）同为 24 SemiBold（2026120303 反馈：以前发虚）。
+            // Miuix 的大标题只取 title1 的字号、字重写死 Normal，字体用的是默认样式（main），
+            // 所以在顶栏范围里把默认样式换成固定 600 字重的字体族；收起后的小标题也一起变成 SemiBold。
+            val styles = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
+            top.yukonga.miuix.kmp.theme.MiuixTheme(colors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme,
+                textStyles = styles.copy(main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold))) {
             GlassTopAppBar(
                 title = title,
                 expandable = !compact && !rememberIsWideScreen(),
@@ -140,6 +146,7 @@ internal fun EtaCouiScaffold(
                 navigationIcon = { if (io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current == null) EtaCouiPageBackButton(onBack) },
                 actions = actions,
             )
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {

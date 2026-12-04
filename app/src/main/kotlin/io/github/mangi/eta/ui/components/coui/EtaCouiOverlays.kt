@@ -80,6 +80,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -363,8 +364,18 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
                 visuals = if (EtaCouiSupport.liquidControls) GlassPopupDefaults.visuals()
                     else GlassPopupDefaults.visuals(stroke = null, shadow = null, material = null),
                 horizontalAlignment = if (anchor?.alignEnd != false) Alignment.End else Alignment.Start,
+                // 2026120401：默认 200–288 宽对两三个字的菜单太大，收成 160–240。
+                sizing = GlassPopupSizing(minWidth = EtaGlassTokens.MenuMinWidth, maxWidth = EtaGlassTokens.MenuMaxWidth),
             ) {
-                EtaCouiMenuItems(request)
+                // Miuix 的条目字号取 body1（16）/body2（14），菜单里换成小一号的 menuItem（15）/menuSummary（12）。
+                val styles = MiuixTheme.textStyles
+                val type = EtaTheme.type
+                MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = styles.copy(
+                    body1 = styles.body1.copy(fontSize = type.menuItem.fontSize, lineHeight = type.menuItem.lineHeight),
+                    body2 = styles.body2.copy(fontSize = type.menuSummary.fontSize, lineHeight = type.menuSummary.lineHeight),
+                )) {
+                    EtaCouiMenuItems(request)
+                }
             }
         }
     }

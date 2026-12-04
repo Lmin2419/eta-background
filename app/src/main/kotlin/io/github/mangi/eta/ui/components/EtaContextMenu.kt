@@ -163,7 +163,7 @@ internal fun EtaMenuItem(
     androidx.compose.foundation.layout.Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 46.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             .then(if (selected) Modifier.background(EtaTheme.colors.textPrimary.copy(alpha = 0.06f)) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
@@ -171,9 +171,9 @@ internal fun EtaMenuItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(text, style = EtaTheme.type.rowTitle, color = color, maxLines = 1,
+            Text(text, style = EtaTheme.type.menuItem, color = color, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (summary != null) Text(summary, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1,
+            if (summary != null) Text(summary, style = EtaTheme.type.menuSummary, color = EtaTheme.colors.textTertiary, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         when {

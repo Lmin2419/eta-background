@@ -311,6 +311,59 @@ class HomeConversationPresentationTest {
         } finally { panel.close(); controller.pause().stop().destroy() }
     }
 
+    /** 2026120303 反馈：长按回答 →「选择文本」以前没反应（点菜单项时菜单把 menu 关了，面板条件是 menu && selectingText）。 */
+    @Test fun assistantLongPressSelectTextOpensTheSelectionSheet() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val panel = Stage3TestPanel(controller.get()) {
+            EtaAppOverlayHost { Box(Modifier.padding(top = 64.dp)) { ChatMessageItem(AgentMessageUi("answer", "A completed answer"), {}, {}, {}, false, showMessageActions = true) } }
+        }
+        val selectText = controller.get().getString(R.string.eta_select_text)
+        val copyAll = controller.get().getString(R.string.eta_copy_all)
+        try {
+            panel.advance(25)
+            val point = panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "A completed answer" } == true }.boundsInRoot.center
+            val down = android.os.SystemClock.uptimeMillis()
+            panel.touch(android.view.MotionEvent.ACTION_DOWN, point.x, point.y, down)
+            panel.advance(45)
+            panel.touch(android.view.MotionEvent.ACTION_UP, point.x, point.y, down)
+            panel.advance(35)
+            assertTrue("missing $selectText in ${popupTexts()}", selectText in popupTexts())
+            panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == selectText } == true })
+            panel.advance(60)
+            val texts = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } } + popupTexts()
+            assertTrue("selection sheet did not open: $texts", copyAll in texts)
+        } finally { panel.close(); controller.pause().stop().destroy() }
+    }
+
+    /** 2026120401 反馈：长按菜单字大、框大。条目 15sp（比页面行小一号），小窗不超过 240dp 宽。 */
+    @Test @org.robolectric.annotation.Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun longPressMenuUsesMenuTypeAndCompactWidth() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val panel = Stage3TestPanel(controller.get()) {
+            EtaAppOverlayHost { Box(Modifier.padding(top = 64.dp)) { ChatMessageItem(AgentMessageUi("answer", "好的，本周三个项目的进展如下"), {}, {}, {}, false, showMessageActions = true) } }
+        }
+        val copy = controller.get().getString(R.string.copy_answer)
+        try {
+            panel.advance(25)
+            val point = panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text.startsWith("好的") } == true }.boundsInRoot.center
+            val down = android.os.SystemClock.uptimeMillis()
+            panel.touch(android.view.MotionEvent.ACTION_DOWN, point.x, point.y, down)
+            panel.advance(45)
+            panel.touch(android.view.MotionEvent.ACTION_UP, point.x, point.y, down)
+            panel.advance(40)
+            panel.capture("menu-compact-zh")
+            val item = panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == copy } == true }
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            item.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+            assertEquals(15f, layouts.single().layoutInput.style.fontSize.value, 0.01f)
+            // 条目所在的整行（可点的那一层）就是小窗内容宽度。
+            val density = controller.get().resources.displayMetrics.density
+            val row = panel.nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null && item.boundsInRoot.center.let { c -> it.boundsInRoot.contains(c) } }
+                .minByOrNull { it.boundsInRoot.width }!!
+            assertTrue("menu row ${row.boundsInRoot.width / density}dp", row.boundsInRoot.width <= 240 * density + 1)
+        } finally { panel.close(); controller.pause().stop().destroy() }
+    }
+
     @Test fun inlineEditorSendsOnlyTheEditedTextThroughTheExistingCallback() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val submitted = mutableListOf<String>()

@@ -2562,4 +2562,6 @@
   <string name="scheduled_chain_detail">完成后接着：%1$s</string>
   <string name="scheduled_trigger_source_event">事件触发</string>
   <string name="scheduled_trigger_source_chain">上一步做完后</string>
+  <string name="hub_me_tasks_entry_summary">定时、已完成和常用任务</string>
+  <string name="hub_me_tasks_entry_running">%1$d 个正在运行 · 定时、已完成、常用</string>
 </resources>
