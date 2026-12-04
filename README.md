@@ -6,14 +6,14 @@
 
 ## 最新测试版本
 
-**2026-12-04 · `3.3.5` 胖小胖 · versionCode `2026120401`**，引擎 `20261130-e53-recents-takeover`。
+**2026-12-04 · `3.3.5` 胖小胖 · versionCode `2026120402`**，引擎 `20261130-e53-recents-takeover`。
 
-二级页面大标题和一级页面一样粗；任务挪出底部导航，放进「我」；常用任务卡片和长按菜单的字、框都变小；长按回答「选择文本」恢复可用。过渡与流畅度体检方案见 [20 号方案](etax/design/20-motion-and-flow.md)。
+首页和对话页之间、首页和「全部对话」之间改成和二级页一样的推入过渡，返回手势能先预览首页；返回首页不再重建；底部导航切换四套主题统一只淡入新页。二级页面大标题和一级页面一样粗；任务挪出底部导航，放进「我」；常用任务卡片和长按菜单的字、框都变小；长按回答「选择文本」恢复可用。过渡与流畅度体检方案见 [20 号方案](etax/design/20-motion-and-flow.md)。
 常用任务可在连上指定 Wi-Fi、收到指定应用的新通知时自动运行，任务之间可以「完成后接着做」，最多 5 步。全 App 字号核对：列表行标题、分组小标题、你发的消息和对话页顶栏在各页、各主题同一个字号。四套界面主题统一骨架：导航都在底部，首页顶行一样，搜索直达全部对话，对话页连续显示；省钱模式下线。常用任务支持运行前填参，定时任务可限定充电时运行。技能可用 ZIP、链接和二维码分享，安装前可预览。普通本机会话支持搜索定位和精确多选删除；宽屏可同时看列表和对话。已配对电脑支持就地审批，配合 0.6.2 插件可将电脑文件路径插入草稿。
 
-安装包 **`Pangxiaopang-3.3.5-2026120401.apk`**。
+安装包 **`Pangxiaopang-3.3.5-2026120402.apk`**。
 
-**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [更新记录](etax/README.md#release-2026120401)
+**[下载签名测试 APK（CI 产物）](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [更新记录](etax/README.md#release-2026120402)
 
 以该提交的 CI 全绿和签名 Release 为发布门槛；自动测试不代替真实手机上的暂停、续指令和后台页面验收。
 

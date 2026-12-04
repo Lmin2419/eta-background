@@ -380,3 +380,4 @@ artifacts 里有每一步的截图和 `vdrive.log`；README 写清楚怎么在�
 | 全 App 字号核对 | 2026120302 | 新增 `FontAuditTest` 逐页读出实际字号；行标题 16、分组小标题 12、你发的消息与回答同为 16、对话页顶栏 16、看板「我」24、底栏 12、无半号字。规则写进 [19 号方案](19-theme-layouts.md) 第 4 节。 |
 | C6 · 事件触发与任务链 | 2026120303 | Wi-Fi（PendingIntent 网络回调，不轮询）与通知（复用通知监听服务）触发、事件冷却 5 分钟～3 小时、五步任务链（保存时校验自接、成环、超长）。数据库 34。`ScheduledTaskEventsAndChainsTest` 6 项与迁移测试通过。 |
 | 反馈修复 · 标题、任务入口、菜单、选择文本 | 2026120401 | 二级页大标题 24 粗（`EtaCouiScaffold` 里给 Miuix 顶栏换固定 600 字重字体族）；任务默认不占底栏、旧存值一次性迁移（`HubBar.dropTasksOnce`），入口在「我」；常用任务卡片一行；菜单 15/12、宽 160–240dp（`menuItem` / `menuSummary`、`EtaGlassTokens.MenuMinWidth`）；「选择文本」修复。体检与分期见 [20 号方案](20-motion-and-flow.md)。 |
+| 20.1 + 20.2 · 首页这一层过渡、底栏 | 2026120402 | `EtaLevelHost`（`ui/navigation/EtaLevelTransition.kt`）：首页 ↔ 对话页、首页 ↔ 全部对话用二级页同一套推入，带预测返回；首页被盖住保持组合但不量不画、读屏隐藏，里面的返回处理看 `LocalEtaLevelCovered`。`HubTabFade`：底栏只淡入新页。页面曲线令牌 `EtaMotion.pageEasing`。测试面板跳过 `hideFromAccessibility` 的整层。执行记录见 [20 号方案](20-motion-and-flow.md) 第 10 节。 |

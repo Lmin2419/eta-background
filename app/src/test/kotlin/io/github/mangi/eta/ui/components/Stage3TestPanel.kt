@@ -69,7 +69,10 @@ internal class Stage3TestPanel(activity: ComponentActivity, dark: Boolean = fals
         return listOf(main) + others
     }
     fun nodes(): List<SemanticsNode> {
-        fun visit(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::visit)
+        // 读屏看不到的整层（被盖住的首页、正在退出的上一层，见 EtaLevelHost）测试里也不算。
+        fun visit(node: SemanticsNode): List<SemanticsNode> =
+            if (node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.HideFromAccessibility)) emptyList()
+            else listOf(node) + node.children.flatMap(::visit)
         return roots().flatMap { root ->
             if (root !== root()) runCatching { root.measureAndLayoutForTest() }
             visit(root.semanticsOwner.unmergedRootSemanticsNode)

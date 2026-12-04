@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import io.github.mangi.eta.ui.components.ChatHomeShortcuts
 import io.github.mangi.eta.ui.components.LocalChatHomeShortcuts
 import io.github.mangi.eta.ui.components.AgentChatBody
@@ -59,6 +60,19 @@ internal fun AgentHomeScreen(
             updated.dropLast(8).forEach(savedConversations::removeState)
             recentKeys = updated.takeLast(8)
         }
+    }
+    // 20 号方案 T3：同一个对话页里换了对话（「+」开新对话、换到别的对话）时新内容淡入，有「换了一个」的提示。
+    // 草稿第一次发出去变成正式对话是同一段内容，不算换。
+    val lastKey = remember { arrayOfNulls<String>(1) }
+    val fadeIn = remember(savedKey) {
+        val previous = lastKey[0]
+        previous != null && previous != savedKey && !(isDraftCompositionKey(previous) && !isDraftCompositionKey(savedKey))
+    }
+    SideEffect { lastKey[0] = savedKey }
+    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+    val contentAlpha = remember(savedKey) { androidx.compose.animation.core.Animatable(if (fadeIn) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(contentAlpha) {
+        if (contentAlpha.value < 1f) contentAlpha.animateTo(1f, androidx.compose.animation.core.tween(motion.short, easing = motion.standard))
     }
     savedConversations.SaveableStateProvider(savedKey) {
         key(savedKey) {
@@ -133,10 +147,14 @@ internal fun AgentHomeScreen(
                         onLoadEarlierMessages = { onAction(AgentHomeAction.LoadEarlierMessages) },
                         onHistoryViewportChanged = { onAction(AgentHomeAction.HistoryViewportChanged(it)) },
                         isDrawerOpen = isDrawerOpen,
-                        modifier = modifier,
+                        modifier = modifier.graphicsLayer { alpha = contentAlpha.value },
                     )
                 }
             }
         }
     }
 }
+
+/** 还没发出去的新对话（草稿）的组合键。 */
+internal fun isDraftCompositionKey(key: String): Boolean =
+    key.startsWith("new-draft/") || key == chatConversationCompositionKey(null)

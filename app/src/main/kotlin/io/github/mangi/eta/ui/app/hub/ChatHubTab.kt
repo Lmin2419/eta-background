@@ -1,6 +1,5 @@
 package io.github.mangi.eta.ui.app.hub
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -101,21 +100,35 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
     var selectedDay by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toEpochDay()) }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     fun back() { level = ChatHubLevel.Home }
-    BackHandler(enabled = level != ChatHubLevel.Home, onBack = ::back)
-    pages.SaveableStateProvider(level.name) {
-        if (preset == AppearanceThemePreset.CLASSIC || level == ChatHubLevel.Manage) {
-            ConversationManager(state, modelLabel, actions, bottom, if (level == ChatHubLevel.Manage) ::back else null)
-        } else {
-            Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
-                val all = { level = ChatHubLevel.Manage }
-                when (preset) {
-                    AppearanceThemePreset.CELADON -> FocusHome(state, modelLabel, actions, all)
-                    AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, all)
-                    AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, all)
-                    AppearanceThemePreset.CLASSIC -> Unit
+    if (preset == AppearanceThemePreset.CLASSIC) {
+        // 经典主题首页就是完整列表，没有第二层。
+        pages.SaveableStateProvider(ChatHubLevel.Home.name) { ConversationManager(state, modelLabel, actions, bottom, null) }
+        return
+    }
+    // 20 号方案 20.1：「全部对话」是第二层，和二级页同一套推入，返回手势能预览首页。
+    val backState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
+    androidx.navigationevent.compose.NavigationBackHandler(backState,
+        isBackEnabled = level != ChatHubLevel.Home && !io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered.current,
+        onBackCompleted = ::back)
+    io.github.mangi.eta.ui.navigation.EtaLevelHost(
+        deep = level == ChatHubLevel.Manage,
+        backState = backState,
+        topColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas,
+        base = {
+            pages.SaveableStateProvider(ChatHubLevel.Home.name) {
+                Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
+                    val all = { level = ChatHubLevel.Manage }
+                    when (preset) {
+                        AppearanceThemePreset.CELADON -> FocusHome(state, modelLabel, actions, all)
+                        AppearanceThemePreset.TIDE -> TaskBoardHome(state, actions, all)
+                        AppearanceThemePreset.MULBERRY -> JournalHome(state, actions, selectedDay, { selectedDay = it }, all)
+                        AppearanceThemePreset.CLASSIC -> Unit
+                    }
                 }
             }
-        }
+        },
+    ) {
+        pages.SaveableStateProvider(ChatHubLevel.Manage.name) { ConversationManager(state, modelLabel, actions, bottom, ::back) }
     }
 }
 

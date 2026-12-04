@@ -686,7 +686,9 @@ fun AgentAppRoot(
         val target = io.github.mangi.eta.ui.app.hub.HubLaunch.backTarget(hubTab)
         androidx.navigationevent.compose.NavigationBackHandler(
             androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
-            isBackEnabled = hubLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home,
+            // 对话页盖在上面时（20.1 起首页留在下面）不接返回。
+            isBackEnabled = hubLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home &&
+                !io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered.current,
             onBackCompleted = { if (target != null) hubTab = target else (context as? Activity)?.moveTaskToBack(true) },
         )
         val desktopApprovals by io.github.mangi.eta.agent.remote.DesktopBridge.approvals.collectAsState()
@@ -988,13 +990,23 @@ fun AgentAppRoot(
                 // 对话被删掉后来处作废（选中别的对话时 selectConversation 已清掉）。
                 LaunchedEffect(selectedId) { if (selectedId != null) workbenchReturnId = null }
                 val homePages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-                homePages.SaveableStateProvider(if (showHub) "hub" else "chat") {
-                if (showHub) {
-                    HubPage()
-                    return@SaveableStateProvider
-                }
+                // 20 号方案 20.1：首页和对话页是同一个路由里的两层，用和二级页同一套推入；
+                // 首页被盖住后保持组合（返回时不重建），返回手势拖动时能看到首页跟着出来。
+                val chatBackState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
+                // 返回去的不是首页（回到搜索页、回到原来那个对话）时不预览首页。
+                val backShowsHub = !returnToSearch && WorkbenchBack.decide(selectedId, workbenchReturnId) { id ->
+                    agentState.conversationPaneState.conversations.any { it.id == id }
+                } !is WorkbenchBack.Action.ToConversation
+                io.github.mangi.eta.ui.navigation.EtaLevelHost(
+                    deep = !showHub,
+                    backState = chatBackState,
+                    previewBack = backShowsHub,
+                    topColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas,
+                    base = { homePages.SaveableStateProvider("hub") { HubPage() } },
+                ) {
+                homePages.SaveableStateProvider("chat") {
                 androidx.navigationevent.compose.NavigationBackHandler(
-                    androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
+                    chatBackState,
                     isBackEnabled = homeLifecycle == Lifecycle.State.RESUMED && navigator.current() == AppRoute.Home &&
                         !conversationPaneOpen && !tasksPanelOpen,
                     onBackCompleted = {
@@ -1130,6 +1142,7 @@ fun AgentAppRoot(
                         isDrawerOpen = conversationPaneOpen,
                     )
                     }
+                }
                 }
                 }
             }

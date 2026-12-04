@@ -1,6 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,11 +23,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -128,7 +131,7 @@ internal fun MainHub(
     if (preset != io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) {
         ThemedHub(preset, tabs, tab, counts, onTab, onEditBar, imeVisible) {
             CompositionLocalProvider(LocalHubTabPage provides HubTabPage(bottomInset = 0.dp)) {
-                holder.SaveableStateProvider(tab.name) { content(tab) }
+                HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
             }
         }
         return
@@ -141,9 +144,7 @@ internal fun MainHub(
         Box(Modifier.fillMaxSize().etaBackdrop(backdrop).background(EtaTheme.colors.groupedPageBackground)
             .padding(start = if (wide) 96.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
-                Crossfade(tab, animationSpec = tween(EtaTheme.motion.short), label = "hubTab") { current ->
-                    holder.SaveableStateProvider(current.name) { content(current) }
-                }
+                HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
             }
         }
         val items = remember(labels, icons, counts) {
@@ -244,4 +245,18 @@ private fun PlainHubBar(
         Row(modifier.fillMaxWidth().height(62.dp).etaGlass(shape).padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { items() }
     }
+}
+
+/**
+ * 20 号方案 20.2：底部导航换标签时只淡入新页（180ms），旧页立刻停画——同一时刻只画一页。
+ * 四套主题共用（以前经典是两页交叉淡化，留白、看板、手记没有动画）。
+ */
+@Composable
+internal fun HubTabFade(tab: HubTab, content: @Composable () -> Unit) {
+    val motion = EtaTheme.motion
+    val shown = remember { arrayOfNulls<HubTab>(1) }
+    val alpha = remember(tab) { Animatable(if (shown[0] == null || shown[0] == tab) 1f else 0f) }
+    SideEffect { shown[0] = tab }
+    LaunchedEffect(alpha) { if (alpha.value < 1f) alpha.animateTo(1f, tween(motion.short, easing = motion.standard)) }
+    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }) { content() }
 }

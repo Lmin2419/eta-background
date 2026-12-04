@@ -25,6 +25,8 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val standard get() = Standard
     val emphasizedDecelerate get() = EmphasizedDecelerate
     val accelerate get() = Accelerate
+    /** 页面切换曲线：起步柔和、收尾很长，接近系统原生的整页推入手感（二级页、首页这一层共用）。 */
+    val pageEasing get() = PageEasing
     val dampingRatio: Float get() = 0.86f
     val stiffness: Float get() = 420f
     /** 跟手：位置、尺寸。 */
@@ -47,6 +49,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
         private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
         private val Accelerate = CubicBezierEasing(0.3f, 0f, 1f, 1f)
+        private val PageEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
     }
 }
 
