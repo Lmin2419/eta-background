@@ -40,10 +40,19 @@ class AgentLocalSkillInstallIntegrationTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
+    private val databaseName = "skill-install-${java.util.UUID.randomUUID()}.db"
+
+    // 用自己命名的测试库，不碰共用的 eta.db 单例（原因见 ScheduledTaskRepositoryTest.setUp）。
     @Before
     fun setUp() {
-        EtaDatabase.closeForTests()
-        RuntimeEnvironment.getApplication().deleteDatabase("eta.db")
+        EtaDatabase.openForTests(RuntimeEnvironment.getApplication(), databaseName)
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        val app = RuntimeEnvironment.getApplication()
+        EtaDatabase.closeForTests(app)
+        app.deleteDatabase(databaseName)
     }
 
     @Test

@@ -192,5 +192,6 @@
 | --- | --- | --- |
 | `SettingsSearchTest` 选「看板」后 30 秒也等不到保存；`HubVoiceEntryTest` 在开头读语音设置就卡住（本机单跑 `ui.app` 包卡了 19 分钟） | DataStore 会回到调用方的上下文跑 `edit` 的转换函数。界面在主线程发起的保存，主线程消息被清掉后这次写入永远完不成，设置存储的写队列跟着卡死，之后所有读写都等不到。 | `SettingsDataStore` 的 15 处写入统一走 `write {}`：先切到 IO 线程再 `edit`。正式 App 里也少占主线程。同一组 `ui.app` 测试 344 条 2 分半跑完。 |
 | `ChatHistoryPagingTest` 排在新加的 `SameMenuEverywhereTest` 后面就过不了 | 活动销毁、拆组合时会写状态，Compose 的全局快照通知往 `AndroidUiDispatcher.Main` 排一次调度；Robolectric 在测试之间清空主线程队列，这条消息丢了，调度器一直以为「已经排过」（诊断看到 `scheduledTrampolineDispatch=true` 且队列里压着一个协程），之后同一进程里用普通 `ComposeView` 的测试再也收不到协程调度。 | 测试工具加 `flushMainLooperAfterTest()`：`Stage3TestPanel.close()` 和建活动的新测试 `@After` 里把主线程消息跑完两帧。 |
+| `ScheduledTaskRepositoryTest`、`AgentLocalSkillInstallIntegrationTest`「数据库被锁」（CI 上等满 2.5 秒后失败，本机没复现） | 这两条在开头关掉并重建共用的 `eta.db` 单例；同一个库文件上另有一条连接占着写锁（多半是前面测试留下的后台写入）。 | 改用自己命名的测试库（`EtaDatabase.openForTests`，项目里另外三个测试本来就这么用），结束时关掉删除，不再碰共用单例。 |
 
-修完后本机全量 3311 条全过。`ScheduledTaskRepositoryTest`、`AgentLocalSkillInstallIntegrationTest` 在 CI 上偶发的「数据库被锁」（同一个库文件有另一条连接占着写锁超过 2.5 秒）这次没查到源头，下次再出现时先看是哪条测试留下的后台写入。
+修完后本机全量 3311 条全过。

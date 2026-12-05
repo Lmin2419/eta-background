@@ -35,16 +35,21 @@ class ScheduledTaskRepositoryTest {
     private lateinit var context: Context
     private val zone: ZoneId = ZoneId.of("Asia/Shanghai")
 
+    private val databaseName = "scheduled-tasks-${java.util.UUID.randomUUID()}.db"
+
     @Before
     fun setUp() {
-        EtaDatabase.closeForTests()
         context = RuntimeEnvironment.getApplication()
+        // 用自己命名的测试库，不关、不重建共用的 eta.db 单例：前面测试留下的后台写入还占着它时，
+        // 这里的事务会等满 2.5 秒后「数据库被锁」（2026120403、04 的 CI 各出现过）。
+        EtaDatabase.openForTests(context, databaseName)
         ScheduledTaskRepository.init(context)
     }
 
     @After
     fun tearDown() {
-        EtaDatabase.closeForTests()
+        EtaDatabase.closeForTests(context)
+        context.deleteDatabase(databaseName)
     }
 
     @Test
