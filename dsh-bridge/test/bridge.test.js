@@ -1089,3 +1089,62 @@ test('without the control services their ops are unavailable', async () => {
   c.ws.close()
   await handle.close()
 })
+
+test('read and unread marks follow the host reading records shared with the desktop', async () => {
+  const frames = channel()
+  const marks = []
+  const sessionStatus = {
+    follow: signal => frames.iterate(signal),
+    async mark(sessionId, action) {
+      if (sessionId === 'gone') throw Object.assign(new Error('Session no longer exists'), { code: 'session-status/not-found' })
+      marks.push([sessionId, action])
+    },
+  }
+  const { bridge, handle, url } = await setup({ sessionStatus })
+  const stopReading = bridge.startReadingFeed(sessionStatus)
+  frames.push({ type: 'baseline', items: [
+    { sessionId: 's1', completedTurn: 3, failed: false, readTurn: 2, manualUnread: false },
+    { sessionId: 's2', completedTurn: 1, failed: true, readTurn: 1, manualUnread: true },
+    { sessionId: 's3', completedTurn: 4, failed: false, readTurn: 4, manualUnread: false },
+  ] })
+  await new Promise(resolve => setTimeout(resolve, 20))
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  assert.ok(hello.features.includes('reading'))
+  assert.deepEqual(hello.reading, [
+    { sessionId: 's1', unread: true, manual: false, failed: false, completedTurn: 3 },
+    { sessionId: 's2', unread: true, manual: true, failed: true, completedTurn: 1 },
+    { sessionId: 's3', unread: false, manual: false, failed: false, completedTurn: 4 },
+  ])
+
+  // Opening on the phone clears through the latest known turn; an open Session only acknowledges.
+  await c.call('reading.mark', { sessionId: 's1' })
+  await c.call('reading.mark', { sessionId: 's2', action: 'acknowledge', throughTurn: 1 })
+  await c.call('reading.mark', { sessionId: 's3', action: 'unread' })
+  assert.deepEqual(marks, [
+    ['s1', { type: 'read', throughTurn: 3 }],
+    ['s2', { type: 'acknowledge', throughTurn: 1 }],
+    ['s3', { type: 'unread' }],
+  ])
+  await assert.rejects(c.call('reading.mark', { sessionId: 'gone' }), error => error.code === 'not-found')
+
+  // A change on the desktop (or a turn ending) reaches the phone as one record.
+  frames.push({ type: 'changed', state: { sessionId: 's1', completedTurn: 3, failed: false, readTurn: 3, manualUnread: false } })
+  const push = await c.next(m => m.t === 'reading')
+  assert.deepEqual(push, { t: 'reading', items: [{ sessionId: 's1', unread: false, manual: false, failed: false, completedTurn: 3 }] })
+  stopReading()
+  assert.equal(bridge.readingItems(), null)
+  c.ws.close()
+  await handle.close()
+})
+
+test('without the host reading service the phone keeps its own unread marks', async () => {
+  const { handle, url } = await setup()
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  assert.ok(!hello.features.includes('reading'))
+  assert.equal(hello.reading, null)
+  await assert.rejects(c.call('reading.mark', { sessionId: 's1' }), error => error.code === 'unsupported')
+  c.ws.close()
+  await handle.close()
+})

@@ -78,4 +78,8 @@
         <item quantity="one">%1$d file changed</item>
         <item quantity="other">%1$d files changed</item>
     </plurals>
+    <plurals name="desktop_tool_images_on_computer">
+        <item quantity="one">%1$d image – view it on the computer</item>
+        <item quantity="other">%1$d images – view them on the computer</item>
+    </plurals>
 </resources>

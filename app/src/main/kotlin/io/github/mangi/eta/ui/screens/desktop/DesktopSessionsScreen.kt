@@ -45,6 +45,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.MarkChatRead
+import androidx.compose.material.icons.outlined.MarkChatUnread
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
@@ -230,7 +232,10 @@ internal fun DesktopSessionsScreen(
             DesktopSessionMenu(
                 row = menuFor,
                 remindOn = menuFor?.let { prefs.reminds(it.id) } == true,
+                unread = menuFor?.id in unread,
+                canMarkUnread = server?.supports("reading") == true,
                 onDismiss = { menuFor = null },
+                onUnread = { row, on -> act { DesktopBridge.setUnread(row.id, on) } },
                 onPin = { row -> act { DesktopBridge.setPinned(row.id, !row.pinned) } },
                 onArchive = { row -> act { DesktopBridge.setArchived(row.id, !row.archived) } },
                 onRename = { row -> renaming = row },
@@ -642,6 +647,9 @@ private fun DesktopSessionMenu(
     remindOn: Boolean,
     onDismiss: () -> Unit,
     onPin: (DesktopSessionRow) -> Unit,
+    unread: Boolean = false,
+    canMarkUnread: Boolean = false,
+    onUnread: (DesktopSessionRow, Boolean) -> Unit = { _, _ -> },
     onArchive: (DesktopSessionRow) -> Unit,
     onRename: (DesktopSessionRow) -> Unit,
     onRemind: (DesktopSessionRow, Boolean) -> Unit,
@@ -657,6 +665,15 @@ private fun DesktopSessionMenu(
                         title = stringResource(if (target.pinned) R.string.desktop_unpin else R.string.desktop_pin),
                         startAction = { EtaPreferenceIcon(Icons.Outlined.PushPin, tint = EtaPreferenceColors.Blue) },
                         onClick = { onPin(target); onDismiss() },
+                    )
+                    EtaPreferenceDivider(hasLeading = false)
+                }
+                // 和桌面侧栏共用一份已读记录（DSH 0.2.3 起），标了两边一起变。
+                if (canMarkUnread) {
+                    EtaArrowPreference(
+                        title = stringResource(if (unread) R.string.desktop_mark_read else R.string.desktop_mark_unread),
+                        startAction = { EtaPreferenceIcon(if (unread) Icons.Outlined.MarkChatRead else Icons.Outlined.MarkChatUnread, tint = EtaPreferenceColors.Violet) },
+                        onClick = { onUnread(target, !unread); onDismiss() },
                     )
                     EtaPreferenceDivider(hasLeading = false)
                 }

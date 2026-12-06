@@ -159,6 +159,35 @@ import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 一排消息图片缩略图：点开在原位放大到全屏，可左右翻页、双指缩放，下滑关闭。
+ * 用户消息、电脑会话的回答和工具结果共用；[ownerId] 区分是哪条消息的图。
+ */
+@Composable
+internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 120.dp) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val previewer = LocalChatImagePreviewer.current
+        val imageBounds = remember(ownerId) { mutableMapOf<Int, androidx.compose.ui.geometry.Rect>() }
+        val viewLabel = stringResource(R.string.chat_view_image)
+        val description = stringResource(R.string.chat_image_attachment)
+        images.forEachIndexed { index, url ->
+            val bitmap = rememberDataUrlBitmap(url)
+            val frame = Modifier.size(size)
+                .onGloballyPositioned { imageBounds[index] = it.boundsInWindow() }
+                .graphicsLayer { alpha = if (previewer?.isPresenting(ownerId, index) == true) 0f else 1f }
+                .clip(EtaTheme.shapes.radiusMd)
+            if (bitmap != null) {
+                Image(bitmap, description, frame.clickable(enabled = previewer != null, onClickLabel = viewLabel) {
+                    previewer?.open(images, index, ownerId, { imageBounds[it] }, 12.dp)
+                }, contentScale = ContentScale.Crop)
+            } else if (url.startsWith("dsh-image:")) {
+                // 电脑上的图还在取：先占住位置，免得取到后整排跳动。
+                Box(frame.background(EtaTheme.colors.surfaceSunken))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun rememberDataUrlBitmap(dataUrl: String): ImageBitmap? {
     val loader = LocalRemoteImageLoader.current
@@ -442,21 +471,7 @@ private fun UserMessageBubble(
             .widthIn(max = if (article) maxWidth else maxWidth * 0.85f)
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
-            if (message.images.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 点图片在原位放大到全屏，可左右翻页、双指缩放，下滑关闭。
-                val previewer = LocalChatImagePreviewer.current
-                val imageBounds = remember(message.id) { mutableMapOf<Int, androidx.compose.ui.geometry.Rect>() }
-                val viewLabel = stringResource(R.string.chat_view_image)
-                message.images.forEachIndexed { index, url -> rememberDataUrlBitmap(url)?.let { bitmap ->
-                    Image(bitmap, stringResource(R.string.chat_image_attachment), Modifier.size(120.dp)
-                        .onGloballyPositioned { imageBounds[index] = it.boundsInWindow() }
-                        .graphicsLayer { alpha = if (previewer?.isPresenting(message.id, index) == true) 0f else 1f }
-                        .clip(EtaTheme.shapes.radiusMd)
-                        .clickable(enabled = previewer != null, onClickLabel = viewLabel) {
-                            previewer?.open(message.images, index, message.id, { imageBounds[it] }, 12.dp)
-                        }, contentScale = ContentScale.Crop)
-                } }
-            }
+            if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
             Column(Modifier.etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
                 .then(when {
@@ -477,11 +492,13 @@ private fun UserMessageBubble(
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
-                else if (visiblePrompt.request.isNotBlank()) Text(visiblePrompt.request, style = when {
+                else if (visiblePrompt.request.isNotBlank()) MaskedUserText(visiblePrompt.request, style = when {
                     // 你发的话和回答同一个字号（16）；看板的简报、手记的引文只加粗，不再放大。
                     journal || board -> EtaTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     else -> EtaTheme.type.body
-                }, color = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary)
+                }, color = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textPrimary,
+                    // 打码处用次要色，点一下显示原文、再点遮回去；复制拿到的还是原文。
+                    linkColor = if (focus) EtaTheme.colors.onAccentSoft else EtaTheme.colors.textSecondary)
                 if (message.isEdited) Text(stringResource(R.string.ui_edited_c36776), style = EtaTheme.type.caption,
                     color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(top = 4.dp))
             }
@@ -740,6 +757,7 @@ private fun AgentMessageBlock(
                 vertical = if (assistantOverlay) 8.dp else 0.dp,
             ),
     ) {
+        if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
         when {
             message.content.isBlank() && message.isStreaming -> {
                 AITypingIndicator(

@@ -613,6 +613,13 @@ internal object DesktopChatProjector {
                 }
             }
         }
+        if (item.imageRefs.isNotEmpty()) {
+            // 回答里的图片挂在最后一段正文上；没有正文时单独成一条。
+            val images = item.imageRefs.map(DesktopBridge::imageAddress)
+            val last = out.indexOfLast { it is AgentMessageUi }
+            if (last >= 0) out[last] = (out[last] as AgentMessageUi).copy(images = images)
+            else out += AgentMessageUi(id = "a-${item.seq}-images", content = "", images = images)
+        }
         if (item.interrupted) out += SystemNoticeMessageUi(id = "n-${item.seq}", code = SystemNoticeCode.Interrupted)
         return out
     }

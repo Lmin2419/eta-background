@@ -148,6 +148,13 @@ export function apply(ctx, config = {}) {
       services.jobs = child.jobs
       child.effect(() => () => { services.jobs = undefined }, 'dsh-bridge: jobs')
     })
+    // Shared read/unread marks (DSH 0.2.3 web and desktop apps): the phone and the desktop
+    // sidebar show and change the same state.
+    ctx.inject(['sessionStatus'], (child) => {
+      services.sessionStatus = child.sessionStatus
+      const stop = bridge.startReadingFeed(child.sessionStatus)
+      child.effect(() => () => { stop(); services.sessionStatus = undefined }, 'dsh-bridge: sessionStatus')
+    })
     ctx.inject(['agentPresets'], (child) => {
       services.agentPresets = child.agentPresets
       child.effect(() => () => { services.agentPresets = undefined }, 'dsh-bridge: agentPresets')

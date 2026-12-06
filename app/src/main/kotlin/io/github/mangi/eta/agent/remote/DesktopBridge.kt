@@ -80,6 +80,11 @@ internal object DesktopBridge {
     /** 在手机上没看着时跑完的会话（与桌面的「完成未读」一致），打开后清除。 */
     val unread: StateFlow<Set<String>> = _unread.asStateFlow()
 
+    /** 这次连接收到了电脑共享的已读记录：未读以电脑为准，手机不再自己记。 */
+    @Volatile private var readingLive = false
+    /** 共享已读记录里各会话最近完成的轮次，看着会话时按它回执。 */
+    private val completedTurns = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
     private val _errors = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 16)
     /** 轮次外的会话错误：(sessionId, message)。 */
     val errors: SharedFlow<Pair<String, String>> = _errors.asSharedFlow()
@@ -212,6 +217,45 @@ internal object DesktopBridge {
         targets[sessionId] = target
         stateFlow(sessionId)
         if (client.isConnected && !background) scope.launch { sendFollow(sessionId) }
+        // 在手机上打开 = 看过了（连手动标的未读一起清掉），电脑侧栏同步变成已读。
+        if (parentId == null && supports("reading") && client.isConnected) scope.launch { markReading(sessionId, "read") }
+    }
+
+    /** 标为未读 / 已读：和桌面侧栏右键里的同一个开关，两边一起变。 */
+    suspend fun setUnread(sessionId: String, unread: Boolean) {
+        _unread.update { if (unread) it + sessionId else it - sessionId }
+        try {
+            markReading(sessionId, if (unread) "unread" else "read", quiet = false)
+        } catch (error: Exception) {
+            _unread.update { if (unread) it - sessionId else it + sessionId }
+            throw error
+        }
+    }
+
+    private suspend fun markReading(sessionId: String, action: String, throughTurn: Int? = null, quiet: Boolean = true) {
+        val params = buildMap<String, JsonElement> {
+            put("sessionId", JsonPrimitive(sessionId))
+            put("action", JsonPrimitive(action))
+            throughTurn?.let { put("throughTurn", JsonPrimitive(it)) }
+        }
+        if (quiet) runCatching { client.call("reading.mark", params) } else client.call("reading.mark", params)
+    }
+
+    /**
+     * 电脑推来的已读记录。正在手机上看着的会话跑完一轮就回执已读（和桌面正看着的会话一样），
+     * 手动标的未读留着，等下次打开才清。
+     */
+    private fun applyReading(items: List<DesktopReading>, baseline: Boolean) {
+        readingLive = true
+        if (baseline) completedTurns.clear()
+        for (item in items) completedTurns[item.sessionId] = item.completedTurn
+        val viewing = if (background) emptySet() else followed.filterValues { it.parentId == null }.keys
+        val read = items.filter { !it.unread || (it.sessionId in viewing && !it.manual) }.map { it.sessionId }.toSet()
+        val unread = items.map { it.sessionId }.toSet() - read
+        _unread.update { current -> (if (baseline) emptySet() else current) - read + unread }
+        for (item in items) if (item.unread && !item.manual && item.sessionId in viewing) {
+            scope.launch { markReading(item.sessionId, "acknowledge", item.completedTurn) }
+        }
     }
 
     /**
@@ -231,6 +275,13 @@ internal object DesktopBridge {
             }
             // 回到前台再对一次列表：后台期间漏掉的「已停止」在这里补上，运行条不会一直挂着。
             if (!value) refreshSessions()
+            // 后台时跑完的、正开着的会话：回到前台就算看过了。
+            if (!value && readingLive) for (sessionId in sessions) {
+                if (sessionId in _unread.value && targets[sessionId]?.parentId == null) {
+                    _unread.update { it - sessionId }
+                    markReading(sessionId, "acknowledge", completedTurns[sessionId])
+                }
+            }
         }
     }
 
@@ -734,6 +785,8 @@ internal object DesktopBridge {
         _approvals.value = (hello["approvals"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseApproval) }
         _questions.value = (hello["questions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseQuestion) }
         _server.value = DesktopBridgeProtocol.parseServerInfo(hello)
+        readingLive = false
+        (hello["reading"] as? JsonArray)?.let { applyReading(DesktopBridgeProtocol.parseReading(it), baseline = true) }
         unknownSeen.clear()
         if (!background) for (sessionId in followed.keys) sendFollow(sessionId)
         refreshSessions()
@@ -755,7 +808,8 @@ internal object DesktopBridge {
             "follow-end" -> sessionId?.takeIf { followed.containsKey(it) }?.let { id -> scope.launch { delay(500); sendFollow(id) } }
             "status" -> {
                 val running = push.bool("running") == true
-                if (sessionId != null) {
+                // 电脑共享已读记录时以它为准（「reading」推送），这里不再自己猜。
+                if (sessionId != null && !readingLive) {
                     val wasRunning = _sessions.value.rows.firstOrNull { it.id == sessionId }?.running == true
                     if (running) _unread.update { it - sessionId }
                     else if (wasRunning && !(isFollowing(sessionId) && !background)) _unread.update { it + sessionId }
@@ -769,6 +823,7 @@ internal object DesktopBridge {
                 updateRow(sessionId) { it.copy(updatedAt = push.long("updatedAt") ?: it.updatedAt, blank = false) }
                 healIfUnknown(sessionId)
             }
+            "reading" -> applyReading(DesktopBridgeProtocol.parseReading(push["items"]), baseline = push.bool("baseline") == true)
             "workspaces" -> applyWorkspaces(push)
             "session" -> (push["session"] as? JsonObject)?.let(DesktopBridgeProtocol::parseSessionRow)?.let(::upsertRow)
             "approval" -> (push["approval"] as? JsonObject)?.let(DesktopBridgeProtocol::parseApproval)?.let { approval ->

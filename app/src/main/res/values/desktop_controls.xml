@@ -61,4 +61,6 @@
     <string name="desktop_preset_minimal_summary">Terminal and image reading only; for testing basic performance</string>
     <string name="desktop_preset_cordis">Creator mode</string>
     <string name="desktop_preset_cordis_summary">Customize DSH by conversation: the agent writes plugins that add features</string>
+    <string name="desktop_mark_unread">Mark as unread</string>
+    <string name="desktop_mark_read">Mark as read</string>
 </resources>

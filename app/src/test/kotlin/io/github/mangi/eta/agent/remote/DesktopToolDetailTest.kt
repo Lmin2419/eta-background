@@ -231,4 +231,30 @@ class DesktopToolDetailTest {
         assertEquals(2, patch.count)
         assertNotNull(DesktopToolPresentation.command("bash", Json.parseToJsonElement("""{"command":"ls"}""").jsonObject))
     }
+
+    @Test
+    fun toolAndAssistantImagesBecomeRemotePreviews() {
+        val shot = """{"attachmentId":"sha256:abc","mediaType":"image/png","width":10,"height":20}"""
+        val out = DesktopChatProjector.committed(items("""[
+            {"k":"turn_start","seq":1,"time":1,"turn":1},
+            {"k":"assistant","seq":2,"time":1,"id":"a1","turn":1,"step":1,"blocks":[
+              {"type":"tool","id":"c1","name":"screenshot","args":"{}"},{"type":"tool","id":"c2","name":"screenshot","args":"{}"}]},
+            {"k":"tool_result","seq":3,"time":2,"callId":"c1","isError":false,"text":"ok","images":2,"imageRefs":[$shot]},
+            {"k":"tool_result","seq":4,"time":2,"callId":"c2","isError":false,"text":"ok","images":3},
+            {"k":"assistant","seq":5,"time":3,"id":"a2","turn":1,"step":2,"blocks":[{"type":"text","text":"看图"}],"imageRefs":[$shot]},
+            {"k":"assistant","seq":6,"time":3,"id":"a3","turn":1,"step":3,"blocks":[],"imageRefs":[$shot]}
+        ]"""))
+        val (withRefs, older) = out.filterIsInstance<ToolActivityMessageUi>()
+        val address = withRefs.detail!!.images.single()
+        assertTrue(address.startsWith(DesktopBridge.IMAGE_SCHEME))
+        // 另一张没带引用（超出上限或插件旧）：只能在电脑上看。
+        assertEquals(1, withRefs.detail!!.hiddenImages)
+        assertTrue(older.detail!!.images.isEmpty())
+        assertEquals(3, older.detail!!.hiddenImages)
+        val answers = out.filterIsInstance<AgentMessageUi>()
+        assertEquals("看图", answers[0].content)
+        assertEquals(listOf(address), answers[0].images)
+        assertEquals("", answers[1].content)
+        assertEquals(listOf(address), answers[1].images)
+    }
 }

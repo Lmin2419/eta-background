@@ -217,7 +217,8 @@ private fun QueuedMessagePreviewText(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val singleLine = item.content.replace(WHITESPACE_REGEX, " ").trim()
+    // 排队里的消息只显示一行，密钥直接打码显示（不提供展开）。
+    val singleLine = SecretMask.mask(item.content).replace(WHITESPACE_REGEX, " ").trim()
     val attachmentCount = item.pendingImages.size + item.pendingFileReferences.size
     val displayText = when {
         singleLine.isNotEmpty() -> singleLine

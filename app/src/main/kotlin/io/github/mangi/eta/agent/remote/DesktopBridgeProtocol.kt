@@ -21,6 +21,13 @@ import kotlinx.serialization.json.longOrNull
 internal object DesktopBridgeProtocol {
     const val VERSION = 1
 
+    fun parseReading(element: JsonElement?): List<DesktopReading> =
+        (element as? JsonArray).orEmpty().mapNotNull { item ->
+            val json = item as? JsonObject ?: return@mapNotNull null
+            val id = json.string("sessionId")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            DesktopReading(id, json.bool("unread") == true, json.bool("manual") == true, json.bool("failed") == true, json.int("completedTurn") ?: 0)
+        }
+
     fun parseItem(json: JsonObject): DesktopItem? {
         val seq = json.long("seq") ?: return null
         val time = json.long("time") ?: 0L
@@ -50,6 +57,7 @@ internal object DesktopBridgeProtocol {
                     if (provider != null && model != null) DesktopModelSelection(provider, model, null) else null
                 },
                 firstTokenAt = json.long("firstTokenAt"),
+                imageRefs = json.array("imageRefs")?.mapNotNull { it as? JsonObject }.orEmpty(),
             )
             "tool_result" -> DesktopItem.ToolResult(
                 seq = seq,
@@ -68,6 +76,7 @@ internal object DesktopBridgeProtocol {
                 },
                 omitted = json.int("omitted") ?: 0,
                 meta = (json["meta"] as? JsonObject)?.let(::parseToolMeta),
+                imageRefs = json.array("imageRefs")?.mapNotNull { it as? JsonObject }.orEmpty(),
             )
             "turn_start" -> DesktopItem.TurnStart(seq, time, json.int("turn") ?: 0)
             "step_start" -> DesktopItem.StepStart(seq, time, json.int("turn") ?: 0, json.int("step") ?: 0)
@@ -549,6 +558,8 @@ internal sealed interface DesktopItem {
         val interrupted: Boolean,
         val model: DesktopModelSelection? = null,
         val firstTokenAt: Long? = null,
+        /** 回答里的图片附件引用（插件 0.9.0 起；现在的模型还不会输出图片，留作兼容）。 */
+        val imageRefs: List<JsonObject> = emptyList(),
     ) : DesktopItem
 
     data class ToolResult(
@@ -565,6 +576,8 @@ internal sealed interface DesktopItem {
         /** 中间省略的字数（插件 0.8.0 起保留开头和结尾）；0 表示没省略或插件旧。 */
         val omitted: Int = 0,
         val meta: DesktopToolMeta? = null,
+        /** 工具返回的图片附件引用（插件 0.9.0 起，最多 6 张），手机按需取图预览。 */
+        val imageRefs: List<JsonObject> = emptyList(),
     ) : DesktopItem
 
     data class TurnStart(override val seq: Long, override val time: Long, val turn: Int) : DesktopItem
@@ -818,6 +831,16 @@ internal data class DesktopSessionRow(
 )
 
 /** 插件自报的信息：版本、运行在桌面版（desktop）还是独立 dsh 进程（node）。 */
+/** 电脑共享的一条已读记录（插件 0.9.0 + DSH 0.2.3 起，和桌面侧栏的未读标记是同一份）。 */
+internal data class DesktopReading(
+    val sessionId: String,
+    val unread: Boolean,
+    /** 手动标的未读：打开会话才清掉，跑完一轮不算看过。 */
+    val manual: Boolean,
+    val failed: Boolean,
+    val completedTurn: Int,
+)
+
 internal data class DesktopServerInfo(
     val version: String?,
     val runtime: String?,

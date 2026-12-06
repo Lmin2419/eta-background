@@ -24,6 +24,7 @@ import kotlinx.serialization.json.jsonObject
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import androidx.compose.runtime.remember
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -285,6 +286,29 @@ class DesktopScreensRenderTest {
         } finally {
             panel.close()
             controller.pause().stop().destroy()
+        }
+    }
+
+    /** D10 工具结果里的图片 + D13 用户消息里的密钥打码。 */
+    @Test fun imagesAndSecretsLight() = renderSheet("desktop-images-secrets-light") { _ ->
+        val png = remember {
+            val bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(android.graphics.Color.rgb(90, 140, 220))
+            val out = java.io.ByteArrayOutputStream()
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            "data:image/png;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+        }
+        androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalRemoteImageLoader provides { _ -> png }) {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(20.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                io.github.mangi.eta.ui.components.MaskedUserText(
+                    "部署用这个 key：sk-proj4f9a8b7c6d5e4f3a2b1c0d 和 postgres://app:hunter2@db/prod",
+                    style = io.github.mangi.eta.ui.theme.EtaTheme.type.body,
+                    color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textPrimary,
+                    linkColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary,
+                )
+                io.github.mangi.eta.ui.components.MessageImageRow(listOf("dsh-image:a", "dsh-image:b"), "t-shot", size = 96.dp)
+            }
         }
     }
 

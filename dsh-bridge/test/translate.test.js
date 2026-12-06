@@ -293,3 +293,27 @@ test('workspace changes and named context injections', () => {
   assert.equal(recall.name, 'Fix login')
   assert.equal(translateEvent({ type: 'user/message', seq: 7, time: 1, data: { id: 'p', content: [], source: { kind: 'plan-mode' } } }).name, undefined)
 })
+
+test('tool results and assistant messages carry their image attachment refs', () => {
+  const shot = { attachmentId: 'sha256:abc', mediaType: 'image/png', width: 10, height: 20 }
+  const result = translateEvent({
+    type: 'tool/result', seq: 12, time: 6,
+    data: { message: { toolCallId: 'c2', isError: false, content: [{ type: 'text', text: '{"ok":true}' }, { type: 'image', attachment: shot }, { type: 'image', attachment: {} }] } },
+  })
+  assert.equal(result.images, 2)
+  assert.deepEqual(result.imageRefs, [shot])
+  const many = translateEvent({
+    type: 'tool/result', seq: 13, time: 6,
+    data: { message: { toolCallId: 'c3', content: Array.from({ length: 9 }, (_, i) => ({ type: 'image', attachment: { attachmentId: `sha256:${i}` } })) } },
+  })
+  assert.equal(many.images, 9)
+  assert.equal(many.imageRefs.length, 6)
+  const reply = translateEvent({
+    type: 'assistant/message', seq: 14, time: 7,
+    data: { turn: 1, step: 1, message: { id: 'a1', content: [{ type: 'text', text: 'here' }, { type: 'image', attachment: shot }] } },
+  })
+  assert.deepEqual(reply.blocks, [{ type: 'text', text: 'here' }])
+  assert.deepEqual(reply.imageRefs, [shot])
+  const plain = translateEvent({ type: 'tool/result', seq: 15, time: 6, data: { message: { toolCallId: 'c4', content: [{ type: 'text', text: 'ok' }] } } })
+  assert.equal(plain.imageRefs, undefined)
+})

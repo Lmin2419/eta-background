@@ -61,4 +61,6 @@
     <string name="desktop_preset_minimal_summary">只有終端和看圖，用來測試基本表現</string>
     <string name="desktop_preset_cordis">創造模式</string>
     <string name="desktop_preset_cordis_summary">用對話自訂 DSH：讓 Agent 撰寫外掛、新增功能</string>
+    <string name="desktop_mark_unread">標為未讀</string>
+    <string name="desktop_mark_read">標為已讀</string>
 </resources>

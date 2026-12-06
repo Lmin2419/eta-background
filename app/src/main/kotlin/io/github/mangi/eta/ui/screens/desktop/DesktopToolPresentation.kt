@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.agent.remote.DesktopBridge
 import io.github.mangi.eta.agent.remote.DesktopDiffHunk
 import io.github.mangi.eta.agent.remote.DesktopHunk
 import io.github.mangi.eta.agent.remote.DesktopItem
@@ -122,6 +123,8 @@ internal object DesktopToolPresentation {
             sources = sources,
             omittedChars = result?.omitted ?: 0,
             resultSeq = result?.seq,
+            images = result?.imageRefs.orEmpty().map(DesktopBridge::imageAddress),
+            hiddenImages = result?.let { (it.images - it.imageRefs.size).coerceAtLeast(0) } ?: 0,
         )
         return detail.takeIf { shell || name in FILE_TOOLS || it != ToolActivityDetailUi(resultSeq = result?.seq) }
     }

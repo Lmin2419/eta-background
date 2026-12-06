@@ -83,6 +83,8 @@ data class AgentMessageUi(
     val sources: List<MessageSourceUi> = emptyList(),
     val savingsModelName: String? = null,
     val savingsDefaultModelId: String? = null,
+    /** 回答附带的图片（电脑会话的 `dsh-image:` 地址），显示在正文上方。 */
+    val images: List<String> = emptyList(),
 ) : AgentChatMessageUi
 
 enum class SystemNoticeCode(val wireValue: String) {
@@ -227,6 +229,10 @@ data class ToolActivityDetailUi(
     val omittedChars: Int = 0,
     /** 取全文用的结果序号。 */
     val resultSeq: Long? = null,
+    /** 工具返回的图片（`dsh-image:` 地址，按需向电脑取图）。 */
+    val images: List<String> = emptyList(),
+    /** 工具返回了图片、但插件太旧没带引用的张数：只能在电脑上看。 */
+    val hiddenImages: Int = 0,
 )
 
 @Immutable

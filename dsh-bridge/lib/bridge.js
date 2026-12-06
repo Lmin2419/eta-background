@@ -113,7 +113,55 @@ export class Bridge {
     this.announced = new Map()
     /** Pending settle checks after a turn end. @type {Set<ReturnType<typeof setTimeout>>} */
     this.settleTimers = new Set()
+    /** Host reading records (DSH sessionStatus), shared with the desktop's unread marks. @type {Map<string, any>} */
+    this.reading = new Map()
+    this.readingReady = false
     this.disposed = false
+  }
+
+  /**
+   * Follow the host's shared reading records (DSH 0.2.3 `sessionStatus`): the same unread
+   * marks the desktop sidebar shows. Restarts after a closed stream until stopped.
+   * @param {any} service
+   * @returns {() => void} stop
+   */
+  startReadingFeed(service) {
+    if (typeof service?.follow !== 'function') return () => {}
+    const abort = new AbortController()
+    const run = async () => {
+      while (!abort.signal.aborted && !this.disposed) {
+        try {
+          for await (const frame of service.follow(abort.signal)) {
+            if (frame?.type === 'baseline') {
+              this.reading.clear()
+              for (const state of Array.isArray(frame.items) ? frame.items : []) if (state?.sessionId) this.reading.set(String(state.sessionId), state)
+              this.readingReady = true
+              if (this.clients.size > 0) this.broadcast({ t: 'reading', baseline: true, items: this.readingItems() })
+            } else if (frame?.type === 'changed' && frame.state?.sessionId) {
+              this.reading.set(String(frame.state.sessionId), frame.state)
+              if (this.clients.size > 0) this.broadcast({ t: 'reading', items: [readingItem(frame.state)] })
+            }
+          }
+        } catch (error) {
+          if (abort.signal.aborted) break
+          this.host.logger.warn(`dsh-bridge: reading feed: ${error?.message ?? error}`)
+        }
+        this.readingReady = false
+        if (abort.signal.aborted) break
+        await new Promise(resolve => setTimeout(resolve, 2000))
+      }
+    }
+    void run()
+    return () => {
+      abort.abort()
+      this.readingReady = false
+      this.reading.clear()
+    }
+  }
+
+  /** @returns {object[] | null} every known reading record, or null before the first baseline */
+  readingItems() {
+    return this.readingReady ? [...this.reading.values()].map(readingItem) : null
   }
 
   /**
@@ -687,9 +735,13 @@ class Client {
             ...(typeof this.host.goals?.get === 'function' ? ['goal'] : []),
             ...(typeof this.host.jobs?.list === 'function' ? ['jobs'] : []),
             ...(typeof this.host.agentPresets?.remoteExportList === 'function' ? ['presets'] : []),
-            ...(this.host.commands === undefined ? [] : ['plan'])],
+            ...(this.host.commands === undefined ? [] : ['plan']),
+            ...(typeof this.host.sessionStatus?.mark === 'function' ? ['reading'] : [])],
           tunnel: this.host.tunnel?.() ?? null,
+          reading: this.bridge.readingItems(),
         }
+      case 'reading.mark':
+        return this.markReading(m)
       case 'client.heartbeat': {
         const interval = Number(m.intervalMs)
         if (!Number.isFinite(interval)) throw new BridgeError('bad-request', 'intervalMs is required')
@@ -940,6 +992,28 @@ class Client {
    * Bytes of one stored image attachment, for the phone's message preview.
    * @param {any} m
    */
+  /**
+   * Mark a Session read or unread in the host's shared reading records, like the desktop
+   * sidebar. `acknowledge` advances the read position without clearing a manual unread mark
+   * (the phone has the Session open); `read` also clears it (the phone opened the Session).
+   * @param {any} m
+   */
+  async markReading(m) {
+    const service = this.host.sessionStatus
+    if (typeof service?.mark !== 'function') throw new BridgeError('unsupported', 'shared reading state is not available on this DSH')
+    const sessionId = requireString(m.sessionId, 'sessionId')
+    const action = m.action === 'unread' || m.action === 'acknowledge' ? m.action : 'read'
+    const known = Number(this.bridge.reading.get(sessionId)?.completedTurn ?? 0)
+    const throughTurn = Number.isInteger(m.throughTurn) && m.throughTurn >= 0 ? m.throughTurn : known
+    try {
+      await service.mark(sessionId, action === 'unread' ? { type: 'unread' } : { type: action, throughTurn })
+    } catch (error) {
+      const code = error?.code ?? error?.name
+      throw new BridgeError(String(code).includes('not-found') ? 'not-found' : 'refused', errorText(error))
+    }
+    return { ok: true }
+  }
+
   async attachmentImage(m) {
     const ref = m.ref
     if (!ref || typeof ref !== 'object' || typeof ref.attachmentId !== 'string') throw new BridgeError('bad-request', 'ref is required')
@@ -1710,6 +1784,24 @@ export function actionCardItems(view) {
  * (`{ goal, roundsStarted, ... }`) or a service view (the snapshot fields at top level).
  * @param {any} value
  */
+/**
+ * One Session's shared reading state for the phone: unread is a manual mark or a turn that
+ * finished after the last read position (the desktop sidebar's rule).
+ * @param {any} state
+ */
+export function readingItem(state) {
+  const completedTurn = Number(state?.completedTurn ?? 0)
+  const readTurn = Number(state?.readTurn ?? 0)
+  const manual = state?.manualUnread === true
+  return {
+    sessionId: String(state?.sessionId ?? ''),
+    unread: manual || completedTurn > readTurn,
+    manual,
+    failed: state?.failed === true,
+    completedTurn,
+  }
+}
+
 export function goalItem(value) {
   if (value === undefined || value === null) return null
   const goal = value.goal !== null && typeof value.goal === 'object' ? value.goal : value

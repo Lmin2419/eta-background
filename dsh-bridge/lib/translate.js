@@ -35,6 +35,21 @@ export function clip(text, limit) {
 }
 
 /**
+ * Durable image attachment references in a content array (user, tool result or assistant);
+ * the phone fetches the bytes with attachments.image.
+ * @param {unknown[]} content
+ * @returns {Record<string, any>[]}
+ */
+export function imageRefsOf(content) {
+  const refs = []
+  for (const block of content) {
+    if (refs.length >= MAX_IMAGE_REFS) break
+    if (isObject(block) && block.type === 'image' && isObject(block.attachment) && typeof block.attachment.attachmentId === 'string') refs.push(block.attachment)
+  }
+  return refs
+}
+
+/**
  * Join the text blocks of a content array.
  * @param {unknown} content
  * @returns {string}
@@ -100,17 +115,13 @@ export function translateEvent(event) {
       // Harness-injected context (runtime/time snapshots, instructions) is model-only.
       if (typeof source.kind === 'string' && HIDDEN_USER_SOURCES.test(source.kind)) return null
       const files = []
-      const imageRefs = []
       let images = 0
       for (const block of content) {
         if (!isObject(block)) continue
-        if (block.type === 'image') {
-          images++
-          // Durable attachment reference; the phone fetches the bytes with attachments.image.
-          if (isObject(block.attachment) && typeof block.attachment.attachmentId === 'string' && imageRefs.length < MAX_IMAGE_REFS) imageRefs.push(block.attachment)
-        }
+        if (block.type === 'image') images++
         if (block.type === 'file') files.push(String(block.attachment?.name ?? 'file'))
       }
+      const imageRefs = imageRefsOf(content)
       const kind = typeof source.kind === 'string' ? source.kind : 'unknown'
       if (kind !== 'user' && kind !== 'retry' && kind !== 'unknown') {
         // Runtime-triggered input (subagent results, schedules, team, webhooks): shown as a
@@ -144,7 +155,10 @@ export function translateEvent(event) {
       if (isReplacement(event)) return null
       const message = isObject(data.message) ? data.message : {}
       const blocks = []
-      for (const block of Array.isArray(message.content) ? message.content : []) {
+      const content = Array.isArray(message.content) ? message.content : []
+      // Role-neutral image blocks: no production model writes them yet, so they ride along as refs.
+      const imageRefs = imageRefsOf(content)
+      for (const block of content) {
         if (!isObject(block)) continue
         if (block.type === 'text' && typeof block.text === 'string') blocks.push({ type: 'text', text: block.text })
         else if (block.type === 'reasoning' && typeof block.text === 'string') blocks.push({ type: 'reasoning', text: block.text })
@@ -173,6 +187,7 @@ export function translateEvent(event) {
         turn: data.turn,
         step: data.step,
         blocks,
+        ...(imageRefs.length > 0 ? { imageRefs } : {}),
         ...(usage ? { usage } : {}),
         ...(typeof source.provider === 'string' && typeof source.model === 'string'
           ? { model: { provider: source.provider, model: source.model } }
@@ -186,6 +201,7 @@ export function translateEvent(event) {
       const message = isObject(data.message) ? data.message : {}
       const content = Array.isArray(message.content) ? message.content : []
       const images = content.filter(block => isObject(block) && block.type === 'image').length
+      const imageRefs = imageRefsOf(content)
       const full = textOf(content)
       const { text, omitted } = clipMiddle(full, TOOL_RESULT_HEAD, TOOL_RESULT_TAIL)
       const error = isObject(data.error)
@@ -200,6 +216,7 @@ export function translateEvent(event) {
         text,
         ...(omitted > 0 ? { truncated: true, omitted, length: full.length } : {}),
         ...(images > 0 ? { images } : {}),
+        ...(imageRefs.length > 0 ? { imageRefs } : {}),
         ...(error ? { error } : {}),
         ...exitStatus(full),
         ...(meta ? { meta } : {}),

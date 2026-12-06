@@ -370,6 +370,14 @@ private fun ToolActivityDetail(
                 )
             }
         }
+        message.detail?.images?.takeIf { it.isNotEmpty() }?.let { images -> MessageImageRow(images, message.id, size = 96.dp) }
+        message.detail?.hiddenImages?.takeIf { it > 0 }?.let { count ->
+            Text(
+                text = pluralStringResource(R.plurals.desktop_tool_images_on_computer, count, count),
+                style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textTertiary,
+            )
+        }
         val omitted = message.detail?.omittedChars ?: 0
         val seq = message.detail?.resultSeq
         if (omitted > 0 && seq != null) {

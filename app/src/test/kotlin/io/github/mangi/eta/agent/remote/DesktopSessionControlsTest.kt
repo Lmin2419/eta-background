@@ -100,6 +100,18 @@ class DesktopSessionControlsTest {
     }
 
     @Test
+    fun sharedReadingRecordsParse() {
+        val items = DesktopBridgeProtocol.parseReading(Json.parseToJsonElement("""[
+            {"sessionId":"s1","unread":true,"manual":false,"failed":true,"completedTurn":3},
+            {"sessionId":"s2","unread":false,"completedTurn":1},{"unread":true}]"""))
+        assertEquals(listOf("s1", "s2"), items.map { it.sessionId })
+        assertTrue(items[0].unread && items[0].failed && !items[0].manual)
+        assertEquals(3, items[0].completedTurn)
+        assertFalse(items[1].unread)
+        assertTrue(DesktopBridgeProtocol.parseReading(null).isEmpty())
+    }
+
+    @Test
     @Config(qualifiers = "b+zh+Hans")
     fun builtInPresetsAndJobStatesReadInChinese() {
         val res = org.robolectric.RuntimeEnvironment.getApplication().resources
