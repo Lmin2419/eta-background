@@ -284,6 +284,8 @@ internal fun ChatMessageItem(
     showMessageActions: Boolean = false,
     showBranchAction: Boolean = false,
     messageActionsEnabled: Boolean = true,
+    showBranchButton: Boolean = false,
+    branchEnabled: Boolean = messageActionsEnabled,
     isEditing: Boolean = false,
     onEditMessage: (String) -> Unit = {},
     onDeleteMessage: (String) -> Unit = {},
@@ -311,6 +313,8 @@ internal fun ChatMessageItem(
             showCopyAction = showCopyAction,
             showMessageActions = showMessageActions,
             showBranchAction = showBranchAction,
+            showBranchButton = showBranchButton,
+            branchEnabled = branchEnabled,
             onBranch = { onBranchMessage(message.id) },
             messageActionsEnabled = messageActionsEnabled,
             onDelete = { onDeleteMessage(message.id) },
@@ -641,6 +645,9 @@ private fun AgentMessageBlock(
     showCopyAction: Boolean,
     showMessageActions: Boolean,
     showBranchAction: Boolean = false,
+    /** 操作行里直接放一个「分支」按钮（电脑会话每一轮完成的回复都有，和桌面一致）。 */
+    showBranchButton: Boolean = false,
+    branchEnabled: Boolean = true,
     onBranch: () -> Unit = {},
     messageActionsEnabled: Boolean,
     onDelete: () -> Unit,
@@ -779,7 +786,7 @@ private fun AgentMessageBlock(
 
         // 回答显现完成后才出现操作行；淡入展开避免贴底滚动时整页突然跳动一行高度。
         AnimatedVisibility(
-            visible = showCopyAction &&
+            visible = (showCopyAction || showBranchButton) &&
                 !message.isStreaming &&
                 message.content.isNotBlank() &&
                 revealComplete,
@@ -794,9 +801,11 @@ private fun AgentMessageBlock(
                         clipboardManager.setText(AnnotatedString(message.content)); copied = true
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     }, tint = if (copied) EtaTheme.colors.textPrimary else null)
-                if (showMessageActions) AnswerActionButton(Icons.Outlined.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled && !selecting)
-                if (allowSpeech) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions) AnswerActionButton(Icons.Outlined.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
+                // 更早的回复只有复制和分支；重答、朗读、更多只放在最新一条回复下，长会话不挂满一排图标。
+                if (showMessageActions && showCopyAction) AnswerActionButton(Icons.Outlined.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled && !selecting)
+                if (showBranchButton) AnswerActionButton(Icons.AutoMirrored.Outlined.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
+                if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
+                if (showMessageActions && showCopyAction) AnswerActionButton(Icons.Outlined.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
                 // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
                 val recheck = LocalRecheckAction.current
                 val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
@@ -847,7 +856,7 @@ private fun AgentMessageBlock(
         }
         if (message.characterEditable) EtaMenuItem(stringResource(R.string.chat_edit_character_reply), icon = Icons.Outlined.Edit, onClick = { menu = false; onEdit() })
         // 上游 3.4.1：从这条已完成的回复另开一个独立对话，原对话不受影响。
-        if (showBranchAction) EtaMenuItem(stringResource(R.string.conversation_branch), icon = Icons.AutoMirrored.Outlined.CallSplit, enabled = messageActionsEnabled,
+        if (showBranchAction) EtaMenuItem(stringResource(R.string.conversation_branch), icon = Icons.AutoMirrored.Outlined.CallSplit, enabled = branchEnabled,
             onClick = { menu = false; onBranch() })
         if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = Icons.Outlined.Checklist,
             enabled = messageActionsEnabled, onClick = { menu = false; selection.start(message.id) })

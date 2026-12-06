@@ -36,5 +36,11 @@ internal val LocalChatInlineEditor = staticCompositionLocalOf<ChatInlineEditor?>
  */
 internal val LocalBranchableMessageIds = androidx.compose.runtime.compositionLocalOf<Set<String>?> { null }
 
+/**
+ * 不是用户消息、却开启了新一轮的消息（电脑会话里子代理结束、定时任务等触发的轮次开头）。
+ * 「最终回答」和「已完成的过程折叠」按轮分界时把它们和用户消息同样看待；手机对话为空。
+ */
+internal val LocalTurnBoundaryIds = androidx.compose.runtime.compositionLocalOf<Set<String>> { emptySet() }
+
 /** 消息菜单里是否有「删除」；电脑会话的历史不能改写，不显示。 */
 internal val LocalMessageDeleteSupported = androidx.compose.runtime.compositionLocalOf { true }

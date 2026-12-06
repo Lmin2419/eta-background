@@ -128,6 +128,34 @@ class DesktopSessionStateTest {
     }
 
     @Test
+    fun snapshotSaysWhetherTheSessionIsRunningNow() {
+        // 手机离开时还在跑；回来时插件 0.7.0 的首屏说已经停了：运行条必须收起。
+        val away = DesktopSessionState("s").reduce(snapshot).reduce(json("""{"t":"status","sessionId":"s","running":true}"""))
+        assertTrue(away.running)
+        val back = away.reduce(json("""{"t":"snapshot","sessionId":"s","cursor":4,"resumed":true,"running":false,"items":[],"queue":[]}"""))
+        assertFalse(back.running)
+        // 反过来：首屏说在跑，就亮起来。
+        val busy = DesktopSessionState("s").reduce(json("""{"t":"snapshot","sessionId":"s","cursor":0,"running":true,"items":[],"queue":[]}"""))
+        assertTrue(busy.running)
+    }
+
+    @Test
+    fun olderPluginsFallBackToTheLastTurnBoundaryInTheSnapshot() {
+        // 0.6.x 的首屏没有 running：续订补来的 turn_end 说明这一轮已经结束。
+        val away = DesktopSessionState("s").reduce(snapshot).reduce(json("""{"t":"status","sessionId":"s","running":true}"""))
+        val back = away.reduce(json("""{"t":"snapshot","sessionId":"s","cursor":5,"resumed":true,"items":[{"k":"turn_end","seq":5,"time":5,"turn":1,"reason":"completed"}],"queue":[]}"""))
+        assertFalse(back.running)
+        // 记录停在一轮开始之后：在跑。
+        val fresh = DesktopSessionState("s").reduce(snapshot)
+        assertTrue(fresh.running)
+        // 正在输出的回复总是算在跑，哪怕插件说没有。
+        val streaming = DesktopSessionState("s").reduce(json(
+            """{"t":"snapshot","sessionId":"s","cursor":0,"running":false,"items":[],"queue":[],"live":{"attemptId":"x","turn":1,"step":1,"blocks":[]}}""",
+        ))
+        assertTrue(streaming.running)
+    }
+
+    @Test
     fun olderHistoryIsPrependedInOrder() {
         val state = DesktopSessionState("s").reduce(snapshot)
             .prependOlder(listOf(DesktopItem.TurnStart(0, 0, 0)), hasMore = false)

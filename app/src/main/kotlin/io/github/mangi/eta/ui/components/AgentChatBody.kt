@@ -525,6 +525,8 @@ private fun AgentChatScaffold(
                 onBranchMessage = onBranchMessage,
                 onSelectReplyCandidate = onSelectReplyCandidate,
                 messageActionsEnabled = !isStreaming && !isCompacting && !isBranching && messageEdit == null,
+                // 电脑会话：桌面在跑时也能从更早已完成的一轮分支（DSH 的 fork 不要求会话空闲）。
+                branchActionsEnabled = !isCompacting && !isBranching && messageEdit == null,
                 editTargetMessageId = messageEdit?.targetMessageId,
                 currentBrowserMessageId = currentBrowserMessageId,
                 hasEarlierMessages = hasEarlierMessages,
@@ -563,6 +565,7 @@ internal fun AgentConversationMessages(
     onSelectReplyCandidate: (String, Int) -> Unit = { _, _ -> },
     onEditGeneratedImage: ((String) -> Unit)? = null,
     messageActionsEnabled: Boolean = false,
+    branchActionsEnabled: Boolean = messageActionsEnabled,
     editTargetMessageId: String? = null,
     currentBrowserMessageId: String? = null,
     hasEarlierMessages: Boolean = false,
@@ -582,6 +585,8 @@ internal fun AgentConversationMessages(
     val hasEarlierOnPage = hasEarlierMessages
     // 上一版条目只作复用比对，不参与组合观察。
     val previousTimelineEntries = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
+    // 电脑会话里子代理结束、定时任务等也会开启新一轮；它们和用户消息一样是轮次分界。
+    val turnBoundaryIds = LocalTurnBoundaryIds.current
     val rawTimelineEntries = remember(pageMessages) {
         pageMessages.toTimelineEntries(previous = previousTimelineEntries[0])
     }
@@ -591,9 +596,10 @@ internal fun AgentConversationMessages(
     val foldProcess = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.foldFinishedProcess && !assistantOverlay
     var expandedTurns by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(emptySet<String>()) }
     val previousFolded = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
-    val timelineEntries = remember(rawTimelineEntries, pageStreaming, expandedTurns, foldProcess) {
+    val timelineEntries = remember(rawTimelineEntries, pageStreaming, expandedTurns, foldProcess, turnBoundaryIds) {
         if (!foldProcess) rawTimelineEntries
-        else foldFinishedTurns(rawTimelineEntries, latestTurnRunning = pageStreaming, expandedKeys = expandedTurns, previous = previousFolded[0])
+        else foldFinishedTurns(rawTimelineEntries, latestTurnRunning = pageStreaming, expandedKeys = expandedTurns,
+            previous = previousFolded[0], boundaryIds = turnBoundaryIds)
     }
     SideEffect { previousFolded[0] = timelineEntries }
     // 新发出的消息（以及紧随其后的回复开头）从下方升起；首屏和历史消息不动。
@@ -616,11 +622,11 @@ internal fun AgentConversationMessages(
     }
     // 复制按钮只出现在每轮对话的最终结果上，中间步骤的过渡文本不提供复制入口。
     // 流式进行中当前这一轮尚未收尾，此时的“最后一条正文”只是中间步骤，不标记。
-    val finalResultMessageIds = remember(visibleMessages, pageStreaming) {
-        resolveFinalResultMessageIds(visibleMessages, isStreaming = pageStreaming)
+    val finalResultMessageIds = remember(visibleMessages, pageStreaming, turnBoundaryIds) {
+        resolveFinalResultMessageIds(visibleMessages, isStreaming = pageStreaming, boundaryIds = turnBoundaryIds)
     }
     // 操作行（复制、重试、更多）只常显在最新一条回复下；更早的回复长按出同样的菜单，
-    // 长会话里不再每条都挂一排图标。
+    // 长会话里不再每条都挂一排图标。电脑会话例外：和桌面一样，每一轮完成的回复下都有复制和分支两个小按钮。
     val latestAnswerId = remember(visibleMessages, finalResultMessageIds) {
         visibleMessages.lastOrNull { it is AgentMessageUi && (it.characterEditable || it.id in finalResultMessageIds) }?.id
     }
@@ -1009,9 +1015,13 @@ internal fun AgentConversationMessages(
                                 message.id == currentBrowserMessageId,
                             showCopyAction = message !is AgentMessageUi || message.id == latestAnswerId,
                             showMessageActions = message.id in finalResultMessageIds ||
-                                (message is AgentMessageUi && message.characterEditable),
+                                (message is AgentMessageUi && message.characterEditable) ||
+                                (branchOverride != null && message.id in branchOverride),
                             messageActionsEnabled = messageActionsEnabled,
                             showBranchAction = !assistantOverlay && message.id in branchMessageIds,
+                            // 电脑会话和桌面一样：每一轮完成的回复下都有分支按钮，不只最后一条。
+                            showBranchButton = !assistantOverlay && branchOverride != null && message.id in branchOverride,
+                            branchEnabled = if (branchOverride != null) branchActionsEnabled else messageActionsEnabled,
                             onBranchMessage = onBranchMessage,
                             isEditing = message.id == editTargetMessageId,
                             onEditMessage = onEditMessage,
@@ -1250,16 +1260,17 @@ private fun AgentChatMessageUi.isWorkProcessMessage(): Boolean =
 internal fun resolveFinalResultMessageIds(
     messages: List<AgentChatMessageUi>,
     isStreaming: Boolean = false,
+    boundaryIds: Set<String> = emptySet(),
 ): Set<String> {
     val ids = LinkedHashSet<String>()
     var lastAgentMessageId: String? = null
     messages.forEach { message ->
-        when (message) {
-            is UserMessageUi -> {
+        when {
+            message is UserMessageUi || message.id in boundaryIds -> {
                 lastAgentMessageId?.let(ids::add)
                 lastAgentMessageId = null
             }
-            is AgentMessageUi -> lastAgentMessageId = message.id
+            message is AgentMessageUi -> lastAgentMessageId = message.id
             else -> Unit
         }
     }

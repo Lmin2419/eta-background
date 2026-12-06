@@ -538,6 +538,8 @@ internal fun DesktopChatScreen(
                 io.github.mangi.eta.ui.components.LocalMessageSelection provides desktopSelection,
                 // 分支按钮只出现在桌面也能分支的回复上；历史不能删；「导出」导出这个电脑会话。
                 io.github.mangi.eta.ui.components.LocalBranchableMessageIds provides (if (canFork) points.branchAt.keys else emptySet()),
+                // 子代理结束、定时任务开启的轮次也算一轮：它前面那轮的回答不会被折进过程里，照样能分支。
+                io.github.mangi.eta.ui.components.LocalTurnBoundaryIds provides points.turnOpeners,
                 io.github.mangi.eta.ui.components.LocalMessageDeleteSupported provides false,
                 io.github.mangi.eta.ui.components.LocalChatHomeShortcuts provides
                     io.github.mangi.eta.ui.components.LocalChatHomeShortcuts.current.copy(onExportConversation = { exportConversation() })) {

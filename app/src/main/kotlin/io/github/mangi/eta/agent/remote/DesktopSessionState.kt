@@ -128,6 +128,9 @@ internal data class DesktopSessionState(
         val resumed = push.bool("resumed") == true && loaded
         val merged = if (resumed) mergeItems(items, incoming) else incoming.sortedBy { it.seq }
         val live = DesktopBridgeProtocol.parseLive(push["live"])
+        // 插件 0.7.0 起首屏直接说此刻在不在跑；更老的插件只能看记录里最后一次轮次开始/结束。
+        // 手机离开期间任务结束、错过了 status 推送时，不能沿用旧的「运行中」。
+        val nowRunning = live != null || (push.bool("running") ?: lastTurnRunning(merged) ?: running)
         return copy(
             items = merged,
             cursor = push.long("cursor") ?: merged.lastOrNull()?.seq ?: -1,
@@ -141,7 +144,7 @@ internal data class DesktopSessionState(
             handoff = emptyList(),
             live = live,
             pendingCommitSeq = null,
-            running = running || live != null,
+            running = nowRunning,
             loaded = true,
             error = null,
             stats = DesktopBridgeProtocol.parseStats(push["stats"]) ?: stats,
@@ -252,6 +255,18 @@ internal data class DesktopSessionState(
     companion object {
         /** 交接区里的条目最多留这么久；被取走的消息几十毫秒内就会写进记录。 */
         const val HANDOFF_MS = 3_000L
+
+        /** 记录里最后一次轮次开始/结束：开始了没结束算在跑，结束了算停；都没有时说不清，返回 null。 */
+        fun lastTurnRunning(items: List<DesktopItem>): Boolean? {
+            for (index in items.indices.reversed()) {
+                when (items[index]) {
+                    is DesktopItem.TurnEnd -> return false
+                    is DesktopItem.TurnStart -> return true
+                    else -> Unit
+                }
+            }
+            return null
+        }
 
         fun mergeItems(existing: List<DesktopItem>, incoming: List<DesktopItem>): List<DesktopItem> {
             if (incoming.isEmpty()) return existing

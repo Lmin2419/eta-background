@@ -25,6 +25,20 @@ class AgentChatFinalResultTest {
     }
 
     @Test
+    fun aTurnOpenedByATriggerMarkerEndsThePreviousTurn() {
+        // 电脑会话：子代理结束开启的新一轮前面没有用户消息，靠轮次开头标记分界。
+        val messages = listOf(
+            UserMessageUi(id = "u-1", content = "派个子代理"),
+            AgentMessageUi(id = "a-1", content = "已派出"),
+            io.github.mangi.eta.ui.model.SystemNoticeMessageUi(id = "trigger-6",
+                code = io.github.mangi.eta.ui.model.SystemNoticeCode.Marker, detail = null),
+            AgentMessageUi(id = "a-2", content = "子代理做完了"),
+        )
+        assertEquals(setOf("a-2"), resolveFinalResultMessageIds(messages))
+        assertEquals(setOf("a-1", "a-2"), resolveFinalResultMessageIds(messages, boundaryIds = setOf("trigger-6")))
+    }
+
+    @Test
     fun multipleTurnsEachHaveTheirOwnFinalResult() {
         val messages = listOf(
             UserMessageUi(id = "user-1", content = "第一问"),

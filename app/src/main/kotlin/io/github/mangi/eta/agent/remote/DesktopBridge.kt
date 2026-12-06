@@ -229,6 +229,8 @@ internal object DesktopBridge {
                 if (value) runCatching { client.call("sessions.unfollow", mapOf("sessionId" to JsonPrimitive(sessionId))) }
                 else sendFollow(sessionId)
             }
+            // 回到前台再对一次列表：后台期间漏掉的「已停止」在这里补上，运行条不会一直挂着。
+            if (!value) refreshSessions()
         }
     }
 
@@ -267,17 +269,34 @@ internal object DesktopBridge {
     suspend fun refreshSessions() {
         if (_sessions.value.loading) return
         _sessions.update { it.copy(loading = true) }
+        // 发请求前就在跑的会话；请求期间新开的轮次不受这次列表影响。
+        val runningBefore = states.filterValues { it.value.running }.keys.toSet()
         try {
             val data = client.call("sessions.list").jsonObject
             val rows = (data["sessions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseSessionRow) }
             val workspaces = (data["workspaces"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(DesktopBridgeProtocol::parseWorkspace) }
             _sessions.value = DesktopSessionsState(rows = rows, workspaces = workspaces, loaded = true)
+            settleStaleRunning(runningBefore, rows)
             saveCachedSessions(data)
         } catch (error: DesktopBridgeException) {
             _sessions.update { it.copy(loading = false, error = error.message) }
         } catch (error: kotlinx.coroutines.CancellationException) {
             _sessions.update { it.copy(loading = false) }
             throw error
+        }
+    }
+
+    /**
+     * 列表说已经停了、会话页却还亮着运行条：电脑上任务结束的那条推送没收到。以列表为准收掉，
+     * 正在输出的回复除外（那说明确实还在跑，列表晚了）。
+     */
+    private fun settleStaleRunning(runningBefore: Set<String>, rows: List<DesktopSessionRow>) {
+        for (row in rows) {
+            if (row.running || row.id !in runningBefore) continue
+            states[row.id]?.update { state ->
+                if (!state.running || state.live != null) state
+                else state.copy(running = false, pendingCommitSeq = null, handoff = emptyList())
+            }
         }
     }
 
@@ -671,6 +690,23 @@ internal object DesktopBridge {
             "error" -> if (sessionId != null) _errors.tryEmit(sessionId to push.string("message").orEmpty())
             "tunnel" -> _server.value = _server.value?.copy(tunnel = DesktopBridgeProtocol.parseTunnel(push))
             "session-flags" -> sessionId?.let { applyFlags(it, push.bool("archived") == true, push.bool("pinned") == true) }
+            // 插件 0.7.0：电脑上关闭或卸下了这个会话。它一定不在跑了；是否已删除交给稍后的列表刷新判断。
+            "session-removed" -> if (sessionId != null) {
+                states[sessionId]?.update { it.copy(running = false, live = null, pendingCommitSeq = null, handoff = emptyList()) }
+                updateRow(sessionId) { it.copy(running = false) }
+                scheduleRemovedRefresh()
+            }
+        }
+    }
+
+    private var removedRefreshJob: Job? = null
+
+    /** 一次关闭多个会话时合并成一次列表刷新。 */
+    private fun scheduleRemovedRefresh() {
+        if (removedRefreshJob?.isActive == true) return
+        removedRefreshJob = scope.launch {
+            delay(HEAL_DELAY_MS)
+            if (client.isConnected) refreshSessions()
         }
     }
 

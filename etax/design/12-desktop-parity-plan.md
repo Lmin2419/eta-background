@@ -45,11 +45,12 @@
 | 期 | 内容 | 插件 |
 | --- | --- | --- |
 | 一 · 把关掉的打开 | 压缩上下文、从这里分支、改写后重发（分支）、重新生成（重试 / 分支重试）、上下文用量环、引用电脑上的文件 | 0.6.0：`sessions.fork`、`commands.execute`（先只放 `/compact`）、`files.complete`、`sessions.retry` |
-| 二 · 斜杠命令 | 输入 `/` 弹命令和技能；权限预设、计划模式显示与切换；新建会话选预设 | 0.7.0：`commands.list`、`commands.execute`（全部）、`presets.list` |
-| 三 · 看得见电脑在干什么 | 后台任务（列表、输出、停止）、改动的文件、目标与待办、导出会话 | 0.8.0：`jobs.*`、`files.changed` / `files.read`、`sessions.export` |
+| 兼容 · DSH 0.2.3（2026120601） | 任务做完运行条及时收起（首屏带 `running`、轮末复查补推、会话关闭推送）；每一轮完成的回复下都有分支按钮，电脑在跑时也能从更早的一轮分支；触发开启的轮次单独成轮 | 0.7.0：`snapshot.running`、`session-removed`、模型目录改读 `modelController` |
+| 二 · 斜杠命令 | 输入 `/` 弹命令和技能；权限预设、计划模式显示与切换；新建会话选预设 | 0.8.0：`commands.list`、`commands.execute`（全部）、`presets.list` |
+| 三 · 看得见电脑在干什么 | 后台任务（列表、输出、停止）、改动的文件、目标与待办、导出会话 | 0.9.0：`jobs.*`、`files.changed` / `files.read`、`sessions.export` |
 
 ## 3. 守则
 
 - 不改 DSH 本身，只用它已公开的服务；DSH 缺某个服务时插件返回 `unavailable`，手机隐藏入口。
 - 会改变电脑状态的操作（分支、命令、停止后台任务、切换权限）照常走 DSH 自己的审批与校验；完全访问权限切换在手机上二次确认。
-- 每期：插件单测 + 真 DSH（0.2.2）联调；手机单测、lint；CI 全量通过再出包。
+- 每期：插件单测 + 真 DSH（0.2.3，至少再跑一个更早的版本）联调；手机单测、lint；CI 全量通过再出包。

@@ -47,6 +47,19 @@ class TurnProcessFoldTest {
     }
 
     @Test
+    fun aTurnOpenedByATriggerMarkerKeepsThePreviousAnswerVisible() {
+        // 电脑会话：第二轮由子代理结束触发。没有分界时第一轮的回答会被折进第二轮的过程里，看不到也分不了支。
+        val marker = io.github.mangi.eta.ui.model.SystemNoticeMessageUi(id = "trigger-9",
+            code = io.github.mangi.eta.ui.model.SystemNoticeCode.Marker, detail = null)
+        val messages = turn(1) + marker + listOf(think("t2-1"), tool("s2-1"), answer("a2"))
+        val merged = fold(messages).map { it.key }
+        assertTrue("a1" !in merged)
+        val folded = foldFinishedTurns(messages.toTimelineEntries(), false, emptySet(), boundaryIds = setOf("trigger-9")).map { it.key }
+        assertTrue("a1" in folded && "trigger-9" in folded && "a2" in folded)
+        assertEquals(folded.indexOf("a1") + 1, folded.indexOf("trigger-9"))
+    }
+
+    @Test
     fun theRunningTurnStaysAsIs() {
         val messages = turn(1) + turn(2)
         val folded = fold(messages, running = true)

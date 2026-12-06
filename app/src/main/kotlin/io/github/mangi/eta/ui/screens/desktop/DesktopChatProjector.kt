@@ -251,9 +251,11 @@ internal object DesktopChatProjector {
      * - 重新回答：轮次里任一段回复，切在这一轮开始之前，重发开启这一轮的那条（几条）消息；
      * - 编辑重发：用户消息，切在它所在轮次开始之前（中途插入的消息切在它自己前面）。
      * 切点为空表示前面没有可保留的内容，改为新建会话。
+     * 另外记下由子代理结束、定时任务等触发（不是用户消息）开启的轮次开头，界面按轮分界时用。
      */
     fun branchPoints(items: List<DesktopItem>): DesktopBranchPoints {
         val branchAt = HashMap<String, Long>()
+        val turnOpeners = HashSet<String>()
         val reask = HashMap<String, DesktopRewind>()
         val edit = HashMap<String, DesktopRewind>()
         var turn: Int? = null
@@ -287,6 +289,10 @@ internal object DesktopChatProjector {
                     } else if (item.blocks.any { it is DesktopBlock.Tool }) candidate = null
                 }
                 is DesktopItem.ToolCall, is DesktopItem.ToolResult -> candidate = null
+                // 这段回复之后模型又重试了一次：和桌面一样，不从这里分支。
+                is DesktopItem.Notice -> if (item.code == "retry") candidate = null
+                // 轮次外、或一轮开头还没有用户消息和回复时到的触发：它开启了这一轮。
+                is DesktopItem.Trigger -> if (turn == null || (opening && openers.isEmpty())) turnOpeners += "trigger-${item.seq}"
                 is DesktopItem.TurnEnd -> {
                     if (item.reason != "error") candidate?.let { branchAt[it] = item.seq }
                     val prompt = openers.takeIf { it.isNotEmpty() }?.let { users ->
@@ -308,7 +314,7 @@ internal object DesktopChatProjector {
                 else -> Unit
             }
         }
-        return DesktopBranchPoints(branchAt, reask, edit, failed)
+        return DesktopBranchPoints(branchAt, reask, edit, failed, turnOpeners)
     }
 
     fun compactTokens(value: Long): String = when {
@@ -544,4 +550,6 @@ internal class DesktopBranchPoints(
     val edit: Map<String, DesktopRewind>,
     /** 最后一轮出错时，开启它的那条消息（用来「重试」）；没出错为空。 */
     val failedPrompt: DesktopPrompt?,
+    /** 不是用户消息、却开启了一轮的触发标记 id（`trigger-序号`）。 */
+    val turnOpeners: Set<String> = emptySet(),
 )

@@ -10,7 +10,7 @@ import io.github.mangi.eta.ui.model.UserMessageUi
 internal data class TurnProcessSummary(val thinking: Int, val steps: Int, val failed: Int, val seconds: Int?)
 
 /**
- * 整轮过程收成一行（etax/design/09 第二期 2.1）：回复完成后，一轮里「用户消息之后、最终回答之前」的全部条目
+ * 整轮过程收成一行（etax/design/09 第二期 2.1）：回复完成后，一轮里「用户消息（或 [boundaryIds] 里的轮次开头）之后、最终回答之前」的全部条目
  * （思考、工具步骤、中间说明）换成一条 [AgentTimelineEntry.TurnProcess]；key 在 [expandedKeys] 里时摘要行后面照常列出这些条目。
  *
  * 不折叠：正在进行的最后一轮（[latestTurnRunning]）、没有最终回答的轮（被停止、出错）、过程里没有思考或工具步骤的轮。
@@ -21,9 +21,10 @@ internal fun foldFinishedTurns(
     latestTurnRunning: Boolean,
     expandedKeys: Set<String>,
     previous: List<AgentTimelineEntry> = emptyList(),
+    boundaryIds: Set<String> = emptySet(),
 ): List<AgentTimelineEntry> {
     if (entries.none { it is AgentTimelineEntry.WorkProcess }) return entries
-    val userIndices = entries.indices.filter { entries[it].isUserMessage() }
+    val userIndices = entries.indices.filter { entries[it].opensTurn(boundaryIds) }
     if (userIndices.isEmpty()) return entries
     val previousFolds = previous.asSequence().filterIsInstance<AgentTimelineEntry.TurnProcess>().associateBy { it.key }
     val result = ArrayList<AgentTimelineEntry>(entries.size)
@@ -50,8 +51,9 @@ internal fun foldFinishedTurns(
     return result
 }
 
-private fun AgentTimelineEntry.isUserMessage(): Boolean =
-    this is AgentTimelineEntry.Message && message is UserMessageUi
+/** 用户消息，或 [boundaryIds] 里的轮次开头（电脑会话的触发标记）。 */
+private fun AgentTimelineEntry.opensTurn(boundaryIds: Set<String>): Boolean =
+    this is AgentTimelineEntry.Message && (message is UserMessageUi || message.id in boundaryIds)
 
 private fun summarize(process: List<AgentTimelineEntry>): TurnProcessSummary {
     var thinking = 0; var steps = 0; var failed = 0; var seconds = 0; var timed = false

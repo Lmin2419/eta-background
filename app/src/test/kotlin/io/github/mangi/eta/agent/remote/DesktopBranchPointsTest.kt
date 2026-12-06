@@ -51,6 +51,49 @@ class DesktopBranchPointsTest {
     }
 
     @Test
+    fun turnsOpenedByATriggerAreBoundariesAndStillBranchable() {
+        // 子代理结束开启的第二轮：第一轮的回答照样能分支，触发标记记为轮次开头。
+        val points = DesktopChatProjector.branchPoints(items(
+            """
+            [
+              {"k":"turn_start","seq":1,"time":1,"turn":1},
+              {"k":"user","seq":2,"time":1,"id":"u1","text":"派个子代理","images":0,"files":[],"source":"user"},
+              {"k":"assistant","seq":3,"time":2,"id":"a1","turn":1,"step":1,"blocks":[{"type":"text","text":"已派出"}]},
+              {"k":"turn_end","seq":4,"time":2,"turn":1,"reason":"completed"},
+              {"k":"turn_start","seq":5,"time":3,"turn":2},
+              {"k":"trigger","seq":6,"time":3,"kind":"subagent-settled","text":"done"},
+              {"k":"assistant","seq":7,"time":4,"id":"a2","turn":2,"step":1,"blocks":[{"type":"text","text":"子代理做完了"}]},
+              {"k":"turn_end","seq":8,"time":4,"turn":2,"reason":"completed"},
+              {"k":"turn_start","seq":9,"time":5,"turn":3},
+              {"k":"user","seq":10,"time":5,"id":"u3","text":"继续","images":0,"files":[],"source":"user"},
+              {"k":"trigger","seq":11,"time":5,"kind":"agent-message","text":"中途来信"},
+              {"k":"assistant","seq":12,"time":6,"id":"a3","turn":3,"step":1,"blocks":[{"type":"text","text":"好"}]},
+              {"k":"turn_end","seq":13,"time":6,"turn":3,"reason":"completed"}
+            ]
+            """.trimIndent(),
+        ))
+        assertEquals(mapOf("a-3-0" to 4L, "a-7-0" to 8L, "a-12-0" to 13L), points.branchAt)
+        // 用户消息开启的轮里中途来的消息不是轮次开头。
+        assertEquals(setOf("trigger-6"), points.turnOpeners)
+    }
+
+    @Test
+    fun aRetryAfterTheClosingReplyMakesItUnbranchableLikeTheDesktop() {
+        val points = DesktopChatProjector.branchPoints(items(
+            """
+            [
+              {"k":"turn_start","seq":1,"time":1,"turn":1},
+              {"k":"user","seq":2,"time":1,"id":"u1","text":"问","images":0,"files":[],"source":"user"},
+              {"k":"assistant","seq":3,"time":2,"id":"a1","turn":1,"step":1,"blocks":[{"type":"text","text":"答"}]},
+              {"k":"notice","seq":4,"time":2,"code":"retry","text":"重试"},
+              {"k":"turn_end","seq":5,"time":3,"turn":1,"reason":"completed"}
+            ]
+            """.trimIndent(),
+        ))
+        assertTrue(points.branchAt.isEmpty())
+    }
+
+    @Test
     fun reaskRewindsToBeforeTheTurnAndResendsItsOpeningPrompt() {
         val points = DesktopChatProjector.branchPoints(transcript)
         val first = points.reask.getValue("a-16-0")
