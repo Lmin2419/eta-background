@@ -17,6 +17,8 @@ internal fun EtaSheet(
     onDismissRequest: (() -> Unit)? = null, onDismissFinished: (() -> Unit)? = null,
     insideMargin: DpSize = DpSize(16.dp, 16.dp),
     allowDismiss: Boolean = true, enableNestedScroll: Boolean = true, renderInRootScaffold: Boolean = true,
+    /** 底部关闭按钮的文字，默认「关闭」；先不处理、回头再来的弹窗用「稍后」；空字符串表示不画（内容里已有按钮行）。 */
+    closeText: String? = null,
     content: @Composable () -> Unit,
 ) {
     // 内容最高占屏幕 72%，里面的列表自己滚动（和换成底部面板之前一致）。
@@ -28,7 +30,11 @@ internal fun EtaSheet(
         title = title,
         message = null,
         onDismissRequest = { onDismissRequest?.invoke() },
-        closeText = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_close),
+        closeText = when {
+            closeText == null -> androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.action_close)
+            closeText.isEmpty() -> null
+            else -> closeText
+        },
         modifier = modifier,
         contentPadding = insideMargin.width,
         maxContentHeight = maxHeight,

@@ -98,7 +98,9 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
     }
 
     val title = stringResource(if (target.isPlanReview) R.string.desktop_plan_review_title else R.string.desktop_question_title)
-    EtaSheet(show = ask != null, title = title, onDismissRequest = onDismiss) {
+    // 关掉不等于拒绝：问题和计划还在，回头再从会话里打开。普通提问的「稍后 / 提交」在内容里，底部不再重复。
+    EtaSheet(show = ask != null, title = title, onDismissRequest = onDismiss,
+        closeText = if (target.items.any { !it.isPlanReview }) "" else stringResource(R.string.desktop_question_later_button)) {
         Column(
             modifier = Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

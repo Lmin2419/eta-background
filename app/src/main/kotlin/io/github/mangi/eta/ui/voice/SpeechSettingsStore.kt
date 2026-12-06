@@ -21,11 +21,16 @@ import io.github.mangi.eta.data.repository.SpeechCredentialsUnavailable
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 单个子页面的语音配置草稿：进入页面时加载，编辑只改内存，点击保存先执行页面自己的
- * 校验再整体落盘。跨页面不共享草稿，未保存的修改离开页面即丢弃。
+ * 单个子页面的语音配置：进入页面时加载，改了就生效（和其他设置一样，21 号 B3）。
+ * 每次修改停 [AUTOSAVE_DELAY_MS] 后先按页面自己的校验检查、再整体落盘；输入密钥时连续打字只存一次。
+ * 离开页面时还没落盘的修改马上写进去。校验不通过的修改不存，并在页面底部说明原因。
  */
 internal class SpeechSettingsStore(
     private val context: Context,
@@ -44,6 +49,11 @@ internal class SpeechSettingsStore(
     var hasProviderDeepSeekKey by mutableStateOf(false)
         private set
     private var credentialsEdited = false
+    /** 有还没落盘的修改。 */
+    private var dirty = false
+    private var pending: Job? = null
+    /** 页面自己的校验（识别 / 播报 / 不校验），由 [SpeechSaveBlock] 登记。 */
+    var validator: () -> Unit = {}
     var saving by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
@@ -83,6 +93,7 @@ internal class SpeechSettingsStore(
         stop()
         settings = value
         message = null
+        scheduleSave()
     }
 
     fun credential(field: SpeechCredentialField, value: String) {
@@ -90,6 +101,34 @@ internal class SpeechSettingsStore(
         credentials = credentials.withValue(field, value)
         credentialsEdited = true
         message = null
+        scheduleSave()
+    }
+
+    private fun scheduleSave() {
+        if (!loaded) return
+        dirty = true
+        pending?.cancel()
+        pending = scope.launch {
+            delay(AUTOSAVE_DELAY_MS)
+            persist()
+        }
+    }
+
+    /** 离开页面时把还没落盘的修改写进去；页面的协程这时已经取消，所以用独立的作用域。 */
+    fun flush() {
+        pending?.cancel()
+        if (!loaded || !dirty) return
+        val config = settings
+        val secrets = credentials
+        val withCredentials = credentialsEdited
+        if (runCatching { validator() }.isFailure) return
+        dirty = false
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            runCatching {
+                if (withCredentials) SpeechSettingsRepository.saveCredentials(context, secrets)
+                SpeechSettingsRepository.save(config)
+            }
+        }
     }
 
     fun validateBinding(synthesis: Boolean) {
@@ -106,14 +145,12 @@ internal class SpeechSettingsStore(
         playback.stop()
     }
 
-    /** [validate] 由页面按自己的方向提供（识别 / 播报 / 不校验），校验失败即中断保存。 */
-    fun save(validate: () -> Unit) {
-        if (!loaded || saving) return
+    private suspend fun persist() {
+        if (!loaded || !dirty) return
         val config = settings
         val secrets = credentials
-        stop()
         try {
-            validate()
+            validator()
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             val reason = (error as? SpeechFailure)?.userMessage
@@ -123,30 +160,27 @@ internal class SpeechSettingsStore(
             return
         }
         saving = true
-        scope.launch {
-            try {
-                if (credentialsEdited) {
-                    SpeechSettingsRepository.saveCredentials(context, secrets)
-                    if (credentials === secrets) credentialsEdited = false
-                }
-                SpeechSettingsRepository.save(config)
-                message = context.getString(
-                    if (settings === config && credentials === secrets) {
-                        R.string.speech_saved
-                    } else {
-                        R.string.speech_saved_with_pending
-                    },
-                )
-                messageIsError = false
-            } catch (error: Exception) {
-                if (error is CancellationException) throw error
-                val reason = (error as? SpeechFailure)?.userMessage
-                    ?: context.getString(R.string.speech_save_retry)
-                message = context.getString(R.string.speech_save_failed, reason)
-                messageIsError = true
-            } finally {
-                saving = false
+        try {
+            if (credentialsEdited) {
+                SpeechSettingsRepository.saveCredentials(context, secrets)
+                if (credentials === secrets) credentialsEdited = false
             }
+            SpeechSettingsRepository.save(config)
+            dirty = settings !== config || credentials !== secrets
+            message = context.getString(R.string.speech_saved)
+            messageIsError = false
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            val reason = (error as? SpeechFailure)?.userMessage
+                ?: context.getString(R.string.speech_save_retry)
+            message = context.getString(R.string.speech_save_failed, reason)
+            messageIsError = true
+        } finally {
+            saving = false
         }
+    }
+
+    private companion object {
+        const val AUTOSAVE_DELAY_MS = 600L
     }
 }

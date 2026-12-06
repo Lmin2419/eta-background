@@ -177,6 +177,10 @@ internal fun SettingsPageContent(
     settingsList: LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: Map<String, @Composable () -> Unit> = emptyMap(),
     hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
+    /** 「我」页上方已经有入口的设置行：不搜索时不再列一遍（同一个目的地只留一个入口，21 号 B1）；搜索时照样能搜到。 */
+    hiddenRows: Set<Int> = emptySet(),
+    /** 列在所有设置分组后面的行（「我」页：做完的上手引导收到最底下）。 */
+    footer: Map<String, @Composable () -> Unit> = emptyMap(),
 ) {
     val coroutineScope = rememberCoroutineScope()
     var taskNotificationsEnabled by remember { mutableStateOf(AgentExecutionService.taskNotificationsEnabled(context)) }
@@ -1155,8 +1159,12 @@ internal fun SettingsPageContent(
                 PermissionHealthCard(permissionHealthState, onOpenPermissions = { onNavigate(AppRoute.Permissions) })
             }
             for (group in visibleGroups) {
-                if (searchQuery == null) put(group.key) { group.Content() } else putSearchResults(group)
+                if (searchQuery == null) {
+                    val shown = if (hiddenRows.isEmpty()) group else group.copy(rows = group.rows.filterKeys { it !in hiddenRows })
+                    if (shown.rows.isNotEmpty()) put(group.key) { shown.Content() }
+                } else putSearchResults(group)
             }
+            if (searchQuery == null) putAll(footer)
             if (!searchQuery.isNullOrBlank() && visibleGroups.isEmpty()) put("empty") {
                 io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty))
             }

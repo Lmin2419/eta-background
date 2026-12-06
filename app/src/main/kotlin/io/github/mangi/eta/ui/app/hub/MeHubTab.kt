@@ -108,6 +108,8 @@ internal fun MeHubTab(
     val preset = LocalAppearanceSettings.current.themePreset
     val cardShape = if (preset == AppearanceThemePreset.CLASSIC) EtaTheme.shapes.radiusLg else RoundedCornerShape(EtaTheme.shapes.cardRadius(preset))
     var indexTarget by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    // 模型和三项后台权限都好了就算「上手做完了」：引导收到设置最底下，不再占概览（21 号 B1）。
+    val setupDone = androidx.compose.runtime.remember(state.permissions, state.modelLabel) { onboardingDone(state) }
     val header = buildMap<String, @Composable () -> Unit> {
         put("title") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -142,11 +144,17 @@ internal fun MeHubTab(
                 }
                 EtaArrowPreference(stringResource(R.string.usage_title), summary = stringResource(R.string.usage_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.Processor) }, onClick = actions.onUsage)
-                EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
+                if (!setupDone) EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
                     startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onOnboarding)
             }
         }
     }
+    val footer = if (!setupDone) emptyMap() else mapOf<String, @Composable () -> Unit>("onboarding" to {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
+            EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
+                startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onOnboarding)
+        }
+    })
     SettingsPageContent(
         context = LocalContext.current,
         onNavigate = actions.onNavigate,
@@ -154,6 +162,8 @@ internal fun MeHubTab(
         permissionHealthState = state.permissions,
         focusSection = focusSection ?: indexTarget,
         onFocused = { indexTarget = null; onFocused() },
+        hiddenRows = ME_HUB_HIDDEN_ROWS,
+        footer = footer,
         header = if (preset == AppearanceThemePreset.CLASSIC) header else buildMap {
             put("layout-header") { MeLayoutHeader(preset, state, actions) { indexTarget = it } }
             // 19 号方案：三套主题也直接显示默认模型和能力格，不再折叠在「工具与快捷入口」后面（经典一直是直接显示的）。
@@ -174,6 +184,24 @@ internal fun MeHubTab(
             }
         },
     )
+}
+
+/** 能力格和默认模型卡已经能到的设置页，「我」页的设置分组里不再重复（搜索仍能找到）。 */
+private val ME_HUB_HIDDEN_ROWS = setOf(
+    R.string.ui_model_provider_e8c7f5,
+    R.string.ui_memory_b55ff5,
+    R.string.route_skills,
+    R.string.route_mcp_servers,
+    R.string.eta_characters,
+    R.string.route_terminal,
+    // 后台能力卡片点进去就是权限页。
+    R.string.ui_permission_health_3048bb,
+)
+
+/** 上手引导前四步（模型、无障碍、悬浮窗、后台引擎）都好了；第五步「试一个任务」不记状态。 */
+internal fun onboardingDone(state: MeHubState): Boolean {
+    fun ok(id: String) = state.permissions.items.firstOrNull { it.id == id }?.status == io.github.mangi.eta.ui.model.PermissionStatusUi.Available
+    return state.modelLabel != null && ok("accessibility") && ok("overlay") && ok("root")
 }
 
 @Composable
@@ -210,11 +238,21 @@ private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) 
             if (models != null) Icon(MiuixIcons.Glass.ChevronForward, stringResource(R.string.hub_me_pick_default_model),
                 Modifier.size(18.dp).graphicsLayer { rotationZ = 90f }, tint = EtaTheme.colors.textSecondary)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat(state.conversationsToday, stringResource(R.string.hub_me_today_conversations), Modifier.weight(1f))
-            // 2026120401：任务不在底栏了，「进行中」这一格点了直接进任务页。
-            Stat(state.tasksRunning, stringResource(R.string.hub_me_tasks_running), Modifier.weight(1f), onClick = onTasks)
-            Stat(state.desktopToday, stringResource(R.string.hub_me_today_desktop), Modifier.weight(1f))
+        val stats = listOf(
+            state.conversationsToday to stringResource(R.string.hub_me_today_conversations),
+            // 任务的入口是下面的「任务」一行；这里只显示数字（21 号 B1）。
+            state.tasksRunning to stringResource(R.string.hub_me_tasks_running),
+            state.desktopToday to stringResource(R.string.hub_me_today_desktop),
+        )
+        // 大字号时三格并排放不下，说明会被从词中间拆开（21 号 C1）：改成一格一行，数字在前、说明在后。
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                stats.forEach { (value, label) -> StatLine(value, label) }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                stats.forEach { (value, label) -> Stat(value, label, Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -228,6 +266,22 @@ private fun Stat(value: Int, label: String, modifier: Modifier, onClick: (() -> 
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
+
+@Composable
+private fun StatLine(value: Int, label: String) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary,
+            modifier = Modifier.padding(end = 12.dp))
+        Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+    }
+}
+
+/** 系统字号调到这个倍数以上按「大字号」排版。 */
+private const val LARGE_FONT_SCALE = 1.3f
 
 private class MeTile(val icon: ImageVector, val label: String, val onClick: () -> Unit, val glass: Boolean = true)
 
@@ -261,8 +315,15 @@ private fun TileGrid(tiles: List<MeTile>) {
         }
         return
     }
+    // 大字号时四列放不下名字（「角色…」），改三列、名字可以两行；特大字号（200%）三列也会把英文词拆开，改两列（21 号 C1）。
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val perRow = when {
+        fontScale > 1.7f -> 2
+        fontScale > LARGE_FONT_SCALE -> 3
+        else -> 4
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        tiles.chunked(4).forEach { row ->
+        tiles.chunked(perRow).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { tile ->
                     Column(
@@ -272,11 +333,11 @@ private fun TileGrid(tiles: List<MeTile>) {
                         Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surfaceRaised), contentAlignment = Alignment.Center) {
                             Icon(tile.icon, null, Modifier.size(if (tile.glass) GlassIconSize else 22.dp), tint = EtaTheme.colors.textPrimary)
                         }
-                        Text(tile.label, style = EtaTheme.type.caption, color = EtaTheme.colors.textPrimary, maxLines = 1,
+                        Text(tile.label, style = EtaTheme.type.caption, color = EtaTheme.colors.textPrimary, maxLines = 2,
                             overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
                 }
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
         Spacer(Modifier.height(0.dp))

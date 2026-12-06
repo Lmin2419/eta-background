@@ -2329,6 +2329,7 @@
   <string name="hub_settings_search_hint">Search chats, settings, skills or tasks</string>
   <string name="hub_settings_search_empty">No matching settings</string>
   <string name="hub_tab_scheduled">Scheduled</string>
+  <string name="pane_tile_scheduled">Scheduled</string>
   <string name="hub_tab_terminal">Terminal</string>
   <string name="hub_tab_characters">Characters</string>
   <string name="hub_tab_skills">Skills</string>
@@ -2472,6 +2473,7 @@
   <string name="task_card_time">%1$.1f s</string>
   <string name="task_card_no_evidence">No evidence attached</string>
   <string name="task_card_failure_details">Failure details</string>
+  <string name="task_card_more">More</string>
   <string name="task_evidence_screenshot">View screenshot</string>
   <string name="task_evidence_add_picture">Attach a screenshot</string>
   <string name="task_evidence_open_document">Open file with another app</string>

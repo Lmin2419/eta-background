@@ -272,7 +272,7 @@
   <string name="tool_list_directory">列出目录</string>
   <string name="system_notice_stopped">已停止</string>
   <string name="system_notice_empty_result">运行已完成，但没有返回文字。</string>
-  <string name="system_notice_runtime_failed">Runtime 运行失败</string>
+  <string name="system_notice_runtime_failed">运行时出错</string>
   <string name="conversation_persistence_failed">无法保存对话，请重试</string>
   <string name="system_notice_interrupted">任务已中断。已保留部分输出，未自动重试尚未完成的操作。</string>
   <string name="tool_status_unknown">结果未知</string>
@@ -507,7 +507,7 @@
   <string name="reasoning_expand">展开思考过程</string>
   <string name="state_hook_secondary_ability_95afe3">Hook 二级能力</string>
   <string name="state_root_permissions_958906">Root 权限</string>
-  <string name="state_runtime_displays_a_status_pop_up_window_when_the_ser_54f285">Runtime 服务运行时显示状态浮窗</string>
+  <string name="state_runtime_displays_a_status_pop_up_window_when_the_ser_54f285">后台服务运行时显示状态浮窗</string>
   <string name="state_direct_access_to_personal_data_387d7b">个人上下文</string>
   <string name="tool_personal_context">个人上下文</string>
   <string name="tool_personal_context_description">按内容与时间检索照片、便签、记忆、账单和行程索引，读取详情并统计汇总。</string>
@@ -2302,6 +2302,7 @@
   <string name="hub_settings_search_hint">搜索对话、设置、技能或任务</string>
   <string name="hub_settings_search_empty">没有找到相关设置</string>
   <string name="hub_tab_scheduled">定时</string>
+  <string name="pane_tile_scheduled">定时任务</string>
   <string name="hub_tab_terminal">终端</string>
   <string name="hub_tab_characters">角色</string>
   <string name="hub_tab_skills">技能</string>
@@ -2445,6 +2446,7 @@
   <string name="task_card_time">用时 %1$.1f 秒</string>
   <string name="task_card_no_evidence">没有附带证据</string>
   <string name="task_card_failure_details">查看失败详情</string>
+  <string name="task_card_more">更多</string>
   <string name="task_evidence_screenshot">查看截图</string>
   <string name="task_evidence_add_picture">添加截图</string>
   <string name="task_evidence_open_document">用其他应用打开文件</string>

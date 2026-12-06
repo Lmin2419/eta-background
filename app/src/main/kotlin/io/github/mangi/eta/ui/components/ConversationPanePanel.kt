@@ -217,7 +217,7 @@ internal fun ConversationPanePanel(
                     val tiles = buildList {
                         add(PaneTile(MiuixIcons.Glass.Tasks, stringResource(R.string.eta_tasks), workspace.onTasks, workspace.runningCount))
                         workspace.onDesktop?.let { add(PaneTile(MiuixIcons.Glass.Computer, stringResource(R.string.desktop_entry), it, workspace.desktopRunning)) }
-                        add(PaneTile(MiuixIcons.Glass.ClockOutline, stringResource(R.string.route_scheduled_tasks), onOpenScheduledTasks))
+                        add(PaneTile(MiuixIcons.Glass.ClockOutline, stringResource(R.string.pane_tile_scheduled), onOpenScheduledTasks))
                         add(PaneTile(Icons.Outlined.Terminal, stringResource(R.string.route_terminal), workspace.onTerminal))
                         add(PaneTile(Icons.Outlined.Language, stringResource(R.string.eta_browser), workspace.onBrowser))
                         add(PaneTile(MiuixIcons.Glass.Contacts, stringResource(R.string.eta_characters), onOpenCharacters))

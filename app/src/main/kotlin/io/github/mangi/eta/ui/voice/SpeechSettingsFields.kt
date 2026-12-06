@@ -27,6 +27,7 @@ import io.github.mangi.eta.data.model.AsrProvider
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
 import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.StatusError
 import io.github.mangi.eta.ui.components.StatusSuccess
@@ -138,31 +139,23 @@ internal fun SpeechField(
     )
 }
 
-/** 页面底部的保存主按钮与结果反馈，对齐 Provider 配置页的操作分层。 */
+/**
+ * 页面底部的保存状态：改了就自动保存（21 号 B3），这里只登记页面自己的校验并显示结果。
+ * 离开页面时把还没落盘的修改写进去。
+ */
 @Composable
 internal fun SpeechSaveBlock(store: SpeechSettingsStore, validate: () -> Unit) {
-    Column(
+    store.validator = validate
+    androidx.compose.runtime.DisposableEffect(store) { onDispose { store.flush() } }
+    val message = store.message ?: return
+    Text(
+        text = message,
+        style = MiuixTheme.textStyles.footnote2,
+        color = if (store.messageIsError) StatusError else EtaTheme.colors.textTertiary,
+        textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = EtaPreferenceDefaults.SidePadding)
             .padding(top = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        EtaButton(
-            text = stringResource(if (store.saving) R.string.speech_saving else R.string.speech_save),
-            enabled = store.loaded && !store.saving,
-            modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
-            onClick = { store.save(validate) },
-        )
-        store.message?.let { message ->
-            Text(
-                text = message,
-                style = MiuixTheme.textStyles.footnote2,
-                color = if (store.messageIsError) StatusError else StatusSuccess,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        }
-    }
+    )
 }

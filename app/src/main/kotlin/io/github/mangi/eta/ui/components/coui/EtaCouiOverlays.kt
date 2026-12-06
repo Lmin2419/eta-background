@@ -506,7 +506,8 @@ internal fun EtaCouiDialog(
     title: String?,
     message: String?,
     onDismissRequest: () -> Unit,
-    closeText: String,
+    /** 为空时不画底部的关闭按钮（内容里已有自己的按钮行）。 */
+    closeText: String?,
     modifier: Modifier = Modifier,
     contentPadding: Dp = EtaGlassTokens.DialogInsideHorizontal,
     maxContentHeight: Dp = Dp.Unspecified,
