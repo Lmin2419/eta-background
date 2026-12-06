@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -550,6 +551,7 @@ private val SETTLED_PHASES = setOf("dismissed", "enabled", "restart_required", "
 internal fun ActionCardBlock(card: ActionCardView, modifier: Modifier = Modifier) {
     val actions = LocalDesktopChatActions.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var working by remember(card.cardId) { mutableStateOf(false) }
     // 按完马上显示结果；投影里的阶段一到就以投影为准。
@@ -573,7 +575,7 @@ internal fun ActionCardBlock(card: ActionCardView, modifier: Modifier = Modifier
                 result == null -> EtaToastCenter.show(context, R.string.desktop_card_failed)
                 result.status == "refused" || result.status == "unconfirmed" -> {
                     if (result.status == "unconfirmed") localPhase = "unconfirmed"
-                    EtaToastCenter.show(context, context.getString(R.string.desktop_card_refused, result.reason.orEmpty().ifBlank { result.status }))
+                    EtaToastCenter.show(context, resources.getString(R.string.desktop_card_refused, result.reason.orEmpty().ifBlank { result.status }))
                 }
                 result.phase != null -> localPhase = result.phase
             }
