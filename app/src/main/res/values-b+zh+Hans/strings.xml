@@ -1123,6 +1123,9 @@
   <string name="chat_reasoning_effort">思考强度，当前为 %1$s</string>
   <string name="status_unsupported">不支持</string>
   <string name="attachment_image">图片</string>
+  <string name="attachment_camera">拍照</string>
+  <string name="attachment_camera_failed">没能准备好照片，看看手机存储空间后再试</string>
+  <string name="attachment_camera_missing">没有找到相机应用</string>
   <string name="attachment_file">文件</string>
   <string name="attachment_folder">文件夹</string>
   <string name="attachment_enter_path">输入路径</string>

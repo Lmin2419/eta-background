@@ -4,9 +4,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -187,9 +189,10 @@ internal object AgentModelImageEncoder {
             inPreferredConfig = Bitmap.Config.ARGB_8888
             inSampleSize = sampleSize(width, height, target)
         }
-        val decoded = openStream().use { input ->
+        val sampled = openStream().use { input ->
             BitmapFactory.decodeStream(input, null, options)
         } ?: return@runCatching null
+        val decoded = uprightByExif(sampled, exifOrientation(openStream))
         try {
             encodeBitmapWithinBudget(
                 bitmap = decoded,
@@ -216,9 +219,11 @@ internal object AgentModelImageEncoder {
             inPreferredConfig = Bitmap.Config.ARGB_8888
             inSampleSize = sampleSize(bounds.width, bounds.height, target)
         }
-        val decoded = openStream().use { input ->
+        val sampled = openStream().use { input ->
             BitmapFactory.decodeStream(input, null, options)
         } ?: return null
+        // 相机竖拍的照片常常只在 EXIF 里标方向、像素是横的；重新编码会丢掉 EXIF，所以这里先按方向转正。
+        val decoded = uprightByExif(sampled, exifOrientation(openStream))
         return try {
             encodeBitmapWithinBudget(
                 bitmap = decoded,
@@ -229,6 +234,29 @@ internal object AgentModelImageEncoder {
         } finally {
             if (!decoded.isRecycled) decoded.recycle()
         }
+    }
+
+    private fun exifOrientation(openStream: () -> InputStream): Int = runCatching {
+        openStream().use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+
+    /** 按 EXIF 方向把位图转正；方向正常时原样返回，否则返回新位图并回收原图。 */
+    internal fun uprightByExif(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.postRotate(90f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(270f); matrix.postScale(-1f, 1f) }
+            else -> return bitmap
+        }
+        val rotated = runCatching { Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true) }.getOrNull()
+            ?: return bitmap
+        if (rotated !== bitmap) bitmap.recycle()
+        return rotated
     }
 
     private fun encodeBitmapWithinBudget(

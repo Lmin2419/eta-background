@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.foundation.layout.heightIn
@@ -108,6 +109,14 @@ internal fun AgentAttachmentPickerButton(
             onAttachImage(uri.toString())
         }
     }
+    // 拍照：相机把原片写到我们给的地址。地址要存进 saveable，相机开着时本页被系统回收也能接上。
+    var cameraTarget by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        val target = cameraTarget?.let(android.net.Uri::parse) ?: return@rememberLauncherForActivityResult
+        cameraTarget = null
+        if (saved) onAttachImage(target.toString()) else CameraCapture.discard(context, target)
+    }
+    val cameraAvailable = remember(context) { CameraCapture.available(context) }
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
@@ -139,6 +148,24 @@ internal fun AgentAttachmentPickerButton(
         EtaMenuItem(stringResource(R.string.attachment_image), icon = Icons.Outlined.Image, onClick = {
             showPopup = false; photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })
+        if (cameraAvailable) {
+            EtaMenuItem(stringResource(R.string.attachment_camera), icon = Icons.Outlined.PhotoCamera, onClick = {
+                showPopup = false
+                val target = CameraCapture.newTarget(context)
+                if (target == null) {
+                    EtaToastCenter.show(context, R.string.attachment_camera_failed)
+                } else {
+                    cameraTarget = target.toString()
+                    try {
+                        camera.launch(target)
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        cameraTarget = null
+                        CameraCapture.discard(context, target)
+                        EtaToastCenter.show(context, R.string.attachment_camera_missing)
+                    }
+                }
+            })
+        }
         EtaMenuItem(stringResource(R.string.attachment_file), icon = Icons.Outlined.Description, onClick = {
             showPopup = false; filePicker.launch(arrayOf("*/*"))
         })
