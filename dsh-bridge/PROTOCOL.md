@@ -105,6 +105,7 @@
 | `tool_call` | `callId, name`（用于计算工具耗时） |
 | `turn_end` | `turn, reason:"completed"\|"aborted"\|"error"\|..., message?, cause?` |
 | `notice` | `code:"retry"\|"compaction_start"\|"compaction", text, ...` |
+| `workflow` | `op:"run-start"\|"agent-start"\|"agent-end"\|"run-end", runId, name?, member?, label?, phase?, childId?, outcome?, stopReason?`：「运行工作流」的进度（0.7.1 起），见下文 |
 | `title` | `title` |
 
 DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等）不推送。
@@ -140,3 +141,13 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 - DSH 0.2.3 把模型目录从 `sessionController.modelCatalog` 挪到了 `modelController.catalog()`。插件两处都认；都没有时 `models.list` 返回 `unavailable`。
 - `hello.features` 增加 `snapshot-running`、`session-removed`。
 - 仍兼容 DSH 0.2.1、0.2.2。
+
+## 0.7.1 增补（DSH 0.2.3 工作流）
+
+- 新条目 `workflow`，来自 DSH 的 `tool-workflow/*` 日志事件，桌面版据此在对话里画出「工作流 · N 个成员」节点：
+  - `run-start`：`runId, name`，一次工作流开始；节点就放在这条的位置。
+  - `agent-start`：`runId, member, label, phase?, childId?`。`member` 是成员在这次运行里的序号；`phase` 缺省与空字符串是两个不同的阶段；`childId` 是成员的子会话，也会出现在快照的 `subagents` 里。
+  - `agent-end`：`runId, member, outcome:"completed"|"cancelled"|"failed"`。
+  - `run-end`：`runId, stopReason:"completed"|"cancelled"|"error"`。
+- 没有 `run-end` 而所在那一轮以 `interrupted` / `forked` 结束时，客户端把这次运行算作「已中断」，和桌面版一致。先到的成员事件要等对应的 `run-start` 到了再显示。
+- `hello.features` 增加 `workflow-run`。

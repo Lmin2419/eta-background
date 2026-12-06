@@ -235,6 +235,21 @@ export function translateEvent(event) {
         kind: data.kind === 'error' ? 'error' : 'success',
         text: typeof data.text === 'string' ? clip(data.text, 2000).text : '',
       }
+    // A top-level workflow run (DSH 0.2.3 `workflow` tool): the desktop folds these four records,
+    // keyed by runId, into one "workflow run" node with phases and members. The phone does the same.
+    case 'tool-workflow/run-start':
+      return typeof data.runId === 'string' || typeof data.runId === 'number'
+        ? { k: 'workflow', ...base, op: 'run-start', runId: String(data.runId), name: String(data.name ?? '') }
+        : null
+    case 'tool-workflow/agent-start':
+      return { k: 'workflow', ...base, op: 'agent-start', runId: String(data.runId ?? ''), member: Number(data.seq ?? 0),
+        label: String(data.label ?? ''), ...(typeof data.phase === 'string' ? { phase: data.phase } : {}),
+        ...(typeof data.childId === 'string' ? { childId: data.childId } : {}) }
+    case 'tool-workflow/agent-end':
+      return { k: 'workflow', ...base, op: 'agent-end', runId: String(data.runId ?? ''), member: Number(data.seq ?? 0),
+        outcome: String(data.outcome ?? 'completed') }
+    case 'tool-workflow/run-end':
+      return { k: 'workflow', ...base, op: 'run-end', runId: String(data.runId ?? ''), stopReason: String(data.stopReason ?? 'completed') }
     default:
       return null
   }

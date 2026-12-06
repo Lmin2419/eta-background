@@ -197,3 +197,20 @@ test('step start and tool call timing items', () => {
   assert.deepEqual(translateEvent({ type: 'step/start', seq: 1, time: 2, data: { turn: 1, step: 2 } }), { k: 'step_start', seq: 1, time: 2, turn: 1, step: 2 })
   assert.deepEqual(translateEvent({ type: 'tool/call', seq: 2, time: 3, data: { callId: 'c', name: 'bash', arguments: '{}' } }), { k: 'tool_call', seq: 2, time: 3, callId: 'c', name: 'bash' })
 })
+
+test('workflow run events become workflow items', () => {
+  assert.deepEqual(translateRecords([
+    { type: 'event', event: { type: 'tool-workflow/run-start', seq: 1, time: 1, data: { runId: 'r1', name: 'fix' } } },
+    { type: 'event', event: { type: 'tool-workflow/agent-start', seq: 2, time: 2, data: { runId: 'r1', seq: 1, label: '甲', phase: '执行', childId: 'c1' } } },
+    { type: 'event', event: { type: 'tool-workflow/agent-start', seq: 3, time: 3, data: { runId: 'r1', seq: 2, label: '乙' } } },
+    { type: 'event', event: { type: 'tool-workflow/agent-end', seq: 4, time: 4, data: { runId: 'r1', seq: 1, outcome: 'failed' } } },
+    { type: 'event', event: { type: 'tool-workflow/run-end', seq: 5, time: 5, data: { runId: 'r1', stopReason: 'cancelled' } } },
+    { type: 'event', event: { type: 'tool-workflow/run-start', seq: 6, time: 6, data: { name: 'no id' } } },
+  ]), [
+    { k: 'workflow', seq: 1, time: 1, op: 'run-start', runId: 'r1', name: 'fix' },
+    { k: 'workflow', seq: 2, time: 2, op: 'agent-start', runId: 'r1', member: 1, label: '甲', phase: '执行', childId: 'c1' },
+    { k: 'workflow', seq: 3, time: 3, op: 'agent-start', runId: 'r1', member: 2, label: '乙' },
+    { k: 'workflow', seq: 4, time: 4, op: 'agent-end', runId: 'r1', member: 1, outcome: 'failed' },
+    { k: 'workflow', seq: 5, time: 5, op: 'run-end', runId: 'r1', stopReason: 'cancelled' },
+  ])
+})

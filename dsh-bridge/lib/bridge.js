@@ -667,7 +667,7 @@ class Client {
           approvals: this.bridge.pendingApprovals(),
           questions: this.bridge.pendingQuestions(),
           features: ['archive', 'pin', 'questions', 'turns', 'heartbeat', 'titles', 'workspaces', 'queue-by-request', 'image-preview', 'files', 'tunnel',
-            ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry', 'snapshot-running', 'session-removed',
+            ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry', 'snapshot-running', 'session-removed', 'workflow-run',
             ...(typeof this.host.fileReferences?.list === 'function' ? ['file-references'] : []),
             ...(this.host.commands === undefined ? [] : ['commands'])],
           tunnel: this.host.tunnel?.() ?? null,
