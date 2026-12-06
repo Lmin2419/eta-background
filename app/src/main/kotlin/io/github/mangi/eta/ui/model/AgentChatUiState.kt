@@ -201,7 +201,55 @@ data class ToolActivityMessageUi(
     val command: String? = null,
     val resultSummary: String? = null,
     val imageCount: Int = 0,
+    /** 电脑会话的工具按种类多给的内容：退出码、改动、待办、网页来源、能否看全文。手机自己的工具为空。 */
+    val detail: ToolActivityDetailUi? = null,
 ) : AgentChatMessageUi
+
+/** 工具卡展开后的分类内容（电脑会话，插件 0.8.0 起）。 */
+@Immutable
+data class ToolActivityDetailUi(
+    /** 命令行工具：退出码（0 也记下）；被信号杀掉时为空、[exitSignal] 有值；不是命令行工具时两者都空。 */
+    val exitCode: Int? = null,
+    val exitSignal: String? = null,
+    /** 放到后台运行的命令。 */
+    val background: Boolean = false,
+    /** 改文件的工具：逐文件的改动行。 */
+    val files: List<FileDiffUi> = emptyList(),
+    /** 改动太多，只带回来一部分。 */
+    val filesTruncated: Boolean = false,
+    /** 新建的文件和行数（write 新建时没有 diff）。 */
+    val createdLines: Int? = null,
+    /** todo_write 写下的待办。 */
+    val todos: List<TodoItemUi> = emptyList(),
+    /** 网页搜索的来源。 */
+    val sources: List<WebSourceUi> = emptyList(),
+    /** 结果中间省略了多少字；大于 0 时可以去电脑上取全文。 */
+    val omittedChars: Int = 0,
+    /** 取全文用的结果序号。 */
+    val resultSeq: Long? = null,
+)
+
+@Immutable
+data class FileDiffUi(
+    val path: String,
+    val lines: List<DiffLineUi>,
+    val added: Int,
+    val deleted: Int,
+    val truncated: Boolean = false,
+)
+
+@Immutable
+data class DiffLineUi(val kind: DiffLineKind, val text: String, val oldNumber: Int? = null, val newNumber: Int? = null)
+
+enum class DiffLineKind { Context, Added, Removed, Gap }
+
+@Immutable
+data class TodoItemUi(val content: String, val status: TodoStatusUi)
+
+enum class TodoStatusUi { Pending, InProgress, Completed }
+
+@Immutable
+data class WebSourceUi(val url: String, val title: String?)
 
 enum class ToolActivityStatusUi {
     Running,

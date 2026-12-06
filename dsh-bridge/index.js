@@ -125,6 +125,15 @@ export function apply(ctx, config = {}) {
       services.attachments = child.attachments
       child.effect(() => () => { services.attachments = undefined }, 'dsh-bridge: attachments')
     })
+    // Per-turn changed files (workspace-changes) and the action cards answers offer.
+    ctx.inject(['workspaceChanges'], (child) => {
+      services.workspaceChanges = child.workspaceChanges
+      child.effect(() => () => { services.workspaceChanges = undefined }, 'dsh-bridge: workspaceChanges')
+    })
+    ctx.inject(['actionCards'], (child) => {
+      services.actionCards = child.actionCards
+      child.effect(() => () => { services.actionCards = undefined }, 'dsh-bridge: actionCards')
+    })
   }
 
   ctx.on('api-session/added', summary => bridge.onSessionAdded(summary))

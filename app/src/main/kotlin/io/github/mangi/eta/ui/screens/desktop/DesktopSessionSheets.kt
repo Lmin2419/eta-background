@@ -103,11 +103,27 @@ internal fun rememberDesktopLabels(): DesktopChatProjector.Labels {
                     "team" -> R.string.desktop_trigger_team
                     "webhook" -> R.string.desktop_trigger_webhook
                     "skill-catalog" -> R.string.desktop_trigger_skill_catalog
+                    "plan-mode" -> R.string.desktop_trigger_plan_mode
+                    "tool-jobs" -> R.string.desktop_trigger_jobs
+                    "tool-goal" -> R.string.desktop_trigger_goal
+                    "team-message" -> R.string.desktop_trigger_team
+                    "user-approval" -> R.string.desktop_trigger_approval
+                    "user-question-reply" -> R.string.desktop_trigger_question_reply
+                    "model-selection" -> R.string.desktop_trigger_model
+                    "working-directory" -> R.string.desktop_trigger_cwd
+                    "skill-invocation" -> R.string.desktop_trigger_skill
+                    "agent-instructions" -> R.string.desktop_trigger_instructions
+                    "session-reference" -> R.string.desktop_trigger_session_reference
+                    "plugin-reference" -> R.string.desktop_trigger_plugin_reference
+                    "session-auto-resume" -> R.string.desktop_trigger_auto_resume
+                    "im" -> R.string.desktop_trigger_im
+                    "hooks-claude-code", "hooks-codex" -> R.string.desktop_trigger_hook
                     else -> R.string.desktop_trigger_other
                 })
                 if (summary.isNullOrBlank()) base else "$base · $summary"
             },
             duration = duration,
+            toolTitle = { title -> desktopToolTitle(res, title) },
             workflowTool = { name -> res.getString(R.string.desktop_workflow_tool, name) },
             workflowTitle = { name, members ->
                 name + " · " + if (members == 1) res.getString(R.string.desktop_workflow_members_one)
@@ -127,6 +143,30 @@ internal fun rememberDesktopLabels(): DesktopChatProjector.Labels {
                 time.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
             },
         )
+    }
+}
+
+/** DSH 工具卡标题的三语模板；[DesktopToolPresentation.TitleKind.Plain] 原样用目标（命令说明等）。 */
+internal fun desktopToolTitle(res: Resources, title: DesktopToolPresentation.Title): String {
+    val t = title.target
+    return when (title.kind) {
+        DesktopToolPresentation.TitleKind.Plain -> t
+        DesktopToolPresentation.TitleKind.Read -> res.getString(R.string.desktop_tool_read, t)
+        DesktopToolPresentation.TitleKind.Edit -> res.getString(R.string.desktop_tool_edit, t)
+        DesktopToolPresentation.TitleKind.Write -> res.getString(R.string.desktop_tool_write, t)
+        DesktopToolPresentation.TitleKind.Create -> res.getString(R.string.desktop_tool_create, t)
+        DesktopToolPresentation.TitleKind.Patch -> res.getString(R.string.desktop_tool_patch, t)
+        DesktopToolPresentation.TitleKind.PatchFiles -> res.getQuantityString(R.plurals.desktop_changes_files, title.count, title.count)
+        DesktopToolPresentation.TitleKind.Grep -> res.getString(R.string.desktop_tool_grep, t)
+        DesktopToolPresentation.TitleKind.Glob -> res.getString(R.string.desktop_tool_glob, t)
+        DesktopToolPresentation.TitleKind.Fetch -> res.getString(R.string.desktop_tool_fetch, t)
+        DesktopToolPresentation.TitleKind.Search -> res.getString(R.string.desktop_tool_search, t)
+        DesktopToolPresentation.TitleKind.Skill -> res.getString(R.string.desktop_tool_skill, t)
+        DesktopToolPresentation.TitleKind.Todo -> res.getString(R.string.desktop_tool_todo, title.done, title.count)
+        DesktopToolPresentation.TitleKind.Job -> res.getString(R.string.desktop_tool_job, t).trim()
+        DesktopToolPresentation.TitleKind.Schedule -> res.getString(R.string.desktop_tool_schedule, t).trim()
+        DesktopToolPresentation.TitleKind.Terminal -> res.getString(R.string.desktop_tool_terminal, t).trim()
+        DesktopToolPresentation.TitleKind.Present -> res.getString(R.string.desktop_tool_present, t)
     }
 }
 

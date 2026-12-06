@@ -148,12 +148,18 @@ internal fun ToolActivityRow(
             else -> null
         }
     }
-    val subtitle = browserLine ?: outcome
+    val detail = message.detail
+    // 电脑会话的改文件工具：副标题是改动行数；待办正在做的那一项。
+    val diffAdded = detail?.files?.sumOf { it.added } ?: 0
+    val diffDeleted = detail?.files?.sumOf { it.deleted } ?: 0
+    val activeTodo = detail?.todos?.firstOrNull { it.status == io.github.mangi.eta.ui.model.TodoStatusUi.InProgress }?.content
+    val subtitle = browserLine ?: activeTodo ?: outcome
     // 结果只有一行且已作为结论显示时，展开不会带来新信息，不提供展开入口。
     val resultDetail = message.resultSummary?.trim()?.takeIf { it.isNotEmpty() && it != outcome }
     val hasDetail = !message.command.isNullOrBlank() ||
         resultDetail != null ||
-        showBrowserShortcut
+        showBrowserShortcut ||
+        detail != null
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -196,6 +202,9 @@ internal fun ToolActivityRow(
                         modifier = Modifier.padding(top = if (showTitle) 1.dp else 0.dp),
                     )
                 }
+            }
+            if (diffAdded > 0 || diffDeleted > 0) {
+                DiffStat(diffAdded, diffDeleted, Modifier.padding(start = 8.dp))
             }
             if (elapsedSeconds != null && elapsedSeconds >= RUNNING_TIMER_THRESHOLD_SECONDS) {
                 Text(
@@ -335,7 +344,10 @@ private fun ToolActivityDetail(
         if (!message.command.isNullOrBlank()) {
             ToolCommandBlock(command = message.command, context = message.argumentsSummary)
         }
+        message.detail?.let { DesktopToolDetailBlock(it) }
+        // 改文件的工具已经画了改动行，结果那句「已修改」不再重复。
         val result = message.resultSummary?.takeIf(String::isNotBlank)
+            ?.takeUnless { message.detail?.files?.isNotEmpty() == true && it.lines().size <= 2 }
         if (result != null) {
             SelectionContainer {
                 Text(
@@ -357,6 +369,11 @@ private fun ToolActivityDetail(
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
             }
+        }
+        val omitted = message.detail?.omittedChars ?: 0
+        val seq = message.detail?.resultSeq
+        if (omitted > 0 && seq != null) {
+            DesktopFullResultLink(seq = seq, omitted = omitted, terminal = message.isTerminalTool())
         }
         if (showBrowserShortcut) {
             browserSnapshot?.takeIf { it.available }?.let { snapshot ->
@@ -394,7 +411,9 @@ private fun rememberRunningSeconds(id: String, running: Boolean): Int? {
 }
 
 private fun ToolActivityMessageUi.isTerminalTool(): Boolean =
-    toolName in setOf("terminal", "terminal_job", "terminal_daemon", "run_command")
+    toolName in TERMINAL_TOOLS
+
+private val TERMINAL_TOOLS = setOf("terminal", "terminal_job", "terminal_daemon", "run_command", "bash", "pwsh")
 
 @Composable
 private fun ToolActivityStatusUi.dotColor() = when (this) {

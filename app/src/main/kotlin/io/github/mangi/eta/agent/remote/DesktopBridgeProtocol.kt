@@ -60,6 +60,14 @@ internal object DesktopBridgeProtocol {
                 truncated = json.bool("truncated") == true,
                 images = json.int("images") ?: 0,
                 errorReason = (json["error"] as? JsonObject)?.let { it.string("reason") ?: it.string("code") },
+                // 插件 0.8.0 起：命令的退出码（null 值表示没拿到）、被信号杀掉、中间省略的字数、文件改动。
+                exit = when {
+                    json.containsKey("exitCode") -> DesktopExit(json.int("exitCode"), null)
+                    json.string("signal") != null -> DesktopExit(null, json.string("signal"))
+                    else -> null
+                },
+                omitted = json.int("omitted") ?: 0,
+                meta = (json["meta"] as? JsonObject)?.let(::parseToolMeta),
             )
             "turn_start" -> DesktopItem.TurnStart(seq, time, json.int("turn") ?: 0)
             "step_start" -> DesktopItem.StepStart(seq, time, json.int("turn") ?: 0, json.int("step") ?: 0)
@@ -73,6 +81,8 @@ internal object DesktopBridgeProtocol {
                 summary = json.string("summary"),
                 stopReason = json.string("stopReason"),
                 sender = json.string("sender"),
+                form = json.string("form"),
+                name = json.string("name"),
             )
             "turn_end" -> DesktopItem.TurnEnd(
                 seq = seq,
@@ -85,6 +95,7 @@ internal object DesktopBridgeProtocol {
             "notice" -> DesktopItem.Notice(seq, time, json.string("code").orEmpty(), json.string("text").orEmpty(),
                 id = json.string("id"), kind = json.string("kind"))
             "title" -> DesktopItem.Title(seq, time, json.string("title").orEmpty())
+            "changes" -> json.int("turn")?.let { DesktopItem.Changes(seq, time, it) }
             "workflow" -> json.string("runId")?.takeIf { it.isNotEmpty() }?.let { runId ->
                 DesktopItem.Workflow(
                     seq = seq,
@@ -114,10 +125,86 @@ internal object DesktopBridgeProtocol {
                 id = json.string("id").orEmpty(),
                 name = json.string("name").orEmpty(),
                 args = json.string("args").orEmpty(),
+                summary = json["summary"] as? JsonObject,
             )
             else -> null
         }
     }
+
+    private fun parseToolMeta(json: JsonObject): DesktopToolMeta = DesktopToolMeta(
+        path = json.string("path"),
+        operation = json.string("operation"),
+        stopped = json.bool("stopped") == true,
+        diffs = json.array("diffs")?.mapNotNull { element ->
+            val diff = element as? JsonObject ?: return@mapNotNull null
+            val path = diff.string("path") ?: return@mapNotNull null
+            DesktopHunk(path, diff.string("oldText"), diff.string("newText").orEmpty(), diff.bool("truncated") == true)
+        }.orEmpty(),
+        diffsTruncated = json.bool("diffsTruncated") == true,
+        sources = json.array("sources")?.mapNotNull { element ->
+            val source = element as? JsonObject ?: return@mapNotNull null
+            source.string("url")?.let { DesktopWebSource(it, source.string("title")) }
+        }.orEmpty(),
+    )
+
+    /** `changes.summary` 的结果；`available` 为假（电脑上的会话已关闭）时返回空。 */
+    fun parseChangesSummary(json: JsonObject): DesktopChangesSummary? {
+        if (json.bool("available") != true) return null
+        val files = json.array("files")?.mapNotNull { element ->
+            val file = element as? JsonObject ?: return@mapNotNull null
+            val path = file.string("path") ?: return@mapNotNull null
+            DesktopChangedFile(
+                path = path,
+                display = file.string("display") ?: path,
+                added = file.int("added") ?: 0,
+                deleted = file.int("deleted") ?: 0,
+                binary = file.bool("binary") == true,
+                oversized = file.bool("oversized") == true,
+            )
+        }.orEmpty()
+        return DesktopChangesSummary(
+            total = json.int("total") ?: files.size,
+            added = json.int("added") ?: files.sumOf { it.added },
+            deleted = json.int("deleted") ?: files.sumOf { it.deleted },
+            files = files,
+        )
+    }
+
+    /** `changes.diff` 的结果：文本文件的统一 diff 段，或二进制 / 过大的说明。 */
+    fun parseFileDiff(json: JsonObject): DesktopFileDiff? {
+        if (json.bool("available") != true) return null
+        return DesktopFileDiff(
+            kind = json.string("kind") ?: "text",
+            display = json.string("display") ?: json.string("path").orEmpty(),
+            created = json.bool("before") == false,
+            deleted = json.bool("after") == false,
+            coarse = json.bool("coarse") == true,
+            truncated = json.bool("truncated") == true,
+            hunks = json.array("hunks")?.mapNotNull { element ->
+                val hunk = element as? JsonObject ?: return@mapNotNull null
+                DesktopDiffHunk(
+                    oldStart = hunk.int("oldStart") ?: 1,
+                    newStart = hunk.int("newStart") ?: 1,
+                    lines = hunk.array("lines")?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
+                )
+            }.orEmpty(),
+        )
+    }
+
+    /** 投影里的推荐卡（插件 0.8.0 起的 `cards`）。 */
+    fun parseCards(element: JsonElement?): List<DesktopActionCard> =
+        (element as? JsonArray)?.mapNotNull { entry ->
+            val card = entry as? JsonObject ?: return@mapNotNull null
+            val id = card.string("cardId") ?: return@mapNotNull null
+            DesktopActionCard(
+                cardId = id,
+                turn = card.int("turn"),
+                action = card.string("action").orEmpty(),
+                title = card.string("title").orEmpty(),
+                brief = card.string("brief").orEmpty(),
+                phase = card.string("phase"),
+            )
+        }.orEmpty()
 
     private fun parseUsage(json: JsonObject) = DesktopUsage(
         input = json.int("input"),
@@ -413,6 +500,11 @@ internal sealed interface DesktopItem {
         val truncated: Boolean,
         val images: Int,
         val errorReason: String?,
+        /** 命令行工具的结束状态；插件旧或结果里没有标记时为空（命令行工具没有标记即退出码 0）。 */
+        val exit: DesktopExit? = null,
+        /** 中间省略的字数（插件 0.8.0 起保留开头和结尾）；0 表示没省略或插件旧。 */
+        val omitted: Int = 0,
+        val meta: DesktopToolMeta? = null,
     ) : DesktopItem
 
     data class TurnStart(override val seq: Long, override val time: Long, val turn: Int) : DesktopItem
@@ -431,7 +523,14 @@ internal sealed interface DesktopItem {
         val summary: String?,
         val stopReason: String?,
         val sender: String?,
+        /** 注入内容的形式（instructions / catalog / snapshot / notice / relay / recall）。 */
+        val form: String? = null,
+        /** 桌面版这一行写的名字：技能名、改动的说明文件、引用的会话。 */
+        val name: String? = null,
     ) : DesktopItem
+
+    /** 一轮结束后电脑统计的改动文件（摘要留在电脑上，用 `changes.summary` 按这条的序号取）。 */
+    data class Changes(override val seq: Long, override val time: Long, val turn: Int) : DesktopItem
 
     data class TurnEnd(
         override val seq: Long,
@@ -476,8 +575,63 @@ internal sealed interface DesktopItem {
 internal sealed interface DesktopBlock {
     data class Reasoning(val text: String) : DesktopBlock
     data class Text(val text: String) : DesktopBlock
-    data class Tool(val id: String, val name: String, val args: String) : DesktopBlock
+    /** [summary] 是插件在截断参数前抽出的短字段（路径、命令、说明、待办等），插件 0.8.0 起有。 */
+    data class Tool(val id: String, val name: String, val args: String, val summary: JsonObject? = null) : DesktopBlock
 }
+
+/** 命令的结束状态：[code] 为空且 [signal] 为空表示退出码没拿到。 */
+internal data class DesktopExit(val code: Int?, val signal: String?)
+
+/** 一段改动：[oldText] 为空表示纯新增；两边都带三行上下文。 */
+internal data class DesktopHunk(val path: String, val oldText: String?, val newText: String, val truncated: Boolean = false)
+
+internal data class DesktopWebSource(val url: String, val title: String?)
+
+/** DSH 随工具结果存下的展示信息。 */
+internal data class DesktopToolMeta(
+    val path: String? = null,
+    val operation: String? = null,
+    val stopped: Boolean = false,
+    val diffs: List<DesktopHunk> = emptyList(),
+    val diffsTruncated: Boolean = false,
+    val sources: List<DesktopWebSource> = emptyList(),
+)
+
+internal data class DesktopChangedFile(
+    val path: String,
+    val display: String,
+    val added: Int,
+    val deleted: Int,
+    val binary: Boolean = false,
+    val oversized: Boolean = false,
+)
+
+internal data class DesktopChangesSummary(val total: Int, val added: Int, val deleted: Int, val files: List<DesktopChangedFile>)
+
+/** 一段统一 diff：每行带 `+` / `-` / 空格前缀。 */
+internal data class DesktopDiffHunk(val oldStart: Int, val newStart: Int, val lines: List<String>)
+
+internal data class DesktopFileDiff(
+    val kind: String,
+    val display: String,
+    val created: Boolean,
+    val deleted: Boolean,
+    val coarse: Boolean,
+    val truncated: Boolean,
+    val hunks: List<DesktopDiffHunk>,
+)
+
+/** 回答末尾的推荐卡：[phase] 是最近一次决定（已忽略、已启用…），没处理过为空。 */
+internal data class DesktopActionCard(
+    val cardId: String,
+    val turn: Int?,
+    val action: String,
+    val title: String,
+    val brief: String,
+    val phase: String?,
+)
+
+internal data class DesktopCardResult(val status: String, val reason: String?, val phase: String?)
 
 internal data class DesktopUsage(
     val input: Int?,

@@ -147,6 +147,22 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "read_file", "stat_file" -> Icons.Outlined.Description
     "write_file", "edit_file" -> Icons.Outlined.EditNote
     "list_directory", "glob_files", "grep_files" -> Icons.Outlined.FolderOpen
+    // 电脑（DSH）会话里的工具。
+    "bash", "pwsh", "terminal_open", "terminal_send", "terminal_read", "terminal_list",
+    "terminal_close", "terminal_signal" -> Icons.Outlined.Terminal
+    "read" -> Icons.Outlined.Description
+    "edit", "write", "str_replace_editor", "apply_patch" -> Icons.Outlined.EditNote
+    "grep", "glob" -> Icons.Outlined.FolderOpen
+    "web_fetch" -> Icons.AutoMirrored.Outlined.Article
+    "todo_write" -> Icons.Outlined.Checklist
+    "skill" -> Icons.Outlined.Extension
+    "agent" -> Icons.Outlined.Hub
+    "job_output", "job_list", "job_kill" -> Icons.Outlined.Layers
+    "schedule_create", "schedule_edit", "schedule_list", "schedule_view", "schedule_delete" ->
+        Icons.Outlined.Schedule
+    "present" -> Icons.AutoMirrored.Outlined.OpenInNew
+    "ask_user_question" -> Icons.Outlined.ChatBubble
+    "send_message" -> Icons.Outlined.ChatBubble
     else -> when {
         toolId in io.github.mangi.eta.agent.context.PersonalSearchTools.names -> Icons.Outlined.Insights
         toolId in io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.names -> when {

@@ -38,6 +38,8 @@ internal data class DesktopSessionState(
     val pressure: DesktopContextPressure? = null,
     val subagents: List<DesktopSubagent> = emptyList(),
     val timing: DesktopSubagentTiming? = null,
+    /** 回答末尾的推荐卡（投影 `cards`，插件 0.8.0 起）。 */
+    val cards: List<DesktopActionCard> = emptyList(),
     /** 仍可回答的限时提问（投影 `questions`）；`continued` 的只能在这里回答。 */
     val pendingQuestions: List<DesktopPendingQuestion> = emptyList(),
     /**
@@ -153,6 +155,7 @@ internal data class DesktopSessionState(
             subagents = if (push.containsKey("subagents")) DesktopBridgeProtocol.parseSubagentEntries(push["subagents"]) else subagents,
             timing = DesktopBridgeProtocol.parseTiming(push["timing"]) ?: timing,
             pendingQuestions = if (push.containsKey("questions")) DesktopBridgeProtocol.parsePendingQuestions(push["questions"]) else pendingQuestions,
+            cards = if (push.containsKey("cards")) DesktopBridgeProtocol.parseCards(push["cards"]) else cards,
         ).settleEchoes()
     }
 
@@ -224,6 +227,7 @@ internal data class DesktopSessionState(
         if (push.containsKey("subagents")) next = next.copy(subagents = DesktopBridgeProtocol.parseSubagentEntries(push["subagents"]))
         if (push.containsKey("timing")) next = next.copy(timing = DesktopBridgeProtocol.parseTiming(push["timing"]) ?: next.timing)
         if (push.containsKey("questions")) next = next.copy(pendingQuestions = DesktopBridgeProtocol.parsePendingQuestions(push["questions"]))
+        if (push.containsKey("cards")) next = next.copy(cards = DesktopBridgeProtocol.parseCards(push["cards"]))
         return next
     }
 

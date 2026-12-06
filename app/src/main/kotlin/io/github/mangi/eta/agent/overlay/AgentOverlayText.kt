@@ -138,6 +138,23 @@ internal fun toolDisplayNameResource(name: String): Int? = when (name) {
     "media_control" -> R.string.tool_media_control
     "set_volume" -> R.string.tool_set_volume
     "top_memory_apps" -> R.string.tool_top_memory_apps
+    // 电脑（DSH）会话里的工具。
+    "bash", "pwsh" -> R.string.tool_run_command
+    "read" -> R.string.tool_read_file
+    "edit", "str_replace_editor", "apply_patch" -> R.string.tool_edit_file
+    "write" -> R.string.tool_write_file
+    "grep" -> R.string.tool_grep_files
+    "glob" -> R.string.tool_glob_files
+    "web_fetch" -> R.string.tool_fetch_url
+    "todo_write" -> R.string.tool_todo_write
+    "skill" -> R.string.tool_skill
+    "job_output", "job_list", "job_kill" -> R.string.tool_background_job
+    "schedule_create", "schedule_edit", "schedule_list", "schedule_view", "schedule_delete" -> R.string.tool_schedule_task
+    "terminal_open", "terminal_send", "terminal_read", "terminal_list", "terminal_close", "terminal_signal" -> R.string.tool_terminal
+    "present" -> R.string.tool_present
+    "agent" -> R.string.tool_subagent
+    "ask_user_question" -> R.string.tool_ask_question
+    "send_message" -> R.string.tool_send_message
     "top_storage_apps" -> R.string.tool_top_storage_apps
     "read_sms_code" -> R.string.tool_read_sms_code
     "recent_notifications" -> R.string.tool_recent_notifications

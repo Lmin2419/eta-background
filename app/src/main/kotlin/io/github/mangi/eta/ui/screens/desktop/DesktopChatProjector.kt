@@ -80,10 +80,42 @@ internal object DesktopChatProjector {
         val workflowTool: (name: String) -> String = { "运行工作流 · $it" },
         /** 工作流节点收起时的一行：名称 · N 个成员。 */
         val workflowTitle: (name: String, members: Int) -> String = { name, n -> "$name · $n 个成员" },
+        /** DSH 工具卡标题（「读取 App.kt」）；返回空时用工具名。 */
+        val toolTitle: (DesktopToolPresentation.Title) -> String = ::defaultToolTitle,
     )
 
+    fun defaultToolTitle(title: DesktopToolPresentation.Title): String {
+        val t = title.target
+        return when (title.kind) {
+            DesktopToolPresentation.TitleKind.Plain -> t
+            DesktopToolPresentation.TitleKind.Read -> "读取 $t"
+            DesktopToolPresentation.TitleKind.Edit -> "编辑 $t"
+            DesktopToolPresentation.TitleKind.Write -> "写入 $t"
+            DesktopToolPresentation.TitleKind.Create -> "新建 $t"
+            DesktopToolPresentation.TitleKind.Patch -> "修改 $t"
+            DesktopToolPresentation.TitleKind.PatchFiles -> "修改 ${title.count} 个文件"
+            DesktopToolPresentation.TitleKind.Grep -> "搜索「$t」"
+            DesktopToolPresentation.TitleKind.Glob -> "查找文件 $t"
+            DesktopToolPresentation.TitleKind.Fetch -> "打开网页 $t"
+            DesktopToolPresentation.TitleKind.Search -> "搜索网页「$t」"
+            DesktopToolPresentation.TitleKind.Skill -> "调用技能 $t"
+            DesktopToolPresentation.TitleKind.Todo -> "待办 · 完成 ${title.done}/${title.count}"
+            DesktopToolPresentation.TitleKind.Job -> "后台任务 $t".trim()
+            DesktopToolPresentation.TitleKind.Schedule -> "定时任务 $t".trim()
+            DesktopToolPresentation.TitleKind.Terminal -> "终端 $t".trim()
+            DesktopToolPresentation.TitleKind.Present -> "展示 $t"
+        }
+    }
+
     fun messages(state: DesktopSessionState, labels: Labels = Labels()): List<AgentChatMessageUi> =
-        merge(committed(state.items, labels), state, labels)
+        withCards(merge(committed(state.items, labels), state, labels), state.cards)
+
+    /** 用投影里的推荐卡（电脑认可的卡和它的处理状态）替换回答里解析出的卡片。 */
+    fun withCards(messages: List<AgentChatMessageUi>, cards: List<io.github.mangi.eta.agent.remote.DesktopActionCard>): List<AgentChatMessageUi> {
+        if (cards.isEmpty()) return messages
+        val byId = cards.associateBy { "card-${it.cardId}" }
+        return messages.map { message -> byId[message.id]?.let(::cardMarker) ?: message }
+    }
 
     /**
      * 已写进记录的部分。只取决于记录本身，界面按记录缓存它：
@@ -104,20 +136,34 @@ internal object DesktopChatProjector {
         val workflows = LinkedHashMap<String, WorkflowRun>()
         val earlyWorkflow = HashMap<String, MutableList<DesktopItem.Workflow>>()
         val turnEndReasons = HashMap<Int, String>()
+        // 「改动的文件」：工具结果里的改动按轮汇总；一轮结束时先用它们出卡片，电脑的改动统计到了再换上。
+        val callTurns = HashMap<String, Int>()
+        val turnHunks = HashMap<Int, MutableList<io.github.mangi.eta.agent.remote.DesktopHunk>>()
+        val changeRows = HashMap<Int, Int>()
         for (item in items) {
             when (item) {
                 is DesktopItem.User -> out += userMessage(item, labels)
-                is DesktopItem.Trigger -> out += triggerMarker(item, labels)
+                is DesktopItem.Trigger -> if (item.kind !in HIDDEN_TRIGGERS) out += triggerMarker(item, labels)
                 is DesktopItem.Assistant -> {
                     val turnClosed = lastTurnEnd > item.seq
                     out += assistantMessages(item, results, turnClosed, labels)
                     turns.getOrPut(item.turn) { TurnAccumulator(item.turn) }.addAssistant(item)
+                    for (block in item.blocks) if (block is DesktopBlock.Tool) callTurns[block.id] = item.turn
+                }
+                is DesktopItem.Changes -> {
+                    val row = changesMarker(item.turn, item.seq, turnHunks[item.turn].orEmpty())
+                    val index = changeRows[item.turn]
+                    if (index != null) out[index] = row else { changeRows[item.turn] = out.size; out += row }
                 }
                 is DesktopItem.TurnStart -> currentTurn = turns.getOrPut(item.turn) { TurnAccumulator(item.turn) }.also { it.startedAt = item.time }
                 is DesktopItem.StepStart -> turns.getOrPut(item.turn) { TurnAccumulator(item.turn) }.stepStarts[item.step] = item.time
                 is DesktopItem.ToolCall -> toolStarts[item.callId] = item.time
-                is DesktopItem.ToolResult -> toolStarts.remove(item.callId)?.let { start ->
-                    currentTurn?.let { it.toolMs += (item.time - start).coerceAtLeast(0) }
+                is DesktopItem.ToolResult -> {
+                    toolStarts.remove(item.callId)?.let { start ->
+                        currentTurn?.let { it.toolMs += (item.time - start).coerceAtLeast(0) }
+                    }
+                    val diffs = item.meta?.diffs
+                    if (!item.isError && !diffs.isNullOrEmpty()) callTurns[item.callId]?.let { turn -> turnHunks.getOrPut(turn) { ArrayList() } += diffs }
                 }
                 is DesktopItem.TurnEnd -> {
                     turnEndReasons[item.turn] = item.reason
@@ -125,6 +171,10 @@ internal object DesktopChatProjector {
                     turns[item.turn]?.let { turn ->
                         turn.endedAt = item.time
                         turnUsageMarker(turn, item.seq, labels)?.let(out::add)
+                    }
+                    turnHunks[item.turn]?.takeIf { it.isNotEmpty() && item.turn !in changeRows }?.let { hunks ->
+                        changeRows[item.turn] = out.size
+                        out += changesMarker(item.turn, null, hunks)
                     }
                 }
                 is DesktopItem.Notice -> when (item.code) {
@@ -309,12 +359,62 @@ internal object DesktopChatProjector {
         val icon = when (item.kind) {
             "subagent-settled", "agent-message" -> MARKER_SUBAGENT
             "schedule" -> MARKER_SCHEDULE
+            "skill-invocation", "skill-catalog" -> MARKER_SKILL
+            "agent-instructions", "session-reference", "plugin-reference" -> MARKER_CONTEXT
             else -> MARKER_TRIGGER
         }
-        val summary = item.summary ?: item.stopReason
+        val summary = item.name ?: item.summary ?: item.stopReason
         val details = listOf(labels.clock(item.time), item.text).filter { it.isNotBlank() }.joinToString("\n")
         return marker("trigger-${item.seq}", icon, labels.trigger(item.kind, summary), details)
     }
+
+    /**
+     * 一轮改动的文件。[seq] 是电脑上那条 `workspace/changes` 的序号（有它就能取电脑的统计和逐文件对比），
+     * [hunks] 是这一轮文件工具自己带回的改动，电脑的统计拿不到时用它。
+     */
+    private fun changesMarker(turn: Int, seq: Long?, hunks: List<io.github.mangi.eta.agent.remote.DesktopHunk>): SystemNoticeMessageUi {
+        val files = DesktopToolPresentation.fileDiffs(hunks)
+        val byPath = hunks.groupBy { it.path }
+        val changes = JsonObject(buildMap {
+            put("turn", JsonPrimitive(turn))
+            seq?.let { put("seq", JsonPrimitive(it)) }
+            put("files", JsonArray(files.map { file ->
+                JsonObject(mapOf(
+                    "path" to JsonPrimitive(file.path),
+                    "added" to JsonPrimitive(file.added),
+                    "deleted" to JsonPrimitive(file.deleted),
+                    "hunks" to JsonArray(byPath[file.path].orEmpty().map { hunk ->
+                        JsonObject(mapOf("o" to (hunk.oldText?.let(::JsonPrimitive) ?: JsonNull), "n" to JsonPrimitive(hunk.newText)))
+                    }),
+                ))
+            }))
+        })
+        return SystemNoticeMessageUi(
+            id = "changes-$turn",
+            code = SystemNoticeCode.Marker,
+            detail = JsonObject(mapOf("icon" to JsonPrimitive(MARKER_CHANGES), "title" to JsonPrimitive(""), "details" to JsonPrimitive(""),
+                "changes" to changes)).toString(),
+            keepVisible = true,
+        )
+    }
+
+    /** 回答末尾的推荐卡（桌面把 action-card 代码块画成卡片，手机同样）；[card] 来自投影时带着处理状态。 */
+    fun cardMarker(card: io.github.mangi.eta.agent.remote.DesktopActionCard): SystemNoticeMessageUi =
+        SystemNoticeMessageUi(
+            id = "card-${card.cardId}",
+            code = SystemNoticeCode.Marker,
+            detail = JsonObject(mapOf(
+                "icon" to JsonPrimitive(MARKER_CARD),
+                "title" to JsonPrimitive(card.title),
+                "details" to JsonPrimitive(card.brief),
+                "card" to JsonObject(buildMap {
+                    put("cardId", JsonPrimitive(card.cardId))
+                    put("action", JsonPrimitive(card.action))
+                    card.phase?.let { put("phase", JsonPrimitive(it)) }
+                }),
+            )).toString(),
+            keepVisible = true,
+        )
 
     /** 居中的小胶囊行（与「执行统计」同一种样式），点开看详情。 */
     fun marker(id: String, icon: String, title: String, details: String): SystemNoticeMessageUi =
@@ -334,6 +434,20 @@ internal object DesktopChatProjector {
     const val MARKER_TRIGGER = "trigger"
     const val MARKER_COMMAND = "command"
     const val MARKER_WORKFLOW = "workflow"
+    const val MARKER_CHANGES = "changes"
+    const val MARKER_CARD = "card"
+    const val MARKER_SKILL = "skill"
+    const val MARKER_CONTEXT = "context"
+
+    /**
+     * 只给模型看的内部提醒，桌面也只折成一行、没有可读的内容，手机不显示：
+     * 待办 / 重复调用提醒、工具注册表、PTC 模式、卡片状态回执、压缩检查点、电脑操作的内部信号等。
+     */
+    val HIDDEN_TRIGGERS = setOf(
+        "todo-reminder", "repeat-tool-reminder", "tool-registry", "ptc-mode", "action-cards", "timeline-priority",
+        "compact-checkpoint", "cua-activity", "cua-held-inputs", "cua-inputs-released", "dsh-session-title-llm",
+        "cordis-host-runner",
+    )
 
     const val WORKFLOW_RUNNING = "running"
     const val WORKFLOW_COMPLETED = "completed"
@@ -471,31 +585,30 @@ internal object DesktopChatProjector {
                     out += ThinkingMessageUi(id = id, content = block.text.trim(), isStreaming = false, collapsed = true)
                 }
                 is DesktopBlock.Text -> if (block.text.isNotBlank()) {
-                    out += AgentMessageUi(
+                    val (text, fences) = ActionCardFences.split(block.text)
+                    if (text.isNotBlank()) out += AgentMessageUi(
                         id = id,
-                        content = block.text.trimEnd(),
+                        content = text.trimEnd(),
                         usage = if (index == lastTextIndex) item.usage?.toUi() else null,
                     )
+                    // 一条回复最多一张卡，卡的 id 就是这条回复的 id（和桌面一致）。
+                    fences.firstNotNullOfOrNull { ActionCardFences.parse(item.id, it) }?.let { out += cardMarker(it) }
                 }
                 is DesktopBlock.Tool -> {
                     val result = results[block.id]
-                    val (summary, command) = toolSummary(block.name, block.args, labels)
-                    out += ToolActivityMessageUi(
+                    out += toolMessage(
                         id = "t-${block.id.ifBlank { id }}",
-                        toolName = block.name,
+                        name = block.name,
+                        summary = block.summary,
+                        args = block.args,
+                        result = result,
                         status = when {
                             result == null && turnClosed -> ToolActivityStatusUi.Unknown
                             result == null -> ToolActivityStatusUi.Running
                             result.isError -> ToolActivityStatusUi.Failed
                             else -> ToolActivityStatusUi.Success
                         },
-                        argumentsSummary = summary,
-                        command = command,
-                        resultSummary = result?.let { r ->
-                            val text = r.text.ifBlank { r.errorReason.orEmpty() }
-                            if (r.truncated) "$text\n…" else text
-                        },
-                        imageCount = result?.images ?: 0,
+                        labels = labels,
                     )
                 }
             }
@@ -513,14 +626,17 @@ internal object DesktopChatProjector {
                 "reasoning" -> block.text.takeIf { it.isNotBlank() }?.let {
                     ThinkingMessageUi(id = id, content = it.trim(), isStreaming = streaming, collapsed = !streaming)
                 }
-                "tool" -> ToolActivityMessageUi(
+                "tool" -> toolMessage(
                     id = "t-${block.toolId ?: id}",
-                    toolName = block.toolName.orEmpty(),
+                    name = block.toolName.orEmpty(),
+                    summary = null,
+                    args = block.text,
+                    result = null,
                     status = ToolActivityStatusUi.Running,
-                    argumentsSummary = toolSummary(block.toolName.orEmpty(), block.text, labels).first,
-                    command = toolSummary(block.toolName.orEmpty(), block.text, labels).second,
+                    labels = labels,
                 )
-                else -> block.text.takeIf { it.isNotBlank() }?.let {
+                // 正在生成的推荐卡代码块先藏起来，落定后换成卡片。
+                else -> ActionCardFences.split(block.text).first.takeIf { it.isNotBlank() }?.let {
                     AgentMessageUi(id = id, content = it, isStreaming = streaming)
                 }
             }
@@ -548,6 +664,39 @@ internal object DesktopChatProjector {
         reasoningTokens = reasoning,
         cachedTokens = cacheRead,
     )
+
+    /** 一张 DSH 工具卡：按工具种类出标题、命令和展开后的内容（见 [DesktopToolPresentation]）。 */
+    private fun toolMessage(
+        id: String,
+        name: String,
+        summary: JsonObject?,
+        args: String,
+        result: DesktopItem.ToolResult?,
+        status: ToolActivityStatusUi,
+        labels: Labels,
+    ): ToolActivityMessageUi {
+        val resultText = result?.let { r ->
+            val text = r.text.ifBlank { r.errorReason.orEmpty() }
+            // 插件 0.8.0 起截断时保留开头和结尾、中间已经放了省略号；旧插件只截开头。
+            if (r.truncated && r.omitted == 0) "$text\n…" else text
+        }
+        if (name == "workflow") {
+            val (title, command) = toolSummary(name, args, labels)
+            return ToolActivityMessageUi(id = id, toolName = name, status = status, argumentsSummary = title, command = command,
+                resultSummary = resultText, imageCount = result?.images ?: 0)
+        }
+        val fields = DesktopToolPresentation.fields(summary, args)
+        return ToolActivityMessageUi(
+            id = id,
+            toolName = name,
+            status = status,
+            argumentsSummary = labels.toolTitle(DesktopToolPresentation.title(name, fields, result)),
+            command = DesktopToolPresentation.command(name, fields),
+            resultSummary = resultText,
+            imageCount = result?.images ?: 0,
+            detail = DesktopToolPresentation.detail(name, fields, result),
+        )
+    }
 
     /**
      * 工具卡标题与命令：DSH 的 bash 要求模型写 `description`，正好作为一句话标题；

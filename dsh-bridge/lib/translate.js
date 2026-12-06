@@ -6,6 +6,13 @@ const MAX_IMAGE_REFS = 6
 
 export const TOOL_ARGS_LIMIT = 4000
 export const TOOL_RESULT_LIMIT = 6000
+/** A clipped tool result keeps its head and its tail (where errors and exit markers are). */
+const TOOL_RESULT_HEAD = 4500
+const TOOL_RESULT_TAIL = 1500
+/** Diff hunks forwarded per tool result: per-side text cap, hunk count and total text budget. */
+const DIFF_SIDE_LIMIT = 4000
+const DIFF_HUNK_LIMIT = 40
+const DIFF_TOTAL_LIMIT = 16000
 const HIDDEN_USER_SOURCES = /-context$|^instructions?$|^system/
 const TRIGGER_TEXT_LIMIT = 4000
 
@@ -117,6 +124,8 @@ export function translateEvent(event) {
           ...(typeof source.summary === 'string' ? { summary: source.summary } : {}),
           ...(typeof source.stopReason === 'string' ? { stopReason: source.stopReason } : {}),
           ...(typeof source.senderSessionId === 'string' ? { sender: source.senderSessionId } : {}),
+          ...(typeof source.form === 'string' ? { form: source.form } : {}),
+          ...sourceName(source),
         }
       }
       return {
@@ -140,11 +149,17 @@ export function translateEvent(event) {
         if (block.type === 'text' && typeof block.text === 'string') blocks.push({ type: 'text', text: block.text })
         else if (block.type === 'reasoning' && typeof block.text === 'string') blocks.push({ type: 'reasoning', text: block.text })
         else if (block.type === 'tool-call') {
+          const name = String(block.name ?? '')
+          const raw = String(block.arguments ?? '')
+          const { text: args, truncated } = clip(raw, TOOL_ARGS_LIMIT)
+          const summary = toolArgsSummary(name, raw)
           blocks.push({
             type: 'tool',
             id: String(block.id),
-            name: String(block.name ?? ''),
-            args: clip(String(block.arguments ?? ''), TOOL_ARGS_LIMIT).text,
+            name,
+            args,
+            ...(truncated ? { argsTruncated: true } : {}),
+            ...(summary ? { summary } : {}),
           })
         }
       }
@@ -171,19 +186,23 @@ export function translateEvent(event) {
       const message = isObject(data.message) ? data.message : {}
       const content = Array.isArray(message.content) ? message.content : []
       const images = content.filter(block => isObject(block) && block.type === 'image').length
-      const { text, truncated } = clip(textOf(content), TOOL_RESULT_LIMIT)
+      const full = textOf(content)
+      const { text, omitted } = clipMiddle(full, TOOL_RESULT_HEAD, TOOL_RESULT_TAIL)
       const error = isObject(data.error)
         ? { code: String(data.error.code ?? ''), reason: data.error.reason === undefined ? undefined : String(data.error.reason) }
         : undefined
+      const meta = resultMeta(data.meta ?? message.meta)
       return {
         k: 'tool_result',
         ...base,
         callId: String(message.toolCallId ?? ''),
         isError: message.isError === true,
         text,
-        ...(truncated ? { truncated } : {}),
+        ...(omitted > 0 ? { truncated: true, omitted, length: full.length } : {}),
         ...(images > 0 ? { images } : {}),
         ...(error ? { error } : {}),
+        ...exitStatus(full),
+        ...(meta ? { meta } : {}),
       }
     }
     case 'turn/start':
@@ -217,6 +236,9 @@ export function translateEvent(event) {
       return { k: 'notice', ...base, code: 'compaction', text: clip(textOf(data.summary), TOOL_RESULT_LIMIT).text }
     case 'session/title':
       return typeof data.title === 'string' ? { k: 'title', ...base, title: data.title } : null
+    // A finished turn's changed files; the summary stays on the computer and is read with changes.summary.
+    case 'workspace/changes':
+      return typeof data.turn === 'number' ? { k: 'changes', ...base, turn: data.turn } : null
     // Slash commands (run on the desktop or from the phone): the line, then its outcome.
     case 'command/run':
       return {
@@ -253,6 +275,141 @@ export function translateEvent(event) {
     default:
       return null
   }
+}
+
+/**
+ * Keep the head and the tail of a long text: a failing command prints its error and exit
+ * marker last, so a head-only cut would hide exactly what the reader is looking for.
+ * @param {string} text @param {number} head @param {number} tail
+ * @returns {{ text: string, omitted: number }}
+ */
+export function clipMiddle(text, head, tail) {
+  if (text.length <= head + tail) return { text, omitted: 0 }
+  const omitted = text.length - head - tail
+  return { text: `${text.slice(0, head)}\n…\n${text.slice(text.length - tail)}`, omitted }
+}
+
+/**
+ * The exit status a shell tool appends as its last line: `[exit code: N]` or
+ * `[killed by signal: S]`. A shell result without either exited with 0, which the
+ * phone infers from the tool name.
+ * @param {string} text
+ */
+export function exitStatus(text) {
+  const tail = text.slice(-200)
+  const code = /(?:^|\n)\[exit code: (-?\d+|null)\]\s*$/u.exec(tail)
+  if (code) return code[1] === 'null' ? { exitCode: null } : { exitCode: Number(code[1]) }
+  const signal = /(?:^|\n)\[killed by signal: ([A-Za-z0-9]+)\]\s*$/u.exec(tail)
+  if (signal) return { signal: signal[1] }
+  return {}
+}
+
+/**
+ * Presentation fields DSH stores with a tool result (`meta`): the applied diff hunks of
+ * edit / write / apply_patch, the written path and operation, a patch's stopped flag and
+ * web search sources. Hunks share one text budget; `diffsTruncated` says some were cut.
+ * @param {unknown} meta
+ */
+export function resultMeta(meta) {
+  if (!isObject(meta)) return undefined
+  const out = {}
+  if (typeof meta.path === 'string') out.path = clip(meta.path, 1000).text
+  if (meta.operation === 'create' || meta.operation === 'update') out.operation = meta.operation
+  if (meta.stopped === true) out.stopped = true
+  if (Array.isArray(meta.diffs)) {
+    const diffs = []
+    let budget = DIFF_TOTAL_LIMIT
+    let cut = false
+    for (const diff of meta.diffs) {
+      if (!isObject(diff) || typeof diff.path !== 'string' || typeof diff.newText !== 'string') continue
+      if (diffs.length === DIFF_HUNK_LIMIT || budget <= 0) { cut = true; break }
+      const oldText = typeof diff.oldText === 'string' ? clip(diff.oldText, Math.min(DIFF_SIDE_LIMIT, budget)) : null
+      budget -= oldText?.text.length ?? 0
+      const newText = clip(diff.newText, Math.max(0, Math.min(DIFF_SIDE_LIMIT, budget)))
+      budget -= newText.text.length
+      if (oldText?.truncated || newText.truncated) cut = true
+      diffs.push({ path: clip(diff.path, 1000).text, oldText: oldText?.text ?? null, newText: newText.text,
+        ...(oldText?.truncated || newText.truncated ? { truncated: true } : {}) })
+    }
+    out.diffs = diffs
+    if (cut) out.diffsTruncated = true
+  }
+  if (Array.isArray(meta.sources)) {
+    const sources = meta.sources.filter(source => isObject(source) && typeof source.url === 'string').slice(0, 8)
+      .map(source => ({ url: clip(source.url, 500).text, ...(typeof source.title === 'string' ? { title: clip(source.title, 200).text } : {}) }))
+    if (sources.length > 0) out.sources = sources
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/** Short string arguments a tool card is titled with, and their length caps. */
+const SUMMARY_STRINGS = {
+  description: 400, command: 2000, cmd: 2000, file_path: 1000, path: 1000, pattern: 400, glob: 400, include: 400,
+  query: 400, url: 1000, workdir: 1000, cwd: 1000, name: 200, skill: 200, title: 200, subagent_type: 200,
+  job_id: 200, jobId: 200, id: 200, schedule_id: 200, text: 400, prompt: 400,
+}
+const SUMMARY_NUMBERS = ['offset', 'limit', 'timeout', 'timeout_ms', 'line', 'head_limit']
+const SUMMARY_FLAGS = ['run_in_background', 'replace_all']
+
+/**
+ * Short fields read from a tool call's full arguments before they are clipped, so a large
+ * edit or write still has its path and description. Also: the replaced and replacement
+ * text of an edit (clipped), a write's line count, the todo list of todo_write and the
+ * files an apply_patch touches.
+ * @param {string} name @param {string} raw
+ */
+export function toolArgsSummary(name, raw) {
+  let args
+  try { args = JSON.parse(raw) } catch { return undefined }
+  if (!isObject(args)) return undefined
+  const out = {}
+  for (const [key, limit] of Object.entries(SUMMARY_STRINGS)) {
+    if (typeof args[key] === 'string' && args[key].length > 0) out[key] = clip(args[key], limit).text
+  }
+  for (const key of SUMMARY_NUMBERS) if (typeof args[key] === 'number') out[key] = args[key]
+  for (const key of SUMMARY_FLAGS) if (args[key] === true) out[key] = true
+  if (Array.isArray(args.queries)) {
+    const queries = args.queries.filter(query => typeof query === 'string').slice(0, 5).map(query => clip(query, 200).text)
+    if (queries.length > 0) out.queries = queries
+  }
+  if (typeof args.old_string === 'string' || typeof args.new_string === 'string') {
+    out.edit = {
+      oldText: clip(String(args.old_string ?? ''), DIFF_SIDE_LIMIT).text,
+      newText: clip(String(args.new_string ?? ''), DIFF_SIDE_LIMIT).text,
+    }
+  }
+  if (typeof args.content === 'string') {
+    out.lines = args.content.length === 0 ? 0 : args.content.split('\n').length - (args.content.endsWith('\n') ? 1 : 0)
+  }
+  if (name === 'todo_write' && Array.isArray(args.todos)) {
+    out.todos = args.todos.filter(todo => isObject(todo) && typeof todo.content === 'string').slice(0, 50)
+      .map(todo => ({ content: clip(todo.content, 200).text, status: typeof todo.status === 'string' ? todo.status : 'pending' }))
+  }
+  if (name === 'apply_patch' && typeof args.input === 'string') {
+    const files = []
+    for (const match of args.input.matchAll(/^\*\*\* (Add|Update|Delete) File: (.+)$/gmu)) {
+      if (files.length === 50) break
+      files.push({ op: match[1].toLowerCase(), path: clip(match[2].trim(), 1000).text })
+    }
+    if (files.length > 0) out.files = files
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
+ * What the desktop names an injected context row by: a skill's name, the instruction
+ * files that changed, or the labels of referenced Sessions.
+ * @param {Record<string, any>} source
+ */
+function sourceName(source) {
+  const labels = (key, field) => Array.isArray(source[key])
+    ? [...new Set(source[key].filter(entry => isObject(entry) && typeof entry[field] === 'string').map(entry => entry[field]))]
+    : []
+  let names = []
+  if (source.kind === 'skill-invocation' && typeof source.name === 'string') names = [source.name]
+  else if (source.kind === 'agent-instructions') names = labels('changes', 'path')
+  else if (source.kind === 'session-reference') names = labels('references', 'label')
+  return names.length > 0 ? { name: clip(names.slice(0, 6).join(', '), 300).text } : {}
 }
 
 /**

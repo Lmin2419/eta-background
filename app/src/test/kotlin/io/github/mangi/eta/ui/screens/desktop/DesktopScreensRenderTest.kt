@@ -241,6 +241,56 @@ class DesktopScreensRenderTest {
         }
     }
 
+    private fun renderToolDetails(name: String, dark: Boolean) {
+        val items = io.github.mangi.eta.agent.remote.DesktopBridgeProtocol.parseItems(Json.parseToJsonElement("""[
+          {"k":"turn_start","seq":1,"time":1,"turn":1},
+          {"k":"assistant","seq":2,"time":1,"id":"a1","turn":1,"step":1,"blocks":[
+            {"type":"tool","id":"c1","name":"bash","args":"{}","summary":{"command":"npm test -- --watch=false","description":"跑一遍单元测试"}},
+            {"type":"tool","id":"c2","name":"edit","args":"{}","summary":{"file_path":"/repo/web/src/login/Form.tsx"}},
+            {"type":"tool","id":"c3","name":"todo_write","args":"{}","summary":{"todos":[{"content":"定位空指针","status":"completed"},{"content":"补单元测试","status":"in_progress"},{"content":"提交修复","status":"pending"}]}}]},
+          {"k":"tool_result","seq":3,"time":2,"callId":"c1","isError":true,"text":"1 failing\n  login › submits","exitCode":1},
+          {"k":"tool_result","seq":4,"time":2,"callId":"c2","isError":false,"text":"ok","meta":{"diffs":[{"path":"/repo/web/src/login/Form.tsx","oldText":"const result = validate(form)\nif (result.ok) submit()","newText":"const result = validate(form)\nif (result?.ok) submit()\nelse showError(result)"}]}},
+          {"k":"tool_result","seq":5,"time":2,"callId":"c3","isError":false,"text":"ok"},
+          {"k":"assistant","seq":6,"time":3,"id":"m1","turn":1,"step":2,"blocks":[{"type":"text","text":"修好了。\n\n```action-card\n{\"action\":\"enable_official_plugin\",\"title\":\"浏览器测试插件\",\"brief\":\"让我在真实浏览器里点一遍登录流程。\"}\n```"}]},
+          {"k":"turn_end","seq":7,"time":3,"turn":1,"reason":"completed"}
+        ]"""))
+        val messages = DesktopChatProjector.committed(items)
+        val tools = messages.filterIsInstance<ToolActivityMessageUi>()
+        val changes = messages.filterIsInstance<io.github.mangi.eta.ui.model.SystemNoticeMessageUi>().single { it.id == "changes-1" }
+        val card = messages.filterIsInstance<io.github.mangi.eta.ui.model.SystemNoticeMessageUi>().single { it.id == "card-m1" }
+        val actions = io.github.mangi.eta.ui.components.DesktopChatActions(
+            fullToolResult = { null }, changesSummary = { null }, changesDiff = { _, _ -> null },
+            actOnCard = { _, _ -> io.github.mangi.eta.agent.remote.DesktopCardResult("settled", null, "dismissed") },
+        )
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val panel = Stage3TestPanel(controller.get(), dark = dark) {
+            androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalDesktopChatActions provides actions) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 24.dp)) {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 20.dp)) {
+                        tools.forEach { tool ->
+                            io.github.mangi.eta.ui.components.ToolActivityRow(tool, onOpenBrowser = {}, showBrowserShortcut = false)
+                            tool.detail?.let { io.github.mangi.eta.ui.components.DesktopToolDetailBlock(it, androidx.compose.ui.Modifier.padding(bottom = 8.dp)) }
+                        }
+                    }
+                    io.github.mangi.eta.ui.components.TurnChangesCard(changes.id,
+                        io.github.mangi.eta.ui.components.parseTurnChanges(org.json.JSONObject(changes.detail!!).optJSONObject("changes"))!!)
+                    io.github.mangi.eta.ui.components.ActionCardBlock(
+                        io.github.mangi.eta.ui.components.parseActionCard(org.json.JSONObject(card.detail!!))!!)
+                }
+            }
+        }
+        try {
+            panel.advance(30)
+            panel.capture(name)
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun toolDetailsLight() = renderToolDetails("desktop-tool-details-light", dark = false)
+    @Test fun toolDetailsDark() = renderToolDetails("desktop-tool-details-dark", dark = true)
+
     @Test fun workflowLight() = renderWorkflow("desktop-workflow-light", dark = false)
     @Test fun workflowDark() = renderWorkflow("desktop-workflow-dark", dark = true)
 

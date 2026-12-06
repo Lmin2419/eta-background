@@ -884,3 +884,81 @@ test('without any model catalog the phone is told it is unavailable', async () =
   c.ws.close()
   await handle.close()
 })
+
+test('changed files, their diffs, full tool results and action cards', async () => {
+  const agent = { id: 'agent-s1' }
+  const workspaceChanges = {
+    summary: (sessionId, seq) => sessionId === 's1' && seq === 12
+      ? { turn: 2, cwd: '/repo', total: 2, added: 5, deleted: 1, files: [
+        { path: 'a.kt', display: 'a.kt', added: 4, deleted: 1 }, { path: 'logo.png', display: 'logo.png', added: 0, deleted: 0, binary: true }] }
+      : undefined,
+    async diff(sessionId, seq, index, signal) {
+      assert.ok(signal instanceof AbortSignal)
+      if (index === 1) return { kind: 'binary', path: 'logo.png', display: 'logo.png' }
+      return index === 0 ? { kind: 'text', path: 'a.kt', display: 'a.kt', before: true, after: true, coarse: false,
+        hunks: [{ oldStart: 1, oldLines: 2, newStart: 1, newLines: 2, lines: [' a', '-b', '+c'] }] } : undefined
+    },
+  }
+  const acts = []
+  const actionCards = {
+    async act(target, cardId, verb) {
+      assert.equal(target, agent)
+      acts.push([cardId, verb])
+      return verb === 'dismiss' ? { status: 'settled', decision: { cardId, action: 'enable_official_plugin', phase: 'dismissed' } } : { status: 'refused', reason: 'unavailable' }
+    },
+  }
+  const { fake, handle, url } = await setup({ workspaceChanges, actionCards })
+  fake.controller.resolveAgent = async () => ({ agent })
+  fake.controller.events = async (request) => {
+    fake.calls.push(['events', request])
+    return { records: [
+      { type: 'event', event: { type: 'assistant/message', seq: 8, time: 1, data: {} } },
+      { type: 'event', event: { type: 'tool/result', seq: 9, time: 1, data: { message: { toolCallId: 'c', content: [{ type: 'text', text: 'z'.repeat(9000) }] } } } },
+    ], hasMore: true }
+  }
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  for (const feature of ['tool-meta', 'tool-result', 'changes', 'action-cards']) assert.ok(hello.features.includes(feature), feature)
+  assert.deepEqual(await c.call('changes.summary', { sessionId: 's1', seq: 12 }), { available: true, turn: 2, total: 2, added: 5, deleted: 1, files: [
+    { path: 'a.kt', display: 'a.kt', added: 4, deleted: 1 }, { path: 'logo.png', display: 'logo.png', added: 0, deleted: 0, binary: true }] })
+  assert.deepEqual(await c.call('changes.summary', { sessionId: 's1', seq: 99 }), { available: false })
+  assert.deepEqual(await c.call('changes.diff', { sessionId: 's1', seq: 12, index: 0 }), { available: true, kind: 'text', path: 'a.kt', display: 'a.kt',
+    before: true, after: true, coarse: false, hunks: [{ oldStart: 1, oldLines: 2, newStart: 1, newLines: 2, lines: [' a', '-b', '+c'] }] })
+  assert.deepEqual(await c.call('changes.diff', { sessionId: 's1', seq: 12, index: 1 }), { available: true, kind: 'binary', path: 'logo.png', display: 'logo.png' })
+  assert.deepEqual(await c.call('changes.diff', { sessionId: 's1', seq: 12, index: 7 }), { available: false })
+  await assert.rejects(c.call('changes.diff', { sessionId: 's1', seq: -1, index: 0 }), (error) => error.code === 'bad-request')
+  const full = await c.call('tools.result', { sessionId: 's1', seq: 9 })
+  assert.equal(full.text.length, 9000)
+  assert.deepEqual(fake.calls.at(-1), ['events', { address: { kind: 'session', sessionId: 's1' }, beforeSeq: 10, maxMessages: 1 }])
+  await assert.rejects(c.call('tools.result', { sessionId: 's1', seq: 8 }), (error) => error.code === 'not-found')
+  assert.deepEqual(await c.call('actionCards.act', { sessionId: 's1', cardId: 'm1', verb: 'dismiss' }), { status: 'settled', phase: 'dismissed' })
+  assert.deepEqual(await c.call('actionCards.act', { sessionId: 's1', cardId: 'm1', verb: 'enable' }), { status: 'refused', reason: 'unavailable' })
+  assert.deepEqual(acts, [['m1', 'dismiss'], ['m1', 'enable']])
+  c.ws.close()
+  await handle.close()
+})
+
+test('without the optional services the phone is told they are unavailable', async () => {
+  const { handle, url } = await setup()
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  assert.ok(!hello.features.includes('changes'))
+  assert.ok(!hello.features.includes('action-cards'))
+  await assert.rejects(c.call('changes.summary', { sessionId: 's1', seq: 1 }), (error) => error.code === 'unavailable')
+  await assert.rejects(c.call('actionCards.act', { sessionId: 's1', cardId: 'm', verb: 'dismiss' }), (error) => error.code === 'unavailable')
+  c.ws.close()
+  await handle.close()
+})
+
+test('action card projections carry title, brief and the latest phase', async () => {
+  const { actionCardItems } = await import('../lib/bridge.js')
+  assert.deepEqual(actionCardItems({
+    proposals: { m1: { cardId: 'm1', turn: 3, action: 'enable_official_plugin', title: 'Browser', brief: 'Lets the agent browse', details: { plugin: 'x' } },
+      m2: { cardId: 'm2', turn: 4, action: 'create_personalized_page', title: 'Page', brief: 'Make a page', details: {} } },
+    decisions: { m1: { cardId: 'm1', action: 'enable_official_plugin', phase: 'enabled' } },
+  }), [
+    { cardId: 'm1', turn: 3, action: 'enable_official_plugin', title: 'Browser', brief: 'Lets the agent browse', phase: 'enabled' },
+    { cardId: 'm2', turn: 4, action: 'create_personalized_page', title: 'Page', brief: 'Make a page' },
+  ])
+  assert.deepEqual(actionCardItems(null), [])
+})

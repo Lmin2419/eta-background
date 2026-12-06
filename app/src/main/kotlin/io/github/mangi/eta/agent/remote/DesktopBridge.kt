@@ -522,6 +522,44 @@ internal object DesktopBridge {
         }
     }
 
+    /**
+     * 一轮改动过的文件（`workspace/changes` 那条的序号）。电脑只在会话打开期间保留摘要，
+     * 拿不到时返回空，界面退回用文件工具自己的改动。插件不支持时也返回空。
+     */
+    suspend fun changesSummary(sessionId: String, seq: Long): DesktopChangesSummary? {
+        if (_server.value?.supports("changes") != true) return null
+        val data = client.call("changes.summary", mapOf("sessionId" to JsonPrimitive(sessionId), "seq" to JsonPrimitive(seq))).jsonObject
+        return DesktopBridgeProtocol.parseChangesSummary(data)
+    }
+
+    /** 改动列表里第 [index] 个文件这一轮前后的对比。 */
+    suspend fun changesDiff(sessionId: String, seq: Long, index: Int): DesktopFileDiff? {
+        if (_server.value?.supports("changes") != true) return null
+        val data = client.call("changes.diff", mapOf(
+            "sessionId" to JsonPrimitive(sessionId), "seq" to JsonPrimitive(seq), "index" to JsonPrimitive(index),
+        ), timeoutMs = 60_000).jsonObject
+        return DesktopBridgeProtocol.parseFileDiff(data)
+    }
+
+    /** 被截断的工具结果全文（按那条结果的事件序号从电脑的记录里读回来）；插件太旧时为空。 */
+    suspend fun toolResultText(sessionId: String, seq: Long): String? {
+        if (_server.value?.supports("tool-result") != true) return null
+        val params = buildMap<String, JsonElement> {
+            putAddress(sessionId)
+            put("seq", JsonPrimitive(seq))
+        }
+        val data = client.call("tools.result", params, timeoutMs = 60_000).jsonObject
+        return data.string("text")
+    }
+
+    /** 回答末尾推荐卡上的操作（忽略、启用等），和桌面卡片上的按钮一样。 */
+    suspend fun actOnCard(sessionId: String, cardId: String, verb: String): DesktopCardResult {
+        val data = client.call("actionCards.act", mapOf(
+            "sessionId" to JsonPrimitive(sessionId), "cardId" to JsonPrimitive(cardId), "verb" to JsonPrimitive(verb),
+        ), timeoutMs = 5 * 60_000).jsonObject
+        return DesktopCardResult(status = data.string("status") ?: "refused", reason = data.string("reason"), phase = data.string("phase"))
+    }
+
     /** 主会话下的子代理目录（状态、用量、耗时），与桌面页头的子代理菜单同源。 */
     suspend fun subagentDirectory(sessionId: String): List<DesktopSubagent> {
         val data = client.call("sessions.subagents", mapOf("sessionId" to JsonPrimitive(sessionId))).jsonObject

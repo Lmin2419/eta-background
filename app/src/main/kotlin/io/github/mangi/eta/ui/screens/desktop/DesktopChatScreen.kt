@@ -147,7 +147,9 @@ internal fun DesktopChatScreen(
     val labels = rememberDesktopLabels()
     // 已写进记录的部分只在记录变化时重算；流式输出每来一小段字，只重算末尾正在生成的部分。
     val committed = remember(state.items, labels) { DesktopChatProjector.committed(state.items, labels) }
-    val messages = remember(committed, state.echoes, state.live, state.queue, state.handoff) { DesktopChatProjector.merge(committed, state, labels) }
+    val messages = remember(committed, state.echoes, state.live, state.queue, state.handoff, state.cards) {
+        DesktopChatProjector.withCards(DesktopChatProjector.merge(committed, state, labels), state.cards)
+    }
     val queued = remember(state.queue, state.echoes) { DesktopChatProjector.queued(state) }
     // 快照到达前先用列表里的标题，不显示成「新对话」。
     val listTitle = remember(sessionId) { DesktopBridge.sessions.value.rows.firstOrNull { it.id == sessionId }?.title }
@@ -539,6 +541,15 @@ internal fun DesktopChatScreen(
                     open = { id -> subagents.firstOrNull { it.id == id }?.let(onOpenSubagent) },
                 )
             }
+            // 看全文、本轮改动、推荐卡：都按这个会话去电脑上取。
+            val desktopActions = remember(sessionId) {
+                io.github.mangi.eta.ui.components.DesktopChatActions(
+                    fullToolResult = { seq -> DesktopBridge.toolResultText(sessionId, seq) },
+                    changesSummary = { seq -> DesktopBridge.changesSummary(sessionId, seq) },
+                    changesDiff = { seq, index -> DesktopBridge.changesDiff(sessionId, seq, index) },
+                    actOnCard = { cardId, verb -> DesktopBridge.actOnCard(sessionId, cardId, verb) },
+                )
+            }
             // 电脑会话的多选是自己的一份，不和首页对话共用（09 第五期 5.1）。
             val desktopSelection = androidx.compose.runtime.remember(sessionId) { io.github.mangi.eta.ui.components.MessageSelectionState() }
             CompositionLocalProvider(LocalRemoteComposer provides remoteComposer, LocalRemoteImageLoader provides DesktopBridge::image,
@@ -549,6 +560,7 @@ internal fun DesktopChatScreen(
                 io.github.mangi.eta.ui.components.LocalTurnBoundaryIds provides points.turnOpeners,
                 // 工作流成员：子代理目录里有、能打开的，点一下进它的子会话。
                 io.github.mangi.eta.ui.components.LocalChildSessionLinks provides childLinks,
+                io.github.mangi.eta.ui.components.LocalDesktopChatActions provides desktopActions,
                 io.github.mangi.eta.ui.components.LocalMessageDeleteSupported provides false,
                 io.github.mangi.eta.ui.components.LocalChatHomeShortcuts provides
                     io.github.mangi.eta.ui.components.LocalChatHomeShortcuts.current.copy(onExportConversation = { exportConversation() })) {

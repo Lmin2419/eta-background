@@ -14,6 +14,10 @@ const MAX_PREVIEW_BYTES = 8 * 1024 * 1024
 // Slash commands can run long (a manual /compact summarises the whole history).
 const COMMAND_TIMEOUT_MS = 5 * 60_000
 const MAX_COMMANDS = 200
+const MAX_CHANGED_FILES = 200
+const MAX_DIFF_LINES = 3000
+const MAX_DIFF_LINE_CHARS = 1000
+const MAX_FULL_RESULT_CHARS = 200_000
 
 /** @param {string} path */
 function mediaTypeOf(path) {
@@ -53,6 +57,8 @@ export const RUNTIME = typeof process.versions.electron === 'string' ? 'desktop'
  * @property {(sessionId: string) => any} [agentOf] - live root Agent of a Session, when one exists.
  * @property {(sessionId: string) => any} [sessionOf] - live Session, when one is loaded.
  * @property {any} [models] - DSH `modelController` service (0.2.3 moved the model catalog there).
+ * @property {any} [workspaceChanges] - DSH `workspaceChanges` service (optional): per-turn changed files.
+ * @property {any} [actionCards] - DSH `actionCards` service (optional): actions on recommendation cards.
  * @property {string | null} [dshVersion] - version of the DSH runtime hosting the plugin, when it can be read.
  * @property {number} [phoneGraceMs] - test override for the phone-only grace period.
  * @property {{ info: Function, warn: Function, error: Function }} logger
@@ -669,7 +675,10 @@ class Client {
           features: ['archive', 'pin', 'questions', 'turns', 'heartbeat', 'titles', 'workspaces', 'queue-by-request', 'image-preview', 'files', 'tunnel',
             ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry', 'snapshot-running', 'session-removed', 'workflow-run',
             ...(typeof this.host.fileReferences?.list === 'function' ? ['file-references'] : []),
-            ...(this.host.commands === undefined ? [] : ['commands'])],
+            ...(this.host.commands === undefined ? [] : ['commands']),
+            'tool-meta', 'tool-result',
+            ...(typeof this.host.workspaceChanges?.summary === 'function' ? ['changes'] : []),
+            ...(typeof this.host.actionCards?.act === 'function' ? ['action-cards'] : [])],
           tunnel: this.host.tunnel?.() ?? null,
         }
       case 'client.heartbeat': {
@@ -799,6 +808,14 @@ class Client {
         return this.replyToQuestion(requireString(m.sessionId, 'sessionId'), requireString(m.callId, 'callId'), m.answers)
       case 'approval.answer':
         return { accepted: this.bridge.answerApproval(requireString(m.approvalId, 'approvalId'), requireString(m.outcome, 'outcome')) }
+      case 'changes.summary':
+        return this.changesSummary(requireString(m.sessionId, 'sessionId'), requireSeq(m.seq))
+      case 'changes.diff':
+        return this.changesDiff(requireString(m.sessionId, 'sessionId'), requireSeq(m.seq), requireSeq(m.index, 'index'))
+      case 'tools.result':
+        return this.toolResult(m)
+      case 'actionCards.act':
+        return this.actOnCard(requireString(m.sessionId, 'sessionId'), requireString(m.cardId, 'cardId'), requireString(m.verb, 'verb'))
       default:
         throw new BridgeError('unknown-op', `unknown op ${JSON.stringify(m?.op)}`)
     }
@@ -1014,6 +1031,91 @@ class Client {
     const agent = this.host.agentOf?.(sessionId)
     if (agent === undefined || agent === null) throw new BridgeError('not-live', 'open the session on the computer once, then try again')
     return agent
+  }
+
+  /**
+   * The changed files of one finished turn (`workspace/changes` at [seq]). DSH keeps the
+   * summary only while the Session is open on the computer; `available: false` tells the
+   * phone to fall back to the file tools' own diffs.
+   * @param {string} sessionId @param {number} seq
+   */
+  async changesSummary(sessionId, seq) {
+    const changes = this.host.workspaceChanges
+    if (typeof changes?.summary !== 'function') throw new BridgeError('unavailable', 'this DSH does not record workspace changes')
+    const summary = changes.summary(sessionId, seq)
+    if (summary === undefined || summary === null) return { available: false }
+    const files = Array.isArray(summary.files) ? summary.files.slice(0, MAX_CHANGED_FILES) : []
+    return {
+      available: true,
+      turn: summary.turn,
+      total: Number(summary.total ?? files.length),
+      added: Number(summary.added ?? 0),
+      deleted: Number(summary.deleted ?? 0),
+      files: files.map(file => ({
+        path: String(file.path ?? ''),
+        display: String(file.display ?? file.path ?? ''),
+        added: Number(file.added ?? 0),
+        deleted: Number(file.deleted ?? 0),
+        ...(file.binary === true ? { binary: true } : {}),
+        ...(file.oversized === true ? { oversized: true } : {}),
+      })),
+    }
+  }
+
+  /** One listed file's comparison, as unified-diff hunks (capped). @param {string} sessionId @param {number} seq @param {number} index */
+  async changesDiff(sessionId, seq, index) {
+    const changes = this.host.workspaceChanges
+    if (typeof changes?.diff !== 'function') throw new BridgeError('unavailable', 'this DSH does not record workspace changes')
+    const diff = await changes.diff(sessionId, seq, index, this.opSignal())
+    if (diff === undefined || diff === null) return { available: false }
+    const base = { available: true, kind: String(diff.kind ?? 'text'), path: String(diff.path ?? ''), display: String(diff.display ?? diff.path ?? '') }
+    if (diff.kind !== 'text') return base
+    let budget = MAX_DIFF_LINES
+    const hunks = []
+    for (const hunk of Array.isArray(diff.hunks) ? diff.hunks : []) {
+      if (budget <= 0) break
+      const lines = (Array.isArray(hunk.lines) ? hunk.lines : []).slice(0, budget).map(line => clip(String(line), MAX_DIFF_LINE_CHARS).text)
+      budget -= lines.length
+      hunks.push({ oldStart: hunk.oldStart, oldLines: hunk.oldLines, newStart: hunk.newStart, newLines: hunk.newLines, lines })
+    }
+    return { ...base, before: diff.before !== false, after: diff.after !== false, coarse: diff.coarse === true, hunks,
+      ...(budget <= 0 ? { truncated: true } : {}) }
+  }
+
+  /**
+   * The full text of one tool result the follow stream clipped, read back from the log by
+   * its event sequence number.
+   * @param {any} m
+   */
+  async toolResult(m) {
+    const seq = requireSeq(m.seq)
+    const controller = this.host.controller
+    const request = { address: addressOf(m), beforeSeq: seq + 1, maxMessages: 1 }
+    const page = typeof controller.events === 'function'
+      ? await controller.events(request, this.opSignal())
+      : await controller.page({ ...request, throughSeq: seq }, this.opSignal())
+    const record = (page.records ?? []).find(entry => entry?.event?.seq === seq && entry.event.type === 'tool/result')
+    if (record === undefined) throw new BridgeError('not-found', `no tool result at ${seq}`)
+    const message = record.event.data?.message ?? {}
+    const { text, truncated } = clip(textOf(message.content), MAX_FULL_RESULT_CHARS)
+    return { text, ...(truncated ? { truncated: true } : {}) }
+  }
+
+  /**
+   * A user action on an action card (`dismiss`, or a verb of the card's kind such as
+   * `enable`), as the desktop card's buttons do.
+   * @param {string} sessionId @param {string} cardId @param {string} verb
+   */
+  async actOnCard(sessionId, cardId, verb) {
+    const cards = this.host.actionCards
+    if (typeof cards?.act !== 'function') throw new BridgeError('unavailable', 'action cards are not available in this DSH profile')
+    const agent = await this.agentFor(sessionId)
+    const result = await cards.act(agent, cardId, verb)
+    return {
+      status: String(result?.status ?? 'refused'),
+      ...(typeof result?.reason === 'string' ? { reason: result.reason } : {}),
+      ...(result?.decision ? { phase: String(result.decision.phase ?? '') } : {}),
+    }
   }
 
   /** Path candidates come exclusively from the addressed session's host provider. */
@@ -1375,11 +1477,13 @@ const EXTRA_PROJECTIONS = {
   subagentCatalog: 'subagents',
   subagentTiming: 'timing',
   userQuestions: 'questions',
+  actionCards: 'cards',
 }
 
 /** @param {string} key @param {any} value */
 function projectionValue(key, value) {
   if (value === undefined || value === null) return null
+  if (key === 'actionCards') return actionCardItems(value)
   if (key === 'userQuestions') {
     const active = Array.isArray(value.active) ? value.active : []
     return {
@@ -1391,6 +1495,27 @@ function projectionValue(key, value) {
     }
   }
   return value
+}
+
+/**
+ * Action cards as the phone renders them: the proposal's title and brief with the latest
+ * decision's phase. Kind-specific details stay on the computer.
+ * @param {any} view
+ */
+export function actionCardItems(view) {
+  const proposals = view?.proposals !== null && typeof view?.proposals === 'object' ? Object.values(view.proposals) : []
+  const decisions = view?.decisions !== null && typeof view?.decisions === 'object' ? view.decisions : {}
+  return proposals.filter(card => typeof card?.cardId === 'string').slice(-50).map(card => {
+    const decision = Object.hasOwn(decisions, card.cardId) ? decisions[card.cardId] : undefined
+    return {
+      cardId: card.cardId,
+      turn: card.turn,
+      action: String(card.action ?? ''),
+      title: clip(String(card.title ?? ''), 200).text,
+      brief: clip(String(card.brief ?? ''), 1000).text,
+      ...(typeof decision?.phase === 'string' ? { phase: decision.phase } : {}),
+    }
+  })
 }
 
 /** @param {Record<string, any>} values */
@@ -1457,6 +1582,12 @@ function firstRecordSeq(records) {
 }
 
 /** Session address for follow/history: a direct subagent child when `parentId` is given. */
+/** @param {any} value @param {string} [name] */
+function requireSeq(value, name = 'seq') {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) throw new BridgeError('bad-request', `${name} must be a non-negative integer`)
+  return value
+}
+
 function addressOf(m) {
   const sessionId = requireString(m.sessionId, 'sessionId')
   if (typeof m.parentId !== 'string' || m.parentId.length === 0) return { kind: 'session', sessionId }

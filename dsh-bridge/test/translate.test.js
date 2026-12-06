@@ -75,7 +75,7 @@ test('assistant message maps reasoning, text, tool calls and usage', () => {
     blocks: [
       { type: 'reasoning', text: 'think' },
       { type: 'text', text: 'answer' },
-      { type: 'tool', id: 'c1', name: 'bash', args: '{"cmd":"ls"}' },
+      { type: 'tool', id: 'c1', name: 'bash', args: '{"cmd":"ls"}', summary: { cmd: 'ls' } },
     ],
     usage: { input: 10, output: 3, cacheRead: 8, reasoning: 1 },
     interrupted: true,
@@ -95,8 +95,10 @@ test('tool result is clipped and carries error identity', () => {
   assert.equal(item.k, 'tool_result')
   assert.equal(item.callId, 'c1')
   assert.equal(item.isError, true)
-  assert.equal(item.text.length, 6000)
+  // Head and tail with an ellipsis line between them.
+  assert.equal(item.text.length, 6000 + 3)
   assert.equal(item.truncated, true)
+  assert.equal(item.omitted, 1000)
   assert.deepEqual(item.error, { code: 'EXIT', reason: 'exit 1' })
 })
 
@@ -174,7 +176,7 @@ test('runtime-triggered user messages become trigger items', () => {
   })
   assert.deepEqual(item, {
     k: 'trigger', seq: 5, time: 9, id: 'm', kind: 'subagent-settled', text: 'Background subagent c1 finished',
-    summary: 'finished', stopReason: 'completed', sender: 'c1',
+    summary: 'finished', stopReason: 'completed', sender: 'c1', form: 'notice',
   })
 })
 
@@ -213,4 +215,81 @@ test('workflow run events become workflow items', () => {
     { k: 'workflow', seq: 4, time: 4, op: 'agent-end', runId: 'r1', member: 1, outcome: 'failed' },
     { k: 'workflow', seq: 5, time: 5, op: 'run-end', runId: 'r1', stopReason: 'cancelled' },
   ])
+})
+
+test('a large edit keeps its path and description in the summary while args are clipped', async () => {
+  const { toolArgsSummary } = await import('../lib/translate.js')
+  const big = 'x'.repeat(9000)
+  const item = translateEvent({
+    type: 'assistant/message', seq: 3, time: 1,
+    data: { turn: 1, step: 1, message: { id: 'a', content: [{ type: 'tool-call', id: 'c1', name: 'edit',
+      arguments: JSON.stringify({ file_path: '/repo/src/App.kt', old_string: 'old', new_string: big }) }] } },
+  })
+  const block = item.blocks[0]
+  assert.equal(block.args.length, 4000)
+  assert.equal(block.argsTruncated, true)
+  assert.equal(block.summary.file_path, '/repo/src/App.kt')
+  assert.equal(block.summary.edit.oldText, 'old')
+  assert.equal(block.summary.edit.newText.length, 4000)
+  assert.equal(toolArgsSummary('bash', '{"command":"ls -la","description":"List files","run_in_background":true,"timeout":5000}').run_in_background, true)
+  assert.deepEqual(toolArgsSummary('todo_write', JSON.stringify({ todos: [{ content: 'Read', status: 'completed' }, { content: 'Fix', status: 'in_progress' }, { bad: 1 }] })).todos,
+    [{ content: 'Read', status: 'completed' }, { content: 'Fix', status: 'in_progress' }])
+  assert.deepEqual(toolArgsSummary('apply_patch', JSON.stringify({ input: '*** Begin Patch\n*** Update File: a.js\n@@\n-a\n+b\n*** Add File: b.js\n+x\n*** Delete File: c.js\n*** End Patch' })).files,
+    [{ op: 'update', path: 'a.js' }, { op: 'add', path: 'b.js' }, { op: 'delete', path: 'c.js' }])
+  assert.equal(toolArgsSummary('write', JSON.stringify({ file_path: 'a', content: 'a\nb\nc\n' })).lines, 3)
+  assert.equal(toolArgsSummary('bash', '{"command": "unterminated'), undefined)
+})
+
+test('tool results keep head and tail, the exit status and file diffs', async () => {
+  const { exitStatus, resultMeta } = await import('../lib/translate.js')
+  const long = `${'a'.repeat(5000)}MIDDLE${'b'.repeat(3000)}\n[stderr]\nboom\n[exit code: 2]`
+  const item = translateEvent({
+    type: 'tool/result', seq: 5, time: 2,
+    data: { message: { toolCallId: 'c1', isError: false, content: [{ type: 'text', text: long }] },
+      meta: { path: '/repo/a.kt', diffs: [{ path: '/repo/a.kt', oldText: 'x\ny', newText: 'x\nz' }] } },
+  })
+  assert.equal(item.truncated, true)
+  assert.equal(item.length, long.length)
+  assert.equal(item.omitted, long.length - 6000)
+  assert.ok(item.text.startsWith('aaaa'))
+  assert.ok(item.text.endsWith('[exit code: 2]'))
+  assert.ok(!item.text.includes('MIDDLE'))
+  assert.equal(item.exitCode, 2)
+  assert.deepEqual(item.meta, { path: '/repo/a.kt', diffs: [{ path: '/repo/a.kt', oldText: 'x\ny', newText: 'x\nz' }] })
+  assert.deepEqual(exitStatus('done'), {})
+  assert.deepEqual(exitStatus('x\n[killed by signal: SIGTERM]'), { signal: 'SIGTERM' })
+  assert.deepEqual(exitStatus('[exit code: null]'), { exitCode: null })
+  // Hunks share one budget; a cut is flagged.
+  const many = Array.from({ length: 60 }, (_, i) => ({ path: `f${i}`, oldText: null, newText: 'n'.repeat(500) }))
+  const meta = resultMeta({ diffs: many, stopped: true, operation: 'create', sources: [{ url: 'https://a', title: 'A' }, { nope: 1 }] })
+  assert.equal(meta.diffs.length, 32)
+  assert.equal(meta.diffsTruncated, true)
+  assert.equal(meta.stopped, true)
+  assert.equal(meta.operation, 'create')
+  assert.deepEqual(meta.sources, [{ url: 'https://a', title: 'A' }])
+  assert.equal(resultMeta('x'), undefined)
+  assert.equal(resultMeta({ other: 1 }), undefined)
+})
+
+test('workspace changes and named context injections', () => {
+  assert.deepEqual(translateEvent({ type: 'workspace/changes', seq: 12, time: 3, data: { turn: 2 } }), { k: 'changes', seq: 12, time: 3, turn: 2 })
+  assert.equal(translateEvent({ type: 'workspace/changes', seq: 12, time: 3, data: {} }), null)
+  const skill = translateEvent({
+    type: 'user/message', seq: 4, time: 1,
+    data: { id: 'm', content: [{ type: 'text', text: 'skill body' }], source: { kind: 'skill-invocation', name: 'pdf', form: 'instructions' } },
+  })
+  assert.equal(skill.k, 'trigger')
+  assert.equal(skill.name, 'pdf')
+  assert.equal(skill.form, 'instructions')
+  const instructions = translateEvent({
+    type: 'user/message', seq: 5, time: 1,
+    data: { id: 'n', content: [], source: { kind: 'agent-instructions', changes: [{ path: 'AGENTS.md' }, { path: 'AGENTS.md' }, { path: 'src/AGENTS.md' }] } },
+  })
+  assert.equal(instructions.name, 'AGENTS.md, src/AGENTS.md')
+  const recall = translateEvent({
+    type: 'user/message', seq: 6, time: 1,
+    data: { id: 'r', content: [], source: { kind: 'session-reference', references: [{ label: 'Fix login' }] } },
+  })
+  assert.equal(recall.name, 'Fix login')
+  assert.equal(translateEvent({ type: 'user/message', seq: 7, time: 1, data: { id: 'p', content: [], source: { kind: 'plan-mode' } } }).name, undefined)
 })

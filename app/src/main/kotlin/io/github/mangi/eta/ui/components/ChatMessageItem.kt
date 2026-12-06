@@ -114,6 +114,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Hub
 import io.github.mangi.eta.ui.voice.SpeechReadAloudMenuItem
 import androidx.compose.foundation.horizontalScroll
@@ -607,6 +609,23 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
         WorkflowRunCard(id = message.id, run = workflow, modifier = modifier)
         return
     }
+    // 电脑会话一轮结束时的「改动了 N 个文件」，以及回答末尾的推荐卡。
+    when (parsed.optString("icon")) {
+        "changes" -> {
+            val changes = remember(parsed) { parseTurnChanges(parsed.optJSONObject("changes")) }
+            if (changes != null) {
+                TurnChangesCard(id = message.id, changes = changes, modifier = modifier)
+                return
+            }
+        }
+        "card" -> {
+            val card = remember(parsed) { parseActionCard(parsed) }
+            if (card != null) {
+                ActionCardBlock(card = card, modifier = modifier)
+                return
+            }
+        }
+    }
     val title = parsed.optString("title")
     val details = parsed.optString("details")
     val icon = when (parsed.optString("icon")) {
@@ -615,6 +634,8 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
         "schedule" -> Icons.Outlined.Schedule
         "review" -> Icons.Outlined.FactCheck
         "command" -> Icons.Outlined.Terminal
+        "skill" -> Icons.Outlined.Extension
+        "context" -> Icons.Outlined.Description
         else -> Icons.Outlined.Bolt
     }
     var expanded by rememberSaveable(message.id) { mutableStateOf(false) }
