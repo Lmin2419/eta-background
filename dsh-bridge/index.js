@@ -134,6 +134,24 @@ export function apply(ctx, config = {}) {
       services.actionCards = child.actionCards
       child.effect(() => () => { services.actionCards = undefined }, 'dsh-bridge: actionCards')
     })
+    // Session controls from the phone: permission preset, goal, background jobs and the
+    // agent presets a new Session can start with.
+    ctx.inject(['permissionPresets'], (child) => {
+      services.permissionPresets = child.permissionPresets
+      child.effect(() => () => { services.permissionPresets = undefined }, 'dsh-bridge: permissionPresets')
+    })
+    ctx.inject(['goals'], (child) => {
+      services.goals = child.goals
+      child.effect(() => () => { services.goals = undefined }, 'dsh-bridge: goals')
+    })
+    ctx.inject(['jobs'], (child) => {
+      services.jobs = child.jobs
+      child.effect(() => () => { services.jobs = undefined }, 'dsh-bridge: jobs')
+    })
+    ctx.inject(['agentPresets'], (child) => {
+      services.agentPresets = child.agentPresets
+      child.effect(() => () => { services.agentPresets = undefined }, 'dsh-bridge: agentPresets')
+    })
   }
 
   ctx.on('api-session/added', summary => bridge.onSessionAdded(summary))

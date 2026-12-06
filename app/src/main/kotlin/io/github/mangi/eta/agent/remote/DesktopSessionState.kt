@@ -40,6 +40,16 @@ internal data class DesktopSessionState(
     val timing: DesktopSubagentTiming? = null,
     /** 回答末尾的推荐卡（投影 `cards`，插件 0.8.0 起）。 */
     val cards: List<DesktopActionCard> = emptyList(),
+    /** 当前权限预设（投影 `permission`，插件 0.9.0 起）；null 表示电脑没有权限服务。 */
+    val permission: String? = null,
+    /** 计划模式（投影 `plan`）。 */
+    val plan: DesktopPlanState? = null,
+    /** 会话目标（投影 `goal`）；没有目标或已清除时为 null。 */
+    val goal: DesktopGoal? = null,
+    /** 会话用的 Agent 预设（投影 `preset`）。 */
+    val preset: String? = null,
+    /** 电脑上的后台任务（快照里的 `jobs` 和 `jobs` 推送）。 */
+    val jobs: List<DesktopJob> = emptyList(),
     /** 仍可回答的限时提问（投影 `questions`）；`continued` 的只能在这里回答。 */
     val pendingQuestions: List<DesktopPendingQuestion> = emptyList(),
     /**
@@ -156,6 +166,11 @@ internal data class DesktopSessionState(
             timing = DesktopBridgeProtocol.parseTiming(push["timing"]) ?: timing,
             pendingQuestions = if (push.containsKey("questions")) DesktopBridgeProtocol.parsePendingQuestions(push["questions"]) else pendingQuestions,
             cards = if (push.containsKey("cards")) DesktopBridgeProtocol.parseCards(push["cards"]) else cards,
+            permission = if (push.containsKey("permission")) DesktopBridgeProtocol.parsePermission(push["permission"]) else permission,
+            plan = if (push.containsKey("plan")) DesktopBridgeProtocol.parsePlan(push["plan"]) else plan,
+            goal = if (push.containsKey("goal")) DesktopBridgeProtocol.parseGoal(push["goal"]) else goal,
+            preset = if (push.containsKey("preset")) push.string("preset") else preset,
+            jobs = if (push.containsKey("jobs")) DesktopBridgeProtocol.parseJobs(push["jobs"]) else jobs,
         ).settleEchoes()
     }
 
@@ -228,6 +243,10 @@ internal data class DesktopSessionState(
         if (push.containsKey("timing")) next = next.copy(timing = DesktopBridgeProtocol.parseTiming(push["timing"]) ?: next.timing)
         if (push.containsKey("questions")) next = next.copy(pendingQuestions = DesktopBridgeProtocol.parsePendingQuestions(push["questions"]))
         if (push.containsKey("cards")) next = next.copy(cards = DesktopBridgeProtocol.parseCards(push["cards"]))
+        if (push.containsKey("permission")) next = next.copy(permission = DesktopBridgeProtocol.parsePermission(push["permission"]))
+        if (push.containsKey("plan")) next = next.copy(plan = DesktopBridgeProtocol.parsePlan(push["plan"]))
+        if (push.containsKey("goal")) next = next.copy(goal = DesktopBridgeProtocol.parseGoal(push["goal"]))
+        if (push.containsKey("preset")) next = next.copy(preset = push.string("preset"))
         return next
     }
 
@@ -242,6 +261,7 @@ internal data class DesktopSessionState(
             "item" -> (push["item"] as? JsonObject)?.let(DesktopBridgeProtocol::parseItem)?.let(::applyItem) ?: this
             "live" -> applyLive(push)
             "projection" -> applyProjection(push, now)
+            "jobs" -> copy(jobs = DesktopBridgeProtocol.parseJobs(push["jobs"]))
             "status" -> copy(running = push.bool("running") == true).let {
                 if (!it.running) it.copy(live = null, pendingCommitSeq = null, handoff = emptyList()) else it
             }

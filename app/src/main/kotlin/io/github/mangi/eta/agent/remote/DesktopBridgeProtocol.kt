@@ -192,6 +192,66 @@ internal object DesktopBridgeProtocol {
     }
 
     /** 投影里的推荐卡（插件 0.8.0 起的 `cards`）。 */
+    /** 会话当前的权限预设（投影 `permission`，插件 0.9.0 起）；电脑没有权限服务时为空。 */
+    fun parsePermission(element: JsonElement?): String? = (element as? JsonObject)?.string("currentValue")
+
+    fun parsePermissionCatalog(json: JsonObject): DesktopPermissionCatalog = DesktopPermissionCatalog(
+        options = (json["options"] as? JsonArray)?.mapNotNull { entry ->
+            val option = entry as? JsonObject ?: return@mapNotNull null
+            val value = option.string("value") ?: return@mapNotNull null
+            DesktopPermissionOption(value, option.string("name") ?: value, option.string("description"))
+        }.orEmpty(),
+        defaultPreset = json.string("defaultPreset"),
+    )
+
+    fun parsePlan(element: JsonElement?): DesktopPlanState? {
+        val json = element as? JsonObject ?: return null
+        return DesktopPlanState(active = json.bool("active") == true, pending = json.bool("pending") == true)
+    }
+
+    fun parseGoal(element: JsonElement?): DesktopGoal? {
+        val json = element as? JsonObject ?: return null
+        return DesktopGoal(
+            id = json.string("id") ?: return null,
+            revision = json.long("revision") ?: 0,
+            objective = json.string("objective") ?: return null,
+            phase = json.string("phase") ?: "active",
+            blockedReason = json.string("blockedReason"),
+            maxRounds = json.int("maxRounds") ?: 0,
+            rounds = json.int("rounds") ?: 0,
+        )
+    }
+
+    fun parseJobs(element: JsonElement?): List<DesktopJob> =
+        (element as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::parseJob) }.orEmpty()
+
+    fun parseJob(json: JsonObject): DesktopJob? = DesktopJob(
+        id = json.string("id") ?: return null,
+        kind = json.string("kind").orEmpty(),
+        label = json.string("label") ?: json.string("id")!!,
+        status = json.string("status") ?: "running",
+        progress = json.string("progress"),
+        detail = json.string("detail"),
+        exitCode = json.int("exitCode"),
+        startedAt = json.long("startedAt") ?: 0,
+        finishedAt = json.long("finishedAt"),
+        outputBytes = json.long("outputBytes") ?: 0,
+    )
+
+    fun parseJobOutput(json: JsonObject): DesktopJobOutput = DesktopJobOutput(
+        text = json.string("text").orEmpty(),
+        next = json.long("next") ?: 0,
+        gap = json.bool("gap") == true,
+        job = (json["job"] as? JsonObject)?.let(::parseJob),
+    )
+
+    fun parsePresets(json: JsonObject): List<DesktopAgentPreset> =
+        (json["presets"] as? JsonArray)?.mapNotNull { entry ->
+            val row = entry as? JsonObject ?: return@mapNotNull null
+            val id = row.string("id") ?: return@mapNotNull null
+            DesktopAgentPreset(id, row.string("name") ?: id, row.string("description"), row.bool("isDefault") == true, row.string("broken"))
+        }.orEmpty()
+
     fun parseCards(element: JsonElement?): List<DesktopActionCard> =
         (element as? JsonArray)?.mapNotNull { entry ->
             val card = entry as? JsonObject ?: return@mapNotNull null
@@ -632,6 +692,56 @@ internal data class DesktopActionCard(
 )
 
 internal data class DesktopCardResult(val status: String, val reason: String?, val phase: String?)
+
+/** 一个可选的权限预设（电脑的进程级目录）。 */
+internal data class DesktopPermissionOption(val value: String, val name: String, val description: String?)
+
+internal data class DesktopPermissionCatalog(val options: List<DesktopPermissionOption>, val defaultPreset: String?)
+
+/** 计划模式：[pending] 表示已申请、从下一步起生效。 */
+internal data class DesktopPlanState(val active: Boolean, val pending: Boolean)
+
+/** 会话目标：内容、阶段（active / paused / blocked / complete）和已用轮数。 */
+internal data class DesktopGoal(
+    val id: String,
+    val revision: Long,
+    val objective: String,
+    val phase: String,
+    val blockedReason: String?,
+    val maxRounds: Int,
+    val rounds: Int,
+) {
+    val active: Boolean get() = phase == "active"
+    val paused: Boolean get() = phase == "paused" || phase == "blocked"
+    val complete: Boolean get() = phase == "complete"
+}
+
+/** 电脑上的一个后台任务（开发服务器、长命令、工作流等）。 */
+internal data class DesktopJob(
+    val id: String,
+    val kind: String,
+    val label: String,
+    val status: String,
+    val progress: String?,
+    val detail: String?,
+    val exitCode: Int?,
+    val startedAt: Long,
+    val finishedAt: Long?,
+    val outputBytes: Long,
+) {
+    val live: Boolean get() = status == "running" || status == "stopping"
+}
+
+internal data class DesktopJobOutput(val text: String, val next: Long, val gap: Boolean, val job: DesktopJob?)
+
+/** 新建会话时可选的 Agent 预设。 */
+internal data class DesktopAgentPreset(
+    val id: String,
+    val name: String,
+    val description: String?,
+    val isDefault: Boolean,
+    val broken: String?,
+)
 
 internal data class DesktopUsage(
     val input: Int?,

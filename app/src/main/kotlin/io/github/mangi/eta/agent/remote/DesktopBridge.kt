@@ -304,10 +304,11 @@ internal object DesktopBridge {
         runCatching { client.call("models.list").jsonObject }.getOrNull()?.let { _catalog.value = DesktopBridgeProtocol.parseCatalog(it) }
     }
 
-    suspend fun createSession(workspaceId: String?, cwd: String?): String {
+    suspend fun createSession(workspaceId: String?, cwd: String?, agentPreset: String? = null): String {
         val params = buildMap<String, JsonElement> {
             workspaceId?.let { put("workspaceId", JsonPrimitive(it)) }
             if (workspaceId == null) cwd?.let { put("cwd", JsonPrimitive(it)) }
+            agentPreset?.let { put("agentPreset", JsonPrimitive(it)) }
         }
         return client.call("sessions.create", params).jsonObject.string("sessionId")
             ?: throw DesktopBridgeException("bad-response", AppStrings.get(R.string.desktop_err_no_session, "电脑没有返回会话"))
@@ -560,6 +561,63 @@ internal object DesktopBridge {
         return DesktopCardResult(status = data.string("status") ?: "refused", reason = data.string("reason"), phase = data.string("phase"))
     }
 
+    /** 电脑的权限预设目录；插件或电脑不支持时为空。 */
+    suspend fun permissionCatalog(): DesktopPermissionCatalog? {
+        if (_server.value?.supports("permissions") != true) return null
+        return DesktopBridgeProtocol.parsePermissionCatalog(client.call("permissions.catalog").jsonObject)
+    }
+
+    /** 切换会话的权限预设，返回切换后的当前值；同时先在本地记下，界面不用等推送。 */
+    suspend fun setPermission(sessionId: String, preset: String): String {
+        val data = client.call("permissions.set", mapOf("sessionId" to JsonPrimitive(sessionId), "preset" to JsonPrimitive(preset))).jsonObject
+        val current = data.string("currentValue") ?: preset
+        states[sessionId]?.update { it.copy(permission = current) }
+        return current
+    }
+
+    /** 进入或退出计划模式（等同桌面上的 /plan 与 /plan off），返回电脑的回执文字。 */
+    suspend fun setPlan(sessionId: String, active: Boolean): String? {
+        val data = client.call("plan.set", mapOf("sessionId" to JsonPrimitive(sessionId), "active" to JsonPrimitive(active))).jsonObject
+        if (data.string("kind") == "error") throw DesktopBridgeException("refused", data.string("text").orEmpty())
+        return data.string("text")
+    }
+
+    /** 目标操作：create / edit 带内容，pause / resume / complete / clear 作用在当前目标上。 */
+    suspend fun actOnGoal(sessionId: String, action: String, objective: String? = null): DesktopGoal? {
+        val params = buildMap<String, JsonElement> {
+            put("sessionId", JsonPrimitive(sessionId))
+            put("action", JsonPrimitive(action))
+            objective?.let { put("objective", JsonPrimitive(it)) }
+        }
+        val goal = DesktopBridgeProtocol.parseGoal(client.call("goal.act", params).jsonObject["goal"])
+        states[sessionId]?.update { it.copy(goal = goal) }
+        return goal
+    }
+
+    /** 后台任务的输出：[from] 为空时取最后一段，之后用上次的 next 接着取。 */
+    suspend fun jobOutput(sessionId: String, jobId: String, from: Long? = null): DesktopJobOutput {
+        val params = buildMap<String, JsonElement> {
+            put("sessionId", JsonPrimitive(sessionId))
+            put("jobId", JsonPrimitive(jobId))
+            from?.let { put("from", JsonPrimitive(it)) }
+        }
+        return DesktopBridgeProtocol.parseJobOutput(client.call("jobs.output", params).jsonObject)
+    }
+
+    /** 停止一个后台任务；已经结束的返回 false。 */
+    suspend fun killJob(sessionId: String, jobId: String): Boolean {
+        val data = client.call("jobs.kill", mapOf("sessionId" to JsonPrimitive(sessionId), "jobId" to JsonPrimitive(jobId))).jsonObject
+        return data.string("result") == "requested"
+    }
+
+    /** 新建会话时可选的 Agent 预设；只有一个或插件不支持时为空，界面不显示选择。 */
+    suspend fun agentPresets(): List<DesktopAgentPreset> {
+        if (_server.value?.supports("presets") != true) return emptyList()
+        return DesktopBridgeProtocol.parsePresets(client.call("presets.list").jsonObject)
+    }
+
+    fun supports(feature: String): Boolean = _server.value?.supports(feature) == true
+
     /** 主会话下的子代理目录（状态、用量、耗时），与桌面页头的子代理菜单同源。 */
     suspend fun subagentDirectory(sessionId: String): List<DesktopSubagent> {
         val data = client.call("sessions.subagents", mapOf("sessionId" to JsonPrimitive(sessionId))).jsonObject
@@ -686,7 +744,7 @@ internal object DesktopBridge {
         val type = push.string("t") ?: return
         val sessionId = push.string("sessionId")
         when (type) {
-            "snapshot", "item", "live", "projection", "follow-error" -> {
+            "snapshot", "item", "live", "projection", "follow-error", "jobs" -> {
                 sessionId?.let { id -> states[id]?.update { it.reduce(push) } }
                 // 标题变化对所有会话推送（不只是正在看的），列表里的自动标题和改名靠它跟上。
                 if (type == "projection") push.string("title")?.let { title ->

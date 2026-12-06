@@ -962,3 +962,130 @@ test('action card projections carry title, brief and the latest phase', async ()
   ])
   assert.deepEqual(actionCardItems(null), [])
 })
+
+test('permission presets, plan, goal, background jobs and agent presets are controllable from the phone', async () => {
+  const agent = { id: 'agent-s1' }
+  const sets = []
+  const permissionPresets = {
+    catalog: () => ({ options: [{ value: 'read-only', name: 'Read only', description: 'No writes' }, { value: 'full-access', name: 'Full access' }],
+      defaultOptions: [], defaultPreset: 'read-only' }),
+    setPreset(request) {
+      sets.push(request)
+      if (request.preset === 'nope') throw new Error('unknown preset "nope"')
+      return { currentValue: request.preset }
+    },
+  }
+  let goal = { id: 'g1', revision: 2, objective: 'Ship it', phase: 'active', maxGoalRounds: 10, roundsStarted: 3, createdAt: 1, updatedAt: 2, activation: 'armed' }
+  const goalCalls = []
+  const goals = {
+    get: target => { assert.equal(target, agent); return goal ?? undefined },
+    create: (target, request) => { goalCalls.push(['create', request]); goal = { ...goal, id: 'g2', revision: 1, objective: request.objective, roundsStarted: 0 }; return goal },
+    edit: (target, ref, request) => { goalCalls.push(['edit', ref, request]); goal = { ...goal, revision: goal.revision + 1, objective: request.objective }; return goal },
+    pause: (target, ref) => { goalCalls.push(['pause', ref]); goal = { ...goal, revision: goal.revision + 1, phase: 'paused' }; return goal },
+    resume: (target, ref) => { goalCalls.push(['resume', ref]); throw new Error('goal "g1" exhausted 10 goal rounds') },
+    complete: (target, ref) => { goalCalls.push(['complete', ref]); return goal },
+    clear: (target, ref) => { goalCalls.push(['clear', ref]); goal = null; return ref },
+  }
+  const listeners = []
+  const job = { id: 'bash-1', kind: 'bash', label: 'npm run dev', status: 'running', progress: 'watching', startedAt: 5, output: { total: 12, earliest: 0 } }
+  const killed = []
+  const jobs = {
+    list: caller => caller === 's1' ? [job] : [],
+    get: (id, caller) => { if (id !== 'bash-1' || caller !== 's1') throw new Error(`unknown job ${id}`); return job },
+    readAt: (id, from) => ({ chunks: [{ at: 0, text: 'hello world\n'.slice(from), channel: 'stdout' }], next: 12, lossy: false }),
+    kill: (id, caller, reason) => { killed.push([id, caller, reason]); return 'requested' },
+    events: { subscribe(filter, listener) { listeners.push([filter, listener]); return () => listeners.splice(listeners.findIndex(item => item[1] === listener), 1) } },
+  }
+  const agentPresets = {
+    async remoteExportList() {
+      return { presets: [{ id: 'standard', name: 'Standard', description: 'Everyday coding', isDefault: true }, { id: 'broken', broken: 'missing plugin' }] }
+    },
+  }
+  const commandLines = []
+  const commands = {
+    list: () => [],
+    async execute(target, line) { commandLines.push(line); return { commandId: 'k1', result: { kind: 'success', text: line === '/plan' ? 'Plan mode on.' : 'Plan mode off.' } } },
+  }
+  const { fake, handle, url } = await setup({ permissionPresets, goals, jobs, agentPresets, commands })
+  fake.controller.resolveAgent = async () => ({ agent })
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  for (const feature of ['permissions', 'goal', 'jobs', 'presets', 'plan']) assert.ok(hello.features.includes(feature), feature)
+
+  assert.deepEqual(await c.call('permissions.catalog'), { defaultPreset: 'read-only', options: [
+    { value: 'read-only', name: 'Read only', description: 'No writes' }, { value: 'full-access', name: 'Full access' }] })
+  assert.deepEqual(await c.call('permissions.set', { sessionId: 's1', preset: 'full-access' }), { currentValue: 'full-access' })
+  assert.deepEqual(sets[0], { sessionId: 's1', preset: 'full-access' })
+  await assert.rejects(c.call('permissions.set', { sessionId: 's1', preset: 'nope' }), (error) => error.code === 'refused' && /unknown preset/.test(error.message))
+
+  assert.deepEqual(await c.call('plan.set', { sessionId: 's1', active: true }), { commandId: 'k1', kind: 'success', text: 'Plan mode on.' })
+  await c.call('plan.set', { sessionId: 's1', active: false })
+  assert.deepEqual(commandLines, ['/plan', '/plan off'])
+
+  const paused = await c.call('goal.act', { sessionId: 's1', action: 'pause' })
+  assert.deepEqual(paused.goal, { id: 'g1', revision: 3, objective: 'Ship it', phase: 'paused', maxRounds: 10, rounds: 3, updatedAt: 2 })
+  assert.deepEqual(goalCalls[0], ['pause', { id: 'g1', revision: 2 }])
+  await assert.rejects(c.call('goal.act', { sessionId: 's1', action: 'resume' }), (error) => error.code === 'refused' && /exhausted/.test(error.message))
+  assert.equal((await c.call('goal.act', { sessionId: 's1', action: 'edit', objective: ' Ship v2 ' })).goal.objective, 'Ship v2')
+  await assert.rejects(c.call('goal.act', { sessionId: 's1', action: 'edit', objective: '  ' }), (error) => error.code === 'bad-request')
+  await assert.rejects(c.call('goal.act', { sessionId: 's1', action: 'explode' }), (error) => error.code === 'bad-request')
+  assert.deepEqual(await c.call('goal.act', { sessionId: 's1', action: 'clear' }), { goal: null })
+  await assert.rejects(c.call('goal.act', { sessionId: 's1', action: 'pause' }), (error) => error.code === 'not-found')
+  assert.equal((await c.call('goal.act', { sessionId: 's1', action: 'create', objective: 'New aim' })).goal.objective, 'New aim')
+
+  assert.deepEqual(await c.call('jobs.list', { sessionId: 's1' }), { jobs: [
+    { id: 'bash-1', kind: 'bash', label: 'npm run dev', status: 'running', progress: 'watching', startedAt: 5, outputBytes: 12 }] })
+  const output = await c.call('jobs.output', { sessionId: 's1', jobId: 'bash-1' })
+  assert.equal(output.text, 'hello world\n')
+  assert.equal(output.next, 12)
+  assert.equal(output.gap, false)
+  assert.equal((await c.call('jobs.output', { sessionId: 's1', jobId: 'bash-1', from: 6 })).text, 'world\n')
+  await assert.rejects(c.call('jobs.output', { sessionId: 's1', jobId: 'other' }), (error) => error.code === 'not-found')
+  assert.deepEqual(await c.call('jobs.kill', { sessionId: 's1', jobId: 'bash-1' }), { result: 'requested' })
+  assert.deepEqual(killed, [['bash-1', 's1', 'stopped from the phone']])
+
+  assert.deepEqual(await c.call('presets.list'), { presets: [
+    { id: 'standard', name: 'Standard', description: 'Everyday coding', isDefault: true }, { id: 'broken', name: 'broken', isDefault: false, broken: 'missing plugin' }] })
+
+  // Following a session brings its jobs in the snapshot, then pushes roster changes.
+  await c.call('sessions.follow', { sessionId: 's1' })
+  fake.follow.push({ type: 'snapshot', cursor: 1, records: [], projections: { asOfSeq: 1, values: {
+    permissions: { currentValue: 'read-only' }, plan: { active: true, pending: false }, agentPreset: 'standard',
+    goal: { goal: { id: 'g9', revision: 1, objective: 'Aim', phase: 'blocked', blockedReason: { code: 'x', message: 'needs input' }, maxGoalRounds: 5 }, roundsStarted: 1, createdAt: 1, updatedAt: 4 } } } })
+  const snapshot = await c.next(m => m.t === 'snapshot')
+  assert.deepEqual(snapshot.permission, { currentValue: 'read-only' })
+  assert.deepEqual(snapshot.plan, { active: true, pending: false })
+  assert.equal(snapshot.preset, 'standard')
+  assert.deepEqual(snapshot.goal, { id: 'g9', revision: 1, objective: 'Aim', phase: 'blocked', blockedReason: 'needs input', maxRounds: 5, rounds: 1, updatedAt: 4 })
+  assert.equal(snapshot.jobs.length, 1)
+  assert.deepEqual(listeners[0][0], { owner: 's1' })
+  job.status = 'completed'
+  job.exitCode = 0
+  listeners[0][1]({ type: 'output', id: 'bash-1', total: 20 })
+  listeners[0][1]({ type: 'settled', job, cause: 'producer', awaited: false })
+  listeners[0][1]({ type: 'removed', job })
+  const pushed = await c.next(m => m.t === 'jobs')
+  assert.equal(pushed.jobs[0].status, 'completed')
+  assert.equal(pushed.jobs[0].exitCode, 0)
+  fake.project('s1', 5, [{ key: 'goal', val: null }, { key: 'permissions', val: { currentValue: 'full-access' } }])
+  const projection = await c.next(m => m.t === 'projection' && m.seq === 5)
+  assert.equal(projection.goal, null)
+  assert.deepEqual(projection.permission, { currentValue: 'full-access' })
+  await c.call('sessions.unfollow', { sessionId: 's1' })
+  assert.equal(listeners.length, 0)
+  c.ws.close()
+  await handle.close()
+})
+
+test('without the control services their ops are unavailable', async () => {
+  const { handle, url } = await setup()
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  for (const feature of ['permissions', 'goal', 'jobs', 'presets', 'plan']) assert.ok(!hello.features.includes(feature), feature)
+  await assert.rejects(c.call('permissions.catalog'), (error) => error.code === 'unavailable')
+  await assert.rejects(c.call('goal.act', { sessionId: 's1', action: 'pause' }), (error) => error.code === 'unavailable')
+  await assert.rejects(c.call('jobs.list', { sessionId: 's1' }), (error) => error.code === 'unavailable')
+  await assert.rejects(c.call('presets.list'), (error) => error.code === 'unavailable')
+  c.ws.close()
+  await handle.close()
+})

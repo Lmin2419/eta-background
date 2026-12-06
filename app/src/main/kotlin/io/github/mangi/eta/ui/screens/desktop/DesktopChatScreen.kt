@@ -186,6 +186,9 @@ internal fun DesktopChatScreen(
     val unsupported = stringResource(R.string.desktop_action_unsupported)
     val readOnlyText = stringResource(R.string.desktop_subagent_readonly)
     var showSettings by remember(sessionId) { mutableStateOf(false) }
+    var showPermission by remember(sessionId) { mutableStateOf(false) }
+    var showGoal by remember(sessionId) { mutableStateOf(false) }
+    var showJobs by remember(sessionId) { mutableStateOf(false) }
     var subagentDirectory by remember(sessionId) { mutableStateOf<List<DesktopSubagent>?>(null) }
     var showSubagents by remember(sessionId) { mutableStateOf(false) }
     // 运行中的本轮已用时长，每秒刷新（对应桌面「深度求索中，用时 …」）。
@@ -438,6 +441,14 @@ internal fun DesktopChatScreen(
             ) {
                 DesktopRunStrip(runningForMs, onStop = { run { DesktopBridge.cancel(sessionId) } }, onDetails = { showSettings = true })
             }
+            if (!isChild) DesktopModeStrip(
+                plan = DesktopSessionControls.planTarget(state.plan),
+                goal = state.goal,
+                onPlan = { showSettings = true },
+                onGoal = { showGoal = true },
+                liveJobs = if (server?.supports("jobs") == true) state.jobs.count { it.live } else 0,
+                onJobs = { showJobs = true },
+            )
             sessionApprovals.firstOrNull()?.let { approval ->
                 DesktopApprovalCard(approval) { allow -> answerApproval(approval, allow) }
             }
@@ -457,7 +468,14 @@ internal fun DesktopChatScreen(
     // 与手机对话同一套顶部：左边玻璃返回钮，中间玻璃胶囊（上行会话标题、下行「电脑 · 工作区」，
     // 点一下打开会话设置，模型也在那里选），右边玻璃铃铛和子代理。
     val title = state.title?.takeIf { it.isNotBlank() } ?: listTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled)
-    val subtitle = listOfNotNull(stringResource(R.string.desktop_title), workspaceTitle?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    // 计划模式和完全访问要一眼看得到：跟在副标题后面。
+    val permissionValue = state.permission
+    val subtitle = listOfNotNull(
+        stringResource(R.string.desktop_title),
+        workspaceTitle?.takeIf { it.isNotBlank() },
+        stringResource(R.string.desktop_plan_mode).takeIf { DesktopSessionControls.planTarget(state.plan) },
+        permissionValue?.takeIf { DesktopSessionControls.isDangerous(it) }?.let { DesktopSessionControls.permissionName(resources, it) },
+    ).joinToString(" · ")
     DesktopChatFrame(
         title = title,
         subtitle = subtitle,
@@ -693,7 +711,34 @@ internal fun DesktopChatScreen(
         onBranch = if (canFork) ({ showSettings = false; branchFrom(null) }) else null,
         onCompact = if (commands.any { it.name == "compact" }) ({ showSettings = false; runSlash("/compact") }) else null,
         onExport = if (!isChild) ({ showSettings = false; exportConversation() }) else null,
+        controls = if (isChild) DesktopControlRows() else DesktopControlRows(
+            permission = permissionValue?.takeIf { server?.supports("permissions") == true }
+                ?.let { DesktopSessionControls.permissionName(resources, it) },
+            permissionDangerous = permissionValue?.let(DesktopSessionControls::isDangerous) == true,
+            onPermission = { showSettings = false; showPermission = true },
+            planOn = state.plan?.takeIf { server?.supports("plan") == true }?.let { DesktopSessionControls.planTarget(it) },
+            planPending = state.plan?.pending == true,
+            onPlan = { on -> run { DesktopBridge.setPlan(sessionId, on) } },
+            goal = if (server?.supports("goal") == true) {
+                state.goal?.takeIf { !it.complete }?.objective ?: stringResource(R.string.desktop_goal_none)
+            } else null,
+            onGoal = { showSettings = false; showGoal = true },
+            jobs = state.jobs.takeIf { it.isNotEmpty() && server?.supports("jobs") == true }
+                ?.let { DesktopSessionControls.jobsSummary(resources, it) },
+            onJobs = { showSettings = false; showJobs = true },
+        ),
     )
+    DesktopPermissionDialog(
+        show = showPermission,
+        current = permissionValue,
+        onDismiss = { showPermission = false },
+        onPick = { preset ->
+            showPermission = false
+            run { DesktopBridge.setPermission(sessionId, preset) }
+        },
+    )
+    DesktopGoalDialog(show = showGoal, sessionId = sessionId, goal = state.goal, onDismiss = { showGoal = false })
+    DesktopJobsSheet(show = showJobs, sessionId = sessionId, jobs = state.jobs, onDismiss = { showJobs = false })
     DesktopSubagentSheet(
         show = showSubagents,
         children = subagentDirectory,

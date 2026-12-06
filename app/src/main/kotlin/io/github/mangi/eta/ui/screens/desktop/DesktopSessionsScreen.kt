@@ -98,6 +98,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import kotlinx.coroutines.launch
+import io.github.mangi.eta.agent.remote.DesktopAgentPreset
 import top.yukonga.miuix.kmp.basic.Icon
 
 /** 电脑端会话列表：最近任务在前，其后按 DSH 工作区分组（可收起）；空白「新对话」与归档会话不进主列表。 */
@@ -146,12 +147,22 @@ internal fun DesktopSessionsScreen(
     fun failed(error: DesktopBridgeException) =
         io.github.mangi.eta.ui.components.EtaToastCenter.show(context, error.display(resources), Toast.LENGTH_SHORT)
 
-    fun create(workspace: DesktopWorkspace?) {
+    // 电脑上有多个可用的 Agent 预设时，新建会话前先选一个（21 号 D9）；只有一个时直接建。
+    val server by DesktopBridge.server.collectAsState()
+    var presets by remember { mutableStateOf<List<DesktopAgentPreset>>(emptyList()) }
+    var pickFor by remember { mutableStateOf<Pair<DesktopWorkspace?, List<DesktopAgentPreset>>?>(null) }
+    LaunchedEffect(connected, server) {
+        if (connected && server?.supports("presets") == true) {
+            presets = runCatching { DesktopBridge.agentPresets() }.getOrDefault(emptyList())
+        }
+    }
+
+    fun createWith(workspace: DesktopWorkspace?, preset: String?) {
         if (creating) return
         creating = true
         scope.launch {
             try {
-                onOpenSession(DesktopBridge.createSession(workspace?.id, workspace?.path))
+                onOpenSession(DesktopBridge.createSession(workspace?.id, workspace?.path, preset))
             } catch (error: DesktopBridgeException) {
                 failed(error)
             } finally {
@@ -159,6 +170,20 @@ internal fun DesktopSessionsScreen(
             }
         }
     }
+
+    fun create(workspace: DesktopWorkspace?) {
+        val usable = presets.filter { it.broken == null }
+        if (usable.size > 1) pickFor = workspace to presets else createWith(workspace, null)
+    }
+    DesktopPresetDialog(
+        presets = pickFor?.second,
+        onDismiss = { pickFor = null },
+        onPick = { preset ->
+            val workspace = pickFor?.first
+            pickFor = null
+            createWith(workspace, preset)
+        },
+    )
 
     fun act(block: suspend () -> Unit) {
         scope.launch {

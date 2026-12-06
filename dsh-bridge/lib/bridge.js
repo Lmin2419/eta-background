@@ -18,6 +18,10 @@ const MAX_CHANGED_FILES = 200
 const MAX_DIFF_LINES = 3000
 const MAX_DIFF_LINE_CHARS = 1000
 const MAX_FULL_RESULT_CHARS = 200_000
+const MAX_JOB_OUTPUT = 64 * 1024
+const MAX_JOBS = 50
+const JOBS_PUSH_MS = 200
+const GOAL_ACTIONS = new Set(['create', 'edit', 'pause', 'resume', 'complete', 'clear'])
 
 /** @param {string} path */
 function mediaTypeOf(path) {
@@ -678,7 +682,12 @@ class Client {
             ...(this.host.commands === undefined ? [] : ['commands']),
             'tool-meta', 'tool-result',
             ...(typeof this.host.workspaceChanges?.summary === 'function' ? ['changes'] : []),
-            ...(typeof this.host.actionCards?.act === 'function' ? ['action-cards'] : [])],
+            ...(typeof this.host.actionCards?.act === 'function' ? ['action-cards'] : []),
+            ...(typeof this.host.permissionPresets?.catalog === 'function' ? ['permissions'] : []),
+            ...(typeof this.host.goals?.get === 'function' ? ['goal'] : []),
+            ...(typeof this.host.jobs?.list === 'function' ? ['jobs'] : []),
+            ...(typeof this.host.agentPresets?.remoteExportList === 'function' ? ['presets'] : []),
+            ...(this.host.commands === undefined ? [] : ['plan'])],
           tunnel: this.host.tunnel?.() ?? null,
         }
       case 'client.heartbeat': {
@@ -816,6 +825,22 @@ class Client {
         return this.toolResult(m)
       case 'actionCards.act':
         return this.actOnCard(requireString(m.sessionId, 'sessionId'), requireString(m.cardId, 'cardId'), requireString(m.verb, 'verb'))
+      case 'permissions.catalog':
+        return this.permissionCatalog()
+      case 'permissions.set':
+        return this.setPermission(requireString(m.sessionId, 'sessionId'), requireString(m.preset, 'preset'))
+      case 'plan.set':
+        return this.runCommand(requireString(m.sessionId, 'sessionId'), m.active === true ? '/plan' : '/plan off')
+      case 'goal.act':
+        return this.actOnGoal(requireString(m.sessionId, 'sessionId'), requireString(m.action, 'action'), m.objective)
+      case 'jobs.list':
+        return { jobs: this.jobRows(requireString(m.sessionId, 'sessionId')) }
+      case 'jobs.output':
+        return this.jobOutput(requireString(m.sessionId, 'sessionId'), requireString(m.jobId, 'jobId'), m.from)
+      case 'jobs.kill':
+        return this.killJob(requireString(m.sessionId, 'sessionId'), requireString(m.jobId, 'jobId'))
+      case 'presets.list':
+        return this.presetRoster()
       default:
         throw new BridgeError('unknown-op', `unknown op ${JSON.stringify(m?.op)}`)
     }
@@ -1118,6 +1143,127 @@ class Client {
     }
   }
 
+  /** The process-level permission presets the phone can switch between. */
+  permissionCatalog() {
+    const presets = this.host.permissionPresets
+    if (typeof presets?.catalog !== 'function') throw new BridgeError('unavailable', 'this DSH has no permission presets')
+    const catalog = presets.catalog()
+    return {
+      options: presetOptions(catalog?.options),
+      defaultPreset: typeof catalog?.defaultPreset === 'string' ? catalog.defaultPreset : null,
+    }
+  }
+
+  /**
+   * Switch one Session's permission preset. The switch writes to the live log, so the
+   * Session is opened first.
+   * @param {string} sessionId @param {string} preset
+   */
+  async setPermission(sessionId, preset) {
+    const presets = this.host.permissionPresets
+    if (typeof presets?.catalog !== 'function') throw new BridgeError('unavailable', 'this DSH has no permission presets')
+    const agent = await this.agentFor(sessionId)
+    try {
+      // The `set` Remote is `setPreset(request)`; the in-process `set(session, name)` is the fallback.
+      if (typeof presets.setPreset === 'function') {
+        return { currentValue: String(presets.setPreset({ sessionId, preset })?.currentValue ?? preset) }
+      }
+      presets.set(agent.session, preset)
+      return { currentValue: String(presets.current?.(agent.session) ?? preset) }
+    } catch (error) {
+      throw new BridgeError('refused', errorText(error))
+    }
+  }
+
+  /**
+   * Act on the Session's goal: create or edit it with an objective, or pause, resume,
+   * complete or clear the current one against its latest revision.
+   * @param {string} sessionId @param {string} action @param {unknown} objective
+   */
+  async actOnGoal(sessionId, action, objective) {
+    const goals = this.host.goals
+    if (typeof goals?.get !== 'function') throw new BridgeError('unavailable', 'this DSH has no session goals')
+    if (!GOAL_ACTIONS.has(action)) throw new BridgeError('bad-request', `unknown goal action ${JSON.stringify(action)}`)
+    const agent = await this.agentFor(sessionId)
+    const text = typeof objective === 'string' ? objective.trim() : ''
+    if ((action === 'create' || action === 'edit') && text.length === 0) throw new BridgeError('bad-request', 'objective is required')
+    try {
+      if (action === 'create') return { goal: goalItem(goals.create(agent, { objective: text })) }
+      const current = goals.get(agent)
+      if (current === undefined || current === null) throw new BridgeError('not-found', 'this session has no goal')
+      const ref = { id: current.id, revision: current.revision }
+      if (action === 'clear') {
+        goals.clear(agent, ref)
+        return { goal: null }
+      }
+      const view = action === 'edit' ? goals.edit(agent, ref, { objective: text }) : goals[action](agent, ref)
+      return { goal: goalItem(view) }
+    } catch (error) {
+      if (error instanceof BridgeError) throw error
+      throw new BridgeError('refused', errorText(error))
+    }
+  }
+
+  /** Background jobs this Session can see, newest last. @param {string} sessionId */
+  jobRows(sessionId) {
+    const jobs = this.host.jobs
+    if (typeof jobs?.list !== 'function') throw new BridgeError('unavailable', 'this DSH has no background jobs')
+    return jobItems(jobs.list(sessionId))
+  }
+
+  /**
+   * Retained output of one job from [from] (default: the last [MAX_JOB_OUTPUT] bytes).
+   * Reading does not move the model's own cursor.
+   * @param {string} sessionId @param {string} jobId @param {unknown} from
+   */
+  jobOutput(sessionId, jobId, from) {
+    const jobs = this.host.jobs
+    if (typeof jobs?.readAt !== 'function') throw new BridgeError('unavailable', 'this DSH has no background jobs')
+    try {
+      const view = jobs.get(jobId, sessionId)
+      const total = Number(view?.output?.total ?? 0)
+      const earliest = Number(view?.output?.earliest ?? 0)
+      const start = Number.isInteger(from) && from >= 0 ? from : Math.max(earliest, total - MAX_JOB_OUTPUT)
+      const read = jobs.readAt(jobId, start, sessionId)
+      let text = (read?.chunks ?? []).map(chunk => String(chunk?.text ?? '')).join('')
+      let gap = read?.lossy === true || (read?.chunks ?? []).some(chunk => chunk?.gapBefore === true) ||
+        (!Number.isInteger(from) && start > 0)
+      if (text.length > MAX_JOB_OUTPUT) {
+        text = text.slice(text.length - MAX_JOB_OUTPUT)
+        gap = true
+      }
+      return { text, next: Number(read?.next ?? total), gap, job: jobItems([view])[0] ?? null }
+    } catch (error) {
+      throw new BridgeError('not-found', errorText(error))
+    }
+  }
+
+  /** @param {string} sessionId @param {string} jobId */
+  killJob(sessionId, jobId) {
+    const jobs = this.host.jobs
+    if (typeof jobs?.kill !== 'function') throw new BridgeError('unavailable', 'this DSH has no background jobs')
+    try {
+      return { result: jobs.kill(jobId, sessionId, 'stopped from the phone') }
+    } catch (error) {
+      throw new BridgeError('not-found', errorText(error))
+    }
+  }
+
+  /** Agent presets a new Session can start with. */
+  async presetRoster() {
+    const registry = this.host.agentPresets
+    if (typeof registry?.remoteExportList !== 'function') throw new BridgeError('unavailable', 'this DSH has no agent presets')
+    const roster = await registry.remoteExportList()
+    const presets = (Array.isArray(roster?.presets) ? roster.presets : []).filter(row => typeof row?.id === 'string').map(row => ({
+      id: row.id,
+      name: typeof row.name === 'string' && row.name.length > 0 ? row.name : row.id,
+      ...(typeof row.description === 'string' ? { description: clip(row.description, 400).text } : {}),
+      isDefault: row.isDefault === true,
+      ...(typeof row.broken === 'string' ? { broken: clip(row.broken, 400).text } : {}),
+    }))
+    return { presets }
+  }
+
   /** Path candidates come exclusively from the addressed session's host provider. */
   async completeFiles(sessionId, query) {
     const provider = this.host.fileReferences
@@ -1265,6 +1411,34 @@ class Follow {
     this.stopped = false
     /** @type {any[] | null} projection frames waiting for the snapshot cursor */
     this.heldProjections = []
+    this.jobsTimer = null
+    this.disposeJobs = null
+  }
+
+  /** Background jobs of a top-level Session, or null when the host has none. */
+  jobRows() {
+    const jobs = this.client.host.jobs
+    if (this.address.kind !== 'session' || typeof jobs?.list !== 'function') return null
+    try {
+      return jobItems(jobs.list(this.sessionId))
+    } catch (error) {
+      this.client.host.logger?.debug?.(`dsh-bridge: jobs of ${this.sessionId}: ${error instanceof Error ? error.message : String(error)}`)
+      return null
+    }
+  }
+
+  /** Job lifecycle changes reach the phone as one coalesced roster. */
+  watchJobs() {
+    const jobs = this.client.host.jobs
+    if (this.address.kind !== 'session' || typeof jobs?.events?.subscribe !== 'function') return
+    this.disposeJobs = jobs.events.subscribe({ owner: this.sessionId }, event => {
+      if (event?.type === 'output' || this.stopped || this.jobsTimer !== null) return
+      this.jobsTimer = setTimeout(() => {
+        this.jobsTimer = null
+        const rows = this.jobRows()
+        if (rows !== null) this.send({ t: 'jobs', sessionId: this.sessionId, jobs: rows })
+      }, JOBS_PUSH_MS)
+    })
   }
 
   stop() {
@@ -1278,6 +1452,10 @@ class Follow {
     this.abort.abort()
     if (this.flushTimer !== null) clearTimeout(this.flushTimer)
     this.flushTimer = null
+    if (this.jobsTimer !== null) clearTimeout(this.jobsTimer)
+    this.jobsTimer = null
+    this.disposeJobs?.()
+    this.disposeJobs = null
   }
 
   /** @param {object} message */
@@ -1293,6 +1471,7 @@ class Follow {
     const followers = this.client.bridge.followers
     if (!followers.has(this.sessionId)) followers.set(this.sessionId, new Set())
     followers.get(this.sessionId).add(this)
+    this.watchJobs()
     const frames = controller.follow({
       address: this.address,
       assistantStream: true,
@@ -1361,6 +1540,7 @@ class Follow {
       title: typeof values.title === 'string' ? values.title : null,
       model: values.modelSelection ?? null,
       ...extraProjections(values),
+      jobs: this.jobRows(),
       queue: inboxItems(values.inbox),
       cwd: frame.header?.cwd ?? null,
       live,
@@ -1478,12 +1658,19 @@ const EXTRA_PROJECTIONS = {
   subagentTiming: 'timing',
   userQuestions: 'questions',
   actionCards: 'cards',
+  permissions: 'permission',
+  plan: 'plan',
+  goal: 'goal',
+  agentPreset: 'preset',
 }
 
 /** @param {string} key @param {any} value */
 function projectionValue(key, value) {
   if (value === undefined || value === null) return null
   if (key === 'actionCards') return actionCardItems(value)
+  if (key === 'goal') return goalItem(value)
+  if (key === 'permissions') return typeof value.currentValue === 'string' ? { currentValue: value.currentValue } : null
+  if (key === 'plan') return { active: value.active === true, pending: value.pending === true }
   if (key === 'userQuestions') {
     const active = Array.isArray(value.active) ? value.active : []
     return {
@@ -1516,6 +1703,61 @@ export function actionCardItems(view) {
       ...(typeof decision?.phase === 'string' ? { phase: decision.phase } : {}),
     }
   })
+}
+
+/**
+ * The goal as the phone renders it, from either the `goal` projection value
+ * (`{ goal, roundsStarted, ... }`) or a service view (the snapshot fields at top level).
+ * @param {any} value
+ */
+export function goalItem(value) {
+  if (value === undefined || value === null) return null
+  const goal = value.goal !== null && typeof value.goal === 'object' ? value.goal : value
+  if (typeof goal.id !== 'string' || typeof goal.objective !== 'string') return null
+  return {
+    id: goal.id,
+    revision: Number(goal.revision ?? 0),
+    objective: clip(goal.objective, 4000).text,
+    phase: String(goal.phase ?? 'active'),
+    ...(goal.blockedReason?.message ? { blockedReason: clip(String(goal.blockedReason.message), 1000).text } : {}),
+    maxRounds: Number(goal.maxGoalRounds ?? 0),
+    rounds: Number(value.roundsStarted ?? 0),
+    ...(typeof value.updatedAt === 'number' ? { updatedAt: value.updatedAt } : {}),
+  }
+}
+
+/** @param {any} options */
+export function presetOptions(options) {
+  return (Array.isArray(options) ? options : []).filter(option => typeof option?.value === 'string').map(option => ({
+    value: option.value,
+    name: typeof option.name === 'string' && option.name.length > 0 ? option.name : option.value,
+    ...(typeof option.description === 'string' ? { description: clip(option.description, 400).text } : {}),
+  }))
+}
+
+/**
+ * Jobs as the phone lists them: label, status, live progress line and exit facts.
+ * @param {any} views
+ */
+export function jobItems(views) {
+  return (Array.isArray(views) ? views : []).filter(job => typeof job?.id === 'string').slice(-MAX_JOBS).map(job => ({
+    id: job.id,
+    kind: String(job.kind ?? ''),
+    label: clip(String(job.label ?? job.id), 300).text,
+    status: String(job.status ?? 'running'),
+    ...(typeof job.progress === 'string' ? { progress: clip(job.progress, 200).text } : {}),
+    ...(typeof job.detail === 'string' ? { detail: clip(job.detail, 400).text } : {}),
+    ...(typeof job.exitCode === 'number' ? { exitCode: job.exitCode } : {}),
+    startedAt: Number(job.startedAt ?? 0),
+    ...(typeof job.finishedAt === 'number' ? { finishedAt: job.finishedAt } : {}),
+    outputBytes: Number(job.output?.total ?? 0),
+  }))
+}
+
+/** @param {unknown} error */
+function errorText(error) {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.length > 0 ? message.slice(0, 500) : 'refused'
 }
 
 /** @param {Record<string, any>} values */

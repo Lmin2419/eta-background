@@ -198,6 +198,8 @@ internal fun DesktopSessionSheet(
     onBranch: (() -> Unit)? = null,
     onCompact: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null,
+    /** 会话控制（插件 0.9.0 起）；为空的不显示。 */
+    controls: DesktopControlRows = DesktopControlRows(),
 ) {
     val res = LocalResources.current
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() * 0.8f }
@@ -242,6 +244,44 @@ internal fun DesktopSessionSheet(
                     ) {
                         efforts.forEach { option ->
                             EtaChoiceChip(option.displayName, option == effort, { onEffort(option) }, enabled = !busy)
+                        }
+                    }
+                }
+            }
+            if (controls.any) {
+                item(key = "controls") {
+                    EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+                        controls.permission?.let { label ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_permission_title),
+                                summary = label,
+                                titleColor = if (controls.permissionDangerous) {
+                                    top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(color = EtaTheme.colors.danger)
+                                } else top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(),
+                                onClick = controls.onPermission,
+                            )
+                        }
+                        controls.planOn?.let { on ->
+                            EtaSwitchPreference(
+                                title = stringResource(R.string.desktop_plan_mode),
+                                summary = stringResource(if (controls.planPending) R.string.desktop_plan_pending else R.string.desktop_plan_mode_summary),
+                                checked = on,
+                                onCheckedChange = controls.onPlan,
+                            )
+                        }
+                        controls.goal?.let { summary ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_goal_title),
+                                summary = summary,
+                                onClick = controls.onGoal,
+                            )
+                        }
+                        controls.jobs?.let { summary ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_jobs_title),
+                                summary = summary,
+                                onClick = controls.onJobs,
+                            )
                         }
                     }
                 }
@@ -328,6 +368,22 @@ internal fun DesktopSessionSheet(
             }
         }
     }
+}
+
+/** 会话设置里的控制行：文字为空的那一行不显示。 */
+internal data class DesktopControlRows(
+    val permission: String? = null,
+    val permissionDangerous: Boolean = false,
+    val onPermission: () -> Unit = {},
+    val planOn: Boolean? = null,
+    val planPending: Boolean = false,
+    val onPlan: (Boolean) -> Unit = {},
+    val goal: String? = null,
+    val onGoal: () -> Unit = {},
+    val jobs: String? = null,
+    val onJobs: () -> Unit = {},
+) {
+    val any: Boolean get() = permission != null || planOn != null || goal != null || jobs != null
 }
 
 /** 设置面板顶部的一个数字卡：大号数值 + 小字标签。 */

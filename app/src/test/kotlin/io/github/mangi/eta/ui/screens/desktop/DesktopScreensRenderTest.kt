@@ -341,6 +341,61 @@ class DesktopScreensRenderTest {
         }
     }
 
+    private val controlGoal = io.github.mangi.eta.agent.remote.DesktopGoal("g1", 3, "把登录流程的单测补齐并全部跑通", "paused", null, 10, 4)
+    private val controlJobs = listOf(
+        io.github.mangi.eta.agent.remote.DesktopJob("bash-1", "bash", "npm run dev -- --port 5173", "running", "watching for changes", null, null, 1, null, 1200),
+        io.github.mangi.eta.agent.remote.DesktopJob("bash-2", "bash", "npm test", "completed", null, null, 1, 1, 2, 4000),
+        io.github.mangi.eta.agent.remote.DesktopJob("wf-1", "workflow", "release-check", "killed", null, null, null, 1, 3, 10),
+    )
+
+    @Test fun sessionSheetControlsLight() {
+        val state = chatState().copy(permission = "workspace-write", goal = controlGoal, jobs = controlJobs,
+            plan = io.github.mangi.eta.agent.remote.DesktopPlanState(active = true, pending = false))
+        val catalog = io.github.mangi.eta.agent.remote.DesktopBridgeProtocol.parseCatalog(Json.parseToJsonElement(
+            """{"default":{"provider":"deepseek","model":"deepseek-v4-pro"},"groups":[{"id":"deepseek","name":"DeepSeek","models":[
+              {"id":"deepseek-v4-pro","name":"DeepSeek V4 Pro","reasoning":{"efforts":[{"id":"off"},{"id":"high"}],"defaultEffort":"high"}}]}]}""",
+        ).jsonObject)
+        val picker = DesktopChatProjector.modelPicker(catalog, state)
+        val (efforts, effort) = DesktopChatProjector.reasoningEfforts(catalog, state)
+        renderSheet("desktop-session-controls-light") { show ->
+            val res = androidx.compose.ui.platform.LocalResources.current
+            DesktopSessionSheet(show, state, picker, efforts, effort, allowModelChange = true, busy = false, onDismiss = {}, onModel = {}, onEffort = {},
+                controls = DesktopControlRows(
+                    permission = DesktopSessionControls.permissionName(res, "workspace-write"),
+                    planOn = true,
+                    goal = controlGoal.objective,
+                    jobs = DesktopSessionControls.jobsSummary(res, controlJobs),
+                ))
+        }
+    }
+
+    @Test fun goalDialogLight() = renderSheet("desktop-goal-dialog-light") { show ->
+        DesktopGoalDialog(show, "s1", controlGoal, onDismiss = {})
+    }
+
+    @Test fun goalDialogEmptyLight() = renderSheet("desktop-goal-dialog-empty-light") { show ->
+        DesktopGoalDialog(show, "s1", null, onDismiss = {})
+    }
+
+    @Test fun jobsSheetLight() = renderSheet("desktop-jobs-sheet-light") { show ->
+        DesktopJobsSheet(show, "s1", controlJobs, onDismiss = {})
+    }
+
+    @Test fun presetDialogLight() = renderSheet("desktop-preset-dialog-light") { show ->
+        DesktopPresetDialog(if (show) listOf(
+            io.github.mangi.eta.agent.remote.DesktopAgentPreset("standard", "standard", null, isDefault = true, broken = null),
+            io.github.mangi.eta.agent.remote.DesktopAgentPreset("ptc", "ptc", null, isDefault = false, broken = null),
+            io.github.mangi.eta.agent.remote.DesktopAgentPreset("lab", "Lab", null, isDefault = false, broken = "missing plugin"),
+        ) else null, onDismiss = {}, onPick = {})
+    }
+
+    @Test fun modeStripLight() = renderSheet("desktop-mode-strip-light") { _ ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 120.dp)) {
+            DesktopModeStrip(plan = true, goal = controlGoal.copy(phase = "active"), onPlan = {}, onGoal = {}, liveJobs = 1)
+            DesktopModeStrip(plan = false, goal = controlGoal, onPlan = {}, onGoal = {})
+        }
+    }
+
     @Test fun inputCardsLight() = renderSheet("desktop-input-cards-light") { _ ->
         androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 120.dp)) {
             DesktopCommandSuggestions(listOf(
