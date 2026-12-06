@@ -196,6 +196,54 @@ class DesktopScreensRenderTest {
         }
     }
 
+    private fun workflowCards(): List<Pair<String, io.github.mangi.eta.ui.components.WorkflowRunView>> {
+        val items = io.github.mangi.eta.agent.remote.DesktopBridgeProtocol.parseItems(Json.parseToJsonElement("""[
+          {"k":"turn_start","seq":1,"time":1,"turn":1},
+          {"k":"workflow","seq":2,"time":1,"op":"run-start","runId":"run","name":"fix-local-6"},
+          {"k":"workflow","seq":3,"time":1,"op":"agent-start","runId":"run","member":1,"label":"定位崩溃","phase":"执行","childId":"c9"},
+          {"k":"workflow","seq":4,"time":1,"op":"agent-end","runId":"run","member":1,"outcome":"completed"},
+          {"k":"workflow","seq":5,"time":1,"op":"agent-start","runId":"run","member":2,"label":"补单测","phase":"执行","childId":"c8"},
+          {"k":"workflow","seq":6,"time":1,"op":"agent-start","runId":"run","member":3,"label":"复核改动","phase":"复核"},
+          {"k":"workflow","seq":7,"time":1,"op":"run-start","runId":"done","name":"fix-local-round2"},
+          {"k":"workflow","seq":8,"time":1,"op":"agent-start","runId":"done","member":1,"label":"回归测试","phase":"执行"},
+          {"k":"workflow","seq":9,"time":1,"op":"agent-end","runId":"done","member":1,"outcome":"completed"},
+          {"k":"workflow","seq":10,"time":1,"op":"run-end","runId":"done","stopReason":"completed"},
+          {"k":"turn_start","seq":11,"time":1,"turn":2},
+          {"k":"workflow","seq":12,"time":1,"op":"run-start","runId":"bad","name":"migrate-db"},
+          {"k":"workflow","seq":13,"time":1,"op":"agent-start","runId":"bad","member":1,"label":"导出旧表"},
+          {"k":"workflow","seq":14,"time":1,"op":"agent-end","runId":"bad","member":1,"outcome":"failed"},
+          {"k":"workflow","seq":15,"time":1,"op":"agent-start","runId":"bad","member":2,"label":"写入新表"},
+          {"k":"turn_end","seq":16,"time":1,"turn":2,"reason":"interrupted"}
+        ]"""))
+        return DesktopChatProjector.committed(items).filterIsInstance<io.github.mangi.eta.ui.model.SystemNoticeMessageUi>()
+            .filter { it.id.startsWith("workflow-") }
+            .map { it.id to io.github.mangi.eta.ui.components.parseWorkflowRun(org.json.JSONObject(it.detail!!).optJSONObject("workflow"))!! }
+    }
+
+    private fun renderWorkflow(name: String, dark: Boolean) {
+        val cards = workflowCards()
+        assertTrue(cards.map { it.second.status } == listOf("running", "completed", "interrupted"))
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val links = io.github.mangi.eta.ui.components.ChildSessionLinks(canOpen = { it == "c8" }, open = {})
+        val panel = Stage3TestPanel(controller.get(), dark = dark) {
+            androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalChildSessionLinks provides links) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 24.dp)) {
+                    cards.forEach { (id, run) -> io.github.mangi.eta.ui.components.WorkflowRunCard(id, run) }
+                }
+            }
+        }
+        try {
+            panel.advance(30)
+            panel.capture(name)
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun workflowLight() = renderWorkflow("desktop-workflow-light", dark = false)
+    @Test fun workflowDark() = renderWorkflow("desktop-workflow-dark", dark = true)
+
     @Test fun settingsLight() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(controller.get()) { DesktopBridgeSettingsScreen(onBack = {}) }

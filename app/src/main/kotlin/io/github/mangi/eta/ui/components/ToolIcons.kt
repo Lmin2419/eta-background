@@ -143,6 +143,7 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "search_personal_orders" -> Icons.Outlined.ShoppingBag
     "terminal", "terminal_job", "terminal_daemon", "run_command" -> Icons.Outlined.Terminal
     "subagent", "subagent_profile" -> Icons.Outlined.Hub
+    "workflow" -> Icons.Outlined.AccountTree
     "read_file", "stat_file" -> Icons.Outlined.Description
     "write_file", "edit_file" -> Icons.Outlined.EditNote
     "list_directory", "glob_files", "grep_files" -> Icons.Outlined.FolderOpen

@@ -85,6 +85,22 @@ internal object DesktopBridgeProtocol {
             "notice" -> DesktopItem.Notice(seq, time, json.string("code").orEmpty(), json.string("text").orEmpty(),
                 id = json.string("id"), kind = json.string("kind"))
             "title" -> DesktopItem.Title(seq, time, json.string("title").orEmpty())
+            "workflow" -> json.string("runId")?.takeIf { it.isNotEmpty() }?.let { runId ->
+                DesktopItem.Workflow(
+                    seq = seq,
+                    time = time,
+                    op = json.string("op").orEmpty(),
+                    runId = runId,
+                    name = json.string("name"),
+                    member = json.int("member") ?: 0,
+                    label = json.string("label"),
+                    phase = json.string("phase"), // 保留空字符串：缺省与 "" 是两个阶段
+
+                    childId = json.string("childId"),
+                    outcome = json.string("outcome"),
+                    stopReason = json.string("stopReason"),
+                )
+            }
             else -> null
         }
     }
@@ -437,6 +453,24 @@ internal sealed interface DesktopItem {
     ) : DesktopItem
 
     data class Title(override val seq: Long, override val time: Long, val title: String) : DesktopItem
+
+    /**
+     * 「运行工作流」的一步进度（插件 0.7.1 起）：[op] 是 `run-start` / `agent-start` / `agent-end` / `run-end`。
+     * 同一 [runId] 的几条在界面上合成一个节点；[member] 是成员序号，[phase] 为 null 与 "" 是不同阶段。
+     */
+    data class Workflow(
+        override val seq: Long,
+        override val time: Long,
+        val op: String,
+        val runId: String,
+        val name: String? = null,
+        val member: Int = 0,
+        val label: String? = null,
+        val phase: String? = null,
+        val childId: String? = null,
+        val outcome: String? = null,
+        val stopReason: String? = null,
+    ) : DesktopItem
 }
 
 internal sealed interface DesktopBlock {

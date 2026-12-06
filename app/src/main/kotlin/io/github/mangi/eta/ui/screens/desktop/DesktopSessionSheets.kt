@@ -102,11 +102,17 @@ internal fun rememberDesktopLabels(): DesktopChatProjector.Labels {
                     "goal" -> R.string.desktop_trigger_goal
                     "team" -> R.string.desktop_trigger_team
                     "webhook" -> R.string.desktop_trigger_webhook
+                    "skill-catalog" -> R.string.desktop_trigger_skill_catalog
                     else -> R.string.desktop_trigger_other
                 })
                 if (summary.isNullOrBlank()) base else "$base · $summary"
             },
             duration = duration,
+            workflowTool = { name -> res.getString(R.string.desktop_workflow_tool, name) },
+            workflowTitle = { name, members ->
+                name + " · " + if (members == 1) res.getString(R.string.desktop_workflow_members_one)
+                else res.getString(R.string.desktop_workflow_members, members)
+            },
             command = { line, outcome ->
                 res.getString(when (outcome) {
                     null -> R.string.desktop_command_running

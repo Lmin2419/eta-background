@@ -147,7 +147,7 @@ internal fun DesktopChatScreen(
     val labels = rememberDesktopLabels()
     // 已写进记录的部分只在记录变化时重算；流式输出每来一小段字，只重算末尾正在生成的部分。
     val committed = remember(state.items, labels) { DesktopChatProjector.committed(state.items, labels) }
-    val messages = remember(committed, state.echoes, state.live, state.queue, state.handoff) { DesktopChatProjector.merge(committed, state) }
+    val messages = remember(committed, state.echoes, state.live, state.queue, state.handoff) { DesktopChatProjector.merge(committed, state, labels) }
     val queued = remember(state.queue, state.echoes) { DesktopChatProjector.queued(state) }
     // 快照到达前先用列表里的标题，不显示成「新对话」。
     val listTitle = remember(sessionId) { DesktopBridge.sessions.value.rows.firstOrNull { it.id == sessionId }?.title }
@@ -532,6 +532,13 @@ internal fun DesktopChatScreen(
                     aboveInput = { aboveInput.value() },
                 )
             }
+            val subagents = state.subagents
+            val childLinks = remember(subagents, onOpenSubagent) {
+                io.github.mangi.eta.ui.components.ChildSessionLinks(
+                    canOpen = { id -> subagents.any { it.id == id && it.openable } },
+                    open = { id -> subagents.firstOrNull { it.id == id }?.let(onOpenSubagent) },
+                )
+            }
             // 电脑会话的多选是自己的一份，不和首页对话共用（09 第五期 5.1）。
             val desktopSelection = androidx.compose.runtime.remember(sessionId) { io.github.mangi.eta.ui.components.MessageSelectionState() }
             CompositionLocalProvider(LocalRemoteComposer provides remoteComposer, LocalRemoteImageLoader provides DesktopBridge::image,
@@ -540,6 +547,8 @@ internal fun DesktopChatScreen(
                 io.github.mangi.eta.ui.components.LocalBranchableMessageIds provides (if (canFork) points.branchAt.keys else emptySet()),
                 // 子代理结束、定时任务开启的轮次也算一轮：它前面那轮的回答不会被折进过程里，照样能分支。
                 io.github.mangi.eta.ui.components.LocalTurnBoundaryIds provides points.turnOpeners,
+                // 工作流成员：子代理目录里有、能打开的，点一下进它的子会话。
+                io.github.mangi.eta.ui.components.LocalChildSessionLinks provides childLinks,
                 io.github.mangi.eta.ui.components.LocalMessageDeleteSupported provides false,
                 io.github.mangi.eta.ui.components.LocalChatHomeShortcuts provides
                     io.github.mangi.eta.ui.components.LocalChatHomeShortcuts.current.copy(onExportConversation = { exportConversation() })) {

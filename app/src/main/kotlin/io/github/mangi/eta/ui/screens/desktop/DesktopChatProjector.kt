@@ -23,6 +23,8 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -60,6 +62,8 @@ internal object DesktopChatProjector {
                 "goal" -> "目标续跑"
                 "team" -> "团队消息"
                 "webhook" -> "Webhook"
+                // DSH 0.2.3 起每轮开头注入的技能目录；桌面版同样显示成一行可展开的上下文。
+                "skill-catalog" -> "技能目录"
                 else -> summary ?: "系统消息"
             }
         },
@@ -72,10 +76,14 @@ internal object DesktopChatProjector {
                 false -> "$line · 失败"
             }
         },
+        /** 工作流工具卡的标题（桌面版是「运行工作流 · 名称」）。 */
+        val workflowTool: (name: String) -> String = { "运行工作流 · $it" },
+        /** 工作流节点收起时的一行：名称 · N 个成员。 */
+        val workflowTitle: (name: String, members: Int) -> String = { name, n -> "$name · $n 个成员" },
     )
 
     fun messages(state: DesktopSessionState, labels: Labels = Labels()): List<AgentChatMessageUi> =
-        merge(committed(state.items, labels), state)
+        merge(committed(state.items, labels), state, labels)
 
     /**
      * 已写进记录的部分。只取决于记录本身，界面按记录缓存它：
@@ -92,13 +100,17 @@ internal object DesktopChatProjector {
         val out = ArrayList<AgentChatMessageUi>(items.size + 8)
         // 斜杠命令：命令行一条、结果一条，合成同一个小胶囊（结果到了就地替换）。
         val commandRows = HashMap<String, Pair<Int, String>>()
+        // 工作流：同一 runId 的几条合成一个节点，放在开始那条的位置；结果在循环后统一填入（要看所在轮怎么结束）。
+        val workflows = LinkedHashMap<String, WorkflowRun>()
+        val earlyWorkflow = HashMap<String, MutableList<DesktopItem.Workflow>>()
+        val turnEndReasons = HashMap<Int, String>()
         for (item in items) {
             when (item) {
                 is DesktopItem.User -> out += userMessage(item, labels)
                 is DesktopItem.Trigger -> out += triggerMarker(item, labels)
                 is DesktopItem.Assistant -> {
                     val turnClosed = lastTurnEnd > item.seq
-                    out += assistantMessages(item, results, turnClosed)
+                    out += assistantMessages(item, results, turnClosed, labels)
                     turns.getOrPut(item.turn) { TurnAccumulator(item.turn) }.addAssistant(item)
                 }
                 is DesktopItem.TurnStart -> currentTurn = turns.getOrPut(item.turn) { TurnAccumulator(item.turn) }.also { it.startedAt = item.time }
@@ -108,6 +120,7 @@ internal object DesktopChatProjector {
                     currentTurn?.let { it.toolMs += (item.time - start).coerceAtLeast(0) }
                 }
                 is DesktopItem.TurnEnd -> {
+                    turnEndReasons[item.turn] = item.reason
                     turnEndNotice(item)?.let(out::add)
                     turns[item.turn]?.let { turn ->
                         turn.endedAt = item.time
@@ -129,13 +142,89 @@ internal object DesktopChatProjector {
                     else -> noticeMessage(item)?.let(out::add)
                 }
                 is DesktopItem.Title -> Unit
+                is DesktopItem.Workflow -> if (item.op == "run-start") {
+                    if (item.runId !in workflows) {
+                        val run = WorkflowRun(item.runId, item.name.orEmpty(), currentTurn?.turn, out.size)
+                        workflows[item.runId] = run
+                        out += marker("workflow-${item.runId}", MARKER_WORKFLOW, "", "") // 占位，循环后替换
+                        earlyWorkflow.remove(item.runId)?.forEach(run::apply)
+                    }
+                } else {
+                    // 开始那条还没到（分页从中间开始）时先存着，和桌面一样等开始到了再显示。
+                    workflows[item.runId]?.apply(item) ?: earlyWorkflow.getOrPut(item.runId) { ArrayList() }.add(item)
+                }
             }
         }
+        for (run in workflows.values) out[run.index] = workflowMarker(run, turnEndReasons, labels)
         return out.distinctBy { it.id }
     }
 
+    /** 一次工作流运行的累积状态；成员按序号去重，[turn] 是开始时所在的轮次。 */
+    private class WorkflowRun(val runId: String, val name: String, val turn: Int?, val index: Int) {
+        class Member(val label: String, val phase: String?, val childId: String?) { var outcome: String? = null }
+        val members = LinkedHashMap<Int, Member>()
+        var stopReason: String? = null
+
+        fun apply(item: DesktopItem.Workflow) {
+            when (item.op) {
+                "agent-start" -> members[item.member] = Member(item.label.orEmpty(), item.phase, item.childId)
+                "agent-end" -> members[item.member]?.outcome = item.outcome ?: "completed"
+                "run-end" -> stopReason = item.stopReason ?: "completed"
+            }
+        }
+    }
+
+    /**
+     * 与桌面版同一套状态：有结束就按结束原因；没有结束、但开始所在的那一轮以中断或分支收场时算「已中断」，
+     * 否则仍在运行（后台运行的工作流会比所在那一轮活得久，普通的轮次结束说明不了什么）。
+     */
+    private fun workflowMarker(run: WorkflowRun, turnEndReasons: Map<Int, String>, labels: Labels): SystemNoticeMessageUi {
+        val abandoned = run.turn?.let(turnEndReasons::get).let { it == "interrupted" || it == "forked" }
+        val idle = if (abandoned) WORKFLOW_INTERRUPTED else WORKFLOW_RUNNING
+        val status = when (run.stopReason) {
+            null -> idle
+            "cancelled" -> WORKFLOW_CANCELLED
+            "error" -> WORKFLOW_FAILED
+            else -> WORKFLOW_COMPLETED
+        }
+        // 阶段按首次出现的顺序分组；缺省（null）与空字符串是两个阶段。
+        val phases = LinkedHashMap<String?, MutableList<JsonObject>>()
+        for (member in run.members.values) {
+            val memberStatus = when (member.outcome) {
+                null -> idle
+                "cancelled" -> WORKFLOW_CANCELLED
+                "failed" -> WORKFLOW_FAILED
+                else -> WORKFLOW_COMPLETED
+            }
+            phases.getOrPut(member.phase) { ArrayList() } += JsonObject(buildMap {
+                put("label", JsonPrimitive(member.label))
+                put("status", JsonPrimitive(memberStatus))
+                member.childId?.let { put("child", JsonPrimitive(it)) }
+            })
+        }
+        val workflow = JsonObject(mapOf(
+            "name" to JsonPrimitive(run.name),
+            "status" to JsonPrimitive(status),
+            "phases" to JsonArray(phases.map { (phase, members) ->
+                JsonObject(mapOf("phase" to (phase?.let(::JsonPrimitive) ?: JsonNull), "members" to JsonArray(members)))
+            }),
+        ))
+        return SystemNoticeMessageUi(
+            id = "workflow-${run.runId}",
+            code = SystemNoticeCode.Marker,
+            detail = JsonObject(mapOf(
+                "icon" to JsonPrimitive(MARKER_WORKFLOW),
+                "title" to JsonPrimitive(labels.workflowTitle(run.name, run.members.size)),
+                "details" to JsonPrimitive(""),
+                "workflow" to workflow,
+            )).toString(),
+            // 和桌面一样一直看得见：一轮结束后过程收成一行时，这个节点不跟着收起来。
+            keepVisible = true,
+        )
+    }
+
     /** 在已记录的消息后面接上还没落定的部分：刚发出的回显、正在生成的内容、已插队待送达的消息。 */
-    fun merge(committed: List<AgentChatMessageUi>, state: DesktopSessionState): List<AgentChatMessageUi> {
+    fun merge(committed: List<AgentChatMessageUi>, state: DesktopSessionState, labels: Labels = Labels()): List<AgentChatMessageUi> {
         val steering = state.steering
         if (state.live == null && steering.isEmpty() && state.echoes.none { !it.queued }) return committed
         val out = ArrayList<AgentChatMessageUi>(committed.size + 8)
@@ -143,7 +232,7 @@ internal object DesktopChatProjector {
         for (echo in state.echoes) {
             if (!echo.queued) out += UserMessageUi(id = "echo-${echo.requestId}", content = echo.text, images = echo.images)
         }
-        state.live?.let { live -> out += liveMessages(live.attemptId, live.blocks) }
+        state.live?.let { live -> out += liveMessages(live.attemptId, live.blocks, labels) }
         // 已插队的消息：桌面把它显示为已发出、等当前这一步结束送达的气泡，手机同样放在对话末尾。
         for (item in steering) out += UserMessageUi(id = "steer-${item.id}", content = item.text)
         // 列表 key 必须唯一：持久条目与临时行短暂并存时，以持久条目为准。
@@ -244,6 +333,13 @@ internal object DesktopChatProjector {
     const val MARKER_SCHEDULE = "schedule"
     const val MARKER_TRIGGER = "trigger"
     const val MARKER_COMMAND = "command"
+    const val MARKER_WORKFLOW = "workflow"
+
+    const val WORKFLOW_RUNNING = "running"
+    const val WORKFLOW_COMPLETED = "completed"
+    const val WORKFLOW_FAILED = "failed"
+    const val WORKFLOW_CANCELLED = "cancelled"
+    const val WORKFLOW_INTERRUPTED = "interrupted"
 
     /**
      * 电脑会话里能做「分支 / 重新回答 / 编辑重发」的位置，按 DSH 的事件序号算切点（与桌面一致）：
@@ -364,6 +460,7 @@ internal object DesktopChatProjector {
         item: DesktopItem.Assistant,
         results: Map<String, DesktopItem.ToolResult>,
         turnClosed: Boolean,
+        labels: Labels,
     ): List<AgentChatMessageUi> {
         val out = ArrayList<AgentChatMessageUi>(item.blocks.size)
         val lastTextIndex = item.blocks.indexOfLast { it is DesktopBlock.Text && it.text.isNotBlank() }
@@ -382,7 +479,7 @@ internal object DesktopChatProjector {
                 }
                 is DesktopBlock.Tool -> {
                     val result = results[block.id]
-                    val (summary, command) = toolSummary(block.name, block.args)
+                    val (summary, command) = toolSummary(block.name, block.args, labels)
                     out += ToolActivityMessageUi(
                         id = "t-${block.id.ifBlank { id }}",
                         toolName = block.name,
@@ -407,7 +504,7 @@ internal object DesktopChatProjector {
         return out
     }
 
-    private fun liveMessages(attemptId: String, blocks: List<DesktopLiveBlock>): List<AgentChatMessageUi> {
+    private fun liveMessages(attemptId: String, blocks: List<DesktopLiveBlock>, labels: Labels): List<AgentChatMessageUi> {
         val lastIndex = blocks.lastOrNull()?.index
         return blocks.mapNotNull { block ->
             val id = "live-$attemptId-${block.index}"
@@ -420,8 +517,8 @@ internal object DesktopChatProjector {
                     id = "t-${block.toolId ?: id}",
                     toolName = block.toolName.orEmpty(),
                     status = ToolActivityStatusUi.Running,
-                    argumentsSummary = toolSummary(block.toolName.orEmpty(), block.text).first,
-                    command = toolSummary(block.toolName.orEmpty(), block.text).second,
+                    argumentsSummary = toolSummary(block.toolName.orEmpty(), block.text, labels).first,
+                    command = toolSummary(block.toolName.orEmpty(), block.text, labels).second,
                 )
                 else -> block.text.takeIf { it.isNotBlank() }?.let {
                     AgentMessageUi(id = id, content = it, isStreaming = streaming)
@@ -456,10 +553,15 @@ internal object DesktopChatProjector {
      * 工具卡标题与命令：DSH 的 bash 要求模型写 `description`，正好作为一句话标题；
      * 参数还在流式拼接、不是完整 JSON 时退回工具名。
      */
-    fun toolSummary(name: String, args: String): Pair<String, String?> {
+    fun toolSummary(name: String, args: String, labels: Labels = Labels()): Pair<String, String?> {
         val json = runCatching { lenientJson.parseToJsonElement(args) as? JsonObject }.getOrNull()
             ?: return "" to null
         fun field(key: String) = (json[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+        if (name == "workflow") {
+            val meta = json["meta"] as? JsonObject
+            val title = (meta?.get("name") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+            return (title?.let(labels.workflowTool) ?: "") to null
+        }
         val command = field("command") ?: field("cmd")
         val summary = field("description")
             ?: field("path")

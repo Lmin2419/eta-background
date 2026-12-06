@@ -601,6 +601,12 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
     val parsed = remember(message.detail) {
         runCatching { org.json.JSONObject(message.detail.orEmpty()) }.getOrNull()
     } ?: return
+    // 电脑会话的「运行工作流」节点：同一个标记换成成员卡片。
+    val workflow = remember(parsed) { if (parsed.optString("icon") == "workflow") parseWorkflowRun(parsed.optJSONObject("workflow")) else null }
+    if (workflow != null) {
+        WorkflowRunCard(id = message.id, run = workflow, modifier = modifier)
+        return
+    }
     val title = parsed.optString("title")
     val details = parsed.optString("details")
     val icon = when (parsed.optString("icon")) {
