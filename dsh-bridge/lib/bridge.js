@@ -35,6 +35,9 @@ const HEARTBEAT_MAX_MS = 120_000
 const WORKSPACE_PUSH_MS = 150
 // How long a request only the phone can answer survives with no phone connected.
 const PHONE_GRACE_MS = 5 * 60_000
+// After a turn ends, the Agent's running state is read again this much later; a
+// Session that is idle by then is announced idle even if its status event was lost.
+const STATUS_SETTLE_MS = 400
 
 /** Which process hosts the plugin: the DSH Desktop app (Electron) or a Node `dsh` command. */
 export const RUNTIME = typeof process.versions.electron === 'string' ? 'desktop' : 'node'
@@ -49,6 +52,7 @@ export const RUNTIME = typeof process.versions.electron === 'string' ? 'desktop'
  * @property {any} [commands] - DSH `commands` runtime (optional): slash commands from the phone.
  * @property {(sessionId: string) => any} [agentOf] - live root Agent of a Session, when one exists.
  * @property {(sessionId: string) => any} [sessionOf] - live Session, when one is loaded.
+ * @property {any} [models] - DSH `modelController` service (0.2.3 moved the model catalog there).
  * @property {string | null} [dshVersion] - version of the DSH runtime hosting the plugin, when it can be read.
  * @property {number} [phoneGraceMs] - test override for the phone-only grace period.
  * @property {{ info: Function, warn: Function, error: Function }} logger
@@ -95,6 +99,10 @@ export class Bridge {
     this.graceTimer = null
     /** Follows by Session, fed from the host-wide projection stream. @type {Map<string, Set<Follow>>} */
     this.followers = new Map()
+    /** Last running state announced per Session, so a settle check only speaks up on a change. @type {Map<string, boolean>} */
+    this.announced = new Map()
+    /** Pending settle checks after a turn end. @type {Set<ReturnType<typeof setTimeout>>} */
+    this.settleTimers = new Set()
     this.disposed = false
   }
 
@@ -290,7 +298,44 @@ export class Bridge {
 
   /** @param {string} sessionId @param {boolean} running */
   onStatus(sessionId, running) {
-    if (this.clients.size > 0) this.broadcast({ t: 'status', sessionId: String(sessionId), running })
+    this.announced.set(String(sessionId), running === true)
+    if (this.clients.size > 0) this.broadcast({ t: 'status', sessionId: String(sessionId), running: running === true })
+  }
+
+  /**
+   * A turn ended. Read the Agent's state again shortly after and announce an
+   * idle Session as idle, unless that was already the last word: a status event
+   * dropped anywhere between DSH and the phone must not leave a finished task
+   * showing as running.
+   * @param {string} sessionId
+   */
+  settleStatus(sessionId) {
+    if (this.disposed) return
+    const timer = setTimeout(async () => {
+      this.settleTimers.delete(timer)
+      if (this.disposed || this.clients.size === 0) return
+      const running = await this.isRunning(sessionId, AbortSignal.timeout(OP_TIMEOUT_MS))
+      if (running || this.disposed) return
+      if (this.announced.get(sessionId) === false) return
+      this.announced.set(sessionId, false)
+      this.broadcast({ t: 'status', sessionId, running: false })
+    }, STATUS_SETTLE_MS)
+    timer.unref?.()
+    this.settleTimers.add(timer)
+  }
+
+  /**
+   * DSH disposed a Session (deleted, or a subagent child that finished). A
+   * disposed Session runs nothing, and its Agent never reports going idle.
+   * @param {string} sessionId
+   */
+  onSessionRemoved(sessionId) {
+    const id = String(sessionId)
+    this.announced.delete(id)
+    this.lastText.delete(id)
+    if (this.clients.size === 0) return
+    this.broadcast({ t: 'status', sessionId: id, running: false })
+    this.broadcast({ t: 'session-removed', sessionId: id })
   }
 
   /** @param {string} sessionId @param {number} updatedAt */
@@ -316,9 +361,10 @@ export class Bridge {
    * @param {any} event
    */
   onSessionEvent(session, event) {
-    if (session?.header?.origin === 'subagent') return
     const sessionId = String(session?.id ?? session?.header?.id ?? '')
     if (sessionId.length === 0) return
+    if (event?.type === 'turn/end') this.settleStatus(sessionId)
+    if (session?.header?.origin === 'subagent') return
     if (event?.type === 'assistant/message') {
       const text = textOf(event.data?.message?.content).trim()
       if (text.length > 0) this.lastText.set(sessionId, text)
@@ -540,6 +586,8 @@ export class Bridge {
     this.workspaceTimer = null
     if (this.graceTimer !== null) clearTimeout(this.graceTimer)
     this.graceTimer = null
+    for (const timer of this.settleTimers) clearTimeout(timer)
+    this.settleTimers.clear()
     for (const client of this.clients) client.conn.close(1001, 'bridge stopping')
     this.clients.clear()
     // Turning the plugin off must not answer for the user: a request the desktop is
@@ -619,7 +667,7 @@ class Client {
           approvals: this.bridge.pendingApprovals(),
           questions: this.bridge.pendingQuestions(),
           features: ['archive', 'pin', 'questions', 'turns', 'heartbeat', 'titles', 'workspaces', 'queue-by-request', 'image-preview', 'files', 'tunnel',
-            ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry',
+            ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry', 'snapshot-running', 'session-removed',
             ...(typeof this.host.fileReferences?.list === 'function' ? ['file-references'] : []),
             ...(this.host.commands === undefined ? [] : ['commands'])],
           tunnel: this.host.tunnel?.() ?? null,
@@ -705,7 +753,7 @@ class Client {
           firstSeq: firstRecordSeq(page.records) }
       }
       case 'models.list':
-        return modelCatalog(await controller.modelCatalog())
+        return modelCatalog(await this.readModelCatalog())
       case 'sessions.selectModel': {
         const request = {
           sessionId: requireString(m.sessionId, 'sessionId'),
@@ -754,6 +802,18 @@ class Client {
       default:
         throw new BridgeError('unknown-op', `unknown op ${JSON.stringify(m?.op)}`)
     }
+  }
+
+  /**
+   * The routable model catalog: `sessionController.modelCatalog()` up to DSH
+   * 0.2.2, `modelController.catalog()` from 0.2.3.
+   */
+  async readModelCatalog() {
+    const controller = this.host.controller
+    if (typeof controller.modelCatalog === 'function') return controller.modelCatalog()
+    const models = this.host.models
+    if (typeof models?.catalog === 'function') return models.catalog()
+    throw new BridgeError('unavailable', 'this DSH does not expose its model catalog')
   }
 
   async listSessions() {
@@ -1139,9 +1199,14 @@ class Follow {
     for await (const frame of frames) {
       if (this.stopped) return
       switch (frame.type) {
-        case 'snapshot':
-          this.onSnapshot(frame, afterSeq)
+        case 'snapshot': {
+          // The opening snapshot states whether the Session is running now, so a phone that
+          // missed the status change while it was away does not keep showing a finished task as running.
+          const running = await this.client.bridge.isRunning(this.sessionId, this.signal)
+          if (this.stopped) return
+          this.onSnapshot(frame, afterSeq, running)
           break
+        }
         case 'event': {
           this.flush()
           if (typeof frame.event?.seq === 'number') this.cursor = Math.max(this.cursor, frame.event.seq)
@@ -1158,8 +1223,8 @@ class Follow {
     if (!this.stopped) this.send({ t: 'follow-end', sessionId: this.sessionId })
   }
 
-  /** @param {any} frame @param {number | undefined} afterSeq */
-  onSnapshot(frame, afterSeq) {
+  /** @param {any} frame @param {number | undefined} afterSeq @param {boolean} running */
+  onSnapshot(frame, afterSeq, running = false) {
     const records = Array.isArray(frame.records) ? frame.records : []
     let items = translateRecords(records)
     let resumed = false
@@ -1197,6 +1262,8 @@ class Follow {
       queue: inboxItems(values.inbox),
       cwd: frame.header?.cwd ?? null,
       live,
+      // An attempt still streaming means the Agent is running, whatever the state read said a moment earlier.
+      running: running || live !== null,
     })
     const held = this.heldProjections ?? []
     this.heldProjections = null

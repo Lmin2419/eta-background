@@ -19,11 +19,13 @@ function channel() {
         while (true) {
           while (items.length > 0) yield items.shift()
           if (done || signal.aborted) return
+          let wake
           await new Promise((resolve) => {
-            waiter = resolve
+            waiter = wake = resolve
             signal.addEventListener('abort', resolve, { once: true })
           })
-          waiter = null
+          // A replaced follow wakes late on its abort; leave the new reader's waiter alone.
+          if (waiter === wake) waiter = null
         }
       })()
     },
@@ -771,4 +773,114 @@ test('command events become notices', () => {
     { k: 'notice', seq: 4, time: 9, code: 'command', id: 'c1', text: '/goal ship it' })
   assert.deepEqual(translate6({ type: 'command/done', seq: 5, time: 10, data: { commandId: 'c1', kind: 'error', text: 'busy' } }),
     { k: 'notice', seq: 5, time: 10, code: 'command_done', id: 'c1', kind: 'error', text: 'busy' })
+})
+
+test('the opening snapshot says whether the session is running now', async () => {
+  const { fake, handle, url } = await setup()
+  let running = true
+  fake.controller.state = async () => ({ cursor: 3, active: true, running, queue: [], pendingInput: [] })
+  const c = await connect(url)
+  await c.call('sessions.follow', { sessionId: 's1', afterSeq: 1 })
+  const snapshotFrame = {
+    type: 'snapshot', header: {}, cursor: 3, hasMore: false,
+    records: [
+      { type: 'event', event: { type: 'turn/start', seq: 1, time: 1, data: { turn: 1 } } },
+      { type: 'event', event: { type: 'turn/end', seq: 3, time: 1, data: { turn: 1, reason: { kind: 'completed' } } } },
+    ],
+    projections: { asOfSeq: 3, values: {} },
+  }
+  fake.follow.push(snapshotFrame)
+  assert.equal((await c.next(m => m.t === 'snapshot')).running, true)
+  // Reopened after the turn finished while the phone was away: the snapshot itself says idle.
+  running = false
+  await c.call('sessions.follow', { sessionId: 's1', afterSeq: 1 })
+  fake.follow.push(snapshotFrame)
+  assert.equal((await c.next(m => m.t === 'snapshot')).running, false)
+  c.ws.close()
+  await handle.close()
+})
+
+test('a streaming attempt in the snapshot counts as running even before state catches up', async () => {
+  const { fake, handle, url } = await setup()
+  fake.controller.state = async () => ({ cursor: 3, active: true, running: false, queue: [], pendingInput: [] })
+  const c = await connect(url)
+  await c.call('sessions.follow', { sessionId: 's1' })
+  fake.follow.push({
+    type: 'snapshot', header: {}, cursor: 3, hasMore: false, records: [], projections: { asOfSeq: 3, values: {} },
+    assistantStream: { revision: 1, activeAttempt: { attemptId: 'a1', startedAfterSeq: 3, turn: 1, step: 1, nextIndex: 0, stream: [] } },
+  })
+  assert.equal((await c.next(m => m.t === 'snapshot')).running, true)
+  c.ws.close()
+  await handle.close()
+})
+
+test('after a turn ends an idle session is announced idle once, even if its status event was lost', async () => {
+  const { fake, bridge, handle, url } = await setup()
+  let running = true
+  fake.controller.state = async () => ({ cursor: 3, active: true, running, queue: [], pendingInput: [] })
+  const c = await connect(url)
+  await c.call('hello')
+  bridge.onStatus('s1', true)
+  await c.next(m => m.t === 'status' && m.running === true)
+  // The Agent went idle but DSH's status event never arrived.
+  running = false
+  bridge.onSessionEvent({ id: 's1', header: {} }, { type: 'turn/end', time: 9, data: { turn: 1, reason: { kind: 'completed' } } })
+  assert.deepEqual(await c.next(m => m.t === 'status'), { t: 'status', sessionId: 's1', running: false })
+  // Already announced idle: the next turn end check stays quiet.
+  bridge.onSessionEvent({ id: 's1', header: {} }, { type: 'turn/end', time: 10, data: { turn: 2, reason: { kind: 'completed' } } })
+  await new Promise(resolve => setTimeout(resolve, 700))
+  assert.equal(c.messages.some(m => m.t === 'status'), false)
+  // A subagent child is checked the same way.
+  bridge.onStatus('c9', true)
+  await c.next(m => m.t === 'status' && m.sessionId === 'c9')
+  bridge.onSessionEvent({ id: 'c9', header: { origin: 'subagent' } }, { type: 'turn/end', time: 11, data: { turn: 1, reason: { kind: 'completed' } } })
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'c9'), { t: 'status', sessionId: 'c9', running: false })
+  c.ws.close()
+  await handle.close()
+})
+
+test('a session still running after its turn ends is not announced idle', async () => {
+  const { fake, bridge, handle, url } = await setup()
+  fake.controller.state = async () => ({ cursor: 3, active: true, running: true, queue: [], pendingInput: [] })
+  const c = await connect(url)
+  await c.call('hello')
+  bridge.onSessionEvent({ id: 's1', header: {} }, { type: 'turn/end', time: 9, data: { turn: 1, reason: { kind: 'completed' } } })
+  await new Promise(resolve => setTimeout(resolve, 700))
+  assert.equal(c.messages.some(m => m.t === 'status'), false)
+  c.ws.close()
+  await handle.close()
+})
+
+test('a disposed session is announced idle and removed', async () => {
+  const { bridge, handle, url } = await setup()
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  assert.ok(hello.features.includes('snapshot-running'))
+  assert.ok(hello.features.includes('session-removed'))
+  bridge.onSessionRemoved('s1')
+  assert.deepEqual(await c.next(m => m.t === 'status'), { t: 'status', sessionId: 's1', running: false })
+  assert.deepEqual(await c.next(m => m.t === 'session-removed'), { t: 'session-removed', sessionId: 's1' })
+  c.ws.close()
+  await handle.close()
+})
+
+test('DSH 0.2.3: the model catalog comes from modelController', async () => {
+  const models = { async catalog() { return { default: { provider: 'mock', model: 'm' }, groups: [{ id: 'mock', name: 'Mock', models: [{ id: 'm', name: 'M' }] }], failures: [] } } }
+  const { fake, handle, url } = await setup({ models })
+  delete fake.controller.modelCatalog
+  const c = await connect(url)
+  const catalog = await c.call('models.list')
+  assert.deepEqual(catalog.default, { provider: 'mock', model: 'm' })
+  assert.equal(catalog.groups[0].models[0].id, 'm')
+  c.ws.close()
+  await handle.close()
+})
+
+test('without any model catalog the phone is told it is unavailable', async () => {
+  const { fake, handle, url } = await setup()
+  delete fake.controller.modelCatalog
+  const c = await connect(url)
+  await assert.rejects(c.call('models.list'), error => error.code === 'unavailable')
+  c.ws.close()
+  await handle.close()
 })

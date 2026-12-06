@@ -116,6 +116,11 @@ export function apply(ctx, config = {}) {
       services.commands = child.commands
       child.effect(() => () => { services.commands = undefined }, 'dsh-bridge: commands')
     })
+    // Optional: DSH 0.2.3 serves the model catalog from modelController instead of sessionController.
+    ctx.inject(['modelController'], (child) => {
+      services.models = child.modelController
+      child.effect(() => () => { services.models = undefined }, 'dsh-bridge: modelController')
+    })
     ctx.inject(['attachments'], (child) => {
       services.attachments = child.attachments
       child.effect(() => () => { services.attachments = undefined }, 'dsh-bridge: attachments')
@@ -124,6 +129,8 @@ export function apply(ctx, config = {}) {
 
   ctx.on('api-session/added', summary => bridge.onSessionAdded(summary))
   ctx.on('api-session/status', (sessionId, running) => bridge.onStatus(sessionId, running))
+  // A disposed Session (deleted, or a finished subagent child) never reports going idle.
+  ctx.on('api-session/removed', sessionId => bridge.onSessionRemoved(sessionId))
   ctx.on('api-session/activity', (sessionId, updatedAt) => bridge.onActivity(sessionId, updatedAt))
   ctx.on('api-session/error', (sessionId, message) => bridge.onSessionError(sessionId, message))
   // Workspace registry writes: new or renamed workspaces, membership, archive and pin sets.

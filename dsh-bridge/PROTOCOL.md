@@ -52,7 +52,7 @@
 
 | t | 字段 | 说明 |
 |---|---|---|
-| `snapshot` | `sessionId, cursor, hasMore, resumed, items, title, model, queue, cwd, live, stats?, usage?, pressure?, subagents?, timing?` | `follow` 后的首屏。`resumed:true` 时 `items` 只含 `afterSeq` 之后的条目，客户端在原列表后追加；否则整体替换 |
+| `snapshot` | `sessionId, cursor, hasMore, resumed, running, items, title, model, queue, cwd, live, stats?, usage?, pressure?, subagents?, timing?` | `follow` 后的首屏。`running` 是此刻会话是否在跑（0.7.0 起）。`resumed:true` 时 `items` 只含 `afterSeq` 之后的条目，客户端在原列表后追加；否则整体替换 |
 | `item` | `sessionId, item` | 一条持久事件（见下） |
 | `live` | `op:"start", sessionId, attemptId, turn, step` | 模型开始输出 |
 | `live` | `op:"delta", sessionId, attemptId, deltas:[{index, kind:"text"\|"reasoning"\|"tool", text, id?, name?}]` | 增量文本，约 30ms 合并一次；`text` 是追加内容 |
@@ -68,6 +68,7 @@
 | `question-done` | `questionId, outcome:"answered"\|"timeout"\|"cancelled"` | 提问已结束；`timeout` 表示限时等待结束，问题转为可稍后回答 |
 | `turn` | `sessionId, turn, reason, message?, text, time` | 任一普通会话（不含子代理）的一轮结束；`text` 是该轮最后一段回复（最多 600 字），用于完成提醒 |
 | `session-flags` | `sessionId, archived, pinned` | 会话被归档、取消归档、置顶或取消置顶 |
+| `session-removed` | `sessionId` | 会话在桌面被关闭或删除（0.7.0 起）；之前会先推一条 `status running:false` |
 | `workspaces` | `workspaces:[{id,title,path,sessionIds}], archived, pinned` | 电脑上的工作区登记变化（新建、改名、排序、会话归属、归档、置顶），整份替换 |
 | `projection`（未订阅的会话） | `sessionId, seq, title` | 任一会话的标题变化（自动生成或改名）推给所有连接，列表随之更新 |
 | `follow-error` / `follow-end` | `sessionId, error?` | 订阅失败或结束，客户端应重新 `follow` |
@@ -130,3 +131,12 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 ## 0.6.1 增补
 
 - `sessions.older` 与 `snapshot` 多了 `firstSeq`：这一页（首屏）最早一条原始记录的序号，含不推送给手机的上下文事件。手机拿它当下一页的 `beforeSeq`；一页里全是隐藏事件时也能继续往前翻。没有记录时为 `null`。
+
+## 0.7.0 增补（DSH 0.2.3）
+
+- `snapshot` 多了 `running`：打开或重连会话时，插件先问一次 `state()`，再加上快照里是否有正在输出的回复。手机离开期间任务已经结束、错过了 `status` 推送时，首屏就能说清楚已经停了，不再一直显示运行条。
+- 一轮结束（`turn/end`）约 400ms 后插件再问一次 `state()`；会话确实空闲、且最近没有宣布过空闲时补推一条 `status running:false`。DSH 偶尔不发或晚发状态事件时，手机也能收到停止信号；同一会话不会重复推送。
+- 新推送 `session-removed`：DSH 0.2.3 关闭或删除会话时发出 `api-session/removed`，插件转成 `status running:false` 加 `session-removed`。
+- DSH 0.2.3 把模型目录从 `sessionController.modelCatalog` 挪到了 `modelController.catalog()`。插件两处都认；都没有时 `models.list` 返回 `unavailable`。
+- `hello.features` 增加 `snapshot-running`、`session-removed`。
+- 仍兼容 DSH 0.2.1、0.2.2。
