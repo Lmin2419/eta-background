@@ -151,3 +151,39 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
   - `run-end`：`runId, stopReason:"completed"|"cancelled"|"error"`。
 - 没有 `run-end` 而所在那一轮以 `interrupted` / `forked` 结束时，客户端把这次运行算作「已中断」，和桌面版一致。先到的成员事件要等对应的 `run-start` 到了再显示。
 - `hello.features` 增加 `workflow-run`。
+
+## 0.8.0 增补（工具详情、整轮改动、推荐卡）
+
+| op | 参数 | data |
+|---|---|---|
+| `tools.result` | `sessionId`（或子代理地址）、`seq`（`tool_result` 条目的序号） | `{text, truncated?}`：从日志里读回这条结果的全文（最多 20 万字）。没有这条时 `not-found` |
+| `changes.summary` | `sessionId`、`seq`（`changes` 条目的序号） | `{available:false}`，或 `{available:true, turn, total, added, deleted, files:[{path, display, added, deleted, binary?, oversized?}]}`（最多 200 个文件）。DSH 只在电脑上开着这个会话时保留，手机拿不到就退回各工具自己的改动行 |
+| `changes.diff` | `sessionId`、`seq`、`index`（`files` 里的序号） | `{available, kind, path, display, before?, after?, coarse?, hunks:[{oldStart, oldLines, newStart, newLines, lines}], truncated?}`；共 3000 行、每行 1000 字封顶 |
+| `actionCards.act` | `sessionId`、`cardId`、`verb`（`dismiss` 或这类卡自己的动作，如 `enable`） | `{status:"settled"\|"refused"\|..., reason?, phase?}` |
+
+- `assistant` 的工具块多了 `summary`：从参数里抽出的 `command`、`description`、`file_path`、`run_in_background`、`todos` 等字段（各自截断），参数被截断时手机也能出标题。
+- `tool_result` 多了：`exitCode`（`null` 表示没拿到）或 `signal`（命令行工具结果末尾的退出标记）；截断时保留开头 4500 字和结尾 1500 字，`omitted` 是中间省略的字数、`length` 是全文长度；`meta`：`{operation?, diffs?:[{path, oldText, newText}], diffsTruncated?, sources?}`（改文件工具的改动、网页搜索来源）。
+- 新条目 `changes`：`{k:"changes", turn}`，DSH 记下一轮改了哪些文件（`workspace/changes`），详情用 `changes.summary` 取。
+- 投影 `cards`（DSH `actionCards`）：`[{cardId, turn, action, title, brief, phase?}]`，最多 50 张。卡片是 DSH 的推荐卡（标题、说明、忽略和这类卡自己的动作），不是「发一句话」的按钮。
+- `hello.features` 增加 `tool-meta`、`tool-result`、`changes`（有 `workspaceChanges` 时）、`action-cards`（有 `actionCards` 时）。
+
+## 0.9.0 增补（会话控制、图片、已读同步）
+
+| op | 参数 | data |
+|---|---|---|
+| `permissions.catalog` | — | `{options:[{value, name, description?}], defaultPreset}`：电脑上可选的权限预设（只读、工作区可写、完全访问，以及自定义的） |
+| `permissions.set` | `sessionId`、`preset` | `{currentValue}`；DSH 拒绝时 `refused`（带原因） |
+| `plan.set` | `sessionId`、`active` | 等同在电脑上执行 `/plan` 或 `/plan off`，返回同 `commands.run` |
+| `goal.act` | `sessionId`、`action:"create"\|"edit"\|"pause"\|"resume"\|"complete"\|"clear"`、`objective?`（create / edit 必填） | `{goal}`（清除后为 `null`）。没有目标时 `not-found`，DSH 拒绝（如轮数用完）时 `refused` |
+| `jobs.list` | `sessionId` | `{jobs:[Job]}` |
+| `jobs.output` | `sessionId`、`jobId`、`from?` | `{text, next, gap, job}`：从 `from`（默认最后 64KB）读输出，`next` 是下次的起点；`gap` 表示前面有内容没读到（被丢弃或没从头读） |
+| `jobs.kill` | `sessionId`、`jobId` | `{result:"requested"\|"already-finished"}` |
+| `presets.list` | — | `{presets:[{id, name, description?, isDefault, broken?}]}`：新建会话可选的 Agent 预设；`sessions.create` 可带 `agentPreset` |
+| `reading.mark` | `sessionId`、`action?:"read"\|"unread"\|"acknowledge"`（默认 `read`）、`throughTurn?` | `{ok:true}`。`read` 清掉手动未读并把已读位置推到最近完成的一轮；`acknowledge` 只推已读位置（手机正开着这个会话）；`unread` 是手动标未读。会话不存在时 `not-found` |
+
+- `Job`：`{id, kind, label, status:"running"\|"stopping"\|"completed"\|"killed"\|"failed", progress?, detail?, exitCode?, startedAt, finishedAt?, outputBytes}`，最多 50 个。
+- 快照和投影多了：`permission:{currentValue}`、`plan:{active, pending}`（`active && pending` 是正在退出，`!active && pending` 是正在进入）、`goal:{id, revision, objective, phase:"active"\|"paused"\|"blocked"\|"complete", blockedReason?, maxRounds, rounds, updatedAt?} | null`、`preset`（Agent 预设 id）。快照另带 `jobs:[Job]`。
+- 新推送 `{t:"jobs", sessionId, jobs}`：正在看的会话后台任务有变化时（200ms 合并一次）发整张名单；输出不推，按需用 `jobs.output` 取。
+- `tool_result` 和 `assistant` 条目可带 `imageRefs:[ref]`（最多 6 个），和用户消息一样用 `attachments.image` 取图。`tool_result.images` 仍是总张数。
+- 已读同步（DSH 0.2.3 web / 桌面应用的 `sessionStatus`，和桌面侧栏的未读标记是同一份）：`hello.reading` 是 `[{sessionId, unread, manual, failed, completedTurn}]`（还没拿到时为 `null`）；变化推 `{t:"reading", baseline?, items}`，`baseline:true` 时是整份替换。`unread` = 手动标了未读，或有一轮在最后一次已读之后才结束。DSH 只在内存里记，电脑上的 DSH 重启后清空。
+- `hello.features` 增加 `permissions`、`goal`、`jobs`、`presets`、`plan`、`reading`（各自对应的服务存在时）。
