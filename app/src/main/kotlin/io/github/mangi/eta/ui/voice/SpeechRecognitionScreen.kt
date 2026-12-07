@@ -1,6 +1,22 @@
 package io.github.mangi.eta.ui.voice
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.mangi.eta.agent.voice.SystemSpeechProbe
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.components.EtaWindowDialog
+import io.github.mangi.eta.ui.components.MiuixDialogActions
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
@@ -12,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -254,6 +271,20 @@ private fun SystemRecognizerSection(selected: String, onSelect: (String) -> Unit
         ?: if (onDevice) stringResource(R.string.speech_system_on_device) else null
     val autoLabel = automatic?.let { stringResource(R.string.speech_system_auto_with, it) }
         ?: stringResource(R.string.speech_system_auto)
+    val scope = rememberCoroutineScope()
+    var probing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var report by remember { mutableStateOf<SystemSpeechProbe.Report?>(null) }
+    val startProbe = rememberSpeechPermission {
+        if (probing != null) return@rememberSpeechPermission
+        probing = 0 to 0
+        scope.launch {
+            try {
+                report = SystemSpeechProbe.run(context) { index, total -> probing = index to total }
+            } finally {
+                probing = null
+            }
+        }
+    }
     Column {
         EtaPreferenceGroup {
             EtaOverlayDropdownPreference(
@@ -262,7 +293,16 @@ private fun SystemRecognizerSection(selected: String, onSelect: (String) -> Unit
                 selectedIndex = candidates.indexOfFirst { it.key == selected } + 1,
                 onSelectedIndexChange = { index -> onSelect(if (index <= 0) "" else candidates[index - 1].key) },
             )
+            EtaArrowPreference(
+                title = stringResource(R.string.speech_probe_title),
+                summary = probing?.let { (index, total) ->
+                    if (total > 0) stringResource(R.string.speech_probe_running, index, total) else stringResource(R.string.speech_probe_starting)
+                } ?: stringResource(R.string.speech_probe_summary),
+                enabled = probing == null,
+                onClick = startProbe,
+            )
         }
+        SystemSpeechProbeDialog(report, selected, onSelect = onSelect, onDismiss = { report = null })
         SpeechNote(
             when {
                 candidates.isNotEmpty() -> pluralStringResource(
@@ -275,4 +315,82 @@ private fun SystemRecognizerSection(selected: String, onSelect: (String) -> Unit
             },
         )
     }
+}
+
+/** 检测结果：每个服务一行，能用的点一下就固定用它；结果可以复制出来发给开发者。 */
+@Composable
+internal fun SystemSpeechProbeDialog(
+    report: SystemSpeechProbe.Report?,
+    selected: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val copied = stringResource(R.string.speech_probe_copied)
+    EtaWindowDialog(show = report != null, title = stringResource(R.string.speech_probe_result_title), onDismissRequest = onDismiss) {
+        val current = report ?: return@EtaWindowDialog
+        Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!current.micGranted) Text(stringResource(R.string.speech_probe_no_mic), style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText)
+            if (current.results.isEmpty()) {
+                Text(stringResource(R.string.speech_probe_none), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+            }
+            current.results.forEach { result ->
+                val usable = result.outcome == SystemSpeechProbe.Outcome.Ready
+                val pinned = result.key != null && result.key == selected
+                Column(
+                    Modifier.fillMaxWidth()
+                        .then(if (usable && result.key != null && !pinned) Modifier.clickable {
+                            onSelect(result.key)
+                            EtaToastCenter.show(context, resources.getString(R.string.speech_probe_pinned, result.label))
+                            onDismiss()
+                        } else Modifier)
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        if (result.label == SystemSpeechProbe.ON_DEVICE) stringResource(R.string.speech_system_on_device) else result.label,
+                        style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
+                    )
+                    Text(
+                        probeOutcomeText(result) + if (pinned) " · " + stringResource(R.string.speech_probe_in_use) else "",
+                        style = EtaTheme.type.footnote,
+                        color = if (usable) EtaTheme.colors.successText else EtaTheme.colors.textSecondary,
+                    )
+                }
+            }
+            Text(
+                stringResource(when {
+                    current.results.any { it.outcome == SystemSpeechProbe.Outcome.Ready && it.key != null } -> R.string.speech_probe_hint_pick
+                    current.results.any { it.outcome == SystemSpeechProbe.Outcome.Ready } -> R.string.speech_probe_hint_on_device
+                    current.dialogApps.isNotEmpty() -> R.string.speech_probe_hint_dialog
+                    else -> R.string.speech_probe_hint_none
+                }),
+                style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
+            )
+            Text(current.device, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+            MiuixDialogActions(
+                confirmText = stringResource(R.string.speech_probe_copy),
+                cancelText = stringResource(R.string.action_close),
+                onCancel = onDismiss,
+                onConfirm = {
+                    context.getSystemService(android.content.ClipboardManager::class.java)
+                        ?.setPrimaryClip(android.content.ClipData.newPlainText("speech-probe", current.text()))
+                    EtaToastCenter.show(context, copied)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun probeOutcomeText(result: SystemSpeechProbe.Result): String = when (result.outcome) {
+    SystemSpeechProbe.Outcome.Ready -> stringResource(R.string.speech_probe_ready)
+    SystemSpeechProbe.Outcome.Refused -> stringResource(R.string.speech_probe_refused)
+    SystemSpeechProbe.Outcome.Busy -> stringResource(R.string.speech_probe_busy)
+    SystemSpeechProbe.Outcome.Language -> stringResource(R.string.speech_probe_language)
+    SystemSpeechProbe.Outcome.Network -> stringResource(R.string.speech_probe_network)
+    SystemSpeechProbe.Outcome.Audio -> stringResource(R.string.speech_probe_audio)
+    SystemSpeechProbe.Outcome.Failed -> result.code?.let { stringResource(R.string.speech_probe_failed_code, it) } ?: stringResource(R.string.speech_probe_failed)
+    SystemSpeechProbe.Outcome.Silent -> stringResource(R.string.speech_probe_silent)
 }

@@ -13,4 +13,28 @@
         <item quantity="one">Found %1$d service: %2$s. If it can’t connect, the next one is tried.</item>
         <item quantity="other">Found %1$d services: %2$s. If one can’t connect, the next one is tried.</item>
     </plurals>
+    <string name="speech_probe_title">Test recognition services</string>
+    <string name="speech_probe_summary">Try each service on this phone and see which one works for 胖小胖</string>
+    <string name="speech_probe_starting">Starting…</string>
+    <string name="speech_probe_running">Trying %1$d of %2$d…</string>
+    <string name="speech_probe_result_title">Test results</string>
+    <string name="speech_probe_ready">Works</string>
+    <string name="speech_probe_refused">Refused 胖小胖 (it probably only serves its own apps)</string>
+    <string name="speech_probe_busy">In use by another app</string>
+    <string name="speech_probe_language">Doesn\'t support this language, or its language pack is missing</string>
+    <string name="speech_probe_network">Needs the internet but can\'t connect</string>
+    <string name="speech_probe_audio">Couldn\'t get the microphone</string>
+    <string name="speech_probe_failed">Couldn\'t connect</string>
+    <string name="speech_probe_failed_code">Couldn\'t connect (error %1$d)</string>
+    <string name="speech_probe_silent">No response in 5 seconds</string>
+    <string name="speech_probe_in_use">in use</string>
+    <string name="speech_probe_none">No recognition service on this phone is open to other apps.</string>
+    <string name="speech_probe_no_mic">胖小胖 doesn\'t have microphone permission, so every service will refuse it.</string>
+    <string name="speech_probe_hint_pick">Tap a service marked Works to always use it.</string>
+    <string name="speech_probe_hint_on_device">The system offline recognizer works; Auto will use it.</string>
+    <string name="speech_probe_hint_dialog">None of the services work for 胖小胖. While speaking you can tap “Use system voice input”, use the mic on your keyboard, or switch to cloud recognition above.</string>
+    <string name="speech_probe_hint_none">None of the services work for 胖小胖. Use the mic on your keyboard, or switch to cloud recognition above (DeepSeek, Doubao, Qwen…).</string>
+    <string name="speech_probe_copy">Copy results</string>
+    <string name="speech_probe_copied">Results copied</string>
+    <string name="speech_probe_pinned">Now using %1$s</string>
 </resources>

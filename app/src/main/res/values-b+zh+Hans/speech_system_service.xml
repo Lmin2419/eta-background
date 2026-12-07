@@ -12,4 +12,28 @@
     <plurals name="speech_system_found">
         <item quantity="other">找到 %1$d 个：%2$s。连不上时会自动换下一个。</item>
     </plurals>
+    <string name="speech_probe_title">检测识别服务</string>
+    <string name="speech_probe_summary">把手机上的识别服务逐个试一遍，看哪个肯给胖小胖用</string>
+    <string name="speech_probe_starting">正在准备…</string>
+    <string name="speech_probe_running">正在试第 %1$d 个，共 %2$d 个…</string>
+    <string name="speech_probe_result_title">检测结果</string>
+    <string name="speech_probe_ready">能用</string>
+    <string name="speech_probe_refused">拒绝了胖小胖（多半只给自家应用用）</string>
+    <string name="speech_probe_busy">正被别的应用占用</string>
+    <string name="speech_probe_language">不支持当前语言，或者缺语言包</string>
+    <string name="speech_probe_network">要联网，但连不上</string>
+    <string name="speech_probe_audio">拿不到麦克风</string>
+    <string name="speech_probe_failed">连不上</string>
+    <string name="speech_probe_failed_code">连不上（错误 %1$d）</string>
+    <string name="speech_probe_silent">5 秒没有反应</string>
+    <string name="speech_probe_in_use">正在用</string>
+    <string name="speech_probe_none">这台手机没有对其他应用开放的识别服务。</string>
+    <string name="speech_probe_no_mic">胖小胖没有麦克风权限，所有服务都会拒绝它。</string>
+    <string name="speech_probe_hint_pick">点标着「能用」的那一项，以后就固定用它。</string>
+    <string name="speech_probe_hint_on_device">系统离线识别能用，选「自动」就会用它。</string>
+    <string name="speech_probe_hint_dialog">这些服务都不给胖小胖用。说话时可以点「用系统语音输入框」，或者用输入法键盘上的话筒，也可以在上面换成云端识别。</string>
+    <string name="speech_probe_hint_none">这些服务都不给胖小胖用。可以用输入法键盘上的话筒，或者在上面换成云端识别（DeepSeek、豆包、通义等）。</string>
+    <string name="speech_probe_copy">复制结果</string>
+    <string name="speech_probe_copied">已复制</string>
+    <string name="speech_probe_pinned">已改用 %1$s</string>
 </resources>
