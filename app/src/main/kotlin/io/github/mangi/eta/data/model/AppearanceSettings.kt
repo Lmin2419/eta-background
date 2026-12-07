@@ -37,6 +37,8 @@ data class AppearanceSettings(
     val lightGuiRoundEffort: Boolean = false,
     /** 22 号方案第 0a 期：记下每一步界面动作和当时的屏幕编号表，给本地小模型回放测试用。默认关，只存在本机。 */
     val fastStepRecording: Boolean = false,
+    /** 22 号方案第 0b 期：离线回放用哪个本地模型（`LocalModels` 的编号）；空或没下载时用第一个就绪的。 */
+    val fastLayerModel: String = "",
     val topBarBlurStyle: AppearanceTopBarBlurStyle = AppearanceTopBarBlurStyle.GAUSSIAN,
     val swipeDismissEnabled: Boolean = true,
     /**

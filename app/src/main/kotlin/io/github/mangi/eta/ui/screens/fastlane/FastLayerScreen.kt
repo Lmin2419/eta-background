@@ -1,11 +1,20 @@
 package io.github.mangi.eta.ui.screens.fastlane
 
+import android.content.res.Resources
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FiberManualRecord
+import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,40 +24,54 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.fastlane.FastReplay
+import io.github.mangi.eta.agent.fastlane.FastReplayRunner
 import io.github.mangi.eta.agent.fastlane.FastStepStore
+import io.github.mangi.eta.agent.fastlane.LocalModels
+import io.github.mangi.eta.agent.fastlane.LocalScorerNative
 import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
+import io.github.mangi.eta.ui.components.EtaToastCenter
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
 import io.github.mangi.eta.ui.theme.EtaTheme
-import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
+import java.util.Locale
 
 /**
- * 22 号方案「快手层（实验）」：这一版有两样——最近的运行里能交给快手层的轮占了多少模型时间，
- * 以及「记录操作步骤」（默认关、只存在本机，给下一版的本地模型回放用）。
+ * 22 号方案「快手层（实验）」：能省多少（0a）、记录操作步骤（0a）、本地模型下载 / 导入与离线回放（0b）。
+ * 还不接手真正的任务。
  */
 @Composable
 internal fun FastLayerScreen(
     onBack: () -> Unit,
     totals: (() -> RuntimeDiagnostics.FastTotals?)? = null,
+    nativeAvailable: Boolean = LocalScorerNative.available,
+    modelStates: StateFlow<Map<String, LocalModels.State>> = LocalModels.states,
+    replayState: StateFlow<FastReplayRunner.State> = FastReplayRunner.state,
+    replayReport: StateFlow<FastReplay.Report?> = FastReplayRunner.report,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val appearance = LocalAppearanceSettings.current
+    LaunchedEffect(Unit) { LocalModels.init(context); FastReplayRunner.init(context) }
     val version by FastStepStore.changes.collectAsState()
     val usage by produceState(FastStepStore.Usage(0, 0), version) {
         value = withContext(Dispatchers.IO) { FastStepStore.usage() }
@@ -56,7 +79,26 @@ internal fun FastLayerScreen(
     val recent by produceState<RuntimeDiagnostics.FastTotals?>(null) {
         value = withContext(Dispatchers.IO) { totals?.invoke() ?: RuntimeDiagnostics.fastTotals(context) }
     }
+    val states by modelStates.collectAsState()
+    val replay by replayState.collectAsState()
+    val report by replayReport.collectAsState()
     var confirmClear by remember { mutableStateOf(false) }
+    var openModel by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf<String?>(null) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch(Dispatchers.IO) {
+            val error = LocalModels.import(context, uri)
+            withContext(Dispatchers.Main) {
+                EtaToastCenter.show(context, if (error == null) resources.getString(R.string.fast_layer_import_done)
+                    else resources.getString(R.string.fast_layer_model_failed, errorText(resources, error)))
+            }
+        }
+    }
+    // 想用的模型没就绪时，退到第一个就绪的。
+    val chosen = (listOf(appearance.fastLayerModel) + LocalModels.catalog.map { it.id } + LocalModels.IMPORTED_ID)
+        .distinct().firstOrNull { states[it] is LocalModels.State.Ready }
+    fun title(id: String) = LocalModels.catalog.firstOrNull { it.id == id }?.title
+        ?: resources.getString(R.string.fast_layer_model_imported)
 
     MiuixScaffoldPage(title = stringResource(R.string.fast_layer_title), onBack = onBack) {
         item(key = "intro") {
@@ -96,6 +138,84 @@ internal fun FastLayerScreen(
                 )
             }
         }
+        item(key = "models") {
+            EtaListGroup(title = stringResource(R.string.fast_layer_models_group)) {
+                if (!nativeAvailable) {
+                    Text(stringResource(R.string.fast_layer_models_unsupported), Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary)
+                    return@EtaListGroup
+                }
+                val shown = LocalModels.catalog.map { it.id } +
+                    listOf(LocalModels.IMPORTED_ID).filter { states[it] != null && states[it] != LocalModels.State.Missing }
+                shown.forEach { id ->
+                    val state = states[id] ?: LocalModels.State.Missing
+                    val size = LocalModels.catalog.firstOrNull { it.id == id }?.bytes ?: 0L
+                    EtaArrowPreference(
+                        title = title(id),
+                        summary = stateText(resources, context, state, size),
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.Memory, tint = EtaPreferenceColors.Blue) },
+                        endActions = {
+                            if (state is LocalModels.State.Ready && chosen == id) {
+                                Text(stringResource(R.string.fast_layer_model_in_use), style = EtaTheme.type.caption,
+                                    color = EtaTheme.colors.accent)
+                            }
+                        },
+                        onClick = { openModel = id },
+                    )
+                }
+                EtaArrowPreference(
+                    title = stringResource(R.string.fast_layer_import),
+                    summary = stringResource(R.string.fast_layer_import_summary),
+                    startAction = { EtaPreferenceIcon(Icons.Outlined.FileOpen, tint = EtaPreferenceColors.Teal) },
+                    onClick = { importer.launch(arrayOf("application/octet-stream", "*/*")) },
+                )
+            }
+        }
+        item(key = "replay") {
+            EtaListGroup(title = stringResource(R.string.fast_layer_replay_group)) {
+                val running = replay is FastReplayRunner.State.Loading || replay is FastReplayRunner.State.Running
+                val summary = when (val current = replay) {
+                    FastReplayRunner.State.Loading -> stringResource(R.string.fast_layer_replay_loading)
+                    is FastReplayRunner.State.Running -> stringResource(R.string.fast_layer_replay_running, current.done, current.total)
+                    is FastReplayRunner.State.Failed -> stringResource(R.string.fast_layer_replay_failed, replayErrorText(resources, current.code))
+                    FastReplayRunner.State.Idle -> when {
+                        !nativeAvailable -> stringResource(R.string.fast_layer_models_unsupported)
+                        chosen == null -> stringResource(R.string.fast_layer_replay_need_model)
+                        usage.steps == 0 -> stringResource(R.string.fast_layer_replay_need_steps)
+                        else -> stringResource(R.string.fast_layer_replay_summary, FastReplayRunner.MAX_STEPS)
+                    }
+                }
+                EtaArrowPreference(
+                    title = stringResource(R.string.fast_layer_replay_run),
+                    summary = summary,
+                    enabled = running || (nativeAvailable && chosen != null && usage.steps > 0),
+                    startAction = { EtaPreferenceIcon(Icons.Outlined.PlayArrow, tint = EtaPreferenceColors.Green) },
+                    onClick = {
+                        if (running) FastReplayRunner.stop()
+                        else chosen?.let { id -> LocalModels.file(id)?.let { file -> FastReplayRunner.start(file, title(id)) } }
+                    },
+                )
+                report?.let { result ->
+                    val lines = reportLines(resources, result)
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(stringResource(R.string.fast_layer_report_title), style = EtaTheme.type.caption,
+                            color = EtaTheme.colors.textSecondary)
+                        lines.forEach { line ->
+                            Text(line, Modifier.padding(top = 4.dp), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+                        }
+                    }
+                    EtaArrowPreference(
+                        title = stringResource(R.string.fast_layer_report_copy),
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.ContentCopy, tint = EtaPreferenceColors.Indigo) },
+                        onClick = {
+                            context.getSystemService(android.content.ClipboardManager::class.java)
+                                ?.setPrimaryClip(android.content.ClipData.newPlainText("fast-layer-replay", lines.joinToString("\n")))
+                            EtaToastCenter.show(context, resources.getString(R.string.fast_layer_report_copied))
+                        },
+                    )
+                }
+            }
+        }
     }
 
     EtaCouiDialog(show = confirmClear, title = stringResource(R.string.fast_layer_clear_title), message = null,
@@ -104,7 +224,112 @@ internal fun FastLayerScreen(
             onCancel = { confirmClear = false },
             onConfirm = { confirmClear = false; scope.launch(Dispatchers.IO) { FastStepStore.clear() } })
     }
+
+    val dialogId = openModel
+    val dialogState = dialogId?.let { states[it] } ?: LocalModels.State.Missing
+    val dialogSize = LocalModels.catalog.firstOrNull { it.id == dialogId }?.bytes ?: 0L
+    EtaCouiDialog(
+        show = dialogId != null,
+        title = dialogId?.let(::title),
+        message = when (dialogState) {
+            is LocalModels.State.Ready -> stringResource(R.string.fast_layer_model_ready_message,
+                Formatter.formatShortFileSize(context, dialogState.bytes))
+            is LocalModels.State.Downloading -> stringResource(R.string.fast_layer_model_running_message,
+                Formatter.formatShortFileSize(context, dialogState.done), Formatter.formatShortFileSize(context, dialogState.total))
+            is LocalModels.State.WaitingWifi -> stringResource(R.string.fast_layer_model_running_message,
+                Formatter.formatShortFileSize(context, dialogState.done), Formatter.formatShortFileSize(context, dialogState.total))
+            LocalModels.State.Verifying -> stringResource(R.string.fast_layer_model_verifying)
+            else -> stringResource(R.string.fast_layer_model_download_message, Formatter.formatShortFileSize(context, dialogSize))
+        },
+        onDismissRequest = { openModel = null },
+        closeText = stringResource(R.string.action_cancel),
+    ) {
+        val id = dialogId ?: return@EtaCouiDialog
+        when (dialogState) {
+            is LocalModels.State.Ready -> MiuixDialogActions(
+                confirmText = stringResource(R.string.fast_layer_model_use),
+                cancelText = stringResource(R.string.fast_layer_model_delete),
+                onCancel = { openModel = null; confirmDelete = id },
+                onConfirm = {
+                    openModel = null
+                    scope.launch { AppearanceSettingsRepository.update { it.copy(fastLayerModel = id) } }
+                },
+            )
+            is LocalModels.State.Downloading, is LocalModels.State.WaitingWifi -> MiuixDialogActions(
+                confirmText = stringResource(R.string.fast_layer_model_pause),
+                onCancel = { openModel = null },
+                onConfirm = { openModel = null; LocalModels.pause(id) },
+            )
+            LocalModels.State.Verifying -> Unit
+            else -> if (id != LocalModels.IMPORTED_ID) MiuixDialogActions(
+                confirmText = stringResource(if (dialogState is LocalModels.State.Missing) R.string.fast_layer_model_download
+                    else R.string.fast_layer_model_resume),
+                cancelText = if (dialogState is LocalModels.State.Missing) null else stringResource(R.string.fast_layer_model_delete),
+                onCancel = {
+                    openModel = null
+                    if (dialogState !is LocalModels.State.Missing) confirmDelete = id
+                },
+                onConfirm = { openModel = null; LocalModels.download(context, id) },
+            )
+        }
+    }
+
+    EtaCouiDialog(show = confirmDelete != null, title = stringResource(R.string.fast_layer_model_delete_title), message = null,
+        onDismissRequest = { confirmDelete = null }, closeText = stringResource(R.string.action_cancel)) {
+        MiuixDialogActions(confirmText = stringResource(R.string.fast_layer_model_delete), destructive = true,
+            onCancel = { confirmDelete = null },
+            onConfirm = { confirmDelete?.let(LocalModels::delete); confirmDelete = null })
+    }
 }
+
+private fun percentOf(done: Long, total: Long): Int = if (total <= 0) 0 else ((done * 100) / total).toInt().coerceIn(0, 100)
+
+private fun stateText(resources: Resources, context: android.content.Context, state: LocalModels.State, size: Long): String = when (state) {
+    LocalModels.State.Missing -> resources.getString(R.string.fast_layer_model_missing, Formatter.formatShortFileSize(context, size))
+    is LocalModels.State.Downloading -> resources.getString(R.string.fast_layer_model_downloading, percentOf(state.done, state.total),
+        Formatter.formatShortFileSize(context, state.done), Formatter.formatShortFileSize(context, state.total))
+    is LocalModels.State.WaitingWifi -> resources.getString(R.string.fast_layer_model_waiting_wifi, percentOf(state.done, state.total))
+    is LocalModels.State.Paused -> resources.getString(R.string.fast_layer_model_paused, percentOf(state.done, state.total))
+    LocalModels.State.Verifying -> resources.getString(R.string.fast_layer_model_verifying)
+    is LocalModels.State.Ready -> resources.getString(R.string.fast_layer_model_ready, Formatter.formatShortFileSize(context, state.bytes))
+    is LocalModels.State.Failed -> resources.getString(R.string.fast_layer_model_failed, errorText(resources, state.code))
+}
+
+private fun errorText(resources: Resources, code: String): String = resources.getString(when (code) {
+    "NETWORK" -> R.string.fast_layer_error_network
+    "CHECKSUM" -> R.string.fast_layer_error_checksum
+    "NO_SPACE" -> R.string.fast_layer_error_no_space
+    "NOT_GGUF" -> R.string.fast_layer_error_not_gguf
+    else -> R.string.fast_layer_error_io
+})
+
+private fun replayErrorText(resources: Resources, code: String): String = when (code) {
+    "UNSUPPORTED_DEVICE" -> resources.getString(R.string.fast_layer_models_unsupported)
+    "NO_STEPS" -> resources.getString(R.string.fast_layer_replay_need_steps)
+    "NO_MODEL" -> resources.getString(R.string.fast_layer_replay_need_model)
+    "LOAD_FAILED", "MODEL_LOAD_FAILED", "CONTEXT_INIT_FAILED" -> resources.getString(R.string.fast_layer_replay_error_load)
+    else -> resources.getString(R.string.fast_layer_replay_error_other, code.take(40))
+}
+
+/** 回放结果按行写成人话；复制出去的也是这几行，只有数字。 */
+internal fun reportLines(resources: Resources, report: FastReplay.Report): List<String> = buildList {
+    add(resources.getQuantityString(R.plurals.fast_layer_report_head, report.steps, report.model, report.steps, report.covered))
+    if (report.covered > 0) {
+        add(resources.getString(R.string.fast_layer_report_latency, oneDecimal(report.medianMs), oneDecimal(report.p90Ms),
+            report.medianPromptTokens))
+        add(resources.getString(R.string.fast_layer_report_task_only, report.percent(report.agreedTaskOnly, report.covered)))
+        add(resources.getString(R.string.fast_layer_report_with_intent, report.percent(report.agreedWithIntent, report.covered)))
+        report.thresholds.forEach { threshold ->
+            add(resources.getString(R.string.fast_layer_report_threshold, (threshold.confidence * 100).toInt(),
+                report.percent(threshold.handled, report.covered), report.percent(threshold.agreed, threshold.handled)))
+        }
+    }
+    if (report.notCovered + report.notInTable > 0) {
+        add(resources.getQuantityString(R.plurals.fast_layer_report_skipped, report.notCovered, report.notCovered, report.notInTable))
+    }
+}
+
+private fun oneDecimal(ms: Int): String = String.format(Locale.ROOT, "%.1f", ms / 1000f)
 
 /** 秒数取整，不到 1 秒按 1 秒算（有就不显示成 0）。 */
 private fun seconds(ms: Long): Int = if (ms <= 0) 0 else ((ms + 500) / 1000).toInt().coerceAtLeast(1)

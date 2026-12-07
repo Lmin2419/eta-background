@@ -22,6 +22,10 @@ Android 标准库兼容使用 [desugar_jdk_libs](https://github.com/google/desug
 
 Eta 使用 [Nimbus JOSE + JWT](https://connect2id.com/products/nimbus-jose-jwt) 校验 OAuth 登录的签名和身份声明。该库由 Connect2id Ltd. 维护，采用 Apache License 2.0；许可全文随 APK 保存在 [`assets/licenses/nimbus-jose-jwt-Apache-2.0.txt`](../app/src/main/assets/licenses/nimbus-jose-jwt-Apache-2.0.txt)。依赖版本以 `gradle/libs.versions.toml` 为准。
 
+## 本地小模型运行库
+
+「快手层（实验）」的本地打分库 `libpxpllama.so`（仅 arm64-v8a）静态链接 [llama.cpp / ggml](https://github.com/ggml-org/llama.cpp)（标签 `b13047`）和 Arm 的 [KleidiAI](https://github.com/ARM-software/kleidiai)（v1.32.0，由 llama.cpp 的构建按其固定摘要下载）。llama.cpp 采用 MIT License，版权归 The ggml authors；KleidiAI 采用 Apache License 2.0，版权归 Arm Limited 及其关联公司。许可全文随 APK 保存在 [`assets/licenses/llama.cpp-MIT.txt`](../app/src/main/assets/licenses/llama.cpp-MIT.txt) 和 [`assets/licenses/kleidiai-Apache-2.0.txt`](../app/src/main/assets/licenses/kleidiai-Apache-2.0.txt)。构建入口是 [`scripts/build-llama-native.sh`](../scripts/build-llama-native.sh)，本项目自己的打分与 JNI 源码在 [`etax/llama/`](../etax/llama/)。模型文件不随 APK 分发，由用户在应用里从魔搭社区下载或自行导入，各模型保留其自身许可证（Qwen3.5 为 Apache License 2.0）。
+
 ## Miuix
 
 Eta 的应用界面使用 [Miuix](https://github.com/compose-miuix-ui/miuix)，其采用 [Apache License 2.0](https://github.com/compose-miuix-ui/miuix/blob/main/LICENSE)。

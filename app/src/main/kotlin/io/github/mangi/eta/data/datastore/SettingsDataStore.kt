@@ -235,6 +235,7 @@ internal object SettingsDataStore {
     private val AGENT_COMPLETION_REVIEW_ENABLED = booleanPreferencesKey("agent_completion_review_enabled")
     private val AGENT_LIGHT_GUI_ROUND_EFFORT = booleanPreferencesKey("agent_light_gui_round_effort")
     private val AGENT_FAST_STEP_RECORDING = booleanPreferencesKey("agent_fast_step_recording")
+    private val AGENT_FAST_LAYER_MODEL = stringPreferencesKey("agent_fast_layer_model")
     private val APPEARANCE_RENDER_DIAGNOSTICS = booleanPreferencesKey("appearance_render_diagnostics")
     private val APPEARANCE_TOP_BAR_BLUR_STYLE = stringPreferencesKey("appearance_top_bar_blur_style")
     private val APPEARANCE_CONTROL_MATERIAL = stringPreferencesKey("appearance_control_material")
@@ -457,6 +458,7 @@ internal object SettingsDataStore {
             completionReviewEnabled = this[AGENT_COMPLETION_REVIEW_ENABLED] ?: true,
             lightGuiRoundEffort = this[AGENT_LIGHT_GUI_ROUND_EFFORT] ?: false,
             fastStepRecording = this[AGENT_FAST_STEP_RECORDING] ?: false,
+            fastLayerModel = this[AGENT_FAST_LAYER_MODEL].orEmpty(),
             topBarBlurStyle = AppearanceTopBarBlurStyle.fromPersistedValue(
                 this[APPEARANCE_TOP_BAR_BLUR_STYLE],
             ),
@@ -493,6 +495,7 @@ internal object SettingsDataStore {
         this[AGENT_COMPLETION_REVIEW_ENABLED] = settings.completionReviewEnabled
         this[AGENT_LIGHT_GUI_ROUND_EFFORT] = settings.lightGuiRoundEffort
         this[AGENT_FAST_STEP_RECORDING] = settings.fastStepRecording
+        this[AGENT_FAST_LAYER_MODEL] = settings.fastLayerModel
         this[APPEARANCE_TOP_BAR_BLUR_STYLE] = settings.topBarBlurStyle.persistedValue
         // 2026111642 去掉了 COUI 17 磨砂：旧版本存下的「控件材质」顺手清掉。
         remove(APPEARANCE_CONTROL_MATERIAL)

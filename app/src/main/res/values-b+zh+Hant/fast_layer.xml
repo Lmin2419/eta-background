@@ -2,7 +2,7 @@
 <resources>
     <string name="fast_layer_title">快手層（實驗）</string>
     <string name="fast_layer_entry_summary">讓手機上的小模型接手常規小步</string>
-    <string name="fast_layer_intro">背景任務裡的常規小步（點、滑、返回）以後可以交給手機上的小模型來選，不用每一步都問雲端。這一版先算能省多少時間、記錄操作步驟；本機模型和回放測試在下一版。</string>
+    <string name="fast_layer_intro">背景任務裡的常規小步（點、滑、返回）以後可以交給手機上的小模型來選，不用每一步都問雲端。這一版能下載本機模型，用記錄的步驟離線回放，看它每步要多久、和 AI 選得一不一樣；還不會接手真正的任務。</string>
     <string name="fast_layer_stats_title">最近的執行</string>
     <plurals name="fast_layer_stats_body">
         <item quantity="other">最近 %1$d 次執行，模型一共用了 %2$d 秒；其中 %3$d 輪只是看、點、滑、按鍵，花了 %4$d 秒（%5$d%%），這部分以後可以交給快手層。</item>
@@ -18,4 +18,55 @@
     <string name="fast_layer_clear">清除記錄</string>
     <string name="fast_layer_clear_title">清除全部記錄的步驟？</string>
     <string name="fast_layer_clear_confirm">清除</string>
+    <string name="fast_layer_models_group">本機模型</string>
+    <string name="fast_layer_models_unsupported">這支手機用不了本機模型（需要 64 位元 ARM）。</string>
+    <string name="fast_layer_model_missing">未下載 · 約 %1$s · 只用 Wi-Fi</string>
+    <string name="fast_layer_model_downloading">正在下載 %1$d%%（%2$s / %3$s）</string>
+    <string name="fast_layer_model_waiting_wifi">等待 Wi-Fi · 已下載 %1$d%%</string>
+    <string name="fast_layer_model_paused">已暫停 · 已下載 %1$d%%</string>
+    <string name="fast_layer_model_verifying">正在校驗檔案…</string>
+    <string name="fast_layer_model_ready">已就緒 · %1$s</string>
+    <string name="fast_layer_model_in_use">回放用這個</string>
+    <string name="fast_layer_model_failed">沒下成：%1$s</string>
+    <string name="fast_layer_error_network">網路斷了，點一下繼續</string>
+    <string name="fast_layer_error_checksum">檔案校驗不對，已刪除，點一下重下</string>
+    <string name="fast_layer_error_no_space">手機空間不夠</string>
+    <string name="fast_layer_error_not_gguf">不是 GGUF 模型檔案</string>
+    <string name="fast_layer_error_io">讀寫檔案失敗</string>
+    <string name="fast_layer_model_imported">從檔案匯入的模型</string>
+    <string name="fast_layer_import">從檔案匯入</string>
+    <string name="fast_layer_import_summary">在電腦上下載好的 .gguf 模型，傳到手機後從這裡匯入</string>
+    <string name="fast_layer_import_done">已匯入</string>
+    <string name="fast_layer_model_download">下載</string>
+    <string name="fast_layer_model_resume">繼續下載</string>
+    <string name="fast_layer_model_pause">暫停</string>
+    <string name="fast_layer_model_use">用這個回放</string>
+    <string name="fast_layer_model_delete">刪除</string>
+    <string name="fast_layer_model_download_message">約 %1$s。只在 Wi-Fi 下載，斷了會接著下，下完校驗檔案。離開這個頁面也會繼續下。</string>
+    <string name="fast_layer_model_running_message">已下載 %1$s / %2$s。暫停後再點繼續，會從斷開的地方接著下。</string>
+    <string name="fast_layer_model_ready_message">佔用 %1$s。刪除後再用要重新下載。</string>
+    <string name="fast_layer_model_delete_title">刪除這個模型？</string>
+    <string name="fast_layer_replay_group">離線回放</string>
+    <string name="fast_layer_replay_run">開始回放</string>
+    <string name="fast_layer_replay_summary">用最近記錄的步驟（最多 %1$d 步）讓本機模型重選一遍，比每步耗時和跟 AI 選得一不一樣。只在這支手機上算。</string>
+    <string name="fast_layer_replay_need_model">先下載一個本機模型</string>
+    <string name="fast_layer_replay_need_steps">先打開「記錄操作步驟」，跑幾次背景任務</string>
+    <string name="fast_layer_replay_loading">正在載入模型…</string>
+    <string name="fast_layer_replay_running">已回放 %1$d / %2$d 步 · 點一下停止</string>
+    <string name="fast_layer_replay_failed">回放沒跑成：%1$s</string>
+    <string name="fast_layer_replay_error_load">模型載入失敗，可能是記憶體不夠</string>
+    <string name="fast_layer_replay_error_other">本機模型出錯（%1$s）</string>
+    <string name="fast_layer_report_title">上次回放結果</string>
+    <plurals name="fast_layer_report_head">
+        <item quantity="other">%1$s · 回放 %2$d 步，其中 %3$d 步能交給快手層</item>
+    </plurals>
+    <string name="fast_layer_report_latency">每步耗時：中位 %1$s 秒，九成在 %2$s 秒以內（提示約 %3$d token）</string>
+    <string name="fast_layer_report_task_only">只給任務：%1$d%% 和 AI 選的一樣</string>
+    <string name="fast_layer_report_with_intent">再告訴它這一步要做什麼：%1$d%% 一樣</string>
+    <string name="fast_layer_report_threshold">把握不低於 %1$d%% 時接手：能接 %2$d%% 的步，其中 %3$d%% 一樣</string>
+    <plurals name="fast_layer_report_skipped">
+        <item quantity="other">另有 %1$d 步是輸入文字、座標點按等，不歸快手層；%2$d 步要點的元素不在表裡。</item>
+    </plurals>
+    <string name="fast_layer_report_copy">複製結果</string>
+    <string name="fast_layer_report_copied">已複製回放結果</string>
 </resources>

@@ -3,7 +3,7 @@
     <!-- 22 号方案：本地小模型快手层（实验）。 -->
     <string name="fast_layer_title">Fast layer (experimental)</string>
     <string name="fast_layer_entry_summary">Let a small model on this phone take routine steps</string>
-    <string name="fast_layer_intro">Routine steps in background tasks (tap, scroll, go back) can later be decided by a small model on this phone instead of asking the cloud model every time. This version measures how much time that could save and can record steps; the on-phone model and the replay test come next.</string>
+    <string name="fast_layer_intro">Routine background steps (tap, scroll, back) can later be picked by a small model on the phone instead of asking the cloud every time. This version downloads a local model and replays your recorded steps offline to see how long each step takes and how often it picks what the AI picked. It does not take over real tasks yet.</string>
     <string name="fast_layer_stats_title">Recent runs</string>
     <plurals name="fast_layer_stats_body">
         <item quantity="one">In the last run, the model took %2$d s. %3$d of its rounds only looked, tapped, scrolled or pressed keys and took %4$d s (%5$d%%); that part could go to the fast layer.</item>
@@ -21,4 +21,57 @@
     <string name="fast_layer_clear">Clear recorded steps</string>
     <string name="fast_layer_clear_title">Clear all recorded steps?</string>
     <string name="fast_layer_clear_confirm">Clear</string>
+    <string name="fast_layer_models_group">Local models</string>
+    <string name="fast_layer_models_unsupported">Local models need a 64-bit ARM phone.</string>
+    <string name="fast_layer_model_missing">Not downloaded · about %1$s · Wi-Fi only</string>
+    <string name="fast_layer_model_downloading">Downloading %1$d%% (%2$s / %3$s)</string>
+    <string name="fast_layer_model_waiting_wifi">Waiting for Wi-Fi · %1$d%% done</string>
+    <string name="fast_layer_model_paused">Paused · %1$d%% done</string>
+    <string name="fast_layer_model_verifying">Checking the file…</string>
+    <string name="fast_layer_model_ready">Ready · %1$s</string>
+    <string name="fast_layer_model_in_use">Used for replay</string>
+    <string name="fast_layer_model_failed">Download stopped: %1$s</string>
+    <string name="fast_layer_error_network">network dropped, tap to resume</string>
+    <string name="fast_layer_error_checksum">file check failed and it was deleted, tap to retry</string>
+    <string name="fast_layer_error_no_space">not enough storage</string>
+    <string name="fast_layer_error_not_gguf">not a GGUF model file</string>
+    <string name="fast_layer_error_io">could not read or write the file</string>
+    <string name="fast_layer_model_imported">Imported model</string>
+    <string name="fast_layer_import">Import from file</string>
+    <string name="fast_layer_import_summary">A .gguf model you downloaded on a computer and copied to the phone</string>
+    <string name="fast_layer_import_done">Imported</string>
+    <string name="fast_layer_model_download">Download</string>
+    <string name="fast_layer_model_resume">Resume</string>
+    <string name="fast_layer_model_pause">Pause</string>
+    <string name="fast_layer_model_use">Use for replay</string>
+    <string name="fast_layer_model_delete">Delete</string>
+    <string name="fast_layer_model_download_message">About %1$s. Downloads on Wi-Fi only, resumes where it stopped and checks the file at the end. It keeps going after you leave this page.</string>
+    <string name="fast_layer_model_running_message">%1$s of %2$s downloaded. After pausing, resume continues from where it stopped.</string>
+    <string name="fast_layer_model_ready_message">Uses %1$s. You will need to download it again after deleting.</string>
+    <string name="fast_layer_model_delete_title">Delete this model?</string>
+    <string name="fast_layer_replay_group">Offline replay</string>
+    <string name="fast_layer_replay_run">Start replay</string>
+    <string name="fast_layer_replay_summary">The local model re-picks your recently recorded steps (up to %1$d) so you can compare time per step and how often it matches the AI. Runs only on this phone.</string>
+    <string name="fast_layer_replay_need_model">Download a local model first</string>
+    <string name="fast_layer_replay_need_steps">Turn on Record steps and run a few background tasks first</string>
+    <string name="fast_layer_replay_loading">Loading the model…</string>
+    <string name="fast_layer_replay_running">Replayed %1$d of %2$d · tap to stop</string>
+    <string name="fast_layer_replay_failed">Replay did not finish: %1$s</string>
+    <string name="fast_layer_replay_error_load">the model could not load, memory may be low</string>
+    <string name="fast_layer_replay_error_other">local model error (%1$s)</string>
+    <string name="fast_layer_report_title">Last replay</string>
+    <plurals name="fast_layer_report_head">
+        <item quantity="one">%1$s · %2$d step replayed, %3$d could go to the fast layer</item>
+        <item quantity="other">%1$s · %2$d steps replayed, %3$d could go to the fast layer</item>
+    </plurals>
+    <string name="fast_layer_report_latency">Time per step: median %1$s s, 90%% within %2$s s (tokens in prompt: %3$d)</string>
+    <string name="fast_layer_report_task_only">Task only: %1$d%% match the AI</string>
+    <string name="fast_layer_report_with_intent">Also told what this step is for: %1$d%% match</string>
+    <string name="fast_layer_report_threshold">Taking over at %1$d%% confidence or more: %2$d%% of steps, %3$d%% of them match</string>
+    <plurals name="fast_layer_report_skipped">
+        <item quantity="one">%1$d more step typed text or tapped coordinates and is not for the fast layer; %2$d steps targeted an element missing from the table.</item>
+        <item quantity="other">%1$d more steps typed text or tapped coordinates and are not for the fast layer; %2$d steps targeted an element missing from the table.</item>
+    </plurals>
+    <string name="fast_layer_report_copy">Copy results</string>
+    <string name="fast_layer_report_copied">Replay results copied</string>
 </resources>
