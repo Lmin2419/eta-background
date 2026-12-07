@@ -1342,6 +1342,9 @@ fun AgentAppRoot(
             entry<AppRoute.ActionTimeline>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen(onBack = ::popRoute)
             }
+            entry<AppRoute.FastLayer>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.fastlane.FastLayerScreen(onBack = ::popRoute)
+            }
             entry<AppRoute.Onboarding>(swipeDismiss = swipeDismiss) {
                 val onboardingLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
                 val resumed = onboardingLifecycle.isAtLeast(Lifecycle.State.RESUMED)

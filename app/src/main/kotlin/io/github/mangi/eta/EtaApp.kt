@@ -60,6 +60,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         }
         io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
         io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
+        io.github.mangi.eta.agent.fastlane.FastStepStore.init(this)
         AppStrings.init(this)
         Prefs.initLocal(this)
         if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {

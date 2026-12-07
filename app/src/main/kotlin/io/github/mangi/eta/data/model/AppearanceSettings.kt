@@ -35,6 +35,8 @@ data class AppearanceSettings(
     val completionReviewEnabled: Boolean = true,
     /** 11 号方案实验：紧跟在纯界面操作之后的一轮用较低思考强度。默认关。 */
     val lightGuiRoundEffort: Boolean = false,
+    /** 22 号方案第 0a 期：记下每一步界面动作和当时的屏幕编号表，给本地小模型回放测试用。默认关，只存在本机。 */
+    val fastStepRecording: Boolean = false,
     val topBarBlurStyle: AppearanceTopBarBlurStyle = AppearanceTopBarBlurStyle.GAUSSIAN,
     val swipeDismissEnabled: Boolean = true,
     /**

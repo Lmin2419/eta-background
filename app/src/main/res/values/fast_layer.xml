@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 22 号方案：本地小模型快手层（实验）。 -->
+    <string name="fast_layer_title">Fast layer (experimental)</string>
+    <string name="fast_layer_entry_summary">Let a small model on this phone take routine steps</string>
+    <string name="fast_layer_intro">Routine steps in background tasks (tap, scroll, go back) can later be decided by a small model on this phone instead of asking the cloud model every time. This version measures how much time that could save and can record steps; the on-phone model and the replay test come next.</string>
+    <string name="fast_layer_stats_title">Recent runs</string>
+    <plurals name="fast_layer_stats_body">
+        <item quantity="one">In the last run, the model took %2$d s. %3$d of its rounds only looked, tapped, scrolled or pressed keys and took %4$d s (%5$d%%); that part could go to the fast layer.</item>
+        <item quantity="other">In the last %1$d runs, the model took %2$d s in total. %3$d of its rounds only looked, tapped, scrolled or pressed keys and took %4$d s (%5$d%%); that part could go to the fast layer.</item>
+    </plurals>
+    <string name="fast_layer_stats_empty">No data yet. Run a phone task with this version, then come back.</string>
+    <string name="fast_layer_record_group">Replay data</string>
+    <string name="fast_layer_record_title">Record steps</string>
+    <string name="fast_layer_record_summary">Saves the on-screen element list and the AI\'s choice at every step, for testing the on-phone model later. Stays on this phone; typed text and password fields are not saved.</string>
+    <string name="fast_layer_record_empty">Nothing recorded</string>
+    <plurals name="fast_layer_record_usage">
+        <item quantity="one">%1$d step recorded · %2$s</item>
+        <item quantity="other">%1$d steps recorded · %2$s</item>
+    </plurals>
+    <string name="fast_layer_clear">Clear recorded steps</string>
+    <string name="fast_layer_clear_title">Clear all recorded steps?</string>
+    <string name="fast_layer_clear_confirm">Clear</string>
+</resources>

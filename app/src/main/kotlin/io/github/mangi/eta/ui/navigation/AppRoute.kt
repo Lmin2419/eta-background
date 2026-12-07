@@ -103,6 +103,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object ActionTimeline : AppRoute
 
+    /** 22 号方案：快手层（实验）——统计、记录操作步骤，以后的本地模型和回放。 */
+    @Serializable
+    data object FastLayer : AppRoute
+
     /** 17.1 上手引导（五步）。 */
     @Serializable
     data object Onboarding : AppRoute

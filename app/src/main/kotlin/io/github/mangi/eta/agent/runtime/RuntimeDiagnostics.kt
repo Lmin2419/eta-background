@@ -48,6 +48,7 @@ internal object RuntimeDiagnostics {
                 .associate { it.key to it.value }))
             .put("gui_rounds", summary.guiRounds).put("observe_only_rounds", summary.observeOnlyRounds)
             .put("stale", summary.staleFailures)
+            .put("fast_rounds", summary.fastRounds).put("fast_model_ms", summary.fastModelMs)
             .put("avg_input_tokens", summary.avgInputTokens).put("avg_cached_tokens", summary.avgCachedTokens)
             .put("slow_tools", JSONArray().apply {
                 summary.slowTools.take(3).forEach { put(JSONObject().put("name", it.name).put("elapsed_ms", it.elapsedMs)) }
@@ -61,6 +62,25 @@ internal object RuntimeDiagnostics {
         for (index in maxOf(0, runs.length() - limit) until runs.length()) kept.put(runs.get(index))
         return kept.toString()
     }
+
+    /** 22 号方案第 0a 期：最近几次运行里，模型一共花了多久，其中快手层能接的轮花了多久。 */
+    data class FastTotals(val runs: Int, val modelMs: Long, val fastRounds: Int, val fastModelMs: Long) {
+        val percent: Int get() = if (modelMs > 0) (fastModelMs * 100 / modelMs).toInt() else 0
+    }
+
+    /** 只算带了 `fast_rounds` 的记录（这一版之后的运行）；一条都没有时返回 null。 */
+    internal fun fastTotals(runs: JSONArray): FastTotals? {
+        val counted = (0 until runs.length()).mapNotNull { runs.optJSONObject(it) }.filter { it.has("fast_rounds") }
+        if (counted.isEmpty()) return null
+        return FastTotals(
+            runs = counted.size,
+            modelMs = counted.sumOf { it.optLong("model_ms").coerceAtLeast(0) },
+            fastRounds = counted.sumOf { it.optInt("fast_rounds").coerceAtLeast(0) },
+            fastModelMs = counted.sumOf { it.optLong("fast_model_ms").coerceAtLeast(0) },
+        )
+    }
+
+    fun fastTotals(context: Context): FastTotals? = fastTotals(synchronized(this) { recentRuns(context) })
 
     private fun recentRuns(context: Context): JSONArray =
         runCatching { JSONArray(java.io.File(context.filesDir, RUN_DIGESTS_FILE).readText()) }.getOrNull() ?: JSONArray()

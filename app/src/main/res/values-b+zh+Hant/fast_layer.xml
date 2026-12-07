@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fast_layer_title">快手層（實驗）</string>
+    <string name="fast_layer_entry_summary">讓手機上的小模型接手常規小步</string>
+    <string name="fast_layer_intro">背景任務裡的常規小步（點、滑、返回）以後可以交給手機上的小模型來選，不用每一步都問雲端。這一版先算能省多少時間、記錄操作步驟；本機模型和回放測試在下一版。</string>
+    <string name="fast_layer_stats_title">最近的執行</string>
+    <plurals name="fast_layer_stats_body">
+        <item quantity="other">最近 %1$d 次執行，模型一共用了 %2$d 秒；其中 %3$d 輪只是看、點、滑、按鍵，花了 %4$d 秒（%5$d%%），這部分以後可以交給快手層。</item>
+    </plurals>
+    <string name="fast_layer_stats_empty">還沒有資料。用這一版跑一次手機任務後再來看。</string>
+    <string name="fast_layer_record_group">回放資料</string>
+    <string name="fast_layer_record_title">記錄操作步驟</string>
+    <string name="fast_layer_record_summary">每一步記下螢幕上的元素表和 AI 的選擇，以後給本機模型回放測試用。只存在這台手機上；不記輸入的文字和密碼框內容。</string>
+    <string name="fast_layer_record_empty">還沒有記錄</string>
+    <plurals name="fast_layer_record_usage">
+        <item quantity="other">已記錄 %1$d 步 · %2$s</item>
+    </plurals>
+    <string name="fast_layer_clear">清除記錄</string>
+    <string name="fast_layer_clear_title">清除全部記錄的步驟？</string>
+    <string name="fast_layer_clear_confirm">清除</string>
+</resources>

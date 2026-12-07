@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.DashboardCustomize
@@ -791,6 +792,13 @@ internal fun SettingsPageContent(
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(lightGuiRoundEffort = enabled) }
                         } })
+                }
+                put(R.string.fast_layer_title) { title ->
+                    // 22 号方案：本地小模型快手层（实验），这一版是统计和记录操作步骤。
+                    EtaArrowPreference(title = title,
+                        summary = stringResource(R.string.fast_layer_entry_summary),
+                        startAction = { EtaPreferenceIcon(Icons.Outlined.Bolt, tint = EtaPreferenceColors.Indigo) },
+                        onClick = { onNavigate(AppRoute.FastLayer) })
                 }
                 put(R.string.background_diagnostics_title) {
                     ExportDiagnosticsPreference()

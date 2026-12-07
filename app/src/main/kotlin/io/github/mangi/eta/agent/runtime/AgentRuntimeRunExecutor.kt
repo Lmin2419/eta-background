@@ -496,6 +496,12 @@ internal class AgentRuntimeRunExecutor(
                 }
             }
             modelStarted = true
+            // 22 号方案第 0a 期：设置里打开「记录操作步骤」时，记下每一步的屏幕编号表和大模型的选择（只存在本机）。
+            val fastRecorder = if (savings == null && request.operation != AgentRuntimeWire.OP_REWRITE_REPLY &&
+                request.operation != AgentRuntimeWire.OP_COMPACT && runCatching {
+                    runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().fastStepRecording }
+                }.getOrDefault(false)
+            ) io.github.mangi.eta.agent.fastlane.FastStepRecorder(request.prompt) else null
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
@@ -521,7 +527,7 @@ internal class AgentRuntimeRunExecutor(
                 assistantScreenContext = request.assistantScreenContext,
                 extraSystemContext = scheduledRunContext?.buildSystemGuidance().orEmpty(),
                 toolFilter = if (savings == null) scheduledToolFilter else { _ -> JSONArray() },
-                toolExecutor = runToolExecutor,
+                toolExecutor = fastRecorder?.wrap(runToolExecutor) ?: runToolExecutor,
                 images = request.images,
                 history = request.history,
                 runController = runController,
@@ -544,6 +550,7 @@ internal class AgentRuntimeRunExecutor(
                 }.getOrDefault(false),
             ) { event ->
                 timing.accept(event)
+                fastRecorder?.accept(event)
                 usage.accept(event)
                 acceptEvent(
                     session,
