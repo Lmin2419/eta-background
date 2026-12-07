@@ -133,6 +133,8 @@ data class SpeechSettings(
     val deepseekTts: DeepSeekTtsConfig = DeepSeekTtsConfig(),
     val asrBinding: SpeechBinding? = null,
     val ttsBinding: SpeechBinding? = null,
+    /** 「系统语音识别」用哪个服务（ComponentName 字符串）；空表示自动挑。 */
+    val systemRecognizer: String = "",
 ) {
     companion object {
         const val DEFAULT_AUTO_SEND_SILENCE_MS = 2_000

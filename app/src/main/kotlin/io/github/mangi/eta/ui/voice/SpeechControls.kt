@@ -540,6 +540,10 @@ internal fun SpeechInputFeedback(
 ) {
     val state by controller.state.collectAsState()
     val context = LocalContext.current
+    val systemDialog = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val text = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (result.resultCode == android.app.Activity.RESULT_OK && !text.isNullOrBlank()) controller.acceptDialogResult(text)
+    }
     val isHold = state.active && state.holdToTalk
     val isHoldCancel = isHold && holdCancelling
     val baseContainer = MiuixTheme.colorScheme.surfaceContainer
@@ -684,10 +688,27 @@ internal fun SpeechInputFeedback(
                         onClick = controller::downloadModel,
                     )
                 }
-                if (state.configureAvailable) {
+                if (state.systemDialogAvailable) {
+                    SpeechFeedbackAction(
+                        text = stringResource(R.string.voice_use_system_dialog),
+                        primary = true,
+                        onClick = {
+                            val intent = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
+                                .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                            try {
+                                systemDialog.launch(intent)
+                            } catch (_: android.content.ActivityNotFoundException) {
+                                io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.voice_speech_no_service)
+                            }
+                        },
+                    )
+                }
+                if (state.configureAvailable || state.systemIssue?.kind == io.github.mangi.eta.agent.voice.EtaSpeechIssueKind.NO_SERVICE) {
                     SpeechFeedbackAction(
                         text = stringResource(R.string.speech_open_settings),
-                        primary = true,
+                        primary = !state.systemDialogAvailable,
                         onClick = { openSpeechSettings(context) },
                     )
                 }

@@ -58,6 +58,8 @@ internal class EtaSpeechInput(
     private val onDownloadStatus: (EtaSpeechDownloadStatus) -> Unit,
     /** 期望的说完判定静音时长；系统服务可以忽略该提示，结果仍以服务回调为准。 */
     private val completeSilenceMs: Int? = null,
+    /** 用户在语音设置里指定的识别服务（ComponentName 字符串）；为空时自动挑。 */
+    private val preferredService: String? = null,
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
@@ -69,14 +71,13 @@ internal class EtaSpeechInput(
     private var listeningStarted = false
     private var startedAt = 0L
     private var startupLatencyMs: Long? = null
+    private var readyTimeout: Runnable? = null
     private val languageTag = Locale.getDefault().toLanguageTag()
 
     fun start() {
         cancel()
-        startedAt = SystemClock.elapsedRealtime()
-        val session = generation
-        val selection = try {
-            SystemSpeechRecognizer.select(context)
+        val sources = try {
+            SystemSpeechRecognizer.sources(context, preferredService)
         } catch (error: RuntimeException) {
             AndroidAgentLogger.warn("Eta speech service selection failed: type=${error.javaClass.simpleName}")
             onError(EtaSpeechIssue(
@@ -85,16 +86,35 @@ internal class EtaSpeechInput(
             ))
             return
         }
-        if (selection == null) {
+        if (sources.isEmpty()) {
             AndroidAgentLogger.warn("Eta speech unavailable: reason=no_service")
             onError(EtaSpeechIssue(SpeechRecognizer.ERROR_CLIENT, EtaSpeechIssueKind.NO_SERVICE))
             return
         }
-        val delegate = selection.recognizer
-        val source = selection.source
+        AndroidAgentLogger.info("Eta speech sources: ${sources.joinToString { it.label }}")
+        attempt(sources, 0)
+    }
+
+    /**
+     * 试第 [index] 个来源。还没开始听就连不上、报错或者几秒没反应时换下一个；
+     * 已经开始听以后出的错照常报给用户。
+     */
+    private fun attempt(sources: List<SystemSpeechRecognizer.Source>, index: Int) {
+        startedAt = SystemClock.elapsedRealtime()
+        val session = generation
+        val source = sources[index]
+        val delegate = try {
+            SystemSpeechRecognizer.create(context, source)
+        } catch (error: RuntimeException) {
+            AndroidAgentLogger.warn("Eta speech create failed: source=${source.label} type=${error.javaClass.simpleName}")
+            if (index + 1 < sources.size) attempt(sources, index + 1)
+            else onError(EtaSpeechIssue(SpeechRecognizer.ERROR_CLIENT, EtaSpeechIssueKind.NO_SERVICE))
+            return
+        }
         val intent = recognitionIntent()
         recognizer = delegate
-        AndroidAgentLogger.info("Eta speech selected: source=${source.label}")
+        var ready = false
+        AndroidAgentLogger.info("Eta speech selected: source=${source.label} index=$index")
 
         fun current() = generation == session && recognizer === delegate
         fun fail(issue: EtaSpeechIssue) {
@@ -105,6 +125,11 @@ internal class EtaSpeechInput(
                     "startupMs=${startupLatencyMs ?: SystemClock.elapsedRealtime() - startedAt}",
             )
             releaseRecognition()
+            if (!ready && index + 1 < sources.size && switchable(issue)) {
+                AndroidAgentLogger.info("Eta speech trying next source after ${source.label}")
+                attempt(sources, index + 1)
+                return
+            }
             onError(issue)
         }
         fun begin() {
@@ -115,6 +140,11 @@ internal class EtaSpeechInput(
             recognitionTimeout = Runnable {
                 fail(EtaSpeechIssue(SpeechRecognizer.ERROR_SPEECH_TIMEOUT, EtaSpeechIssueKind.SERVICE_TIMEOUT))
             }.also { handler.postDelayed(it, RECOGNITION_TIMEOUT_MS) }
+            if (index + 1 < sources.size) {
+                readyTimeout = Runnable {
+                    if (!ready) fail(EtaSpeechIssue(SpeechRecognizer.ERROR_SERVER_DISCONNECTED, EtaSpeechIssueKind.SERVICE_TIMEOUT))
+                }.also { handler.postDelayed(it, READY_TIMEOUT_MS) }
+            }
             try {
                 delegate.startListening(intent)
             } catch (error: RuntimeException) {
@@ -131,6 +161,9 @@ internal class EtaSpeechInput(
             delegate.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     if (!current()) return
+                    ready = true
+                    readyTimeout?.let(handler::removeCallbacks)
+                    readyTimeout = null
                     startupLatencyMs = SystemClock.elapsedRealtime() - startedAt
                     AndroidAgentLogger.info(
                         "Eta speech ready: source=${source.label} startupMs=$startupLatencyMs",
@@ -274,8 +307,10 @@ internal class EtaSpeechInput(
         generation++
         preflightTimeout?.let(handler::removeCallbacks)
         recognitionTimeout?.let(handler::removeCallbacks)
+        readyTimeout?.let(handler::removeCallbacks)
         preflightTimeout = null
         recognitionTimeout = null
+        readyTimeout = null
         listeningStarted = false
         startedAt = 0L
         startupLatencyMs = null
@@ -310,11 +345,30 @@ internal class EtaSpeechInput(
             }
         }
 
+    /** 这些错误多半是这个服务不给用、连不上或不支持当前语言，换一个服务可能就好。 */
+    private fun switchable(issue: EtaSpeechIssue): Boolean = when (issue.kind) {
+        EtaSpeechIssueKind.SERVICE_TIMEOUT, EtaSpeechIssueKind.NO_SERVICE -> true
+        EtaSpeechIssueKind.RECOGNITION -> issue.errorCode in SWITCHABLE_ERRORS
+        else -> false
+    }
+
     private fun Bundle?.text(): String =
         this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
 
     private companion object {
         const val SUPPORT_TIMEOUT_MS = 750L
+        const val READY_TIMEOUT_MS = 5_000L
         const val RECOGNITION_TIMEOUT_MS = 30_000L
     }
 }
+
+private val SWITCHABLE_ERRORS = setOf(
+    SpeechRecognizer.ERROR_CLIENT,
+    SpeechRecognizer.ERROR_SERVER,
+    SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+    SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+    SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+    SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
+)

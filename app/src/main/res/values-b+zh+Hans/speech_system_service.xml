@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_use_system_dialog">用系统语音输入框</string>
+    <string name="speech_system_service">识别服务</string>
+    <string name="speech_system_auto">自动</string>
+    <string name="speech_system_auto_with">自动（%1$s）</string>
+    <string name="speech_system_on_device">系统离线识别</string>
+    <string name="speech_list_separator">、</string>
+    <string name="speech_system_only_on_device">没有别的应用提供识别服务，会用系统的离线识别。</string>
+    <string name="speech_system_none_dialog">这台手机没有给其他应用用的识别服务。说话时可以点「用系统语音输入框」，或者在上面换成云端识别。</string>
+    <string name="speech_system_none">这台手机没有给其他应用用的识别服务，请在上面换成云端识别（DeepSeek、豆包、通义等）。</string>
+    <plurals name="speech_system_found">
+        <item quantity="other">找到 %1$d 个：%2$s。连不上时会自动换下一个。</item>
+    </plurals>
+</resources>

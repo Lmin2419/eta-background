@@ -12,9 +12,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.voice.SystemSpeechRecognizer
 import io.github.mangi.eta.agent.voice.validateSpeechSettings
 import io.github.mangi.eta.data.model.AsrProvider
 import io.github.mangi.eta.data.model.SpeechSettings
@@ -88,6 +90,11 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                             },
                         ),
                     )
+                }
+            }
+            if (settings.asr == AsrProvider.SYSTEM) {
+                item(key = "system_service") {
+                    SystemRecognizerSection(settings.systemRecognizer) { store.edit(settings.copy(systemRecognizer = it)) }
                 }
             }
             if (settings.asr != AsrProvider.SYSTEM) {
@@ -230,5 +237,42 @@ private fun SpeechRecognitionTestSection(store: SpeechSettingsStore) {
             )
         }
         SpeechNote(stringResource(R.string.speech_test_note))
+    }
+}
+
+/** 系统识别：列出手机上对外开放的识别服务，可以指定一个；连不上时会自动换下一个。 */
+@Composable
+private fun SystemRecognizerSection(selected: String, onSelect: (String) -> Unit) {
+    val context = LocalContext.current
+    val candidates = remember { runCatching { SystemSpeechRecognizer.candidates(context) }.getOrDefault(emptyList()) }
+    val onDevice = remember {
+        runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+    }
+    val dialog = remember { SystemSpeechRecognizer.dialogAvailable(context) }
+    val automatic = SystemSpeechRecognizer.orderSources(candidates, null).firstOrNull()
+        ?.let { first -> candidates.first { it.component == first }.label }
+        ?: if (onDevice) stringResource(R.string.speech_system_on_device) else null
+    val autoLabel = automatic?.let { stringResource(R.string.speech_system_auto_with, it) }
+        ?: stringResource(R.string.speech_system_auto)
+    Column {
+        EtaPreferenceGroup {
+            EtaOverlayDropdownPreference(
+                title = stringResource(R.string.speech_system_service),
+                items = listOf(autoLabel) + candidates.map { it.label },
+                selectedIndex = candidates.indexOfFirst { it.key == selected } + 1,
+                onSelectedIndexChange = { index -> onSelect(if (index <= 0) "" else candidates[index - 1].key) },
+            )
+        }
+        SpeechNote(
+            when {
+                candidates.isNotEmpty() -> pluralStringResource(
+                    R.plurals.speech_system_found, candidates.size, candidates.size,
+                    candidates.joinToString(stringResource(R.string.speech_list_separator)) { it.label },
+                )
+                onDevice -> stringResource(R.string.speech_system_only_on_device)
+                dialog -> stringResource(R.string.speech_system_none_dialog)
+                else -> stringResource(R.string.speech_system_none)
+            },
+        )
     }
 }

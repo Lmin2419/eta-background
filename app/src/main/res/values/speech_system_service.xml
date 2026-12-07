@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_use_system_dialog">Use system voice input</string>
+    <string name="speech_system_service">Recognition service</string>
+    <string name="speech_system_auto">Automatic</string>
+    <string name="speech_system_auto_with">Automatic (%1$s)</string>
+    <string name="speech_system_on_device">on-device recognition</string>
+    <string name="speech_list_separator">", "</string>
+    <string name="speech_system_only_on_device">No other app offers a recognition service, so the system’s on-device recognition is used.</string>
+    <string name="speech_system_none_dialog">This phone has no recognition service that other apps can use. While talking, tap “Use system voice input”, or switch to a cloud service above.</string>
+    <string name="speech_system_none">This phone has no recognition service that other apps can use. Switch to a cloud service above (DeepSeek, Doubao, Qwen and others).</string>
+    <plurals name="speech_system_found">
+        <item quantity="one">Found %1$d service: %2$s. If it can’t connect, the next one is tried.</item>
+        <item quantity="other">Found %1$d services: %2$s. If one can’t connect, the next one is tried.</item>
+    </plurals>
+</resources>

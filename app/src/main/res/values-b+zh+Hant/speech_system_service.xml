@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_use_system_dialog">用系統語音輸入框</string>
+    <string name="speech_system_service">辨識服務</string>
+    <string name="speech_system_auto">自動</string>
+    <string name="speech_system_auto_with">自動（%1$s）</string>
+    <string name="speech_system_on_device">系統離線辨識</string>
+    <string name="speech_list_separator">、</string>
+    <string name="speech_system_only_on_device">沒有別的應用程式提供辨識服務，會用系統的離線辨識。</string>
+    <string name="speech_system_none_dialog">這支手機沒有給其他應用程式用的辨識服務。說話時可以點「用系統語音輸入框」，或者在上面換成雲端辨識。</string>
+    <string name="speech_system_none">這支手機沒有給其他應用程式用的辨識服務，請在上面換成雲端辨識（DeepSeek、豆包、通義等）。</string>
+    <plurals name="speech_system_found">
+        <item quantity="other">找到 %1$d 個：%2$s。連不上時會自動換下一個。</item>
+    </plurals>
+</resources>

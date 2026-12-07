@@ -29,6 +29,8 @@ internal data class SpeechInputState(
     val systemIssue: EtaSpeechIssue? = null,
     val configureAvailable: Boolean = false,
     val downloadAvailable: Boolean = false,
+    /** 系统识别服务都用不了，但有应用能弹出系统的「说话」输入框，可以退一步用它。 */
+    val systemDialogAvailable: Boolean = false,
     /** 上游：输入栏长按话筒进入按住说话，松手直接发送。 */
     val holdToTalk: Boolean = false,
 ) {
@@ -89,7 +91,7 @@ internal class SpeechInputController(
                 autoSubmit = endpointSilenceMs > 0
                 refineTranscript = config.refineTranscript
                 if (config.asr == AsrProvider.SYSTEM) {
-                    startSystem(session, endpointSilenceMs)
+                    startSystem(session, endpointSilenceMs, config.systemRecognizer.ifBlank { null })
                     awaitCancellation()
                 } else {
                     val audio = SpeechRecorder()
@@ -199,7 +201,7 @@ internal class SpeechInputController(
         }
     }
 
-    private fun startSystem(session: Long, endpointSilenceMs: Int) {
+    private fun startSystem(session: Long, endpointSilenceMs: Int, preferredService: String?) {
         fun update(transform: (SpeechInputState) -> SpeechInputState) {
             if (generation == session) mutableState.value = transform(mutableState.value)
         }
@@ -220,8 +222,13 @@ internal class SpeechInputController(
             },
             onError = { issue ->
                 if (generation == session) { lease?.close(); lease = null }
+                val unusable = issue.kind == EtaSpeechIssueKind.NO_SERVICE ||
+                    issue.kind == EtaSpeechIssueKind.SERVICE_TIMEOUT ||
+                    issue.errorCode == android.speech.SpeechRecognizer.ERROR_CLIENT ||
+                    issue.errorCode == android.speech.SpeechRecognizer.ERROR_SERVER_DISCONNECTED
                 update { SpeechInputState(error = context.getString(speechIssueMessage(issue)), systemIssue = issue,
-                    downloadAvailable = issue.kind == EtaSpeechIssueKind.DOWNLOAD_AVAILABLE) }
+                    downloadAvailable = issue.kind == EtaSpeechIssueKind.DOWNLOAD_AVAILABLE,
+                    systemDialogAvailable = unusable && SystemSpeechRecognizer.dialogAvailable(context)) }
             },
             onDownloadStatus = { status -> update {
                 SpeechInputState(progress = context.getString(when (status) {
@@ -232,6 +239,7 @@ internal class SpeechInputController(
                 }), downloadAvailable = status == EtaSpeechDownloadStatus.FAILED)
             } },
             completeSilenceMs = endpointSilenceMs.takeIf { it > 0 },
+            preferredService = preferredService,
         ).also { it.start() }
     }
 
@@ -269,6 +277,12 @@ internal class SpeechInputController(
         delivery?.cancel(); delivery = null
         lease?.close(); lease = null
         mutableState.value = SpeechInputState()
+    }
+
+    /** 系统「说话」输入框带回来的文字：和轻点听写一样填进输入框，不自动发送。 */
+    fun acceptDialogResult(text: String) {
+        cancel()
+        text.trim().takeIf(String::isNotEmpty)?.let(onResult)
     }
 
     private fun releaseCapture() {
