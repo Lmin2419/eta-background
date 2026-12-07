@@ -11,6 +11,7 @@
 - **审批**：工具需要授权时，手机和桌面网页会同时收到；任意一边先回答就生效，另一边的提示自动撤回。
 - **能看能管（0.8.0、0.9.0）**：工具详情和全文、整轮改动、推荐卡、工具返回的图片；手机上能切权限预设（完全访问要二次确认）、开关计划模式、设定和暂停目标、看和停后台任务、新建会话时选 Agent 预设。
 - **已读同步（0.9.0，DSH 0.2.3）**：未读标记和桌面侧栏是同一份，手机上打开就算看过，也能手动标未读。
+- **桌面工作台（1.0.0，DSH 0.2.3）**：在手机上管电脑的定时任务（新建、改、暂停、立即执行、删除、看投递记录），看 Agent Team 看板并开关团队，浏览和预览会话工作区里的文件，看上下文由系统提示、工具、消息各占多少，看每一轮的耗时和 token 账本。
 
 协议细节见 [PROTOCOL.md](PROTOCOL.md)。
 
@@ -35,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File eta-background\deploy\desktop\install-p
 
 也可以手动安装：桌面版 → 侧栏「插件」→「安装第三方插件」→ 填 `dsh-bridge` 目录的绝对路径。
 
-验证：`curl http://127.0.0.1:7788/v1/health`（Windows PowerShell 里写 `curl.exe`）应返回 `{"ok":true,"protocol":1,"version":"0.7.1","runtime":"desktop","dsh":{"version":"…","api":[…]},"tunnel":{"state":"connected",…}}`。`tunnel` 是插件管理的 frpc 通道状态（`connected` 已连上服务器、`starting`、`error`、`absent` 表示这台电脑没配置 frpc）。`dsh.api` 列出这个 DSH 版本提供的会话接口；插件同时支持 DSH 0.2.1、0.2.2 和 0.2.3，缺少的接口自动换用替代接口。`runtime` 为 `node` 说明回应来自另外启动的 `dsh` 进程，而不是桌面版。
+验证：`curl http://127.0.0.1:7788/v1/health`（Windows PowerShell 里写 `curl.exe`）应返回 `{"ok":true,"protocol":1,"version":"1.0.0","runtime":"desktop","dsh":{"version":"…","api":[…]},"tunnel":{"state":"connected",…}}`。`tunnel` 是插件管理的 frpc 通道状态（`connected` 已连上服务器、`starting`、`error`、`absent` 表示这台电脑没配置 frpc）。`dsh.api` 列出这个 DSH 版本提供的会话接口；插件同时支持 DSH 0.2.1、0.2.2 和 0.2.3，缺少的接口自动换用替代接口。`runtime` 为 `node` 说明回应来自另外启动的 `dsh` 进程，而不是桌面版。
 
 ### 总开关
 
@@ -108,7 +109,7 @@ frps 和 frpc 的配置与脚本生成的相同。手机端在「手动填写」
 
 ```sh
 cd dsh-bridge
-npm test        # node --test，67 个用例
+npm test        # node --test，72 个用例
 ```
 
 `lib/translate.js` 把 DSH 会话事件转换成手机端使用的条目；`lib/bridge.js` 负责连接、订阅与审批；`lib/ws.js` 是一个最小的 RFC 6455 服务端实现。

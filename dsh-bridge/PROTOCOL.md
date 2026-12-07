@@ -187,3 +187,32 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 - `tool_result` 和 `assistant` 条目可带 `imageRefs:[ref]`（最多 6 个），和用户消息一样用 `attachments.image` 取图。`tool_result.images` 仍是总张数。
 - 已读同步（DSH 0.2.3 web / 桌面应用的 `sessionStatus`，和桌面侧栏的未读标记是同一份）：`hello.reading` 是 `[{sessionId, unread, manual, failed, completedTurn}]`（还没拿到时为 `null`）；变化推 `{t:"reading", baseline?, items}`，`baseline:true` 时是整份替换。`unread` = 手动标了未读，或有一轮在最后一次已读之后才结束。DSH 只在内存里记，电脑上的 DSH 重启后清空。
 - `hello.features` 增加 `permissions`、`goal`、`jobs`、`presets`、`plan`、`reading`（各自对应的服务存在时）。
+
+## 1.0.0 增补（定时任务、团队看板、文件、上下文明细、耗时账本）
+
+协议号仍是 1；手机按 `hello.features` 判断有没有这些能力。
+
+| op | 参数 | data |
+|---|---|---|
+| `schedule.list` | — | `{items:[Schedule], newSessionIntervalSeconds?}`：电脑上的全部定时任务（桌面「自动化」页那份），最多 500 个 |
+| `schedule.history` | `scheduleId`、`before?`（上一页的 `nextBefore`） | `{records:[{scheduledAt, deliveredAt, messageId, targetSessionId, prompt?}], pruned, nextBefore?}`，每页 30 条；`pruned` 表示更早的记录已被清理 |
+| `schedule.run` | `scheduleId` | `{item:Schedule}`：立刻执行一次；正在执行时 `busy` |
+| `schedule.create` | `title`、`prompt`、`timing:Timing`、`target?:Target` | `{item:Schedule}` |
+| `schedule.edit` | `scheduleId`、`patch:{title?, prompt?, timing?, target?, active?}`、`expectedUpdatedAt?` | `{item:Schedule}`；`active:false` 暂停、`true` 恢复。电脑上已改过（`updatedAt` 对不上）时 `conflict` |
+| `schedule.delete` | `scheduleId`、`expectedUpdatedAt?` | `{deleted:true}` |
+| `team.set` | `sessionId`、`enabled` | `{enabled}`：开关这个会话的 Agent Team（同桌面模型菜单里的开关）；DSH 拒绝时 `refused` |
+| `stats.turns` | `sessionId`（或子代理地址）、`beforeSeq?` | `{turns:[Turn], hasMore, nextBefore?}`：最多 12 轮，新的在前；翻页把 `nextBefore` 作为下一次的 `beforeSeq` |
+| `workspace.list` | `sessionId`、`path`（相对工作区根，空串是根） | `{path, entries:[{name, type:"directory"\|"file"\|"other", size?}], truncated}`：文件夹在前，最多 1000 项 |
+| `workspace.read` | `sessionId`、`path`、`offset?`（起始行，从 1 起） | `{path, text, offset, lines, eof, bytes?, truncated?}`：一次最多 2000 行、40 万字；二进制文件 `binary` |
+| `workspace.bytes` | `sessionId`、`path` | `{path, bytes, data}`：整个文件的 base64（图片、PDF 预览用），超过 8MB 时 `too-large` |
+| `workspace.search` | `sessionId`、`query` | `{matches:[{path, type}], truncated}`：按文件名搜，遵守 `.gitignore`、不含隐藏文件，最多 200 条 |
+
+- `scheduleId`：定时任务的 id。不用 `id`，因为 `id` 是请求编号。
+- `Schedule`：`{id, title, prompt, kind:"daily"|"weekly"|"every"|"after"|"at"|"cron"|"rrule", status:"active"|"paused"|"ended", scheduledAt:下次时间|null, createdAt?, updatedAt?, running?, floorEndsAt?, rule:{time?, timeZone?, weekdays?, everySeconds?, afterSeconds?, expression?, rrule?}, target:{kind:"session"|"new"|"new_once", sessionId?, cwd?, agentPreset?}, lastDelivery?:{deliveredAt, scheduledAt, targetSessionId}}`。`floorEndsAt` 是「新会话」目标两次投递之间的最短间隔（`newSessionIntervalSeconds`）到期的时间。
+- `Timing`（手机发）：`{kind:"daily", time:"HH:mm", timeZone}`、`{kind:"weekly", time, timeZone, weekdays:[1..7]}`（1 是周一）、`{kind:"every", everySeconds}`（至少 60）、`{kind:"after", afterSeconds}`、`{kind:"at", at:ISO 时间}`、`{kind:"cron", expression:五段, timeZone}`。格式不对或 DSH 校验不过时 `invalid`（带原因）。
+- `Target`（手机发）：`{kind:"session", sessionId}`（投到已有会话，会话已归档时 `archived`）、`{kind:"new_once", cwd?, agentPreset?}`（第一次投递时新建一个会话，以后都投到它；不带 `target` 时也是这样）、`{kind:"new", cwd?, agentPreset?}`（每次新建会话）。
+- `Turn`：`{turn, seq, startedAt, endedAt|null, prompt, scheduled?, steps, llmMs, toolMs, toolCalls, ttftMs, ttftSteps, decodeMs, decodeTokens, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, peakContext}`。口径同桌面「统计」页：`llmMs` 是每步从开始到模型消息的时长之和，`ttftMs` 是各步首个 token 时间之和（除以 `ttftSteps` 得平均），`decodeTokens / decodeMs` 是输出速度，`toolMs` 按调用 id 把工具调用和结果配对求和，`peakContext` 是这一轮单次请求的最大输入 token。`prompt` 取用户发的那句；定时任务开的轮次 `scheduled:true`，`prompt` 是任务的提示词。
+- 新推送 `{t:"schedule"}`：电脑上的定时任务有变化时（250ms 合并一次）发，手机收到后重新 `schedule.list`。
+- 快照和投影多了：`breakdown:{system, tools, messages} | null`（当前上下文里系统提示、工具定义、消息各占多少 token），`team:{enabled, tasks:[{id, subject, description, status:"pending"|"in_progress"|"completed", owner?, blockedBy:[id], ready}], failure?} | null`（Agent Team 看板，已删除的任务不发，最多 256 个）。
+- 文件操作只在会话自己的工作区里：路径里有 `..` 或 NUL 时 `bad-request`；文件不存在 `not-found`，不是文件夹或越出工作区 `refused`。
+- `hello.features` 增加 `schedule`（有定时任务服务时）、`team`、`browse`（有工作区文件服务时）、`ledger`（能翻会话日志时）、`context-breakdown`。

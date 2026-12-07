@@ -159,6 +159,22 @@ export function apply(ctx, config = {}) {
       services.agentPresets = child.agentPresets
       child.effect(() => () => { services.agentPresets = undefined }, 'dsh-bridge: agentPresets')
     })
+    // Host scheduled tasks (the desktop Automation page): list, run, pause, edit, create, delete.
+    ctx.inject(['schedule'], (child) => {
+      services.schedule = child.schedule
+      child.on('schedule/changed', () => bridge.onScheduleChanged())
+      child.effect(() => () => { services.schedule = undefined }, 'dsh-bridge: schedule')
+    })
+    // Agent Teams mode switch; the board itself arrives as the `agentTeam` projection.
+    ctx.inject(['agentTeams'], (child) => {
+      services.agentTeams = child.agentTeams
+      child.effect(() => () => { services.agentTeams = undefined }, 'dsh-bridge: agentTeams')
+    })
+    // Read-only workspace browsing and previews for a Session.
+    ctx.inject(['workspaceFiles'], (child) => {
+      services.workspaceFiles = child.workspaceFiles
+      child.effect(() => () => { services.workspaceFiles = undefined }, 'dsh-bridge: workspaceFiles')
+    })
   }
 
   ctx.on('api-session/added', summary => bridge.onSessionAdded(summary))

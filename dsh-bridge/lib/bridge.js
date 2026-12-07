@@ -8,6 +8,10 @@ import { hostname, platform } from 'node:os'
 import {
   LiveAttempt, clip, inboxItems, sessionRow, textOf, translateEvent, translateRecords,
 } from './translate.js'
+import {
+  LEDGER_TURNS, MAX_SEARCH_MATCHES, breakdownItem, directoryItem, foldTurns, scheduleDelivery, scheduleItem,
+  scheduleTarget, scheduleTiming, teamItem, workspacePath,
+} from './desk.js'
 
 const MAX_FILES = 8
 const MAX_PREVIEW_BYTES = 8 * 1024 * 1024
@@ -22,6 +26,14 @@ const MAX_JOB_OUTPUT = 64 * 1024
 const MAX_JOBS = 50
 const JOBS_PUSH_MS = 200
 const GOAL_ACTIONS = new Set(['create', 'edit', 'pause', 'resume', 'complete', 'clear'])
+const SCHEDULE_PUSH_MS = 250
+const MAX_SCHEDULES = 500
+// A workspace file the phone previews as bytes (images, PDF); larger files stay on the computer.
+const MAX_FILE_BYTES = 8 * 1024 * 1024
+const MAX_FILE_LINES = 2000
+const MAX_FILE_TEXT_CHARS = 400_000
+// One ledger page reads at most this many messages back from its cursor.
+const LEDGER_WINDOW = { maxMessages: 1200, turnWindow: { minMessages: 1, minTurns: LEDGER_TURNS } }
 
 /** @param {string} path */
 function mediaTypeOf(path) {
@@ -63,6 +75,9 @@ export const RUNTIME = typeof process.versions.electron === 'string' ? 'desktop'
  * @property {any} [models] - DSH `modelController` service (0.2.3 moved the model catalog there).
  * @property {any} [workspaceChanges] - DSH `workspaceChanges` service (optional): per-turn changed files.
  * @property {any} [actionCards] - DSH `actionCards` service (optional): actions on recommendation cards.
+ * @property {any} [schedule] - DSH `schedule` service (optional): Host scheduled tasks.
+ * @property {any} [agentTeams] - DSH `agentTeams` service (optional): Agent Teams mode.
+ * @property {any} [workspaceFiles] - DSH `workspaceFiles` service (optional): read-only workspace browsing.
  * @property {string | null} [dshVersion] - version of the DSH runtime hosting the plugin, when it can be read.
  * @property {number} [phoneGraceMs] - test override for the phone-only grace period.
  * @property {{ info: Function, warn: Function, error: Function }} logger
@@ -105,6 +120,8 @@ export class Bridge {
     this.lastText = new Map()
     /** @type {ReturnType<typeof setTimeout> | null} */
     this.workspaceTimer = null
+    /** @type {ReturnType<typeof setTimeout> | null} */
+    this.scheduleTimer = null
     /** @type {ReturnType<typeof setTimeout> | null} */
     this.graceTimer = null
     /** Follows by Session, fed from the host-wide projection stream. @type {Map<string, Set<Follow>>} */
@@ -253,6 +270,16 @@ export class Bridge {
   }
 
   // ---- Host event hooks -------------------------------------------------
+
+  /** The Host task set changed (`schedule/changed`): phones with the task page open read it again. */
+  onScheduleChanged() {
+    if (this.clients.size === 0 || this.scheduleTimer !== null) return
+    this.scheduleTimer = setTimeout(() => {
+      this.scheduleTimer = null
+      if (this.clients.size > 0) this.broadcast({ t: 'schedule' })
+    }, SCHEDULE_PUSH_MS)
+    this.scheduleTimer.unref?.()
+  }
 
   /** @param {any} summary */
   onSessionAdded(summary) {
@@ -736,7 +763,12 @@ class Client {
             ...(typeof this.host.jobs?.list === 'function' ? ['jobs'] : []),
             ...(typeof this.host.agentPresets?.remoteExportList === 'function' ? ['presets'] : []),
             ...(this.host.commands === undefined ? [] : ['plan']),
-            ...(typeof this.host.sessionStatus?.mark === 'function' ? ['reading'] : [])],
+            ...(typeof this.host.sessionStatus?.mark === 'function' ? ['reading'] : []),
+            ...(typeof this.host.schedule?.catalog === 'function' ? ['schedule'] : []),
+            ...(typeof this.host.agentTeams?.setEnabled === 'function' ? ['team'] : []),
+            ...(typeof this.host.workspaceFiles?.list === 'function' ? ['browse'] : []),
+            ...(typeof controller.events === 'function' ? ['ledger'] : []),
+            'context-breakdown'],
           tunnel: this.host.tunnel?.() ?? null,
           reading: this.bridge.readingItems(),
         }
@@ -893,6 +925,30 @@ class Client {
         return this.killJob(requireString(m.sessionId, 'sessionId'), requireString(m.jobId, 'jobId'))
       case 'presets.list':
         return this.presetRoster()
+      case 'schedule.list':
+        return this.scheduleList()
+      case 'schedule.history':
+        return this.scheduleHistory(requireString(m.scheduleId, 'scheduleId'), m.before)
+      case 'schedule.run':
+        return this.scheduleRun(requireString(m.scheduleId, 'scheduleId'))
+      case 'schedule.create':
+        return this.scheduleCreate(m)
+      case 'schedule.edit':
+        return this.scheduleEdit(m)
+      case 'schedule.delete':
+        return this.scheduleDelete(requireString(m.scheduleId, 'scheduleId'), m.expectedUpdatedAt)
+      case 'team.set':
+        return this.setTeam(requireString(m.sessionId, 'sessionId'), m.enabled === true)
+      case 'stats.turns':
+        return this.ledger(m)
+      case 'workspace.list':
+        return this.listDirectory(requireString(m.sessionId, 'sessionId'), m.path)
+      case 'workspace.read':
+        return this.readWorkspaceText(requireString(m.sessionId, 'sessionId'), m.path, m.offset)
+      case 'workspace.bytes':
+        return this.readWorkspaceBytes(requireString(m.sessionId, 'sessionId'), m.path)
+      case 'workspace.search':
+        return this.searchWorkspace(requireString(m.sessionId, 'sessionId'), requireString(m.query, 'query'))
       default:
         throw new BridgeError('unknown-op', `unknown op ${JSON.stringify(m?.op)}`)
     }
@@ -1323,6 +1379,188 @@ class Client {
     }
   }
 
+  // ---- Host scheduled tasks ----------------------------------------------
+
+  scheduleService() {
+    const schedule = this.host.schedule
+    if (typeof schedule?.catalog !== 'function') throw new BridgeError('unavailable', 'scheduled tasks are not available in this DSH profile')
+    return schedule
+  }
+
+  /** Every Host task, active first, as the desktop Automation page lists them. */
+  async scheduleList() {
+    const entries = await this.scheduleService().catalog()
+    const items = (Array.isArray(entries) ? entries : []).slice(0, MAX_SCHEDULES).map(scheduleItem)
+    let newSessionIntervalSeconds
+    try { newSessionIntervalSeconds = this.host.schedule.deliveryLimits?.().newSessionIntervalSeconds } catch { /* older DSH */ }
+    return { items, ...(typeof newSessionIntervalSeconds === 'number' ? { newSessionIntervalSeconds } : {}) }
+  }
+
+  /** @param {string} id @param {unknown} before */
+  async scheduleHistory(id, before) {
+    const schedule = this.scheduleService()
+    const request = { id, limit: 30, ...(typeof before === 'string' && before.length > 0 ? { before } : {}) }
+    const result = typeof schedule.remoteHistory === 'function' ? await schedule.remoteHistory(request) : await schedule.history(request)
+    if (result?.code === 'schedule_not_found') throw new BridgeError('not-found', 'the task no longer exists')
+    if (result?.code === 'delivery_cursor_not_found') return { records: [], pruned: false }
+    return {
+      records: (Array.isArray(result?.records) ? result.records : []).map(scheduleDelivery),
+      pruned: result?.earlierRecordsPruned === true,
+      ...(typeof result?.nextBefore === 'string' ? { nextBefore: result.nextBefore } : {}),
+    }
+  }
+
+  /** @param {string} id */
+  async scheduleRun(id) {
+    const result = await scheduleCall(() => this.scheduleService().run({ id }, this.opSignal()))
+    return scheduleOutcome(result)
+  }
+
+  /** @param {any} m */
+  async scheduleCreate(m) {
+    const schedule = this.scheduleService()
+    const title = requireString(typeof m.title === 'string' ? m.title.trim() : m.title, 'title')
+    const prompt = requireString(typeof m.prompt === 'string' ? m.prompt.trim() : m.prompt, 'prompt')
+    const parsed = scheduleTiming(m.timing)
+    if ('error' in parsed) throw new BridgeError('invalid', parsed.error)
+    const target = scheduleTarget(m.target)
+    const request = { title, prompt, timing: parsed.timing, ...(target === undefined ? {} : { target }) }
+    const create = typeof schedule.remoteCreate === 'function' ? schedule.remoteCreate.bind(schedule) : (/** @type {any} */ r, /** @type {AbortSignal} */ s) => schedule.create(r, undefined, s)
+    const entry = await scheduleCall(() => create(request, this.opSignal()))
+    return { item: scheduleItem(entry) }
+  }
+
+  /**
+   * Change one task: title, prompt, timing, destination or paused state, as one write.
+   * @param {any} m - `{ scheduleId, patch: { title?, prompt?, timing?, target?, active? }, expectedUpdatedAt? }`.
+   */
+  async scheduleEdit(m) {
+    const id = requireString(m.scheduleId, 'scheduleId')
+    const input = m.patch ?? {}
+    const patch = {}
+    if (typeof input.title === 'string') patch.title = input.title.trim()
+    if (typeof input.prompt === 'string') patch.prompt = input.prompt.trim()
+    if (typeof input.active === 'boolean') patch.active = input.active
+    if (input.timing !== undefined) {
+      const parsed = scheduleTiming(input.timing)
+      if ('error' in parsed) throw new BridgeError('invalid', parsed.error)
+      patch.timing = parsed.timing
+    }
+    const target = scheduleTarget(input.target)
+    if (target !== undefined) patch.target = target
+    if (Object.keys(patch).length === 0) throw new BridgeError('bad-request', 'nothing to change')
+    return this.editSchedule({ id, action: 'update', patch, ...expected(m.expectedUpdatedAt) })
+  }
+
+  /** @param {string} id @param {unknown} expectedUpdatedAt */
+  async scheduleDelete(id, expectedUpdatedAt) {
+    return this.editSchedule({ id, action: 'delete', ...expected(expectedUpdatedAt) })
+  }
+
+  /** @param {any} request */
+  async editSchedule(request) {
+    const schedule = this.scheduleService()
+    const edit = typeof schedule.remoteEdit === 'function' ? schedule.remoteEdit.bind(schedule) : (/** @type {any} */ r, /** @type {AbortSignal} */ s) => schedule.edit(r, undefined, s)
+    const result = await scheduleCall(() => edit(request, this.opSignal()))
+    if (result?.deleted === true) return { deleted: true }
+    return scheduleOutcome(result)
+  }
+
+  // ---- Agent Team ---------------------------------------------------------
+
+  /** Turn Agent Teams on or off for a root Session, as the desktop model menu does. @param {string} sessionId @param {boolean} enabled */
+  async setTeam(sessionId, enabled) {
+    const teams = this.host.agentTeams
+    if (typeof teams?.setEnabled !== 'function') throw new BridgeError('unavailable', 'Agent Teams are not available in this DSH profile')
+    const agent = await this.agentFor(sessionId)
+    try {
+      await teams.setEnabled(agent, enabled, this.opSignal())
+    } catch (error) {
+      throw new BridgeError('refused', error instanceof Error ? error.message : String(error))
+    }
+    return { enabled }
+  }
+
+  // ---- Per-turn ledger ----------------------------------------------------
+
+  /**
+   * Timing and token figures of up to LEDGER_TURNS turns, newest first, read back from the
+   * log before `beforeSeq` (the end of the log when omitted).
+   * @param {any} m
+   */
+  async ledger(m) {
+    const controller = this.host.controller
+    if (typeof controller.events !== 'function') throw new BridgeError('unavailable', 'this DSH cannot page Session events')
+    const request = { address: addressOf(m), ...LEDGER_WINDOW, ...(typeof m.beforeSeq === 'number' ? { beforeSeq: m.beforeSeq } : {}) }
+    const page = await controller.events(request, this.opSignal())
+    const records = Array.isArray(page?.records) ? page.records : []
+    const turns = foldTurns(records)
+    // A page that begins inside a turn leaves that turn out, so the next page ends where the
+    // earliest whole turn starts; a page with no whole turn moves on past its first event.
+    const firstSeq = records.length > 0 ? records[0]?.event?.seq : undefined
+    const nextBefore = turns.length > 0 ? turns[turns.length - 1].seq : firstSeq
+    const hasMore = page?.hasMore === true && typeof nextBefore === 'number'
+    return { turns, hasMore, ...(hasMore ? { nextBefore } : {}) }
+  }
+
+  // ---- Workspace files ----------------------------------------------------
+
+  /** @param {string} sessionId */
+  async workspaceScope(sessionId) {
+    const files = this.host.workspaceFiles
+    if (typeof files?.list !== 'function') throw new BridgeError('unavailable', 'workspace files are not available in this DSH profile')
+    const scope = await files.scopeOf(sessionId, this.opSignal())
+    if (scope === undefined || scope === null) throw new BridgeError('not-found', `session ${sessionId} has no workspace`)
+    return { files, scope }
+  }
+
+  /** @param {string} sessionId @param {unknown} rawPath */
+  async listDirectory(sessionId, rawPath) {
+    const path = checkedPath(rawPath)
+    const { files, scope } = await this.workspaceScope(sessionId)
+    // DSH names the workspace root '.'; the phone names it ''.
+    const listing = await fileCall(() => files.list(scope, path === '' ? '.' : path, this.opSignal()))
+    const item = directoryItem(listing)
+    return { ...item, path: item.path === '.' ? '' : item.path }
+  }
+
+  /** One page of a UTF-8 text file. @param {string} sessionId @param {unknown} rawPath @param {unknown} offset */
+  async readWorkspaceText(sessionId, rawPath, offset) {
+    const path = checkedPath(rawPath, true)
+    const { files, scope } = await this.workspaceScope(sessionId)
+    const range = { offset: Number.isInteger(offset) && Number(offset) > 0 ? Number(offset) : 1, limit: MAX_FILE_LINES }
+    const page = await fileCall(() => files.read(scope, path, range, this.opSignal()))
+    const { text, truncated } = clip(String(page?.text ?? ''), MAX_FILE_TEXT_CHARS)
+    return {
+      path, text, offset: Number(page?.offset ?? range.offset), lines: Number(page?.lines ?? 0),
+      eof: page?.eof === true && truncated !== true, ...(typeof page?.bytes === 'number' ? { bytes: page.bytes } : {}),
+      ...(truncated ? { truncated: true } : {}),
+    }
+  }
+
+  /** A whole file's bytes for a preview (images, PDF), capped. @param {string} sessionId @param {unknown} rawPath */
+  async readWorkspaceBytes(sessionId, rawPath) {
+    const path = checkedPath(rawPath, true)
+    const { files, scope } = await this.workspaceScope(sessionId)
+    const info = await fileCall(() => files.stat(scope, path, this.opSignal()))
+    if (typeof info?.bytes === 'number' && info.bytes > MAX_FILE_BYTES) throw new BridgeError('too-large', `the file is ${info.bytes} bytes; open it on the computer`)
+    const read = await fileCall(() => files.readBytes(scope, path, {}, this.opSignal()))
+    const data = read?.data instanceof Uint8Array ? read.data : new Uint8Array(0)
+    if (data.byteLength > MAX_FILE_BYTES) throw new BridgeError('too-large', 'open the file on the computer')
+    return { path, bytes: data.byteLength, data: Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString('base64') }
+  }
+
+  /** @param {string} sessionId @param {string} query */
+  async searchWorkspace(sessionId, query) {
+    const { files, scope } = await this.workspaceScope(sessionId)
+    const result = await fileCall(() => files.search(scope, { query, excludedPaths: [], includeHidden: false, respectGitignore: true }, this.opSignal()))
+    const matches = Array.isArray(result?.matches) ? result.matches : []
+    return {
+      matches: matches.slice(0, MAX_SEARCH_MATCHES).map(match => ({ path: String(match.path ?? ''), type: match.type === 'directory' ? 'directory' : match.type === 'file' ? 'file' : 'other' })),
+      truncated: result?.truncated === true || result?.incomplete === true || matches.length > MAX_SEARCH_MATCHES,
+    }
+  }
+
   /** Agent presets a new Session can start with. */
   async presetRoster() {
     const registry = this.host.agentPresets
@@ -1736,12 +1974,16 @@ const EXTRA_PROJECTIONS = {
   plan: 'plan',
   goal: 'goal',
   agentPreset: 'preset',
+  contextBreakdown: 'breakdown',
+  agentTeam: 'team',
 }
 
 /** @param {string} key @param {any} value */
 function projectionValue(key, value) {
   if (value === undefined || value === null) return null
   if (key === 'actionCards') return actionCardItems(value)
+  if (key === 'contextBreakdown') return breakdownItem(value)
+  if (key === 'agentTeam') return teamItem(value)
   if (key === 'goal') return goalItem(value)
   if (key === 'permissions') return typeof value.currentValue === 'string' ? { currentValue: value.currentValue } : null
   if (key === 'plan') return { active: value.active === true, pending: value.pending === true }
@@ -1913,6 +2155,60 @@ function firstRecordSeq(records) {
     if (typeof record?.event?.seq === 'number') return record.event.seq
   }
   return null
+}
+
+/** `expectedUpdatedAt` the phone read, so an edit of a task changed meanwhile is refused. @param {unknown} value */
+function expected(value) {
+  return typeof value === 'string' && value.length > 0 ? { expectedUpdatedAt: value } : {}
+}
+
+/**
+ * Run one Schedule service call, turning its validation errors into phone-readable codes.
+ * @template T @param {() => Promise<T>} call @returns {Promise<T>}
+ */
+async function scheduleCall(call) {
+  try {
+    return await call()
+  } catch (error) {
+    const code = String(error?.code ?? '')
+    if (code.includes('input-invalid')) throw new BridgeError('invalid', error instanceof Error ? error.message : String(error))
+    if (code.includes('target-archived')) throw new BridgeError('archived', 'the destination session is archived')
+    throw error
+  }
+}
+
+/** A task after run or edit, or the matching refusal. @param {any} result */
+function scheduleOutcome(result) {
+  if (result?.code === 'schedule_not_found') throw new BridgeError('not-found', 'the task no longer exists')
+  if (result?.code === 'schedule_conflict') throw new BridgeError('conflict', 'the task changed on the computer; reload it')
+  if (result?.code === 'schedule_execution_pending') throw new BridgeError('busy', 'the task is already running')
+  return { item: scheduleItem(result) }
+}
+
+/** @param {unknown} value @param {boolean} [file] */
+function checkedPath(value, file = false) {
+  const path = workspacePath(value)
+  if (path === undefined) throw new BridgeError('bad-request', 'the path must stay inside the workspace')
+  if (file && path === '') throw new BridgeError('bad-request', 'path is required')
+  return path
+}
+
+/**
+ * Run one workspaceFiles call, turning its remote errors into phone-readable codes.
+ * @template T @param {() => Promise<T>} call @returns {Promise<T>}
+ */
+async function fileCall(call) {
+  try {
+    return await call()
+  } catch (error) {
+    const code = String(error?.code ?? '')
+    const message = error instanceof Error ? error.message : String(error)
+    if (code.includes('not-found')) throw new BridgeError('not-found', message)
+    if (code.includes('binary') || code.includes('not-text') || code.includes('encoding')) throw new BridgeError('binary', message)
+    if (code.includes('too-large') || code.includes('limit')) throw new BridgeError('too-large', message)
+    if (code.includes('not-directory') || code.includes('not-regular') || code.includes('not-file') || code.includes('outside') || code.includes('denied')) throw new BridgeError('refused', message)
+    throw error
+  }
 }
 
 /** Session address for follow/history: a direct subagent child when `parentId` is given. */

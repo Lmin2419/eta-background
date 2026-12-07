@@ -1148,3 +1148,230 @@ test('without the host reading service the phone keeps its own unread marks', as
   c.ws.close()
   await handle.close()
 })
+
+test('host scheduled tasks are listed, run, paused, edited, created and deleted from the phone', async () => {
+  const entry = {
+    id: 'sch-1', kind: 'daily', title: 'Morning report', prompt: 'Summarise yesterday', time: '09:00:00.000', timeZone: 'Asia/Shanghai',
+    scheduledAt: '2026-12-08T01:00:00.000Z', status: 'active', target: { kind: 'session', sessionId: 's1' }, involvedSessionIds: ['s1'],
+    createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z',
+    lastDelivery: { scheduledAt: '2026-12-07T01:00:00.000Z', deliveredAt: '2026-12-07T01:00:01.000Z', messageId: 'm1', targetSessionId: 's1' },
+  }
+  const calls = []
+  const schedule = {
+    async catalog() { return [entry, { ...entry, id: 'sch-2', kind: 'every', everySeconds: 1800, time: undefined, timeZone: undefined, status: 'paused', target: { kind: 'new', create: { cwd: '/w' } } }] },
+    deliveryLimits: () => ({ newSessionIntervalSeconds: 60 }),
+    async remoteHistory(request) {
+      calls.push(['history', request])
+      if (request.id === 'gone') return { id: 'gone', code: 'schedule_not_found' }
+      return { id: request.id, records: [{ ...entry.lastDelivery, prompt: 'Summarise yesterday' }], earlierRecordsUnavailable: false, earlierRecordsPruned: false, retention: {} }
+    },
+    async run(request) {
+      calls.push(['run', request])
+      return request.id === 'busy' ? { id: 'busy', code: 'schedule_execution_pending' } : { ...entry, executionActive: true }
+    },
+    async remoteEdit(request) {
+      calls.push(['edit', request])
+      if (request.expectedUpdatedAt === 'stale') return { id: request.id, code: 'schedule_conflict' }
+      if (request.action === 'delete') return { id: request.id, deleted: true }
+      return { ...entry, status: request.patch.active === false ? 'paused' : 'active', title: request.patch.title ?? entry.title }
+    },
+    async remoteCreate(request) {
+      calls.push(['create', request])
+      if (request.title === 'bad') throw Object.assign(new Error('timing has no future occurrence'), { code: 'schedule/input-invalid' })
+      return { ...entry, id: 'sch-3', title: request.title }
+    },
+  }
+  const { bridge, handle, url } = await setup({ schedule })
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  assert.ok(hello.features.includes('schedule'))
+
+  const list = await c.call('schedule.list')
+  assert.equal(list.newSessionIntervalSeconds, 60)
+  assert.deepEqual(list.items[0], {
+    id: 'sch-1', title: 'Morning report', prompt: 'Summarise yesterday', kind: 'daily', status: 'active', scheduledAt: '2026-12-08T01:00:00.000Z',
+    createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z', rule: { time: '09:00:00.000', timeZone: 'Asia/Shanghai' },
+    target: { kind: 'session', sessionId: 's1' },
+    lastDelivery: { deliveredAt: '2026-12-07T01:00:01.000Z', scheduledAt: '2026-12-07T01:00:00.000Z', targetSessionId: 's1' },
+  })
+  assert.deepEqual(list.items[1].rule, { everySeconds: 1800 })
+  assert.deepEqual(list.items[1].target, { kind: 'new', cwd: '/w' })
+  assert.equal(list.items[1].status, 'paused')
+
+  const history = await c.call('schedule.history', { scheduleId: 'sch-1' })
+  assert.equal(history.records[0].targetSessionId, 's1')
+  assert.deepEqual(calls.at(-1), ['history', { id: 'sch-1', limit: 30 }])
+  await assert.rejects(c.call('schedule.history', { scheduleId: 'gone' }), (error) => error.code === 'not-found')
+
+  assert.equal((await c.call('schedule.run', { scheduleId: 'sch-1' })).item.running, true)
+  await assert.rejects(c.call('schedule.run', { scheduleId: 'busy' }), (error) => error.code === 'busy')
+
+  const paused = await c.call('schedule.edit', { scheduleId: 'sch-1', patch: { active: false }, expectedUpdatedAt: '2026-12-02T00:00:00.000Z' })
+  assert.equal(paused.item.status, 'paused')
+  assert.deepEqual(calls.at(-1), ['edit', { id: 'sch-1', action: 'update', patch: { active: false }, expectedUpdatedAt: '2026-12-02T00:00:00.000Z' }])
+  await c.call('schedule.edit', { scheduleId: 'sch-1', patch: { title: ' Daily ', timing: { kind: 'weekly', time: '18:30', timeZone: 'Asia/Shanghai', weekdays: [5, 1, 3, 3, 9] } } })
+  assert.deepEqual(calls.at(-1)[1].patch, { title: 'Daily', timing: { kind: 'weekly', weekly: { time: '18:30:00', time_zone: 'Asia/Shanghai', weekdays: [1, 3, 5] } } })
+  await assert.rejects(c.call('schedule.edit', { scheduleId: 'sch-1', patch: { title: 'x' }, expectedUpdatedAt: 'stale' }), (error) => error.code === 'conflict')
+  await assert.rejects(c.call('schedule.edit', { scheduleId: 'sch-1', patch: { timing: { kind: 'every', everySeconds: 30 } } }), (error) => error.code === 'invalid')
+  await assert.rejects(c.call('schedule.edit', { scheduleId: 'sch-1', patch: {} }), (error) => error.code === 'bad-request')
+
+  const created = await c.call('schedule.create', { title: 'Standup', prompt: 'Post notes', timing: { kind: 'daily', time: '9:05', timeZone: 'UTC' }, target: { kind: 'new_once', cwd: '/w' } })
+  assert.equal(created.item.id, 'sch-3')
+  assert.deepEqual(calls.at(-1), ['create', { title: 'Standup', prompt: 'Post notes', timing: { kind: 'daily', daily: { time: '09:05:00', time_zone: 'UTC' } }, target: { kind: 'new_once', create: { cwd: '/w' } } }])
+  await assert.rejects(c.call('schedule.create', { title: 'bad', prompt: 'p', timing: { kind: 'every', everySeconds: 60 } }), (error) => error.code === 'invalid')
+  await assert.rejects(c.call('schedule.create', { title: 'x', prompt: 'p', timing: { kind: 'daily', time: '25:00', timeZone: 'UTC' } }), (error) => error.code === 'invalid')
+
+  assert.deepEqual(await c.call('schedule.delete', { scheduleId: 'sch-2' }), { deleted: true })
+
+  // A change on the computer nudges phones to read the list again.
+  bridge.onScheduleChanged()
+  bridge.onScheduleChanged()
+  await c.next(message => message.t === 'schedule')
+  c.ws.close()
+  await handle.close()
+})
+
+test('the Team board, context breakdown and Team switch reach the phone', async () => {
+  const agent = { id: 'agent-s1' }
+  const switches = []
+  const agentTeams = { setEnabled: async (target, enabled) => { assert.equal(target, agent); switches.push(enabled) } }
+  const { fake, handle, url } = await setup({ agentTeams })
+  fake.controller.resolveAgent = async () => ({ agent })
+  const c = await connect(url)
+  assert.ok((await c.call('hello')).features.includes('team'))
+  await c.call('sessions.follow', { sessionId: 's1' })
+  fake.follow.push({ type: 'snapshot', cursor: 1, records: [], projections: { asOfSeq: 1, values: {
+    contextBreakdown: { systemTokens: 1200, toolsTokens: 3400, messageTokens: 5600 },
+    agentTeam: { enabled: true, tasks: [
+      { id: '1', revision: 2, subject: 'Write tests', description: 'cover the parser', status: 'in_progress', ownerName: 'lead/tester', blockedBy: [], writeScopes: [], ready: true, writeScopeWarnings: [] },
+      { id: '2', revision: 1, subject: 'Old', description: '', status: 'deleted', blockedBy: [], writeScopes: [], ready: false, writeScopeWarnings: [] },
+      { id: '3', revision: 1, subject: 'Ship', description: '', status: 'pending', blockedBy: ['1'], writeScopes: [], ready: false, writeScopeWarnings: [] },
+    ] },
+  } } })
+  const snapshot = await c.next(message => message.t === 'snapshot')
+  assert.deepEqual(snapshot.breakdown, { system: 1200, tools: 3400, messages: 5600 })
+  assert.deepEqual(snapshot.team, { enabled: true, tasks: [
+    { id: '1', subject: 'Write tests', description: 'cover the parser', status: 'in_progress', owner: 'lead/tester', blockedBy: [], ready: true },
+    { id: '3', subject: 'Ship', description: '', status: 'pending', blockedBy: ['1'], ready: false },
+  ] })
+  fake.project('s1', 5, [{ key: 'agentTeam', val: { enabled: false, tasks: [] } }])
+  const update = await c.next(message => message.t === 'projection' && message.team !== undefined)
+  assert.deepEqual(update.team, { enabled: false, tasks: [] })
+  assert.deepEqual(await c.call('team.set', { sessionId: 's1', enabled: true }), { enabled: true })
+  assert.deepEqual(switches, [true])
+  c.ws.close()
+  await handle.close()
+})
+
+test('the per-turn ledger folds timing and tokens from the Session log', async () => {
+  const { fake, handle, url } = await setup()
+  const records = [
+    { event: { seq: 9, type: 'tool/result', time: 5, data: { message: { source: { callId: 'orphan' } } } } },
+    { event: { seq: 10, type: 'turn/start', time: 1000, data: 2 } },
+    { event: { seq: 11, type: 'user/message', time: 1000, data: { content: [{ type: 'text', text: 'Fix the build' }], source: { kind: 'user' }, role: 'user' } } },
+    { event: { seq: 11, type: 'user/message', time: 1000, data: { content: [{ type: 'text', text: '<system-reminder>cwd</system-reminder>' }], source: { kind: 'time-context' }, role: 'user' } } },
+    { event: { seq: 12, type: 'step/start', time: 1100, data: { turn: 2, step: 1 } } },
+    { event: { seq: 13, type: 'assistant/attempt', time: 1500, data: { turn: 2, step: 1, stream: [{ type: 'chunk', time: 1400, chunk: { type: 'text-delta', text: 'Ok' } }] } } },
+    { event: { seq: 14, type: 'assistant/message', time: 2100, data: { turn: 2, step: 1, usage: { inputTokens: 9000, outputTokens: 70, cacheReadTokens: 8000 } } } },
+    { event: { seq: 15, type: 'tool/call', time: 2100, data: { callId: 'c1' } } },
+    { event: { seq: 16, type: 'tool/result', time: 2600, data: { message: { source: { callId: 'c1' } } } } },
+    { event: { seq: 17, type: 'step/end', time: 2600, data: { turn: 2, step: 1 } } },
+    { event: { seq: 18, type: 'step/start', time: 2600, data: { turn: 2, step: 2 } } },
+    { event: { seq: 19, type: 'assistant/message', time: 3600, data: { turn: 2, step: 2, usage: { inputTokens: 9500, outputTokens: 30, cacheReadTokens: 9000 },
+      stream: [{ type: 'text-chunks', time0: 2900, index: 0, dt: [10], texts: ['', 'Done'] }] } } },
+    { event: { seq: 20, type: 'step/end', time: 3600, data: { turn: 2, step: 2 } } },
+    { event: { seq: 21, type: 'turn/end', time: 3700, data: { turn: 2 } } },
+  ]
+  fake.controller.events = async (request) => { fake.calls.push(['events', request]); return { records, hasMore: true } }
+  const c = await connect(url)
+  assert.ok((await c.call('hello')).features.includes('ledger'))
+  const page = await c.call('stats.turns', { sessionId: 's1' })
+  assert.equal(page.turns.length, 1)
+  assert.deepEqual(page.turns[0], {
+    turn: 2, seq: 10, startedAt: 1000, endedAt: 3700, prompt: 'Fix the build', steps: 2, llmMs: 2000, toolMs: 500, toolCalls: 1,
+    ttftMs: 300 + 310, ttftSteps: 2, decodeMs: 700 + 690, decodeTokens: 100, inputTokens: 18500, outputTokens: 100,
+    cacheReadTokens: 17000, cacheWriteTokens: 0, peakContext: 9500,
+  })
+  // The page began before turn 2's start, so older turns remain.
+  assert.equal(page.hasMore, true)
+  assert.equal(page.nextBefore, 10)
+  // The oldest page: a turn a scheduled task started, named by the task's prompt.
+  const reminder = '[SCHEDULE REMINDER]\nThis is a scheduled message from the user\nreminder_prompt_json: "Morning report"'
+  fake.controller.events = async (request) => {
+    fake.calls.push(['events', request])
+    return { hasMore: false, records: [
+      { event: { seq: 1, type: 'turn/start', time: 10, data: { turn: 1 } } },
+      { event: { seq: 2, type: 'user/message', time: 10, data: { content: [{ type: 'text', text: '[SCHEDULE CHANGE]\nchange: updated' }], source: { kind: 'schedule' }, role: 'user' } } },
+      { event: { seq: 2, type: 'user/message', time: 10, data: { content: [{ type: 'text', text: reminder }], source: { kind: 'schedule' }, role: 'user' } } },
+      { event: { seq: 3, type: 'turn/end', time: 20, data: { turn: 1 } } },
+    ] }
+  }
+  const oldest = await c.call('stats.turns', { sessionId: 's1', beforeSeq: 10 })
+  assert.equal(fake.calls.at(-1)[1].beforeSeq, 10)
+  assert.equal(oldest.turns[0].prompt, 'Morning report')
+  assert.equal(oldest.turns[0].scheduled, true)
+  assert.equal(oldest.hasMore, false)
+  assert.equal(oldest.nextBefore, undefined)
+  c.ws.close()
+  await handle.close()
+})
+
+test('workspace files are listed, read, previewed and searched inside the workspace only', async () => {
+  const scope = { root: '/w' }
+  const reads = []
+  const workspaceFiles = {
+    async scopeOf(sessionId) { return sessionId === 's1' ? scope : undefined },
+    async list(target, path) {
+      assert.equal(target, scope)
+      reads.push(['list', path])
+      return { path, truncated: false, entries: [{ name: 'b.txt', type: 'file', size: 3 }, { name: 'src', type: 'directory' }, { name: 'A.md', type: 'file', size: 10 }, { name: 'sock', type: 'other' }] }
+    },
+    async read(target, path, range) {
+      reads.push(['read', path, range])
+      if (path === 'bin.dat') throw Object.assign(new Error('not UTF-8 text'), { code: 'workspace-file/not-text' })
+      if (path === 'src') throw Object.assign(new Error('"src" is a directory'), { code: 'workspace-file/not-regular-file' })
+      return { absolutePath: `/w/${path}`, version: 'v1', bytes: 10, offset: range.offset, text: 'line1\nline2', lines: 2, eof: true }
+    },
+    async stat(target, path) { return { absolutePath: `/w/${path}`, version: 'v1', bytes: path === 'huge.pdf' ? 20 * 1024 * 1024 : 3 } },
+    async readBytes(target, path) { reads.push(['bytes', path]); return { absolutePath: `/w/${path}`, version: 'v1', bytes: 3, offset: 0, data: new Uint8Array([1, 2, 3]), eof: true } },
+    async search(target, request) { reads.push(['search', request]); return { matches: [{ path: 'src/a.ts', type: 'file' }], truncated: false, incomplete: false } },
+  }
+  const { handle, url } = await setup({ workspaceFiles })
+  const c = await connect(url)
+  assert.ok((await c.call('hello')).features.includes('browse'))
+  const listing = await c.call('workspace.list', { sessionId: 's1', path: '/src/./' })
+  assert.deepEqual(listing, { path: 'src', truncated: false, entries: [
+    { name: 'src', type: 'directory' }, { name: 'A.md', type: 'file', size: 10 }, { name: 'b.txt', type: 'file', size: 3 }, { name: 'sock', type: 'other' },
+  ] })
+  // The root is '' on the phone and '.' in DSH.
+  assert.equal((await c.call('workspace.list', { sessionId: 's1', path: '' })).path, '')
+  assert.deepEqual(reads.at(-1), ['list', '.'])
+  await assert.rejects(c.call('workspace.list', { sessionId: 's1', path: '../etc' }), (error) => error.code === 'bad-request')
+  await assert.rejects(c.call('workspace.list', { sessionId: 'nope' }), (error) => error.code === 'not-found')
+  const text = await c.call('workspace.read', { sessionId: 's1', path: 'A.md' })
+  assert.deepEqual(text, { path: 'A.md', text: 'line1\nline2', offset: 1, lines: 2, eof: true, bytes: 10 })
+  assert.deepEqual(reads.at(-1), ['read', 'A.md', { offset: 1, limit: 2000 }])
+  await assert.rejects(c.call('workspace.read', { sessionId: 's1', path: 'bin.dat' }), (error) => error.code === 'binary')
+  await assert.rejects(c.call('workspace.read', { sessionId: 's1', path: 'src' }), (error) => error.code === 'refused')
+  await assert.rejects(c.call('workspace.read', { sessionId: 's1', path: '' }), (error) => error.code === 'bad-request')
+  assert.deepEqual(await c.call('workspace.bytes', { sessionId: 's1', path: 'a.png' }), { path: 'a.png', bytes: 3, data: 'AQID' })
+  await assert.rejects(c.call('workspace.bytes', { sessionId: 's1', path: 'huge.pdf' }), (error) => error.code === 'too-large')
+  assert.deepEqual(await c.call('workspace.search', { sessionId: 's1', query: 'a.ts' }), { matches: [{ path: 'src/a.ts', type: 'file' }], truncated: false })
+  assert.deepEqual(reads.at(-1), ['search', { query: 'a.ts', excludedPaths: [], includeHidden: false, respectGitignore: true }])
+  c.ws.close()
+  await handle.close()
+})
+
+test('without the desk services their ops are unavailable', async () => {
+  const { handle, url } = await setup()
+  const c = await connect(url)
+  const hello = await c.call('hello')
+  for (const feature of ['schedule', 'team', 'browse']) assert.ok(!hello.features.includes(feature), feature)
+  assert.ok(hello.features.includes('context-breakdown'))
+  await assert.rejects(c.call('schedule.list'), (error) => error.code === 'unavailable')
+  await assert.rejects(c.call('team.set', { sessionId: 's1', enabled: true }), (error) => error.code === 'unavailable')
+  await assert.rejects(c.call('workspace.list', { sessionId: 's1' }), (error) => error.code === 'unavailable')
+  c.ws.close()
+  await handle.close()
+})
+
