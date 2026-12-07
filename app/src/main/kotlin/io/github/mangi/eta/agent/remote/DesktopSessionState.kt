@@ -50,6 +50,10 @@ internal data class DesktopSessionState(
     val preset: String? = null,
     /** 电脑上的后台任务（快照里的 `jobs` 和 `jobs` 推送）。 */
     val jobs: List<DesktopJob> = emptyList(),
+    /** 上下文里系统提示、工具、消息各占多少（投影 `breakdown`，插件 1.0.0 起）。 */
+    val breakdown: DesktopContextBreakdown? = null,
+    /** Agent Team 看板（投影 `team`，插件 1.0.0 起）；电脑没有团队服务时为 null。 */
+    val team: DesktopTeamBoard? = null,
     /** 仍可回答的限时提问（投影 `questions`）；`continued` 的只能在这里回答。 */
     val pendingQuestions: List<DesktopPendingQuestion> = emptyList(),
     /**
@@ -171,6 +175,8 @@ internal data class DesktopSessionState(
             goal = if (push.containsKey("goal")) DesktopBridgeProtocol.parseGoal(push["goal"]) else goal,
             preset = if (push.containsKey("preset")) push.string("preset") else preset,
             jobs = if (push.containsKey("jobs")) DesktopBridgeProtocol.parseJobs(push["jobs"]) else jobs,
+            breakdown = if (push.containsKey("breakdown")) DesktopDeskProtocol.parseBreakdown(push["breakdown"]) else breakdown,
+            team = if (push.containsKey("team")) DesktopDeskProtocol.parseTeam(push["team"]) else team,
         ).settleEchoes()
     }
 
@@ -247,6 +253,8 @@ internal data class DesktopSessionState(
         if (push.containsKey("plan")) next = next.copy(plan = DesktopBridgeProtocol.parsePlan(push["plan"]))
         if (push.containsKey("goal")) next = next.copy(goal = DesktopBridgeProtocol.parseGoal(push["goal"]))
         if (push.containsKey("preset")) next = next.copy(preset = push.string("preset"))
+        if (push.containsKey("breakdown")) next = next.copy(breakdown = DesktopDeskProtocol.parseBreakdown(push["breakdown"]))
+        if (push.containsKey("team")) next = next.copy(team = DesktopDeskProtocol.parseTeam(push["team"]))
         return next
     }
 

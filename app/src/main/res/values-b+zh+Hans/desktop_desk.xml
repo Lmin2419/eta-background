@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 电脑工作台（插件 1.0.0，21 号 D12）：定时任务、团队看板、上下文占用、每轮耗时、工作区文件。 -->
+<resources>
+    <string name="desktop_plugin_update_hint">请把电脑上的 dsh-bridge 插件更新到 %1$s 或更高版本：在仓库目录执行 git pull，然后重启 DSH。</string>
+    <string name="desktop_load_older">加载更早的</string>
+    <string name="desktop_error_conflict">电脑上刚改过，刷新后再试。</string>
+    <string name="desktop_error_archived">那个会话在电脑上已归档，换一个吧。</string>
+    <string name="desktop_error_refused">电脑没有同意这个操作。</string>
+    <string name="desktop_error_unavailable">电脑上运行的 DSH 没有这项功能。</string>
+
+    <string name="desktop_when_today">今天 %1$s</string>
+    <string name="desktop_when_tomorrow">明天 %1$s</string>
+    <string name="desktop_when_yesterday">昨天 %1$s</string>
+    <string name="desktop_when_date_pattern">M月d日 HH:mm</string>
+
+    <string name="desktop_schedule_title">定时任务</string>
+    <string name="desktop_schedule_entry_summary">电脑按时间自动执行的任务</string>
+    <string name="desktop_schedule_entry_empty">还没有，点这里新建</string>
+    <string name="desktop_schedule_entry_count">%1$d 个进行中</string>
+    <string name="desktop_schedule_entry_next">%1$d 个进行中 · 下次 %2$s</string>
+    <string name="desktop_schedule_offline">没有连上电脑</string>
+    <string name="desktop_schedule_unsupported">电脑上的插件还不能管理定时任务</string>
+    <string name="desktop_schedule_empty">还没有定时任务</string>
+    <string name="desktop_schedule_empty_summary">到了设定的时间，电脑会把提示词发到你选的会话里。DSH 开着时才会执行。</string>
+    <string name="desktop_schedule_new">新建任务</string>
+    <string name="desktop_schedule_edit">修改</string>
+    <string name="desktop_schedule_group_active">进行中</string>
+    <string name="desktop_schedule_group_paused">已暂停</string>
+    <string name="desktop_schedule_group_ended">已结束</string>
+    <string name="desktop_schedule_running">正在执行</string>
+    <string name="desktop_schedule_next">下次 %1$s</string>
+    <string name="desktop_schedule_last">上次 %1$s</string>
+    <string name="desktop_schedule_rule_daily">每天 %1$s</string>
+    <string name="desktop_schedule_rule_workdays">工作日 %1$s</string>
+    <string name="desktop_schedule_rule_weekly">每%1$s %2$s</string>
+    <string name="desktop_schedule_rule_once">一次</string>
+    <string name="desktop_schedule_rule_cron">Cron %1$s</string>
+    <string name="desktop_schedule_rule_custom">自定义规则</string>
+    <plurals name="desktop_schedule_every_minutes">
+        <item quantity="other">每 %1$d 分钟</item>
+    </plurals>
+    <plurals name="desktop_schedule_every_hours">
+        <item quantity="other">每 %1$d 小时</item>
+    </plurals>
+    <plurals name="desktop_schedule_every_days">
+        <item quantity="other">每 %1$d 天</item>
+    </plurals>
+    <string name="desktop_schedule_when">时间</string>
+    <string name="desktop_schedule_where">发到</string>
+    <string name="desktop_schedule_cwd">工作区</string>
+    <string name="desktop_schedule_status">状态</string>
+    <string name="desktop_schedule_next_label">下次执行</string>
+    <string name="desktop_schedule_last_label">上次执行</string>
+    <string name="desktop_schedule_target_new_once">新会话</string>
+    <string name="desktop_schedule_target_new">每次新会话</string>
+    <string name="desktop_schedule_target_session">已有会话</string>
+    <string name="desktop_schedule_target_session_named">会话「%1$s」</string>
+    <string name="desktop_schedule_run_now">立即执行</string>
+    <string name="desktop_schedule_run_started">已发给电脑</string>
+    <string name="desktop_schedule_busy">这个任务还在执行，跑完再试。</string>
+    <string name="desktop_schedule_pause">暂停</string>
+    <string name="desktop_schedule_resume">恢复</string>
+    <string name="desktop_schedule_history">执行记录</string>
+    <string name="desktop_schedule_history_empty">还没有执行过。</string>
+    <string name="desktop_schedule_history_pruned">更早的记录已在电脑上清理。</string>
+    <string name="desktop_schedule_open_session">打开对应会话</string>
+    <string name="desktop_schedule_delete_title">删除这个任务？</string>
+    <string name="desktop_schedule_delete_body">电脑上不再执行它；它已经开出的会话会保留。</string>
+    <string name="desktop_schedule_deleted">已删除</string>
+    <string name="desktop_schedule_saved">已保存</string>
+    <string name="desktop_schedule_field_title">名称</string>
+    <string name="desktop_schedule_field_prompt">要发送的内容</string>
+    <string name="desktop_schedule_field_time">时间（时:分）</string>
+    <string name="desktop_schedule_field_date">日期（年-月-日）</string>
+    <string name="desktop_schedule_field_every">间隔</string>
+    <string name="desktop_schedule_field_cron">Cron 表达式</string>
+    <string name="desktop_schedule_cron_hint">五段：分 时 日 月 周，按这台手机的时区。</string>
+    <string name="desktop_schedule_kind_daily">每天</string>
+    <string name="desktop_schedule_kind_weekly">每周</string>
+    <string name="desktop_schedule_kind_every">间隔</string>
+    <string name="desktop_schedule_kind_once">一次</string>
+    <string name="desktop_schedule_kind_cron">Cron</string>
+    <string name="desktop_schedule_unit_minutes">分钟</string>
+    <string name="desktop_schedule_unit_hours">小时</string>
+    <string name="desktop_schedule_unit_days">天</string>
+    <string name="desktop_schedule_keep_timing">保持原来的时间（%1$s）；要改的话在上面选一种。</string>
+    <string name="desktop_schedule_no_sessions">没有可选的会话。</string>
+    <string name="desktop_schedule_problem_title">起个名字吧。</string>
+    <string name="desktop_schedule_problem_prompt">写上要发送的内容。</string>
+    <string name="desktop_schedule_problem_time">时间按「时:分」填，例如 09:30。</string>
+    <string name="desktop_schedule_problem_weekdays">至少选一天。</string>
+    <string name="desktop_schedule_problem_interval">间隔填一个整数。</string>
+    <string name="desktop_schedule_problem_date">日期按「年-月-日」填，例如 2026-12-08。</string>
+    <string name="desktop_schedule_problem_past">这个时间已经过了。</string>
+    <string name="desktop_schedule_problem_cron">Cron 表达式是五段。</string>
+    <string name="desktop_schedule_problem_session">选一个会话。</string>
+
+    <string name="desktop_team_title">团队看板</string>
+    <string name="desktop_team_enable">Agent Team</string>
+    <string name="desktop_team_enable_summary">让 Agent 把工作拆开，分给队友并行做</string>
+    <string name="desktop_team_off">未开启</string>
+    <string name="desktop_team_off_summary">这个会话没有开启 Agent Team。</string>
+    <string name="desktop_team_on_empty">已开启 · 还没有任务</string>
+    <string name="desktop_team_empty">团队还没有建任务。</string>
+    <string name="desktop_team_counts">完成 %1$d / %2$d</string>
+    <string name="desktop_team_in_progress">进行中</string>
+    <string name="desktop_team_pending">待办</string>
+    <string name="desktop_team_completed">已完成</string>
+    <string name="desktop_team_owner">由 %1$s 负责</string>
+    <string name="desktop_team_blocked">等 %1$s</string>
+
+    <string name="desktop_context_title">上下文占用</string>
+    <string name="desktop_context_none">还没有数据</string>
+    <string name="desktop_context_used_of">%1$s / %2$s（%3$d%%）</string>
+    <string name="desktop_context_system">系统提示</string>
+    <string name="desktop_context_tools">工具定义</string>
+    <string name="desktop_context_messages">消息</string>
+    <string name="desktop_context_free">剩余</string>
+    <string name="desktop_context_breakdown_missing">下一次回复后就能看到明细。</string>
+    <string name="desktop_context_session_total">整个会话</string>
+    <string name="desktop_context_output">输出 %1$s</string>
+    <string name="desktop_context_note">数字由电脑估算；压缩上下文可以腾出空间。</string>
+
+    <string name="desktop_ledger_title">耗时统计</string>
+    <string name="desktop_ledger_summary">每一轮的耗时和 token</string>
+    <string name="desktop_ledger_total_time">共 %1$s</string>
+    <string name="desktop_ledger_turn">第 %1$d 轮</string>
+    <string name="desktop_ledger_scheduled">定时</string>
+    <string name="desktop_ledger_unfinished">未结束</string>
+    <string name="desktop_ledger_wall">用时 %1$s</string>
+    <string name="desktop_ledger_model">模型 %1$s</string>
+    <plurals name="desktop_ledger_tools">
+        <item quantity="other">工具 %1$s（%2$d 次）</item>
+    </plurals>
+    <string name="desktop_ledger_ttft">首字 %1$s</string>
+    <string name="desktop_ledger_input">输入 %1$s</string>
+    <string name="desktop_ledger_hit">缓存命中 %1$d%%</string>
+    <string name="desktop_ledger_empty">还没有跑完的轮次。</string>
+    <string name="desktop_ledger_running">这一轮结束后显示。</string>
+
+    <string name="desktop_files_title">文件</string>
+    <string name="desktop_files_summary">浏览和预览工作区里的文件</string>
+    <string name="desktop_files_search">搜索文件名</string>
+    <string name="desktop_files_root">工作区</string>
+    <string name="desktop_files_up">上一级</string>
+    <string name="desktop_files_empty">这个文件夹是空的。</string>
+    <string name="desktop_files_truncated">只显示前 1000 项。</string>
+    <string name="desktop_files_no_match">没有找到匹配的文件。</string>
+    <string name="desktop_files_more_matches">还有更多结果，多输入几个字缩小范围。</string>
+    <string name="desktop_files_back">返回文件列表</string>
+    <string name="desktop_files_more_lines">加载更多</string>
+    <string name="desktop_files_empty_file">（空文件）</string>
+    <string name="desktop_files_binary">这不是文本文件，手机上没法预览，请在电脑上打开。</string>
+    <string name="desktop_preview_too_large">文件太大，手机上没法预览，请在电脑上打开。</string>
+    <string name="desktop_files_unreadable">手机打不开这个文件。</string>
+    <string name="desktop_files_pdf_page">第 %1$d 页</string>
+</resources>

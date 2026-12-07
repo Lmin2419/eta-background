@@ -286,6 +286,32 @@ internal fun DesktopSessionSheet(
                     }
                 }
             }
+            if (controls.anyDesk) {
+                item(key = "desk") {
+                    EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
+                        controls.team?.let { summary ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_team_title), summary = summary, onClick = controls.onTeam,
+                            )
+                        }
+                        controls.context?.let { summary ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_context_title), summary = summary, onClick = controls.onContext,
+                            )
+                        }
+                        controls.ledger?.let { summary ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_ledger_title), summary = summary, onClick = controls.onLedger,
+                            )
+                        }
+                        controls.files?.let { summary ->
+                            io.github.mangi.eta.ui.components.EtaArrowPreference(
+                                title = stringResource(R.string.desktop_files_title), summary = summary, onClick = controls.onFiles,
+                            )
+                        }
+                    }
+                }
+            }
             if (remindOn != null) {
                 item(key = "remind") {
                     EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)) {
@@ -382,8 +408,18 @@ internal data class DesktopControlRows(
     val onGoal: () -> Unit = {},
     val jobs: String? = null,
     val onJobs: () -> Unit = {},
+    /** 电脑工作台（插件 1.0.0）：团队看板、上下文占用、每轮耗时、工作区文件。 */
+    val team: String? = null,
+    val onTeam: () -> Unit = {},
+    val context: String? = null,
+    val onContext: () -> Unit = {},
+    val ledger: String? = null,
+    val onLedger: () -> Unit = {},
+    val files: String? = null,
+    val onFiles: () -> Unit = {},
 ) {
     val any: Boolean get() = permission != null || planOn != null || goal != null || jobs != null
+    val anyDesk: Boolean get() = team != null || context != null || ledger != null || files != null
 }
 
 /** 设置面板顶部的一个数字卡：大号数值 + 小字标签。 */

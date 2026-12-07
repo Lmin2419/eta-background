@@ -1,0 +1,557 @@
+package io.github.mangi.eta.ui.screens.desktop
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopBridgeClient
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.agent.remote.DesktopSchedule
+import io.github.mangi.eta.agent.remote.DesktopScheduleDelivery
+import io.github.mangi.eta.agent.remote.DesktopScheduleList
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.mangi.eta.ui.components.EtaButtonSize
+import io.github.mangi.eta.ui.components.EtaChoiceChip
+import io.github.mangi.eta.ui.components.EtaIconButton
+import io.github.mangi.eta.ui.components.EtaListGroup
+import io.github.mangi.eta.ui.components.EtaPreferenceDivider
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
+import io.github.mangi.eta.ui.components.EtaRadioButtonPreference
+import io.github.mangi.eta.ui.components.EtaToastCenter
+import io.github.mangi.eta.ui.components.EtaWindowDialog
+import io.github.mangi.eta.ui.components.ListEmptyState
+import io.github.mangi.eta.ui.components.MiuixDialogActions
+import io.github.mangi.eta.ui.components.MiuixScaffoldPage
+import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextField
+import java.time.Instant
+import java.time.ZoneId
+
+/**
+ * 电脑上的定时任务（21 号 D12，插件 1.0.0）：和桌面「自动化」页是同一份。能看下次什么时候跑、
+ * 立即执行、暂停和恢复、修改、删除、看执行记录（点一条进对应的电脑会话），也能新建。
+ */
+@Composable
+internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) -> Unit) {
+    val context = LocalContext.current
+    val res = LocalResources.current
+    DisposableEffect(Unit) {
+        DesktopBridge.acquire(context)
+        onDispose { DesktopBridge.release() }
+    }
+    val connection by DesktopBridge.client.state.collectAsState()
+    val server by DesktopBridge.server.collectAsState()
+    val changes by DesktopBridge.scheduleChanges.collectAsState()
+    val connected = connection is DesktopBridgeClient.State.Connected
+    val supported = server?.supports("schedule") == true
+    val scope = rememberCoroutineScope()
+    var list by remember { mutableStateOf<DesktopScheduleList?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var openId by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<DesktopSchedule?>(null) }
+    var creating by remember { mutableStateOf(false) }
+
+    suspend fun reload() {
+        loading = true
+        try {
+            list = DesktopBridge.schedules()
+            failure = null
+        } catch (error: DesktopBridgeException) {
+            failure = error.display(res)
+        } finally {
+            loading = false
+        }
+    }
+    // 电脑上的任务一变（包括手机自己的修改）插件就推一次，这里跟着重拉。
+    LaunchedEffect(connected, supported, changes) { if (connected && supported) reload() }
+
+    val sessionTitle = { id: String -> DesktopBridge.sessions.value.rows.firstOrNull { it.id == id }?.title?.takeIf { it.isNotBlank() } }
+    val items = list?.items?.let(DesktopScheduleText::ordered).orEmpty()
+    MiuixScaffoldPage(
+        title = stringResource(R.string.desktop_schedule_title),
+        onBack = onBack,
+        refreshing = loading,
+        onRefresh = if (connected && supported) ({ scope.launch { reload() }; Unit }) else null,
+        actions = {
+            if (connected && supported) EtaIconButton(onClick = { creating = true }) {
+                Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.desktop_schedule_new))
+            }
+        },
+        overlay = {
+            val open = openId?.let { id -> items.firstOrNull { it.id == id } }
+            if (open != null) DesktopScheduleDetail(
+                schedule = open,
+                sessionTitle = sessionTitle,
+                onDismiss = { openId = null },
+                onEdit = { openId = null; editing = open },
+                onOpenSession = { id -> openId = null; onOpenSession(id) },
+            )
+            if (creating || editing != null) DesktopScheduleEditor(
+                schedule = editing,
+                onDismiss = { creating = false; editing = null },
+            )
+        },
+    ) {
+        when {
+            !connected -> item(key = "offline") {
+                ListEmptyState(
+                    title = stringResource(R.string.desktop_schedule_offline),
+                    summary = (connection as? DesktopBridgeClient.State.Connecting)?.lastError ?: (connection as? DesktopBridgeClient.State.Unauthorized)?.message,
+                    icon = Icons.Outlined.Schedule,
+                )
+            }
+            server != null && !supported -> item(key = "old") {
+                ListEmptyState(
+                    title = stringResource(R.string.desktop_schedule_unsupported),
+                    summary = stringResource(R.string.desktop_plugin_update_hint, "1.0.0"),
+                    icon = Icons.Outlined.Schedule,
+                )
+            }
+            list == null -> item(key = "loading") {
+                failure?.let { message ->
+                    ListEmptyState(title = message, icon = Icons.Outlined.Schedule,
+                        action = { EtaButton(stringResource(R.string.action_retry), { scope.launch { reload() } }) })
+                } ?: Row(Modifier.fillMaxWidth().padding(32.dp), horizontalArrangement = Arrangement.Center) { InfiniteProgressIndicator() }
+            }
+            items.isEmpty() -> item(key = "empty") {
+                ListEmptyState(
+                    title = stringResource(R.string.desktop_schedule_empty),
+                    summary = stringResource(R.string.desktop_schedule_empty_summary),
+                    icon = Icons.Outlined.Schedule,
+                    action = { EtaButton(stringResource(R.string.desktop_schedule_new), { creating = true }) },
+                )
+            }
+            else -> {
+                failure?.let { message ->
+                    item(key = "failure") {
+                        Text(message, style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
+                }
+                val groups = items.groupBy { if (it.active) 0 else if (it.paused) 1 else 2 }
+                for ((group, rows) in groups.toSortedMap()) {
+                    item(key = "group-$group") {
+                        EtaListGroup(title = res.getString(when (group) {
+                            0 -> R.string.desktop_schedule_group_active
+                            1 -> R.string.desktop_schedule_group_paused
+                            else -> R.string.desktop_schedule_group_ended
+                        })) {
+                            rows.forEachIndexed { index, schedule ->
+                                if (index > 0) EtaPreferenceDivider(false)
+                                DesktopScheduleRow(schedule, onClick = { openId = schedule.id })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DesktopScheduleRow(schedule: DesktopSchedule, onClick: () -> Unit) {
+    val res = LocalResources.current
+    val facts = listOfNotNull(
+        DesktopScheduleText.rule(res, schedule),
+        when {
+            schedule.running -> res.getString(R.string.desktop_schedule_running)
+            schedule.active -> DesktopScheduleText.moment(res, schedule.scheduledAt)?.let { res.getString(R.string.desktop_schedule_next, it) }
+            schedule.ended -> DesktopScheduleText.moment(res, schedule.lastDelivery?.deliveredAt)?.let { res.getString(R.string.desktop_schedule_last, it) }
+            else -> null
+        },
+    ).joinToString(" · ")
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        StatusRing(visual(schedule), size = 16.dp, contentDescription = null)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(schedule.title.ifBlank { schedule.prompt }, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(facts, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+private fun visual(schedule: DesktopSchedule): TaskVisualStatus = when {
+    schedule.running -> TaskVisualStatus.Running
+    schedule.active -> TaskVisualStatus.Queued
+    schedule.paused -> TaskVisualStatus.Paused
+    else -> TaskVisualStatus.Success
+}
+
+/** 一个任务的详情：规则、下次时间、投到哪里、上次执行，以及操作。 */
+@Composable
+internal fun DesktopScheduleDetail(
+    schedule: DesktopSchedule,
+    sessionTitle: (String) -> String?,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onOpenSession: (String) -> Unit,
+) {
+    val res = LocalResources.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var history by remember { mutableStateOf(false) }
+
+    fun act(done: Int? = null, close: Boolean = false, block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                block()
+                done?.let { EtaToastCenter.show(context, res.getString(it), Toast.LENGTH_SHORT) }
+                if (close) onDismiss()
+            } catch (error: DesktopBridgeException) {
+                // 详情里只有「立即执行」会遇到 busy：任务上一次还没跑完。
+                val text = if (error.code == "busy") res.getString(R.string.desktop_schedule_busy) else error.display(res)
+                EtaToastCenter.show(context, text, Toast.LENGTH_SHORT)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    EtaWindowDialog(show = !confirmDelete && !history, title = schedule.title.ifBlank { stringResource(R.string.desktop_schedule_title) }, onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                schedule.prompt, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+                modifier = Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd).padding(12.dp),
+            )
+            val facts = buildList {
+                add(res.getString(R.string.desktop_schedule_when) to DesktopScheduleText.rule(res, schedule))
+                if (schedule.active) DesktopScheduleText.moment(res, schedule.scheduledAt)?.let { add(res.getString(R.string.desktop_schedule_next_label) to it) }
+                add(res.getString(R.string.desktop_schedule_where) to DesktopScheduleText.target(res, schedule.target, sessionTitle))
+                schedule.target.cwd?.let { add(res.getString(R.string.desktop_schedule_cwd) to it) }
+                schedule.lastDelivery?.let { last ->
+                    DesktopScheduleText.moment(res, last.deliveredAt)?.let { add(res.getString(R.string.desktop_schedule_last_label) to it) }
+                }
+                add(res.getString(R.string.desktop_schedule_status) to res.getString(when {
+                    schedule.running -> R.string.desktop_schedule_running
+                    schedule.active -> R.string.desktop_schedule_group_active
+                    schedule.paused -> R.string.desktop_schedule_group_paused
+                    else -> R.string.desktop_schedule_group_ended
+                }))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                facts.forEach { (label, value) ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(label, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.weight(0.32f))
+                        Text(value, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(0.68f))
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EtaButton(stringResource(R.string.desktop_schedule_run_now), {
+                    act(R.string.desktop_schedule_run_started) { DesktopBridge.runSchedule(schedule.id) }
+                }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small, enabled = !busy && !schedule.running && !schedule.ended, modifier = Modifier.weight(1f))
+                if (!schedule.ended) EtaButton(
+                    stringResource(if (schedule.paused) R.string.desktop_schedule_resume else R.string.desktop_schedule_pause),
+                    { act { DesktopBridge.editSchedule(schedule.id, schedule.updatedAt, active = schedule.paused) } },
+                    kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f),
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EtaButton(stringResource(R.string.desktop_schedule_history), { history = true }, kind = EtaButtonKind.Ghost,
+                    size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
+                EtaButton(stringResource(R.string.desktop_schedule_edit), onEdit, kind = EtaButtonKind.Ghost,
+                    size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
+                EtaButton(stringResource(R.string.action_delete), { confirmDelete = true }, kind = EtaButtonKind.Ghost,
+                    size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+    if (confirmDelete) {
+        EtaWindowDialog(show = true, title = stringResource(R.string.desktop_schedule_delete_title),
+            summary = stringResource(R.string.desktop_schedule_delete_body), onDismissRequest = { confirmDelete = false }) {
+            MiuixDialogActions(
+                confirmText = stringResource(R.string.action_delete),
+                destructive = true,
+                onCancel = { confirmDelete = false },
+                onConfirm = {
+                    confirmDelete = false
+                    act(R.string.desktop_schedule_deleted, close = true) { DesktopBridge.deleteSchedule(schedule.id, schedule.updatedAt) }
+                },
+            )
+        }
+    }
+    if (history) DesktopScheduleHistoryDialog(schedule, sessionTitle, onDismiss = { history = false }, onOpenSession = onOpenSession)
+}
+
+/** 执行记录：每次投递的时间和投到的会话，点一条打开那个会话。 */
+@Composable
+private fun DesktopScheduleHistoryDialog(
+    schedule: DesktopSchedule,
+    sessionTitle: (String) -> String?,
+    onDismiss: () -> Unit,
+    onOpenSession: (String) -> Unit,
+) {
+    val res = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var records by remember(schedule.id) { mutableStateOf<List<DesktopScheduleDelivery>?>(null) }
+    var next by remember(schedule.id) { mutableStateOf<String?>(null) }
+    var pruned by remember(schedule.id) { mutableStateOf(false) }
+    var failure by remember(schedule.id) { mutableStateOf<String?>(null) }
+    var loading by remember(schedule.id) { mutableStateOf(false) }
+
+    suspend fun load(before: String?) {
+        loading = true
+        try {
+            val page = DesktopBridge.scheduleHistory(schedule.id, before)
+            records = (if (before == null) emptyList() else records.orEmpty()) + page.records
+            next = page.nextBefore
+            pruned = page.pruned
+            failure = null
+        } catch (error: DesktopBridgeException) {
+            failure = error.display(res)
+            if (records == null) records = emptyList()
+        } finally {
+            loading = false
+        }
+    }
+    LaunchedEffect(schedule.id) { load(null) }
+
+    EtaWindowDialog(show = true, title = stringResource(R.string.desktop_schedule_history), onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val list = records
+            when {
+                list == null -> Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) { InfiniteProgressIndicator() }
+                list.isEmpty() -> Text(failure ?: stringResource(R.string.desktop_schedule_history_empty), style = EtaTheme.type.footnote,
+                    color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(vertical = 12.dp))
+                else -> EtaListGroup(modifier = Modifier.fillMaxWidth()) {
+                    list.forEachIndexed { index, record ->
+                        if (index > 0) EtaPreferenceDivider(false)
+                        Column(
+                            Modifier.fillMaxWidth().clickable { onOpenSession(record.targetSessionId) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(DesktopScheduleText.moment(res, record.deliveredAt) ?: record.deliveredAt, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+                            Text(sessionTitle(record.targetSessionId) ?: stringResource(R.string.desktop_schedule_open_session),
+                                style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+            if (next != null) EtaButton(stringResource(R.string.desktop_load_older), { scope.launch { load(next) } }, kind = EtaButtonKind.Ghost,
+                enabled = !loading, modifier = Modifier.fillMaxWidth())
+            else if (pruned) Text(stringResource(R.string.desktop_schedule_history_pruned), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+        }
+    }
+}
+
+/** 新建（[schedule] 为空）或修改一个定时任务。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> Unit) {
+    val res = LocalResources.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val zone = remember { ZoneId.systemDefault() }
+    val original = remember(schedule?.id) {
+        if (schedule == null) DesktopScheduleDraft.blank(zone, Instant.now()) else DesktopScheduleDraft.of(schedule, zone, Instant.now())
+    }
+    var draft by remember(schedule?.id) { mutableStateOf(original) }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val sessions = remember { DesktopBridge.sessions.value }
+    val workspaces = sessions.workspaces
+    val pickable = remember(sessions) { sessions.rows.filter { it.listed && !it.archived }.take(30) }
+
+    fun save() {
+        val checked = draft.check(zone, Instant.now())
+        if (checked is DesktopScheduleDraft.Checked.Bad) {
+            problem = DesktopScheduleText.problem(res, checked.problem)
+            return
+        }
+        val timing = (checked as DesktopScheduleDraft.Checked.Ok).timing
+        problem = null
+        busy = true
+        scope.launch {
+            try {
+                if (schedule == null) {
+                    DesktopBridge.createSchedule(draft.title.trim(), draft.prompt.trim(), timing!!, draft.target())
+                } else {
+                    val timingChanged = timing != null && draft.timingFields() != original.timingFields()
+                    val targetChanged = draft.target() != original.target()
+                    DesktopBridge.editSchedule(
+                        schedule.id, schedule.updatedAt,
+                        title = draft.title.trim().takeIf { it != schedule.title },
+                        prompt = draft.prompt.trim().takeIf { it != schedule.prompt },
+                        timing = timing.takeIf { timingChanged },
+                        target = draft.target().takeIf { targetChanged },
+                    )
+                }
+                EtaToastCenter.show(context, res.getString(R.string.desktop_schedule_saved), Toast.LENGTH_SHORT)
+                onDismiss()
+            } catch (error: DesktopBridgeException) {
+                problem = error.display(res)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    EtaWindowDialog(
+        show = true,
+        title = stringResource(if (schedule == null) R.string.desktop_schedule_new else R.string.desktop_schedule_edit),
+        onDismissRequest = onDismiss,
+    ) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            TextField(draft.title, { draft = draft.copy(title = it) }, label = stringResource(R.string.desktop_schedule_field_title),
+                modifier = Modifier.fillMaxWidth(), singleLine = true)
+            TextField(draft.prompt, { draft = draft.copy(prompt = it) }, label = stringResource(R.string.desktop_schedule_field_prompt),
+                modifier = Modifier.fillMaxWidth(), maxLines = 6)
+
+            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_when), Modifier.padding(top = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DesktopScheduleDraft.Kind.entries.forEach { kind ->
+                    EtaChoiceChip(kindLabel(kind), draft.kind == kind && !draft.keepTiming, { draft = draft.copy(kind = kind, keepTiming = false) })
+                }
+            }
+            if (draft.keepTiming && schedule != null) {
+                Text(stringResource(R.string.desktop_schedule_keep_timing, DesktopScheduleText.rule(res, schedule)),
+                    style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+            } else when (draft.kind) {
+                DesktopScheduleDraft.Kind.Daily -> TimeField(draft.time) { draft = draft.copy(time = it) }
+                DesktopScheduleDraft.Kind.Weekly -> {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..7).forEach { day ->
+                            EtaChoiceChip(DesktopScheduleText.weekdays(res, listOf(day)), day in draft.weekdays, {
+                                draft = draft.copy(weekdays = if (day in draft.weekdays) draft.weekdays - day else draft.weekdays + day)
+                            })
+                        }
+                    }
+                    TimeField(draft.time) { draft = draft.copy(time = it) }
+                }
+                DesktopScheduleDraft.Kind.Every -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextField(draft.every, { draft = draft.copy(every = it.filter(Char::isDigit).take(5)) },
+                        label = stringResource(R.string.desktop_schedule_field_every), modifier = Modifier.weight(1f), singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    DesktopScheduleDraft.EveryUnit.entries.forEach { unit ->
+                        EtaChoiceChip(unitLabel(unit), draft.everyUnit == unit, { draft = draft.copy(everyUnit = unit) })
+                    }
+                }
+                DesktopScheduleDraft.Kind.Once -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextField(draft.date, { draft = draft.copy(date = it.take(10)) }, label = stringResource(R.string.desktop_schedule_field_date),
+                        modifier = Modifier.weight(1.3f), singleLine = true)
+                    Column(Modifier.weight(1f)) { TimeField(draft.time) { draft = draft.copy(time = it) } }
+                }
+                DesktopScheduleDraft.Kind.Cron -> {
+                    TextField(draft.cron, { draft = draft.copy(cron = it) }, label = stringResource(R.string.desktop_schedule_field_cron),
+                        modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text(stringResource(R.string.desktop_schedule_cron_hint), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+                }
+            }
+
+            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_where), Modifier.padding(top = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "new_once" to R.string.desktop_schedule_target_new_once,
+                    "new" to R.string.desktop_schedule_target_new,
+                    "session" to R.string.desktop_schedule_target_session,
+                ).forEach { (kind, label) ->
+                    EtaChoiceChip(stringResource(label), draft.targetKind == kind, { draft = draft.copy(targetKind = kind) })
+                }
+            }
+            if (draft.targetKind == "session") {
+                if (pickable.isEmpty()) {
+                    Text(stringResource(R.string.desktop_schedule_no_sessions), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+                } else EtaListGroup(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                        pickable.forEachIndexed { index, row ->
+                            if (index > 0) EtaPreferenceDivider(false)
+                            EtaRadioButtonPreference(
+                                title = row.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled),
+                                selected = draft.sessionId == row.id,
+                                onClick = { draft = draft.copy(sessionId = row.id) },
+                            )
+                        }
+                    }
+                }
+            } else if (workspaces.size > 1 || (workspaces.isNotEmpty() && draft.cwd == null)) {
+                Text(stringResource(R.string.desktop_schedule_cwd), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    workspaces.forEach { workspace ->
+                        EtaChoiceChip(workspace.title.ifBlank { workspace.path.substringAfterLast('/') }, draft.cwd == workspace.path,
+                            { draft = draft.copy(cwd = if (draft.cwd == workspace.path) null else workspace.path) })
+                    }
+                }
+            }
+            problem?.let { Text(it, style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText) }
+            MiuixDialogActions(
+                confirmText = stringResource(R.string.action_save),
+                onCancel = onDismiss,
+                onConfirm = ::save,
+                confirmEnabled = !busy,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeField(value: String, onChange: (String) -> Unit) {
+    TextField(value, { onChange(it.take(5)) }, label = stringResource(R.string.desktop_schedule_field_time),
+        modifier = Modifier.fillMaxWidth(), singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+}
+
+@Composable
+private fun kindLabel(kind: DesktopScheduleDraft.Kind): String = stringResource(when (kind) {
+    DesktopScheduleDraft.Kind.Daily -> R.string.desktop_schedule_kind_daily
+    DesktopScheduleDraft.Kind.Weekly -> R.string.desktop_schedule_kind_weekly
+    DesktopScheduleDraft.Kind.Every -> R.string.desktop_schedule_kind_every
+    DesktopScheduleDraft.Kind.Once -> R.string.desktop_schedule_kind_once
+    DesktopScheduleDraft.Kind.Cron -> R.string.desktop_schedule_kind_cron
+})
+
+@Composable
+private fun unitLabel(unit: DesktopScheduleDraft.EveryUnit): String = stringResource(when (unit) {
+    DesktopScheduleDraft.EveryUnit.Minutes -> R.string.desktop_schedule_unit_minutes
+    DesktopScheduleDraft.EveryUnit.Hours -> R.string.desktop_schedule_unit_hours
+    DesktopScheduleDraft.EveryUnit.Days -> R.string.desktop_schedule_unit_days
+})
+
+/** 只比较时间相关的字段，判断修改时要不要把时间发给电脑。 */
+private fun DesktopScheduleDraft.timingFields(): List<Any?> = listOf(kind, time, weekdays, every, everyUnit, date, cron, keepTiming)

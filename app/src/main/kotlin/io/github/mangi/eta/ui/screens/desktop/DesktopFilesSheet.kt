@@ -1,0 +1,406 @@
+package io.github.mangi.eta.ui.screens.desktop
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import android.text.format.Formatter
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.remote.DesktopBridge
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.agent.remote.DesktopDeskProtocol
+import io.github.mangi.eta.agent.remote.DesktopDirectory
+import io.github.mangi.eta.agent.remote.DesktopSearchMatch
+import io.github.mangi.eta.agent.remote.DesktopTextPage
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.mangi.eta.ui.components.EtaIconButton
+import io.github.mangi.eta.ui.components.EtaSearchField
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.markdown.MarkdownTone
+import io.github.mangi.eta.ui.markdown.StaticMarkdown
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import java.io.File
+
+/** 工作区文件按扩展名分成几种预览方式。 */
+internal object DesktopFileKind {
+    enum class Kind { Image, Pdf, Markdown, Text }
+
+    private val images = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "heif")
+
+    fun of(path: String): Kind {
+        val ext = path.substringAfterLast('/').substringAfterLast('.', "").lowercase()
+        return when {
+            ext in images -> Kind.Image
+            ext == "pdf" -> Kind.Pdf
+            ext == "md" || ext == "markdown" || ext == "mdx" -> Kind.Markdown
+            else -> Kind.Text
+        }
+    }
+}
+
+/**
+ * 会话工作区里的文件（21 号 D12，插件 1.0.0）：逐层浏览、按文件名搜索，点开预览文本、
+ * Markdown、图片和 PDF。只读；只能看这个会话自己的工作区。
+ */
+@Composable
+internal fun DesktopFilesSheet(show: Boolean, sessionId: String, onDismiss: () -> Unit) {
+    var directory by remember(sessionId) { mutableStateOf("") }
+    var opened by remember(sessionId) { mutableStateOf<String?>(null) }
+    EtaSheet(
+        show,
+        title = opened?.substringAfterLast('/') ?: stringResource(R.string.desktop_files_title),
+        onDismissRequest = { opened = null; onDismiss() },
+    ) {
+        val file = opened
+        if (file != null) {
+            DesktopFilePreview(sessionId, file, onBack = { opened = null })
+        } else {
+            DesktopFileBrowser(sessionId, directory, onDirectory = { directory = it }, onOpen = { opened = it })
+        }
+    }
+}
+
+@Composable
+private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory: (String) -> Unit, onOpen: (String) -> Unit) {
+    val res = LocalResources.current
+    val context = LocalContext.current
+    var listing by remember(sessionId, directory) { mutableStateOf<DesktopDirectory?>(null) }
+    var failure by remember(sessionId, directory) { mutableStateOf<String?>(null) }
+    var query by remember(sessionId) { mutableStateOf("") }
+    var matches by remember(sessionId) { mutableStateOf<Pair<List<DesktopSearchMatch>, Boolean>?>(null) }
+    LaunchedEffect(sessionId, directory) {
+        try {
+            listing = DesktopBridge.listDirectory(sessionId, directory)
+            failure = null
+        } catch (error: DesktopBridgeException) {
+            failure = error.display(res)
+        }
+    }
+    // 停止输入 350ms 后再搜，避免每敲一个字都问一次电脑。
+    LaunchedEffect(query) {
+        if (query.isBlank()) { matches = null; return@LaunchedEffect }
+        delay(350)
+        matches = try { DesktopBridge.searchFiles(sessionId, query.trim()) } catch (_: DesktopBridgeException) { emptyList<DesktopSearchMatch>() to false }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        EtaSearchField(query, { query = it }, stringResource(R.string.desktop_files_search), Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp))
+        val found = matches
+        if (found != null) {
+            if (found.first.isEmpty()) {
+                Text(stringResource(R.string.desktop_files_no_match), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
+            } else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                items(found.first, key = { "m-${it.path}" }) { match ->
+                    val isDir = match.type == "directory"
+                    FileRow(
+                        name = match.path.substringAfterLast('/'),
+                        detail = DesktopDeskProtocol.parent(match.path).ifEmpty { "/" },
+                        directory = isDir,
+                        kind = DesktopFileKind.of(match.path),
+                        onClick = { if (isDir) { query = ""; onDirectory(match.path) } else onOpen(match.path) },
+                    )
+                }
+                if (found.second) item(key = "more") {
+                    Text(stringResource(R.string.desktop_files_more_matches), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
+                }
+            }
+            return@Column
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (directory.isNotEmpty()) EtaIconButton(onClick = { onDirectory(DesktopDeskProtocol.parent(directory)) }) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.desktop_files_up))
+            }
+            Text(
+                if (directory.isEmpty()) stringResource(R.string.desktop_files_root) else "/$directory",
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).weight(1f),
+            )
+        }
+        val current = listing
+        when {
+            current == null && failure == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+            current == null -> Text(failure.orEmpty(), style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText, modifier = Modifier.padding(16.dp))
+            current.entries.isEmpty() -> Text(stringResource(R.string.desktop_files_empty), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
+            else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                items(current.entries, key = { "e-${it.name}" }) { entry ->
+                    val path = DesktopDeskProtocol.child(directory, entry.name)
+                    FileRow(
+                        name = entry.name,
+                        detail = entry.size?.takeIf { !entry.directory }?.let { Formatter.formatShortFileSize(context, it) },
+                        directory = entry.directory,
+                        kind = DesktopFileKind.of(entry.name),
+                        onClick = { if (entry.directory) onDirectory(path) else if (entry.type == "file") onOpen(path) },
+                    )
+                }
+                if (current.truncated) item(key = "truncated") {
+                    Text(stringResource(R.string.desktop_files_truncated), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FileRow(name: String, detail: String?, directory: Boolean, kind: DesktopFileKind.Kind, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val icon = when {
+            directory -> Icons.Outlined.Folder
+            kind == DesktopFileKind.Kind.Image -> Icons.Outlined.Image
+            kind == DesktopFileKind.Kind.Pdf -> Icons.Outlined.PictureAsPdf
+            else -> Icons.Outlined.Description
+        }
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp),
+            tint = if (directory) EtaTheme.colors.accent else EtaTheme.colors.textTertiary)
+        Column(Modifier.weight(1f)) {
+            Text(name, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            detail?.let { Text(it, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.StartEllipsis) }
+        }
+    }
+}
+
+/** 一个文件的预览；读不了（二进制、太大）时说明原因，请用户到电脑上打开。 */
+@Composable
+private fun DesktopFilePreview(sessionId: String, path: String, onBack: () -> Unit) {
+    val kind = remember(path) { DesktopFileKind.of(path) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("/$path", style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.StartEllipsis)
+        Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 460.dp)) {
+            when (kind) {
+                DesktopFileKind.Kind.Image -> ImagePreview(sessionId, path)
+                DesktopFileKind.Kind.Pdf -> PdfPreview(sessionId, path)
+                DesktopFileKind.Kind.Markdown, DesktopFileKind.Kind.Text -> TextPreview(sessionId, path, markdown = kind == DesktopFileKind.Kind.Markdown)
+            }
+        }
+        EtaButton(stringResource(R.string.desktop_files_back), onBack, kind = EtaButtonKind.Ghost, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+    }
+}
+
+@Composable
+private fun PreviewMessage(text: String) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary)
+    }
+}
+
+private fun previewError(res: android.content.res.Resources, error: DesktopBridgeException): String = when (error.code) {
+    "binary" -> res.getString(R.string.desktop_files_binary)
+    "too-large" -> res.getString(R.string.desktop_preview_too_large)
+    else -> error.display(res)
+}
+
+@Composable
+private fun TextPreview(sessionId: String, path: String, markdown: Boolean) {
+    val res = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var pages by remember(path) { mutableStateOf<List<DesktopTextPage>?>(null) }
+    var failure by remember(path) { mutableStateOf<String?>(null) }
+    var loading by remember(path) { mutableStateOf(false) }
+
+    suspend fun load(offset: Int) {
+        loading = true
+        try {
+            val page = DesktopBridge.readText(sessionId, path, offset)
+            pages = pages.orEmpty() + page
+        } catch (error: DesktopBridgeException) {
+            failure = previewError(res, error)
+        } finally {
+            loading = false
+        }
+    }
+    LaunchedEffect(path) { load(1) }
+    val list = pages
+    when {
+        failure != null && list == null -> PreviewMessage(failure!!)
+        list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+        else -> {
+            val text = list.joinToString("\n") { it.text }
+            val last = list.last()
+            LazyColumn(Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd).padding(10.dp)) {
+                item(key = "body") {
+                    if (markdown) {
+                        StaticMarkdown(content = text, tone = MarkdownTone.Answer)
+                    } else SelectionContainer {
+                        Text(text.ifEmpty { stringResource(R.string.desktop_files_empty_file) }, style = EtaTheme.type.mono, color = EtaTheme.colors.textSecondary,
+                            softWrap = false, modifier = Modifier.horizontalScroll(rememberScrollState()))
+                    }
+                }
+                if (!last.eof) item(key = "more") {
+                    EtaButton(stringResource(R.string.desktop_files_more_lines), { scope.launch { load(last.offset + last.lines) } },
+                        kind = EtaButtonKind.Ghost, enabled = !loading && !last.truncated, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    if (last.truncated) Text(stringResource(R.string.desktop_preview_too_large), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImagePreview(sessionId: String, path: String) {
+    val res = LocalResources.current
+    val image by produceState<Result<ImageBitmap?>?>(null, path) {
+        value = try {
+            val bytes = DesktopBridge.readBytes(sessionId, path)
+            Result.success(withContext(Dispatchers.Default) { decodeScaled(bytes, 2048)?.asImageBitmap() })
+        } catch (error: DesktopBridgeException) {
+            Result.failure(error)
+        }
+    }
+    val result = image
+    when {
+        result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+        result.isFailure -> PreviewMessage(previewError(res, result.exceptionOrNull() as DesktopBridgeException))
+        result.getOrNull() == null -> PreviewMessage(stringResource(R.string.desktop_files_unreadable))
+        else -> {
+            val bitmap = result.getOrNull()!!
+            Image(bitmap, contentDescription = path.substringAfterLast('/'), contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)))
+        }
+    }
+}
+
+/** 大图先按长边缩到 [maxSide] 以内再解码，免得一张照片吃掉几十 MB 内存。 */
+private fun decodeScaled(bytes: ByteArray, maxSide: Int): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+}
+
+/** PDF 逐页渲染：先把文件放进缓存目录，页面滑到时才画（同一时间只画一页）。 */
+@Composable
+private fun PdfPreview(sessionId: String, path: String) {
+    val res = LocalResources.current
+    val context = LocalContext.current
+    val document by produceState<Result<PdfDocument>?>(null, path) {
+        value = try {
+            val bytes = DesktopBridge.readBytes(sessionId, path)
+            withContext(Dispatchers.IO) { Result.success(PdfDocument.open(context, bytes)) }
+        } catch (error: DesktopBridgeException) {
+            Result.failure(error)
+        } catch (error: Exception) {
+            Result.failure(DesktopBridgeException("unreadable", error.message.orEmpty()))
+        }
+    }
+    val opened = document?.getOrNull()
+    DisposableEffect(opened) { onDispose { opened?.close() } }
+    val result = document
+    when {
+        result == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
+        opened == null -> {
+            val error = result.exceptionOrNull() as? DesktopBridgeException
+            PreviewMessage(if (error == null || error.code == "unreadable") stringResource(R.string.desktop_files_unreadable) else previewError(res, error))
+        }
+        else -> LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(opened.pageCount, key = { "page-$it" }) { index ->
+                val page by produceState<ImageBitmap?>(null, opened, index) { value = opened.render(index, 1080) }
+                val bitmap = page
+                if (bitmap == null) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(0.707f).background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd))
+                } else {
+                    Image(bitmap, contentDescription = stringResource(R.string.desktop_files_pdf_page, index + 1), contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1))
+                            .background(androidx.compose.ui.graphics.Color.White))
+                }
+            }
+        }
+    }
+}
+
+private class PdfDocument(private val file: File, private val descriptor: ParcelFileDescriptor, private val renderer: PdfRenderer) {
+    private val lock = Mutex()
+    private var closed = false
+    val pageCount: Int get() = renderer.pageCount
+
+    suspend fun render(index: Int, width: Int): ImageBitmap? = lock.withLock {
+        if (closed) return@withLock null
+        withContext(Dispatchers.IO) {
+            renderer.openPage(index).use { page ->
+                val height = (width.toFloat() * page.height / page.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
+                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(android.graphics.Color.WHITE)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                bitmap.asImageBitmap()
+            }
+        }
+    }
+
+    /** 等正在画的那一页画完再关，渲染器不能在页面打开时关闭。 */
+    fun close() {
+        closed = true
+        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+        kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+            lock.withLock {
+                runCatching { renderer.close() }
+                runCatching { descriptor.close() }
+                file.delete()
+            }
+        }
+    }
+
+    companion object {
+        fun open(context: Context, bytes: ByteArray): PdfDocument {
+            val file = File.createTempFile("desktop-preview", ".pdf", context.cacheDir)
+            file.writeBytes(bytes)
+            val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            return PdfDocument(file, descriptor, PdfRenderer(descriptor))
+        }
+    }
+}

@@ -183,6 +183,10 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object DesktopBridgeSettings : AppRoute
+
+    /** 电脑上的定时任务（插件 1.0.0）。 */
+    @Serializable
+    data object DesktopSchedules : AppRoute
 }
 
 @Serializable

@@ -89,6 +89,10 @@ internal object DesktopBridge {
     /** 轮次外的会话错误：(sessionId, message)。 */
     val errors: SharedFlow<Pair<String, String>> = _errors.asSharedFlow()
 
+    private val _scheduleChanges = MutableStateFlow(0L)
+    /** 电脑上的定时任务每变化一次加一（插件 1.0.0 的 `schedule` 推送），定时任务页据此重新拉取。 */
+    val scheduleChanges: StateFlow<Long> = _scheduleChanges.asStateFlow()
+
     private val _touched = MutableStateFlow<Map<String, Long>>(emptyMap())
     /** 本机看到会话最近一次开始或结束运行的时间，用来把刚动过的会话排进「最近任务」。 */
     val touched: StateFlow<Map<String, Long>> = _touched.asStateFlow()
@@ -669,6 +673,116 @@ internal object DesktopBridge {
 
     fun supports(feature: String): Boolean = _server.value?.supports(feature) == true
 
+    // ---- 电脑工作台（插件 1.0.0，D12） ----
+
+    suspend fun schedules(): DesktopScheduleList = DesktopDeskProtocol.parseScheduleList(client.call("schedule.list").jsonObject)
+
+    suspend fun scheduleHistory(scheduleId: String, before: String? = null): DesktopScheduleHistory {
+        val params = buildMap<String, JsonElement> {
+            put("scheduleId", JsonPrimitive(scheduleId))
+            before?.let { put("before", JsonPrimitive(it)) }
+        }
+        return DesktopDeskProtocol.parseHistory(client.call("schedule.history", params).jsonObject)
+    }
+
+    /** 立刻执行一次；正在执行时电脑回 `busy`。 */
+    suspend fun runSchedule(scheduleId: String): DesktopSchedule? = scheduleItem(
+        client.call("schedule.run", mapOf("scheduleId" to JsonPrimitive(scheduleId)), timeoutMs = 60_000),
+    )
+
+    suspend fun createSchedule(title: String, prompt: String, timing: DesktopScheduleTiming, target: DesktopScheduleTarget?): DesktopSchedule? {
+        val params = buildMap<String, JsonElement> {
+            put("title", JsonPrimitive(title))
+            put("prompt", JsonPrimitive(prompt))
+            put("timing", timing.toJson())
+            target?.let { put("target", targetJson(it)) }
+        }
+        return scheduleItem(client.call("schedule.create", params, timeoutMs = 60_000))
+    }
+
+    /**
+     * 改一个定时任务：标题、提示词、时间、投递目标、暂停与否，只改给了的。
+     * [expectedUpdatedAt] 是手机看到的版本，电脑上已改过时回 `conflict`。
+     */
+    suspend fun editSchedule(
+        scheduleId: String,
+        expectedUpdatedAt: String?,
+        title: String? = null,
+        prompt: String? = null,
+        timing: DesktopScheduleTiming? = null,
+        target: DesktopScheduleTarget? = null,
+        active: Boolean? = null,
+    ): DesktopSchedule? {
+        val patch = buildMap<String, JsonElement> {
+            title?.let { put("title", JsonPrimitive(it)) }
+            prompt?.let { put("prompt", JsonPrimitive(it)) }
+            timing?.let { put("timing", it.toJson()) }
+            target?.let { put("target", targetJson(it)) }
+            active?.let { put("active", JsonPrimitive(it)) }
+        }
+        val params = buildMap<String, JsonElement> {
+            put("scheduleId", JsonPrimitive(scheduleId))
+            put("patch", JsonObject(patch))
+            expectedUpdatedAt?.let { put("expectedUpdatedAt", JsonPrimitive(it)) }
+        }
+        return scheduleItem(client.call("schedule.edit", params, timeoutMs = 60_000))
+    }
+
+    suspend fun deleteSchedule(scheduleId: String, expectedUpdatedAt: String?) {
+        val params = buildMap<String, JsonElement> {
+            put("scheduleId", JsonPrimitive(scheduleId))
+            expectedUpdatedAt?.let { put("expectedUpdatedAt", JsonPrimitive(it)) }
+        }
+        client.call("schedule.delete", params, timeoutMs = 60_000)
+    }
+
+    private fun scheduleItem(data: JsonElement): DesktopSchedule? =
+        (data.jsonObject["item"] as? JsonObject)?.let(DesktopDeskProtocol::parseSchedule)
+
+    private fun targetJson(target: DesktopScheduleTarget): JsonObject = JsonObject(buildMap {
+        put("kind", JsonPrimitive(target.kind))
+        target.sessionId?.let { put("sessionId", JsonPrimitive(it)) }
+        target.cwd?.let { put("cwd", JsonPrimitive(it)) }
+        target.agentPreset?.let { put("agentPreset", JsonPrimitive(it)) }
+    })
+
+    /** 开关会话的 Agent Team；看板随后由 `team` 投影推回。 */
+    suspend fun setTeam(sessionId: String, enabled: Boolean) {
+        client.call("team.set", mapOf("sessionId" to JsonPrimitive(sessionId), "enabled" to JsonPrimitive(enabled)), timeoutMs = 60_000)
+        states[sessionId]?.update { state -> state.copy(team = (state.team ?: DesktopTeamBoard(enabled, emptyList())).copy(enabled = enabled)) }
+    }
+
+    /** 每轮耗时账本，最多 12 轮，新的在前；[beforeSeq] 是上一页的 `nextBefore`。 */
+    suspend fun ledger(sessionId: String, beforeSeq: Long? = null): DesktopLedgerPage {
+        val params = buildMap<String, JsonElement> {
+            putAddress(sessionId)
+            beforeSeq?.let { put("beforeSeq", JsonPrimitive(it)) }
+        }
+        return DesktopDeskProtocol.parseLedger(client.call("stats.turns", params, timeoutMs = 60_000).jsonObject)
+    }
+
+    suspend fun listDirectory(sessionId: String, path: String): DesktopDirectory =
+        DesktopDeskProtocol.parseDirectory(
+            client.call("workspace.list", mapOf("sessionId" to JsonPrimitive(sessionId), "path" to JsonPrimitive(path))).jsonObject,
+        )
+
+    /** 文本文件的一页（最多 2000 行），[offset] 是起始行（1 起）。 */
+    suspend fun readText(sessionId: String, path: String, offset: Int = 1): DesktopTextPage =
+        DesktopDeskProtocol.parseTextPage(client.call("workspace.read", mapOf(
+            "sessionId" to JsonPrimitive(sessionId), "path" to JsonPrimitive(path), "offset" to JsonPrimitive(offset),
+        ), timeoutMs = 60_000).jsonObject)
+
+    /** 整个文件的字节（图片、PDF 预览用，电脑限 8MB）。 */
+    suspend fun readBytes(sessionId: String, path: String): ByteArray {
+        val data = client.call("workspace.bytes", mapOf("sessionId" to JsonPrimitive(sessionId), "path" to JsonPrimitive(path)), timeoutMs = 120_000).jsonObject
+        return android.util.Base64.decode(data.string("data").orEmpty(), android.util.Base64.DEFAULT)
+    }
+
+    suspend fun searchFiles(sessionId: String, query: String): Pair<List<DesktopSearchMatch>, Boolean> =
+        DesktopDeskProtocol.parseSearch(
+            client.call("workspace.search", mapOf("sessionId" to JsonPrimitive(sessionId), "query" to JsonPrimitive(query)), timeoutMs = 60_000).jsonObject,
+        )
+
     /** 主会话下的子代理目录（状态、用量、耗时），与桌面页头的子代理菜单同源。 */
     suspend fun subagentDirectory(sessionId: String): List<DesktopSubagent> {
         val data = client.call("sessions.subagents", mapOf("sessionId" to JsonPrimitive(sessionId))).jsonObject
@@ -840,6 +954,7 @@ internal object DesktopBridge {
             }
             "error" -> if (sessionId != null) _errors.tryEmit(sessionId to push.string("message").orEmpty())
             "tunnel" -> _server.value = _server.value?.copy(tunnel = DesktopBridgeProtocol.parseTunnel(push))
+            "schedule" -> _scheduleChanges.update { it + 1 }
             "session-flags" -> sessionId?.let { applyFlags(it, push.bool("archived") == true, push.bool("pinned") == true) }
             // 插件 0.7.0：电脑上关闭或卸下了这个会话。它一定不在跑了；是否已删除交给稍后的列表刷新判断。
             "session-removed" -> if (sessionId != null) {

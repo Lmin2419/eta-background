@@ -332,10 +332,10 @@ class DesktopScreensRenderTest {
         }
     }
 
-    private fun renderSheet(name: String, content: @androidx.compose.runtime.Composable (Boolean) -> Unit) {
+    private fun renderSheet(name: String, dark: Boolean = false, content: @androidx.compose.runtime.Composable (Boolean) -> Unit) {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val show = androidx.compose.runtime.mutableStateOf(false)
-        val panel = Stage3TestPanel(controller.get()) {
+        val panel = Stage3TestPanel(controller.get(), dark = dark) {
             top.yukonga.miuix.kmp.basic.Scaffold { content(show.value) }
         }
         try {
@@ -482,5 +482,109 @@ class DesktopScreensRenderTest {
     @Test fun chatLight() = renderChat("desktop-chat-light", dark = false)
 
     @Test fun chatDark() = renderChat("desktop-chat-dark", dark = true)
-}
 
+    // —— 21 号 D12：定时任务、团队看板、上下文占用、耗时统计、文件 ——
+
+    private val deskSchedules = listOf(
+        io.github.mangi.eta.agent.remote.DesktopSchedule("a", "早报", "总结昨天合并的提交和还开着的 PR", "weekly", "active",
+            scheduledAt = java.time.Instant.ofEpochMilli(now).plusSeconds(3_600).toString(),
+            rule = io.github.mangi.eta.agent.remote.DesktopScheduleRule("09:00:00.000", java.time.ZoneId.systemDefault().id, listOf(1, 2, 3, 4, 5)),
+            target = io.github.mangi.eta.agent.remote.DesktopScheduleTarget("session", sessionId = "s2")),
+        io.github.mangi.eta.agent.remote.DesktopSchedule("b", "盯 CI", "看一眼主分支 CI，失败就把原因写下来", "every", "active",
+            scheduledAt = java.time.Instant.ofEpochMilli(now).plusSeconds(600).toString(), running = true,
+            rule = io.github.mangi.eta.agent.remote.DesktopScheduleRule(everySeconds = 1_800)),
+        io.github.mangi.eta.agent.remote.DesktopSchedule("c", "周报", "生成本周周报", "cron", "paused", scheduledAt = null,
+            rule = io.github.mangi.eta.agent.remote.DesktopScheduleRule(expression = "0 17 * * 5", timeZone = java.time.ZoneId.systemDefault().id)),
+        io.github.mangi.eta.agent.remote.DesktopSchedule("d", "发版提醒", "提醒我检查发版清单", "at", "ended", scheduledAt = null,
+            lastDelivery = io.github.mangi.eta.agent.remote.DesktopScheduleDelivery("x", java.time.Instant.ofEpochMilli(now).minusSeconds(86_400).toString(), "s4")),
+    )
+
+    private fun renderScheduleList(name: String, dark: Boolean) = renderSheet(name, dark) { _ ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+            val grouped = DesktopScheduleText.ordered(deskSchedules).groupBy { if (it.active) 0 else if (it.paused) 1 else 2 }
+            for ((group, rows) in grouped.toSortedMap()) {
+                io.github.mangi.eta.ui.components.EtaListGroup(title = listOf("进行中", "已暂停", "已结束")[group]) {
+                    rows.forEachIndexed { index, row ->
+                        if (index > 0) io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                        DesktopScheduleRow(row, onClick = {})
+                    }
+                }
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskSchedulesLight() = renderScheduleList("desk-schedules-light", dark = false)
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskSchedulesDark() = renderScheduleList("desk-schedules-dark", dark = true)
+    @Test fun deskSchedulesEnglish() = renderScheduleList("desk-schedules-en", dark = false)
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskScheduleDetailLight() = renderSheet("desk-schedule-detail-light") { show ->
+        if (show) DesktopScheduleDetail(deskSchedules[0], sessionTitle = { "整理 CI 缓存" }, onDismiss = {}, onEdit = {}, onOpenSession = {})
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskScheduleEditorLight() = renderSheet("desk-schedule-editor-light") { show ->
+        if (show) DesktopScheduleEditor(null, onDismiss = {})
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskScheduleEditorWeeklyLight() = renderSheet("desk-schedule-editor-weekly-light") { show ->
+        if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {})
+    }
+
+    private val deskTeam = io.github.mangi.eta.agent.remote.DesktopTeamBoard(true, listOf(
+        io.github.mangi.eta.agent.remote.DesktopTeamTask("1", "拆分登录表单校验", "把 validate() 拆成独立函数", "completed", "alice", emptyList(), true),
+        io.github.mangi.eta.agent.remote.DesktopTeamTask("2", "补注册页单测", "", "in_progress", "bob", emptyList(), true),
+        io.github.mangi.eta.agent.remote.DesktopTeamTask("3", "更新 CHANGELOG", "", "pending", null, listOf("2"), false),
+        io.github.mangi.eta.agent.remote.DesktopTeamTask("4", "检查埋点", "", "pending", null, emptyList(), true),
+    ))
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskTeamLight() = renderSheet("desk-team-light") { show ->
+        DesktopTeamSheet(show, "s1", deskTeam, canToggle = true, onDismiss = {})
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskTeamOffLight() = renderSheet("desk-team-off-light") { show ->
+        DesktopTeamSheet(show, "s1", io.github.mangi.eta.agent.remote.DesktopTeamBoard(false, emptyList()), canToggle = true, onDismiss = {})
+    }
+
+    private fun deskContextState() = chatState().copy(breakdown = io.github.mangi.eta.agent.remote.DesktopContextBreakdown(9_800, 14_600, 21_000))
+        .let { it.copy(pressure = it.pressure?.copy(pressureTokens = 45_400, contextWindow = 128_000)) }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskContextLight() = renderSheet("desk-context-light") { show ->
+        DesktopContextSheet(show, deskContextState(), onDismiss = {})
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskContextDark() = renderSheet("desk-context-dark", dark = true) { show ->
+        DesktopContextSheet(show, deskContextState(), onDismiss = {})
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskLedgerRowsLight() = renderSheet("desk-ledger-rows-light") { _ ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 24.dp)) {
+            io.github.mangi.eta.ui.components.EtaListGroup {
+                val base = io.github.mangi.eta.agent.remote.DesktopTurnLedger(
+                    turn = 3, seq = 41, startedAt = 0, endedAt = 75_000, prompt = "跑一遍单测，把失败的修掉", scheduled = false, steps = 4,
+                    llmMs = 60_000, toolMs = 9_500, toolCalls = 3, ttftMs = 2_000, ttftSteps = 4, decodeMs = 4_000, decodeTokens = 220,
+                    inputTokens = 42_000, outputTokens = 1_800, cacheReadTokens = 36_000, cacheWriteTokens = 0, peakContext = 45_000,
+                )
+                LedgerTurnRow(base.copy(turn = 4, seq = 60, endedAt = null, prompt = "继续"))
+                io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                LedgerTurnRow(base)
+                io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                LedgerTurnRow(base.copy(turn = 2, seq = 20, scheduled = true, prompt = "总结昨天合并的提交和还开着的 PR", toolCalls = 1, toolMs = 800))
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskFileRowsLight() = renderSheet("desk-file-rows-light") { _ ->
+        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(top = 24.dp)) {
+            io.github.mangi.eta.ui.components.EtaListGroup {
+                FileRow("src", null, directory = true, kind = DesktopFileKind.Kind.Text, onClick = {})
+                io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                FileRow("README.md", "2.4 KB", directory = false, kind = DesktopFileKind.of("README.md"), onClick = {})
+                io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                FileRow("screenshot.png", "318 KB", directory = false, kind = DesktopFileKind.of("screenshot.png"), onClick = {})
+                io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                FileRow("spec.pdf", "1.2 MB", directory = false, kind = DesktopFileKind.of("spec.pdf"), onClick = {})
+                io.github.mangi.eta.ui.components.EtaPreferenceDivider(false)
+                FileRow("build.gradle.kts", "6 KB", directory = false, kind = DesktopFileKind.of("build.gradle.kts"), onClick = {})
+            }
+        }
+    }
+}

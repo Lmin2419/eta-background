@@ -189,6 +189,10 @@ internal fun DesktopChatScreen(
     var showPermission by remember(sessionId) { mutableStateOf(false) }
     var showGoal by remember(sessionId) { mutableStateOf(false) }
     var showJobs by remember(sessionId) { mutableStateOf(false) }
+    var showTeam by remember(sessionId) { mutableStateOf(false) }
+    var showContext by remember(sessionId) { mutableStateOf(false) }
+    var showLedger by remember(sessionId) { mutableStateOf(false) }
+    var showFiles by remember(sessionId) { mutableStateOf(false) }
     var subagentDirectory by remember(sessionId) { mutableStateOf<List<DesktopSubagent>?>(null) }
     var showSubagents by remember(sessionId) { mutableStateOf(false) }
     // 运行中的本轮已用时长，每秒刷新（对应桌面「深度求索中，用时 …」）。
@@ -686,6 +690,15 @@ internal fun DesktopChatScreen(
         ask = asks.firstOrNull { it.key == openAsk },
         onDismiss = { openAsk = null },
     )
+    // 电脑工作台的两行（插件 1.0.0）：上下文占用和每轮耗时，摘要直接写在行上。
+    val deskContext = if (server?.supports("context-breakdown") == true) {
+        DesktopDeskText.contextSummary(resources, state.pressure?.pressureTokens ?: state.breakdown?.total, state.pressure?.contextWindow)
+            ?: stringResource(R.string.desktop_context_none)
+    } else null
+    val deskLedger = if (server?.supports("ledger") == true) {
+        state.stats?.let { stats -> (stats.llmMs + stats.toolMs).takeIf { it > 0 } }?.let { resources.getString(R.string.desktop_ledger_total_time, formatDuration(resources, it)) }
+            ?: stringResource(R.string.desktop_ledger_summary)
+    } else null
     DesktopSessionSheet(
         show = showSettings,
         state = state,
@@ -711,7 +724,12 @@ internal fun DesktopChatScreen(
         onBranch = if (canFork) ({ showSettings = false; branchFrom(null) }) else null,
         onCompact = if (commands.any { it.name == "compact" }) ({ showSettings = false; runSlash("/compact") }) else null,
         onExport = if (!isChild) ({ showSettings = false; exportConversation() }) else null,
-        controls = if (isChild) DesktopControlRows() else DesktopControlRows(
+        controls = if (isChild) DesktopControlRows(
+            context = deskContext,
+            onContext = { showSettings = false; showContext = true },
+            ledger = deskLedger,
+            onLedger = { showSettings = false; showLedger = true },
+        ) else DesktopControlRows(
             permission = permissionValue?.takeIf { server?.supports("permissions") == true }
                 ?.let { DesktopSessionControls.permissionName(resources, it) },
             permissionDangerous = permissionValue?.let(DesktopSessionControls::isDangerous) == true,
@@ -726,8 +744,20 @@ internal fun DesktopChatScreen(
             jobs = state.jobs.takeIf { it.isNotEmpty() && server?.supports("jobs") == true }
                 ?.let { DesktopSessionControls.jobsSummary(resources, it) },
             onJobs = { showSettings = false; showJobs = true },
+            team = state.team?.takeIf { server?.supports("team") == true }?.let { DesktopDeskText.teamSummary(resources, it) },
+            onTeam = { showSettings = false; showTeam = true },
+            context = deskContext,
+            onContext = { showSettings = false; showContext = true },
+            ledger = deskLedger,
+            onLedger = { showSettings = false; showLedger = true },
+            files = if (server?.supports("browse") == true) stringResource(R.string.desktop_files_summary) else null,
+            onFiles = { showSettings = false; showFiles = true },
         ),
     )
+    DesktopTeamSheet(show = showTeam, sessionId = sessionId, team = state.team, canToggle = !isChild, onDismiss = { showTeam = false })
+    DesktopContextSheet(show = showContext, state = state, onDismiss = { showContext = false })
+    DesktopLedgerSheet(show = showLedger, sessionId = sessionId, state = state, onDismiss = { showLedger = false })
+    DesktopFilesSheet(show = showFiles, sessionId = sessionId, onDismiss = { showFiles = false })
     DesktopPermissionDialog(
         show = showPermission,
         current = permissionValue,

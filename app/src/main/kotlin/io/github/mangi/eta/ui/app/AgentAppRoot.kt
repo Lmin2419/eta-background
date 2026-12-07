@@ -769,6 +769,7 @@ fun AgentAppRoot(
                         onBack = { hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat },
                         onOpenSession = { id -> pushRoute(AppRoute.DesktopChat(id)) },
                         onOpenSettings = { pushRoute(AppRoute.DesktopBridgeSettings) },
+                        onOpenSchedules = { pushRoute(AppRoute.DesktopSchedules) },
                     )
                     io.github.mangi.eta.ui.app.hub.HubTab.Scheduled ->
                         ScheduledTasksScreen(onNavigate = { route -> pushRoute(route) }, onBack = backToChat)
@@ -1187,6 +1188,13 @@ fun AgentAppRoot(
                     onBack = ::popRoute,
                     onOpenSession = { sessionId -> pushRoute(AppRoute.DesktopChat(sessionId)) },
                     onOpenSettings = { pushRoute(AppRoute.DesktopBridgeSettings) },
+                    onOpenSchedules = { pushRoute(AppRoute.DesktopSchedules) },
+                )
+            }
+            entry<AppRoute.DesktopSchedules>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.desktop.DesktopSchedulesScreen(
+                    onBack = ::popRoute,
+                    onOpenSession = { sessionId -> pushRoute(AppRoute.DesktopChat(sessionId)) },
                 )
             }
             entry<AppRoute.DesktopChat>(swipeDismiss = swipeDismiss) { route ->

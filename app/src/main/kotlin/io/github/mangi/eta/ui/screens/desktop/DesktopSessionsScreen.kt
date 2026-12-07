@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.animation.core.animateFloatAsState
@@ -109,6 +110,7 @@ internal fun DesktopSessionsScreen(
     onBack: () -> Unit,
     onOpenSession: (String) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenSchedules: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -157,6 +159,23 @@ internal fun DesktopSessionsScreen(
         if (connected && server?.supports("presets") == true) {
             presets = runCatching { DesktopBridge.agentPresets() }.getOrDefault(emptyList())
         }
+    }
+
+    // 电脑上的定时任务（插件 1.0.0）：入口行上写进行中几个、下一个什么时候跑。
+    val scheduleChanges by DesktopBridge.scheduleChanges.collectAsState()
+    var schedulesSummary by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(connected, server, scheduleChanges) {
+        schedulesSummary = if (connected && server?.supports("schedule") == true) {
+            runCatching { DesktopBridge.schedules() }.getOrNull()?.let { list ->
+                val active = list.items.filter { it.active }
+                val next = active.mapNotNull { it.scheduledAt }.minOrNull()?.let { DesktopScheduleText.moment(resources, it) }
+                when {
+                    list.items.isEmpty() -> resources.getString(R.string.desktop_schedule_entry_empty)
+                    next != null -> resources.getString(R.string.desktop_schedule_entry_next, active.size, next)
+                    else -> resources.getString(R.string.desktop_schedule_entry_count, active.size)
+                }
+            } ?: resources.getString(R.string.desktop_schedule_entry_summary)
+        } else null
     }
 
     fun createWith(workspace: DesktopWorkspace?, preset: String?) {
@@ -222,6 +241,8 @@ internal fun DesktopSessionsScreen(
         onBack = onBack,
         onOpenSession = onOpenSession,
         onOpenSettings = onOpenSettings,
+        schedulesSummary = schedulesSummary,
+        onOpenSchedules = onOpenSchedules,
         onCreate = ::create,
         onRetry = DesktopBridge::retry,
         onRefresh = { scope.launch { DesktopBridge.refreshSessions() } },
@@ -276,6 +297,9 @@ internal fun DesktopSessionsContent(
     onToggleGroup: (String) -> Unit = {},
     onEnable: () -> Unit = {},
     onMore: (DesktopSessionRow) -> Unit = {},
+    /** 定时任务入口行的摘要；为空时不显示（未连接或插件太旧）。 */
+    schedulesSummary: String? = null,
+    onOpenSchedules: () -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
     val connected = connection is DesktopBridgeClient.State.Connected
@@ -348,6 +372,21 @@ internal fun DesktopSessionsContent(
                 )
             }
             return@MiuixScaffoldPage
+        }
+        if (schedulesSummary != null && query.isEmpty()) {
+            item(key = "schedules") {
+                io.github.mangi.eta.ui.components.EtaPreferenceGroup {
+                    io.github.mangi.eta.ui.components.EtaArrowPreference(
+                        title = stringResource(R.string.desktop_schedule_title),
+                        summary = schedulesSummary,
+                        startAction = {
+                            Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                                tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+                        },
+                        onClick = onOpenSchedules,
+                    )
+                }
+            }
         }
         if (searching || query.isNotEmpty()) {
             item(key = "search") {

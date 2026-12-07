@@ -71,6 +71,7 @@ class AppRouteSerializationTest {
             AppRoute.DesktopChat("session-1"),
             AppRoute.DesktopChat("child-1", "session-1", "continuable"),
             AppRoute.DesktopBridgeSettings,
+            AppRoute.DesktopSchedules,
         )
         val json = Json { ignoreUnknownKeys = true }
 
