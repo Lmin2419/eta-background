@@ -117,12 +117,10 @@ internal class AgentRuntimeClient(
                     AppStrings.get(R.string.runtime_err_no_result, "Agent Runtime 未返回结果"),
                 )
         } catch (interrupted: InterruptedException) {
+            // 只有界面那一层被收掉（返回键退出、系统回收页面）才会打断这里的等待。任务本身在运行时服务里，
+            // 有自己的前台服务撑着，接着跑；结果留在服务里，下次打开界面时对账接回（recoverRuntimeRuns）。
+            // 以前这里顺手发了取消，退出界面任务就跟着停。用户点停止走的是 cancelRun，不经过这里。
             Thread.currentThread().interrupt()
-            runCatching {
-                val cancelMessage = Message.obtain(null, AgentRuntimeWire.MSG_CANCEL)
-                cancelMessage.data = AgentRuntimeWire.ackBundle(request.runId)
-                serviceMessenger.send(cancelMessage)
-            }
             return AgentRuntimeWire.RunResult(
                 request.runId,
                 false,

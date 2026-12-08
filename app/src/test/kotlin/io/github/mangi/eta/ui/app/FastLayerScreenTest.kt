@@ -80,7 +80,7 @@ class FastLayerScreenTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             val expected = if (stats == null) listOf("还没有数据") else listOf("最近 4 次运行", "218 秒", "31 轮", "141 秒（64%）")
-            (expected + listOf("快手层（实验）", "记录操作步骤", "已记录 3 步")).forEach { e ->
+            (expected + listOf("本地小模型（实验）", "记录操作步骤", "已记录 3 步")).forEach { e ->
                 assertTrue("fast-layer-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
         }
@@ -121,7 +121,7 @@ class FastLayerReplayScreenTest {
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             listOf(
                 "本地模型", "Qwen3.5 0.8B", "已就绪", "回放用这个", "Qwen3.5 2B", "正在下载 41%", "从文件导入",
-                "开始回放", "最多 100 步", "上次回放结果", "回放 80 步，其中 62 步能交给快手层", "中位 0.4 秒",
+                "开始回放", "最多 100 步", "上次回放结果", "回放 80 步，其中 62 步能交给小模型", "中位 0.4 秒",
                 "只给任务：58%", "一样", "把握不低于 90% 时接手：能接 40% 的步，其中 92% 一样", "复制结果",
             ).forEach { e -> assertTrue("fast-layer-replay-$suffix 缺少「$e」：$seen", seen.any { e in it }) }
         }

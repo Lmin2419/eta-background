@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fast_layer_title">快手层（实验）</string>
+    <string name="fast_layer_title">本地小模型（实验）</string>
     <string name="fast_layer_entry_summary">让手机上的小模型接手常规小步</string>
     <string name="fast_layer_intro">后台任务里的常规小步（点、滑、返回）以后可以交给手机上的小模型来选，不用每一步都问云端。这一版能下载本地模型，用记录的步骤离线回放，看它每步要多久、和 AI 选得一不一样；还不会接手真正的任务。</string>
     <string name="fast_layer_stats_title">最近的运行</string>
     <plurals name="fast_layer_stats_body">
-        <item quantity="other">最近 %1$d 次运行，模型一共用了 %2$d 秒；其中 %3$d 轮只是看、点、滑、按键，花了 %4$d 秒（%5$d%%），这部分以后可以交给快手层。</item>
+        <item quantity="other">最近 %1$d 次运行，模型一共用了 %2$d 秒；其中 %3$d 轮只是看、点、滑、按键，花了 %4$d 秒（%5$d%%），这部分以后可以交给手机上的小模型。</item>
     </plurals>
     <string name="fast_layer_stats_empty">还没有数据。用这一版跑一次手机任务后再来看。</string>
     <string name="fast_layer_record_group">回放数据</string>
@@ -51,6 +51,7 @@
     <string name="fast_layer_replay_summary">用最近记录的步骤（最多 %1$d 步）让本地模型重选一遍，比每步耗时和跟 AI 选得一不一样。只在这台手机上算。</string>
     <string name="fast_layer_replay_need_model">先下载一个本地模型</string>
     <string name="fast_layer_replay_need_steps">先打开「记录操作步骤」，跑几次后台任务</string>
+    <string name="fast_layer_replay_waiting_steps">已在记录，跑几次后台任务后再回来</string>
     <string name="fast_layer_replay_loading">正在加载模型…</string>
     <string name="fast_layer_replay_running">已回放 %1$d / %2$d 步 · 点一下停止</string>
     <string name="fast_layer_replay_failed">回放没跑成：%1$s</string>
@@ -58,14 +59,14 @@
     <string name="fast_layer_replay_error_other">本地模型出错（%1$s）</string>
     <string name="fast_layer_report_title">上次回放结果</string>
     <plurals name="fast_layer_report_head">
-        <item quantity="other">%1$s · 回放 %2$d 步，其中 %3$d 步能交给快手层</item>
+        <item quantity="other">%1$s · 回放 %2$d 步，其中 %3$d 步能交给小模型</item>
     </plurals>
     <string name="fast_layer_report_latency">每步耗时：中位 %1$s 秒，九成在 %2$s 秒以内（提示约 %3$d token）</string>
     <string name="fast_layer_report_task_only">只给任务：%1$d%% 和 AI 选的一样</string>
     <string name="fast_layer_report_with_intent">再告诉它这一步要做什么：%1$d%% 一样</string>
     <string name="fast_layer_report_threshold">把握不低于 %1$d%% 时接手：能接 %2$d%% 的步，其中 %3$d%% 一样</string>
     <plurals name="fast_layer_report_skipped">
-        <item quantity="other">另有 %1$d 步是输入文字、坐标点按等，不归快手层；%2$d 步要点的元素不在表里。</item>
+        <item quantity="other">另有 %1$d 步是输入文字、坐标点按等，不归小模型管；%2$d 步要点的元素不在表里。</item>
     </plurals>
     <string name="fast_layer_report_copy">复制结果</string>
     <string name="fast_layer_report_copied">已复制回放结果</string>

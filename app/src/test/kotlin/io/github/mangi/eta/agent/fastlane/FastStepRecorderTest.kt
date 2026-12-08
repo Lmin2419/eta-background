@@ -80,11 +80,25 @@ class FastStepRecorderTest {
         recorder.observe(call("tap_element", """{"index":1}"""), ok(JSONObject()))
         assertEquals(1, steps.size)
         assertEquals("back", steps.single().getJSONObject("action").getString("button"))
-        // 敏感结果整条跳过，之后的动作也不配更早的屏幕。
+        // 别的敏感工具（读短信之类）整条跳过，之后的动作也不配更早的屏幕。
         recorder.observe(call("observe_screen"), ok(screen(node(1, "下一步"))))
-        recorder.observe(call("observe_screen"), ok(screen(node(1, "付款")), sensitive = true))
+        recorder.observe(call("read_sms_code"), ok(JSONObject().put("code", "123456"), sensitive = true))
         recorder.observe(call("tap_element", """{"index":1}"""), ok(JSONObject()))
         assertEquals(1, steps.size)
+        assertFalse(steps.toString(), "123456" in steps.toString())
+    }
+
+    @Test fun screenResultsWithScreenshotsOrToastsAreStillRecorded() {
+        // 后台屏看屏幕时带截图、动作后弹提示，结果都标了 sensitive；编号表和动作照样记，截图和提示不记。
+        recorder.observe(call("observe_screen"), ok(screen(node(3, "蓝牙", "clickable" to true)), sensitive = true))
+        recorder.observe(call("tap_element", """{"index":3}"""), ok(JSONObject()
+            .put("action_feedback", JSONObject().put("texts", JSONArray().put("已开启")))
+            .put("after", JSONObject().put("ui_nodes", JSONArray().put(node(5, "返回", "clickable" to true)))), sensitive = true))
+        recorder.observe(call("press_key", """{"button":"back"}"""), ok(JSONObject()))
+        assertEquals(2, steps.size)
+        assertEquals(3, steps[0].getJSONObject("action").getInt("index"))
+        assertEquals(5, steps[1].getJSONArray("nodes").getJSONObject(0).getInt("i"))
+        assertFalse(steps.toString(), "已开启" in steps.toString())
     }
 
     @Test fun readOnlyToolsAreNotRecorded() {

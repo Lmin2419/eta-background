@@ -38,8 +38,10 @@ internal class FastStepRecorder(
     }
 
     internal fun observe(call: AgentModelClient.ToolCall, result: AgentModelClient.ToolResult) {
-        // 敏感结果不记；它之后的动作也不能配上更早的屏幕。
-        if (result.sensitive) { synchronized(lock) { table = null }; return }
+        // 看屏幕、点滑按这几样工具的 sensitive 只是因为结果里带了截图或动作后的提示文字：这两样本来就不记，
+        // 编号表照常记（后台屏几乎每步都带截图，以前因此整步丢掉，几乎录不到）。
+        // 其它敏感工具（读短信、读设置……）的结果一概不碰，它之后的动作也不配更早的屏幕。
+        if (result.sensitive && call.name !in SCREEN_TOOLS) { synchronized(lock) { table = null }; return }
         val args = runCatching { JSONObject(call.argumentsJson.ifBlank { "{}" }) }.getOrElse { JSONObject() }
         val json = runCatching { JSONObject(result.content) }.getOrNull() ?: return
         val ok = json.optBoolean("ok", true)
@@ -94,6 +96,8 @@ internal class FastStepRecorder(
         val ACTIONS = setOf(
             "tap_element", "long_press_element", "tap", "long_press", "swipe", "scroll", "scroll_element", "press_key", "type_text",
         )
+        /** 结果里可能带编号表的工具：动作之外再加看屏幕。 */
+        val SCREEN_TOOLS = ACTIONS + "observe_screen"
         const val TASK_CHARS = 500
         const val INTENT_CHARS = 400
         const val HISTORY = 3

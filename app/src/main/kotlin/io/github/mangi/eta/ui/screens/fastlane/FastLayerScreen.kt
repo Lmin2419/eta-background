@@ -181,6 +181,7 @@ internal fun FastLayerScreen(
                     FastReplayRunner.State.Idle -> when {
                         !nativeAvailable -> stringResource(R.string.fast_layer_models_unsupported)
                         chosen == null -> stringResource(R.string.fast_layer_replay_need_model)
+                        usage.steps == 0 && appearance.fastStepRecording -> stringResource(R.string.fast_layer_replay_waiting_steps)
                         usage.steps == 0 -> stringResource(R.string.fast_layer_replay_need_steps)
                         else -> stringResource(R.string.fast_layer_replay_summary, FastReplayRunner.MAX_STEPS)
                     }

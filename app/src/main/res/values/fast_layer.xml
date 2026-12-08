@@ -54,6 +54,7 @@
     <string name="fast_layer_replay_summary">The local model re-picks your recently recorded steps (up to %1$d) so you can compare time per step and how often it matches the AI. Runs only on this phone.</string>
     <string name="fast_layer_replay_need_model">Download a local model first</string>
     <string name="fast_layer_replay_need_steps">Turn on Record steps and run a few background tasks first</string>
+    <string name="fast_layer_replay_waiting_steps">Recording is on. Run a few background tasks, then come back</string>
     <string name="fast_layer_replay_loading">Loading the model…</string>
     <string name="fast_layer_replay_running">Replayed %1$d of %2$d · tap to stop</string>
     <string name="fast_layer_replay_failed">Replay did not finish: %1$s</string>

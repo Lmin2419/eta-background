@@ -499,7 +499,8 @@ fun AgentAppRoot(
 
     fun popRoute() {
         if (!navigator.pop()) {
-            (context as? Activity)?.finish()
+            // 和首页一样退到后台，不关掉页面：关掉会把界面这层整个收掉，回来要重新加载，后台任务也得重新对账。
+            (context as? Activity)?.moveTaskToBack(true)
         }
     }
 
