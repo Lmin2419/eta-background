@@ -61,6 +61,6 @@ internal fun EtaSearchField(
     )
     if (focused) EtaButton(stringResource(R.string.action_cancel), onClick = {
         onValueChange(""); focus.clearFocus(); keyboard?.hide()
-    }, kind = EtaButtonKind.Ghost)
+    }, kind = EtaButtonKind.Ghost, insideMargin = PaddingValues(horizontal = 8.dp))
     }
 }

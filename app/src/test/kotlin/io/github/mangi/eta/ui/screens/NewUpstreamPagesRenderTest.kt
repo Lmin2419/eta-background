@@ -77,14 +77,14 @@ class NewUpstreamPagesRenderTest {
                 // C6：连上 Wi-Fi、收到通知两种触发，和「完成后接着做」。
                 render(
                     activity.get(), dark, "scheduled-editor-wifi-$suffix", text(io.github.mangi.eta.R.string.scheduled_chain_then),
-                    tapAfter = text(io.github.mangi.eta.R.string.scheduled_trigger_wifi),
+                    openChoices = true, tapAfter = text(io.github.mangi.eta.R.string.scheduled_trigger_wifi),
                     expectAfterTap = text(io.github.mangi.eta.R.string.scheduled_wifi_use_current),
                 ) {
                     ScheduledTaskEditorScreen(taskId = null, presetId = "evening_briefing", onSaved = {}, onBack = {})
                 }
                 render(
-                    activity.get(), dark, "scheduled-editor-notification-$suffix", text(io.github.mangi.eta.R.string.scheduled_trigger_notification),
-                    tapAfter = text(io.github.mangi.eta.R.string.scheduled_trigger_notification),
+                    activity.get(), dark, "scheduled-editor-notification-$suffix", text(io.github.mangi.eta.R.string.scheduled_editor_section_schedule),
+                    openChoices = true, tapAfter = text(io.github.mangi.eta.R.string.scheduled_trigger_notification),
                     expectAfterTap = text(io.github.mangi.eta.R.string.scheduled_notification_access_missing),
                 ) {
                     ScheduledTaskEditorScreen(taskId = null, presetId = "evening_briefing", onSaved = {}, onBack = {})
@@ -108,6 +108,7 @@ class NewUpstreamPagesRenderTest {
         expect: String,
         tapAfter: String? = null,
         expectAfterTap: String? = null,
+        openChoices: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         val panel = Stage3TestPanel(activity, dark = dark) {
@@ -124,13 +125,21 @@ class NewUpstreamPagesRenderTest {
             val texts = panel.texts()
             assertTrue("$name 缺少「$expect」：$texts", texts.any { expect in it })
             panel.capture(name)
+            if (openChoices) {
+                val label = activity.getString(io.github.mangi.eta.R.string.scheduled_editor_section_schedule)
+                val row = panel.nodes().last { node -> node.textValues().any { it == label } && node.boundsInRoot.width > 0f }
+                panel.tapAt(row)
+                panel.advance(60)
+            }
             if (tapAfter != null) {
-                val node = panel.nodes().firstOrNull { node -> node.textValues().any { it == tapAfter } && node.boundsInRoot.width > 0f }
+                // The overlay follows the page in the semantics tree. "Notification" also labels a delivery row.
+                val matches = panel.nodes().filter { node -> node.textValues().any { it == tapAfter } && node.boundsInRoot.width > 0f }
+                val node = (if (openChoices) matches.lastOrNull() else matches.firstOrNull())
                     ?: error("$name 找不到「$tapAfter」")
-                panel.tapAt(node)
+                if (openChoices) panel.click(node) else panel.tapAt(node)
                 panel.advance(60)
                 if (expectAfterTap != null) {
-                    assertTrue("$name 点开后缺少「$expectAfterTap」", panel.texts().count { expectAfterTap in it } >= 1)
+                    assertTrue("$name 点开后缺少「$expectAfterTap」：${panel.texts()}", panel.texts().count { expectAfterTap in it } >= 1)
                 }
                 panel.capture("$name-picker")
             }
