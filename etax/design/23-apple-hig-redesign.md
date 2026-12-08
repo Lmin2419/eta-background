@@ -810,5 +810,5 @@
 
 | 期 | versionCode | 提交 | 做了什么 | 和方案不一样的地方、原因 |
 | --- | --- | --- | --- | --- |
-| 1 | | | | |
+| 1 | 2026120901 | [`78fc448`](https://github.com/Lmin2419/eta-background/commit/78fc448) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48148310768) | 正文改为 17sp，大标题改为 34sp；设置按主题使用分组底色，读屏能按标题跳转，小按钮的触控区域补到 44dp。 | 第 1 期先停用摄像头光圈预览动画，整页移除属第 7 期。 |
 

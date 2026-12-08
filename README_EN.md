@@ -8,33 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**2026-12-08 · `3.3.5` 胖小胖 · versionCode `2026120802`**, engine `20261130-e53-recents-takeover`.
+**3.3.5 · 2026120901 · Interface redesign, phase 1**
 
-The local small model (experimental) replay now measures fairly. Recording keeps element positions, and replay folds the text inside a list row into that row; before, the small model saw only an unnamed clickable. The report adds three lines: how often matching words from the step intent to element names agrees with the AI without any model, whether the AI's pick is in the small model's top three, and how many steps had intent text and positions.
+Body text is now 17sp and large titles are 34sp. Settings use grouped backgrounds, screen readers can navigate by heading, and small controls have larger touch targets.
 
-Leaving 胖小胖 with Back from a conversation no longer stops the running task. It keeps going in the background, notifies you when done, and the conversation picks up its progress and result next time you open it. Record steps now captures background-screen steps that carry a screenshot; before, a whole task often left just one step. In Chinese, the settings page 快手层（实验） is renamed 本地小模型（实验）.
-
-The fast layer (experimental) can now download a local model and replay offline. Under Settings → Fast layer → Local models, download Qwen3.5 0.8B (about 500 MB) or 2B (about 1.2 GB) from ModelScope on Wi-Fi only, with resume and a file check, or import a .gguf you downloaded on a computer. Offline replay lets the small model re-pick your recorded steps and reports the time per step, how often it matches the AI, and how many steps it could take at each confidence level; the results copy as text. It does not take over real tasks yet.
-
-Fast layer (experimental) begins ([plan 22](etax/design/22-local-fast-layer.md)). A new settings page shows how much model time recent runs spent on rounds that only looked, tapped, scrolled or pressed keys: the part a small on-phone model could take over later. Record steps, off by default, saves the on-screen element list and the AI's choice at every step for the next version's replay test. It stays on the phone and skips typed text and password fields.
-
-When system speech recognition does not work, you can now find out why: Test recognition services, under Recognition service in the speech settings, tries each recognizer on the phone, says which ones work and which refuse 胖小胖, pins the one you tap, and copies the results as text.
-
-Manage the desktop's scheduled tasks from the phone (bridge 1.0.0): a Scheduled tasks row on the Desktop page lists every task, and you can create, edit, pause, run now, browse the run history and delete. Desktop session settings gain a Team board (turn Agent Team on or off and see who works on what), Context usage (how much the system prompt, tools and messages take), Timing (time and tokens per round) and Files (browse, search and preview text, images and PDFs in the workspace). With the System speech recognizer, vendor services such as Breeno or XiaoAi are now found, one can be picked by hand, the next one is tried when a service fails, and the system voice input box is offered when none works.
-
-Desktop sessions (bridge 0.9.0): tool cards say what happened (command, exit code, line changes, to-dos, sources), long results open in full, and images returned by tools show up. A finished turn gets a "N files changed" card, and recommendation cards at the end of an answer look like the desktop's. From the phone you can switch the permission preset (full access asks again), toggle plan mode, set and pause a goal, watch and stop background jobs, and pick an agent preset for a new session. Unread marks are shared with the desktop sidebar, and long-press can mark a session unread. Keys and tokens in your messages are masked. Me lists each entry once, the task completion card no longer repeats the answer, voice settings apply as you change them, and the 200% font layout is fixed. See [plan 21](etax/design/21-audit.md).
-
-The chat "+" menu now has Take photo: shoot with the system camera and attach the photo directly, in desktop sessions and phone chats alike. Portrait photos, including ones picked from the gallery, are no longer sent sideways.
-
-Desktop sessions: a desktop "Run workflow" now shows the same workflow node as the desktop, with members grouped by phase and each status, and you can tap a member to open its session. The node stays visible when a finished turn folds. Requires bridge 0.7.1. The running strip no longer lingers after a desktop task has finished. Every completed reply now has a Branch button, as on the desktop, and you can branch from an earlier turn while the desktop is still working. Turns started by a subagent or a schedule count as their own turn, so the answer before them is no longer folded away. Bridge 0.7.0 supports DSH 0.2.3 (older bridges cannot read its model list there) and still works with 0.2.1 and 0.2.2.
-Every full-page list now bounces and gives a haptic tick at the end, rows slide smoothly when one is added or removed, the Haptics switch silences every vibration, and animation speeds are consistent across the app. Home and a conversation, and home and All chats, now slide like secondary pages, and the back gesture previews home before you let go. Home is no longer rebuilt when you return. Switching bottom tabs fades in only the new page in all four themes. Secondary page titles are now as bold as top-level titles. Tasks moved out of the bottom bar into Me. Saved task cards and long-press menus use smaller text and narrower popups. "Select text" from a long-pressed answer opens again. A motion and flow review with a staged plan is in [plan 20](etax/design/20-motion-and-flow.md).
-Saved tasks can run when you join a chosen Wi-Fi network or a chosen app posts a new notification, and tasks can chain up to five steps, each starting only after the previous one succeeds. Font sizes are now consistent across pages and themes for list rows, section labels, your messages and the conversation title. The four interface themes now share one skeleton: navigation at the bottom, the same home header, search straight to all chats, and continuous conversations; savings mode is retired. Fill in saved task parameters before running, restrict scheduled runs to charging, and preview skills shared as ZIPs, links or QR images. Find a message or delete selected messages in local chats. Wide screens keep the chat beside the list. Paired desktop sessions support inline approvals and workspace path references with bridge 0.6.2.
-
-APK: **`Pangxiaopang-3.3.5-2026120802.apk`**.
-
-**[Download the signed test APK from CI](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aetax-batch-integration)** · [Changelog](etax/README.md#release-2026120802)
-
-> Development baseline: `main` is the latest version. New work starts from `main`.
+[Download the signed APK: Pangxiaopang-3.3.5-2026120901.apk](https://github.com/Lmin2419/eta-background/actions/runs/48148310768) · [Changelog](etax/README.md#release-2026120901)
 
 ## What this branch adds
 
