@@ -80,8 +80,7 @@ internal class FastStepRecorder(
 
     private fun describe(name: String, args: JSONObject, seen: JSONArray?): String {
         val index = args.optInt("index", -1)
-        val label = if (index >= 0 && seen != null) (0 until seen.length()).map(seen::getJSONObject)
-            .firstOrNull { it.optInt("i", -1) == index }?.let { it.optString("t").ifBlank { it.optString("d") } }.orEmpty() else ""
+        val label = if (index >= 0 && seen != null) labelOf(seen, index) else ""
         return buildString {
             append(name)
             if (index >= 0) append(' ').append(index)
@@ -90,6 +89,23 @@ internal class FastStepRecorder(
             args.optString("button").takeIf { it.isNotBlank() }?.let { append(' ').append(it) }
         }
     }
+
+    /** 元素自己的文字或描述；自己没有时（可点的行）用位置在它里面的第一段文字。 */
+    private fun labelOf(seen: JSONArray, index: Int): String {
+        val nodes = (0 until seen.length()).mapNotNull(seen::optJSONObject)
+        val target = nodes.firstOrNull { it.optInt("i", -1) == index } ?: return ""
+        fun own(node: JSONObject) = node.optString("t").ifBlank { node.optString("d") }
+        own(target).takeIf { it.isNotBlank() }?.let { return it }
+        val outer = bounds(target.optString("b")) ?: return ""
+        return nodes.asSequence().filter { it !== target }.firstOrNull { node ->
+            own(node).isNotBlank() && bounds(node.optString("b"))?.let { inner ->
+                inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3]
+            } == true
+        }?.let(::own).orEmpty()
+    }
+
+    private fun bounds(raw: String): List<Int>? =
+        Regex("""-?\d+""").findAll(raw).map { it.value.toInt() }.toList().takeIf { it.size == 4 }
 
     companion object {
         /** 会配上一张编号表记下来的动作。 */
@@ -116,6 +132,8 @@ internal class FastStepRecorder(
                     node.optString("desc").trim().takeIf { it.isNotEmpty() }?.let { put("d", it.take(TEXT_CHARS)) }
                     node.optString("class").substringAfterLast('.').takeIf { it.isNotEmpty() }?.let { put("c", it) }
                     node.optString("view_id").substringAfterLast('/').takeIf { it.isNotEmpty() }?.let { put("id", it.take(TEXT_CHARS)) }
+                    // 第 0c 期：位置「[左,上][右,下]」，回放时把行里的文字并进这一行。前台动作后的精简表没有位置，就不记。
+                    node.optString("bounds").trim().takeIf { it.startsWith("[") }?.let { put("b", it) }
                     val flags = buildString {
                         if (node.optBoolean("clickable")) append('c')
                         if (node.optBoolean("long_clickable")) append('l')

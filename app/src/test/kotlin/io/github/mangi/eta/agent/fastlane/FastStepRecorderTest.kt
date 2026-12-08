@@ -101,6 +101,21 @@ class FastStepRecorderTest {
         assertFalse(steps.toString(), "已开启" in steps.toString())
     }
 
+    @Test fun keepsPositionsAndNamesUnlabeledRowsInHistory() {
+        // 第 0c 期：记下位置；点的是没文字的行时，历史里用行里的文字。
+        recorder.observe(call("observe_screen"), ok(screen(
+            node(1, "", "clickable" to true).put("bounds", "[0,200][1080,320]"),
+            node(2, "显示与亮度").put("bounds", "[48,220][600,300]"),
+        )))
+        recorder.observe(call("tap_element", """{"index":1}"""), ok(JSONObject()
+            .put("after", JSONObject().put("ui_nodes", JSONArray().put(node(5, "深色模式").put("bounds", "")))))))
+        recorder.observe(call("press_key", """{"button":"back"}"""), ok(JSONObject()))
+        assertEquals(2, steps.size)
+        assertEquals("[0,200][1080,320]", steps[0].getJSONArray("nodes").getJSONObject(0).getString("b"))
+        assertFalse(steps[1].getJSONArray("nodes").getJSONObject(0).has("b"))
+        assertEquals("tap_element 1 「显示与亮度」", steps[1].getJSONArray("history").getString(0))
+    }
+
     @Test fun readOnlyToolsAreNotRecorded() {
         recorder.observe(call("observe_screen"), ok(screen(node(1, "a"))))
         recorder.observe(call("read_file", """{"path":"x"}"""), ok(JSONObject()))

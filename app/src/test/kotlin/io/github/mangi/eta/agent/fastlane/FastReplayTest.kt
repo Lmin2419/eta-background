@@ -30,6 +30,19 @@ class FastReplayTest {
 
     private val screen = arrayOf(node(2), node(5, "WLAN", "c"), node(7, "显示与亮度", "c"), node(9, "", "c", "更多"))
 
+    private fun tap(index: Int) = JSONObject().put("tool", "tap_element").put("index", index)
+    private fun boxed(index: Int, text: String, flags: String, bounds: String) = node(index, text, flags).put("b", bounds)
+
+    /** 设置首页的样子：标题；两行（行本身没文字，文字在里面）；第二行里有个自己能点的开关。 */
+    private val rows = arrayOf(
+        boxed(6, "设置", "", "[48,60][400,140]"),
+        boxed(1, "", "c", "[0,200][1080,320]"),
+        boxed(2, "显示与亮度", "", "[48,220][600,300]"),
+        boxed(3, "", "c", "[0,320][1080,440]"),
+        boxed(4, "蓝牙", "", "[48,340][400,420]"),
+        boxed(5, "", "cu", "[900,350][1040,410]"),
+    )
+
     @Test fun buildsATwoDigitTableAndMapsTheAction() {
         val built = FastPrompt.build(step(JSONObject().put("tool", "tap_element").put("index", 7), nodes = *screen),
             FastPrompt.Condition.WITH_INTENT)
@@ -47,6 +60,34 @@ class FastReplayTest {
         val taskOnly = FastPrompt.build(step(JSONObject().put("tool", "tap_element").put("index", 7), nodes = *screen),
             FastPrompt.Condition.TASK_ONLY)
         assertFalse("这一步" in taskOnly.rest)
+    }
+
+    @Test fun foldsTextIntoTheClickableRowAroundIt() {
+        val viaText = FastPrompt.build(step(tap(2), nodes = *rows), FastPrompt.Condition.WITH_INTENT)
+        assertTrue(viaText.positioned)
+        assertTrue(viaText.rest, "04 设置\n05 显示与亮度 [c]\n06 蓝牙 [c]\n07 TextView [cu]\n" in viaText.rest)
+        // 点行里的文字和点这一行算同一个；开关自己是一行。
+        assertEquals("05", viaText.expected)
+        assertEquals("05", FastPrompt.build(step(tap(1), nodes = *rows), FastPrompt.Condition.WITH_INTENT).expected)
+        assertEquals("07", FastPrompt.build(step(tap(5), nodes = *rows), FastPrompt.Condition.WITH_INTENT).expected)
+        assertEquals(listOf("显示与亮度"), viaText.names[viaText.labels.indexOf("05")])
+
+        // 占满整屏的可点容器不当成行，里面的文字照旧各占一行。
+        val page = arrayOf(boxed(1, "", "c", "[0,0][1080,2400]"), boxed(2, "WLAN", "", "[48,220][600,300]"),
+            boxed(3, "蓝牙", "", "[48,340][400,420]"))
+        val built = FastPrompt.build(step(tap(3), nodes = *page), FastPrompt.Condition.TASK_ONLY)
+        assertTrue(built.rest, "04 TextView [c]\n05 WLAN\n06 蓝牙\n" in built.rest)
+        assertEquals("06", built.expected)
+    }
+
+    @Test fun textMatchPicksTheLastNamedCandidate() {
+        fun match(action: JSONObject, intent: String) =
+            FastPrompt.textMatch(FastPrompt.build(step(action, intent, *rows), FastPrompt.Condition.WITH_INTENT))
+        assertEquals("05", match(tap(2), "这一页有WLAN和蓝牙，要打开深色模式得先点显示与亮度"))
+        assertEquals("06", match(tap(4), "显示与亮度里没有，回来点蓝牙"))
+        assertEquals("02", match(JSONObject().put("tool", "scroll").put("direction", "down"), "没看到，往下滑找找"))
+        assertNull(match(tap(2), "看一下"))
+        assertNull(FastPrompt.textMatch(FastPrompt.build(step(tap(2), nodes = *rows), FastPrompt.Condition.TASK_ONLY)))
     }
 
     @Test fun mapsBackAndScrollAndSkipsTheRest() {
@@ -113,6 +154,12 @@ class FastReplayTest {
         assertEquals(2, byConfidence.getValue(0.9f).agreed)
         assertEquals(3, byConfidence.getValue(0.5f).handled)
         assertEquals(67, report.percent(2, 3))
+        // 第 0c 期：三步都有意图文字、都没有位置；大模型选的都排第一；意图里没有元素名字，对照一步也没选。
+        assertEquals(3, report.withIntentText)
+        assertEquals(0, report.withPositions)
+        assertEquals(3, report.top3WithIntent)
+        assertEquals(0, report.matchPicked)
+        assertEquals(FastReplay.VERSION, report.version)
         assertEquals(report, FastReplay.Report.fromJson(report.toJson()))
     }
 
@@ -122,6 +169,12 @@ class FastReplayTest {
         assertEquals(0f, p[2], 0f)
         assertEquals(0f, FastReplay.percentile(emptyList(), 0.5f), 0f)
         assertEquals(3f, FastReplay.percentile(listOf(5f, 1f, 3f, 2f, 4f), 0.5f), 0f)
+    }
+
+    @Test fun oldReportsReadAsVersionOne() {
+        val old = FastReplay.Report.fromJson(JSONObject().put("v", 1).put("model", "Qwen3.5 2B").put("steps", 41))
+        assertEquals(1, old.version)
+        assertEquals(0, old.top3WithIntent)
     }
 
     @Test fun nativeScoreLayoutIsParsed() {

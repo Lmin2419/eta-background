@@ -64,6 +64,9 @@
     <string name="fast_layer_report_latency">每步耗时：中位 %1$s 秒，九成在 %2$s 秒以内（提示约 %3$d token）</string>
     <string name="fast_layer_report_task_only">只给任务：%1$d%% 和 AI 选的一样</string>
     <string name="fast_layer_report_with_intent">再告诉它这一步要做什么：%1$d%% 一样</string>
+    <string name="fast_layer_report_top3">AI 选的在小模型前三名里：%1$d%%</string>
+    <string name="fast_layer_report_match">不用模型、拿这一步要做什么里的词对元素名字：能选 %1$d%% 的步，其中 %2$d%% 一样</string>
+    <string name="fast_layer_report_inputs">带意图文字的步 %1$d / %3$d，带元素位置的步 %2$d / %3$d</string>
     <string name="fast_layer_report_threshold">把握不低于 %1$d%% 时接手：能接 %2$d%% 的步，其中 %3$d%% 一样</string>
     <plurals name="fast_layer_report_skipped">
         <item quantity="other">另有 %1$d 步是输入文字、坐标点按等，不归小模型管；%2$d 步要点的元素不在表里。</item>

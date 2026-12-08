@@ -320,9 +320,15 @@ internal fun reportLines(resources: Resources, report: FastReplay.Report): List<
             report.medianPromptTokens))
         add(resources.getString(R.string.fast_layer_report_task_only, report.percent(report.agreedTaskOnly, report.covered)))
         add(resources.getString(R.string.fast_layer_report_with_intent, report.percent(report.agreedWithIntent, report.covered)))
+        if (report.version >= 2) add(resources.getString(R.string.fast_layer_report_top3, report.percent(report.top3WithIntent, report.covered)))
         report.thresholds.forEach { threshold ->
             add(resources.getString(R.string.fast_layer_report_threshold, (threshold.confidence * 100).toInt(),
                 report.percent(threshold.handled, report.covered), report.percent(threshold.agreed, threshold.handled)))
+        }
+        if (report.version >= 2) {
+            add(resources.getString(R.string.fast_layer_report_match, report.percent(report.matchPicked, report.covered),
+                report.percent(report.matchAgreed, report.matchPicked)))
+            add(resources.getString(R.string.fast_layer_report_inputs, report.withIntentText, report.withPositions, report.covered))
         }
     }
     if (report.notCovered + report.notInTable > 0) {

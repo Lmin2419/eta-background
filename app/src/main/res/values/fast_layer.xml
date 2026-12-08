@@ -68,6 +68,9 @@
     <string name="fast_layer_report_latency">Time per step: median %1$s s, 90%% within %2$s s (tokens in prompt: %3$d)</string>
     <string name="fast_layer_report_task_only">Task only: %1$d%% match the AI</string>
     <string name="fast_layer_report_with_intent">Also told what this step is for: %1$d%% match</string>
+    <string name="fast_layer_report_top3">The AI\'s pick is in the small model\'s top three: %1$d%%</string>
+    <string name="fast_layer_report_match">No model, matching words from the step intent to element names: picks %1$d%%, and %2$d%% of those match</string>
+    <string name="fast_layer_report_inputs">With intent text: %1$d of %3$d. With element positions: %2$d of %3$d</string>
     <string name="fast_layer_report_threshold">Taking over at %1$d%% confidence or more: %2$d%% of steps, %3$d%% of them match</string>
     <plurals name="fast_layer_report_skipped">
         <item quantity="one">%1$d more step typed text or tapped coordinates and is not for the fast layer; %2$d steps targeted an element missing from the table.</item>

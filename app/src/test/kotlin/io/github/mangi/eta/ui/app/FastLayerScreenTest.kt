@@ -36,7 +36,7 @@ internal object FastLayerFixtures {
         model = "Qwen3.5 0.8B", steps = 80, covered = 62, notCovered = 14, notInTable = 4,
         medianMs = 420, p90Ms = 710, medianPromptTokens = 380, agreedTaskOnly = 36, agreedWithIntent = 46,
         thresholds = listOf(FastReplay.Threshold(0.9f, 25, 23), FastReplay.Threshold(0.7f, 34, 29), FastReplay.Threshold(0.5f, 43, 35)),
-        finishedAt = 0L,
+        finishedAt = 0L, withIntentText = 58, withPositions = 60, top3WithIntent = 55, matchPicked = 40, matchAgreed = 33,
     ))
 }
 
@@ -121,7 +121,7 @@ class FastLayerReplayScreenTest {
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             listOf(
                 "本地模型", "Qwen3.5 0.8B", "已就绪", "回放用这个", "Qwen3.5 2B", "正在下载 41%", "从文件导入",
-                "开始回放", "最多 100 步", "上次回放结果", "回放 80 步，其中 62 步能交给小模型", "中位 0.4 秒",
+                "开始回放", "最多 100 步", "上次回放结果", "回放 80 步，其中 62 步能交给小模型", "中位 0.4 秒", "前三名里：89%", "其中 83% 一样", "带元素位置的步 60 / 62",
                 "只给任务：58%", "一样", "把握不低于 90% 时接手：能接 40% 的步，其中 92% 一样", "复制结果",
             ).forEach { e -> assertTrue("fast-layer-replay-$suffix 缺少「$e」：$seen", seen.any { e in it }) }
         }
