@@ -108,7 +108,7 @@ class FastStepRecorderTest {
             node(2, "显示与亮度").put("bounds", "[48,220][600,300]"),
         )))
         recorder.observe(call("tap_element", """{"index":1}"""), ok(JSONObject()
-            .put("after", JSONObject().put("ui_nodes", JSONArray().put(node(5, "深色模式").put("bounds", "")))))))
+            .put("after", JSONObject().put("ui_nodes", JSONArray().put(node(5, "深色模式").put("bounds", ""))))))
         recorder.observe(call("press_key", """{"button":"back"}"""), ok(JSONObject()))
         assertEquals(2, steps.size)
         assertEquals("[0,200][1080,320]", steps[0].getJSONArray("nodes").getJSONObject(0).getString("b"))
