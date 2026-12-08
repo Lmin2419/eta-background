@@ -23,6 +23,8 @@
 
 ### 0.2 界面（用户明确要求，别「优化」回去）
 
+> **2026-12-08：本节被 [`23-apple-hig-redesign.md`](23-apple-hig-redesign.md) 取代**（「居中小框」「字号」两条作废；只用 Miuix、系统字体、流光颜色读令牌、三语这几条仍有效）。本轮任务书见 [`24-codex-hig-handoff.md`](24-codex-hig-handoff.md)。
+
 - 只用 **Miuix 0.9.5 液态玻璃**；**不加回 COUI 17 磨砂**，不加回 `thirdparty/coui`。
 - 对话框、`EtaSheet`、`EtaWindowDialog` 都是**屏幕中间的小框**（`GlassDialog(largeScreen = true)`），**不是贴底半窗**。
 - 字体只用**系统无衬线体**；字号走 `EtaTheme.type`。
