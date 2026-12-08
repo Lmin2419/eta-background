@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120902 · Interface redesign, phase 2**
+**3.3.5 · 2026120903 · Interface redesign, phase 3**
 
-Switches are green. Selection rows, date pickers and search fields now share consistent controls. The app bundles only the rounded icons it uses.
+Search from the tab bar, use the sidebar on large screens, and keep chat controls away from the hinge on folding phones.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120902.apk](https://github.com/Lmin2419/eta-background/actions/runs/48168667214) · [Changelog](etax/README.md#release-2026120902)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120903.apk](https://github.com/Lmin2419/eta-background/actions/runs/48174091011) · [Changelog](etax/README.md#release-2026120903)
 
 ## What this branch adds
 

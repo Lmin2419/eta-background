@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026120902 · 界面改版第 2 期**
+**3.3.5 · 2026120903 · 界面改版第 3 期**
 
-开关改为绿色；单选、列表选择和日期选取都有统一控件，搜索框可直接取消。图标改用按需生成的 Material Symbols Rounded。
+手机底栏右侧可直接搜索；向下滚动收起底栏。宽屏使用侧栏，对话支持半折布局和列表滑动操作。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026120902.apk](https://github.com/Lmin2419/eta-background/actions/runs/48168667214) · [更新记录](etax/README.md#release-2026120902)
+[下载签名 APK：Pangxiaopang-3.3.5-2026120903.apk](https://github.com/Lmin2419/eta-background/actions/runs/48174091011) · [更新记录](etax/README.md#release-2026120903)
 
 ## 我们新增与改进的功能
 
