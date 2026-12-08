@@ -179,7 +179,7 @@ private fun CameraRingPreview(
     var origin by remember { mutableStateOf(Offset.Zero) }
     val glowStops = io.github.mangi.eta.ui.theme.EtaGlow.stops
     val colors = remember(glowStops) { EdgeLightColors.map { it.toArgb() }.toIntArray() }
-    val rotation by rememberInfiniteTransition(label = "camera_ring_preview").animateFloat(
+    val rotation = if (EtaTheme.motion.reduceMotion) null else rememberInfiniteTransition(label = "camera_ring_preview").animateFloat(
         initialValue = 0f, targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(EtaTheme.motion.auroraMillis / 2, easing = LinearEasing), RepeatMode.Restart),
         label = "camera_ring_rotation",
@@ -190,7 +190,7 @@ private fun CameraRingPreview(
             .drawBehind {
                 val ring = AmbientGlowPolicy.cameraRing(cutout, screenWidth, density, adjust)
                 ring.offset(-origin.x, -origin.y)
-                drawIntoCanvas { it.nativeCanvas.drawCameraRing(ring, colors, rotation, intensity, density, 1f) }
+                drawIntoCanvas { it.nativeCanvas.drawCameraRing(ring, colors, rotation?.value ?: 0f, intensity, density, 1f) }
             },
     )
 }
