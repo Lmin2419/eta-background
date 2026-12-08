@@ -1,315 +1,644 @@
-# 23 · 按苹果设计规范重做界面（方案，未动手）
+# 23 · 按苹果设计规范重做界面（方案 v2，未动手）
 
-2026-12-08。用户的要求：「把这个 App 按照苹果官方的设计规范重新设计一遍，告诉我会变哪些东西，出个方案先看，先别动手。」
-并指定参考 GitHub 上的 Apple Design Skill。本文只是方案，**没有改任何代码**。等你逐条拍板第 8 节的问题后再动。
+2026-12-08。用户的要求：「把这个 App 按照苹果官方的设计规范重新设计一遍，告诉我会变哪些东西，出个方案先看，先别动手。」并指定参考 GitHub 上的 Apple Design Skill。
 
-## 0. 先说清楚的四件事
+**v2 比 v1 多了什么**：v1 只看了外壳（字号、颜色、底栏、顶栏、弹窗、设置）。v2 补齐：
 
-1. **用的参考**：[dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)（MIT 协议，7k 星，非苹果官方）。
-   它把苹果官网的 123 页人机界面指南（HIG）原文拉成 Markdown（2026 年 6 月、9 月、10 月的更新都在里面）。
-   它审界面按五个镜头、按这个先后：**无障碍 → 平台惯例 → 视觉与手艺 → 交互 → 文案**。下面每一条都标了出处，
-   写法是 `页面 › 小节`，例如 `tab-bars.md › Best practices`。没有出处的地方写明「判断」。
-2. **这个技能自己划了界线**：只在 Android 上跑的 App，HIG 的**原则和基础**（无障碍、颜色、字体、布局、文案）全用；
-   **iOS 专有的平台惯例**（比如只有左边缘能滑返回）要看会不会和 Android 打架，打架的地方由你选。第 8 节列了这些冲突。
-3. **版权限制**：苹果的 SF Pro 字体、SF Symbols 图标只许用在苹果平台上，不能打进 Android 安装包。
-   所以字体还是手机系统字体，图标换成开源的同类图标库（第 4.7 节）。「液态玻璃」本来就是我们用 Miuix 自己画的，继续用。
-4. **不变的东西**：功能、入口、数据、权限流程都不变；不加苹果独有的东西（灵动岛、小组件样式等）；Miuix 作为底层组件库保留。
-   改的是外观、尺寸、层级、弹层分工、动效、设置项数量。
+- 实测数据：四套主题 × 深浅色共 8 套配色的对比度、触控尺寸、读屏标签、令牌表外的字号；
+- 全部控件逐个对照（第 5 节）；
+- 对话页里 AI 专有的部件（第 7 节）；
+- 56 个路由加底栏各页逐页过（第 8 节）；
+- 系统层面：启动、引导、权限、通知实况、桌面小组件、快捷方式、悬浮窗与光晕、语音（第 9 节）；
+- 读屏、键盘、折叠屏（第 10 节）；
+- 文案和术语（第 11 节）；
+- 设置目录重排（第 12 节）。
 
-## 1. 体检结果：现在已经合规的
+本文只是方案，**没有改任何代码**。第 16 节的问题你拍板后再动。
 
-先说好的，这些是重做时**要保住的**：
+---
 
-| 项 | 现状 | 依据 |
+## 0. 前提
+
+1. **参考**：[dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill)。MIT 协议，非苹果官方。
+   - 内容：苹果官网 123 页人机界面指南（HIG）的原文，含 2026 年 6、9、10 月的更新。
+   - 审法：五个镜头，按 **无障碍 → 平台惯例 → 视觉与手艺 → 交互 → 文案** 的顺序。
+   - 引用写法：`页面 › 小节`；没有出处的地方标「判断」。
+2. **技能自己划的界线**：只跑在 Android 上的 App，HIG 的原则和基础（无障碍、颜色、字体、布局、文案）全用；iOS 专有的操作惯例遇到和 Android 打架的，由你选（第 16 节）。
+3. **版权**：SF Pro 字体和 SF Symbols 图标只许用在苹果平台。
+   - 字体：继续用系统字体。
+   - 图标：换成开源同类库（5.1 节）。
+   - 液态玻璃：本来就是用 Miuix 画的，继续用。
+4. **和你以前的决定有冲突的地方**，都写进第 16 节，不会默认推翻。主要三处：
+   - 「浅色页面底保持纯白」（19 号文、AGENTS.md）；
+   - 「`EtaSheet` / `EtaWindowDialog` 都是居中小框，用户明确要小框」（AGENTS.md、18 号文第 0 节）；
+   - 「菜单比页面行小一号」（2026120401）。
+5. **不变的**：
+   - 功能、入口、数据、运行时、引擎；
+   - Miuix 作为底层组件库；
+   - 三种语言；
+   - 不加苹果独有的东西（灵动岛等）。
+
+## 1. 怎么查的（数字）
+
+| 项 | 数 | 怎么得的 |
 | --- | --- | --- |
-| 玻璃只用在浮层 | 全 App 用 `etaGlass` 的 10 处：底栏、输入区、回到底部按钮、下拉刷新、提示条、弹出菜单、居中小框、浮动按钮。**内容区（列表、卡片、消息）没有玻璃** | `liquid-glass.md › Review checklist` 第 1 条「Glass appears only on floating controls and navigation」 |
-| 触控尺寸 | 最小 48dp，比苹果 44pt 还大 | `accessibility.md › Mobility` |
-| 字体 | 系统无衬线字体，一种字体 | `typography.md › Conveying hierarchy`「Minimize the number of typefaces」 |
-| 跟随系统字号 | 全用 `sp`；底部导航字号封顶 1.3 倍，跟 HIG 说的「标签文字不必跟着变大」一致；`FontAuditTest` 查 200% 字号 | `typography.md › Conveying hierarchy`「they don't expect the tab titles to increase in size」 |
-| 主要文字对比度 | 浅色 `textSecondary` 7.67:1、`textTertiary` 5.47:1，**比 iOS 自己的次级文字（约 3.4:1）还清楚** | `accessibility.md › Vision`（正文 4.5:1） |
-| 主色 | 珊瑚色 `#B4532F` 白底 4.98:1；内容大多是黑白，用品牌色当主色正是 HIG 允许的 | `liquid-glass.md › Color on glass`「An app whose content is mostly monochrome can use its brand color as the accent」 |
-| 减少动态 | 10 个组件已跟随系统「关闭动画」 | `motion.md › Best practices`「Make motion optional」 |
-| 触感 | 有，且设置里能关 | `playing-haptics.md › Best practices`「Make haptics optional」 |
+| 路由（二级页） | 56 个 | `ui/navigation/AppRoute.kt` |
+| 底栏页 | 对话 + 8 个可选 + 我 | `MainHubModel.kt` 的 `HubTab` |
+| 设置目录 | 9 组 56 行 | `SettingsScreen.kt` 的 `settingGroup` |
+| 外观页设置项 | 约 20 项 | `AppearanceSettingsScreen.kt` |
+| 弹窗调用（居中小框） | 约 100 处，其中 `EtaSheet` 42 | 各页统计，见第 8 节表 |
+| 提示条 `EtaToastCenter` | 103 处 | grep |
+| 输入框 `TextField` | 91 个；指定键盘类型的 11 个，指定回车键的 12 个 | grep `keyboardType` / `imeAction` |
+| 开关 | 68（设置行 62 + 行内 6） | grep |
+| 下拉选择 | 57（浮层 45 + 小窗 7 + 旋钮 5） | grep |
+| Material 胶囊选择 `EtaChoiceChip` | 19 | 主要在电脑会话、定时任务 |
+| 单选 / 复选 | 4 / 5 | grep |
+| 转圈 | 23；骨架屏 6 | grep |
+| 空状态 `ListEmptyState` | 32 处，**带下一步按钮的 6 处** | grep `action =` |
+| 分隔线 | 181 处 | grep `Divider` |
+| 图标引用 | Material 线框约 510、圆角/实心约 24、Miuix 约 68 | import 统计 |
+| 读屏标题标记 `heading()` | **全 App 6 处**；分组小标题都没标 | grep |
+| 读屏说明 `contentDescription =` | 209；图标传 `null` 的 62 处（多数是文字旁的装饰图标，可点的要逐个查） | grep |
+| 令牌表外写死的字号 | 64 处 | grep `.sp` |
+| 小于 44dp 的可点元素 | 约 20 处（36 / 40dp） | grep `minHeight` / `size` |
 
-## 2. 体检结果：要改的（按技能的严重度）
+## 2. 体检结果（按技能五个镜头）
 
-没有「严重」级（无障碍硬伤）问题。按技能的打分规则，现在是 **Needs work（需要改进）**：高级问题有几处，主要集中在平台惯例。
+技能给的总评：**Needs work（需要改进）**。没有「严重」级（无障碍硬伤导致不能用），但「高」级有十几处。
+
+### 2.1 无障碍（实测）
+
+**对比度**：正文 4.5:1、大字 3:1（`accessibility.md › Vision`）。8 套配色在四种底色（页面、卡片、抬高、下沉）上的最低值：
+
+| 配色 | 次级文字最低 | 三级文字最低 | 主色文字最低 | 不达标的组合 |
+| --- | --- | --- | --- | --- |
+| 经典 浅 | 6.98 | 4.98 | 4.53 | `textQuiet` 2.52–2.77；`danger` 在下沉底 4.39；主色字在浅主色底 4.29；白字在品牌色底 3.12；`success` 4.17 / 3.79 |
+| 经典 深 | 7.49 | 5.37 | 5.68 | `textQuiet` 2.78–3.51 |
+| 留白 浅 | 6.96 | 5.72 | 6.30 | `danger` 下沉底 4.39；`success` 3.79–4.17 |
+| 留白 深 | 6.97 | 5.08 | 7.73 | 无 |
+| 看板 浅 | 7.20 | 5.47 | 6.62 | `danger` 下沉底 4.39；`success` 3.79–4.17 |
+| 看板 深 | 6.97 | 5.26 | 7.30 | 无 |
+| 手记 浅 | 7.86 | 5.87 | 6.74 | `danger` 下沉底 4.39；`success` 3.79–4.17 |
+| 手记 深 | 6.66 | 4.79 | 6.61 | `textQuiet` 下沉底 4.31 |
+
+结论：
+
+- 主体文字很好，比 iOS 自己的次级文字（约 3.4:1）还清楚。
+- 真正出问题的是**经典主题的 `textQuiet`**。它除了禁用态，还用在每条回答下面那行统计小字上（`ChatStatsPopover.kt`，11sp 等宽、最淡的色），字最小、颜色最淡，是全 App 最难读的一行。
+- `success` 原色现在没有直接当文字用（文字用 `successText`），这条规矩要保住。
+- `danger` 放在灰色下沉底上差一点点（4.39）。
+
+**其他**：
+
+| 级别 | 问题 | 位置 | 依据 |
+| --- | --- | --- | --- |
+| 高 | 底栏角标数字 9sp，低于 HIG 最小 11 | `MainHub.kt:184` | `typography.md › Ensuring legibility` |
+| 高 | 分组小标题、页面标题没标成「标题」，读屏没法按标题跳 | `EtaPreferenceGroupTitle` 等，全 App 只有 6 处 `heading()` | `voiceover.md`「Use titles and headings to help people navigate」 |
+| 中 | 64 处写死字号，不走令牌（生图卡 10、统计小字 7、来源 4、小组件 3…） | 见第 1 节 | `typography.md › Conveying hierarchy` |
+| 中 | 约 20 处可点元素 36–40dp，低于默认 44，但高于最小 28 | 终端工具条 4、语音控制 5、电脑工具详情 3、工具活动 3、记忆 2、角色编辑 / 主视觉 4、对话正文 2、输入栏 1 | `accessibility.md › Mobility` |
+| 中 | 「关闭动画」有统一开关 `EtaTheme.motion.reduceMotion`，但 32 处写死时长的动画不听它（20 号文 T13） | — | `motion.md`「Make motion optional」 |
+| 中 | 没有跟系统「高对比度」（Android 14 `UiModeManager.getContrast()`） | — | `liquid-glass.md › Review checklist` 第 5 条 |
+| 低 | 很多分隔线、输入框边框和底色只有 1.26–1.84:1。纯装饰的分隔线没问题，但只靠描边看出范围的输入框按 WCAG 应有 3:1（判断，HIG 没写数） | `outline` 令牌 | — |
+
+### 2.2 平台惯例
 
 | 级别 | 问题 | 依据 |
 | --- | --- | --- |
-| 高 | **字号整体比 iOS 小一号**：正文 16（iOS 17）、列表行 16 中粗（iOS 17 常规）、一级标题 24（iOS 大标题 34） | `typography.md › Ensuring legibility`（iOS 默认 17pt）、`Specifications › Large (default)` |
-| 高 | **弹层只有一种**：`EtaSheet` 实际是居中小框（42 处），选择、编辑、确认、报错全用它。iOS 分三种：警告框（居中小框，只用于确认和严重错误）、菜单（从按钮弹出）、底部面板（带拖动条、能下滑关、有半屏和全屏两档） | `alerts.md › Best practices`「Use alerts sparingly」；`sheets.md › Mobile`「consider supporting the medium detent」「Include a grabber」「Support swiping to dismiss」 |
-| 高 | **四套主题的导航长得不一样**：玻璃胶囊 / 平底栏 / 铺色块 / 只有文字加下划线。手记的纯文字导航不符合「图标 + 单个词标签」；同一个控件四种样子 | `tab-bars.md › Best practices`「Include tab labels」「Prefer filled symbols」；`SKILL.md › Lens 3`「a restyled one keeps familiar sizing, placement, and behavior (branding.md)」 |
-| 高 | **外观设置项太多，而且很多是系统已经有的**：深浅色、纯黑、界面缩放、高刷新率、预测返回、9 种调色风格、2 种模糊样式、4 档玻璃、3 档发光 + 2 处发光标记…… | `dark-mode.md › Best practices`「Avoid offering an app-specific appearance setting」；`settings.md › Best practices`「Minimize the number of settings」「avoid including redundant versions of them」 |
-| 中 | **提示条用得多**：`EtaToastCenter` 103 处。iOS 没有提示条，反馈应放在界面里（按钮变「已复制」、行内状态） | `feedback.md › Best practices`「Consider integrating status feedback into your interface」 |
-| 中 | **图标是三套混用**：Material 线框（约 510 处引用）、Material 圆角/实心（约 24 处）、Miuix 图标（约 68 处）。底栏选中项不是实心 | `tab-bars.md`「Prefer filled symbols」；`SKILL.md › Lens 3`「Icons share one visual language and match the weight of adjacent text」 |
-| 中 | **顶栏不是「大标题 → 滚动收成小标题」的统一做法**：一级页 24 粗、二级页 Miuix 顶栏 24 → 17；顶栏按钮各自散放 | `toolbars.md › Best practices`「Group toolbar items logically」「Minimize the number of groups」 |
-| 中 | **搜索入口在首页顶行**；iOS 26 把全局搜索放在底栏右端单独一个圆钮 | `tab-bars.md › Phone (iOS)`「A tab bar can include a dedicated search tab at the trailing end」；`search-fields.md › Phone`「Place search at the bottom if there's room」 |
-| 中 | 写死的颜色：提示条底色、8 种图标块颜色、状态文字颜色直接写十六进制 | `color.md › System colors`「Avoid hard-coding system color values」 |
-| 低 | 列表行没有左滑操作（只有侧边对话栏有） | `designing-for-ios.md › Best practices`「let people swipe to … initiate actions in a list row」 |
-| 低 | `textQuiet`（浅色 `#9E9B96`，白底 2.77:1）除了禁用态，还用在 `ChatStatsPopover.kt:104` 的正常文字上 | `accessibility.md › Vision`「Strive to meet color contrast minimum standards」 |
-| 低 | 长按菜单里的条目，主界面上不一定都有入口 | `context-menus.md`「Always make context menu items available in the main interface, too」 |
+| 高 | 字号整体比 iOS 小一号（正文 16 / iOS 17；页面大标题 24 / iOS 34） | `typography.md › Specifications` |
+| 高 | 弹层只有一种（居中小框，约 100 处），选择、编辑、确认、报错不分 | `alerts.md`「Use alerts sparingly」；`sheets.md › Mobile` |
+| 高 | 四套主题的底栏四种样子，手记只有文字 | `tab-bars.md`「Include tab labels」「Prefer filled symbols」 |
+| 高 | 外观设置约 20 项，很多系统已有 | `settings.md`「Minimize the number of settings」；`dark-mode.md`「Avoid offering an app-specific appearance setting」 |
+| 中 | 删除对话用「无法撤销」的确认框；iOS 的做法是常见的删除不弹框，给「撤销」和「最近删除」 | `alerts.md`「Avoid displaying alerts for common, undoable actions, even when they're destructive」 |
+| 中 | 提示条 103 处，iOS 没有这种东西 | `feedback.md`「Consider integrating status feedback into your interface」 |
+| 中 | Material 的胶囊选择 19 处、单选 4、复选 5、系统日历对话框 1 处，都不是 iOS 控件 | `toggles.md`、`segmented-controls.md`、`pickers.md`「Avoid switching views to show a picker」 |
+| 中 | 输入框 91 个，只有 11 个指定了键盘类型 | `text-fields.md`「show the appropriate keyboard type」 |
+| 中 | 搜索在首页顶行，不在底部 | `search-fields.md › Phone`「Place search at the bottom if there's room」 |
+| 中 | 顶栏没有统一的大标题收起，按钮散放 | `toolbars.md`「Minimize the number of groups」 |
+| 中 | 消息文字选择用自己画的选择条（`TurnTextSelection`，28 处引用） | `edit-menus.md`「Prefer the system-provided edit menu」 |
+| 低 | 列表行没有左滑操作 | `designing-for-ios.md › Best practices` |
+| 低 | 长按菜单里的操作，主界面上不一定都有入口 | `context-menus.md`「Always make context menu items available in the main interface」 |
 
-## 3. 方案的总体思路（一句话 + 记忆点）
+### 2.3 视觉与手艺
 
-**一句话**：导航、顶栏、弹层、列表全部换成 iOS 26 的样子和尺寸；颜色、气泡、首页内容留给四套主题；整个 App 只留一个「招牌」——
-运行时的光晕（现在的「运行发光」），其余都安静。
+| 级别 | 问题 | 依据 |
+| --- | --- | --- |
+| 高 | **主按钮是黑底白字，代码注释写着「与 Claude 一致」**。HIG 的主按钮用主色铺底；技能的手艺镜头也要求「没有理由的样子就是模板」 | `buttons.md › Style`；`liquid-glass.md`「color the background rather than the symbol」；`SKILL.md › Lens 3`「Is it a template?」 |
+| 高 | **光晕有三种出处**：屏幕边缘流光、顶栏标记、摄像头开孔小光圈。另外 HIG 明确说不要做把人目光引向灵动岛的元素，摄像头开孔光圈正是 Android 上的同类做法 | `SKILL.md › Lens 3`「Is the boldness spent in one place?」；`live-activities.md`「Don't add elements to your app that draw attention to the Dynamic Island」 |
+| 中 | 图标三套混用，粗细不跟文字 | `SKILL.md › Lens 3`「Icons share one visual language」 |
+| 中 | 卡片（`Card(` 58 处）和分隔线（181 处）多，iOS 更常用分组列表 | `lists-and-tables.md`「Prefer displaying text in a list or table」 |
+| 中 | 写死颜色：提示条底、8 种图标块、状态文字 | `color.md`「Avoid hard-coding system color values」 |
+| 低 | 浮层阴影 3 档（`EtaElevation`），玻璃本身已经有层次 | `liquid-glass.md`「Glass stacked on glass blurs the hierarchy」 |
 
-依据：技能的「手艺」镜头要求「Is the boldness spent in one place? One signature element, everything around it quiet」，
-并且「familiar components carry navigation and controls … identity lives in color, type, imagery, tone of voice」。
-光晕是这个 App 独有的东西（代理在替你操作手机时才亮），适合当记忆点；爪印图标留在启动和「我」的刊头。
+### 2.4 交互
+
+| 级别 | 问题 | 依据 |
+| --- | --- | --- |
+| 中 | 32 个空状态里只有 6 个给了下一步按钮 | `writing.md`「Provide clear next steps on any blank screens」 |
+| 中 | 加载有 23 处转圈、6 处骨架；本机小模型下载、Linux 环境安装要确认都显示百分比 | `progress-indicators.md`「When possible, use a determinate progress indicator」 |
+| 中 | 同一个结果有时弹框、有时提示条、有时行内（20 号文 T12 已统计） | `feedback.md` |
+| 低 | 生成式 AI 部分基本合规：做不可撤销的事先问、能重答、能换模型 | `generative-ai.md` |
+
+### 2.5 文案
+
+| 级别 | 问题 | 依据 |
+| --- | --- | --- |
+| 中 | 中文界面里的英文术语（4918 条字符串中）：API 60、Root 50、Agent 43、MCP 31、Linux 30、Token 23、Subagent 20、JSON 15、OSS 12、SSE 9 | `inclusion.md`「Avoid using specialized or technical terms without defining them」；`SKILL.md › Lens 5`「Names come from what people control and recognize, not from how the system is built」 |
+| 中 | 确认框的套话：「确定删除……？此操作无法撤销。」（例：Subagent 删除框里还写着文件路径 `agents/%1$s.md`） | `alerts.md`「Write a title that clearly and succinctly describes the situation」「Include informative text only if it adds value」 |
+| 低 | 英文版按钮、标题的大小写没统一 | `writing.md`「Adopt capitalization rules … apply them consistently」 |
+
+### 2.6 要保住的
+
+- 玻璃只在浮层上（10 处，内容区没有）；
+- 48dp 触控；
+- 系统字体、一种字体；
+- 全部 `sp`；
+- 导航字号封顶 1.3 倍；
+- 主体对比度高；
+- 有统一的「关闭动画」开关和触感表（`EtaFeedback.kt`）；
+- 读屏：209 处说明、27 处合并朗读；
+- 通知走 Android 16 实况（`ProgressStyle`），带「停止」「允许 / 拒绝」按钮——和 iOS 的实时活动是一回事，方向对；
+- 引导五步，每步能跳过，最后一步「试跑」边做边教——正合 `onboarding.md`「Teach through interactivity」；
+- 用量图有读屏说明；
+- 分享走系统分享面板（13 处）。
+
+## 3. 总体思路
+
+**一句话**：
+
+- 导航、顶栏、弹层、列表、控件换成 iOS 26 的样子和尺寸；
+- 颜色、气泡、首页内容留给四套主题；
+- 整个 App 只留一个招牌——**代理替你操作手机时的屏幕边缘流光**，其余都安静。
+
+依据：`SKILL.md › Lens 3`「One signature element, everything around it quiet」；`branding.md`「Express your brand with familiar components」。
 
 ```
-手机（宽 < 600dp）                         宽屏（≥ 840dp）
-┌────────────────────────────┐            ┌──────────┬──────────────────────┐
-│ 对话                  🎙 ✎ │ ← 大标题34  │ 侧边栏   │ 大标题                │
-│ ┌────────────────────────┐ │            │ ・对话   │                      │
-│ │ 输入卡（内容层，不透明） │ │            │ ・任务   │   内容                │
-│ └────────────────────────┘ │            │ ・电脑   │                      │
-│ 今天                       │ ← 分组小标题 │ ・我     │                      │
-│ ┌────────────────────────┐ │            │ 🔍 搜索  │                      │
-│ │ 对话行            ›    │ │            └──────────┴──────────────────────┘
-│ └────────────────────────┘ │
-│ ░░░░░░ 滚动边缘：模糊渐隐 ░░ │
-│ ( 💬对话  ⌘任务  👤我 )  (🔍) │ ← 玻璃底栏 + 右端搜索圆钮
-└────────────────────────────┘
+首页（手机）                          对话页                              设置
+┌─────────────────────────┐         ┌─────────────────────────┐         ┌─────────────────────────┐
+│ 对话              (🎙)(✎)│ 大标题34 │ (‹)    帮我订明天的票  (…) │ 17半粗  │ (‹)                     │
+│ ┌─────────────────────┐ │         │        DeepSeek V4 ⌄     │ 12次级  │ 设置                     │ 大标题34
+│ │ 有什么要我做的？      │ │ 输入卡   │                         │         │ ┌─🔍 搜索设置──────────┐ │
+│ └─────────────────────┘ │         │            你的消息 ▢    │         │ └─────────────────────┘ │
+│ 今天                     │ 13次级  │ ▸ 想了 3 次 · 5 步       │ 过程一行 │ 模型                     │ 13次级
+│ ┌─────────────────────┐ │         │ 回答正文 17……            │         │ ┌─────────────────────┐ │
+│ │ 对话标题        10:24 │ │ 白卡    │ 52 tok/s · 4.8s         │ 12三级  │ │[▣] 服务商      3 个 ›│ │ 灰底白卡
+│ │ 预览一行……            │ │         │                         │         │ │[▣] 模型预设        › │ │
+│ └─────────────────────┘ │         │ ░░░░ 滚动边缘渐隐 ░░░░░░  │         │ └─────────────────────┘ │
+│ ░░░░ 滚动边缘渐隐 ░░░░░░  │         │ (+) ( 输入消息……      ) (↑)│ 玻璃    │ 对话与记忆               │
+│ ( 💬对话 ⌘任务 👤我 ) (🔍)│ 玻璃底栏 │                         │         │ ……                      │
+└─────────────────────────┘         └─────────────────────────┘         └─────────────────────────┘
 ```
 
-## 4. 逐项改动：现在 → 改成
+宽屏（≥ 840dp）：底栏变成 iPad 式侧边栏（图标 + 文字，顶上搜索）；对话页最宽 720dp 居中。
 
-### 4.1 字号（`ui/theme/EtaTypography.kt`）
+## 4. 令牌
 
-iOS 默认字号表（`typography.md › Specifications › Large (default)`）对照现在的令牌。字号单位仍是 `sp`，跟随系统字号。
+### 4.1 字号（`EtaTypography.kt`）
 
-| 用途 | 现在 | iOS 文字样式 | 改成 |
+对照 iOS 默认字号表（`typography.md › Specifications › Large (default)`），单位仍是 `sp`，跟系统字号走。
+
+| 用途 | 现在 | iOS 样式 | 改成 |
 | --- | --- | --- | --- |
-| 一级页大标题（对话、我、工作台…） | `title1` 24/32 粗 | Large Title 34/41 | **34/41 粗**，滚动后收成 17 半粗居中 |
-| 二级页大标题（设置、外观…） | Miuix 24 → 17 | Large Title 34 → 17 | **34 粗 → 17 半粗**（和一级页同一套） |
-| 区块标题 | `title2` 20/28 | Title 2 22/28 / Title 3 20/25 | 22/28 粗；新增 `title3` 20/25 半粗 |
-| 弹窗标题 | `dialogTitle` 18 | Headline 17 半粗 | 17 半粗 |
-| 顶栏标题、强调行 | `headline` 17 半粗 | Headline 17 半粗 | 不变 |
-| 正文（回答、你发的消息） | `body` 16/26 | Body 17/22 | **17/26**（中文行距保留宽一点，判断） |
-| 列表行标题 | `rowTitle` 16 中粗 | Body 17 常规 | **17 常规** |
-| 菜单条目 | `menuItem` 15 | Body 17 | **17**（会推翻 2026120401「菜单比行小一号」，见第 8 节） |
-| 次要说明 | `subhead` 14 | Subheadline 15/20 | 15/20 |
-| 按钮小字、标注 | — | Callout 16/21 | 新增 `callout` 16/21 |
-| 行下说明、预览 | `footnote` 13 | Footnote 13/18 | 不变 |
-| 分组小标题 | `caption` 12 中粗 | Footnote 13（iOS 分组标题） | **13 常规、次级颜色** |
-| 时间戳、角标 | `micro` 11 | Caption 2 11/13 | 不变（11 是 HIG 最小字号） |
-| 底部导航文字 | 12 | 系统标签栏约 10，HIG 最小 11 | **11 中粗**（判断：不低于最小字号） |
-| 等宽 | `mono` 13 | — | 不变 |
+| 一级 / 二级页大标题 | 24 粗；Miuix 24 → 17 | Large Title 34/41 | **34/41 粗**，滚动收成 17 半粗居中 |
+| 区块标题 | `title2` 20/28 | Title 2 22/28；Title 3 20/25 | 22/28 粗；新增 `title3` 20/25 半粗 |
+| 手记日期、看板数字（现写死 44） | 44 | — | 进令牌 `display` 44（保留主题个性，判断） |
+| 弹窗标题 | 18 | Headline 17 半粗 | 17 半粗 |
+| 顶栏标题 | 17 半粗 | Headline | 不变 |
+| 正文 | 16/26 | Body 17/22 | **17/26**（中文行距宽一点，判断） |
+| 列表行标题 | 16 中粗 | Body 17 常规 | **17 常规** |
+| 菜单条目 | 15 | Body 17 | **17**（冲突，第 16 节） |
+| 按钮小字 | — | Callout 16/21 | 新增 `callout` |
+| 次要说明 | 14 | Subheadline 15/20 | 15/20 |
+| 行下说明 | 13 | Footnote 13/18 | 不变 |
+| 分组小标题 | 12 中粗 | Footnote 13 | 13 常规、次级色、**标成读屏标题** |
+| 统计小字、时间戳 | 11 | Caption 2 11/13 | 不变，颜色从 `textQuiet` 换成 `textTertiary` |
+| 底栏文字 | 12 | 系统约 10，HIG 最小 11 | 11 中粗 |
+| 角标数字 | 9 | 最小 11 | 11 |
 
-影响：一屏能看的消息行变少约 6%；`FontAuditTest` 的表（19 号文第 4 节）整张重写。
+另外：
 
-另加一条 HIG 要求：**字号很大时把横排改竖排**（行尾的时间、数字挪到标题下面），不截断
-（`typography.md › Supporting Dynamic Type`「Consider adjusting your layout at large font sizes」）。这一条要在 200% 字号截图里逐页查。
+- 64 处写死字号全部换成令牌，`FontAuditTest` 加一条「不许写死 `.sp`」。
+- 字号很大时，行尾的时间、数字挪到标题下面，不截断（`typography.md`「Consider adjusting your layout at large font sizes」）。
 
 ### 4.2 颜色（`EtaColors.kt`、`EtaPresetColors.kt`）
 
-iOS 用两套背景：普通（白）和分组（浅灰 `#F2F2F7` 底 + 白色卡片）（`color.md › Mobile (iOS, iPadOS)`）。
-
-| 项 | 现在 | 改成 | 对比度 |
-| --- | --- | --- | --- |
-| 对话页、首页底 | 纯白 | 纯白（不变，= iOS `systemBackground`） | — |
-| 设置、我、列表类页面底 | 纯白 + 白卡片（靠细边分） | **浅灰 `#F2F2F7` 底 + 白卡片**（= iOS 分组背景）——和「浅色页面底保持纯白」冲突，见第 8 节 | 白卡对灰底 1.12:1（iOS 本来就靠这点差分组） |
-| 主要文字 | `#1A1A1A` | 不变（iOS 是纯黑，但 17.4:1 已足够，判断） | 17.4:1 |
-| 次级、三级文字 | `#55534F`、`#6B6966` | **不变**，不换成 iOS 的半透明灰（iOS 次级文字只有约 3.4:1） | 灰底上 6.88 / 4.90 |
-| 主色 | `#B4532F` | **`#AD4F2C`**（深一点点）：白底 5.34、灰底 4.79。原色在灰底上只有 4.46，不到 4.5 | 见左 |
-| 主色用在哪 | 发送、选中、排队状态、上下文圆环等 | 只留给：主按钮底色、选中的底栏图标、链接、未读角标 | `branding.md`「Apply your app's accent color judiciously」 |
-| 危险色 | `#D33636`（4.83） | 不变。iOS 的系统红 `#FF3B30` 白底只有 3.55，不照搬 | — |
-| 成功色文字 | `#157A40` | 不变。iOS 系统绿 `#34C759` 白底 2.22，只能做图形不能做字 | — |
-| 深色底 | 暖炭灰 `#161616` / 卡片 `#1F1F1F` / 浮层 `#262626` | **iOS 三层：纯黑 `#000000` / 卡片 `#1C1C1E` / 浮层 `#2C2C2E`**（见第 8 节）。浮层越靠前越亮，是 iOS 深色的规则 | 深色正文 18.27:1；三级文字在卡片上 6.36:1 |
-| 「纯黑」开关 | 有 | 深色改成纯黑底后**删掉** | — |
-| 写死的颜色 | 提示条、8 种图标块、状态文字 | 全部改成语义令牌（`tileBlue` → `symbolBlue` 一类），深浅色各一份 | `color.md`「Avoid hard-coding system color values」 |
-| 高对比度 | 无 | 读 Android 14 的系统对比度（`UiModeManager.getContrast()`）：开了就加粗边框、玻璃改不透明 | `liquid-glass.md › Review checklist` 第 5 条 |
-
-### 4.3 液态玻璃
-
-现在用得已经很克制，改的是**统一和细节**：
-
-1. **滚动边缘效果**：顶栏、底栏和内容接触的地方，统一一条「模糊 + 渐隐」带，栏本身不铺底色。现在 `TopBarBackdrop` 在关模糊时退回实色顶栏，保留这个退路
-   （`layout.md › Visual hierarchy`「Instead of applying a solid or semi-opaque background color beneath controls, use a scroll edge effect」；`scroll-views.md`「Apply one scroll edge effect per view」）。
-2. **玻璃上的字和图标一律单色**（浅色内容上深色、深色内容上浅色），只有一个主按钮（发送、完成）用主色**铺底**，不是给图标上色
-   （`liquid-glass.md › Color on glass`「To emphasize a primary action, color the background rather than the symbol」）。
-3. **顶栏按钮成组**：右上角的几个按钮放进同一个玻璃胶囊（iOS 26 做法）；返回是单独的玻璃圆钮「‹」
-   （`toolbars.md`「Group navigation controls and critical actions … in dedicated, familiar, and visually distinct sections」）。
-4. **玻璃档位改成苹果的说法**：现在 4 档（清透 / 标准 / 磨砂 / 关）。iOS 26.1 起系统里有「清透 / 着色」两档，
-   据报道 iOS 27 改成「更清透 — 默认 — 更着色」滑杆。改成**同样三档的滑杆**，加上：设备不支持模糊、省电模式、高对比度时自动不透明。
-5. 玻璃不再出现在：下拉刷新的圆钮（它在内容层里）——改成普通转圈（`materials.md`「Don't use Liquid Glass in the content layer」）。
-
-### 4.4 导航（`MainHub.kt`、`ThemedHub.kt`、`HubBarEditor.kt`）
-
-| 项 | 现在 | 改成 | 依据 |
-| --- | --- | --- | --- |
-| 底栏 | 经典：玻璃胶囊；留白：平底栏；看板：铺色块；手记：纯文字 + 下划线 | **四套主题同一个浮动玻璃胶囊**：图标 + 单字标签，选中项实心图标 + 主色；主题只换颜色 | `tab-bars.md › Best practices`、`Phone (iOS)`「A tab bar floats above content」 |
-| 底栏数量 | 对话 + 可选 0–2 个 + 我 | 不变（2–4 个，HIG 建议不超过 5 个）。某个标签暂时没内容时照常显示、页面里说明原因，不隐藏不变灰 | `tab-bars.md`「Don't disable or hide tab bar buttons」 |
-| 搜索 | 首页顶行的放大镜 → 全部对话页 | **底栏右端单独一个玻璃圆钮**，点开直接聚焦搜索框（对话 + 设置一起搜，就是现在的 `GlobalSearch`） | `tab-bars.md › Phone`「dedicated search tab at the trailing end」；`search-fields.md`「consider immediately focusing the field」 |
-| 首页顶行 | 搜索 → 语音 → 新对话 | 语音 → 新对话（搜索挪到底栏） | 同上 |
-| 往下滚 | 底栏不动 | 对话列表往下滚时底栏**收成小胶囊**（只剩当前图标），往上滚或点它恢复 | `tab-bars.md › Phone`「minimize the tab bar … when a person scrolls down」 |
-| 宽屏 ≥ 840dp | 左侧竖栏 | iPad 式侧边栏：图标 + 文字，顶上搜索框 | `tab-bars.md › Tablet`、`sidebars.md` |
-| 返回 | 系统返回手势 + 左上角返回 | **不变**：Android 两边都能滑返回，不改成 iOS 只有左边缘；返回动画改成 iOS 的「上一页从左侧露出、变暗」 | 技能的范围规则（第 0 节第 2 条）；20 号文 T6 已有跟手返回 |
-| 首页 → 对话 | 瞬间换（20 号文 T1） | 横向推入，和二级页同一条曲线（20 号文已计划） | `motion.md`「realistic feedback motion」 |
-
-### 4.5 顶栏（`AdaptiveTopAppBar.kt`、`GlassPageTopBar.kt`、`coui/EtaCouiPage.kt`、`ThemeConversationHeader.kt`）
-
-- **列表类页面**（首页、我、设置、二级页）：左边大标题 34 粗，往上滚收成居中 17 半粗小标题，顶栏玻璃 + 滚动边缘效果。
-- **对话页**：iOS「信息」式。左上玻璃圆钮「‹」；中间标题 17 半粗、下面一行模型名 12（点它换模型）；右上一个玻璃圆钮「…」，
-  里面是新对话、查找、导出、分享等（`toolbars.md`「Add a More menu to contain additional actions」）。新对话太常用的话单独留一个钮，最多两个。
-- 四套主题的对话页顶栏（居中胶囊 / 左对齐 / 抬高底色 / 大标题）**统一成上面这一种**。
-
-### 4.6 弹层：分成三种（`EtaSheet.kt`、`coui/EtaCouiOverlays.kt`、`EtaOverlay.kt`、`EtaContextMenu.kt`、`EtaToast.kt`）
-
-| 种类 | 用在 | 样子 | 现在 |
-| --- | --- | --- | --- |
-| **警告框** | 删除确认、清空、退出未保存、严重错误 | 居中小框，标题一句话说情况，2 个按钮；危险按钮红字并且一定有「取消」；不用「确定」当默认按钮 | 已经是居中小框 ✓；全 App 只有 1 处「确定」，改成具体动词 |
-| **菜单** | 长按对话、消息「…」、输入框「+」、下拉选择 | 从按钮/手指位置弹出的玻璃菜单，17 号字，危险项红色放最后，一级子菜单 | 已有 `EtaContextMenu`（24 处）；字号 15 → 17 |
-| **底部面板** | 选模型、来源、子代理进度、附件、技能详情、二维码、各种「编辑」 | **iOS 26 浮动面板**：半屏时四边留缝、四角圆、玻璃底；拉上去变全屏；顶上拖动条；下滑关闭；左上「取消」右上「完成」 | 现在全是居中小框（2026111635 试过贴底面板，2026111642 按你的反馈换回）——见第 8 节 |
-
-提示条（`EtaToastCenter`，103 处）：
-
-- 能在原地反馈的改成原地反馈：「复制」按钮变成 ✓「已复制」1.5 秒、保存按钮显示转圈再变「已保存」
-  （`feedback.md`「Consider integrating status feedback into your interface」；`buttons.md › Mobile`「display an activity indicator」）。
-- 后台完成、跨页面的结果（任务完成、下载好了）保留，但改成**顶部一个小玻璃胶囊**，不从底部弹出（判断：iOS 26 的「已复制」类提示就在顶部）。
-- 预计 103 处里大约一半能改成原地反馈（估计，要逐处看）。
-
-### 4.7 图标（全 App 约 600 处图标引用）
-
-- 不能用 SF Symbols。改用 **Material Symbols Rounded**（Apache 2.0，可变字体）：笔画圆头、可调粗细，最接近 SF Symbols 的观感（判断）。
-- 规则：图标粗细跟旁边文字一致（17 号常规字配 400，15 号以下配 500）；**底栏和选中态用实心**，其余线框；
-  Miuix 玻璃图标、Material 线框/圆角三套合成一套（`tab-bars.md`「Prefer filled symbols」；`SKILL.md › Lens 3`）。
-- 设置页每行左边的彩色圆角方块图标（iOS「设置」的样子），现在已有 `EtaIconTile` 和 8 种块颜色，直接用。
-- 启动图标不动（Android 自适应图标，苹果的分层图标规则不适用）。
-
-### 4.8 列表与设置（`EtaListGroup.kt`、`EtaPreferenceRow.kt`、`SettingsScreen.kt`、`AppearanceSettingsScreen.kt`、`MeHubTab.kt`）
-
-- **分组列表**：灰底上白色圆角卡片，左右 16dp；组上方 13 号次级色小标题，组下方 13 号说明；行高至少 48dp；
-  分隔线从文字起点开始、不贯穿；右侧「值 + ›」，值用次级色。圆角用现有 20dp 档（判断：iOS 26 设置页的分组比旧版更圆，对着真机截图再定）。
-- **对话列表加左滑**：左滑「删除」（红）和「归档」，右滑「置顶」。长按菜单里也保留同样的操作（`context-menus.md`「Always make … available in the main interface」）。
-- **设置精简**（`settings.md`「Minimize the number of settings」「Respect people's systemwide settings」）。外观页拟定：
-
-| 设置项 | 处理 | 理由 |
+| 项 | 现在 | 改成 |
 | --- | --- | --- |
-| 界面主题（四套） | 留 | 这是 App 的个性 |
-| 主色（配色色块） | 留 | `branding.md` 允许品牌色 |
-| 深色 / 浅色 / 跟随系统 | 留，默认跟随系统，挪到外观页最下面（见第 8 节） | HIG 反对，但很多 Android 用户习惯 |
-| 纯黑 | 删 | 深色底改成纯黑后多余 |
-| 9 种调色风格（Material You 的色调方案） | 删 | 这是 Material 的概念，iOS 没有；主题 + 主色已经够 |
-| 玻璃 4 档 | 改成 3 档滑杆 | 第 4.3 节 |
-| 模糊样式（高斯 / 渐进） | 删，固定渐进（滚动边缘效果本来就是渐进） | 一种就够 |
-| 运行发光 3 档 + 亮度 + 发光标记 2 处 | 合成「运行光晕：开 / 关」一项 | 它是招牌，默认开；细调没人会动（判断） |
-| 界面缩放 | 删，跟系统「显示大小」 | 系统已有 |
-| 高刷新率 | 删，跟系统 | 系统已有 |
-| 预测返回 | 删，跟系统 | 系统已有 |
-| 横移返回手势（页面任意位置横滑返回） | 留，默认开 | iOS 26 起也能在页面任意位置横滑返回 |
-| 统计、折叠过程、任务完成提醒、渲染诊断 | 留；渲染诊断挪进「关于 → 诊断」 | 是功能，不是外观 |
+| 对话页、首页底 | 纯白 | 纯白（= iOS `systemBackground`） |
+| 设置、我、列表类页面底 | 纯白 + 白卡片 | **浅灰 `#F2F2F7` + 白卡片**（= iOS 分组背景；冲突，第 16 节）。四套主题各自换一个带主题色倾向的浅灰 |
+| 深色三层 | 经典：`#161616` / `#1F1F1F` / `#262626`；其他三套各带色相 | 经典：**`#000000` / `#1C1C1E` / `#2C2C2E`**（iOS），越靠前的浮层越亮；其他三套保留色相，按同样的「三层、越前越亮」排（冲突，第 16 节） |
+| 主色 | 经典 `#B4532F` | **`#AD4F2C`**：白底 5.34、灰底 4.79（原色在灰底 4.46，不到 4.5）。其他三套主色在灰底上都 ≥ 6，不动 |
+| 主色用在哪 | 发送、选中、排队、上下文圆环、链接…… | 只给：主按钮底色、选中的底栏图标、链接、未读角标（`branding.md`「Apply your app's accent color judiciously」） |
+| `textQuiet` | 经典浅 `#9E9B96`（2.77） | 只许用在禁用态；文字一律 `textTertiary` |
+| `danger` 在下沉底 | 4.39（灰底 4.33、浅红底 4.11） | 浅色加深到 `#C62F2F`：白底 5.46、下沉底 4.96、灰底 4.89、浅红底 4.65 |
+| 主色字在浅主色底（经典浅） | 4.29 | 浅主色底改成灰，或选中行字用 `textPrimary` |
+| 品牌色底上的白字（经典浅） | 3.12 | 品牌色只做图形（圆环、爪印），不放字 |
+| 写死的颜色 | 提示条底、8 种图标块、状态文字 | 语义令牌，深浅各一份 |
+| 高对比度 | 无 | 跟系统：描边加深到 ≥ 3:1，玻璃改不透明，次级文字换成主文字色 |
 
-外观页从约 20 项减到约 8 项。
+### 4.3 间距、圆角、阴影（`EtaSpacing`、`EtaShapes`、`EtaElevation`）
 
-### 4.9 对话页（`AgentChatBody.kt`、`ChatMessageItem.kt`、`AgentChatInputBar.kt`、`ChatComposerSurface.kt`）
+- **页边距**：手机 16、宽屏 24，不变（iOS 也是 16）。四套主题不再各自改页边距（19 号文第 2 节「12 / 18 / 8 / 20dp」那行只留给消息和卡片内部）。
+- **行高**：最小 48（≥ 44pt），不变；分组行之间不加间距，用缩进分隔线。
+- **圆角要「同心」**：浮在屏幕边上的东西（底栏、浮动面板、输入胶囊），圆角 = 屏幕圆角 − 离屏幕边的距离。
+  - 依据：`toolbars.md`「corner radii that are concentric with bar corners」。
+  - 现成的：`AdaptivePageLayout.kt` 已经读了设备屏幕圆角（`readBottomScreenCornerRadiusPx`），直接用。
+- **阴影**：内容层不要阴影；玻璃浮层只留一档很淡的阴影；`EtaElevation` 从 3 档减到 1 档（判断）。
 
-- **输入区**：iOS「信息」式。左边玻璃圆钮「+」（附件、相机、技能），中间玻璃胶囊输入框，右边**主色实心圆形**发送钮（没字时变语音钮）。
-  模型、上下文圆环挪到顶栏标题下面那行（4.5 节），输入区只管输入。
-- **消息**：你发的消息、回答的样式仍由主题决定（气泡颜色、引文竖线、简报块都在内容层，品牌可以放这里：`branding.md`「consider moving it into the content layer」）。
-  统一的只是字号（17）、左右边距（16）、最宽 720dp。
-- **长按消息**：玻璃菜单 + 消息本身浮起放大一点作为预览（`context-menus.md › Mobile`「Prefer a graphical preview」）。
-- **生成式 AI 的规矩**（`generative-ai.md`）：代理要做不可撤销的操作（发消息、付款、删除）先确认——现在已有；
-  回答下方保留「重答 / 换模型重答」（「Make it easy for people to refine or revert」）。这部分基本合规，不动。
-
-### 4.10 动效与触感（`EtaMotion.kt`、`EtaTransitions.kt`）
+### 4.4 动效（`EtaMotion.kt`、`EtaTransitions.kt`、`navigation/EtaNavigationMotion.kt`）
 
 | 场景 | 改成 |
 | --- | --- |
-| 二级页推入 / 返回 | iOS 式：新页从右推入，上一页左移约 1/3 并变暗 |
-| 底部面板 | 从下滑上，下滑跟手关闭 |
-| 警告框 | 放大 1.1 → 1 + 淡入 |
-| 菜单 | 从按钮位置放大展开 |
-| 底栏切换 | 只淡入新页（20 号文 F2） |
-| 系统「关闭动画」 | 全部改成淡入淡出，统一走一个开关（现在 10 个组件各自判断） |
+| 二级页推入 / 返回 | iOS 式：新页从右推入，上一页左移约 1/3 并变暗；跟手返回 |
+| 首页 → 对话 | 同上（现在是瞬间换，20 号文 T1） |
+| 底部面板 | 从下滑上；下滑跟手关；拉到全屏时背后页面缩小一点 |
+| 警告框 | 1.1 → 1 放大 + 淡入 |
+| 菜单 | 从按钮位置展开 |
+| 底栏切换 | 只淡入新页 |
+| 关闭动画 | 一律淡入淡出；32 处写死时长收进令牌 |
 
-触感按 iOS 的三类意思用（`playing-haptics.md`「Use system-provided haptic patterns according to their documented meanings」）：
+### 4.5 触感
 
-| iOS 类别 | 用在 | Android 常量 |
+现有触感表（`EtaFeedback.kt`）基本对得上 iOS 的三类，只改三处：
+
+1. 切底栏、分段、滑杆刻度用「选择」（`SEGMENT_TICK`）；
+2. 任务失败、需要你处理用「通知·警告 / 错误」（`REJECT`），现在都是 `Confirm`；
+3. 删除、清空这类危险动作确认时用「警告」。
+
+依据：`playing-haptics.md`「Use system-provided haptic patterns according to their documented meanings」。
+
+## 5. 控件逐个对照
+
+### 5.1 图标
+
+- **换库**：改用 **Material Symbols Rounded**（Apache 2.0，可变字体，能调粗细，圆头笔画，最接近 SF Symbols 的观感——判断）。
+- **粗细**：跟旁边文字一致（17 号配 400，15 号以下配 500）。
+- **实心 / 线框**：底栏和选中态用实心，其余线框。
+- **一套到底**：Material 线框 / 圆角 / 实心、Miuix 图标四种来源合成一套。
+
+依据：`tab-bars.md`「Prefer filled symbols」；`icons.md`。
+
+### 5.2 控件表
+
+| 控件 | 现在（数量） | iOS 对应 | 改法 | 依据 |
+| --- | --- | --- | --- | --- |
+| 按钮 `EtaButton` | 117；主按钮黑底白字，另有浅色、透明、主色字、危险 5 种 | 主按钮（主色铺底）、普通（灰底主色字）、纯文字、危险（红字） | 主按钮改主色铺底白字（第 16 节）；5 种减到 4 种；一屏最多 1–2 个主按钮；耗时操作按钮里转圈 | `buttons.md › Style`、`› Mobile` |
+| 开关 | 68 | 开关（只在列表行里） | 样子照 iOS（圆钮、开是主色）。行外的 6 处（定时任务行尾、技能行、工具卡、角色世界书、模型行）都在行里，保留 | `toggles.md`「Use the switch toggle style only in a list row」 |
+| 下拉选择 | 57 | 弹出按钮：行右侧显示当前值 + `⌃⌄`，点了在行旁边弹菜单，当前项打勾 | 统一成这一种；`EtaWindowSpinnerPreference`（小窗里选）去掉 | `pop-up-buttons.md`「Give people a way to predict a pop-up button's options」 |
+| 胶囊选择 `EtaChoiceChip` | 19 | 2–5 个互斥项 → 分段控件；更多 → 弹出按钮 | 电脑会话权限预设、定时任务周期、子代理设置等逐个换 | `segmented-controls.md`「Limit the number of segments」 |
+| 分段 `EtaSegmented` | 5 | 分段控件 | 样子照 iOS（灰底、白色滑块） | 同上 |
+| 页内标签 + 左右滑页 | 服务商详情 1 处、`HorizontalPager` 2 处 | 顶部分段控件，内容不左右滑 | 换分段控件 | `segmented-controls.md`「Consider a segmented control to switch between closely related subviews」 |
+| 单选 / 复选 | 4 / 5 | iOS 没有单选圈和复选框：选一个 → 行尾打勾；多选 → 编辑模式左侧圆圈 | 换成打勾行；多选沿用「选择对话」的圆圈样式 | `menus.md`「Consider using a checkmark」 |
+| 日期时间 | 定时任务编辑页用系统日历对话框 | 行内紧凑日期选择：行右侧显示日期，点开在原地展开 | 换成行内展开；分钟按 5 分钟一档 | `pickers.md`「Avoid switching views to show a picker」「Use a compact date picker」「less granularity when specifying minutes」 |
+| 滑杆 | 7 | 滑杆，两端放小图标 | 样子照 iOS；刻度触感 | `sliders.md` |
+| 输入框 | 91 | 分组行里的输入框（无边框、左标签右内容）或独立圆角框 | 设置类表单改成分组行内；**每个都指定键盘类型**（网址、数字、邮箱、密码）和回车键；有内容时右侧「清除」钮；密钥框（21 处）保持遮挡 | `text-fields.md`、`virtual-keyboards.md` |
+| 搜索框 `EtaSearchField` | 17 | 圆角灰底 + 放大镜 + 占位字 + 清除 + 「取消」 | 获得焦点时右侧出「取消」；有范围的加分段（设置搜索：全部 / 外观 / 模型……） | `search-fields.md`「Use a scope bar」 |
+| 转圈 | 23 | 活动指示器 | 能知道进度的改进度条（小模型下载、Linux 安装、备份恢复） | `progress-indicators.md` |
+| 骨架 | 6 | 系统没有骨架，但允许「尽快显示点东西」 | 保留，颜色跟分组底 | `loading.md`「Show something as soon as possible」 |
+| 空状态 | 32（有按钮 6） | 内容不可用视图：图标 + 标题 + 一句说明 + 一个按钮 | 每个都给下一步按钮 | `writing.md`「Provide clear next steps on any blank screens」 |
+| 卡片 `EtaCard` / `Card(` | 12 / 58 | 分组列表 | 文字为主的卡片改分组列表；只有图片为主（角色卡、生图、常用任务）保留卡片 | `lists-and-tables.md`、`collections.md` |
+| 分隔线 | 181 | 从文字起点开始的细线 | 统一缩进 | `lists-and-tables.md` |
+| 角标 | 16 | 红底白字椭圆，只用于重要的事 | 未读、需要你处理用红；数量类不用角标 | `tab-bars.md`「Reserve badges for critical information」 |
+| 下拉刷新 | `EtaPullRefresh`（玻璃圆钮） | 系统转圈在列表顶上 | 去掉玻璃（它在内容层） | `materials.md`「Don't use Liquid Glass in the content layer」 |
+| 折叠 / 展开 | 工作过程、分组折叠 | 展开三角 / 「显示更多」 | 一屏最多一个展开钮的规矩不适用于列表（判断），保留；统一三角图标 | `disclosure-controls.md` |
+| 图片查看 `ChatImageViewer` | 全屏，有飞入飞出 | 全屏看图：点一下隐藏工具栏，下拉关闭 | 加「点一下隐藏工具」；下拉关 | `going-full-screen.md`「Prioritize content by temporarily hiding toolbars」 |
+| 分享 | 系统分享面板 13 处 | 系统分享面板 | 不变 | `activity-views.md` |
+| 文字选择 | 消息用自定义选择 `TurnTextSelection` | 系统编辑菜单 | 能用系统选择的地方用系统（判断：要先查当初为什么自定义，可能是长消息性能） | `edit-menus.md` |
+
+### 5.3 弹层分工（`EtaSheet`、`coui/EtaCouiOverlays`、`EtaOverlay`、`EtaContextMenu`、`EtaToast`）
+
+| 种类 | 用在 | 样子 |
 | --- | --- | --- |
-| 选择（selection） | 切底栏、滑杆刻度、分段切换 | `SEGMENT_TICK` / `CLOCK_TICK` |
-| 撞击（impact） | 长按弹出菜单、面板拉到顶 | `LONG_PRESS` / `GESTURE_END` |
-| 通知（notification） | 任务完成（成功）、需要你处理（警告）、失败（错误） | `CONFIRM` / `REJECT` |
+| **警告框** | 删除不能恢复的东西、退出未保存、严重错误 | 居中小框；标题一句话；最多 2–3 个按钮；危险按钮红字，一定有「取消」；不用「确定」 |
+| **操作菜单** | 长按、「…」、「+」、下拉选择 | 玻璃菜单，从手指或按钮处展开，17 号字，危险项红色放最后，最多一级子菜单 |
+| **底部面板** | 选模型、来源、子代理进度、附件、二维码、技能详情、导入预览、编辑类小表单 | iOS 26 浮动面板：半屏时四边留缝、四角圆、玻璃底；拉上去全屏；拖动条；下滑关；左上「取消」右上「完成」 |
+| **整页** | 长表单（服务商新建、定时任务编辑、角色编辑） | 推入的二级页，不放在弹窗里 |
+| **顶部小胶囊** | 后台完成、已复制等跨页结果 | 玻璃小胶囊从顶部滑下，2 秒消失（判断） |
 
-现在的触感调用里 `LongPress` 最多（13 处），有些用在了「选择」场景，要逐处对。
+依据：`modality.md`、`alerts.md`、`sheets.md`、`context-menus.md`、`feedback.md`。
 
-### 4.11 文案
+全 App 约 100 处弹窗按这张表逐个归类（第 8 节每页写了数量）。**这和「全部居中小框」的现行规矩冲突**，见第 16 节。
 
-- 按钮写「会发生什么」：「删除对话」不写「确定」，「保存更改」不写「提交」；同一个动作全流程同一个词（「归档」→「已归档」）（`SKILL.md › Lens 5`）。
-- 警告框标题说清楚情况，正文只在有用时写（`alerts.md`「Include informative text only if it adds value」）。
-- 苹果的「标题式大小写」只影响英文版：英文按钮、菜单、标题改成 Title Case（`SKILL.md › Lens 5`）。中文不受影响。
+## 6. 导航外壳
 
-### 4.12 四套主题（改 19 号文第 2 节的表）
+| 项 | 现在 | 改成 | 依据 |
+| --- | --- | --- | --- |
+| 底栏 | 四套四个样子 | 一个浮动玻璃胶囊；图标 + 单字标签；选中实心 + 主色；主题只换颜色 | `tab-bars.md › Phone` |
+| 搜索 | 首页顶行 → 全部对话页 | 底栏右端独立玻璃圆钮，点开直接聚焦（对话 + 设置一起搜） | `tab-bars.md`「dedicated search tab at the trailing end」 |
+| 下滚 | 底栏不动 | 对话列表下滚时底栏收成小胶囊，上滚或点它恢复 | `tab-bars.md`「minimize the tab bar」 |
+| 宽屏 | 左侧竖栏 | iPad 式侧边栏 | `sidebars.md` |
+| 顶栏 | 各页各样 | 大标题 34 → 滚动收成 17 居中；返回是单独玻璃圆钮「‹」；右侧按钮进同一个玻璃胶囊；超过两个收进「…」 | `toolbars.md` |
+| 滚动边缘 | 顶栏透出模糊；关模糊时退实色 | 顶部、底部各一条「模糊 + 渐隐」带，栏本身不铺底色；关模糊时保留实色退路 | `layout.md › Visual hierarchy`；`scroll-views.md › Scroll edge effects` |
+| 返回 | 系统手势 + 左上角 + 「横移返回」 | 不变：Android 两边都能滑，iOS 26 也支持页面任意处横滑返回 | 技能范围规则 |
+| 底栏编辑 `HubBarEditor` | 选两个可选格 | 保留（iPad 上 HIG 也鼓励自定义标签栏，默认 ≤ 5 个） | `tab-bars.md › Tablet`「Let people customize the tab bar」 |
+
+## 7. 对话页（AI 专有部件）
+
+| 部件 | 现在 | 改成 | 依据 |
+| --- | --- | --- | --- |
+| 顶栏 `HomeConversationTopBar` / `ThemeConversationHeader` | 四套主题四种；模型选择在输入框旁 | 「‹」+ 居中标题 17 半粗 + 下一行模型名 12（点开选模型面板）+「…」（新对话、查找、导出、分享、设置） | `toolbars.md` |
+| 输入区 `AgentChatInputBar` / `ChatComposerSurface` | 输入胶囊里放模型、上下文圆环、工具 | 左「+」玻璃圆钮（附件、相机、技能、命令）；中间玻璃胶囊输入框；右主色实心圆形发送钮（空时变语音）；上下文圆环挪到顶栏模型名旁 | `liquid-glass.md`「color the background」 |
+| 「+」菜单 | Miuix 普通弹出列表（20 号文 T10） | 统一玻璃菜单 | `context-menus.md` |
+| 排队条 `AgentChatQueueStrip` | 输入栏上方胶囊 | 保留；样子跟顶部小胶囊一致 | — |
+| 等首字 `PendingReplyIndicator` | 一行提示 | 保留；用活动指示器 + 「正在连接 / 排队 / 读上下文」 | `progress-indicators.md`「display a description that provides additional context」 |
+| 工作过程 `AgentWorkProcess` / `TurnProcessFold` | 折叠一行摘要，展开时间线 | 保留结构；摘要行用「▸ 想了 3 次 · 5 步」+ 展开三角；运行中的那一步用活动指示器；失败步红色图标 + 文字 | `disclosure-controls.md`、`generative-ai.md`「Factor processing time into your design」 |
+| 工具条目 `AgentToolActivity` | 时间线节点 | 保留；36dp 可点区补到 44 | `accessibility.md` |
+| 任务完成卡 `TaskCompletionCard` | 卡片 + 文字按钮（主要的主色） | 保留卡片（它是结果）；按钮改成一个主按钮 + 一个普通按钮 | `buttons.md` |
+| 来源 `MessageSourcesSheet` | 胶囊 → 居中小框 | 胶囊 → 底部面板（半屏） | `sheets.md` |
+| 统计小字 `ChatStatsPopover` | 11sp 等宽，最淡色（经典浅 2.77:1），点开小窗 | 颜色换 `textTertiary`（≥ 4.98）；字号进令牌 | `accessibility.md › Vision` |
+| 子代理 `SubagentActivitySheet` | 行 → 面板 | 行 → 底部面板，可拉全屏 | `sheets.md` |
+| 工作流卡 `WorkflowRunCard` | 卡片 | 保留，状态用图标 + 文字，不只靠颜色 | `color.md`「Avoid relying solely on color」 |
+| 长按消息 | 菜单 | 菜单 + 消息浮起作为预览 | `context-menus.md`「Prefer a graphical preview」 |
+| 查找 `ChatFindDialog` | 居中小框 | 顶栏变成搜索框，键盘上方「上一个 / 下一个」（判断：iOS 网页查找的样子） | `search-fields.md` |
+| 选择多条 `ConversationSelectionControls` | 自有样式 | iOS 编辑模式：左侧圆圈，底部工具栏放操作 | `lists-and-tables.md`「Let people edit a table」 |
+| 回答操作 | 复制、重答、换模型重答 | 不变；复制后按钮原地变「✓」 | `generative-ai.md`「Make it easy for people to refine or revert」 |
+
+## 8. 逐页
+
+表里「弹 / 提 / 框」= 该区域弹窗 / 提示条 / 输入框数量。没写的都按第 4–7 节的通用规则改（字号、分组列表、顶栏、弹层分工、图标）。
+
+### 8.1 底栏页
+
+| 页 | 现在 | 改成 |
+| --- | --- | --- |
+| 对话首页·经典 | 输入卡 + 对话列表 | 大标题「对话」+ 语音、新对话两个钮；输入卡；按日期分组的列表（白卡）；左滑删除 / 归档、右滑置顶 |
+| 对话首页·留白 | 一句提问 + 输入框 + 3 条最近 | 结构不变；导航、顶栏统一 |
+| 对话首页·看板 | 刊头 + 两栏 + 最近 5 条 | 结构不变；44 号数字进令牌；两栏在 200% 字号时变一栏 |
+| 对话首页·手记 | 日期 + 一周 + 当天对话 | 结构不变；纯文字导航改成统一底栏 |
+| 全部对话 `ConversationPanePanel` | 搜索、分组、多选、归档 | 顶上常驻搜索框；分组列表；编辑模式多选；删除走「最近删除」+ 撤销，不弹框 |
+| 任务 `TasksScreen` | 进行中、常用任务卡（弹 4 提 2） | 分段控件「进行中 / 常用 / 已完成」；常用任务保留卡片（有图标、能放桌面）；长按菜单的操作在卡片「…」里也有 |
+| 电脑 `DesktopSessionsScreen` | 最近 + 按工作区分组（可收起） | 分组列表；分组可收起用展开三角；连接状态条放顶栏标题下 |
+| 定时 `ScheduledTasksScreen` | 权限条 + 列表 + 行尾开关（弹 4 提 7） | 分组列表；行尾开关保留；权限条改成列表顶上的「需要你处理」行（带红点） |
+| 终端 `ConsoleScreen` / `UserTerminalScreen` | 控制台 + 块式；键条；工具条 36dp | 保持深色等宽（内容层）；工具条按钮补到 44；会话列表改底部面板 |
+| 角色 `CharacterLibraryScreen` | 2:3 竖版卡片 | 保留卡片网格（图片为主）；导入走底部面板 |
+| 技能 `AgentSkillsScreen` | 列表 + 开关（弹 5 提 3） | 分组列表；导入预览改底部面板；分享改系统分享 |
+| 记忆 `AgentMemoryScreen` | 顶部开关预算 + 文档；阅读 / 编辑切换 | 分段控件「阅读 / 编辑」放顶栏下；编辑时顶栏右侧「完成」主按钮 |
+| 图片 `ImageGenGalleryScreen` | 三列方格；长按删；右上清空 | 保留三列；删除给撤销；清空用警告框 |
+| 我 `MeHubTab` | 刊头 → 模型 → 能力格 → 任务 / 底栏 / 用量 / 引导 → 九组设置 | 大标题「我」+ 刊头；能力格保留（图标块网格）；九组设置挪到「设置」一个入口里（第 12 节），「我」只放常用的 |
+
+### 8.2 设置与外观
+
+| 页 | 现在（弹 / 提 / 框） | 改成 |
+| --- | --- | --- |
+| 设置 `SettingsScreen` | 9 组 56 行（弹 5、提 10） | iPhone「设置」样式：顶上搜索框、每行左侧彩色图标块、右侧当前值 + ›；分组重排（第 12 节） |
+| 设置搜索 `SettingsSearch` | 独立页 | 合进设置页顶上的搜索框（获得焦点时整页变搜索结果） |
+| 外观 `AppearanceSettingsScreen` | 约 20 项 | 约 8 项（第 12.2 节） |
+| 配色 `AppearanceColorSection` | 焦糖、壁纸、8 预设、自定义 | 保留；色块网格选中打勾 |
+| 主题 `ThemePresetPreference` | 四套 | 保留；每套给一张缩略图 |
+| 摄像头光圈 `CameraRingSettingsScreen` | 对着开孔调位置大小 | 看第 16 节第 11 条：去掉则整页删 |
+| 悬浮助手 `AssistantOverlaySettingsScreen` | 设置 | 分组列表 |
+| 上下文压缩、对话标题、模型预设 | 各自页面 | 分组列表；模型预设左滑删除 |
+| 触感、语言、助手扩展、关于 | 行 | 分组列表；「关于」里放诊断导出、渲染诊断、版本 |
+
+### 8.3 模型与服务商
+
+| 页 | 现在 | 改成 |
+| --- | --- | --- |
+| 服务商列表 `ModelProviderListScreen` | 列表（弹 7、框 12，四个服务商页合计） | 分组列表：「已启用 / 未启用」；行左侧服务商图标块 |
+| 服务商详情 `ModelProviderDetailScreen` | 页内标签 + 左右滑 | 顶部分段「连接 / 模型」；连接表单改分组行内输入框；网址框用网址键盘、密钥框用密码键盘 |
+| 新建服务商 | 页面 | 整页表单，右上「保存」主按钮，未填必填项时灰 |
+| 远程导入模型 `RemoteModelImportSheet` | 小框 | 底部面板全屏，编辑模式多选 |
+| 社区目录 `CommunityCatalogScreens` | 列表 | 分组列表 + 搜索 |
+| 账号登录 `ProviderAccountControls` | 按钮 | 一个主按钮「登录」，登录中按钮里转圈 |
+
+### 8.4 工具、扩展、系统
+
+| 页 | 改成 |
+| --- | --- |
+| 工具 `AgentToolsScreen` / `ToolCard` | 卡片改分组列表；每行开关 |
+| 网页工具 `WebToolsSettingsScreen` | 分组列表 |
+| MCP `McpServersScreen`（弹 4、框 4） | 名字改「外部工具（MCP）」；新建改整页表单；删除用警告框，正文去掉「此操作无法撤销」套话 |
+| 子代理 `SubagentSettingsScreen`（框 4、胶囊 2） | 名字改「分身」或「子助手」（第 11 节）；胶囊换分段；删除框去掉文件路径 |
+| 系统增强 `SystemEnhanceScreen` | 分组列表 |
+| 权限 `PermissionHealthScreen` | 每个权限一行：状态（✓ / 需要开启）+ 一个「去开启」按钮；按钮明确说会打开系统设置 |
+| 操作安全 `ActionSafetyScreen` | 应用列表 + 搜索；选中打勾 |
+| 操作记录 `ActionTimelineScreen` | 按时间分组列表；清除用警告框 |
+| 任务证据 `TaskEvidenceStorageScreen` | 分组列表 |
+| 本地诊断 `LocalDiagnosticsScreen` | 挪进「关于 → 诊断」 |
+| 本地小模型 `FastLayerScreen` | 分组列表；下载用进度条（有百分比）；报告用表格行 |
+| 用量 `UsageScreen` | 图表保持简单常见的柱状；加「以表格查看」给读屏 |
+| 备份 `DataBackupScreen` | 分组列表；导出导入用系统文件选择；进度条 |
+
+### 8.5 语音
+
+| 页 | 改成 |
+| --- | --- |
+| 语音设置 `SpeechSettingsScreen` 及识别、播报、OSS 子页（下拉 11、提 5） | 分组列表；下拉统一成弹出按钮；服务商字段改行内输入框 |
+| 语音控制 `SpeechControls` | 5 处 36dp 按钮补到 44；录音中有波形 + 「停止」，录音状态用读屏实时播报 |
+| 试听 | 播放中按钮变「停止」（已是），用系统音量 |
+
+### 8.6 电脑会话（DSH，仅自用）
+
+| 页 | 现在（弹 20、提 10、胶囊 12、框 14） | 改成 |
+| --- | --- | --- |
+| 电脑对话 `DesktopChatScreen` | 复用聊天组件 | 跟第 7 节同步 |
+| 工作台面板 `DesktopDeskSheets` | 团队看板、上下文、耗时 | 底部面板，分段切换三块 |
+| 会话控制 `DesktopSessionControls` | 权限预设等胶囊 | 胶囊换分段或弹出按钮 |
+| 提问 `DesktopQuestionSheet` | 面板 | 底部面板；选项是打勾行 |
+| 文件 `DesktopFilesSheet` | 预览 | 底部面板全屏；图片、PDF 用全屏查看 |
+| 定时 `DesktopSchedulesScreen` | 列表 + 胶囊 5 | 分组列表；周期用弹出按钮 |
+| 连接设置 `DesktopBridgeSettingsScreen` | 分区 | 分组列表；常驻通知三档用分段 |
+
+### 8.7 终端与 Linux
+
+| 页 | 改成 |
+| --- | --- |
+| Linux 环境 `LinuxEnvironmentScreen` | 安装用进度条（有阶段文字）；失败说原因 + 「重试」 |
+| 文件 `LinuxFilesScreen` | iOS「文件」式列表：图标 + 名字 + 大小日期 |
+| 共享文件夹 `SharedFoldersScreen` | 分组列表；左滑移除 |
+| 工作区 `WorkspaceScreen` | 导入导出结果原地显示（已区分成败） |
+| 守护任务、会话列表 | 小框 → 底部面板 |
+
+### 8.8 角色与生图
+
+| 页 | 改成 |
+| --- | --- |
+| 角色详情 `CharacterDetailScreen` / `CharacterHero` | 主视觉保留（模糊头像底是内容层，合规）；按钮补到 44 |
+| 角色编辑 `CharacterEditorScreen`（框 26） | 整页表单，分组行内输入；长文本字段推入单独编辑页 |
+| 世界书、人设、记忆 | 分组列表；左滑删除 |
+| 角色阅读 `CharacterReaderDialog` | 小框 → 全屏面板 |
+| 导入、二维码、分享 | 底部面板；分享走系统 |
+| 生图设置 `ImageGenSettingsScreen`（下拉 7、框 10） | 分组列表；下拉换弹出按钮 |
+| 生图卡片 `GeneratedImageMessageCard` | 10 处写死字号进令牌；长按菜单：保存、分享、删除 |
+
+### 8.9 其他
+
+| 页 | 改成 |
+| --- | --- |
+| 浏览器 `AgentBrowserScreen` | 地址栏放底部（iOS Safari 的位置）；前进后退在底栏 |
+| 引导 `OnboardingScreen` | 五步保留；每步一行：图标块 + 标题 + 说明 + 按钮；当前步高亮；完成打勾 |
+| 首页空状态 `HomeEmptyState` | 建议胶囊保留 |
+
+## 9. 系统层面
+
+| 项 | 现在 | 改成 | 依据 |
+| --- | --- | --- | --- |
+| 启动 | 系统启动画面，等外观配置读完才出首帧（`StartupSplash.kt`） | 不变；启动画面只放图标，不放字、不做品牌展示；重开时回到上次的对话 | `launching.md`「Downplay the launch experience」「Restore the previous state」 |
+| 引导 | 新装自动弹一次，五步可跳过 | 不变；另加「情境小提示」：第一次进电脑会话、第一次开定时任务时各一条一次性提示，代替在引导里讲 | `onboarding.md`「Consider providing a collection of context-specific tips」 |
+| 权限说明 | 引导和权限页里各有说明 | 每个权限的说明写清「用它做什么」；页面上只放一个按钮，并写明会跳到系统设置；不在系统弹窗前加误导性的自制弹窗 | `privacy.md`「Include only one button and make it clear that it opens the system alert」 |
+| 通知 | 运行中实况（进度、停止、允许 / 拒绝）、定时、电脑提醒、后台命令、朗读 | 方向对；内容精简到一眼能看懂：标题是任务名、正文是「第 3 / 8 步 · 打开微信」；完成后显示结果几秒再收起；需要你处理的才响铃 | `live-activities.md`「Focus on important information that people need to see at a glance」；`managing-notifications.md`「accurately representing the urgency」 |
+| 通知里的隐私 | — | 锁屏时不显示消息正文、验证码等敏感内容 | `notifications.md`「Avoid including sensitive … information」 |
+| 桌面小组件 `ChatWidget` | 「写消息」+ 进行中任务数 / 步数；一种尺寸 | 加小、中两种尺寸：小 = 进行中任务的进度；中 = 进度 + 最近 2 个对话；跟系统深浅色和动态取色 | `widgets.md`「Prefer dynamic information」「Offer widgets in multiple sizes」 |
+| 长按图标快捷方式 | 新对话、语音 + 最近对话 | 不变；每个快捷方式配图标；最近对话那几条不要频繁变（判断：按置顶优先） | `home-screen-quick-actions.md`「Avoid making unpredictable changes」 |
+| 屏幕边缘流光 | 运行时亮，三档 + 亮度 | **招牌**，保留；减成开 / 关；跟「关闭动画」时改成静态描边 | `motion.md` |
+| 顶栏标记、摄像头光圈 | 两种额外的光 | 建议去掉（第 16 节） | `live-activities.md`「Don't add elements … that draw attention to the Dynamic Island」 |
+| 悬浮胶囊、接管小窗 | 悬浮窗 | 玻璃胶囊，和顶部小胶囊同一样子；最小 44 | `liquid-glass.md` |
+| 语音浮层 | 浮层 | 玻璃面板；识别中的文字实时显示 | — |
+| 折叠屏 | 只按宽度 600 / 840 断点 | 读折痕（`WindowInfoTracker` / `FoldingFeature`）：半折时上半屏看对话、下半屏放输入；不把按钮放在折痕上 | `designing-for-iphone-duo.md`「Adapt your layout when the device folds」「Account for asymmetry」 |
+| 实体键盘 | 只有终端处理按键 | 对话页：回车发送、Shift+回车换行；Ctrl+F 查找、Ctrl+N 新对话、Ctrl+K 搜索；按住 Ctrl 显示快捷键表（Android 自带） | `keyboards.md` |
+
+## 10. 无障碍清单（每期验收都要过）
+
+1. 8 套配色所有文字 ≥ 4.5:1（大字 ≥ 3:1），用脚本算，写进测试。
+2. 所有可点元素 ≥ 44dp（现约 20 处不够）。
+3. 页面标题、分组小标题标成读屏标题；图标按钮都有说明；装饰图标不进读屏。
+4. 200% 字号：不截断重要文字，横排变竖排，四套主题截图。
+5. 「关闭动画」：全部动画变淡入淡出或直接变。
+6. 高对比度：描边 ≥ 3:1、玻璃不透明。
+7. 不只靠颜色：状态都有图标或文字。
+8. 图表有表格视图。
+9. 读屏顺序：对话页 顶栏 → 消息 → 输入；底栏可用自定义操作切换（已有）。
+10. 内容变化要读出来：运行状态、排队数、错误（现在只有 3 处 `liveRegion`）。
+
+## 11. 文案
+
+1. **术语表**（主界面讲人话，高级页可括注英文）：
+
+| 现在 | 主界面里改成（建议） | 高级页 |
+| --- | --- | --- |
+| Agent | 胖小胖 | 不变 |
+| Subagent | 分身 | 分身（Subagent） |
+| MCP | 外部工具 | 外部工具（MCP） |
+| Token / token | 用量 | token |
+| API 密钥 | 密钥 | API 密钥 |
+| Root | 不变（用户都这么叫，判断） | — |
+| SSE、JSON、OSS、Base64 | 只出现在高级页 | — |
+
+2. **按钮说会发生什么**：
+   - 「删除对话」，不写「确定」；
+   - 同一个动作全流程同一个词：「归档」→「已归档」。
+3. **警告框**：
+   - 标题直接问「删除"XX"？」；
+   - 正文只写有用的后果（「角色图片和剧情记忆会一起删除，已有对话保留」）；
+   - 删掉「此操作无法撤销」套话——有「最近删除」的东西本来就能恢复；
+   - 不写文件路径。
+4. **错误**：
+   - 说哪里出错、怎么办，不道歉；
+   - 按钮写「重试」「去设置」。
+5. **英文版**：按钮、菜单、标题统一用 Title Case。
+
+## 12. 设置重排
+
+### 12.1 设置目录（9 组 56 行）
+
+| 现在 | 改成 |
+| --- | --- |
+| 模型 / 对话与记忆 / 扩展 / 工具 / 后台执行 / 通用 / 系统助手 / 权限与增强 / 关于 | 顶部：账号（服务商）一行 → **常用**：模型、对话与记忆、外观、语音 → **能力**：工具、外部工具、技能、分身、系统助手 → **后台**：后台执行、定时、权限与增强 → **通用**：触感、语言、数据与备份 → **关于**（版本、诊断、证据存储、渲染诊断） |
+
+依据：`settings.md`「Put general, infrequently changed settings in your custom settings area」「prefer letting people modify task-specific options without going to your settings area」。
+
+和任务相关的选项挪到用的地方，例如「对话标题生成」挪到对话页「…」菜单的「对话设置」。
+
+### 12.2 外观页（约 20 → 约 8 项）
+
+| 设置项 | 处理 | 理由 |
+| --- | --- | --- |
+| 界面主题（四套） | 留 | App 个性 |
+| 配色 | 留 | 品牌色 |
+| 深色 / 浅色 / 跟随系统 | 留，默认跟随，放最下（第 16 节） | HIG 反对，Android 用户需要 |
+| 纯黑 | 删 | 深色改纯黑后多余 |
+| 9 种调色风格 | 删 | Material 概念 |
+| 玻璃 4 档 | 改成「更清透 — 默认 — 更着色」3 档滑杆；不支持模糊、省电、高对比时自动不透明 | iOS 26.1 起有「清透 / 着色」，据报道 iOS 27 改滑杆 |
+| 模糊样式 | 删（固定渐进） | 一种够了 |
+| 运行发光 3 档 + 亮度 + 标记 2 处 | 合成「运行流光：开 / 关」 | 招牌只留一个 |
+| 界面缩放 | 删 | 跟系统「显示大小」 |
+| 高刷新率 | 删 | 跟系统 |
+| 预测返回 | 删 | 跟系统 |
+| 横移返回 | 留，默认开 | iOS 26 也有 |
+| 统计、折叠过程、任务完成提醒 | 留，挪进「对话与记忆」 | 不是外观 |
+| 渲染诊断 | 挪进「关于 → 诊断」 | 开发用 |
+
+## 13. 四套主题（改 19 号文第 2 节）
 
 | 19 号文第 2 节的行 | 改成 |
 | --- | --- |
-| 导航样式 | **删掉这一行**：四套同一个玻璃底栏，只换颜色 |
-| 对话页顶栏 | **删掉这一行**：四套同一个顶栏 |
+| 导航样式 | 删：统一玻璃底栏，只换颜色 |
 | 首页 | 保留差异（内容层） |
+| 对话页顶栏 | 删：统一 |
 | 你发的消息 | 保留差异（内容层） |
-| 间距、宽度、圆角 | 只保留消息和卡片的圆角差异；页面边距统一 16 |
+| 间距、宽度、圆角 | 页边距统一 16；只留消息、卡片内部的圆角和最宽差异 |
 | 「我」刊头 | 保留差异（内容层） |
+| 新增：分组背景浅灰 | 每套一个带色相的浅灰（判断：经典 `#F2F2F7`，留白偏青、看板偏蓝、手记偏粉，各自验对比度） |
 
-## 5. 涉及的文件（粗估）
+## 14. 涉及的文件（粗估）
 
 | 部分 | 主要文件 | 规模 |
 | --- | --- | --- |
-| 令牌 | `EtaTypography`、`EtaColors`、`EtaPresetColors`、`EtaSpacing`、`EtaShapes`、`EtaMotion` | 小，但影响全 App |
-| 导航 | `MainHub`、`ThemedHub`、`HubBarEditor`、`GlobalSearch`、`ChatHubTab`、`FocusHome`、`JournalHome`、`TaskBoardHome` | 中 |
-| 顶栏 | `AdaptiveTopAppBar`、`GlassPageTopBar`、`TopBarBackdrop`、`coui/EtaCouiPage`、`ThemeConversationHeader`、`HomeConversationTopBar` | 中 |
-| 弹层 | `EtaSheet`（42 处调用）、`coui/EtaCouiOverlays`、`EtaOverlay`、`EtaContextMenu`、`EtaToast`（103 处调用） | 大 |
-| 图标 | 约 600 处图标 import | 大，但多是机械替换 |
-| 列表与设置 | `EtaListGroup`、`EtaPreferenceRow`、`EtaPreferenceGroupItem`、`SettingsScreen`、`AppearanceSettingsScreen`、`MeHubTab`、`ConversationPanePanel` | 中 |
-| 对话页 | `AgentChatBody`、`ChatMessageItem`、`AgentChatInputBar`、`ChatComposerSurface`、`AgentChatModelControls` | 中 |
-| 测试 | `FontAuditTest`、`MainHubScreensTest`、`ThemeBrowseFlowsTest`、`AppearanceColorsScreensTest`；截图全部重做 | 中 |
-| 三种语言字符串 | 删掉的设置项、改名的按钮 | 小 |
+| 令牌 | `ui/theme/*` | 小，影响全 App |
+| 图标 | 约 600 处 import | 大，机械替换 |
+| 控件 | `EtaButton`、`EtaControls`、`EtaSelectionPreferences`、`EtaDropdownPreference`、`EtaChoiceChip`、`EtaSegmented`、`EtaSearchField`、`EtaListGroup`、`EtaPreferenceRow`、`ListEmptyState`、`EtaPullRefresh` | 中 |
+| 弹层 | `EtaSheet`（42）+ 其他小框约 60、`EtaToast`（103）、`coui/EtaCouiOverlays`、`EtaOverlay`、`EtaContextMenu` | 大 |
+| 导航与顶栏 | `MainHub`、`ThemedHub`、`GlobalSearch`、`AdaptiveTopAppBar`、`GlassPageTopBar`、`TopBarBackdrop`、`coui/EtaCouiPage`、`navigation/*` | 中 |
+| 对话页 | `AgentChatBody`、`ChatMessageItem`、`AgentChatInputBar`、`ChatComposerSurface`、`HomeConversationTopBar`、`ChatStatsPopover`、`MessageSourcesSheet`、`ChatFindDialog`、`ConversationSelectionControls` | 中 |
+| 各页 | 第 8 节约 70 个页面文件 | 大 |
+| 系统层面 | `ChatWidget`、`AgentExecutionService`（通知文案）、`AgentAmbientGlow`、`CameraRingSettingsScreen`、`LauncherChatShortcuts` | 中 |
+| 字符串 | 三种语言：术语、按钮、警告框、删掉的设置项 | 中 |
+| 测试 | `FontAuditTest`、`MainHubScreensTest`、`ThemeBrowseFlowsTest`、`AppearanceColorsScreensTest`、真机模式截图；新增对比度测试、44dp 测试 | 中 |
 
-## 6. 分期（按技能的顺序：无障碍 → 惯例 → 手艺 → 打磨）
+## 15. 分期
 
-每期一到两个版本，每期结束给你装一次看。
+按技能的顺序：无障碍 → 惯例 → 手艺 → 打磨。每期一到两个版本，每期装给你看。
 
-| 期 | 内容 | 看得见的变化 |
+| 期 | 内容 | 验收 |
 | --- | --- | --- |
-| 1 · 令牌 | 字号表、颜色（主色微调、深色三层、语义色、`textQuiet` 修正）、高对比度、统一减少动态开关 | 字变大一号；深色变纯黑；布局不变 |
-| 2 · 导航外壳 | 统一玻璃底栏 + 右端搜索钮 + 滚动收起；大标题顶栏；滚动边缘效果；iOS 式推入返回 | 四套主题的底栏、顶栏变成一样 |
-| 3 · 弹层 | 警告框 / 菜单 / 底部面板分工；提示条改原地反馈和顶部胶囊 | 选择、编辑类弹窗从下面出来 |
-| 4 · 列表与设置 | 灰底分组列表、彩色图标块、左滑操作、外观设置精简 | 设置页像 iPhone「设置」 |
-| 5 · 对话页与图标 | 输入区、对话顶栏、长按预览；换图标库；触感对照表 | 对话页像「信息」 |
-| 6 · 收口 | 19 号文改表、文案巡检、200% 字号 / TalkBack / 关闭动画 / 高对比 验收 | — |
+| 1 · 无障碍与令牌 | 字号表、64 处写死字号、颜色修正（`textQuiet`、`danger`、主色）、深色三层、高对比度、读屏标题、44dp、角标 11 | 对比度测试、44dp 测试、200% 截图 |
+| 2 · 控件 | 按钮、开关、弹出按钮、分段、打勾行、日期、输入框键盘、搜索框、空状态按钮、换图标库 | 控件截图逐个对 |
+| 3 · 导航外壳 | 统一底栏 + 搜索钮 + 收起；大标题顶栏；滚动边缘；转场；宽屏侧边栏；折叠屏 | 四套主题截图 |
+| 4 · 弹层 | 警告框 / 菜单 / 底部面板 / 整页分工，约 100 处归类；提示条 103 处改原地反馈或顶部胶囊；删除对话改「最近删除」+ 撤销 | 逐处清单打勾 |
+| 5 · 对话页 | 顶栏、输入区、工作过程、来源、统计、查找、多选、长按预览、键盘快捷键 | 真机录屏 |
+| 6 · 各页与设置 | 第 8 节逐页；设置重排；外观精简 | 逐页截图 |
+| 7 · 系统层面与文案 | 通知文案、小组件两尺寸、光晕收口、情境提示、术语表、警告框文案、英文大小写 | 通知截图、三语核对 |
 
-## 7. 风险
+## 16. 需要你拍板的（括号里是建议）
 
-1. **Android 用户的习惯**：底部面板、纯黑深色、灰底设置页都是 iOS 的样子，用 Android 的人可能觉得「不像安卓」。这正是第 8 节要你选的。
-2. **性能**：底栏收起、面板玻璃会多几块要录制的背景。中低端机上沿用现有的「不支持就不透明」退路，20 号文 F3 先量。
-3. **字号变大**：一屏内容变少；手记主题的一周日历、看板两栏在小屏可能挤，要在 200% 字号截图里看。
-4. **工作量**：弹层和图标两块都是全 App 范围的替换，分期做，每期能单独回退。
+| # | 问题 | 选项 |
+| --- | --- | --- |
+| 1 | 浅色背景（现行：纯白） | A 全部纯白 / **B 对话页纯白，设置 / 我 / 列表页浅灰分组底** |
+| 2 | 弹窗（现行：全部居中小框） | A 全部居中小框 / **B 按 5.3 节分工：确认和报错用小框，选择和编辑用 iOS 26 浮动底部面板（四边留缝，不贴底），长表单用整页** |
+| 3 | 深色底 | A 保留暖炭灰 / **B 经典用 iOS 纯黑三层，其他三套保留色相** |
+| 4 | 四套主题的底栏、对话页顶栏 | **A 统一** / B 各自保留 |
+| 5 | App 内深浅色开关 | A 删 / **B 留，默认跟随系统** |
+| 6 | 菜单字号（现行 15） | **A 17** / B 15 |
+| 7 | 正文字号 | **A 17** / B 16 |
+| 8 | 搜索位置 | **A 底栏右端** / B 首页顶行 |
+| 9 | 主按钮颜色（现行黑底，「与 Claude 一致」） | **A 主色铺底** / B 保留黑底 |
+| 10 | 删除对话 | **A 不弹框，给撤销 +「最近删除」保留 30 天** / B 保留确认框 |
+| 11 | 摄像头开孔光圈、顶栏发光标记 | **A 去掉，只留屏幕边缘流光** / B 保留 |
+| 12 | 术语（11 节的表） | **A 主界面讲人话，高级页括注英文** / B 不改 |
+| 13 | 外观设置精简（12.2 节） | 逐行同意 / 不同意 |
+| 14 | 设置目录重排（12.1 节） | **A 按表** / B 不动 |
+| 15 | 提示条 | **A 能原地反馈的改原地，其余顶部小胶囊** / B 保持底部提示条 |
+| 16 | 图标库 | **A Material Symbols Rounded** / B 保留现有 |
+| 17 | 消息文字选择 | **A 先查当初为什么自定义，能换系统的就换** / B 不动 |
 
-## 8. 需要你拍板的（每条我写了建议）
+回我编号 + 选项就行（比如「1B 2B 3A …」），没选的按建议做。第 1、2、6、9 条会推翻你以前定的规矩，请特别看。拍板后我先做第 1 期。
 
-| # | 问题 | 选项 | 建议 |
-| --- | --- | --- | --- |
-| 1 | 浅色背景（19 号文定的「纯白」） | A 全部纯白　B 对话页纯白、设置/我/列表页 iOS 浅灰分组底 | **B**：这是 iOS 最有辨识度的地方；对话页仍是纯白 |
-| 2 | 弹窗（2026111642 你选了居中小框） | A 全部居中小框　B 确认/报错用居中小框，选择/编辑用 iOS 26 浮动底部面板 | **B**：iOS 26 的半屏面板四边留缝、不贴底，和当时那版贴底面板不一样；先拿「选模型」一个面板试 |
-| 3 | 深色底 | A 保留暖炭灰 `#161616`　B iOS 纯黑 `#000` + 卡片 `#1C1C1E` | **B**，同时删「纯黑」开关 |
-| 4 | 四套主题的导航和对话页顶栏 | A 统一成一个（主题只换颜色和内容区）　B 保留各自样子 | **A** |
-| 5 | App 里的深浅色开关 | A 删掉，只跟随系统（HIG 原文）　B 保留，默认跟随系统 | **B**：Android 上有人需要，这是有意偏离 |
-| 6 | 菜单字号（2026120401 定为 15） | A 改成 iOS 的 17　B 保留 15 | **A**，和行标题同大 |
-| 7 | 正文字号 | A 17（iOS 默认）　B 保留 16 | **A** |
-| 8 | 搜索位置 | A 底栏右端圆钮（iOS 26）　B 留在首页顶行 | **A** |
-| 9 | 外观设置精简（4.8 节的表） | 逐行同意 / 不同意 | 按表 |
-| 10 | 提示条 | A 能原地反馈的都改，剩下的挪到顶部小胶囊　B 保持底部提示条 | **A** |
+## 17. 风险
 
-你回我编号和选项就行（比如「1B 2A 3B …」），没选的按建议做。拍板后我先做第 1 期。
+1. **「不像安卓」**：底部面板、灰底设置、纯黑深色都是 iOS 的样子。
+2. **性能**：
+   - 底栏收起、面板玻璃会多几块要录制的背景；
+   - 中低端机沿用「不支持就不透明」的退路；
+   - 20 号文 F3 先量。
+3. **字号变大**：一屏内容少约 6%；看板两栏、手记一周日历在小屏要变一栏。
+4. **工作量**：弹层（约 100 + 103 处）和图标（约 600 处）是全 App 替换，分期做，每期能单独回退。
+5. **测试**：截图全部重做；新增对比度和 44dp 测试。
 
-## 9. 出处
+## 18. 出处
 
-- Apple Design Skill：https://github.com/dickwu/apple-design-skill （本文引用的 `xxx.md` 都在它的 `references/hig/` 下，是苹果官网原文）
+- Apple Design Skill：https://github.com/dickwu/apple-design-skill （文中 `xxx.md` 都在它的 `references/hig/` 下，是苹果官网原文的副本）
 - 苹果 HIG 标签栏：https://developer.apple.com/design/human-interface-guidelines/tab-bars
 - 苹果「采用液态玻璃」：https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass
 - iOS 27 评测（标签栏、玻璃设置）：https://www.macstories.net/stories/ios-and-ipados-27-review/2/
 - iOS 27 设计爆料：https://9to5mac.com/2026/05/13/ios-27s-new-design-leak-sounds-a-lot-like-what-ive-been-wanting-most/
-- 其他同类技能（没采用，仅比较）：https://github.com/ehmo/platform-design-skills 、https://github.com/justinwetch/HIGAgentSkills
-- 对比度：本文的比值按 WCAG 公式从十六进制色值算出。
+- 同类技能（仅比较）：https://github.com/ehmo/platform-design-skills 、https://github.com/justinwetch/HIGAgentSkills
+- 对比度：按 WCAG 公式从 `EtaColors.kt`、`EtaPresetColors.kt` 的十六进制色值算出（脚本：遍历 8 套配色 × 8 种文字色 × 4 种底色）。
