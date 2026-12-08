@@ -48,7 +48,7 @@ internal val LocalEtaLevelCovered = compositionLocalOf { false }
 
 /** 二级页推入的几何：上一层让出的比例、暗下去的比例（和 Miuix 默认过渡一致）。 */
 internal object EtaLevelGeometry {
-    const val CoveredShift = 0.25f
+    const val CoveredShift = 0.30f
     const val CoveredDim = 0.1f
 
     /** 下一层的横向位移（占宽度的比例，正数往右）；[progress] 为 1 表示完全进来。 */

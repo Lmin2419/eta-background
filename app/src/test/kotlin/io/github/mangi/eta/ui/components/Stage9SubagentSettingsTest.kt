@@ -105,13 +105,15 @@ class Stage9SubagentSettingsTest {
             val setText = androidx.compose.ui.semantics.SemanticsActions.SetText
             panel.nodes().first { it.config.getOrNull(setText) != null }.config[setText].action!!(androidx.compose.ui.text.AnnotatedString("Model A"))
             panel.advance(30)
-            panel.click(text("Model A")); panel.advance(40)
-            persist(tick = { panel.advance() }) {
-                kotlinx.coroutines.withTimeout(30_000) {
-                    RuntimeConfigRepository.subagentSettingsFlow().first { it.profiles["explore"]?.modelId == "stage9-A" }
-                }
+            // The search field echoes the query. Click the actual result, identified by its
+            // model-id subtitle, then wait for the role detail to show the committed choice.
+            panel.click(text("A"))
+            text("Fixture / Model A")
+            persist {
                 val saved = SettingsDataStore.subagentSettings()
-                assertEquals("stage9-C", saved.modelId); assertEquals("stage9-B", saved.profiles["coder"]?.modelId)
+                assertEquals("stage9-A", saved.profiles["explore"]?.modelId)
+                assertEquals("stage9-C", saved.modelId)
+                assertEquals("stage9-B", saved.profiles["coder"]?.modelId)
             }
         } finally { panel.close(); owner.pause().stop().destroy() }
     }

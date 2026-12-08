@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaToolbarActions
+import io.github.mangi.eta.ui.components.EtaToolbarAction
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.etaAnimateItem
@@ -104,17 +106,12 @@ internal fun CharacterLibraryScreen(
         title = stringResource(R.string.character_library_title),
         onBack = onBack,
         actions = {
-            if (store.readingImport) {
-                InfiniteProgressIndicator(size = 24.dp)
-            } else EtaIconButton(onClick = importCard, enabled = !store.busy) {
-                Icon(EtaSymbols.FileUpload, contentDescription = stringResource(R.string.character_action_import_card))
-            }
-            EtaIconButton(onClick = { store.editLinkDraft("") }, enabled = !store.busy && !store.readingImport) {
-                Icon(EtaSymbols.Link, contentDescription = stringResource(R.string.role_link_import))
-            }
-            EtaIconButton(onClick = createCharacter, enabled = !store.busy) {
-                Icon(EtaSymbols.Add, contentDescription = stringResource(R.string.character_action_create))
-            }
+            if (store.readingImport) InfiniteProgressIndicator(size = 24.dp)
+            EtaToolbarActions(
+                EtaToolbarAction(stringResource(R.string.character_action_create), EtaSymbols.Add, !store.busy, createCharacter),
+                EtaToolbarAction(stringResource(R.string.character_action_import_card), EtaSymbols.FileUpload, !store.busy && !store.readingImport, importCard),
+                EtaToolbarAction(stringResource(R.string.role_link_import), EtaSymbols.Link, !store.busy && !store.readingImport) { store.editLinkDraft("") },
+            )
         },
     ) {
         item(key = "search") {

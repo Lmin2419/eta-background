@@ -43,7 +43,7 @@ class EtaLevelHostTest {
     @Test fun geometryMatchesTheSecondaryPagePush() {
         assertEquals(1f, EtaLevelGeometry.topOffset(0f))
         assertEquals(0f, EtaLevelGeometry.topOffset(1f))
-        assertEquals(-0.25f, EtaLevelGeometry.baseOffset(1f))
+        assertEquals(-0.30f, EtaLevelGeometry.baseOffset(1f))
         assertEquals(0.9f, EtaLevelGeometry.baseAlpha(1f), 0.0001f)
         assertEquals(1f, EtaLevelGeometry.baseAlpha(0f))
         // 越界的进度（弹簧收尾）不让页面跑出屏幕。

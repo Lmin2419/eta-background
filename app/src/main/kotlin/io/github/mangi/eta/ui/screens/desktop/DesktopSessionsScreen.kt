@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaToolbarActions
+import io.github.mangi.eta.ui.components.EtaToolbarAction
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.animation.core.tween
@@ -307,23 +309,15 @@ internal fun DesktopSessionsContent(
         refreshing = sessions.loading,
         onRefresh = onRefresh.takeIf { connected && ready },
         actions = {
-            if (ready) {
-                EtaIconButton(onClick = { searching = !searching; if (!searching) onQueryChange("") }) {
-                    Icon(EtaSymbols.Search, contentDescription = stringResource(R.string.desktop_search_hint))
-                }
-                EtaIconButton(
-                    onClick = {
-                        val workspaceId = recent.firstOrNull()?.workspaceId
-                        onCreate(sessions.workspaces.firstOrNull { it.id == workspaceId } ?: sessions.workspaces.firstOrNull())
-                    },
-                    enabled = connected && !creating,
-                ) {
-                    Icon(EtaSymbols.Add, contentDescription = stringResource(R.string.desktop_new_session))
-                }
-            }
-            EtaIconButton(onClick = onOpenSettings) {
-                Icon(EtaSymbols.Settings, contentDescription = stringResource(R.string.desktop_settings_title))
-            }
+            val settingsAction = EtaToolbarAction(stringResource(R.string.desktop_settings_title), EtaSymbols.Settings, run = onOpenSettings)
+            if (ready) EtaToolbarActions(
+                EtaToolbarAction(stringResource(R.string.desktop_new_session), EtaSymbols.Add, connected && !creating) {
+                    val workspaceId = recent.firstOrNull()?.workspaceId
+                    onCreate(sessions.workspaces.firstOrNull { it.id == workspaceId } ?: sessions.workspaces.firstOrNull())
+                },
+                EtaToolbarAction(stringResource(R.string.desktop_search_hint), EtaSymbols.Search) { searching = !searching; if (!searching) onQueryChange("") },
+                settingsAction,
+            ) else EtaToolbarActions(settingsAction)
         },
         overlay = overlay,
     ) {

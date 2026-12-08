@@ -243,13 +243,32 @@ internal fun ConversationPanePanel(
                     DesktopPaneRow(row, { workspace.onOpenDesktopSession(row.id) }, etaAnimateItem())
                 }
                 items(section.visibleConversations, key = { it.id }) { conversation ->
+                    val ids = setOf(conversation.id)
+                    EtaSwipeRow(
+                        trailing = stringResource(if (archived) R.string.eta_unarchive else R.string.eta_archive),
+                        onTrailing = {
+                            toastVersion++
+                            if (archived) {
+                                undo = null
+                                toast = resources.getString(R.string.eta_unarchived_count, management.unarchive(ids, null))
+                            } else {
+                                val change = management.archive(ids)
+                                undo = change.takeIf { it.ids.isNotEmpty() }
+                                toast = if (change.skipped > 0) resources.getString(R.string.eta_archived_skipped, change.ids.size, change.skipped)
+                                    else resources.getString(R.string.eta_archive_done, change.ids.size)
+                            }
+                        }, modifier = etaAnimateItem(),
+                        leading = stringResource(if (conversation.isPinned) R.string.eta_unpin else R.string.eta_pin),
+                        onLeading = { management.pin(ids, !conversation.isPinned) }, enabled = hub && !selecting
+                    ) {
                     ConversationTextRow(conversation, if (selecting) conversation.id in selectedIds else state.selectedConversationId == conversation.id, state.searchQuery,
                         taskStatuses[conversation.id] ?: TaskVisualStatus.Running.takeIf { conversation.isActiveRun }, selecting,
                         unseen = finishedUnseen[conversation.id],
                         { if (selecting) selectedIds = if (conversation.id in selectedIds) selectedIds - conversation.id else selectedIds + conversation.id
                           else onConversationSelected(conversation.id) },
                         { _ -> if (selecting) selectedIds = selectedIds + conversation.id else paneMenuAnchor.open { menuTarget = conversation } },
-                        groupName = groupNames[conversation.groupId], modifier = etaAnimateItem())
+                        groupName = groupNames[conversation.groupId], modifier = Modifier)
+                    }
                 }
             }
             desktopByTime.keys.filter { it !in consumedTimes }.sorted().forEach { time ->

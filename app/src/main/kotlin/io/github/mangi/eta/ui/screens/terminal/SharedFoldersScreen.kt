@@ -134,6 +134,7 @@ internal fun SharedFoldersScreen(
                 mounts.forEachIndexed { index, mount ->
                     val missing = sourceExists[mount.sourcePath] == false
                     if (index > 0) EtaPreferenceDivider(hasLeading = false)
+                    io.github.mangi.eta.ui.components.EtaSwipeRow(stringResource(R.string.action_delete), { removeTarget = mount }) {
                     EtaPreference(
                         title = mount.name,
                         summary = buildString {
@@ -164,6 +165,7 @@ internal fun SharedFoldersScreen(
                             }
                         },
                     )
+                    }
                 }
                 EtaPreferenceDivider(hasLeading = false)
                 EtaPreference(

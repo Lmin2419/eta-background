@@ -61,6 +61,7 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
         } else onDay(selected.plusWeeks(delta).toEpochDay())
     }
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
+        ThemeSectionTitle(stringResource(R.string.hub_tab_chat), stringResource(R.string.theme_all_conversations), openAll)
         ThemeHomeHeader(stringResource(R.string.theme_journal_title), openAll, actions.onVoice, actions.onCompose,
             Modifier.padding(start = 16.dp, end = 4.dp))
         LazyColumn(Modifier.weight(1f).etaPageScroll().padding(horizontal = 16.dp)) {

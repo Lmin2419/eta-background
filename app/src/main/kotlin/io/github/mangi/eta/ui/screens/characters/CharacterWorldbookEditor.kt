@@ -79,6 +79,11 @@ internal fun LazyListScope.characterWorldbookEditor(
             modifier = Modifier
                 .padding(horizontal = CharacterCardPadding, vertical = 8.dp),
         ) {
+            io.github.mangi.eta.ui.components.EtaSwipeRow(stringResource(R.string.action_delete),
+                onTrailing = {
+                    onExpandEntry(null)
+                    store.updateWorldbook { book -> book.copy(entries = book.entries.filterIndexed { i, _ -> i != index }) }
+                }, enabled = enabled) {
             EtaArrowPreference(
                 title = entry.name.take(120).ifBlank { stringResource(R.string.character_worldbook_entry_default_title, index + 1) },
                 summary = when {
@@ -103,6 +108,7 @@ internal fun LazyListScope.characterWorldbookEditor(
                     )
                 },
             )
+            }
             if (expandedEntry == index) {
                 CharacterWorldbookEntryEditor(
                     entry = entry,

@@ -67,9 +67,7 @@ class ChatFindRootTest {
         fun draft() = panel.nodes().single { node -> node.config.contains(SemanticsActions.SetText) &&
             generateSequence(node) { it.parent }.any { it.config.getOrNull(SemanticsProperties.TestTag) == "composer-draft-field" } }
         fun openSearch() {
-            fun menu() = if (preset == AppearanceThemePreset.MULBERRY) panel.nodes().firstOrNull {
-                it.config.getOrNull(SemanticsProperties.TestTag) == "themed-conversation-menu"
-            } else text(title)
+            fun menu() = text(title)
             waitFor("conversation menu anchor") { menu() != null }
             panel.click(checkNotNull(menu()))
             panel.advance(25)

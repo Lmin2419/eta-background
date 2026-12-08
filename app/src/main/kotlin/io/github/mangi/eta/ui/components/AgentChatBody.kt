@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.runtime.mutableFloatStateOf
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import io.github.mangi.eta.ui.components.coui.etaBackdrop
 
@@ -425,8 +428,17 @@ private fun AgentChatScaffold(
     val couiGlassActive = messageCouiBackdrop != null && android.os.Build.VERSION.SDK_INT >= 34 && EtaCouiSupport.shaders
     val glassBackdrop = trackRenderSource("消息区(Miuix)",
         if (couiGlassActive) null else rememberEtaGlassBackdrop(EtaTheme.colors.canvas))
+    val hinge = io.github.mangi.eta.ui.layout.tabletopHinge()
+    var windowTop by remember { mutableFloatStateOf(0f) }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned {
+        windowTop = it.positionInWindow().y
+    }) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val split = hinge?.let { with(density) { (it.top - windowTop).toDp() } }?.takeIf { it > 0.dp && it < maxHeight }
+    val lowerPane = if (split != null) (maxHeight - split).coerceAtLeast(0.dp) else 0.dp
+    val seam = if (split != null && hinge != null) with(density) { hinge.height().toDp() } else 0.dp
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(
             left = 0.dp,
@@ -435,6 +447,7 @@ private fun AgentChatScaffold(
             bottom = 0.dp,
         ),
         bottomBar = {
+            Box(Modifier.fillMaxWidth().heightIn(min = lowerPane).padding(top = seam), contentAlignment = Alignment.BottomCenter) {
             androidx.compose.runtime.CompositionLocalProvider(LocalEtaGlassBackdrop provides glassBackdrop,
                 io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides messageCouiBackdrop) {
             val selected = LocalMessageSelection.current?.selected
@@ -476,6 +489,7 @@ private fun AgentChatScaffold(
                 onCancelMessageEdit = onCancelMessageEdit,
                 backgroundCompacting = backgroundCompacting,
             ) else Spacer(Modifier.height(12.dp).navigationBarsPadding().imePadding())
+            }
             }
         },
     ) { innerPadding ->
@@ -533,6 +547,7 @@ private fun AgentChatScaffold(
             )
         }
         }
+    }
     }
 }
 

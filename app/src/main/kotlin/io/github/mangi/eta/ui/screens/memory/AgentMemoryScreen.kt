@@ -139,6 +139,7 @@ internal fun AgentMemoryScreen(
                 state = state,
                 mode = currentMode,
                 onModeChange = { mode = it },
+                onClear = { showClearDialog = true },
                 onDraftChange = { onAction(AgentMemoryAction.DraftChanged(it)) },
                 modifier = Modifier
                     .weight(1f)
@@ -221,11 +222,17 @@ private fun MemoryDocumentCard(
     mode: MemoryViewMode,
     onModeChange: (MemoryViewMode) -> Unit,
     onDraftChange: (String) -> Unit,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MiuixTheme.colorScheme
     val overLimit = state.draftBytes > state.maxBytes
     EtaCard(modifier = modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+        io.github.mangi.eta.ui.components.EtaSwipeRow(
+            trailing = stringResource(R.string.ui_clear_all_memory_a43bd3),
+            onTrailing = onClear,
+            enabled = !state.isLoading && !state.isSaving && state.draft.isNotEmpty(),
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -253,6 +260,7 @@ private fun MemoryDocumentCard(
                 )
             }
             MemoryModeSwitch(mode = mode, enabled = !state.isLoading, onModeChange = onModeChange)
+        }
         }
         Box(
             modifier = Modifier

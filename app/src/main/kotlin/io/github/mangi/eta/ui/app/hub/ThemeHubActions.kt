@@ -45,8 +45,6 @@ internal fun ThemeHomeHeader(
                 style = EtaTheme.type.largeTitle, color = ink, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         } else Spacer(Modifier.weight(1f))
-        ThemeAction(EtaSymbols.Search,
-            androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.conversation_search_hint), onSearch, tint = ink)
         if (onVoice != null) ThemeAction(EtaSymbols.Mic,
             androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.hub_compose_voice), onVoice, tint = ink)
         ThemeAction(EtaSymbols.Add,

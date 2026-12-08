@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.etaPageScroll
@@ -90,7 +91,10 @@ internal fun FocusHome(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ThemeHomeHeader(title = null, onSearch = openAll, onVoice = null, onNew = actions.onCompose)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            EtaButton(stringResource(R.string.theme_all_conversations), openAll, kind = io.github.mangi.eta.ui.components.EtaButtonKind.Ghost)
+            Box(Modifier.weight(1f)) { ThemeHomeHeader(title = null, onSearch = openAll, onVoice = null, onNew = actions.onCompose) }
+        }
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val available = maxHeight
@@ -160,7 +164,7 @@ internal fun FocusHome(
 
                 if (recent.isNotEmpty() && !expanded) {
                     Spacer(modifier = Modifier.height(28.dp))
-                    ThemeSectionTitle(stringResource(R.string.history_recent), stringResource(R.string.theme_all_conversations), openAll)
+                    ThemeSectionTitle(stringResource(R.string.history_recent))
                     recent.forEach { ThemeConversationRow(it, actions.onConversationSelected) }
                 }
                 Spacer(modifier = Modifier.height(48.dp))

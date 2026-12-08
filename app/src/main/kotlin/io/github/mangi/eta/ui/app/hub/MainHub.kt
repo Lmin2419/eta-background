@@ -2,6 +2,8 @@ package io.github.mangi.eta.ui.app.hub
 
 import io.github.mangi.eta.ui.components.EtaSymbols
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.core.Animatable
@@ -26,6 +28,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.input.nestedscroll.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import io.github.mangi.eta.ui.components.CircleIconButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -97,6 +107,19 @@ internal fun hubTabIcon(tab: HubTab): ImageVector = when (tab) {
     HubTab.Me -> EtaSymbols.AccountCircle
 }
 
+private fun selectedHubIcon(tab: HubTab): ImageVector = when (tab) {
+    HubTab.Chat -> EtaSymbols.ChatFilled
+    HubTab.Tasks -> EtaSymbols.TaskAltFilled
+    HubTab.Desktop -> EtaSymbols.ComputerFilled
+    HubTab.Scheduled -> EtaSymbols.ScheduleFilled
+    HubTab.Terminal -> EtaSymbols.TerminalFilled
+    HubTab.Characters -> EtaSymbols.ContactsFilled
+    HubTab.Skills -> EtaSymbols.MenuBookFilled
+    HubTab.Memory -> EtaSymbols.NeurologyFilled
+    HubTab.Images -> EtaSymbols.ImageFilled
+    HubTab.Me -> EtaSymbols.AccountCircleFilled
+}
+
 /**
  * 主页：几个标签 + 浮在内容上的玻璃导航（手机在底部，宽屏在左侧）。每个标签的滚动位置等状态各自保留。
  * [tabs] 是底部从左到右的标签（17.0 可自定义）；[onEditBar] 不为空时长按导航打开「底部导航」设置。
@@ -110,31 +133,47 @@ internal fun MainHub(
     badges: HubBadges,
     tabs: List<HubTab> = HubBar.tabs(HubBar.defaults(desktopPaired = true)),
     onEditBar: (() -> Unit)? = null,
+    onSearch: () -> Unit = {},
+    keyboardVisible: Boolean = WindowInsets.isImeVisible,
     content: @Composable (HubTab) -> Unit,
 ) {
     val labels = tabs.map { hubTabLabel(it) }
-    val icons = tabs.map(::hubTabIcon)
+    val icons = tabs.map { if (it == tab) selectedHubIcon(it) else hubTabIcon(it) }
     val counts = tabs.map { when (it) { HubTab.Tasks -> badges.tasks; HubTab.Desktop -> badges.desktop; else -> 0 } }
     val selectedIndex = tabs.indexOf(tab).coerceAtLeast(0)
-    val imeVisible = WindowInsets.isImeVisible
+    val imeVisible = keyboardVisible
     val holder = rememberSaveableStateHolder()
-    val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
-    if (preset != io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC) {
-        ThemedHub(preset, tabs, tab, counts, onTab, onEditBar, imeVisible) {
-            CompositionLocalProvider(LocalHubTabPage provides HubTabPage(bottomInset = 0.dp)) {
-                HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
+    var minimized by remember(tab) { mutableStateOf(false) }
+    val threshold = with(LocalDensity.current) { 40.dp.toPx() }
+    val detector = remember(tab, threshold) {
+        object : NestedScrollConnection {
+            var distance = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (tab == HubTab.Chat && source == NestedScrollSource.UserInput && consumed.y != 0f) {
+                    if (consumed.y * distance < 0) distance = 0f
+                    distance = (distance + consumed.y).coerceIn(-threshold, threshold)
+                    if (distance <= -threshold) minimized = true
+                    if (distance >= threshold) minimized = false
+                }
+                return Offset.Zero
             }
         }
-        return
     }
+    val shortcuts = tabs.filter { it != tab }.map { dest ->
+        CustomAccessibilityAction(hubTabLabel(dest)) { onTab(dest); true }
+    }
+    val collapseDuration = EtaTheme.motion.duration(250)
+    val searchLabel = stringResource(R.string.hub_settings_search)
+    val searchButton: @Composable () -> Unit = { CircleIconButton(EtaSymbols.Search, searchLabel, onSearch) }
     val pageBackground = if (tab == HubTab.Chat) EtaTheme.colors.canvas else EtaTheme.colors.groupedCanvas
     val backdrop = rememberEtaBackdrop("主页导航")
-    BoxWithConstraints(Modifier.fillMaxSize().background(pageBackground)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(pageBackground).nestedScroll(detector)
+        .semantics { customActions = shortcuts }) {
         val wide = maxWidth >= 840.dp
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val page = HubTabPage(bottomInset = if (wide) 0.dp else HubBarReserve)
-        Box(Modifier.fillMaxSize().etaBackdrop(backdrop).background(pageBackground)
-            .padding(start = if (wide) 96.dp else 0.dp)) {
+        Box(Modifier.fillMaxSize().then(if (!wide && !imeVisible) Modifier.etaBackdrop(backdrop) else Modifier).background(pageBackground)
+            .padding(start = if (wide) 152.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
                 HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
             }
@@ -149,23 +188,32 @@ internal fun MainHub(
         val haptics = LocalHapticFeedback.current
         val editBar = onEditBar?.let { edit -> { haptics.performHapticFeedback(HapticFeedbackType.LongPress); edit() } }
         if (wide) {
-            if (EtaCouiSupport.liquidControls) {
-                GlassNavigationRail(items, selectedIndex, { onTab(tabs[it]) }, layer,
-                    modifier = Modifier.fillMaxHeight().longPressToEdit(editBar), showToggle = false)
-            } else {
-                PlainHubBar(labels, icons, counts, tabs, tab, onTab, editBar, vertical = true,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp))
+            Column(Modifier.align(Alignment.CenterStart).widthIn(max = 148.dp).fillMaxHeight()
+                .statusBarsPadding().navigationBarsPadding().padding(horizontal = 8.dp)) {
+                searchButton()
+                PlainHubBar(labels, icons, counts, tabs, tab, onTab, editBar, vertical = true, modifier = Modifier)
             }
-        } else if (imeVisible) {
-            // 打字时（终端、记忆等）导航让开，不挡输入框。
-        } else if (EtaCouiSupport.liquidControls) {
-            GlassNavigationBar(items, selectedIndex, { onTab(tabs[it]) }, layer,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp).padding(bottom = 14.dp).widthIn(max = 420.dp)
-                    .longPressToEdit(editBar))
-        } else {
-            PlainHubBar(labels, icons, counts, tabs, tab, onTab, editBar, vertical = false,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 20.dp)
-                    .padding(bottom = 14.dp + navInset).widthIn(max = 420.dp))
+        } else if (!imeVisible) {
+            io.github.mangi.eta.ui.components.BottomScrollEdge(layer, pageBackground,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = navInset))
+            val position = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 16.dp).widthIn(max = 440.dp)
+            io.github.mangi.eta.ui.components.EtaAnimatedContent(minimized, modifier = position,
+                transitionSpec = { androidx.compose.animation.fadeIn(tween(collapseDuration)) togetherWith
+                    androidx.compose.animation.fadeOut(tween(collapseDuration)) }, label = "hub-navigation") { compact ->
+                if (compact) Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    io.github.mangi.eta.ui.components.EtaButton(labels[selectedIndex], { minimized = false })
+                    searchButton()
+                } else if (EtaCouiSupport.liquidControls && !EtaTheme.colors.increasedContrast) {
+                    GlassNavigationBar(items, selectedIndex, { onTab(tabs[it]) }, layer,
+                        modifier = Modifier.longPressToEdit(editBar), defaultWindowInsetsPadding = false,
+                        selectedColor = EtaTheme.colors.accent, trailingAction = searchButton)
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlainHubBar(labels, icons, counts, tabs, tab, onTab, editBar, vertical = false,
+                        modifier = Modifier.weight(1f))
+                    searchButton()
+                }
+            }
         }
     }
 }
@@ -219,13 +267,13 @@ private fun PlainHubBar(
                     .then(if (selected) Modifier.background(EtaTheme.colors.textPrimary.copy(alpha = 0.08f)) else Modifier)
                     .combinedClickable(remember { MutableInteractionSource() }, null, role = Role.Tab,
                         onLongClick = onLongPress, onLongClickLabel = null) { onTab(t) }
-                    .semantics { this.selected = selected }
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .testTag("theme-tab-" + t.name).semantics { this.selected = selected }
+                    .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp).padding(horizontal = 3.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icons[i], null, Modifier.size(25.dp), tint = color)
-                    Text(labels[i], style = EtaTheme.type.caption, color = color)
+                    Text(labels[i], maxLines = 1, style = EtaTheme.type.micro, color = color)
                 }
                 if (counts[i] > 0) Box(Modifier.align(Alignment.TopEnd)) { HubBadge(counts[i]) }
             }

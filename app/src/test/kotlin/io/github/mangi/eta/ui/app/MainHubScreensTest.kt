@@ -231,8 +231,9 @@ class MainHubScreensTest {
                 }.single { it.label == me }
                 assertTrue(action.action())
             }) {
-                io.github.mangi.eta.ui.app.hub.ThemedHub(preset, tabs, HubTab.Chat, listOf(0, 0, 0),
-                    onTab = { selected = it }, onEdit = null, keyboardVisible = true) { }
+                AgentAppTheme(io.github.mangi.eta.data.model.AppearanceSettings(themePreset = preset), false) {
+                    MainHub(HubTab.Chat, { selected = it }, HubBadges(), tabs = tabs, keyboardVisible = true) { }
+                }
             }
             assertEquals(preset.name, HubTab.Me, selected)
         }
@@ -263,7 +264,7 @@ class MainHubScreensTest {
                         assertTrue(edit.config[androidx.compose.ui.semantics.SemanticsActions.SetText].action!!
                             .invoke(androidx.compose.ui.text.AnnotatedString("帮我整理日程")))
                         panel.advance(6)
-                        tap(context.getString(io.github.mangi.eta.R.string.conversation_search_hint))
+                        tap(context.getString(io.github.mangi.eta.R.string.theme_all_conversations))
                         tap(context.getString(io.github.mangi.eta.R.string.action_back))
                         tap(context.getString(io.github.mangi.eta.R.string.focus_send))
                         assertEquals(listOf("帮我整理日程"), prompts)
@@ -290,7 +291,7 @@ class MainHubScreensTest {
                     else -> error("unexpected preset")
                 }
                 // 三套主题的搜索按钮都在首页右上角，进的是同一个「全部对话」。
-                tap(context.getString(io.github.mangi.eta.R.string.conversation_search_hint))
+                tap(context.getString(io.github.mangi.eta.R.string.theme_all_conversations))
                 assertTrue("整理本周工作进展" in panel.texts())
                 tap(context.getString(io.github.mangi.eta.R.string.action_back))
             }) {

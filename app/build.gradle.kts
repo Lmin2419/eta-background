@@ -46,7 +46,7 @@ android {
         minSdk = 33
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026120902
+        versionCode = 2026120903
         versionName = "3.3.5"
 
         ndk {
@@ -180,6 +180,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation("androidx.window:window:1.5.0")
     coreLibraryDesugaring(libs.desugar.jdk.libs.nio)
     implementation(libs.glance.appwidget)
     implementation(libs.tink.android)

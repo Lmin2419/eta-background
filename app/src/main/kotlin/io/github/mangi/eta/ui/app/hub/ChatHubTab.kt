@@ -98,11 +98,6 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
     var selectedDay by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toEpochDay()) }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     fun back() { level = ChatHubLevel.Home }
-    if (preset == AppearanceThemePreset.CLASSIC) {
-        // 经典主题首页就是完整列表，没有第二层。
-        pages.SaveableStateProvider(ChatHubLevel.Home.name) { ConversationManager(state, modelLabel, actions, bottom, null) }
-        return
-    }
     // 20 号方案 20.1：「全部对话」是第二层，和二级页同一套推入，返回手势能预览首页。
     val backState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
     androidx.navigationevent.compose.NavigationBackHandler(backState,
@@ -114,7 +109,9 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
         topColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas,
         base = {
             pages.SaveableStateProvider(ChatHubLevel.Home.name) {
-                Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
+                if (preset == AppearanceThemePreset.CLASSIC) {
+                    ConversationManager(state, modelLabel, actions, bottom, null, { level = ChatHubLevel.Manage })
+                } else Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
                     val all = { level = ChatHubLevel.Manage }
                     // 20 号方案 L2：三套主题首页长按对话，弹和「全部对话」同一个菜单。
                     ThemeConversationMenuHost(state, actions) {
@@ -135,7 +132,7 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
 
 @Composable
 private fun ConversationManager(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
-    bottom: androidx.compose.ui.unit.Dp, back: (() -> Unit)?) {
+    bottom: androidx.compose.ui.unit.Dp, back: (() -> Unit)?, openAll: () -> Unit = {}) {
     val listState = rememberLazyListState()
     val search = rememberHistorySearch(state.searchQuery, actions.onSearchChange, initialQuery = if (back == null) state.searchQuery else "")
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -157,26 +154,25 @@ private fun ConversationManager(state: ConversationPaneUiState, modelLabel: Stri
                         EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
                     }
                 } else {
-                    chatHubHeader(state, modelLabel, actions, search)
+                    chatHubHeader(state, modelLabel, actions, openAll)
                 }
             },
         )
     }
 }
 
-private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions, search: (String) -> Unit) {
+private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions, openAll: () -> Unit) {
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
+            io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice),
+                onClick = actions.onVoice, glass = false, iconSize = GlassIconSize)
             io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session),
                 onClick = actions.onCompose, glass = false, iconSize = GlassIconSize)
         }
     }
-    item(key = "hub-search") {
-        Box(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(EtaTheme.colors.surfaceRaised)) {
-            EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint),
-                Modifier.fillMaxWidth(), bare = true)
-        }
+    item(key = "hub-all-conversations") {
+        ThemeSectionTitle(stringResource(R.string.history_recent), stringResource(R.string.theme_all_conversations), openAll)
     }
     if (state.searchQuery.isBlank()) {
         item(key = "hub-compose") { ComposeCard(modelLabel, actions) }
@@ -199,12 +195,8 @@ private fun ComposeCard(modelLabel: String?, actions: ChatHubActions) {
                 .background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 4.dp),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = actions.onVoice),
-                contentAlignment = Alignment.Center) {
-                Icon(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice), Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
-            }
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.textPrimary), contentAlignment = Alignment.Center) {
-                Icon(EtaSymbols.Send, null, Modifier.size(20.dp), tint = EtaTheme.colors.canvas)
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.accent), contentAlignment = Alignment.Center) {
+                Icon(EtaSymbols.Send, null, Modifier.size(20.dp), tint = EtaTheme.colors.onAccent)
             }
         }
     }

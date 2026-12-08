@@ -724,6 +724,11 @@ fun AgentAppRoot(
                 badges = io.github.mangi.eta.ui.app.hub.HubBadges(tasks = taskCount, desktop = desktopApprovals.size + desktopQuestions.size),
                 tabs = hubBarTabs,
                 onEditBar = { hubBarEditing = true },
+                onSearch = {
+                    searchState.removeState("results")
+                    returnToSearch = false
+                    pushRoute(AppRoute.SettingsSearch)
+                },
             ) { tab ->
                 when (tab) {
                     io.github.mangi.eta.ui.app.hub.HubTab.Chat -> io.github.mangi.eta.ui.app.hub.ChatHubTab(

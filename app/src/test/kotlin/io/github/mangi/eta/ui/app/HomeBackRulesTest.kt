@@ -100,8 +100,12 @@ class HomeBackRulesTest {
             try {
                 panel.advance(5)
                 assertTrue("${preset.key}：首页没有返回按钮", described(back).isEmpty())
-                // 三套主题首页的搜索按钮都进「全部对话」。
-                panel.click(described(app.getString(R.string.conversation_search_hint)).first())
+                // Search now opens global results; the All Conversations action owns this return path.
+                val label = app.getString(R.string.theme_all_conversations)
+                panel.click(panel.nodes().first { n ->
+                    n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                        label in n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                })
                 panel.advance(40)
                 assertTrue("${preset.key}：进了全部对话", described(back).isNotEmpty())
                 activity.get().onBackPressedDispatcher.onBackPressed()

@@ -137,6 +137,7 @@ internal fun EtaCouiScaffold(
             GlassTopAppBar(
                 modifier = Modifier.semantics { heading() },
                 title = title,
+                buttonSize = 44.dp,
                 expandable = !compact && !rememberIsWideScreen(),
                 progressiveBlur = pageBackdrop != null,
                 backdrop = if (glassActive) pageBackdrop else null,

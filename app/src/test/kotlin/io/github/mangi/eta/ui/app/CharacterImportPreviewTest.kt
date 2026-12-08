@@ -411,7 +411,9 @@ class CharacterImportPreviewTest {
         var restored: Stage3TestPanel? = null
         try {
             val title = app.getString(R.string.role_link_import)
-            old.click(old.nodes().first { title in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            old.click(old.nodes().first { app.getString(R.string.eta_more) in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            old.advance(25)
+            old.click(old.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } })
             old.advance(30)
             val editor = old.nodes().last { it.config.contains(SemanticsActions.SetText) }
             assertTrue(editor.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(draft)))
@@ -461,7 +463,9 @@ class CharacterImportPreviewTest {
         for ((suffix, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f))) {
             val title = app.getString(R.string.role_link_import)
             val shot = DeviceModeScreens.capture("role-link-$suffix", dark, scale, deviceMode = false, act = { panel ->
-                panel.click(panel.nodes().first { title in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+                panel.click(panel.nodes().first { app.getString(R.string.eta_more) in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            panel.advance(25)
+            panel.click(panel.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } })
                 panel.advance(35)
                 val text = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
                 assertTrue(title in text)

@@ -94,3 +94,16 @@ internal fun ChatScrollEdge(backdrop: LayerBackdrop?, content: @Composable () ->
         androidx.compose.foundation.layout.Spacer(Modifier.fillMaxWidth().height(ChatScrollEdgeTail))
     }
 }
+
+/** Shares the already recorded page. Only the thin bottom band samples it. */
+@Composable
+internal fun BottomScrollEdge(backdrop: LayerBackdrop?, color: Color, modifier: Modifier = Modifier) {
+    val fade = androidx.compose.ui.graphics.Brush.verticalGradient(
+        listOf(color.copy(alpha = 0f), color.copy(alpha = .78f)),
+    )
+    val blur = if (backdrop == null) Modifier else Modifier.progressiveTextureBlur(
+        backdrop = backdrop, shape = RectangleShape, gradient = ProgressiveBlur.Bottom,
+        blurRadius = 12f, colors = BlurColors(blendColors = emptyList()),
+    )
+    Box(modifier.fillMaxWidth().height(ChatScrollEdgeTail).then(blur).background(fade))
+}

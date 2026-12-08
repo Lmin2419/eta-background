@@ -93,12 +93,14 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
 private fun PresetRow(preset: ModelPreset, summary: String, onRename: () -> Unit, onDelete: () -> Unit) {
     val anchor = rememberEtaMenuAnchor()
     var menu by remember { mutableStateOf(false) }
+    io.github.mangi.eta.ui.components.EtaSwipeRow(stringResource(R.string.action_delete), onDelete) {
     EtaArrowPreference(
         title = preset.name,
         summary = summary,
         modifier = Modifier.etaMenuAnchor(anchor),
         onClick = { anchor.open { menu = true } },
     )
+    }
     EtaContextMenu(menu, onDismiss = { menu = false }, couiAnchor = anchor) {
         EtaMenuItem(stringResource(R.string.action_rename), onClick = { menu = false; onRename() })
         EtaMenuItem(stringResource(R.string.ui_delete_3755f5), destructive = true, onClick = { menu = false; onDelete() })

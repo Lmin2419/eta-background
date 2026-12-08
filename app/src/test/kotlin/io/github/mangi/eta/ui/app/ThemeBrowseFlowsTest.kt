@@ -141,7 +141,7 @@ class ThemeBrowseFlowsTest {
     /** 留白：搜索直接进「全部对话」，返回后首页的草稿还在；再进搜索，上次的搜索词也还在。 */
     @Test fun focusKeepsFullTextQueryAndUnsentDraftAcrossDestinations() = capture(AppearanceThemePreset.CELADON) {
         edit("待补充的行程")
-        tap(label(R.string.conversation_search_hint))
+        tap(label(R.string.theme_all_conversations))
         edit("建筑")
         assertFalse(pinned.title in labels())
         tap(old.title)
@@ -207,7 +207,7 @@ class ThemeBrowseFlowsTest {
         assertTrue(shown(today.minusDays(7)))
         tap(label(R.string.journal_next_week))
         assertTrue(pinned.title in labels())
-        tap(label(R.string.conversation_search_hint))
+        tap(label(R.string.theme_all_conversations))
         assertTrue(old.title in labels())
         tap(label(R.string.action_back))
         assertTrue(pinned.title in labels())
@@ -219,7 +219,7 @@ class ThemeBrowseFlowsTest {
             for ((name, title) in listOf("short" to "Android 17 手记", "long" to "Android 17 手记 · 周五出发前想再确认的几件小事")) {
                 val shot = DeviceModeScreens.capture("journal-reading-$name-font" + (scale * 100).toInt(),
                     fontScale = scale, deviceMode = false, act = { panel ->
-                        panel.assertSystemText(title, expectedScale = scale)
+                        panel.assertSystemText(title, expectedScale = scale.coerceAtMost(1.3f))
                         panel.assertSystemText("Example Model", expectedScale = scale.coerceAtMost(1.3f))
                         assertTrue(label(R.string.action_back) in panel.labels())
                         assertTrue(label(R.string.action_new_conversation) in panel.labels())
@@ -237,9 +237,9 @@ class ThemeBrowseFlowsTest {
     @Test fun themedHomesAndAllChatsAtLargeTypeAndInDarkMode() {
         for (preset in listOf(AppearanceThemePreset.CELADON, AppearanceThemePreset.TIDE, AppearanceThemePreset.MULBERRY)) {
             for (dark in listOf(false, true)) capture(preset, if (dark) "dark" else "font200", dark, if (dark) 1f else 2f) {
-                assertTrue(label(R.string.conversation_search_hint) in labels())
+                assertTrue(label(R.string.theme_all_conversations) in labels())
                 assertTrue(label(R.string.eta_new_session) in labels())
-                tap(label(R.string.conversation_search_hint))
+                tap(label(R.string.theme_all_conversations))
                 assertTrue(pinned.title in labels())
                 assertTrue(label(R.string.action_back) in labels())
             }
