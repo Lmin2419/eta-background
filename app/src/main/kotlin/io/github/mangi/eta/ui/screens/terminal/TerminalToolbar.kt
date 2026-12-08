@@ -161,7 +161,7 @@ private fun ToolbarIcon(
     badge: String? = null,
     dot: Boolean = false,
 ) {
-    EtaIconButton(onClick = onClick, minWidth = 40.dp, minHeight = 40.dp) {
+    EtaIconButton(onClick = onClick, minWidth = 44.dp, minHeight = 44.dp) {
         Box {
             Icon(
                 imageVector = icon,
@@ -215,7 +215,7 @@ internal fun RowIconAction(
     onClick: () -> Unit,
     tint: Color = MiuixTheme.colorScheme.onSurfaceVariantActions,
 ) {
-    EtaIconButton(onClick = onClick, minWidth = 36.dp, minHeight = 36.dp) {
+    EtaIconButton(onClick = onClick, minWidth = 44.dp, minHeight = 44.dp) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,

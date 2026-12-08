@@ -53,7 +53,7 @@ internal fun EtaSearchField(
                     if (value.isEmpty()) Text(placeholder, style = EtaTheme.type.subhead, color = colors.textTertiary)
                     inner()
                 }
-                if (value.isNotEmpty()) EtaIconButton(onClick = { onValueChange("") }, modifier = Modifier.height(40.dp), enabled = enabled) {
+                if (value.isNotEmpty()) EtaIconButton(onClick = { onValueChange("") }, modifier = Modifier.height(44.dp), enabled = enabled) {
                     Icon(Icons.Outlined.Close, stringResource(R.string.eta_clear_search), Modifier.size(20.dp), tint = colors.textTertiary)
                 }
             }

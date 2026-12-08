@@ -72,12 +72,19 @@ fun AgentAppTheme(
         )
     }
     val colors = controller.currentColors()
-    val etaColors = resolveEtaColors(appearance, isDark, colors)
+    val highContrast = rememberHighContrast()
+    val palette = resolveEtaColors(appearance, isDark, colors)
+    val etaColors = if (highContrast) palette.highContrast() else palette
     val themedColors = remember(colors, etaColors) { etaColors.toMiuixColors(colors) }
 
     LaunchedEffect(isDark) { onResolvedDarkModeChange(isDark) }
 
-    MiuixTheme(colors = themedColors) {
+    val type = EtaTheme.type
+    MiuixTheme(colors = themedColors, textStyles = MiuixTheme.textStyles.copy(
+        title1 = type.largeTitle, title2 = type.title1, title3 = type.title2, title4 = type.title3,
+        headline1 = type.headline, headline2 = type.rowTitle, body1 = type.rowTitle, body2 = type.subhead,
+        footnote1 = type.footnote, footnote2 = type.micro, button = type.callout,
+    )) {
         val platformDensity = LocalDensity.current
         val appDensity = remember(platformDensity, appearance.interfaceScale, applyInterfaceScale) {
             if (applyInterfaceScale) {
@@ -93,7 +100,7 @@ fun AgentAppTheme(
         CompositionLocalProvider(
             LocalAppearanceSettings provides appearance,
             // 系统省电模式下真模糊自动降为磨砂底色。
-            LocalBlurEnabled provides (appearance.blurEnabled && !rememberPowerSaveMode()),
+            LocalBlurEnabled provides (appearance.blurEnabled && !highContrast && !rememberPowerSaveMode()),
             LocalTopBarBlurStyle provides appearance.topBarBlurStyle,
             LocalPlatformDensity provides platformDensity,
             LocalDensity provides appDensity,
@@ -152,6 +159,22 @@ private fun rememberPowerSaveMode(): Boolean {
             android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    return state.value
+}
+
+/** Observe changes while the activity stays open. Contrast listeners were added in Android 14. */
+@Composable
+private fun rememberHighContrast(): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < 34) return false
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val manager = remember(context) { context.getSystemService(android.app.UiModeManager::class.java) }
+    val state = remember(manager) { androidx.compose.runtime.mutableStateOf(manager.contrast > 0f) }
+    androidx.compose.runtime.DisposableEffect(manager) {
+        val listener = android.app.UiModeManager.ContrastChangeListener { state.value = it > 0f }
+        manager.addContrastChangeListener(context.mainExecutor, listener)
+        state.value = manager.contrast > 0f
+        onDispose { manager.removeContrastChangeListener(listener) }
     }
     return state.value
 }

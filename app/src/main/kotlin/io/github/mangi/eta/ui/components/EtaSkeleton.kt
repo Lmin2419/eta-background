@@ -29,7 +29,7 @@ internal fun EtaSkeleton(modifier: Modifier = Modifier, visible: Boolean = true,
     var inViewport by remember { mutableStateOf(false) }
     val animate = visible && inViewport && lifecycle.isAtLeast(Lifecycle.State.STARTED) && !EtaTheme.motion.reduceMotion
     val pulse = if (animate) rememberInfiniteTransition(label = "skeleton").animateFloat(0.5f, 1f,
-        infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "skeletonOpacity") else null
+        infiniteRepeatable(tween(EtaTheme.motion.skeletonPulse), RepeatMode.Reverse), label = "skeletonOpacity") else null
     val color = EtaTheme.colors.surfaceSunken
     val lineCount = lines.coerceIn(1, 3)
     Box(modifier.fillMaxWidth().height((lineCount * 24).dp).onGloballyPositioned {

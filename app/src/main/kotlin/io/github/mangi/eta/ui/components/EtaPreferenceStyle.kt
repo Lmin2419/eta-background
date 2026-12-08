@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -51,7 +53,7 @@ internal fun EtaPreferenceTheme(content: @Composable () -> Unit) {
     MiuixTheme(colors = MiuixTheme.colorScheme, textStyles = MiuixTheme.textStyles.copy(
         body1 = type.rowTitle, body2 = type.subhead, button = type.rowTitle,
         footnote1 = type.footnote, footnote2 = type.caption, subtitle = type.caption,
-        title1 = type.title1, title2 = type.title2, title3 = type.topBarTitle, title4 = type.title2,
+        title1 = type.largeTitle, title2 = type.title2, title3 = type.topBarTitle, title4 = type.title2,
     )) {
         // 内层 MiuixTheme 会重设选区颜色，这里接回 App 统一的珊瑚橘。
         CompositionLocalProvider(LocalSquircleEnabled provides false,
@@ -74,9 +76,9 @@ internal fun EtaPreferenceGroup(
 internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = EtaTheme.type.caption,
-        color = EtaTheme.colors.textTertiary,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+        style = EtaTheme.type.footnote,
+        color = EtaTheme.colors.textSecondary,
+        modifier = modifier.semantics { heading() }.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
     )
 }
 

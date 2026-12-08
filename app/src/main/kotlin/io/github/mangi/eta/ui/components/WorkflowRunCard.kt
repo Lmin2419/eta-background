@@ -245,11 +245,11 @@ private fun StatusTail(status: String) {
 @Composable
 private fun StatusDot(status: String) {
     val color = statusColor(status)
-    val alpha = if (status == "running") {
+    val alpha = if (status == "running" && !EtaTheme.motion.reduceMotion) {
         val transition = rememberInfiniteTransition(label = "workflow-dot")
         transition.animateFloat(
             initialValue = 1f, targetValue = 0.35f,
-            animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+            animationSpec = infiniteRepeatable(tween(EtaTheme.motion.breathing, easing = LinearEasing), RepeatMode.Reverse),
             label = "workflow-dot-alpha",
         ).value
     } else 1f

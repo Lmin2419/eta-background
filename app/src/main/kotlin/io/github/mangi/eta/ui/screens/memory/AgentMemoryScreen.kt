@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.memory
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaCrossfade as Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -353,7 +354,7 @@ private fun MemoryEditor(
 }
 
 @Composable
-private fun MemoryTextStyle() = MiuixTheme.textStyles.body2.copy(lineHeight = 22.sp)
+private fun MemoryTextStyle() = MiuixTheme.textStyles.body2.copy(lineHeight = EtaTypography.headline.lineHeight)
 
 /** 轻量分段切换：两个选项常驻可见，选中项用浮起的胶囊表示，比整行 TabRow 更贴合卡片标题栏。 */
 @Composable
@@ -436,7 +437,7 @@ private fun MemorySaveBar(
                 text = stringResource(R.string.memory_discard),
                 enabled = !state.isSaving,
                 onClick = onDiscard,
-                minHeight = 40.dp,
+                minHeight = 44.dp,
                 cornerRadius = 20.dp,
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -444,7 +445,7 @@ private fun MemorySaveBar(
                 text = stringResource(if (state.isSaving) R.string.memory_saving else R.string.memory_save),
                 enabled = state.canSave,
                 onClick = onSave,
-                minHeight = 40.dp,
+                minHeight = 44.dp,
                 cornerRadius = 20.dp,
                 insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                 colors = ButtonDefaults.textButtonColorsPrimary(),

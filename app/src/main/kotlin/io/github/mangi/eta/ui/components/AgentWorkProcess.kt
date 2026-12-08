@@ -1,6 +1,5 @@
 package io.github.mangi.eta.ui.components
 
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -97,6 +96,7 @@ internal fun AgentWorkProcess(
     modifier: Modifier = Modifier,
     active: Boolean = false,
 ) {
+    val uiMotion = EtaTheme.motion
     val running = messages.any { message ->
         (message is ThinkingMessageUi && message.isStreaming) ||
             (message is ToolActivityMessageUi && message.status == ToolActivityStatusUi.Running)
@@ -124,13 +124,13 @@ internal fun AgentWorkProcess(
         AnimatedVisibility(
             visible = bodyVisible,
             // 先让出高度，内容晚 60ms 再淡入，展开时不会和高度变化挤在一起。
-            enter = fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, delayMillis = 60, easing = EtaMotion.Default.standard)) + expandVertically(
+            enter = fadeIn(tween(uiMotion.short, delayMillis = 60, easing = uiMotion.standard)) + expandVertically(
                 animationSpec = spring(
                     dampingRatio = 0.92f,
                     stiffness = 320f,
                 ),
             ),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow,
@@ -452,7 +452,7 @@ internal fun rememberDrawPhasePulse(active: Boolean): State<Float>? {
         initialValue = 0.55f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(820, easing = FastOutSlowInEasing),
+            animation = tween(EtaTheme.motion.activityPulse, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "work_node_pulse_alpha",

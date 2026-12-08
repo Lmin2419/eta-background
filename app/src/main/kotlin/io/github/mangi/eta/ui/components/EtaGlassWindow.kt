@@ -162,7 +162,7 @@ private fun EtaGlassWindowFrame(
                     ),
             ) {
                 Box(Modifier.align(Alignment.Center).size(40.dp, 5.dp)
-                    .background(EtaTheme.colors.textQuiet.copy(alpha = 0.45f), EtaTheme.shapes.radiusFull))
+                    .background(EtaTheme.colors.textTertiary.copy(alpha = 0.45f), EtaTheme.shapes.radiusFull))
                 val closeLabel = stringResource(R.string.action_close)
                 Box(
                     Modifier.align(Alignment.CenterEnd).padding(end = 12.dp, top = 6.dp)

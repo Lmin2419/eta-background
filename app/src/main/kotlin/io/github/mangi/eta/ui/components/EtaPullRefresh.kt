@@ -45,6 +45,7 @@ import kotlin.math.max
 internal class EtaPullRefreshState(
     private val scope: CoroutineScope,
     private val thresholdPx: Float,
+    private val motion: io.github.mangi.eta.ui.theme.EtaMotion,
     private val onRefresh: State<() -> Unit>,
     private val onThreshold: () -> Unit,
 ) {
@@ -90,7 +91,7 @@ internal class EtaPullRefreshState(
                 scope.launch { kotlinx.coroutines.delay(900); if (!external) refreshing = false }
             }
             armed = false
-            androidx.compose.animation.core.animate(distance, 0f, animationSpec = io.github.mangi.eta.ui.theme.EtaMotion.Default.follow()) { v, _ -> distance = v }
+            if (motion.reduceMotion) distance = 0f else androidx.compose.animation.core.animate(distance, 0f, animationSpec = motion.follow()) { v, _ -> distance = v }
             return available
         }
     }
@@ -102,7 +103,8 @@ internal fun rememberEtaPullRefreshState(refreshing: Boolean, onRefresh: () -> U
     val haptics = rememberEtaHaptics()
     val latest = rememberUpdatedState(onRefresh)
     val px = with(LocalDensity.current) { threshold.toPx() }
-    val state = remember(px) { EtaPullRefreshState(scope, px, latest) { haptics.tick() } }
+    val motion = EtaTheme.motion
+    val state = remember(px, motion) { EtaPullRefreshState(scope, px, motion, latest) { haptics.tick() } }
     LaunchedEffect(refreshing) { state.external = refreshing; state.refreshing = refreshing }
     return state
 }

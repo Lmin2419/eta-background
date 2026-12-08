@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -337,7 +338,7 @@ private fun ChatImageViewerOverlay(
                 Text(
                     text = "${previewer.activePage + 1} / ${request.images.size}",
                     style = MiuixTheme.textStyles.footnote1.copy(
-                        fontSize = 13.sp,
+                        fontSize = EtaTypography.footnote.fontSize,
                         fontWeight = FontWeight.Medium,
                     ),
                     color = Color.White.copy(alpha = 0.94f),
@@ -463,7 +464,7 @@ private fun ViewerActionPill(
         Text(
             text = label,
             style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = 13.sp,
+                fontSize = EtaTypography.footnote.fontSize,
                 fontWeight = FontWeight.Medium,
             ),
             color = Color.White.copy(alpha = if (enabled) 0.94f else 0.45f),

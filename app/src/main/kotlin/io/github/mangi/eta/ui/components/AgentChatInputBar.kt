@@ -5,7 +5,6 @@ import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.animation.animateContentSize
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.voice.rememberSpeechPermission
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -195,6 +194,7 @@ internal fun AgentChatInputBar(
     modifier: Modifier = Modifier,
     backgroundCompacting: Boolean = false,
 ) {
+    val uiMotion = EtaTheme.motion
     val composerRadius = EtaTheme.shapes.composerRadius(io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset)
     val composerShape = remember(composerRadius) { RoundedCornerShape(composerRadius) }
     val remoteComposer = LocalRemoteComposer.current
@@ -211,10 +211,10 @@ internal fun AgentChatInputBar(
     }
     var sendSweep by remember { mutableIntStateOf(0) }
     val sweepProgress = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(sendSweep) {
-        if (sendSweep > 0 && !EtaMotion.Default.reduceMotion) {
+    LaunchedEffect(sendSweep, uiMotion) {
+        if (sendSweep > 0 && !uiMotion.reduceMotion) {
             sweepProgress.snapTo(0f)
-            sweepProgress.animateTo(1f, androidx.compose.animation.core.tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.page, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            sweepProgress.animateTo(1f, androidx.compose.animation.core.tween(uiMotion.page, easing = androidx.compose.animation.core.FastOutSlowInEasing))
             sweepProgress.snapTo(0f)
         }
     }
@@ -329,8 +329,8 @@ internal fun AgentChatInputBar(
         if (recognitionEnabled) SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
         AnimatedVisibility(
             visible = queuedMessages.isNotEmpty(),
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
             AgentChatQueueStrip(
                 queuedMessages = queuedMessages,
@@ -343,8 +343,8 @@ internal fun AgentChatInputBar(
         }
         AnimatedVisibility(
             visible = isEditingMessage,
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
             Text(
                 text = if (preserveFollowingMessages) {
@@ -407,8 +407,8 @@ internal fun AgentChatInputBar(
             ) {
         AnimatedVisibility(
             visible = pendingFileReferences.isNotEmpty(),
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
             PendingFileReferenceStrip(
                 references = pendingFileReferences,
@@ -419,8 +419,8 @@ internal fun AgentChatInputBar(
 
         AnimatedVisibility(
             visible = pendingImages.isNotEmpty(),
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
             PendingImageStrip(
                 images = pendingImages,
@@ -433,7 +433,7 @@ internal fun AgentChatInputBar(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 40.dp).testTag("composer-draft-field")
+                            .defaultMinSize(minHeight = 44.dp).testTag("composer-draft-field")
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.TopStart,
                     ) {
@@ -447,7 +447,7 @@ internal fun AgentChatInputBar(
                                     isHoldingSpeech -> MiuixTheme.colorScheme.primary
                                     else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 },
-                                animationSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short),
+                                animationSpec = tween(uiMotion.short),
                                 label = "input_hint_color",
                             )
                             Text(
@@ -474,7 +474,7 @@ internal fun AgentChatInputBar(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 // 多行输入时高度用弹簧平滑变化，不跳。
-                                .animateContentSize(io.github.mangi.eta.ui.theme.EtaMotion.Default.follow())
+                                .animateContentSize(uiMotion.follow())
                                 .focusRequester(focusRequester)
                                 .onPreviewKeyEvent { event -> commandMenu?.handle(event, textFieldState.composition != null) == true },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
@@ -563,7 +563,7 @@ internal fun AgentChatInputBar(
                                         steerSubmit(submittedText)
                                     }
                                 },
-                                modifier = Modifier.size(40.dp),
+                                modifier = Modifier.size(44.dp),
                             ) {
                                 Icon(Icons.Outlined.Bolt, contentDescription = remoteComposer.steerLabel, tint = EtaTheme.colors.accent, modifier = Modifier.size(22.dp))
                             }
@@ -659,7 +659,7 @@ private fun ThinkingEffortChip(
     ) {
         Text(label, style = EtaTheme.type.footnote, color = if (menuEnabled) colors.textSecondary else colors.textQuiet,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        if (menuEnabled) Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textQuiet)
+        if (menuEnabled) Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textTertiary)
     }
     EtaContextMenu(showPopup && menuEnabled, onDismiss = { showPopup = false }, couiAnchor = anchor) {
         options.forEach { option ->

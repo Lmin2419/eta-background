@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.foundation.layout.defaultMinSize
+import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -37,7 +39,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.EtaCouiSupport
 import io.github.mangi.eta.ui.components.coui.etaBackdrop
@@ -136,12 +137,13 @@ internal fun MainHub(
         }
         return
     }
+    val pageBackground = if (tab == HubTab.Chat) EtaTheme.colors.canvas else EtaTheme.colors.groupedCanvas
     val backdrop = rememberEtaBackdrop("主页导航")
-    BoxWithConstraints(Modifier.fillMaxSize().background(EtaTheme.colors.groupedPageBackground)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(pageBackground)) {
         val wide = maxWidth >= 840.dp
         val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val page = HubTabPage(bottomInset = if (wide) 0.dp else HubBarReserve)
-        Box(Modifier.fillMaxSize().etaBackdrop(backdrop).background(EtaTheme.colors.groupedPageBackground)
+        Box(Modifier.fillMaxSize().etaBackdrop(backdrop).background(pageBackground)
             .padding(start = if (wide) 96.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
                 HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
@@ -180,8 +182,8 @@ internal fun MainHub(
 
 @Composable
 private fun HubBadge(count: Int) {
-    Box(Modifier.size(16.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.accent), contentAlignment = Alignment.Center) {
-        Text(if (count > 9) "9+" else count.toString(), fontSize = 9.sp, color = androidx.compose.ui.graphics.Color.White)
+    Box(Modifier.defaultMinSize(minWidth = 18.dp, minHeight = 18.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.danger).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
+        Text(if (count > 9) "9+" else count.toString(), style = EtaTypography.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = androidx.compose.ui.graphics.Color.White)
     }
 }
 

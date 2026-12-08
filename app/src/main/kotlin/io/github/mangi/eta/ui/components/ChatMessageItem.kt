@@ -1,11 +1,11 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -292,7 +292,7 @@ internal fun rememberActivePulse(
         initialValue = 0.58f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(820, easing = FastOutSlowInEasing),
+            animation = tween(EtaTheme.motion.activityPulse, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "${label}_alpha",
@@ -441,13 +441,14 @@ private fun UserMessageBubble(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uiMotion = EtaTheme.motion
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var menu by remember(message.id) { mutableStateOf(false) }
     val couiAnchor = rememberEtaMenuAnchor()
     // 菜单打开时被按的气泡轻轻放大，提示「操作的是这一条」。
     val pressScale = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.03f else 1f,
-        io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(), label = "userBubbleMenu")
+        uiMotion.follow(), label = "userBubbleMenu")
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(actionsEnabled) { if (!actionsEnabled) menu = false }
     val visiblePrompt = remember(message.content) { AgentFileReferencePromptCodec.parse(message.content) }
@@ -700,6 +701,7 @@ private fun AgentMessageBlock(
     onSelectCandidate: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val uiMotion = EtaTheme.motion
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
@@ -742,7 +744,7 @@ private fun AgentMessageBlock(
     val isSelected = selection?.selected?.contains(message.id) == true
     // 长按出菜单时，这条回复轻轻「浮起」，菜单收起后落回。
     val lift = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.015f else 1f,
-        io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), label = "answerLift")
+        uiMotion.pop(), label = "answerLift")
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -788,7 +790,7 @@ private fun AgentMessageBlock(
                 AnswerTextSelection(enabled = !showMessageActions) {
                     Text(
                         text = message.content,
-                        style = if (assistantOverlay) EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp) else MiuixTheme.textStyles.body1,
+                        style = if (assistantOverlay) EtaTheme.type.body.copy(fontSize = EtaTypography.subhead.fontSize, lineHeight = EtaTypography.body.lineHeight) else MiuixTheme.textStyles.body1,
                         color = MiuixTheme.colorScheme.onSurface,
                     )
                 }
@@ -799,8 +801,8 @@ private fun AgentMessageBlock(
             visible = !message.isStreaming &&
                 message.sources.isNotEmpty() &&
                 revealComplete,
-            enter = fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) + expandVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short), expandFrom = Alignment.Top),
-            exit = fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + shrinkVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro), shrinkTowards = Alignment.Top),
+            enter = fadeIn(tween(uiMotion.short)) + expandVertically(tween(uiMotion.short), expandFrom = Alignment.Top),
+            exit = fadeOut(tween(uiMotion.micro)) + shrinkVertically(tween(uiMotion.micro), shrinkTowards = Alignment.Top),
         ) {
             MessageSourcesPill(
                 messageId = message.id,
@@ -835,8 +837,8 @@ private fun AgentMessageBlock(
                 !message.isStreaming &&
                 message.content.isNotBlank() &&
                 revealComplete,
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)) + expandVertically(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + expandVertically(tween(uiMotion.short, easing = uiMotion.standard)),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
@@ -949,6 +951,7 @@ internal fun AnswerActionButton(
     enabled: Boolean = true,
     tint: Color? = null,
 ) {
+    val uiMotion = EtaTheme.motion
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
@@ -969,11 +972,11 @@ internal fun AnswerActionButton(
             tint != null -> tint
             else -> EtaTheme.colors.textTertiary
         }
-        androidx.compose.animation.AnimatedContent(
+        io.github.mangi.eta.ui.components.EtaAnimatedContent(
             targetState = icon,
             transitionSpec = {
-                (androidx.compose.animation.fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) + androidx.compose.animation.scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.6f))
-                    .togetherWith(androidx.compose.animation.fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + androidx.compose.animation.scaleOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro), targetScale = 0.6f))
+                (androidx.compose.animation.fadeIn(tween(uiMotion.short)) + androidx.compose.animation.scaleIn(uiMotion.pop(), initialScale = 0.6f))
+                    .togetherWith(androidx.compose.animation.fadeOut(tween(uiMotion.micro)) + androidx.compose.animation.scaleOut(tween(uiMotion.micro), targetScale = 0.6f))
             },
             label = "answerActionIcon",
         ) { current ->

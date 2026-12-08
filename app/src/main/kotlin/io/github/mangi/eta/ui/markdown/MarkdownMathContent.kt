@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.markdown
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import android.graphics.Typeface
 import android.text.TextPaint
 import androidx.compose.foundation.ScrollState
@@ -187,7 +188,7 @@ internal fun rememberInlineMathContentMap(
 
     return remember(text, specs, textStyle.fontSize, baseColor, typeface, density, maxWidthPx, fontsReady) {
         val textFontSizePx = with(density) {
-            if (textStyle.fontSize != TextUnit.Unspecified) textStyle.fontSize.toPx() else 16.sp.toPx()
+            if (textStyle.fontSize != TextUnit.Unspecified) textStyle.fontSize.toPx() else EtaTypography.body.fontSize.toPx()
         }
         val paint = TextPaint().apply {
             isAntiAlias = true
@@ -307,9 +308,9 @@ internal fun MarkdownDisplayMathBlock(
     val fontsReady = RaTeXFontRegistry.rememberFontsReady()
     val density = LocalDensity.current
     val baseFontSizeSp = when {
-        style.tone == MarkdownTone.Thinking -> 14.25.sp
-        inQuote -> 16.25.sp
-        else -> 17.sp
+        style.tone == MarkdownTone.Thinking -> EtaTypography.subhead.fontSize
+        inQuote -> EtaTypography.callout.fontSize
+        else -> EtaTypography.body.fontSize
     }
     val fontSizePx = with(density) { baseFontSizeSp.toPx() }
     val inkColor = style.body.color

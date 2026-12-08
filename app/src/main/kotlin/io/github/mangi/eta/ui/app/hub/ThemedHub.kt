@@ -42,7 +42,7 @@ internal fun ThemedHub(
         CustomAccessibilityAction(hubTabLabel(tab)) { onTab(tab); true }
     } else emptyList()
     val accessibility = if (keyboardVisible) Modifier.semantics { customActions = navigationActions } else Modifier
-    BoxWithConstraints(Modifier.fillMaxSize().then(accessibility).background(EtaTheme.colors.canvas)
+    BoxWithConstraints(Modifier.fillMaxSize().then(accessibility).background(if (current == HubTab.Chat) EtaTheme.colors.canvas else EtaTheme.colors.groupedCanvas)
         .systemBarsPadding().displayCutoutPadding()) {
         if (maxWidth >= ThemedRailMinWidth) {
             Row(Modifier.fillMaxSize()) {

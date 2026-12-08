@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import android.content.Intent
@@ -211,6 +212,7 @@ internal fun PendingFileReferenceStrip(
     onRemoveReference: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uiMotion = EtaTheme.motion
     val listState = rememberLazyListState()
     var previousCount by remember { mutableIntStateOf(references.size) }
     LaunchedEffect(references.size) {
@@ -238,7 +240,7 @@ internal fun PendingFileReferenceStrip(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow,
                         ),
-                        fadeOutSpec = tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro),
+                        fadeOutSpec = tween(uiMotion.micro),
                     )
                     .attachmentItemEntrance()
                     .height(42.dp)

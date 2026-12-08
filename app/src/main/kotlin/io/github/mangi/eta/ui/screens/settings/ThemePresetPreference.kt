@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.theme.EtaArtworkColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,7 +128,7 @@ private fun ThemeMiniature(colors: EtaColors, preset: AppearanceThemePreset, mod
                 drawCircle(colors.textPrimary, size.height * .048f, Offset(size.width * .79f, size.height * .67f))
             }
             AppearanceThemePreset.TIDE -> {
-                drawRect(Color(0xFF14263A), Offset.Zero, Size(size.width, size.height * .41f))
+                drawRect(EtaArtworkColors.boardHeader, Offset.Zero, Size(size.width, size.height * .41f))
                 bar(.08f, .16f, .28f, .09f, Color.White)
                 repeat(2) { i ->
                     val left = .06f + .46f * i

@@ -392,7 +392,7 @@ private fun ToolActivityDetail(
                     text = stringResource(R.string.ui_open_current_browser_58358e),
                     onClick = onOpenBrowser,
                     colors = ButtonDefaults.textButtonColorsPrimary(),
-                    minHeight = 36.dp,
+                    minHeight = 44.dp,
                     textStyle = EtaTheme.type.footnote,
                 )
             }

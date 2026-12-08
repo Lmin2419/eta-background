@@ -1,11 +1,11 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.icon.glass.Clear
 import top.yukonga.miuix.kmp.icon.glass.Remove
 import top.yukonga.miuix.kmp.icon.glass.OpenWithOtherApp
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaCrossfade as Crossfade
@@ -110,7 +110,7 @@ internal fun BrowserAddressBar(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 4.dp)
-                .height(40.dp)
+                .height(44.dp)
                 .squircleSurface(color = colors.surfaceContainerHigh, cornerRadius = 20.dp)
                 .padding(start = 12.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -195,10 +195,11 @@ private fun BrowserRefreshButton(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val uiMotion = EtaTheme.motion
     val description = stringResource(if (loading) R.string.browser_stop_loading else R.string.browser_refresh)
     val tint by animateColorAsState(
         targetValue = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-        animationSpec = tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard),
+        animationSpec = tween(uiMotion.short, easing = uiMotion.standard),
         label = "browser_refresh_tint",
     )
     IconButton(
@@ -209,7 +210,7 @@ private fun BrowserRefreshButton(
         // 只交叉淡化图标，点击区域和地址框宽度不参与加载状态切换。
         Crossfade(
             targetState = loading,
-            animationSpec = tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard),
+            animationSpec = tween(uiMotion.short, easing = uiMotion.standard),
             modifier = Modifier.size(20.dp),
             label = "browser_refresh_icon",
         ) { isLoading ->
@@ -230,7 +231,7 @@ private fun BrowserSubmitAction(
     onGo: () -> Unit,
 ) {
     // 操作槽保持固定宽度，输入动画只作用于图标，不改变网页的布局尺寸。
-    Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
         AnimatedVisibility(
             visible = focused,
             enter = fadeIn() + slideInHorizontally { it / 2 },

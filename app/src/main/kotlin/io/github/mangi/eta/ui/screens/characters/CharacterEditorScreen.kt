@@ -86,8 +86,8 @@ internal fun CharacterEditorScreen(
                         store.updateDraft { it.withEdits(alternateGreetings = it.alternateGreetings.filterIndexed { i, _ -> i != index }) }
                     },
                     enabled = !store.busy,
-                    minWidth = 36.dp,
-                    minHeight = 36.dp,
+                    minWidth = 44.dp,
+                    minHeight = 44.dp,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,

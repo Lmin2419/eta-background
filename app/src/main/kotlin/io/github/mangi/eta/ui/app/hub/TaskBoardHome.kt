@@ -93,7 +93,7 @@ private fun Masthead(runningCount: Int, onSearch: () -> Unit, onCompose: () -> U
         Row(Modifier.fillMaxWidth().padding(end = 12.dp).clip(EtaTheme.shapes.radiusXs).clickable(role = Role.Button,
             onClickLabel = stringResource(R.string.board_all_tasks), onClick = onOpenTasks)
             .heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(runningCount.toString(), style = EtaTheme.type.title1.copy(fontSize = 44.sp, lineHeight = 48.sp), color = fg)
+            Text(runningCount.toString(), style = EtaTheme.type.display, color = fg)
             Text(stringResource(R.string.board_running), Modifier.weight(1f).padding(horizontal = 12.dp),
                 style = EtaTheme.type.footnote, color = fg)
             Text(stringResource(R.string.board_all_tasks), style = EtaTheme.type.footnote, color = fg)

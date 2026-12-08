@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.theme.EtaColors
 import android.content.res.Resources
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -188,7 +189,7 @@ internal fun DesktopContextSheet(show: Boolean, state: DesktopSessionState, onDi
             Text(DesktopDeskText.contextSummary(res, used, window) ?: stringResource(R.string.desktop_context_none),
                 style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
             if (breakdown != null && breakdown.total > 0) {
-                val parts = contextParts(res, breakdown)
+                val parts = contextParts(res, breakdown, EtaTheme.colors)
                 ContextBar(parts, capacity = maxOf(window ?: 0, breakdown.total))
                 EtaListGroup(modifier = Modifier.fillMaxWidth()) {
                     parts.forEachIndexed { index, part ->
@@ -231,10 +232,10 @@ internal fun DesktopContextSheet(show: Boolean, state: DesktopSessionState, onDi
 private data class ContextPart(val label: String, val tokens: Long, val color: Color)
 
 /** 三类固定顺序、固定颜色（蓝、焦糖、青，色盲安全已校验），颜色跟着类别走，不跟着大小走。 */
-private fun contextParts(res: Resources, breakdown: DesktopContextBreakdown): List<ContextPart> = listOf(
-    ContextPart(res.getString(R.string.desktop_context_system), breakdown.system, Color(0xFF3B82F6)),
-    ContextPart(res.getString(R.string.desktop_context_tools), breakdown.tools, Color(0xFFD27A2C)),
-    ContextPart(res.getString(R.string.desktop_context_messages), breakdown.messages, Color(0xFF0EA5A4)),
+private fun contextParts(res: Resources, breakdown: DesktopContextBreakdown, colors: EtaColors): List<ContextPart> = listOf(
+    ContextPart(res.getString(R.string.desktop_context_system), breakdown.system, colors.tileBlue),
+    ContextPart(res.getString(R.string.desktop_context_tools), breakdown.tools, colors.tileCaramel),
+    ContextPart(res.getString(R.string.desktop_context_messages), breakdown.messages, colors.tileTeal),
 )
 
 private fun percent(part: Long, whole: Long): String = if (whole > 0) {

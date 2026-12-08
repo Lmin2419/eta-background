@@ -137,7 +137,7 @@ private fun HomeSuggestionChip(card: HomeSuggestion, modifier: Modifier) {
     val pressed by source.collectIsPressedAsState()
     val background by animateColorAsState(if (pressed) EtaTheme.colors.surfaceSunken else EtaTheme.colors.surface,
         tween(EtaTheme.motion.micro, easing = EtaTheme.motion.standard), label = "suggestionPress")
-    Row(modifier.heightIn(min = 40.dp)
+    Row(modifier.heightIn(min = 44.dp)
         .etaPressScale(source, pressedScale = 0.96f)
         .clip(EtaTheme.shapes.radiusFull)
         .background(background)

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,8 +42,8 @@ internal fun ThemeHomeHeader(
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         if (title != null) {
-            top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f).padding(end = 8.dp),
-                style = EtaTheme.type.title1, color = ink, maxLines = 1,
+            top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f).semantics { heading() }.padding(end = 8.dp),
+                style = EtaTheme.type.largeTitle, color = ink, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         } else Spacer(Modifier.weight(1f))
         ThemeAction(androidx.compose.material.icons.Icons.Outlined.Search,
@@ -56,12 +58,12 @@ internal fun ThemeHomeHeader(
 /** 首页列表区的小节标题，右侧可带「全部」入口。 */
 @Composable
 internal fun ThemeSectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f), style = EtaTheme.type.caption,
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.footnote,
             color = EtaTheme.colors.textSecondary)
         if (action != null && onAction != null) {
             top.yukonga.miuix.kmp.basic.Text(action, Modifier.clip(EtaTheme.shapes.radiusSm)
-                .clickable(role = Role.Button, onClick = onAction).heightIn(min = 40.dp)
+                .clickable(role = Role.Button, onClick = onAction).heightIn(min = 44.dp)
                 .wrapContentHeight().padding(horizontal = 8.dp),
                 style = EtaTheme.type.caption, color = EtaTheme.colors.accent)
         }

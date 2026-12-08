@@ -139,8 +139,7 @@ internal fun ConversationPanePanel(
     hubBottomInset: Dp = 0.dp,
 ) {
     val hub = hubHeader != null
-    val listBackground = if (LocalAppearanceSettings.current.themePreset == AppearanceThemePreset.CLASSIC)
-        EtaTheme.colors.groupedPageBackground else EtaTheme.colors.canvas
+    val listBackground = if (hub) EtaTheme.colors.canvas else EtaTheme.colors.groupedPageBackground
     val workspace = LocalPaneWorkspace.current
     val management = LocalPaneManagement.current
     val resources = LocalResources.current
@@ -191,7 +190,7 @@ internal fun ConversationPanePanel(
             } else Column {
                 // 与上游侧栏一致：左上大标题，右上「新建会话」；搜索、权限、设置在底部的玻璃栏里。
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.app_name), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f), style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
                     CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.eta_new_session), glass = false, iconSize = GlassIconSize, onClick = workspace.onNew)
                 }
             }
@@ -247,7 +246,7 @@ internal fun ConversationPanePanel(
                         taskStatuses[row.id] ?: TaskVisualStatus.Running.takeIf { row.isActiveRun }
                     }
                     val expandedText = stringResource(if (group.collapsed) R.string.eta_group_collapsed else R.string.eta_group_expanded)
-                    Row(etaAnimateItem().fillMaxWidth().heightIn(min = 36.dp).semantics { heading(); stateDescription = expandedText }
+                    Row(etaAnimateItem().fillMaxWidth().heightIn(min = 44.dp).semantics { heading(); stateDescription = expandedText }
                         .combinedClickable(onClick = { management.toggleGroup(group.id) }, onLongClick = { groupDialogs.menuId = group.id })
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size), Modifier.weight(1f),
@@ -261,7 +260,7 @@ internal fun ConversationPanePanel(
                     item(key = section.key) {
                         Text(stringResource(when (timeSection) { 0 -> R.string.conversation_section_pinned; 1 -> R.string.conversation_section_today;
                             2 -> R.string.eta_yesterday; 3 -> R.string.eta_last_week; else -> R.string.eta_earlier }),
-                            etaAnimateItem().padding(top = 12.dp, bottom = 6.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+                            etaAnimateItem().semantics { heading() }.padding(top = 12.dp, bottom = 6.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                     }
                 }
                 val mixedDesktop = section.timeSection?.let { consumedTimes += it; desktopByTime[it] }.orEmpty()
@@ -281,7 +280,7 @@ internal fun ConversationPanePanel(
             desktopByTime.keys.filter { it !in consumedTimes }.sorted().forEach { time ->
                 item(key = "desktop-time-$time") {
                     Text(stringResource(when (time) { 1 -> R.string.conversation_section_today; 2 -> R.string.eta_yesterday; 3 -> R.string.eta_last_week; else -> R.string.eta_earlier }),
-                        etaAnimateItem().padding(top = 12.dp, bottom = 6.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+                        etaAnimateItem().semantics { heading() }.padding(top = 12.dp, bottom = 6.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                 }
                 items(desktopByTime[time].orEmpty(), key = { "desktop/${it.id}" }) { row ->
                     DesktopPaneRow(row, { workspace.onOpenDesktopSession(row.id) }, etaAnimateItem())
@@ -447,7 +446,7 @@ internal fun timeSectionOf(millis: Long, today: LocalDate): Int {
 
 @Composable
 private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean, onToggle: () -> Unit, onAll: (() -> Unit)?, modifier: Modifier) {
-    Row(modifier.fillMaxWidth().heightIn(min = 36.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusMd).clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(MiuixIcons.Glass.Computer, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)

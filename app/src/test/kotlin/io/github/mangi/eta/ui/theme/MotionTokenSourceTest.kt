@@ -20,9 +20,10 @@ class MotionTokenSourceTest {
         sources.walk().filter { it.isFile && it.extension == "kt" && it.name != "EtaMotion.kt" }.forEach { file ->
             val lines = file.readLines()
             lines.forEachIndexed { index, line ->
+                if (file.toPath().toString().contains("ui" + File.separator) && "EtaMotion.Default." in line) {
+                    problems += "${file.name}:${index + 1}: bypasses the current reduce-motion setting"
+                }
                 if (!tweenLiteral.containsMatchIn(line) && !springLiteral.containsMatchIn(line)) return@forEachIndexed
-                val window = lines.subList(maxOf(0, index - 3), index + 1).joinToString("\n")
-                if ("infiniteRepeatable" in window) return@forEachIndexed
                 problems += "${file.relativeTo(sources)}:${index + 1}: ${line.trim()}"
             }
         }
@@ -31,8 +32,8 @@ class MotionTokenSourceTest {
 
     @Test fun tokensStayOnTheScale() {
         val motion = EtaMotion()
-        assertTrue(listOf(motion.micro, motion.short, motion.medium, motion.long, motion.page) == listOf(100, 180, 260, 380, 480))
+        assertTrue(listOf(motion.micro, motion.short, motion.medium, motion.long, motion.page) == listOf(100, 180, 260, 380, 350))
         val reduced = EtaMotion(reduceMotion = true)
-        assertTrue(listOf(reduced.micro, reduced.short, reduced.medium, reduced.long, reduced.page).all { it <= 120 })
+        assertTrue(listOf(reduced.micro, reduced.short, reduced.medium, reduced.long, reduced.page).all { it == 150 })
     }
 }

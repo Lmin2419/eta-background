@@ -85,7 +85,7 @@ internal fun EtaFloatingSurface(
         .then(if (onClick != null) Modifier.glassPress(source)
             .clickable(source, indication = null, role = Role.Button, onClick = onClick) else Modifier)
         .then(if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier)
-    if (EtaCouiSupport.liquidControls && layer != null && isRuntimeShaderSupported()) {
+    if (!EtaTheme.colors.increasedContrast && EtaCouiSupport.liquidControls && layer != null && isRuntimeShaderSupported()) {
         val glassShape = remember(cornerRadius) { glassShapeOf(cornerRadius) }
         Box(
             modifier
@@ -134,21 +134,22 @@ internal fun EtaCouiButton(
     minHeight: Dp = 44.dp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
 ) {
-    val dark = EtaTheme.colors.isDark
+    val colors = EtaTheme.colors
     val accent = EtaTheme.colors.accent
-    val destructive = if (dark) Color(0xFFFF6C61) else Color(0xFFDB382C)
-    val disabledAction = if (dark) Color(0x28FFFFFF) else Color(0x42000000)
+    val destructive = colors.danger
+    val disabledAction = colors.textQuiet
     val fillColor = when (role) {
         EtaCouiButtonRole.Primary -> if (enabled) accent else accent.copy(alpha = 0.3f)
         EtaCouiButtonRole.DestructiveFilled -> if (enabled) destructive else destructive.copy(alpha = 0.3f)
         EtaCouiButtonRole.Secondary, EtaCouiButtonRole.Destructive -> if (enabled) {
-            if (dark) Color(0xFF353535) else Color(0xFFEBEBEB)
+            colors.surfaceSunken
         } else {
-            if (dark) Color(0x1AFFFFFF) else Color(0x14000000)
+            colors.pressed
         }
     }
     val textColor = when (role) {
-        EtaCouiButtonRole.Primary, EtaCouiButtonRole.DestructiveFilled -> if (enabled) Color.White else Color(0x4DFFFFFF)
+        EtaCouiButtonRole.Primary -> if (enabled) colors.onAccent else disabledAction
+        EtaCouiButtonRole.DestructiveFilled -> if (enabled) colors.statusGlyph else disabledAction
         EtaCouiButtonRole.Destructive -> if (enabled) destructive else disabledAction
         EtaCouiButtonRole.Secondary -> if (enabled) EtaTheme.colors.textPrimary else disabledAction
     }

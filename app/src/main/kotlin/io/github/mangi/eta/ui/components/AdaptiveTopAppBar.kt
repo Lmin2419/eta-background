@@ -75,7 +75,7 @@ fun AdaptiveTopAppBar(
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp)
                 .then(if (collapsed) Modifier.clearAndSetSemantics {} else Modifier)) {
-                if (!pinned) Text(title, style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary,
+                if (!pinned) Text(title, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary,
                     maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             }
             Box(Modifier.fillMaxWidth()) { bottomContent() }

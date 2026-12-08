@@ -14,6 +14,7 @@ private val classicLight = lightEtaColors()
 private val classicDark = darkEtaColors()
 
 private val celadonLight = classicLight.copy(
+    groupedCanvas = Color(0xFFEEF4F0), surfaceSunken = Color(0xFFF4F4F4),
     outline = Color(0xFFCDDACF),
     outlineStrong = Color(0xFFB0C4B6),
     textPrimary = Color(0xFF182B23),
@@ -30,6 +31,7 @@ private val celadonLight = classicLight.copy(
 
 private val celadonDark = classicDark.copy(
     canvas = Color(0xFF111E19),
+    groupedCanvas = Color(0xFF111E19),
     surface = Color(0xFF192920),
     surfaceRaised = Color(0xFF203429),
     surfaceSunken = Color(0xFF283C31),
@@ -48,6 +50,7 @@ private val celadonDark = classicDark.copy(
 )
 
 private val tideLight = classicLight.copy(
+    groupedCanvas = Color(0xFFEEF2F8), surfaceSunken = Color(0xFFF4F4F4),
     outline = Color(0xFFC8D7E7),
     outlineStrong = Color(0xFFA7BACE),
     textPrimary = Color(0xFF16283E),
@@ -64,6 +67,7 @@ private val tideLight = classicLight.copy(
 
 private val tideDark = classicDark.copy(
     canvas = Color(0xFF101A29),
+    groupedCanvas = Color(0xFF101A29),
     surface = Color(0xFF172436),
     surfaceRaised = Color(0xFF1E3047),
     surfaceSunken = Color(0xFF26384F),
@@ -82,6 +86,7 @@ private val tideDark = classicDark.copy(
 )
 
 private val mulberryLight = classicLight.copy(
+    groupedCanvas = Color(0xFFF5EEF3), surfaceSunken = Color(0xFFF4F4F4),
     outline = Color(0xFFDFCBD7),
     outlineStrong = Color(0xFFC7A8BA),
     textPrimary = Color(0xFF32212D),
@@ -98,6 +103,7 @@ private val mulberryLight = classicLight.copy(
 
 private val mulberryDark = classicDark.copy(
     canvas = Color(0xFF241922),
+    groupedCanvas = Color(0xFF241922),
     surface = Color(0xFF30212C),
     surfaceRaised = Color(0xFF3B2936),
     surfaceSunken = Color(0xFF46313E),

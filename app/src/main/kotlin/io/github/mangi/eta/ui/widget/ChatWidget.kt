@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.widget
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -132,7 +132,7 @@ private fun ComposerLabel(style: WidgetStyle, iconOnly: Boolean = false) {
     if (iconOnly) return
     Spacer(GlanceModifier.width(8.dp))
     Text(LocalContext.current.getString(R.string.widget_compose),
-        style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium, fontSize = 16.sp), maxLines = 1)
+        style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium, fontSize = EtaTypography.callout.fontSize), maxLines = 1)
 }
 
 @Composable
@@ -167,11 +167,11 @@ private fun TaskRow(tasks: WidgetTasks, style: WidgetStyle, compact: Boolean, mo
             if (tasks.count > 0) Spacer(GlanceModifier.width(9.dp))
             Column {
                 if (tasks.count > 0) Text(title, style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium), maxLines = 1)
-                if (tasks.count == 0 || roomForDetail) Text(status, style = TextStyle(color = style.color { it.secondary }, fontSize = 13.sp), maxLines = 1)
+                if (tasks.count == 0 || roomForDetail) Text(status, style = TextStyle(color = style.color { it.secondary }, fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
             }
         } else if (tasks.count > 1) {
             Spacer(GlanceModifier.width(3.dp))
-            Text(tasks.count.toString(), style = TextStyle(color = style.color { it.text }, fontSize = 12.sp), maxLines = 1)
+            Text(tasks.count.toString(), style = TextStyle(color = style.color { it.text }, fontSize = EtaTypography.caption.fontSize), maxLines = 1)
         }
     }
 }

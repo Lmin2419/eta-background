@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -25,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
@@ -133,7 +133,7 @@ internal fun RenderDiagnosticsOverlay(blurEnabled: Boolean, modifier: Modifier =
     val copied = stringResource(R.string.eta_render_diag_copied)
     Text(
         line,
-        fontSize = 11.sp,
+        fontSize = EtaTypography.micro.fontSize,
         color = Color.White,
         maxLines = 1,
         modifier = modifier

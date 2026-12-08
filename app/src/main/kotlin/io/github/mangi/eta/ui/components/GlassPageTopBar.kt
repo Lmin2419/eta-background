@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import io.github.mangi.eta.ui.components.coui.etaBackdrop
 import androidx.compose.foundation.background
@@ -102,10 +103,10 @@ internal fun GlassPageTopBar(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                             ) {
-                                Text(title, style = EtaTheme.type.rowTitle.copy(fontWeight = FontWeight.SemiBold, lineHeight = 20.sp),
+                                Text(title, style = EtaTheme.type.rowTitle.copy(fontWeight = FontWeight.SemiBold, lineHeight = EtaTypography.subhead.lineHeight),
                                     color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (!subtitle.isNullOrBlank()) Text(subtitle,
-                                    style = EtaTheme.type.caption.copy(fontWeight = FontWeight.Normal, lineHeight = 14.sp),
+                                    style = EtaTheme.type.caption.copy(fontWeight = FontWeight.Normal, lineHeight = EtaTypography.micro.lineHeight),
                                     color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }

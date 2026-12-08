@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -117,7 +118,7 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             if (step.done) Icon(Icons.Outlined.Check, stringResource(R.string.onboarding_done_step), Modifier.size(18.dp), tint = Color.White)
-            else Text(number.toString(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = EtaTheme.colors.textPrimary)
+            else Text(number.toString(), fontSize = EtaTypography.subhead.fontSize, fontWeight = FontWeight.SemiBold, color = EtaTheme.colors.textPrimary)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(step.title), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)

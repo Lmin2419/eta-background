@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -78,8 +79,8 @@ internal fun MessageSourcesPill(
         Text(
             text = stringResource(R.string.chat_sources_pill, sources.size),
             style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
+                fontSize = EtaTypography.caption.fontSize,
+                lineHeight = EtaTypography.caption.lineHeight,
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum",
             ),
@@ -171,8 +172,8 @@ private fun MessageSourceRow(
             Text(
                 text = index.toString(),
                 style = MiuixTheme.textStyles.footnote2.copy(
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    fontSize = EtaTypography.micro.fontSize,
+                    lineHeight = EtaTypography.micro.lineHeight,
                     fontWeight = FontWeight.Medium,
                     fontFeatureSettings = "tnum",
                 ),
@@ -184,8 +185,8 @@ private fun MessageSourceRow(
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.body2.copy(
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = EtaTypography.subhead.fontSize,
+                    lineHeight = EtaTypography.subhead.lineHeight,
                     fontWeight = FontWeight.Medium,
                 ),
                 color = MiuixTheme.colorScheme.onSurface,
@@ -196,8 +197,8 @@ private fun MessageSourceRow(
                 Text(
                     text = subtitle,
                     style = MiuixTheme.textStyles.footnote1.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
+                        fontSize = EtaTypography.caption.fontSize,
+                        lineHeight = EtaTypography.caption.lineHeight,
                     ),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f),
                     maxLines = 1,

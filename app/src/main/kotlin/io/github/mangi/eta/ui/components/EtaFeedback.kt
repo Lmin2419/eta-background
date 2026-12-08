@@ -104,7 +104,7 @@ internal fun Modifier.etaPressScale(interactionSource: InteractionSource, enable
     val down = pressed && enabled && !motion.reduceMotion
     val scale by animateFloatAsState(
         if (down) pressedScale else 1f,
-        if (down) tween(motion.micro, easing = motion.standard) else io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(),
+        if (down) tween(motion.micro, easing = motion.standard) else motion.pop(),
         label = "pressScale",
     )
     graphicsLayer { scaleX = scale; scaleY = scale }
@@ -120,7 +120,7 @@ internal fun Modifier.etaTouchScale(pressedScale: Float = 0.98f): Modifier = com
     val down = pressed && !motion.reduceMotion
     val scale by animateFloatAsState(
         if (down) pressedScale else 1f,
-        if (down) tween(motion.micro, easing = motion.standard) else io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(),
+        if (down) tween(motion.micro, easing = motion.standard) else motion.pop(),
         label = "touchScale",
     )
     graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {

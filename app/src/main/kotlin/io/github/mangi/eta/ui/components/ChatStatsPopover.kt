@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.background
@@ -101,7 +102,7 @@ internal fun TurnStatsLine(
     Text(
         text = line,
         style = io.github.mangi.eta.ui.theme.EtaTypography.tabular(io.github.mangi.eta.ui.theme.EtaTheme.type.micro),
-        color = colors.textQuiet,
+        color = colors.textTertiary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
@@ -189,8 +190,8 @@ internal fun ContextUsageStatsPopoverPopup(
                 Text(
                     text = detailText,
                     style = MiuixTheme.textStyles.footnote1.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
+                        fontSize = EtaTypography.caption.fontSize,
+                        lineHeight = EtaTypography.footnote.lineHeight,
                     ),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
@@ -364,8 +365,8 @@ private fun StatsSectionHeader(
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.footnote1.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
+                    fontSize = EtaTypography.footnote.fontSize,
+                    lineHeight = EtaTypography.footnote.lineHeight,
                     fontWeight = FontWeight.Medium,
                 ),
                 color = primaryColor,
@@ -378,8 +379,8 @@ private fun StatsSectionHeader(
             Text(
                 text = value,
                 style = MiuixTheme.textStyles.footnote1.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
+                    fontSize = EtaTypography.footnote.fontSize,
+                    lineHeight = EtaTypography.footnote.lineHeight,
                     fontWeight = FontWeight.Medium,
                     fontFeatureSettings = "tnum",
                 ),
@@ -416,8 +417,8 @@ private fun StatsDetailRow(
         Text(
             text = label,
             style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                fontSize = EtaTypography.caption.fontSize,
+                lineHeight = EtaTypography.footnote.lineHeight,
             ),
             color = labelColor,
             maxLines = 1,
@@ -428,8 +429,8 @@ private fun StatsDetailRow(
         Text(
             text = value,
             style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                fontSize = EtaTypography.caption.fontSize,
+                lineHeight = EtaTypography.footnote.lineHeight,
                 fontFeatureSettings = "tnum",
             ),
             color = valueColor,
@@ -454,8 +455,8 @@ private fun StatsOutputRow(
         Text(
             text = stringResource(R.string.stats_output),
             style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                fontSize = EtaTypography.caption.fontSize,
+                lineHeight = EtaTypography.footnote.lineHeight,
             ),
             color = labelColor,
         )
@@ -474,8 +475,8 @@ private fun StatsOutputRow(
         Text(
             text = text,
             style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                fontSize = EtaTypography.caption.fontSize,
+                lineHeight = EtaTypography.footnote.lineHeight,
                 fontFeatureSettings = "tnum",
             ),
             textAlign = TextAlign.End,

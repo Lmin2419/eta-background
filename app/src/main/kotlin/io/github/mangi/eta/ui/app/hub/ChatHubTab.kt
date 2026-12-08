@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -169,7 +171,7 @@ private fun ConversationManager(state: ConversationPaneUiState, modelLabel: Stri
 private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions, search: (String) -> Unit) {
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
+            Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
             io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.eta_new_session),
                 onClick = actions.onCompose, glass = false, iconSize = GlassIconSize)
         }

@@ -34,7 +34,7 @@ internal fun Modifier.etaRiseIn(active: Boolean): Modifier {
     if (!active || motion.reduceMotion) return this
     val progress = remember { Animatable(1f) }
     // 弹簧托起：24dp，几乎不回弹，约 350ms 落定。
-    LaunchedEffect(progress) { progress.animateTo(0f, io.github.mangi.eta.ui.theme.EtaMotion.Default.follow()) }
+    LaunchedEffect(progress) { progress.animateTo(0f, motion.follow()) }
     val distance = with(LocalDensity.current) { 24.dp.toPx() }
     return graphicsLayer { translationY = progress.value * distance }
 }

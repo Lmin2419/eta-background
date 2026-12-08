@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,7 +115,7 @@ internal fun MeHubTab(
     val header = buildMap<String, @Composable () -> Unit> {
         put("title") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.hub_tab_me), Modifier.weight(1f), style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
+                Text(stringResource(R.string.hub_tab_me), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
                 io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.Search, stringResource(R.string.hub_settings_search),
                     onClick = actions.onSettingsSearch, glass = false, iconSize = GlassIconSize)
             }
@@ -175,7 +177,7 @@ internal fun MeHubTab(
             val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
             EtaPreferenceTheme {
                 LazyColumn(
-                    Modifier.fillMaxSize().statusBarsPadding().etaPageScroll(),
+                    Modifier.fillMaxSize().background(EtaTheme.colors.groupedCanvas).statusBarsPadding().etaPageScroll(),
                     state = listState,
                     contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

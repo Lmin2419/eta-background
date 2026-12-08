@@ -44,7 +44,7 @@ internal fun EtaToast(
     val motion = EtaTheme.motion
     AnimatedVisibility(message != null, modifier.padding(bottom = 12.dp),
         enter = fadeIn(tween(motion.short)) + slideInVertically(
-            if (motion.reduceMotion) tween(motion.short) else io.github.mangi.eta.ui.theme.EtaMotion.Default.follow()) { it } +
+            if (motion.reduceMotion) tween(motion.short) else motion.follow()) { it } +
             scaleIn(tween(motion.short), initialScale = 0.94f),
         exit = fadeOut(tween(motion.short)) + slideOutVertically(tween(motion.short)) { it / 2 }) {
         Row(Modifier.heightIn(min = 44.dp)

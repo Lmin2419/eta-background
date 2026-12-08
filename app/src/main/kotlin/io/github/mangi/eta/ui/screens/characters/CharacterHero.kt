@@ -130,7 +130,7 @@ internal fun CharacterHero(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .offset(x = 10.dp, y = 10.dp)
-                        .size(36.dp)
+                        .size(44.dp)
                         .squircleSurface(colors.surface, 18.dp)
                         .squircleBorder(0.5.dp, colors.outline.copy(alpha = 0.5f), 18.dp)
                         .clickable(enabled = !busy, onClick = onChangeAvatar),
@@ -156,7 +156,7 @@ internal fun CharacterHero(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 36.dp, minHeight = 36.dp) {
+                EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 44.dp, minHeight = 44.dp) {
                     Icon(
                         imageVector = if (card.favorite) Icons.Outlined.Star else Icons.Outlined.StarOutline,
                         contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),

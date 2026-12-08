@@ -418,8 +418,8 @@ private fun InputPanel(
                 EtaIconButton(
                     onClick = if (stopMode) onStop else onSubmit,
                     enabled = stopMode || canSend,
-                    minWidth = 36.dp,
-                    minHeight = 36.dp,
+                    minWidth = 44.dp,
+                    minHeight = 44.dp,
                     backgroundColor = when {
                         stopMode -> colors.error.copy(alpha = 0.12f)
                         canSend -> colors.primary

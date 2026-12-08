@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaArtworkColors
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -50,8 +51,7 @@ private val PadPath: Path = PathParser().parsePathString(
         "C148,414 131,380 145,344 C162,302 206,268 256,268 Z",
 ).toPath()
 private val Toes = listOf(Triple(158f, 230f, -20f), Triple(218f, 172f, -7f), Triple(294f, 172f, 7f), Triple(354f, 230f, 20f))
-private val PawLight = Color(0xFFEB9A7B)
-private val PawDeep = Color(0xFFC95F3D)
+
 private val Gloss = Color.White
 
 /** 每颗脚趾（0..3）与掌心的状态：[appear] 0→1 冒出来，[press] 0→1 按下去。 */
@@ -67,7 +67,7 @@ private fun DrawScope.drawPaw(pose: PawPose) {
     translate(left = (size.width - PawBox * s) / 2f, top = (size.height - PawBox * s) / 2f - 14f * s) {
         scale(s, s, pivot = Offset.Zero) {
             translate(-PawOrigin, -PawOrigin) {
-                val brush = Brush.radialGradient(listOf(PawLight, PawDeep), center = Offset(226f, 214f), radius = 250f)
+                val brush = Brush.radialGradient(listOf(EtaArtworkColors.PawLight, EtaArtworkColors.PawDeep), center = Offset(226f, 214f), radius = 250f)
                 val pad = pose.padAppear().coerceIn(0f, 1.2f)
                 if (pad > 0.01f) {
                     val maxPress = (0..3).maxOf { pose.press(it) }
@@ -112,7 +112,7 @@ internal fun EtaPaw(pose: PawPose, modifier: Modifier = Modifier) {
 internal fun EtaThinkingMark(modifier: Modifier = Modifier, size: Dp = 18.dp) {
     val motion = EtaTheme.motion
     val phase: State<Float>? = if (motion.reduceMotion) null else rememberInfiniteTransition(label = "pawThinking")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "phase")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(EtaTheme.motion.pawPeriod, easing = LinearEasing), RepeatMode.Restart), label = "phase")
     val pose = remember(phase) {
         PawPose(press = { i ->
             val t = (phase?.value ?: 0f) - i * 0.14f
@@ -131,10 +131,10 @@ internal fun EtaPawArrival(modifier: Modifier = Modifier, size: Dp = 52.dp) {
     val toes = remember { List(4) { Animatable(start) } }
     LaunchedEffect(Unit) {
         if (motion.reduceMotion) return@LaunchedEffect
-        launch { pad.animateTo(1f, io.github.mangi.eta.ui.theme.EtaMotion.Default.pop()) }
+        launch { pad.animateTo(1f, motion.pop()) }
         delay(120)
         toes.forEachIndexed { i, toe ->
-            launch { delay(i * 70L); toe.animateTo(1f, io.github.mangi.eta.ui.theme.EtaMotion.Default.pop()) }
+            launch { delay(i * 70L); toe.animateTo(1f, motion.pop()) }
         }
     }
     val pose = remember { PawPose(appear = { toes[it].value }, padAppear = { pad.value }) }

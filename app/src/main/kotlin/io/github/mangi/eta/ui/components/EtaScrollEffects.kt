@@ -106,10 +106,11 @@ internal val LocalEtaChrome = staticCompositionLocalOf<EtaChromeState?> { null }
  * 液态玻璃按钮伸出边界的柔和阴影被齐边裁掉，滑动后按钮四周就多出一圈「边框」。
  */
 internal fun Modifier.etaChromeScale(minScale: Float = 0.86f): Modifier = composed {
+    val uiMotion = EtaTheme.motion
     val chrome = LocalEtaChrome.current ?: return@composed this
     if (EtaTheme.motion.reduceMotion) return@composed this
     val c = androidx.compose.animation.core.animateFloatAsState(chrome.collapse,
-        io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(), label = "chromeScale")
+        uiMotion.follow(), label = "chromeScale")
     graphicsLayer {
         val s = 1f - (1f - minScale) * c.value
         scaleX = s; scaleY = s

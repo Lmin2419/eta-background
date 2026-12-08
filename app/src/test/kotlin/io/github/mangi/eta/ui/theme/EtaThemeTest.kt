@@ -54,7 +54,7 @@ class EtaThemeTest {
             if (dark) assertEquals(palettes.size, palettes.distinctBy { it.canvas }.size)
             else palettes.forEach {
                 assertEquals(Color.White, it.canvas)
-                assertEquals(Color.White, it.groupedPageBackground)
+                assertNotEquals(it.canvas, it.groupedPageBackground)
                 assertEquals(Color.White, it.surface)
                 assertEquals(Color.White, it.surfaceRaised)
             }
@@ -89,11 +89,26 @@ class EtaThemeTest {
         }
     }
 
+    @Test fun groupedCanvasAndSwitchTrackThePresetAndAppearance() {
+        val grouped = mapOf(
+            AppearanceThemePreset.CLASSIC to Color(0xFFF2F2F7),
+            AppearanceThemePreset.CELADON to Color(0xFFEEF4F0),
+            AppearanceThemePreset.TIDE to Color(0xFFEEF2F8),
+            AppearanceThemePreset.MULBERRY to Color(0xFFF5EEF3),
+        )
+        for ((preset, expected) in grouped) {
+            assertEquals(expected, preset.colors(false).groupedPageBackground)
+            assertEquals(preset.colors(true).canvas, preset.colors(true).groupedPageBackground)
+            assertEquals(Color(0xFF34C759), preset.colors(false).switchOn)
+            assertEquals(Color(0xFF30D158), preset.colors(true).switchOn)
+        }
+    }
+
     @Test fun neutralPaletteAndBrandMatchDesignInBothModes() {
         assertEquals(Color.White, lightEtaColors().canvas)
         assertEquals(Color(0xFFD97757), lightEtaColors().brand)
-        assertEquals(Color(0xFFB4532F), lightEtaColors().accent)
-        assertEquals(Color(0xFF161616), darkEtaColors().canvas)
+        assertEquals(Color(0xFFAD4F2C), lightEtaColors().accent)
+        assertEquals(Color(0xFF000000), darkEtaColors().canvas)
         assertEquals(Color(0xFFE38D6F), darkEtaColors().accent)
         listOf(lightEtaColors(), darkEtaColors()).forEach { palette ->
             val bridged = palette.toMiuixColors(lightColorScheme())
@@ -176,7 +191,7 @@ class EtaThemeTest {
             resolver.notifyChange(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), null)
             host.advance()
             assertTrue(host.motion!!.reduceMotion)
-            assertTrue(listOf(host.motion!!.micro, host.motion!!.short, host.motion!!.medium, host.motion!!.long).all { it <= 120 })
+            assertTrue(listOf(host.motion!!.micro, host.motion!!.short, host.motion!!.medium, host.motion!!.long).all { it == 150 })
             Settings.Global.putFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
             resolver.notifyChange(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE), null)
             host.advance()

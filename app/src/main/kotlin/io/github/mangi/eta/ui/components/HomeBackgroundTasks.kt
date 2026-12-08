@@ -99,6 +99,7 @@ internal fun backgroundItems(
 @Composable
 internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit,
     onOpenConversation: (String) -> Unit, onOpenDesktopSession: (String) -> Unit, currentDesktopSessionId: String? = null) {
+    val uiMotion = EtaTheme.motion
     // 当前对话自己的任务不进胶囊：顶部标题和对话里的「思考中」已经说明了。胶囊只提示别的对话、电脑上还在跑的。
     val running = rememberBackgroundItems(currentConversationId, currentDesktopSessionId)
     var open by remember { mutableStateOf(false) }
@@ -109,9 +110,9 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
     val untitled = stringResource(R.string.desktop_untitled)
     EtaAnimatedVisibility(
         visible = running.isNotEmpty(),
-        enter = androidx.compose.animation.expandVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.medium, easing = EtaTheme.motion.emphasizedDecelerate)) +
-            fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, delayMillis = 60)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
-        exit = fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + androidx.compose.animation.shrinkVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = EtaTheme.motion.accelerate)),
+        enter = androidx.compose.animation.expandVertically(tween(uiMotion.medium, easing = EtaTheme.motion.emphasizedDecelerate)) +
+            fadeIn(tween(uiMotion.short, delayMillis = 60)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
+        exit = fadeOut(tween(uiMotion.micro)) + androidx.compose.animation.shrinkVertically(tween(uiMotion.short, easing = EtaTheme.motion.accelerate)),
         label = "taskCapsule",
     ) {
         val first = running.firstOrNull() ?: return@EtaAnimatedVisibility
@@ -255,11 +256,12 @@ internal fun HomeDoneNotice(currentConversationId: String?, onOpenConversation: 
 /** 提示条本身（单独拆出来便于测试点击）。 */
 @Composable
 internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem) -> Unit) {
+    val uiMotion = EtaTheme.motion
     EtaAnimatedVisibility(
         visible = notice != null,
-        enter = androidx.compose.animation.expandVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.medium, easing = EtaTheme.motion.emphasizedDecelerate)) +
-            fadeIn(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, delayMillis = 60)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
-        exit = fadeOut(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)) + androidx.compose.animation.shrinkVertically(tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short, easing = EtaTheme.motion.accelerate)),
+        enter = androidx.compose.animation.expandVertically(tween(uiMotion.medium, easing = EtaTheme.motion.emphasizedDecelerate)) +
+            fadeIn(tween(uiMotion.short, delayMillis = 60)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
+        exit = fadeOut(tween(uiMotion.micro)) + androidx.compose.animation.shrinkVertically(tween(uiMotion.short, easing = EtaTheme.motion.accelerate)),
         label = "doneNotice",
     ) {
         var shown by remember { mutableStateOf(notice) }

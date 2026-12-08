@@ -75,6 +75,7 @@ internal object EtaGlassDefaults {
 /** 当前外观设置下的玻璃底色不透明度（通透 / 标准 / 磨砂）；深色模式略降，避免发灰。 */
 @Composable
 internal fun etaGlassTintAlpha(): Float {
+    if (EtaTheme.colors.increasedContrast) return 1f
     val strength = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.glassStrength
     val dark = EtaTheme.colors.isDark
     return when (strength) {
@@ -101,7 +102,7 @@ internal fun etaGlassEdge(): Brush {
 /** 外圈细线：浅色 rgba(0,0,0,0.07)，深色用很淡的白。 */
 @Composable
 internal fun etaGlassHairline(): Color =
-    if (EtaTheme.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
+    if (EtaTheme.colors.increasedContrast) EtaTheme.colors.outline else if (EtaTheme.colors.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
 
 /**
  * 玻璃面板。[tint] 是材质的底色（默认 `surface`），[elevation] 给一层很轻的投影让它「浮」起来。
@@ -140,13 +141,13 @@ internal fun Modifier.etaGlass(
             colors = BlurColors(blendColors = listOf(BlendColorEntry(base.copy(alpha = alpha)))),
         )
     } else {
-        m.background(base.copy(alpha = solidAlpha), shape)
+        m.background(base.copy(alpha = if (EtaTheme.colors.increasedContrast) 1f else solidAlpha), shape)
     }
     // 按下时整块玻璃微微提亮（液态玻璃被「按亮」的感觉），配合调用方的按压回弹。
     val pressed = interactionSource?.let { src ->
         val down by src.collectIsPressedAsState()
         androidx.compose.animation.core.animateFloatAsState(if (down) 1f else 0f,
-            androidx.compose.animation.core.tween(if (down) 90 else 260), label = "glassPress")
+            androidx.compose.animation.core.tween(if (down) EtaTheme.motion.micro else EtaTheme.motion.medium), label = "glassPress")
     }
     val dark = EtaTheme.colors.isDark
     m.drawWithCache {

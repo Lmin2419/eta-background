@@ -2,7 +2,6 @@ package io.github.mangi.eta.ui.components
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import io.github.mangi.eta.ui.components.coui.etaBackdrop
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -576,6 +575,7 @@ internal fun AgentConversationMessages(
     historyWhileStreaming: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val uiMotion = EtaTheme.motion
     val preset = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset
     // 19 号方案：手记不再按问题分页、看板不再在顶部挂执行记录——四套主题的对话页都从头到尾连续显示，
     // 主题只换消息样式和间距。
@@ -1106,8 +1106,8 @@ internal fun AgentConversationMessages(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = bottomInset + 12.dp),
             // 回到底部按钮：淡入并带一点回弹地从 0.8 倍弹出。
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)) + scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.8f),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + scaleOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate), targetScale = 0.86f),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + scaleIn(uiMotion.pop(), initialScale = 0.8f),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + scaleOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate), targetScale = 0.86f),
         ) {
             IconButton(
                 modifier = Modifier.etaGlass(CircleShape, elevation = EtaElevation.E2, useLocalBackdrop = false).drawWithContent {
@@ -1121,8 +1121,8 @@ internal fun AgentConversationMessages(
                     }
                 },
                 backgroundColor = Color.Transparent,
-                minWidth = 36.dp,
-                minHeight = 36.dp,
+                minWidth = 44.dp,
+                minHeight = 44.dp,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.ArrowDownward,

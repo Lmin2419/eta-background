@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.EtaTheme
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -168,21 +169,20 @@ private fun GeneratingPlaceholderCard(
             elapsedSeconds += 1
         }
     }
-    val transition = rememberInfiniteTransition(label = "gen_img_shimmer")
-    val pulse by transition.animateFloat(
+    val pulse = if (EtaTheme.motion.reduceMotion) 0.72f else rememberInfiniteTransition(label = "gen_img_shimmer").animateFloat(
         initialValue = 0.36f,
         targetValue = 0.85f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
+            animation = tween(EtaTheme.motion.imagePulse, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse,
         ),
         label = "gen_img_pulse",
-    )
+    ).value
 
     val aspectRatio = remember(payload?.aspectRatio) { parsePlaceholderRatio(payload?.aspectRatio) }
     val couiDark = if (isCoui) EtaTheme.colors.isDark else false
     val surfaceBg = if (isCoui) {
-        if (couiDark) Color(0xFF1F2229) else Color(0xFFF2F4F8)
+        EtaTheme.colors.surfaceSunken
     } else {
         MiuixTheme.colorScheme.surfaceContainerHigh
     }
@@ -253,7 +253,7 @@ private fun GeneratingPlaceholderCard(
                 }
                 Text(
                     text = actionLabel,
-                    fontSize = 14.sp,
+                    fontSize = EtaTypography.subhead.fontSize,
                     fontWeight = FontWeight.Medium,
                     color = titleColor,
                 )
@@ -263,7 +263,7 @@ private fun GeneratingPlaceholderCard(
                     } else {
                         stringResource(R.string.imagegen_card_please_wait)
                     },
-                    fontSize = 12.sp,
+                    fontSize = EtaTypography.caption.fontSize,
                     color = summaryColor,
                 )
             }
@@ -272,8 +272,8 @@ private fun GeneratingPlaceholderCard(
         if (promptPreview.isNotEmpty()) {
             Text(
                 text = promptPreview,
-                fontSize = 12.sp,
-                lineHeight = 17.sp,
+                fontSize = EtaTypography.caption.fontSize,
+                lineHeight = EtaTypography.caption.lineHeight,
                 color = summaryColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -303,7 +303,7 @@ private fun GeneratedImagesGalleryCard(
 
     val couiDark = if (isCoui) EtaTheme.colors.isDark else false
     val surfaceBg = if (isCoui) {
-        if (couiDark) Color(0xFF1F2229) else Color(0xFFF4F6FA)
+        EtaTheme.colors.surfaceSunken
     } else {
         MiuixTheme.colorScheme.surfaceContainerHigh
     }
@@ -484,7 +484,7 @@ private fun GeneratedImagesGalleryCard(
                     ) {
                         Text(
                             text = stringResource(R.string.imagegen_card_prompt_label),
-                            fontSize = 11.sp,
+                            fontSize = EtaTypography.micro.fontSize,
                             color = summaryColor,
                         )
                         Icon(
@@ -515,15 +515,15 @@ private fun GeneratedImagesGalleryCard(
                         }
                         Text(
                             text = meta,
-                            fontSize = 11.sp,
+                            fontSize = EtaTypography.micro.fontSize,
                             fontWeight = FontWeight.Medium,
                             color = summaryColor,
                         )
                     }
                     Text(
                         text = payload.prompt,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
+                        fontSize = EtaTypography.caption.fontSize,
+                        lineHeight = EtaTypography.caption.lineHeight,
                         color = titleColor.copy(alpha = 0.88f),
                     )
                 }
@@ -595,7 +595,7 @@ private fun GeneratedImageTile(
                     )
                     Text(
                         text = stringResource(R.string.imagegen_card_image_missing),
-                        fontSize = 11.sp,
+                        fontSize = EtaTypography.micro.fontSize,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
@@ -637,7 +637,7 @@ private fun ImageCardChipButton(
         )
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = EtaTypography.caption.fontSize,
             fontWeight = FontWeight.Medium,
             color = contentColor.copy(alpha = if (enabled) 0.88f else 0.4f),
         )
@@ -655,7 +655,7 @@ private fun GeneratedImageStatusNotice(
     val bg = if (isError) {
         StatusError.copy(alpha = if (couiDark) 0.16f else 0.09f)
     } else if (isCoui) {
-        if (couiDark) Color(0xFF1F2229) else Color(0xFFF4F6FA)
+        EtaTheme.colors.surfaceSunken
     } else {
         MiuixTheme.colorScheme.surfaceContainerHigh
     }
@@ -684,15 +684,15 @@ private fun GeneratedImageStatusNotice(
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = title,
-                fontSize = 13.sp,
+                fontSize = EtaTypography.footnote.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = titleColor,
             )
             if (!detail.isNullOrBlank()) {
                 Text(
                     text = detail,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp,
+                    fontSize = EtaTypography.caption.fontSize,
+                    lineHeight = EtaTypography.caption.lineHeight,
                     color = summaryColor,
                 )
             }

@@ -11,6 +11,8 @@ import io.github.mangi.eta.data.model.AppearanceAccentColor
 data class EtaColors(
     val isDark: Boolean,
     val canvas: Color,
+    val groupedCanvas: Color,
+    val increasedContrast: Boolean = false,
     val surface: Color,
     val surfaceRaised: Color,
     val surfaceSunken: Color,
@@ -31,16 +33,17 @@ data class EtaColors(
     val successSoft: Color,
     val danger: Color,
     val dangerSoft: Color,
-    /** 只用于占位文字、统计小字、时间、右箭头；不参与 4.5:1。 */
+    /** 仅用于禁用状态。 */
     val textQuiet: Color = textTertiary,
     /** 图形填充（发送键、运行圈、上下文圆环、爪印）；上面不放文字。 */
     val brand: Color = accent,
     val onBrand: Color = onAccent,
 ) {
-    val groupedPageBackground: Color get() = if (isDark) surfaceSunken else canvas
+    val groupedPageBackground: Color get() = groupedCanvas
+    val switchOn: Color get() = if (isDark) Color(0xFF30D158) else Color(0xFF34C759)
     val attentionText: Color get() = if (isDark) attention else Color(0xFF5A35C8)
     val successText: Color get() = if (isDark) success else Color(0xFF157A40)
-    val dangerText: Color get() = if (isDark) danger else Color(0xFFC22E2E)
+    val dangerText: Color get() = danger
     val statusGlyph: Color get() = if (isDark) Color(0xFF15161A) else Color.White
     val running: Color get() = brand
     val runningSoft: Color get() = accentSoft
@@ -50,7 +53,7 @@ data class EtaColors(
     val toastBackground: Color get() = if (isDark) Color(0xFFF2F1EF) else Color(0xFF1F1F1F)
     val toastForeground: Color get() = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F3)
     /** 提示条上的按钮字：跟着主色走（浅色主题里提示条是深底，用浅一档；深色主题反过来）。 */
-    val toastAction: Color get() = brand.withHslLightness(if (isDark) 0.38f else 0.80f)
+    val toastAction: Color get() = brand.withHslLightness(if (isDark) 0.30f else 0.80f)
     val shadow: Color get() = Color(0xFF1A1612)
     val tileBlue: Color get() = Color(0xFF3B82F6)
     val tileCaramel: Color get() = Color(0xFFD27A2C)
@@ -73,6 +76,12 @@ data class EtaColors(
      */
     fun tileForeground(@Suppress("UNUSED_PARAMETER") color: Color): Color = textPrimary
 
+    fun highContrast(): EtaColors = copy(
+        increasedContrast = true,
+        outline = textTertiary, outlineStrong = textSecondary,
+        textSecondary = textPrimary, textTertiary = textPrimary,
+    )
+
     fun withAccent(primary: Color, soft: Color, onSoft: Color, onPrimary: Color = onAccent): EtaColors =
         copy(accent = primary, accentSoft = soft, onAccentSoft = onSoft, onAccent = onPrimary,
             brand = primary, onBrand = onPrimary)
@@ -93,27 +102,26 @@ object EtaAurora {
 
 fun lightEtaColors() = EtaColors(
     isDark = false,
-    canvas = Color.White, surface = Color.White,
-    surfaceRaised = Color.White, surfaceSunken = Color(0xFFF4F4F4),
+    canvas = Color.White, groupedCanvas = Color(0xFFF2F2F7), surface = Color.White,
+    surfaceRaised = Color.White, surfaceSunken = Color(0xFFF2F2F7),
     outline = Color(0xFFE5E5E5), outlineStrong = Color(0xFFD2D2D2),
     textPrimary = Color(0xFF1A1A1A), textSecondary = Color(0xFF55534F), textTertiary = Color(0xFF6B6966),
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.Black.copy(alpha = 0.06f),
     // 主色是 Claude 式珊瑚色（文字可读的深一档）；「柔和主色」改为中性灰，选中行、Tonal 按钮不再泛橘。
-    accent = Color(0xFFB4532F), onAccent = Color.White,
+    accent = Color(0xFFAD4F2C), onAccent = Color.White,
     accentSoft = Color(0xFFEEEEEE), onAccentSoft = Color(0xFF1A1A1A),
     // "Needs you" is violet so it never reads as the caramel accent.
     attention = Color(0xFF6D46DB), attentionSoft = Color(0xFFEFEAFF),
     success = Color(0xFF1E8E4E), successSoft = Color(0xFFE3F5EA),
-    danger = Color(0xFFD33636), dangerSoft = Color(0xFFFDE8E8),
+    danger = Color(0xFFC62F2F), dangerSoft = Color(0xFFFDE8E8),
     textQuiet = Color(0xFF9E9B96), brand = Color(0xFFD97757), onBrand = Color.White,
 )
 
 fun darkEtaColors() = EtaColors(
     isDark = true,
-    // 深色用暖炭灰而不是近黑：长时间阅读更柔和。
-    canvas = Color(0xFF161616), surface = Color(0xFF1F1F1F),
-    surfaceRaised = Color(0xFF262626), surfaceSunken = Color(0xFF2A2A2A),
-    outline = Color(0xFF323232), outlineStrong = Color(0xFF444444),
+    canvas = Color.Black, groupedCanvas = Color.Black, surface = Color(0xFF1C1C1E),
+    surfaceRaised = Color(0xFF2C2C2E), surfaceSunken = Color(0xFF2C2C2E),
+    outline = Color(0xFF38383A), outlineStrong = Color(0xFF48484A),
     textPrimary = Color(0xFFF0EFED), textSecondary = Color(0xFFBDBBB7), textTertiary = Color(0xFFA09E9A),
     scrim = Color.Black.copy(alpha = 0.56f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),

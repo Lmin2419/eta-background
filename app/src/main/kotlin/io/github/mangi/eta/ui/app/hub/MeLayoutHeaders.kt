@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,8 +55,8 @@ private fun FocusHeader(state: MeHubState, actions: MeHubActions) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(
-            stringResource(R.string.hub_tab_me),
-            style = EtaTheme.type.title1.copy(fontWeight = FontWeight.SemiBold),
+            stringResource(R.string.hub_tab_me), Modifier.semantics { heading() },
+            style = EtaTheme.type.largeTitle,
             color = EtaTheme.colors.textPrimary,
         )
         Box(
@@ -92,7 +94,7 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.hub_tab_me), style = EtaTheme.type.title1, color = ink)
+            Text(stringResource(R.string.hub_tab_me), Modifier.semantics { heading() }, style = EtaTheme.type.largeTitle, color = ink)
             Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.hub_settings_search),
@@ -153,8 +155,8 @@ private fun JournalHeader(actions: MeHubActions, jump: (String) -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(R.string.me_index_title),
-                style = EtaTheme.type.title1,
+                stringResource(R.string.me_index_title), Modifier.semantics { heading() },
+                style = EtaTheme.type.largeTitle,
                 color = EtaTheme.colors.textPrimary,
             )
             Spacer(Modifier.weight(1f))

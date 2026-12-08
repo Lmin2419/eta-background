@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.markdown
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -66,8 +67,8 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
         MarkdownStyle(
             tone = tone, body = body,
             headings = if (answer) listOf(type.markdownH1, type.markdownH2, type.markdownH3, body.copy(fontWeight = FontWeight.SemiBold))
-                .map { it.copy(color = textColor) } else listOf(body.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)),
-            code = type.mono.copy(color = textColor, fontSize = if (answer) 13.sp else 12.sp, lineHeight = if (answer) 20.sp else 18.sp),
+                .map { it.copy(color = textColor) } else listOf(body.copy(fontSize = EtaTypography.subhead.fontSize, fontWeight = FontWeight.SemiBold)),
+            code = type.mono.copy(color = textColor, fontSize = if (answer) type.mono.fontSize else type.caption.fontSize, lineHeight = if (answer) type.mono.lineHeight else type.caption.lineHeight),
             table = type.footnote.copy(color = textColor), textColor = textColor,
             secondaryColor = colors.textSecondary, markerColor = colors.textTertiary,
             dividerColor = colors.outline, codeBackground = colors.surfaceSunken,
@@ -82,7 +83,7 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
  * 段落之间约半行，标题前更宽以开启新段落，标题后收紧使其贴近所属内容。
  */
 internal fun markdownBlockGap(previous: MarkdownBlock?, current: MarkdownBlock, tone: MarkdownTone): TextUnit {
-    if (previous == null) return 0.sp
+    if (previous == null) return EtaTypography.noGap
     val gap = when {
         current is MarkdownHeading && previous is MarkdownHeading -> 8f
         current is MarkdownHeading -> if (current.level <= 2) 22f else 18f
@@ -99,7 +100,7 @@ internal fun markdownBlockGap(previous: MarkdownBlock?, current: MarkdownBlock, 
 
 /** 紧凑列表项内部（例如段落后紧跟子列表）只保留很小的间距。 */
 internal fun markdownCompactGap(previous: MarkdownBlock?, tone: MarkdownTone): TextUnit =
-    if (previous == null) 0.sp else if (tone == MarkdownTone.Answer) 4.sp else 3.sp
+    if (previous == null) EtaTypography.noGap else if (tone == MarkdownTone.Answer) EtaTypography.compactAnswerGap else EtaTypography.compactThinkingGap
 
 internal const val ANSWER_LINE_HEIGHT_SP = 26
 internal const val THINKING_LINE_HEIGHT_SP = 22

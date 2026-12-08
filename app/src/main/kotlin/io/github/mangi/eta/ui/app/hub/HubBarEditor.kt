@@ -138,7 +138,7 @@ internal fun HubTitledPage(title: String, content: @Composable () -> Unit) {
     val bottom = if (WindowInsets.isImeVisible) 0.dp else reserve + nav
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
         Text(title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-            style = EtaTheme.type.title1, color = EtaTheme.colors.textPrimary)
+            style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }
 }

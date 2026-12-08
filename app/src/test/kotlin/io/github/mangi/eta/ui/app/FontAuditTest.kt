@@ -71,7 +71,7 @@ class FontAuditTest {
         results.map { layout ->
             val style = layout.layoutInput.style
             // 固定字重字体族（EtaFixedWeight）不管请求的字重，按它实际的 600 记。
-            val weight = if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold) 600 else style.fontWeight?.weight ?: 400
+            val weight = if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.Bold) 700 else if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold) 600 else style.fontWeight?.weight ?: 400
             Entry(page, layout.layoutInput.text.text.replace('\n', ' ').take(28), style.fontSize.value,
                 weight, style.lineHeight.value, top)
         }
@@ -95,6 +95,21 @@ class FontAuditTest {
                 MeHubTab(MeHubState("示例模型 · 深度思考", 3, 2, 5, permissions = PermissionHealthUiState(emptyList())), meActions)
             }
         }
+    }
+
+    @Test fun uiTextUsesTheTypographyScale() {
+        val ui = File("src/main/kotlin/io/github/mangi/eta/ui")
+        org.junit.Assert.assertTrue(ui.isDirectory)
+        val numericSp = Regex("""(?<![\w.])\d+(?:\.\d+)?\.sp\b""")
+        val offenders = ui.walkTopDown().onEnter { it.name != "theme" }.filter { it.extension == "kt" }.flatMap { source ->
+            source.readLines().asSequence().mapIndexedNotNull { index, line ->
+                val text = line.substringBefore("//").trim()
+                val mathPlaceholder = source.name == "MarkdownMathContent.kt" &&
+                    text in setOf("fontSize = 1.sp,", "lineHeight = 1.sp,")
+                if (!mathPlaceholder && numericSp.containsMatchIn(text)) "${source.name}:${index + 1}" else null
+            }
+        }.toList()
+        org.junit.Assert.assertTrue(offenders.joinToString(), offenders.isEmpty())
     }
 
     @Test fun dumpAllPages() {
@@ -125,25 +140,25 @@ internal object FontRules {
         val chats = all.map { it.page }.filter { it.startsWith("chat-") }.distinct()
         val mes = all.map { it.page }.filter { it.startsWith("me-") }.distinct()
         val problems = mutableListOf<String>()
-        // 对话列表的行标题：16（和设置行一样）。
-        for (page in homes) sizes(page, "整理本周工作进展").let { if (it != setOf(16f)) problems += "$page 行标题 $it" }
-        // 分组小标题（置顶、今天、最近）：12。
-        for (page in homes) for (label in listOf("置顶", "今天", "最近")) sizes(page, label).let { if (it.isNotEmpty() && it != setOf(12f)) problems += "$page 「$label」 $it" }
+        // 对话列表的行标题：17（和设置行一样）。
+        for (page in homes) sizes(page, "整理本周工作进展").let { if (it != setOf(17f)) problems += "$page 行标题 $it" }
+        // 分组小标题（置顶、今天、最近）：13。
+        for (page in homes) for (label in listOf("置顶", "今天", "最近")) sizes(page, label).let { if (it.isNotEmpty() && it != setOf(13f)) problems += "$page 「$label」 $it" }
         // 你发的消息和回答同一个字号。
         for (page in chats) {
             val user = sizes(page, "帮我整理本周的工作进展")
             val answer = all.filter { it.page == page && it.text.startsWith("好的，本周三个项目") }.map { it.size }.toSet()
             if (user != answer || user.isEmpty()) problems += "$page 你发的 $user / 回答 $answer"
         }
-        // 「我」的页面标题：24（手记显示「设置目录」，也是 24）。
+        // 「我」的页面标题：34（手记显示「设置目录」，也是 34）。
         for (page in mes) {
             val title = sizes(page, "我") + sizes(page, "设置目录")
-            if (24f !in title) problems += "$page 页面标题 $title"
+            if (34f !in title) problems += "$page 页面标题 $title"
         }
-        // 二级页面（设置、外观）的大标题和一级页面一样：24 SemiBold（2026120401 起，以前是 Miuix 的 24 Regular）。
+        // 二级页面（设置、外观）的大标题和一级页面一样：34 Bold。
         for ((page, title) in listOf("settings" to "设置", "appearance" to "外观与主题")) {
-            val large = all.filter { it.page == page && it.text == title && it.size == 24f }.map { it.weight }.toSet()
-            if (large != setOf(600)) problems += "$page 大标题字重 $large"
+            val large = all.filter { it.page == page && it.text == title && it.size == 34f }.map { it.weight }.toSet()
+            if (large != setOf(700)) problems += "$page 大标题字重 $large"
         }
         // 不出现半号字（13.5 之类）。
         all.filter { it.size % 1f != 0f }.forEach { problems += "${it.page} 半号字 ${it.size}「${it.text}」" }

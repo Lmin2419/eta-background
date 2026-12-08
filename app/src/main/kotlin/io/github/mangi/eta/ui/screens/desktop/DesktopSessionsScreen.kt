@@ -556,9 +556,10 @@ private fun DesktopGroupHeader(
     onCreate: (() -> Unit)? = null,
     createEnabled: Boolean = true,
 ) {
+    val uiMotion = EtaTheme.motion
     val state = stringResource(if (expanded) R.string.desktop_group_expanded else R.string.desktop_group_collapsed)
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 40.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -585,7 +586,7 @@ private fun DesktopGroupHeader(
                 if (!expanded && attention > 0) StatusRing(TaskVisualStatus.Attention, size = 12.dp)
                 else if (!expanded && running > 0) StatusRing(TaskVisualStatus.Running, size = 12.dp)
             }
-            val rotation by animateFloatAsState(if (expanded) 90f else 0f, io.github.mangi.eta.ui.theme.EtaMotion.Default.follow(), label = "group_chevron")
+            val rotation by animateFloatAsState(if (expanded) 90f else 0f, uiMotion.follow(), label = "group_chevron")
             Icon(
                 Icons.Outlined.ChevronRight,
                 contentDescription = null,
@@ -594,9 +595,9 @@ private fun DesktopGroupHeader(
             )
         }
         // 「+」列始终占位，没有新建入口的分组（最近、其他、已归档）也对齐。
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             if (onCreate != null) {
-                EtaIconButton(onClick = onCreate, enabled = createEnabled, modifier = Modifier.size(36.dp)) {
+                EtaIconButton(onClick = onCreate, enabled = createEnabled, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.desktop_new_session_in, title), modifier = Modifier.size(20.dp))
                 }
             }

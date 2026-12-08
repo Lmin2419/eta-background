@@ -77,7 +77,7 @@ internal fun AgentContextUsageButton(
     val motion = EtaTheme.motion
     val breath = if (backgroundCompacting && !motion.reduceMotion) {
         rememberInfiniteTransition(label = "compactDot").animateFloat(0.35f, 1f,
-            infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "breath")
+            infiniteRepeatable(tween(EtaTheme.motion.breathing, easing = LinearEasing), RepeatMode.Reverse), label = "breath")
     } else null
     // 用量接近满时弧线转为提醒色；其余时候只用品牌色这一处。
     val arc = if (progress >= 0.95f) colors.danger else colors.brand

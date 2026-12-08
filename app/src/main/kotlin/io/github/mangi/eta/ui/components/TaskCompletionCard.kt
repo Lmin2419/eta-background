@@ -102,7 +102,7 @@ internal fun TaskCompletionCard(
                 Box(
                     Modifier.etaMenuAnchor(more).clip(CircleShape)
                         .clickable(role = androidx.compose.ui.semantics.Role.Button) { more.open { menu = true } }
-                        .size(40.dp),
+                        .size(44.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.task_card_more), Modifier.size(20.dp),

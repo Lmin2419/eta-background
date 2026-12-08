@@ -106,7 +106,7 @@ internal val LocalEtaCouiMenuHost = staticCompositionLocalOf<EtaCouiMenuHost?> {
 /** 当前弹层可用的玻璃采样源：没有着色器时为 null（实色面板）。 */
 @Composable
 internal fun etaOverlayBackdrop(): Backdrop? =
-    if (EtaCouiSupport.shaders) LocalEtaSceneBackdrop.current else null
+    if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) LocalEtaSceneBackdrop.current else null
 
 /**
  * 应用最外层的弹层宿主。[content] 收到的 Modifier 要挂在页面内容上（按需录整页供弹层取样），
@@ -361,7 +361,7 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
                 anchorBounds = anchor?.bounds ?: Rect.Zero,
                 backdrop = backdrop,
                 // 本机测试（软件绘制）画不了玻璃的阴影和边缘高光着色器，退回实色面板。
-                visuals = if (EtaCouiSupport.liquidControls) GlassPopupDefaults.visuals()
+                visuals = if (EtaCouiSupport.liquidControls && !EtaTheme.colors.increasedContrast) GlassPopupDefaults.visuals()
                     else GlassPopupDefaults.visuals(stroke = null, shadow = null, material = null),
                 horizontalAlignment = if (anchor?.alignEnd != false) Alignment.End else Alignment.Start,
                 // 2026120401：默认 200–288 宽对两三个字的菜单太大，收成 160–240。
@@ -525,7 +525,7 @@ internal fun EtaCouiDialog(
         modifier = modifier.semantics { title?.let { paneTitle = it } },
         largeScreen = true,
         insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),
-        stroke = if (EtaCouiSupport.shaders) GlassDialogDefaults.stroke() else null,
+        stroke = if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) GlassDialogDefaults.stroke() else null,
         onDismissFinished = onDismissFinished,
     ) {
         EtaDialogHeader(title, message)
@@ -572,7 +572,7 @@ internal fun EtaCouiInputDialog(
         modifier = Modifier.semantics { title?.let { paneTitle = it } },
         largeScreen = true,
         insideMargin = DpSize(EtaGlassTokens.DialogInsideHorizontal, EtaGlassTokens.DialogInsideVertical),
-        stroke = if (EtaCouiSupport.shaders) GlassDialogDefaults.stroke() else null,
+        stroke = if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) GlassDialogDefaults.stroke() else null,
     ) {
         EtaDialogHeader(title, error ?: message,
             summaryColor = if (error != null) EtaTheme.colors.dangerText else MiuixTheme.colorScheme.onSurfaceVariantSummary)

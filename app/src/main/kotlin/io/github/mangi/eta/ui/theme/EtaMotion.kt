@@ -20,7 +20,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val short: Int get() = duration(180)
     val medium: Int get() = duration(260)
     val long: Int get() = duration(380)
-    fun duration(millis: Int): Int = if (reduceMotion) millis.coerceAtMost(120) else millis
+    fun duration(millis: Int): Int = if (reduceMotion) 150 else millis
     fun exitDuration(enterMillis: Int): Int = duration((enterMillis * 0.7f).toInt())
     val standard get() = Standard
     val emphasizedDecelerate get() = EmphasizedDecelerate
@@ -30,13 +30,26 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val dampingRatio: Float get() = 0.86f
     val stiffness: Float get() = 420f
     /** 跟手：位置、尺寸。 */
-    fun <T> follow(): androidx.compose.animation.core.SpringSpec<T> =
-        androidx.compose.animation.core.spring(dampingRatio = FollowDamping, stiffness = FollowStiffness)
+    fun <T> follow(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+        if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = FollowDamping, stiffness = FollowStiffness)
     /** 弹出：按钮、对勾、爪印这类小东西冒出来。 */
-    fun <T> pop(): androidx.compose.animation.core.SpringSpec<T> =
-        androidx.compose.animation.core.spring(dampingRatio = PopDamping, stiffness = PopStiffness)
-    /** 页面切换（唯一超过 400ms 的动画）。 */
-    val page: Int get() = duration(480)
+    fun <T> pop(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+        if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = PopDamping, stiffness = PopStiffness)
+    /** 整页推入和返回。 */
+    val page: Int get() = duration(350)
+    val alertEnter get() = duration(250)
+    val alertExit get() = duration(150)
+    val menuEnter get() = duration(200)
+    val toastEnter get() = duration(300)
+    val toastExit get() = duration(200)
+    val barCollapse get() = duration(250)
+    val sheet get() = duration(450)
+    val activityPulse = 820
+    val breathing = 900
+    val skeletonPulse = 600
+    val imagePulse = 1200
+    val shimmerPeriod = 1300
+    val pawPeriod = 1400
     val ringRotationMillis: Int get() = 1_100
     val auroraMillis: Int get() = 2_400
 

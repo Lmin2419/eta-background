@@ -1,6 +1,5 @@
 package io.github.mangi.eta.ui.components
 
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -76,6 +75,7 @@ internal fun AgentChatQueueStrip(
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uiMotion = EtaTheme.motion
     if (queuedMessages.isEmpty()) return
 
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -162,8 +162,8 @@ internal fun AgentChatQueueStrip(
 
         AnimatedVisibility(
             visible = expanded && hasMultiple,
-            enter = fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)) + expandVertically(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) + shrinkVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + expandVertically(tween(uiMotion.short, easing = uiMotion.standard)),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
             Column(
                 modifier = Modifier

@@ -335,7 +335,7 @@ class HomeConversationPresentationTest {
         } finally { panel.close(); controller.pause().stop().destroy() }
     }
 
-    /** 2026120401 反馈：长按菜单字大、框大。条目 15sp（比页面行小一号），小窗不超过 240dp 宽。 */
+    /** 2026120401 反馈：长按菜单字大、框大。条目 17sp（与页面行同号），小窗不超过 240dp 宽。 */
     @Test @org.robolectric.annotation.Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun longPressMenuUsesMenuTypeAndCompactWidth() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
@@ -355,7 +355,7 @@ class HomeConversationPresentationTest {
             val item = panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == copy } == true }
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             item.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
-            assertEquals(15f, layouts.single().layoutInput.style.fontSize.value, 0.01f)
+            assertEquals(17f, layouts.single().layoutInput.style.fontSize.value, 0.01f)
             // 条目所在的整行（可点的那一层）就是小窗内容宽度。
             val density = controller.get().resources.displayMetrics.density
             val row = panel.nodes().filter { it.config.getOrNull(SemanticsActions.OnClick) != null && item.boundsInRoot.center.let { c -> it.boundsInRoot.contains(c) } }

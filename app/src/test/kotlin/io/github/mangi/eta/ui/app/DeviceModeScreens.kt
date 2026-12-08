@@ -54,12 +54,12 @@ import java.io.File
  */
 internal object DeviceModeScreens {
     class Shot(val bitmap: Bitmap, val ink: Int, val result: Int) {
-        fun assertWhitePageGutter(name: String) {
+        fun assertPageGutter(name: String, expected: Int = android.graphics.Color.WHITE) {
             // These samples are inside the content view, beyond the last column of controls.
             val x = bitmap.width * 992 / 1000
             for (percent in listOf(52, 62, 72, 80, 87)) {
                 val y = bitmap.height * percent / 100
-                org.junit.Assert.assertEquals(name + " at " + x + "," + y, android.graphics.Color.WHITE, bitmap.getPixel(x, y))
+                org.junit.Assert.assertEquals(name + " at " + x + "," + y, expected, bitmap.getPixel(x, y))
             }
         }
     }

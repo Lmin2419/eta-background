@@ -1,7 +1,7 @@
 package io.github.mangi.eta.ui.markdown
 
+import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
@@ -269,7 +269,7 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         ) {
             Text(
                 text = block.language?.lowercase() ?: stringResource(R.string.markdown_code_block),
-                style = EtaTheme.type.mono.copy(fontSize = 12.sp),
+                style = EtaTheme.type.mono.copy(fontSize = EtaTypography.caption.fontSize),
                 color = style.secondaryColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -293,6 +293,7 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
 /** 复制：图标 + 「复制」，点后变成对勾 +「已复制」1.4 秒，带缩放淡入。 */
 @Composable
 private fun CopyButton(text: String, tint: Color) {
+    val uiMotion = EtaTheme.motion
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val haptics = io.github.mangi.eta.ui.components.rememberEtaHaptics()
@@ -313,16 +314,16 @@ private fun CopyButton(text: String, tint: Color) {
                 if (!copied) haptics.confirm()
                 copied = true
             }
-            .heightIn(min = 32.dp)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.animation.AnimatedContent(
+        io.github.mangi.eta.ui.components.EtaAnimatedContent(
             targetState = copied,
             transitionSpec = {
-                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.short)) +
-                    androidx.compose.animation.scaleIn(io.github.mangi.eta.ui.theme.EtaMotion.Default.pop(), initialScale = 0.6f))
-                    .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(io.github.mangi.eta.ui.theme.EtaMotion.Default.micro)))
+                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(uiMotion.short)) +
+                    androidx.compose.animation.scaleIn(uiMotion.pop(), initialScale = 0.6f))
+                    .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(uiMotion.micro)))
             },
             label = "codeCopy",
         ) { done ->

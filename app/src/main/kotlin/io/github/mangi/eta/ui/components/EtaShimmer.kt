@@ -40,7 +40,7 @@ internal fun Modifier.etaShimmer(): Modifier = composed {
     val glow = colors.canvas.copy(alpha = 0.75f)
     val reduce = EtaTheme.motion.reduceMotion
     val sweep = if (reduce) null else rememberInfiniteTransition(label = "shimmer")
-        .animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "sweep")
+        .animateFloat(-1f, 2f, infiniteRepeatable(tween(EtaTheme.motion.shimmerPeriod, easing = LinearEasing), RepeatMode.Restart), label = "sweep")
     background(base).drawWithCache {
         onDrawWithContent {
             drawContent()

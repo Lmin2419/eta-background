@@ -2,9 +2,9 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.core.AppStrings
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -799,6 +799,7 @@ private fun ModelListItem(
     onSetCurrent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val uiMotion = EtaTheme.motion
     val context = LocalContext.current
     val rowTint by animateColorAsState(
         targetValue = if (selectionMode && checked) {
@@ -806,7 +807,7 @@ private fun ModelListItem(
         } else {
             Color.Transparent
         },
-        animationSpec = tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard),
+        animationSpec = tween(uiMotion.short, easing = uiMotion.standard),
         label = "model_row_tint",
     )
     Row(

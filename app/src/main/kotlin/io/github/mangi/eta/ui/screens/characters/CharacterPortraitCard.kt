@@ -86,7 +86,7 @@ internal fun CharacterPortraitCard(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(36.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onToggleFavorite),
             contentAlignment = Alignment.Center,

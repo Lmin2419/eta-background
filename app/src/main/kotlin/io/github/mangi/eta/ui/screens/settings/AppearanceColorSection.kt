@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.theme.EtaArtworkColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -133,9 +134,7 @@ internal object ColorSchemeChoices {
     fun hex(argb: Long): String = "#%06X".format(argb and 0xFFFFFF)
 }
 
-private val CaramelSwatch = Color(0xFFD97757)
-private val HueSweep = listOf(Color(0xFFFF4D4D), Color(0xFFFFC233), Color(0xFF5BD85B), Color(0xFF33C7FF),
-    Color(0xFF6B6BFF), Color(0xFFE85BE8), Color(0xFFFF4D4D))
+
 
 /** 「配色」一行：标题、当前名字、一排色块。 */
 @OptIn(ExperimentalLayoutApi::class)
@@ -162,8 +161,8 @@ internal fun AccentSchemeRow(appearance: AppearanceSettings, onUpdate: ((Appeara
                     val label = stringResource(label(key))
                     val fill: Brush = when (key) {
                         ColorSchemeChoices.CARAMEL -> Brush.linearGradient(listOf(defaultAccent, defaultAccent))
-                        ColorSchemeChoices.WALLPAPER -> (wallpaper ?: CaramelSwatch).let { Brush.linearGradient(listOf(it, it)) }
-                        ColorSchemeChoices.CUSTOM -> Brush.sweepGradient(HueSweep)
+                        ColorSchemeChoices.WALLPAPER -> (wallpaper ?: EtaArtworkColors.CaramelSwatch).let { Brush.linearGradient(listOf(it, it)) }
+                        ColorSchemeChoices.CUSTOM -> Brush.sweepGradient(EtaArtworkColors.HueSweep)
                         else -> AppearanceAccentColor.fromPersistedValue(key).seedColor().let { Brush.linearGradient(listOf(it, it)) }
                     }
                     val inner = if (key == ColorSchemeChoices.CUSTOM && selected == key) Color(appearance.customAccentArgb.toInt()) else null
@@ -214,7 +213,7 @@ private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boo
             if (selected) Box(Modifier.size(44.dp).border(2.dp, colors.textPrimary, CircleShape))
             Box(Modifier.size(34.dp).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
                 if (innerColor != null) Box(Modifier.size(24.dp).clip(CircleShape).background(innerColor))
-                val glyphTint = if ((innerColor ?: Color.Black).luminance() > 0.55f) Color(0xFF1A1A1A) else Color.White
+                val glyphTint = if ((innerColor ?: Color.Black).luminance() > 0.55f) EtaArtworkColors.darkInk else Color.White
                 when {
                     selected && badge != SwatchBadge.EDIT -> Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = Color.White)
                     badge == SwatchBadge.WALLPAPER -> Icon(Icons.Outlined.Wallpaper, null, Modifier.size(16.dp), tint = Color.White)

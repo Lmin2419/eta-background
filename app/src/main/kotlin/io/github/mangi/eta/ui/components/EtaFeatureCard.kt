@@ -34,7 +34,7 @@ internal fun EtaFeatureCard(
         showIndication = true,
         onClick = onClick,
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             icon()
             Spacer(Modifier.weight(1f))
             action?.invoke()

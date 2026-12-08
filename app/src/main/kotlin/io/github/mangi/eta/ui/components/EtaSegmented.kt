@@ -30,7 +30,7 @@ internal fun EtaSegmented(
         if (motion.reduceMotion) androidx.compose.animation.core.snap() else spring(dampingRatio = motion.dampingRatio, stiffness = motion.stiffness),
         label = "segmentPosition")
     val shape = EtaTheme.shapes.radiusFull
-    Layout(modifier = modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape)
+    Layout(modifier = modifier.fillMaxWidth().heightIn(min = 44.dp).clip(shape)
         .background(EtaTheme.colors.surfaceSunken).padding(3.dp).selectableGroup(),
         content = {
             Box(Modifier.etaElevation(EtaElevation.E1, shape).background(EtaTheme.colors.surfaceRaised, shape))

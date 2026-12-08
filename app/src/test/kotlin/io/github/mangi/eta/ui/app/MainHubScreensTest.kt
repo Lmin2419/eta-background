@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.theme.colors
+import androidx.compose.ui.graphics.toArgb
 import io.github.mangi.eta.ui.components.assertSystemText
 import android.app.Application
 import androidx.compose.runtime.Composable
@@ -173,7 +175,7 @@ class MainHubScreensTest {
                 }
                 assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
                 assertTrue(name, shot.ink > 300)
-                if (suffix == "light") shot.assertWhitePageGutter(name)
+                if (suffix == "light") shot.assertPageGutter(name)
             }
         }
     }
@@ -324,7 +326,7 @@ class MainHubScreensTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue(shot.ink > 300)
-            shot.assertWhitePageGutter("settings-" + preset.key)
+            shot.assertPageGutter("settings-" + preset.key, preset.colors(false).groupedCanvas.toArgb())
         }
     }
 

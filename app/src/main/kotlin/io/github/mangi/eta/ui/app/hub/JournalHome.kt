@@ -66,7 +66,7 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
         LazyColumn(Modifier.weight(1f).etaPageScroll().padding(horizontal = 16.dp)) {
             item(key = "calendar") {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    Text(selected.dayOfMonth.toString(), style = EtaTheme.type.title1.copy(fontSize = 44.sp, lineHeight = 50.sp), color = EtaTheme.colors.textPrimary)
+                    Text(selected.dayOfMonth.toString(), style = EtaTheme.type.display, color = EtaTheme.colors.textPrimary)
                     Text(weekdayFmt.format(selected), Modifier.padding(start = 10.dp, bottom = 6.dp),
                         style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                 }
