@@ -1,14 +1,12 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -93,7 +91,7 @@ internal fun ModelProviderListScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.catalog_add_from_catalog),
                     summary = stringResource(R.string.catalog_add_from_catalog_summary),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Storefront, tint = EtaPreferenceColors.Blue) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Storefront, tint = EtaPreferenceColors.Blue) },
                     onClick = { onNavigate(AppRoute.CommunityCatalog) },
                 )
                 EtaPreferenceDivider()
@@ -246,7 +244,7 @@ private fun ProviderListItem(
         endActions = {
             EtaIconButton(onClick = onSelect) {
                 Icon(
-                    imageVector = if (isSelected) Icons.Outlined.Check else Icons.Outlined.RadioButtonUnchecked,
+                    imageVector = if (isSelected) EtaSymbols.Check else EtaSymbols.RadioButtonUnchecked,
                     contentDescription = if (isSelected) {
                         stringResource(R.string.provider_selected)
                     } else {

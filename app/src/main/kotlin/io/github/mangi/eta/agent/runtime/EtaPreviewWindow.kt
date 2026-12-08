@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.foundation.background
@@ -11,8 +13,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.etaElevation
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,12 +105,12 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
                 }
             }
             EtaIconButton(onClick = onZoom, enabled = controls.zoomEnabled, modifier = Modifier.testTag("preview_zoom")) {
-                Icon(if (ui.expanded) Icons.Outlined.CloseFullscreen else Icons.Outlined.OpenInFull,
+                Icon(if (ui.expanded) EtaSymbols.CloseFullscreen else EtaSymbols.OpenInFull,
                     stringResource(if (ui.expanded) R.string.preview_collapse else R.string.preview_expand),
                     tint = colors.textPrimary, modifier = Modifier.size(20.dp))
             }
             EtaIconButton(onClick = onClose, modifier = Modifier.testTag("preview_close")) {
-                Icon(Icons.Outlined.Close, stringResource(R.string.action_close), tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+                Icon(EtaSymbols.Close, stringResource(R.string.action_close), tint = colors.textPrimary, modifier = Modifier.size(20.dp))
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp))
@@ -192,15 +192,15 @@ internal fun previewActionLabel(action: PreviewAction, mode: PreviewMode): Strin
 private fun PreviewSecondaryAction(action: PreviewAction, mode: PreviewMode, enabled: Boolean,
     label: String = previewActionLabel(action, mode), size: Dp = 48.dp, onClick: () -> Unit) {
     val icon = when (action) {
-        PreviewAction.TakeOver -> Icons.Outlined.TouchApp
-        PreviewAction.Pause -> Icons.Outlined.Pause
-        PreviewAction.Resume -> Icons.Outlined.PlayArrow
-        PreviewAction.ReturnToAi -> Icons.Outlined.SmartToy
-        PreviewAction.Back -> Icons.Outlined.ArrowBack
-        PreviewAction.OpenApp -> Icons.Outlined.OpenInNew
-        PreviewAction.Close -> Icons.Outlined.Close
-        PreviewAction.OpenConversation -> Icons.Outlined.ChatBubbleOutline
-        PreviewAction.Wait -> Icons.Outlined.HourglassEmpty
+        PreviewAction.TakeOver -> EtaSymbols.TouchApp
+        PreviewAction.Pause -> EtaSymbols.Pause
+        PreviewAction.Resume -> EtaSymbols.PlayArrow
+        PreviewAction.ReturnToAi -> EtaSymbols.SmartToy
+        PreviewAction.Back -> EtaSymbols.ChevronLeft
+        PreviewAction.OpenApp -> EtaSymbols.OpenInNew
+        PreviewAction.Close -> EtaSymbols.Close
+        PreviewAction.OpenConversation -> EtaSymbols.ChatBubble
+        PreviewAction.Wait -> EtaSymbols.HourglassEmpty
     }
     EtaIconButton(onClick, enabled = enabled,
         modifier = Modifier.size(size).border(1.dp, EtaTheme.colors.outlineStrong, CircleShape).testTag("preview_secondary")) {

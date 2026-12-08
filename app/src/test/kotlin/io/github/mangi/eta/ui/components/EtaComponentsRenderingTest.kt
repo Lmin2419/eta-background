@@ -9,10 +9,6 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -74,6 +70,15 @@ class EtaComponentsRenderingTest {
         }
     }
 
+    @Test fun inlineControlsRenderInBothAppearances() = withPanel { panel ->
+        panel.formGallery.value = true
+        listOf(false, true).forEach { dark ->
+            panel.dark.value = dark
+            panel.advance()
+            panel.capture(if (dark) "form-controls-dark" else "form-controls-light")
+        }
+    }
+
     @Test
     @Config(qualifiers = "w840dp-h1000dp-xhdpi")
     fun preferencesAlsoRenderWithCompactWideHeader() = withPanel { panel ->
@@ -92,6 +97,7 @@ class EtaComponentsRenderingTest {
 
     private class Panel(activity: ComponentActivity) {
         val dark = mutableStateOf(false)
+        val formGallery = mutableStateOf(false)
         val gallery = mutableStateOf(false)
         val dialog = mutableStateOf(false)
         val sheet = mutableStateOf(false)
@@ -108,7 +114,15 @@ class EtaComponentsRenderingTest {
                     EtaTheme(colors = EtaTheme.colors, motion = EtaMotion(true)) {
                         CompositionLocalProvider(LocalSquircleEnabled provides false,
                             LocalDensity provides Density(LocalDensity.current.density, fontScale.value)) {
-                            if (gallery.value) {
+                            if (formGallery.value) {
+                        Column(Modifier.fillMaxWidth().background(EtaTheme.colors.canvas).padding(16.dp)) {
+                            EtaFormField("https://example.test", {}, "Endpoint", keyboardOptions =
+                                androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Next))
+                            EtaStepper("Repeat", 3, 1..7, {})
+                            EtaInlineDateTime("Start", java.time.LocalDate.of(2026,12,9), 9, 30, onTime = {_,_ ->})
+                            EtaCheckmarkRow("Selected model", true, {})
+                        }
+                    } else if (gallery.value) {
                                 EtaExtraSamples(dialog.value, sheet.value)
                                 return@CompositionLocalProvider
                             }
@@ -117,24 +131,23 @@ class EtaComponentsRenderingTest {
                                 EtaPreferenceGroupTitle("General")
                                 EtaPreferenceGroup {
                                     EtaArrowPreference("Service providers", summary = "Models and connections",
-                                        startAction = { EtaPreferenceIcon(Icons.Outlined.Cloud, tint = EtaPreferenceColors.Blue) }, onClick = {})
+                                        startAction = { EtaPreferenceIcon(EtaSymbols.Cloud, tint = EtaPreferenceColors.Blue) }, onClick = {})
                                     EtaPreferenceDivider()
                                     EtaSwitchPreference("Voice playback", checked = true, onCheckedChange = {},
-                                        startAction = { EtaPreferenceIcon(Icons.Outlined.Extension, tint = EtaPreferenceColors.Green) })
+                                        startAction = { EtaPreferenceIcon(EtaSymbols.Extension, tint = EtaPreferenceColors.Green) })
                                     EtaPreferenceDivider()
-                                    EtaWindowSpinnerPreference("Appearance", items = listOf("System", "Light", "Dark").map { top.yukonga.miuix.kmp.basic.DropdownItem(text = it) },
+                                    EtaDropdownPreference("Appearance", items = listOf("System", "Light", "Dark").map { top.yukonga.miuix.kmp.basic.DropdownItem(text = it) },
                                         selectedIndex = 0, onSelectedIndexChange = {},
-                                        startAction = { EtaPreferenceIcon(Icons.Outlined.Palette, tint = EtaPreferenceColors.Orange) })
+                                        startAction = { EtaPreferenceIcon(EtaSymbols.Palette, tint = EtaPreferenceColors.Orange) })
                                 }
                                 Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    EtaChoiceChip("All", true, {})
-                                    EtaChoiceChip("Installed", false, {})
+                                    EtaSegmented(listOf("All", "Installed"), 0, {})
                                 }
                                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     EtaButton("Save", {})
                                     EtaButton("Disabled", {}, enabled = false)
                                 }
-                                ListEmptyState("No skills yet", summary = "Add a skill to get started", icon = Icons.Outlined.Extension)
+                                ListEmptyState("No skills yet", summary = "Add a skill to get started", icon = EtaSymbols.Extension)
                             }
                         }
                     }
@@ -187,15 +200,15 @@ private fun EtaExtraSamples(dialog: Boolean, sheet: Boolean) {
                     EtaButton("Cancel", {}, kind = EtaButtonKind.Ghost)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaButton("Secondary", {}, kind = EtaButtonKind.Secondary)
+                    EtaButton("Secondary", {}, kind = EtaButtonKind.Tonal)
                     EtaButton("Delete", {}, kind = EtaButtonKind.Destructive)
                     EtaButton("Busy", {}, loading = true)
                 }
                 EtaListGroup(title = "Connections") {
                     EtaArrowPreference("Provider", summary = "Configuration",
-                        startAction = { EtaIconTile(Icons.Outlined.Cloud) }, onClick = {})
+                        startAction = { EtaIconTile(EtaSymbols.Cloud) }, onClick = {})
                     EtaPreferenceDivider()
-                    EtaCheckboxPreference("Use connection", true, {})
+                    EtaSwitchPreference("Use connection", true, {})
                 }
                 EtaSkeleton()
                 EtaToast("Changes saved", {}, actionLabel = "Undo", onAction = {})
@@ -208,7 +221,7 @@ private fun EtaExtraSamples(dialog: Boolean, sheet: Boolean) {
         EtaSheet(sheet, title = "Import models", onDismissRequest = {}) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 EtaSearchField("", {}, "Search models")
-                EtaCheckboxPreference("Example model", true, {})
+                EtaCheckmarkRow("Example model", true, {})
                 EtaButton("Import selected", {}, Modifier.fillMaxWidth(), kind = EtaButtonKind.Primary)
             }
         }

@@ -1,7 +1,8 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
-import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -17,8 +18,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.mangi.eta.agent.remote.DesktopApproval
@@ -29,8 +28,6 @@ import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.agent.remote.DesktopSubagent
 import io.github.mangi.eta.agent.remote.DesktopItem
 import androidx.compose.runtime.produceState
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import android.widget.Toast
@@ -495,7 +492,7 @@ internal fun DesktopChatScreen(
                 if (!isChild) {
                     val remind = linkPrefs.reminds(sessionId)
                     io.github.mangi.eta.ui.components.CircleIconButton(
-                        if (remind) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+                        if (remind) EtaSymbols.NotificationsActive else EtaSymbols.NotificationsOff,
                         stringResource(R.string.desktop_session_remind),
                         onClick = { DesktopLinkSettings.setSessionReminders(sessionId, !remind) },
                         tint = if (remind) EtaTheme.colors.accent else EtaTheme.colors.textTertiary,
@@ -503,7 +500,7 @@ internal fun DesktopChatScreen(
                 }
                 if (!isChild && state.subagents.isNotEmpty()) {
                     Box {
-                        io.github.mangi.eta.ui.components.CircleIconButton(Icons.Outlined.Hub,
+                        io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.Hub,
                             stringResource(R.string.desktop_subagents), onClick = ::openSubagents)
                         Text(
                             state.subagents.size.toString(),

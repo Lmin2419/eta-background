@@ -31,7 +31,7 @@ internal fun EtaAssistantSuggestions(onSuggestionClick: (String) -> Unit, colors
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(labels.size) { index ->
                 EtaButton(labels[index], { onSuggestionClick(prompts[index]) }, enabled = visible,
-                    kind = EtaButtonKind.Secondary, size = EtaButtonSize.Small, minHeight = 48.dp, cornerRadius = 999.dp)
+                    kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small, minHeight = 48.dp, cornerRadius = 999.dp)
             }
         }
     }

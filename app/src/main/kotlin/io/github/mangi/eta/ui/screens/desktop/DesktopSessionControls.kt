@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.res.Resources
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -17,10 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,7 +47,7 @@ import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaButtonSize
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
-import io.github.mangi.eta.ui.components.EtaRadioButtonPreference
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.EtaToastCenter
 import io.github.mangi.eta.ui.components.EtaWindowDialog
@@ -167,12 +165,12 @@ internal fun DesktopModeStrip(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (plan || liveJobs > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (plan) ModePill(Icons.Outlined.Map, stringResource(R.string.desktop_plan_mode), null, onPlan)
-            if (liveJobs > 0) ModePill(Icons.Outlined.Terminal, res.getString(R.string.desktop_jobs_running, liveJobs), null, onJobs)
+            if (plan) ModePill(EtaSymbols.Map, stringResource(R.string.desktop_plan_mode), null, onPlan)
+            if (liveJobs > 0) ModePill(EtaSymbols.Terminal, res.getString(R.string.desktop_jobs_running, liveJobs), null, onJobs)
         }
         if (showGoal && goal != null) {
             val progress = DesktopSessionControls.goalProgress(res, goal)
-            ModePill(Icons.Outlined.Flag, goal.objective,
+            ModePill(EtaSymbols.Flag, goal.objective,
                 if (goal.active) progress else listOf(DesktopSessionControls.goalPhase(res, goal), progress).distinct().joinToString(" · "),
                 onGoal, warn = goal.paused)
         }
@@ -229,7 +227,7 @@ internal fun DesktopPermissionDialog(show: Boolean, current: String?, onDismiss:
             options != null && options.isNotEmpty() -> EtaListGroup(modifier = Modifier.fillMaxWidth()) {
                 options.forEachIndexed { index, option ->
                     if (index > 0) EtaPreferenceDivider(false)
-                    EtaRadioButtonPreference(
+                    EtaCheckmarkRow(
                         title = DesktopSessionControls.permissionName(res, option.value, option.name),
                         summary = DesktopSessionControls.permissionSummary(res, option),
                         selected = option.value == current,
@@ -332,6 +330,7 @@ internal fun DesktopGoalDialog(show: Boolean, sessionId: String, goal: DesktopGo
                     label = stringResource(R.string.desktop_goal_hint),
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 6,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (goal != null) EtaButton(stringResource(R.string.action_cancel), { editing = false }, kind = EtaButtonKind.Ghost,
@@ -484,7 +483,7 @@ internal fun DesktopPresetDialog(presets: List<DesktopAgentPreset>?, onDismiss: 
             EtaListGroup(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                 usable.forEachIndexed { index, preset ->
                     if (index > 0) EtaPreferenceDivider(false)
-                    EtaRadioButtonPreference(
+                    EtaCheckmarkRow(
                         title = DesktopSessionControls.presetName(res, preset).let {
                             if (preset.isDefault) stringResource(R.string.desktop_preset_default, it) else it
                         },

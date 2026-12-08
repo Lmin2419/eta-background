@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaTypography
 import android.Manifest
@@ -42,17 +44,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -522,9 +513,9 @@ internal fun SpeechDictationButton(
         ) { targetGlyph ->
             Icon(
                 imageVector = when (targetGlyph) {
-                    MicGlyphState.HOLD_CANCEL -> Icons.Rounded.Close
-                    MicGlyphState.TAP_FINISH -> Icons.Rounded.Check
-                    MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> Icons.Rounded.Mic
+                    MicGlyphState.HOLD_CANCEL -> EtaSymbols.Close
+                    MicGlyphState.TAP_FINISH -> EtaSymbols.Check
+                    MicGlyphState.IDLE, MicGlyphState.HOLD_TALKING, MicGlyphState.RECOGNIZING -> EtaSymbols.Mic
                 },
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
@@ -677,7 +668,7 @@ internal fun SpeechInputFeedback(
             } else if (isHold && state.phase == EtaSpeechPhase.RECOGNIZING) {
                 IconButton(onClick = controller::cancel, minWidth = 28.dp, minHeight = 28.dp) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = EtaSymbols.Close,
                         contentDescription = stringResource(R.string.action_cancel),
                         modifier = Modifier.size(15.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -717,7 +708,7 @@ internal fun SpeechInputFeedback(
                 }
                 EtaIconButton(onClick = controller::cancel, minWidth = 44.dp, minHeight = 44.dp) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = EtaSymbols.Close,
                         contentDescription = stringResource(R.string.action_cancel),
                         modifier = Modifier.size(16.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -872,7 +863,7 @@ internal fun SpeechReadAloudMenuItem(messageId: String, text: String, onInvoked:
     val active = state.messageId == messageId
     io.github.mangi.eta.ui.components.EtaMenuItem(
         stringResource(if (active) R.string.speech_read_stop else R.string.speech_read_aloud),
-        icon = if (active) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.VolumeUp, onClick = {
+        icon = if (active) EtaSymbols.Stop else EtaSymbols.VolumeUp, onClick = {
             if (active) controller.stop() else controller.speak(messageId, text)
             onInvoked()
         })
@@ -886,7 +877,7 @@ internal fun SpeechReadAloudButton(messageId: String, text: String) {
     val active = state.messageId == messageId
     // 与回答操作行的其它按钮同一尺寸与按压反馈。
     io.github.mangi.eta.ui.components.AnswerActionButton(
-        icon = if (active) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.VolumeUp,
+        icon = if (active) EtaSymbols.Stop else EtaSymbols.VolumeUp,
         contentDescription = stringResource(if (active) R.string.speech_read_stop else R.string.speech_read_aloud),
         onClick = { if (active) controller.stop() else controller.speak(messageId, text) },
         tint = if (active) MiuixTheme.colorScheme.primary else null,

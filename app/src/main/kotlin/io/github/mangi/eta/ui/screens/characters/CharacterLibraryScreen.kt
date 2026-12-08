@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
@@ -12,15 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.Link
 import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.ui.components.coui.EtaCouiInputDialog
-import androidx.compose.material.icons.outlined.FileUpload
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.TheaterComedy
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -112,13 +107,13 @@ internal fun CharacterLibraryScreen(
             if (store.readingImport) {
                 InfiniteProgressIndicator(size = 24.dp)
             } else EtaIconButton(onClick = importCard, enabled = !store.busy) {
-                Icon(Icons.Outlined.FileUpload, contentDescription = stringResource(R.string.character_action_import_card))
+                Icon(EtaSymbols.FileUpload, contentDescription = stringResource(R.string.character_action_import_card))
             }
             EtaIconButton(onClick = { store.editLinkDraft("") }, enabled = !store.busy && !store.readingImport) {
-                Icon(Icons.Outlined.Link, contentDescription = stringResource(R.string.role_link_import))
+                Icon(EtaSymbols.Link, contentDescription = stringResource(R.string.role_link_import))
             }
             EtaIconButton(onClick = createCharacter, enabled = !store.busy) {
-                Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.character_action_create))
+                Icon(EtaSymbols.Add, contentDescription = stringResource(R.string.character_action_create))
             }
         },
     ) {
@@ -141,7 +136,7 @@ internal fun CharacterLibraryScreen(
                     ListEmptyState(
                         title = stringResource(R.string.character_library_empty_title),
                         summary = stringResource(R.string.character_library_empty_summary),
-                        icon = Icons.Outlined.TheaterComedy,
+                        icon = EtaSymbols.TheaterComedy,
                         action = {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 EtaButton(
@@ -164,7 +159,8 @@ internal fun CharacterLibraryScreen(
                     ListEmptyState(
                         title = stringResource(R.string.character_library_no_results_title),
                         summary = stringResource(R.string.character_library_no_results_summary),
-                        icon = Icons.Outlined.SearchOff,
+                        icon = EtaSymbols.SearchOff,
+                        action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.eta_clear_search), { store.query = "" }) },
                     )
                 }
             }
@@ -206,7 +202,7 @@ internal fun CharacterLibraryScreen(
             EtaPreferenceGroup {
                 EtaArrowPreference(
                     title = stringResource(R.string.character_persona_title),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Face, tint = EtaPreferenceColors.Pink) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Face, tint = EtaPreferenceColors.Pink) },
                     summary = stringResource(R.string.character_persona_entry_summary),
                     onClick = { onNavigate(AppRoute.CharacterPersona) },
                 )

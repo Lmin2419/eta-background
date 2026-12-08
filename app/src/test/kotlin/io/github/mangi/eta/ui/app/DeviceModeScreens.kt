@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.app.Application
 import android.graphics.Bitmap
 import android.os.Handler
@@ -9,7 +11,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -225,7 +226,7 @@ internal object DeviceModeScreens {
         io.github.mangi.eta.ui.screens.desktop.DesktopChatFrame(
             title = "整理本周工作进展", subtitle = "电脑 · eta-background", onBack = {}, onTitle = {}, underTopBar = true,
             trailing = {
-                io.github.mangi.eta.ui.components.CircleIconButton(androidx.compose.material.icons.Icons.Outlined.NotificationsActive,
+                io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.NotificationsActive,
                     "提醒", onClick = {}, tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent)
             },
         ) {

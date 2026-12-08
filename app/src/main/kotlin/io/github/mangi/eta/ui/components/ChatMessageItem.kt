@@ -45,27 +45,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.automirrored.outlined.CallSplit
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Compress
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.FactCheck
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -110,18 +89,10 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Hub
 import io.github.mangi.eta.ui.voice.SpeechReadAloudMenuItem
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.foundation.layout.BoxWithConstraints
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
@@ -506,13 +477,13 @@ private fun UserMessageBubble(
         }
     }
     EtaContextMenu(menu, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
-        EtaMenuItem(stringResource(R.string.ui_copy_4edd1d), icon = Icons.Outlined.ContentCopy, onClick = {
+        EtaMenuItem(stringResource(R.string.ui_copy_4edd1d), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); menu = false
         })
-        EtaMenuItem(stringResource(R.string.ui_edit_a7f814), icon = Icons.Outlined.Edit, onClick = { menu = false; onEdit() })
-        if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = Icons.Outlined.Checklist,
+        EtaMenuItem(stringResource(R.string.ui_edit_a7f814), icon = EtaSymbols.Edit, onClick = { menu = false; onEdit() })
+        if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = EtaSymbols.Checklist,
             onClick = { menu = false; selection.start(message.id) })
-        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = Icons.Outlined.Delete, onClick = { menu = false; onDelete() }, destructive = true)
+        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
 }
 
@@ -524,9 +495,10 @@ private fun InlineUserMessageEditor(editor: ChatInlineEditor, hasAttachments: Bo
     LaunchedEffect(editor.messageId) { focus.requestFocus(); keyboard?.show() }
     Column {
         top.yukonga.miuix.kmp.basic.TextField(text, { text = it }, modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            minLines = 2, maxLines = 8, textStyle = EtaTheme.type.body)
+            minLines = 2, maxLines = 8, textStyle = EtaTheme.type.body,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            EtaButton(stringResource(R.string.action_cancel), editor.onCancel, size = EtaButtonSize.Small, kind = EtaButtonKind.Secondary)
+            EtaButton(stringResource(R.string.action_cancel), editor.onCancel, size = EtaButtonSize.Small, kind = EtaButtonKind.Tonal)
             EtaButton(stringResource(if (editor.preserveFollowing) R.string.chat_save_message else R.string.eta_edit_resend),
                 { editor.onSubmit(text) }, enabled = text.isNotBlank() || hasAttachments, size = EtaButtonSize.Small)
         }
@@ -576,7 +548,7 @@ private fun ContextCompactionMarker(
         Row(Modifier.background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusFull).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (message.running) StatusRing(TaskVisualStatus.Running, size = 12.dp)
-            else Icon(Icons.Outlined.Compress, null, Modifier.size(16.dp), tint = EtaTheme.colors.textTertiary)
+            else Icon(EtaSymbols.Compress, null, Modifier.size(16.dp), tint = EtaTheme.colors.textTertiary)
             Text(message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction),
                 style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -596,13 +568,13 @@ private fun RunPerformanceMarker(message: SystemNoticeMessageUi, modifier: Modif
                 .clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.Speed, null, Modifier.padding(end = 6.dp).size(16.dp), tint = EtaTheme.colors.textTertiary)
+            Icon(EtaSymbols.Speed, null, Modifier.padding(end = 6.dp).size(16.dp), tint = EtaTheme.colors.textTertiary)
             val title = summary.reportedTokens?.let { tokens ->
                 stringResource(R.string.run_performance_tokens, summary.title(chinese), tokens)
             } ?: summary.title(chinese)
             Text(title, style = EtaTheme.type.caption,
                 color = EtaTheme.colors.textTertiary, modifier = Modifier.weight(1f, fill = false))
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null,
+            Icon(EtaSymbols.ChevronRight, contentDescription = null,
                 modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
@@ -647,14 +619,14 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
     val title = parsed.optString("title")
     val details = parsed.optString("details")
     val icon = when (parsed.optString("icon")) {
-        "usage" -> Icons.Outlined.Speed
-        "subagent" -> Icons.Outlined.Hub
-        "schedule" -> Icons.Outlined.Schedule
-        "review" -> Icons.Outlined.FactCheck
-        "command" -> Icons.Outlined.Terminal
-        "skill" -> Icons.Outlined.Extension
-        "context" -> Icons.Outlined.Description
-        else -> Icons.Outlined.Bolt
+        "usage" -> EtaSymbols.Speed
+        "subagent" -> EtaSymbols.Hub
+        "schedule" -> EtaSymbols.Schedule
+        "review" -> EtaSymbols.FactCheck
+        "command" -> EtaSymbols.Terminal
+        "skill" -> EtaSymbols.Extension
+        "context" -> EtaSymbols.Description
+        else -> EtaSymbols.Bolt
     }
     var expanded by rememberSaveable(message.id) { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -667,7 +639,7 @@ private fun InfoMarker(message: SystemNoticeMessageUi, modifier: Modifier = Modi
             Text(title, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false))
-            if (details.isNotBlank()) Icon(Icons.Outlined.ChevronRight, contentDescription = null,
+            if (details.isNotBlank()) Icon(EtaSymbols.ChevronRight, contentDescription = null,
                 modifier = Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
@@ -843,16 +815,16 @@ private fun AgentMessageBlock(
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
                     message.selectedCandidate, message.candidateCount, messageActionsEnabled, onSelectCandidate)
-                AnswerActionButton(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                AnswerActionButton(if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
                     stringResource(if (copied) R.string.copy_copied else R.string.copy_answer), {
                         clipboardManager.setText(AnnotatedString(message.content)); copied = true
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     }, tint = if (copied) EtaTheme.colors.textPrimary else null)
                 // 更早的回复只有复制和分支；重答、朗读、更多只放在最新一条回复下，长会话不挂满一排图标。
-                if (showMessageActions && showCopyAction) AnswerActionButton(Icons.Outlined.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled && !selecting)
-                if (showBranchButton) AnswerActionButton(Icons.AutoMirrored.Outlined.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
+                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled && !selecting)
+                if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
                 if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions && showCopyAction) AnswerActionButton(Icons.Outlined.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
+                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
                 // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
                 val recheck = LocalRecheckAction.current
                 val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
@@ -880,35 +852,35 @@ private fun AgentMessageBlock(
         onPick = { modelId -> choosingModel = false; regenerateWith.onRegenerate(message.id, modelId) },
         onDismiss = { choosingModel = false })
     EtaContextMenu(menu && !selectingText, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
-        EtaMenuItem(stringResource(R.string.eta_select_text), icon = Icons.Outlined.TextFields, onClick = { menu = false; selectingText = true })
-        EtaMenuItem(stringResource(R.string.copy_answer), icon = Icons.Outlined.ContentCopy, onClick = {
+        EtaMenuItem(stringResource(R.string.eta_select_text), icon = EtaSymbols.TextFields, onClick = { menu = false; selectingText = true })
+        EtaMenuItem(stringResource(R.string.copy_answer), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); copied = true; menu = false
         })
         if (allowSpeech) SpeechReadAloudMenuItem(message.id, message.content) { menu = false }
-        EtaMenuItem(stringResource(R.string.ui_regenerate_reply_84a7d9), icon = Icons.Outlined.Refresh, enabled = messageActionsEnabled,
+        EtaMenuItem(stringResource(R.string.ui_regenerate_reply_84a7d9), icon = EtaSymbols.Refresh, enabled = messageActionsEnabled,
             onClick = { menu = false; onRegenerate() })
         if (regenerateWith != null && regenerateWith.models.providerGroups.any { it.models.isNotEmpty() }) {
-            EtaMenuItem(stringResource(R.string.regenerate_with_model_ellipsis), icon = Icons.Outlined.SwapHoriz,
+            EtaMenuItem(stringResource(R.string.regenerate_with_model_ellipsis), icon = EtaSymbols.SwapHoriz,
                 enabled = messageActionsEnabled && !regenerateWith.models.isChanging,
                 onClick = { menu = false; choosingModel = true })
         }
         // 17.3：做成一次的事，一键存成常用、每天再做，或把办法记进记忆。
         LocalTurnReuse.current?.let { reuse ->
-            EtaMenuItem(stringResource(R.string.turn_save_common), icon = Icons.Outlined.BookmarkAdd, enabled = messageActionsEnabled,
+            EtaMenuItem(stringResource(R.string.turn_save_common), icon = EtaSymbols.BookmarkAdd, enabled = messageActionsEnabled,
                 onClick = { menu = false; reuse.onSaveAsCommon(message.id) })
-            EtaMenuItem(stringResource(R.string.turn_repeat_daily), icon = Icons.Outlined.Schedule, enabled = messageActionsEnabled,
+            EtaMenuItem(stringResource(R.string.turn_repeat_daily), icon = EtaSymbols.Schedule, enabled = messageActionsEnabled,
                 onClick = { menu = false; reuse.onRepeatDaily(message.id) })
-            EtaMenuItem(stringResource(R.string.turn_remember), icon = Icons.Outlined.Psychology, enabled = messageActionsEnabled,
+            EtaMenuItem(stringResource(R.string.turn_remember), icon = EtaSymbols.Psychology, enabled = messageActionsEnabled,
                 onClick = { menu = false; reuse.onRemember(message.id) })
         }
-        if (message.characterEditable) EtaMenuItem(stringResource(R.string.chat_edit_character_reply), icon = Icons.Outlined.Edit, onClick = { menu = false; onEdit() })
+        if (message.characterEditable) EtaMenuItem(stringResource(R.string.chat_edit_character_reply), icon = EtaSymbols.Edit, onClick = { menu = false; onEdit() })
         // 上游 3.4.1：从这条已完成的回复另开一个独立对话，原对话不受影响。
-        if (showBranchAction) EtaMenuItem(stringResource(R.string.conversation_branch), icon = Icons.AutoMirrored.Outlined.CallSplit, enabled = branchEnabled,
+        if (showBranchAction) EtaMenuItem(stringResource(R.string.conversation_branch), icon = EtaSymbols.CallSplit, enabled = branchEnabled,
             onClick = { menu = false; onBranch() })
-        if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = Icons.Outlined.Checklist,
+        if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = EtaSymbols.Checklist,
             enabled = messageActionsEnabled, onClick = { menu = false; selection.start(message.id) })
-        EtaMenuItem(stringResource(R.string.action_export), icon = Icons.Outlined.IosShare, onClick = { menu = false; export() })
-        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = Icons.Outlined.Delete, onClick = { menu = false; onDelete() }, destructive = true)
+        EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.IosShare, onClick = { menu = false; export() })
+        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
 }
 
@@ -936,7 +908,7 @@ private fun RecheckChip(enabled: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // 与旁边「重新生成」的刷新图标区分开：复核报错用小虫图标。
-        Icon(Icons.Outlined.BugReport, null, Modifier.size(16.dp),
+        Icon(EtaSymbols.BugReport, null, Modifier.size(16.dp),
             tint = if (enabled) EtaTheme.colors.textSecondary else EtaTheme.colors.textQuiet)
         Text(stringResource(R.string.eta_recheck_retry), style = EtaTheme.type.footnote,
             color = if (enabled) EtaTheme.colors.textSecondary else EtaTheme.colors.textQuiet, maxLines = 1)
@@ -1000,7 +972,7 @@ private fun CandidateSwitcher(
             .padding(horizontal = 2.dp),
     ) {
         AnswerActionButton(
-            icon = Icons.Outlined.ChevronLeft,
+            icon = EtaSymbols.ChevronLeft,
             contentDescription = stringResource(R.string.chat_previous_candidate),
             onClick = { onSelect(selected - 1) },
             enabled = enabled && selected > 0,
@@ -1014,7 +986,7 @@ private fun CandidateSwitcher(
             modifier = Modifier.widthIn(min = 28.dp),
         )
         AnswerActionButton(
-            icon = Icons.Outlined.ChevronRight,
+            icon = EtaSymbols.ChevronRight,
             contentDescription = stringResource(R.string.chat_next_candidate),
             onClick = { onSelect(selected + 1) },
             enabled = enabled && selected < count - 1,
@@ -1095,7 +1067,7 @@ internal fun ThinkingRow(
         ) {
             if (!compact) {
                 Icon(
-                    imageVector = Icons.Outlined.Lightbulb,
+                    imageVector = EtaSymbols.Lightbulb,
                     contentDescription = null,
                     modifier = Modifier
                         .size(15.dp)
@@ -1255,7 +1227,7 @@ private fun RunTraceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Outlined.Check,
+            imageVector = EtaSymbols.Check,
             contentDescription = null,
             modifier = Modifier.size(15.dp),
             tint = MiuixTheme.colorScheme.primary,
@@ -1268,7 +1240,7 @@ private fun RunTraceRow(
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = EtaSymbols.ChevronRight,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
@@ -1353,7 +1325,7 @@ private fun SuggestionChipsRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoAwesome,
+                    imageVector = EtaSymbols.AutoAwesome,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = MiuixTheme.colorScheme.primary

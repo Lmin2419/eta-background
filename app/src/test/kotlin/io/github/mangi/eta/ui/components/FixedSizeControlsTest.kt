@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -42,11 +39,11 @@ class FixedSizeControlsTest {
             Column(Modifier.width(320.dp)) {
                 Row(Modifier.width(320.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircleIconButton(Icons.Outlined.Menu, "history", {})
+                    CircleIconButton(EtaSymbols.Menu, "history", {})
                     Row(Modifier.weight(1f)) {
                         ModelPill(AgentModelPickerUiState(selectedModel = model), locked = false) {}
                     }
-                    CircleIconButton(Icons.Outlined.Add, "new", {})
+                    CircleIconButton(EtaSymbols.Add, "new", {})
                 }
                 Row(Modifier.width(320.dp), verticalAlignment = Alignment.CenterVertically) {
                     top.yukonga.miuix.kmp.basic.Text("思考 · 标准思考 · 标准思考 · 标准", Modifier.weight(1f), maxLines = 1)

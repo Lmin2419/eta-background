@@ -22,9 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -148,7 +145,7 @@ internal fun SubagentActivityRow(
                 )
             }
             Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+                imageVector = EtaSymbols.ChevronRight,
                 contentDescription = stringResource(R.string.subagent_view_details),
                 modifier = Modifier
                     .padding(start = 6.dp, end = 8.dp)
@@ -326,7 +323,7 @@ private fun SubagentInspectorContent(
                         val isLastStep = index == snapshot.steps.lastIndex && !running
                         WorkTimelineNode(
                             icon = if (step.kind == SubagentStepSnapshot.KIND_THINKING) {
-                                Icons.Outlined.Lightbulb
+                                EtaSymbols.Lightbulb
                             } else {
                                 iconForTool(step.toolName)
                             },
@@ -344,7 +341,7 @@ private fun SubagentInspectorContent(
                 }
                 if (running && snapshot.steps.none { it.status == SubagentStepSnapshot.STATUS_RUNNING }) {
                     WorkTimelineNode(
-                        icon = Icons.Outlined.Lightbulb,
+                        icon = EtaSymbols.Lightbulb,
                         tone = WorkNodeTone.Running,
                         isLast = true,
                         connectTop = snapshot.steps.isNotEmpty(),

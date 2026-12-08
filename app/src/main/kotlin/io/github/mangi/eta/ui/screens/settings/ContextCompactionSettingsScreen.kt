@@ -1,8 +1,8 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -113,7 +113,7 @@ internal fun ContextCompactionSettingsScreen(onBack: () -> Unit) {
                     prefs = agentPrefs,
                     title = stringResource(R.string.settings_auto_compaction),
                     key = Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED,
-                    icon = Icons.Outlined.Layers,
+                    icon = EtaSymbols.Layers,
                     iconTint = EtaPreferenceColors.Blue,
                 )
                 EtaPreferenceDivider()

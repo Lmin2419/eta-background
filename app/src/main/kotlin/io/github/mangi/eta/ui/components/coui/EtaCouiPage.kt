@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components.coui
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
@@ -40,8 +42,6 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -79,7 +79,7 @@ private fun rememberEtaPageBackdrop(base: Color): LayerBackdrop? {
 internal fun EtaCouiPageBackButton(onClick: () -> Unit) {
     val icon: @Composable () -> Unit = {
         Icon(
-            imageVector = MiuixIcons.Glass.ChevronBackward,
+            imageVector = EtaSymbols.ChevronLeft,
             contentDescription = stringResource(R.string.action_back),
             modifier = Modifier.size(28.dp),
             tint = EtaTheme.colors.textPrimary,

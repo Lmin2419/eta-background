@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -10,8 +12,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -89,7 +89,7 @@ internal fun ThemePresetGallery(appearance: AppearanceSettings, onSelect: (Appea
                             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(stringResource(preset.label), modifier = Modifier.weight(1f),
                                     style = EtaTheme.type.rowTitle, color = colors.textPrimary)
-                                if (selected) Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = colors.accent)
+                                if (selected) Icon(EtaSymbols.CheckFilled, null, Modifier.size(18.dp), tint = colors.accent)
                             }
                             val description = when (preset) {
                                 AppearanceThemePreset.CLASSIC -> R.string.theme_classic_layout

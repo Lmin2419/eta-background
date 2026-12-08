@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.ChevronRight
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
@@ -127,7 +124,7 @@ internal fun WorkflowRunCard(id: String, run: WorkflowRunView, modifier: Modifie
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.AccountTree, null, Modifier.size(16.dp), tint = colors.textSecondary)
+            Icon(EtaSymbols.AccountTree, null, Modifier.size(16.dp), tint = colors.textSecondary)
             Spacer(Modifier.width(8.dp))
             // 名字和成员数占满中间，名字太长时只截名字；状态贴右。
             Row(Modifier.weight(1f).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -148,7 +145,7 @@ internal fun WorkflowRunCard(id: String, run: WorkflowRunView, modifier: Modifie
             }
             StatusTail(run.status)
             Icon(
-                Icons.Outlined.ChevronRight, null,
+                EtaSymbols.ChevronRight, null,
                 Modifier.padding(start = 4.dp).size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
                 tint = colors.textTertiary,
             )
@@ -181,7 +178,7 @@ private fun PhaseBlock(key: String, phase: WorkflowPhaseView) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Outlined.ChevronRight, null,
+            EtaSymbols.ChevronRight, null,
             Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
             tint = colors.textTertiary,
         )
@@ -229,7 +226,7 @@ private fun MemberRow(member: WorkflowMemberView) {
             modifier = Modifier.weight(1f),
         )
         Text(statusText(member.status), style = EtaTheme.type.micro, color = statusTextColor(member.status), maxLines = 1)
-        if (child != null) Icon(Icons.Outlined.ChevronRight, null, Modifier.size(14.dp), tint = colors.textTertiary)
+        if (child != null) Icon(EtaSymbols.ChevronRight, null, Modifier.size(14.dp), tint = colors.textTertiary)
     }
 }
 

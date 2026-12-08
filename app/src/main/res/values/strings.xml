@@ -2617,4 +2617,6 @@
   <string name="hub_me_tasks_entry_summary">Scheduled, completed and saved tasks</string>
   <string name="hub_me_tasks_entry_running">%1$d running · scheduled, completed, saved</string>
     <string name="list_loading">Loading…</string>
+  <string name="eta_decrease_value">Decrease %1$s</string>
+  <string name="eta_increase_value">Increase %1$s</string>
 </resources>

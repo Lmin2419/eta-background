@@ -1,12 +1,13 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.ui.components.EtaSegmented
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -50,7 +51,7 @@ internal fun NativeAssistantPreference(context: Context) {
     EtaArrowPreference(
         title = stringResource(R.string.native_assistant_title),
         summary = stringResource(R.string.native_assistant_entry_summary),
-        startAction = { EtaPreferenceIcon(Icons.Outlined.PowerSettingsNew, tint = EtaPreferenceColors.Yellow) },
+        startAction = { EtaPreferenceIcon(EtaSymbols.PowerSettingsNew, tint = EtaPreferenceColors.Yellow) },
         onClick = { show = true; NativeAssistantSettings.refresh(context) },
     )
     EtaWindowDialog(show = show, title = stringResource(R.string.native_assistant_title),
@@ -106,21 +107,15 @@ private fun PowerKeyAdapterPicker(state: io.github.mangi.eta.assistant.NativeAss
         else -> stringResource(R.string.native_assistant_adapter_manual_summary, adapterName(state.adapter), adapterName(state.detected))
     }
     EtaPreference(title = stringResource(R.string.native_assistant_adapter_title), summary = summary)
-    androidx.compose.foundation.layout.FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-    ) {
-        listOf(
+    val adapters = listOf(
             PowerKeyAdapter.AUTO to R.string.native_assistant_adapter_auto,
             PowerKeyAdapter.COLOROS to R.string.native_assistant_adapter_coloros,
             PowerKeyAdapter.HYPEROS to R.string.native_assistant_adapter_hyperos,
             PowerKeyAdapter.GENERIC to R.string.native_assistant_adapter_generic,
-        ).forEach { (adapter, label) ->
-            io.github.mangi.eta.ui.components.EtaChoiceChip(stringResource(label), state.choice == adapter,
-                { if (state.choice != adapter) onPick(adapter) }, enabled = !locked)
-        }
-    }
+        )
+    EtaSegmented(adapters.map { stringResource(it.second) }, adapters.indexOfFirst { it.first == state.choice },
+        { index -> val adapter = adapters[index].first; if (state.choice != adapter) onPick(adapter) }, enabled = !locked)
+
 }
 
 @Composable

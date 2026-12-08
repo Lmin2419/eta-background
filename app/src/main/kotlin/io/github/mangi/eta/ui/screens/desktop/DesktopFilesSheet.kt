@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -23,12 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -160,7 +156,7 @@ private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (directory.isNotEmpty()) EtaIconButton(onClick = { onDirectory(DesktopDeskProtocol.parent(directory)) }) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.desktop_files_up))
+                Icon(EtaSymbols.ChevronLeft, contentDescription = stringResource(R.string.desktop_files_up))
             }
             Text(
                 if (directory.isEmpty()) stringResource(R.string.desktop_files_root) else "/$directory",
@@ -200,10 +196,10 @@ internal fun FileRow(name: String, detail: String?, directory: Boolean, kind: De
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val icon = when {
-            directory -> Icons.Outlined.Folder
-            kind == DesktopFileKind.Kind.Image -> Icons.Outlined.Image
-            kind == DesktopFileKind.Kind.Pdf -> Icons.Outlined.PictureAsPdf
-            else -> Icons.Outlined.Description
+            directory -> EtaSymbols.Folder
+            kind == DesktopFileKind.Kind.Image -> EtaSymbols.Image
+            kind == DesktopFileKind.Kind.Pdf -> EtaSymbols.PictureAsPdf
+            else -> EtaSymbols.Description
         }
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp),
             tint = if (directory) EtaTheme.colors.accent else EtaTheme.colors.textTertiary)

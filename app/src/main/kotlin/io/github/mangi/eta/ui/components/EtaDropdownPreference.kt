@@ -4,8 +4,6 @@ import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.UnfoldMore
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.layout.Row
@@ -86,7 +84,7 @@ internal fun EtaDropdownPreference(
             )
         }
         Row {
-            Icon(Icons.Outlined.UnfoldMore, null, Modifier.size(20.dp), tint = color)
+            Icon(EtaSymbols.UnfoldMore, null, Modifier.size(20.dp), tint = color)
         }
     }
     EtaContextMenu(
@@ -111,21 +109,6 @@ internal fun EtaDropdownPreference(
         }
     }
 }
-
-@Composable
-internal fun EtaWindowSpinnerPreference(
-    title: String,
-    items: List<DropdownItem>,
-    selectedIndex: Int,
-    summary: String? = null,
-    startAction: (@Composable () -> Unit)? = null,
-    enabled: Boolean = true,
-    onSelectedIndexChange: (Int) -> Unit,
-) = EtaDropdownPreference(
-    title = title, items = items, selectedIndex = selectedIndex, summary = summary,
-    startAction = startAction, enabled = enabled, useWindow = true,
-    onSelectedIndexChange = onSelectedIndexChange,
-)
 
 @Composable
 internal fun EtaOverlayDropdownPreference(

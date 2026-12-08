@@ -24,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
@@ -177,7 +176,7 @@ internal fun EtaMenuItem(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         when {
-            selected -> top.yukonga.miuix.kmp.basic.Icon(androidx.compose.material.icons.Icons.Outlined.Check, null,
+            selected -> top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Check, null,
                 Modifier.padding(start = 12.dp).size(18.dp), tint = EtaTheme.colors.textPrimary)
             icon != null -> top.yukonga.miuix.kmp.basic.Icon(icon, null, Modifier.padding(start = 12.dp).size(18.dp), tint = color)
         }

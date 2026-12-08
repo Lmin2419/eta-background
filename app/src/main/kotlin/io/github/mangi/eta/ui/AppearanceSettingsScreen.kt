@@ -424,7 +424,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onOpenCameraRing: () -
                 value = scaleInput,
                 onValueChange = { value -> scaleInput = value.filter(Char::isDigit).take(3) },
                 label = stringResource(R.string.appearance_interface_scale_input_label),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )

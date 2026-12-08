@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.width
@@ -8,9 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,7 +73,7 @@ internal fun ToolCard(
             {
                 EtaIconButton(onClick = { showDescription = true }) {
                     Icon(
-                        imageVector = Icons.Outlined.Info,
+                        imageVector = EtaSymbols.Info,
                         contentDescription = stringResource(R.string.ui_description_named, tool.title),
                         modifier = Modifier.size(18.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -102,7 +101,7 @@ internal fun ToolCard(
             )
             if (action != null) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                    imageVector = EtaSymbols.ArrowForward,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                     tint = MiuixTheme.colorScheme.primary,

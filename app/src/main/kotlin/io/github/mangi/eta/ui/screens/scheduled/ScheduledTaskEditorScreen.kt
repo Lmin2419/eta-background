@@ -1,6 +1,10 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
-import android.app.DatePickerDialog
+import io.github.mangi.eta.ui.components.EtaSegmented
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
+import io.github.mangi.eta.ui.components.EtaSymbols
+
+import io.github.mangi.eta.ui.components.EtaInlineDateTime
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,17 +12,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,7 +53,6 @@ import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
 import io.github.mangi.eta.ui.components.EtaArrowPreference
-import io.github.mangi.eta.ui.components.EtaChoiceChip
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
@@ -295,24 +287,6 @@ internal fun ScheduledTaskEditorScreen(
         effortOptions.indexOf(current).takeIf { it >= 0 } ?: 0
     }
 
-    // 时间用 COUI 2.1.0 的原生时间滚轮（上游 05086d3a）；一次性任务先用系统日期选择，再选时间。
-    // pickerTarget：null 不显示；"daily" 改每天/每周的触发时间；其余是一次性任务选好的日期（epoch ms，时间待定）。
-    var pickerTarget by remember { mutableStateOf<String?>(null) }
-    var pickerTime by remember { mutableStateOf(EditorTime(hour = hour, minute = minute)) }
-    val openTimePicker: () -> Unit = {
-        pickerTime = EditorTime(hour = hour, minute = minute)
-        pickerTarget = "daily"
-    }
-    val openOncePicker: () -> Unit = {
-        val zone = ZoneId.systemDefault()
-        val current = Instant.ofEpochMilli(onceTriggerAtMs).atZone(zone)
-        DatePickerDialog(context, { _, y, mon, d ->
-            val day = current.withYear(y).withMonth(mon + 1).withDayOfMonth(d)
-            pickerTime = EditorTime(hour = current.hour, minute = current.minute)
-            pickerTarget = day.toInstant().toEpochMilli().toString()
-        }, current.year, current.monthValue - 1, current.dayOfMonth).show()
-    }
-
     val saveFailedText = stringResource(R.string.scheduled_toast_save_failed)
     val canSave = initialized && !saving && name.isNotBlank() && prompt.isNotBlank() && scheduleError == null
     val onSaveClick: () -> Unit = {
@@ -405,37 +379,13 @@ internal fun ScheduledTaskEditorScreen(
         actions = {
             EtaIconButton(onClick = onSaveClick, enabled = canSave) {
                 Icon(
-                    Icons.Outlined.Check,
+                    EtaSymbols.Check,
                     contentDescription = stringResource(R.string.action_save),
                     tint = if (canSave) EtaTheme.colors.accent else EtaTheme.colors.textTertiary,
                 )
             }
         },
         overlay = {
-            EtaWindowDialog(
-                show = pickerTarget != null,
-                title = stringResource(R.string.scheduled_editor_trigger_time),
-                onDismissRequest = { pickerTarget = null },
-            ) {
-                // 15 号方案：时间滚轮换成两个 Miuix 数字滚轮（时、分，24 小时制，首尾相接）。
-                EditorTimePicker(pickerTime, onValueChange = { pickerTime = it }, modifier = Modifier.fillMaxWidth())
-                MiuixDialogActions(
-                    confirmText = stringResource(R.string.action_confirm),
-                    onCancel = { pickerTarget = null },
-                    onConfirm = {
-                        val target = pickerTarget
-                        if (target == "daily") {
-                            hour = pickerTime.hour
-                            minute = pickerTime.minute
-                        } else if (target != null) {
-                            val day = Instant.ofEpochMilli(target.toLong()).atZone(ZoneId.systemDefault())
-                            onceTriggerAtMs = day.withHour(pickerTime.hour).withMinute(pickerTime.minute)
-                                .withSecond(0).withNano(0).toInstant().toEpochMilli()
-                        }
-                        pickerTarget = null
-                    },
-                )
-            }
             if (showAppPicker) {
                 val apps by produceState(emptyList<ProtectedApp>()) {
                     value = withContext(Dispatchers.IO) {
@@ -477,6 +427,7 @@ internal fun ScheduledTaskEditorScreen(
                         label = stringResource(R.string.scheduled_editor_name_label_with_example),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
                     TextField(
                         value = prompt,
@@ -485,38 +436,28 @@ internal fun ScheduledTaskEditorScreen(
                         minLines = 4,
                         maxLines = 10,
                         modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                     )
                 }
             }
         }
         item(key = "schedule") {
             EtaListGroup(title = stringResource(R.string.scheduled_editor_section_schedule)) {
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    triggerTabs.forEach { (kind, label) ->
-                        EtaChoiceChip(label, selected = triggerKind == kind, onClick = {
-                            triggerKind = kind
-                            if (kind == ScheduledTaskTriggerKind.ONCE && onceTriggerAtMs <= System.currentTimeMillis()) {
-                                onceTriggerAtMs = System.currentTimeMillis() + 60 * 60_000L
-                            }
-                        })
-                    }
-                }
+                EtaOverlayDropdownPreference(title = stringResource(R.string.scheduled_editor_section_schedule),
+                    items = triggerTabs.map { it.second }, selectedIndex = triggerTabs.indexOfFirst { it.first == triggerKind },
+                    onSelectedIndexChange = { index ->
+                        triggerKind = triggerTabs[index].first
+                        if (triggerKind == ScheduledTaskTriggerKind.ONCE && onceTriggerAtMs <= System.currentTimeMillis())
+                            onceTriggerAtMs = System.currentTimeMillis() + 60 * 60_000L
+                    })
                 EtaPreferenceDivider(hasLeading = false)
                 when (triggerKind) {
                     ScheduledTaskTriggerKind.DAILY, ScheduledTaskTriggerKind.WEEKDAYS, ScheduledTaskTriggerKind.WEEKLY -> {
                         if (triggerKind == ScheduledTaskTriggerKind.WEEKLY) {
-                            FlowRow(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
+                            Column(Modifier.fillMaxWidth()) {
                                 (1..7).forEach { day ->
                                     val selected = day in daysOfWeek
-                                    EtaChoiceChip(weekDayLabels[day - 1], selected = selected, onClick = {
+                                    EtaCheckmarkRow(weekDayLabels[day - 1], selected = selected, onClick = {
                                         val next = if (selected) daysOfWeek - day else daysOfWeek + day
                                         if (next.isNotEmpty()) daysOfWeek = next
                                     })
@@ -524,41 +465,26 @@ internal fun ScheduledTaskEditorScreen(
                             }
                             EtaPreferenceDivider(hasLeading = false)
                         }
-                        EtaArrowPreference(
-                            title = stringResource(R.string.scheduled_editor_trigger_time),
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.AccessTime, tint = EtaPreferenceColors.Blue) },
-                            endActions = {
-                                Text(
-                                    ScheduledTaskScheduleCalculator.formatHourMinute(hour, minute),
-                                    style = EtaTheme.type.body,
-                                    color = EtaTheme.colors.textSecondary,
-                                )
-                            },
-                            onClick = openTimePicker,
-                        )
+                        EtaInlineDateTime(stringResource(R.string.scheduled_editor_trigger_time),
+                            null, hour, minute, onTime = { h, m -> hour = h; minute = m })
+
                     }
                     ScheduledTaskTriggerKind.INTERVAL -> {
                         EtaOverlayDropdownPreference(
                             title = stringResource(R.string.scheduled_trigger_interval),
                             items = intervalChoices.map { ScheduledTaskScheduleCalculator.formatInterval(it) },
                             selectedIndex = intervalChoices.indexOf(intervalMinutes).takeIf { it >= 0 } ?: 3,
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.AccessTime, tint = EtaPreferenceColors.Blue) },
+                            startAction = { EtaPreferenceIcon(EtaSymbols.Schedule, tint = EtaPreferenceColors.Blue) },
                             onSelectedIndexChange = { intervalMinutes = intervalChoices[it] },
                         )
                     }
                     ScheduledTaskTriggerKind.ONCE -> {
-                        EtaArrowPreference(
-                            title = stringResource(R.string.scheduled_editor_section_schedule),
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.Event, tint = EtaPreferenceColors.Blue) },
-                            endActions = {
-                                Text(
-                                    ScheduledTaskUiFormatting.formatTimestamp(onceTriggerAtMs),
-                                    style = EtaTheme.type.body,
-                                    color = EtaTheme.colors.textSecondary,
-                                )
-                            },
-                            onClick = openOncePicker,
-                        )
+                        val instant = Instant.ofEpochMilli(onceTriggerAtMs).atZone(ZoneId.systemDefault())
+                        EtaInlineDateTime(stringResource(R.string.scheduled_editor_section_schedule),
+                            instant.toLocalDate(), instant.hour, instant.minute,
+                            onDate = { onceTriggerAtMs = it.atTime(instant.toLocalTime()).atZone(instant.zone).toInstant().toEpochMilli() },
+                            onTime = { h,m -> onceTriggerAtMs = instant.withHour(h).withMinute(m).withSecond(0).withNano(0).toInstant().toEpochMilli() })
+
                     }
                     ScheduledTaskTriggerKind.CRON -> {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -568,6 +494,7 @@ internal fun ScheduledTaskEditorScreen(
                                 label = stringResource(R.string.scheduled_ed_cron_label),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
                         }
                     }
@@ -579,12 +506,13 @@ internal fun ScheduledTaskEditorScreen(
                                 label = stringResource(R.string.scheduled_wifi_ssid_label),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
                         }
                         EtaPreferenceDivider(hasLeading = false)
                         EtaArrowPreference(
                             title = stringResource(R.string.scheduled_wifi_use_current),
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.Wifi, tint = EtaPreferenceColors.Blue) },
+                            startAction = { EtaPreferenceIcon(EtaSymbols.Wifi, tint = EtaPreferenceColors.Blue) },
                             onClick = fillCurrentWifi,
                         )
                         if (!backgroundLocation) {
@@ -592,7 +520,7 @@ internal fun ScheduledTaskEditorScreen(
                             EtaArrowPreference(
                                 title = stringResource(R.string.scheduled_wifi_background_title),
                                 summary = stringResource(R.string.scheduled_wifi_background_summary),
-                                startAction = { EtaPreferenceIcon(Icons.Outlined.LocationOn, tint = EtaPreferenceColors.Orange) },
+                                startAction = { EtaPreferenceIcon(EtaSymbols.LocationOn, tint = EtaPreferenceColors.Orange) },
                                 onClick = openAppDetails,
                             )
                         }
@@ -600,7 +528,7 @@ internal fun ScheduledTaskEditorScreen(
                     ScheduledTaskTriggerKind.NOTIFICATION -> {
                         EtaArrowPreference(
                             title = stringResource(R.string.scheduled_notification_app),
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.Apps, tint = EtaPreferenceColors.Blue) },
+                            startAction = { EtaPreferenceIcon(EtaSymbols.Apps, tint = EtaPreferenceColors.Blue) },
                             endActions = {
                                 Text(
                                     notificationAppLabel.ifBlank { stringResource(R.string.scheduled_notification_app_pick) },
@@ -616,7 +544,7 @@ internal fun ScheduledTaskEditorScreen(
                             EtaArrowPreference(
                                 title = stringResource(R.string.scheduled_notification_access_missing),
                                 summary = stringResource(R.string.scheduled_notification_access_summary),
-                                startAction = { EtaPreferenceIcon(Icons.Outlined.Notifications, tint = EtaPreferenceColors.Orange) },
+                                startAction = { EtaPreferenceIcon(EtaSymbols.Notifications, tint = EtaPreferenceColors.Orange) },
                                 onClick = openListenerSettings,
                             )
                         }
@@ -628,7 +556,7 @@ internal fun ScheduledTaskEditorScreen(
                         title = stringResource(R.string.scheduled_event_cooldown),
                         items = cooldownChoices.map { ScheduledTaskEvents.cooldownText(context, it) },
                         selectedIndex = cooldownChoices.indexOf(eventCooldownMinutes).takeIf { it >= 0 } ?: 2,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.AccessTime, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Schedule, tint = EtaPreferenceColors.Blue) },
                         onSelectedIndexChange = { eventCooldownMinutes = cooldownChoices[it] },
                     )
                 }
@@ -651,7 +579,7 @@ internal fun ScheduledTaskEditorScreen(
                     summary = stringResource(R.string.scheduled_chain_hint, ScheduledTask.MAX_CHAIN_STEPS),
                     items = listOf(noneLabel) + chainCandidates.map { it.name },
                     selectedIndex = chainCandidates.indexOfFirst { it.id == thenTaskId }.let { if (it >= 0) it + 1 else 0 },
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Link, tint = EtaPreferenceColors.Teal) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Link, tint = EtaPreferenceColors.Teal) },
                     onSelectedIndexChange = { thenTaskId = if (it == 0) null else chainCandidates[it - 1].id },
                 )
             }
@@ -662,7 +590,7 @@ internal fun ScheduledTaskEditorScreen(
                     title = stringResource(R.string.scheduled_ed_field_notify),
                     items = deliveryOptions.map { it.second },
                     selectedIndex = deliveryOptions.indexOfFirst { it.first == deliveryMode }.coerceAtLeast(0),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Notifications, tint = EtaPreferenceColors.Orange) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Notifications, tint = EtaPreferenceColors.Orange) },
                     onSelectedIndexChange = { deliveryMode = deliveryOptions[it].first },
                 )
                 EtaPreferenceDivider()
@@ -670,7 +598,7 @@ internal fun ScheduledTaskEditorScreen(
                     title = stringResource(R.string.scheduled_ed_field_conversation),
                     items = sessionOptions.map { it.second },
                     selectedIndex = sessionOptions.indexOfFirst { it.first == sessionMode }.coerceAtLeast(0),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Event, tint = EtaPreferenceColors.Teal) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Event, tint = EtaPreferenceColors.Teal) },
                     onSelectedIndexChange = { sessionMode = sessionOptions[it].first },
                 )
                 EtaPreferenceDivider(hasLeading = false)
@@ -694,7 +622,7 @@ internal fun ScheduledTaskEditorScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.scheduled_field_model),
                     summary = modelSummary,
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Cloud, tint = EtaPreferenceColors.Blue) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Cloud, tint = EtaPreferenceColors.Blue) },
                     onClick = { showModelSheet = true },
                 )
                 if (effortOptions.size > 1) {
@@ -703,7 +631,7 @@ internal fun ScheduledTaskEditorScreen(
                         title = stringResource(R.string.scheduled_ed_reasoning_effort),
                         items = effortLabels,
                         selectedIndex = selectedEffortIndex,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Psychology, tint = EtaPreferenceColors.Violet) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Psychology, tint = EtaPreferenceColors.Violet) },
                         onSelectedIndexChange = { selectedReasoningEffort = effortOptions.getOrNull(it)?.wireValue },
                     )
                 }
@@ -794,32 +722,3 @@ internal fun ScheduledTaskEditorScreen(
 }
 
 /** 编辑器里时间滚轮的值（时 0–23、分 0–59）。 */
-private data class EditorTime(val hour: Int, val minute: Int)
-
-@Composable
-private fun EditorTimePicker(value: EditorTime, onValueChange: (EditorTime) -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Row(
-        modifier,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-    ) {
-        top.yukonga.miuix.kmp.basic.NumberPicker(
-            value = value.hour,
-            onValueChange = { onValueChange(value.copy(hour = it)) },
-            range = 0..23,
-            label = { "%02d".format(it) },
-            wrapAround = true,
-            modifier = Modifier.weight(1f),
-        )
-        top.yukonga.miuix.kmp.basic.Text(":", style = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles.title1,
-            color = EtaTheme.colors.textPrimary, modifier = Modifier.padding(horizontal = 8.dp))
-        top.yukonga.miuix.kmp.basic.NumberPicker(
-            value = value.minute,
-            onValueChange = { onValueChange(value.copy(minute = it)) },
-            range = 0..59,
-            label = { "%02d".format(it) },
-            wrapAround = true,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}

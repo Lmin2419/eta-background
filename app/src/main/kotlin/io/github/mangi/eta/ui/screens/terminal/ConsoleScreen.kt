@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -17,8 +19,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -298,7 +298,7 @@ private fun ConsoleGrid(
 
         if (state.exited || state.failMessage != null) {
             TerminalPlaceholder(
-                icon = Icons.Outlined.Terminal,
+                icon = EtaSymbols.Terminal,
                 message = state.failMessage ?: stringResource(R.string.terminal_session_closed),
                 actionText = stringResource(R.string.terminal_reconnect),
                 onAction = onReconnect,

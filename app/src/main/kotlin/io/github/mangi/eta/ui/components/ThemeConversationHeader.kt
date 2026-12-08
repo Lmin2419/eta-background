@@ -3,9 +3,6 @@ package io.github.mangi.eta.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +39,9 @@ internal fun ThemeConversationHeader(
                         if (!journal && title != null) Text(model, style = EtaTheme.type.caption, color = colors.textSecondary,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textSecondary)
+                    Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(16.dp), tint = colors.textSecondary)
                 }
-                CircleIconButton(Icons.Outlined.Add, stringResource(R.string.action_new_conversation), onNew, glass = false)
+                CircleIconButton(EtaSymbols.Add, stringResource(R.string.action_new_conversation), onNew, glass = false)
             }
         }
         if (journal) {

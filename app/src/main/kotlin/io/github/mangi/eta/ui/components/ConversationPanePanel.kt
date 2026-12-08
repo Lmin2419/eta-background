@@ -1,22 +1,5 @@
 package io.github.mangi.eta.ui.components
 
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.MultiSelect
-import top.yukonga.miuix.kmp.icon.glass.Share
-import top.yukonga.miuix.kmp.icon.glass.FolderOutline
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.NewMessage
-import top.yukonga.miuix.kmp.icon.glass.Tasks
-import top.yukonga.miuix.kmp.icon.glass.Computer
-import top.yukonga.miuix.kmp.icon.glass.ClockOutline
-import top.yukonga.miuix.kmp.icon.glass.Contacts
-import top.yukonga.miuix.kmp.icon.glass.Pin
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.icon.glass.Messages
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
-import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
-import top.yukonga.miuix.kmp.icon.glass.SettingsFill
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -26,8 +9,6 @@ import io.github.mangi.eta.ui.components.coui.EtaBackdrop
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.foundation.border
 import androidx.compose.animation.*
 import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
@@ -43,18 +24,10 @@ import androidx.compose.foundation.layout.*
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.PushPin
 import io.github.mangi.eta.ui.theme.etaElevation
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -182,7 +155,7 @@ internal fun ConversationPanePanel(
             if (mode) ConversationSelectionHeader(selectedIds.size, visibleIds.isNotEmpty() && selectedIds.containsAll(visibleIds),
                 { selectedIds = emptySet() }, { selectedIds = if (selectedIds.containsAll(visibleIds)) emptySet() else visibleIds })
             else if (archived) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                EtaIconButton({ archived = false; onSearchChange("") }) { Icon(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back)) }
+                EtaIconButton({ archived = false; onSearchChange("") }) { Icon(EtaSymbols.ChevronLeft, stringResource(R.string.action_back)) }
                 Text(stringResource(R.string.eta_archived), style = EtaTheme.type.headline)
             } else if (hub) {
                 // 主页模式：标题、搜索在列表里（随列表滚动）。
@@ -191,7 +164,7 @@ internal fun ConversationPanePanel(
                 // 与上游侧栏一致：左上大标题，右上「新建会话」；搜索、权限、设置在底部的玻璃栏里。
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.app_name), Modifier.weight(1f), style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
-                    CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.eta_new_session), glass = false, iconSize = GlassIconSize, onClick = workspace.onNew)
+                    CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session), glass = false, iconSize = GlassIconSize, onClick = workspace.onNew)
                 }
             }
         }
@@ -206,7 +179,9 @@ internal fun ConversationPanePanel(
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (hubHeader != null && !selecting && !archived) hubHeader()
             if (visibleConversations.isEmpty() && (state.groups.isEmpty() || archived || state.searchQuery.isNotBlank())) item {
-                ListEmptyState(stringResource(if (state.searchQuery.isBlank()) R.string.conversation_empty else R.string.conversation_no_results), icon = Icons.Outlined.Search)
+                ListEmptyState(stringResource(if (state.searchQuery.isBlank()) R.string.conversation_empty else R.string.conversation_no_results), icon = EtaSymbols.Search,
+                    action = { if (state.searchQuery.isBlank()) EtaButton(stringResource(R.string.eta_new_session), workspace.onNew)
+                               else EtaButton(stringResource(R.string.eta_clear_search), { onSearchChange("") }) })
             }
             // 功能入口是列表顶部的几行（图标 + 文字），随列表一起滚走；终端入口移到「设置」。
             if (!hub && !selecting && !archived && state.searchQuery.isBlank()) {
@@ -214,12 +189,12 @@ internal fun ConversationPanePanel(
                 // 顺序按常用程度：任务、电脑、定时任务、终端、浏览器、角色。
                 item(key = "nav-grid") {
                     val tiles = buildList {
-                        add(PaneTile(MiuixIcons.Glass.Tasks, stringResource(R.string.eta_tasks), workspace.onTasks, workspace.runningCount))
-                        workspace.onDesktop?.let { add(PaneTile(MiuixIcons.Glass.Computer, stringResource(R.string.desktop_entry), it, workspace.desktopRunning)) }
-                        add(PaneTile(MiuixIcons.Glass.ClockOutline, stringResource(R.string.pane_tile_scheduled), onOpenScheduledTasks))
-                        add(PaneTile(Icons.Outlined.Terminal, stringResource(R.string.route_terminal), workspace.onTerminal))
-                        add(PaneTile(Icons.Outlined.Language, stringResource(R.string.eta_browser), workspace.onBrowser))
-                        add(PaneTile(MiuixIcons.Glass.Contacts, stringResource(R.string.eta_characters), onOpenCharacters))
+                        add(PaneTile(EtaSymbols.TaskAlt, stringResource(R.string.eta_tasks), workspace.onTasks, workspace.runningCount))
+                        workspace.onDesktop?.let { add(PaneTile(EtaSymbols.Computer, stringResource(R.string.desktop_entry), it, workspace.desktopRunning)) }
+                        add(PaneTile(EtaSymbols.Schedule, stringResource(R.string.pane_tile_scheduled), onOpenScheduledTasks))
+                        add(PaneTile(EtaSymbols.Terminal, stringResource(R.string.route_terminal), workspace.onTerminal))
+                        add(PaneTile(EtaSymbols.Language, stringResource(R.string.eta_browser), workspace.onBrowser))
+                        add(PaneTile(EtaSymbols.Contacts, stringResource(R.string.eta_characters), onOpenCharacters))
                     }
                     PaneTileRow(tiles, Modifier.padding(top = 4.dp, bottom = 12.dp))
                 }
@@ -253,7 +228,7 @@ internal fun ConversationPanePanel(
                             style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
-                        Icon(MiuixIcons.Glass.ChevronForward, null,
+                        Icon(EtaSymbols.ChevronRight, null,
                             Modifier.size(24.dp).rotate(if (group.collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
                     }
                 } else section.timeSection?.let { timeSection ->
@@ -407,9 +382,9 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         else if (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
             if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
-            else Icon(MiuixIcons.Glass.Messages, null, Modifier.size(22.dp), tint = colors.textSecondary)
+            else Icon(EtaSymbols.Chat, null, Modifier.size(22.dp), tint = colors.textSecondary)
         }
-        if (conversation.isPinned && query.isNotBlank()) Icon(MiuixIcons.Glass.Pin, stringResource(R.string.eta_pin), Modifier.size(18.dp), tint = colors.textSecondary)
+        if (conversation.isPinned && query.isNotBlank()) Icon(EtaSymbols.PushPin, stringResource(R.string.eta_pin), Modifier.size(18.dp), tint = colors.textSecondary)
         if (preset == AppearanceThemePreset.MULBERRY) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(markedTitle, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
@@ -449,12 +424,12 @@ private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean
     Row(modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusMd).clickable(onClick = onToggle).padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(MiuixIcons.Glass.Computer, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
+            Icon(EtaSymbols.Computer, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
             Text(listOfNotNull(stringResource(R.string.desktop_entry), name?.takeIf { it.isNotBlank() }).joinToString(" · "),
                 Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(6.dp).background(if (online) EtaTheme.colors.success else EtaTheme.colors.textTertiary, EtaTheme.shapes.radiusFull))
             Spacer(Modifier.weight(1f))
-            Icon(MiuixIcons.Glass.ChevronForward, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
+            Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
         }
         if (onAll != null) Text(stringResource(R.string.desktop_pane_all), Modifier.clip(EtaTheme.shapes.radiusMd).clickable(onClick = onAll)
             .padding(horizontal = 10.dp, vertical = 8.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.accent)
@@ -470,7 +445,7 @@ private fun DesktopPaneRow(row: PaneDesktopSession, onClick: () -> Unit, modifie
         // 与本机对话行同宽的图标位（20dp），标题左边缘对齐。
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             if (row.status != null) StatusRing(row.status, size = 14.dp)
-            else Icon(MiuixIcons.Glass.Computer, stringResource(R.string.desktop_entry), Modifier.size(22.dp), tint = colors.textSecondary)
+            else Icon(EtaSymbols.Computer, stringResource(R.string.desktop_entry), Modifier.size(22.dp), tint = colors.textSecondary)
         }
         Text(row.title.ifBlank { stringResource(R.string.desktop_untitled) }, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
             color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -508,11 +483,11 @@ private fun PaneBottomDock(
                     Modifier.fillMaxWidth(), bare = true)
             }
             Box {
-                CircleIconButton(MiuixIcons.Glass.SecurityStatus, stringResource(R.string.route_permissions), onClick = onOpenPermissions, iconSize = GlassIconSize)
+                CircleIconButton(EtaSymbols.VerifiedUser, stringResource(R.string.route_permissions), onClick = onOpenPermissions, iconSize = GlassIconSize)
                 if (permissionsAttention) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp)
                     .background(EtaTheme.colors.attention, EtaTheme.shapes.radiusFull))
             }
-            CircleIconButton(MiuixIcons.Glass.SettingsFill, stringResource(R.string.route_settings), onClick = onOpenSettings, iconSize = GlassIconSize)
+            CircleIconButton(EtaSymbols.SettingsFilled, stringResource(R.string.route_settings), onClick = onOpenSettings, iconSize = GlassIconSize)
         }
     }
 }
@@ -549,7 +524,7 @@ internal val GlassIconSize = 26.dp
 
 /** 侧栏格子里已换成玻璃图标的（终端、浏览器还没有对应的玻璃图标，保持线条图标）。 */
 private val GlassTileIcons by lazy {
-    setOf(MiuixIcons.Glass.Tasks, MiuixIcons.Glass.Computer, MiuixIcons.Glass.ClockOutline, MiuixIcons.Glass.Contacts)
+    setOf(EtaSymbols.TaskAlt, EtaSymbols.Computer, EtaSymbols.Schedule, EtaSymbols.Contacts)
 }
 
 

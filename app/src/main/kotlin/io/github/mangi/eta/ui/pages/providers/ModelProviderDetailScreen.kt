@@ -324,6 +324,7 @@ private fun ProviderConfigTab(
                             .fillMaxWidth()
                             .height(120.dp),
                         singleLine = false,
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                     )
                     Text(
                         text = stringResource(R.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8),

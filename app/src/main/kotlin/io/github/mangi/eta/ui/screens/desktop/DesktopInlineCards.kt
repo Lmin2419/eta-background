@@ -106,7 +106,7 @@ internal fun DesktopApprovalCard(approval: DesktopApproval, enabled: Boolean = t
             }
         },
     ) {
-        EtaButton(stringResource(R.string.desktop_approval_reject), { onAnswer(false) }, enabled = enabled, kind = EtaButtonKind.Secondary, modifier = Modifier.weight(1f))
+        EtaButton(stringResource(R.string.desktop_approval_reject), { onAnswer(false) }, enabled = enabled, kind = EtaButtonKind.Tonal, modifier = Modifier.weight(1f))
         EtaButton(stringResource(R.string.desktop_approval_allow), { onAnswer(true) }, enabled = enabled, kind = EtaButtonKind.Primary, modifier = Modifier.weight(1f))
     }
 }

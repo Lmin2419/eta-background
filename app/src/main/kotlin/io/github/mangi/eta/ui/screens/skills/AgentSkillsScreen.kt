@@ -1,13 +1,13 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -130,7 +130,7 @@ fun AgentSkillsScreen(
                                 InfiniteProgressIndicator(size = 20.dp)
                             }
                         } else {
-                            EtaPreferenceIcon(Icons.Outlined.FolderZip, enabled = !operationPending, tint = EtaPreferenceColors.Violet)
+                            EtaPreferenceIcon(EtaSymbols.FolderZip, enabled = !operationPending, tint = EtaPreferenceColors.Violet)
                         }
                     },
                     enabled = !operationPending,
@@ -224,7 +224,7 @@ fun AgentSkillsScreen(
                 ListEmptyState(
                     title = stringResource(R.string.ui_no_skills_installed_yet_4e960f),
                     summary = stringResource(R.string.skills_choose_package),
-                    icon = Icons.Outlined.FolderZip,
+                    icon = EtaSymbols.FolderZip,
                     action = {
                         EtaButton(
                             text = stringResource(R.string.skills_import_zip),

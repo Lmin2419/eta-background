@@ -28,7 +28,7 @@ internal fun SpeechOssScreen(onBack: () -> Unit) {
         modifier = Modifier.imePadding(),
     ) {
         if (!store.loaded) {
-            item(key = "loading") { SpeechLoadingState(store.message) }
+            item(key = "loading") { SpeechLoadingState(store.message, onBack) }
             return@MiuixScaffoldPage
         }
         item(key = "note") {

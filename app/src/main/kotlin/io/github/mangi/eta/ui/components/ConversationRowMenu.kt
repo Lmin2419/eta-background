@@ -5,13 +5,6 @@ import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
 import io.github.mangi.eta.ui.model.ConversationSummaryUi
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.icon.glass.FolderOutline
-import top.yukonga.miuix.kmp.icon.glass.MultiSelect
-import top.yukonga.miuix.kmp.icon.glass.Pin
-import top.yukonga.miuix.kmp.icon.glass.Share
 
 /**
  * 一条对话的长按菜单（20 号方案 L2）：经典首页、「全部对话」和三套主题首页都弹这一个，从按住的位置展开。
@@ -34,14 +27,14 @@ internal fun ConversationRowMenu(
         header = target?.title?.takeIf { it.isNotBlank() }) {
         val item = target ?: return@EtaContextMenu
         fun run(action: (ConversationSummaryUi) -> Unit) { onDismiss(); action(item) }
-        EtaMenuItem(stringResource(if (item.isPinned) R.string.eta_unpin else R.string.eta_pin), icon = MiuixIcons.Glass.Pin,
+        EtaMenuItem(stringResource(if (item.isPinned) R.string.eta_unpin else R.string.eta_pin), icon = EtaSymbols.PushPin,
             enabled = item.archivedAt == null, onClick = { run(onPin) })
-        EtaMenuItem(stringResource(R.string.eta_move_to_group), icon = MiuixIcons.Glass.FolderOutline, onClick = { run(onMoveToGroup) })
-        EtaMenuItem(stringResource(R.string.action_rename), icon = MiuixIcons.Glass.Edit, onClick = { run(onRename) })
-        EtaMenuItem(stringResource(R.string.action_export), icon = MiuixIcons.Glass.Share, onClick = { run(onExport) })
-        if (onSelect != null) EtaMenuItem(stringResource(R.string.conversation_select_multiple), icon = MiuixIcons.Glass.MultiSelect,
+        EtaMenuItem(stringResource(R.string.eta_move_to_group), icon = EtaSymbols.Folder, onClick = { run(onMoveToGroup) })
+        EtaMenuItem(stringResource(R.string.action_rename), icon = EtaSymbols.Edit, onClick = { run(onRename) })
+        EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.Share, onClick = { run(onExport) })
+        if (onSelect != null) EtaMenuItem(stringResource(R.string.conversation_select_multiple), icon = EtaSymbols.Checklist,
             onClick = { run(onSelect) })
         EtaMenuDivider()
-        EtaMenuItem(stringResource(R.string.action_delete), icon = MiuixIcons.Glass.Delete, destructive = true, onClick = { run(onDelete) })
+        EtaMenuItem(stringResource(R.string.action_delete), icon = EtaSymbols.Delete, destructive = true, onClick = { run(onDelete) })
     }
 }

@@ -126,21 +126,11 @@ internal fun EtaPullRefreshIndicator(state: EtaPullRefreshState, modifier: Modif
                 scaleX = sc; scaleY = sc
             }
             .size(40.dp)
-            .etaElevation(EtaElevation.E2, EtaTheme.shapes.radiusFull)
-            .etaGlass(EtaTheme.shapes.radiusFull, elevation = null, useLocalBackdrop = false)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        if (visibleWhileRefreshing) {
-            EtaThinkingMark(size = 24.dp)
-        } else {
-            val pose = remember(state) {
-                PawPose(
-                    appear = { i -> ((state.progress - 0.2f - i * 0.18f) / 0.18f).coerceIn(0f, 1f) },
-                    padAppear = { (state.progress / 0.25f).coerceIn(0f, 1f) },
-                )
-            }
-            EtaPaw(pose, Modifier.size(24.dp))
+        if (visibleWhileRefreshing || state.progress > 0f) {
+            StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running, size = 24.dp)
         }
     }
 }

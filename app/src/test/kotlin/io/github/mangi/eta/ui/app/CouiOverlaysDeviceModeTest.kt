@@ -1,15 +1,13 @@
 package io.github.mangi.eta.ui.app
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.app.Application
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,10 +96,10 @@ class CouiOverlaysDeviceModeTest {
                 Box(Modifier.align(Alignment.Center).padding(top = 120.dp).size(160.dp, 72.dp)
                     .semantics { contentDescription = "menu-anchor" }.etaMenuAnchor(anchor))
                 EtaContextMenu(show.value, onDismiss = { show.value = false }, couiAnchor = anchor, header = "这条回答") {
-                    EtaMenuItem("复制", onClick = {}, icon = Icons.Outlined.ContentCopy)
-                    EtaMenuItem("重新回答", onClick = {}, icon = Icons.Outlined.Refresh)
+                    EtaMenuItem("复制", onClick = {}, icon = EtaSymbols.ContentCopy)
+                    EtaMenuItem("重新回答", onClick = {}, icon = EtaSymbols.Refresh)
                     EtaMenuDivider()
-                    EtaMenuItem("删除", onClick = {}, destructive = true, icon = Icons.Outlined.Delete)
+                    EtaMenuItem("删除", onClick = {}, destructive = true, icon = EtaSymbols.Delete)
                 }
             }
         }

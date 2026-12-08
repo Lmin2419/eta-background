@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
@@ -23,11 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -137,7 +134,7 @@ internal fun CharacterHero(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.PhotoCamera,
+                        imageVector = EtaSymbols.PhotoCamera,
                         contentDescription = stringResource(R.string.character_action_change_avatar),
                         modifier = Modifier.size(18.dp),
                         tint = colors.onSurface,
@@ -158,7 +155,7 @@ internal fun CharacterHero(
                 )
                 EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 44.dp, minHeight = 44.dp) {
                     Icon(
-                        imageVector = if (card.favorite) Icons.Outlined.Star else Icons.Outlined.StarOutline,
+                        imageVector = if (card.favorite) EtaSymbols.Star else EtaSymbols.Star,
                         contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
                         modifier = Modifier.size(20.dp),
                         tint = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
@@ -278,7 +275,7 @@ internal fun GreetingPager(
                         ) {
                             if (page == pagerState.settledPage) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Check,
+                                    imageVector = EtaSymbols.Check,
                                     contentDescription = stringResource(R.string.character_greeting_selected),
                                     modifier = Modifier.size(12.dp),
                                     tint = colors.onPrimary,

@@ -16,14 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChangeCircle
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -216,9 +208,9 @@ private fun TodoChecklist(todos: List<TodoItemUi>) {
         todos.forEach { todo ->
             Row(verticalAlignment = Alignment.Top) {
                 val (icon, tint) = when (todo.status) {
-                    TodoStatusUi.Completed -> Icons.Outlined.CheckCircle to StatusSuccess
-                    TodoStatusUi.InProgress -> Icons.Outlined.Timelapse to StatusRunning
-                    TodoStatusUi.Pending -> Icons.Outlined.RadioButtonUnchecked to EtaTheme.colors.textTertiary
+                    TodoStatusUi.Completed -> EtaSymbols.CheckCircle to StatusSuccess
+                    TodoStatusUi.InProgress -> EtaSymbols.Timelapse to StatusRunning
+                    TodoStatusUi.Pending -> EtaSymbols.RadioButtonUnchecked to EtaTheme.colors.textTertiary
                 }
                 Icon(icon, null, Modifier.padding(top = 1.dp, end = 8.dp).size(15.dp), tint = tint)
                 Text(
@@ -251,7 +243,7 @@ private fun WebSourceList(sources: List<WebSourceUi>) {
                     .clickable { runCatching { uri.openUri(source.url) } }.padding(vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Language, null, Modifier.padding(end = 8.dp).size(14.dp), tint = EtaTheme.colors.textTertiary)
+                Icon(EtaSymbols.Language, null, Modifier.padding(end = 8.dp).size(14.dp), tint = EtaTheme.colors.textTertiary)
                 Text(
                     DesktopToolPresentation.host(source.url) + (source.title?.let { " · $it" }.orEmpty()),
                     style = EtaTheme.type.footnote,
@@ -390,7 +382,7 @@ internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Mod
             Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.ChangeCircle, null, Modifier.size(16.dp), tint = colors.textSecondary)
+            Icon(EtaSymbols.ChangeCircle, null, Modifier.size(16.dp), tint = colors.textSecondary)
             Spacer(Modifier.width(8.dp))
             Text(
                 pluralStringResource(R.plurals.desktop_changes_files, total, total),
@@ -402,7 +394,7 @@ internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Mod
             )
             Spacer(Modifier.width(8.dp))
             DiffStat(added, deleted, Modifier.weight(1f))
-            Icon(Icons.Outlined.ChevronRight, null,
+            Icon(EtaSymbols.ChevronRight, null,
                 Modifier.padding(start = 4.dp).size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
                 tint = colors.textTertiary)
         }
@@ -587,7 +579,7 @@ internal fun ActionCardBlock(card: ActionCardView, modifier: Modifier = Modifier
             .clip(EtaTheme.shapes.radiusMd).background(colors.surfaceSunken).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Lightbulb, null, Modifier.size(16.dp), tint = colors.textSecondary)
+            Icon(EtaSymbols.Lightbulb, null, Modifier.size(16.dp), tint = colors.textSecondary)
             Spacer(Modifier.width(8.dp))
             Text(card.title, style = EtaTheme.type.subhead.copy(fontWeight = FontWeight.Medium), color = colors.textPrimary,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

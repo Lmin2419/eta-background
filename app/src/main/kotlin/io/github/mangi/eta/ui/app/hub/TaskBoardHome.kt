@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -19,11 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +94,7 @@ private fun Masthead(runningCount: Int, onSearch: () -> Unit, onCompose: () -> U
             Text(stringResource(R.string.board_running), Modifier.weight(1f).padding(horizontal = 12.dp),
                 style = EtaTheme.type.footnote, color = fg)
             Text(stringResource(R.string.board_all_tasks), style = EtaTheme.type.footnote, color = fg)
-            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = fg)
+            Icon(EtaSymbols.ChevronRight, null, Modifier.size(18.dp), tint = fg)
         }
     }
 }
@@ -159,7 +156,7 @@ private fun SavedLane(tasks: List<CommonTask>, actions: ChatHubActions, modifier
                 ) {
                     Text(task.name, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Icon(Icons.Outlined.ArrowUpward, contentDescription = null,
+                    Icon(EtaSymbols.ArrowUpward, contentDescription = null,
                         tint = EtaTheme.colors.accent, modifier = Modifier.size(18.dp))
                 }
             }
@@ -181,7 +178,7 @@ private fun EmptyAction(labelRes: Int, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(Icons.Outlined.Add, contentDescription = null, tint = EtaTheme.colors.textSecondary, modifier = Modifier.size(20.dp))
+        Icon(EtaSymbols.Add, contentDescription = null, tint = EtaTheme.colors.textSecondary, modifier = Modifier.size(20.dp))
         Text(stringResource(labelRes), style = EtaTheme.type.footnote,
             color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
     }

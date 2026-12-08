@@ -1,10 +1,10 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,21 +79,21 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
 @Composable
 private fun PermissionItemCard(item: PermissionHealthItemUi, checking: Boolean, busyLabel: String? = null, onActionClick: () -> Unit) {
     val icon = when (item.id) {
-        "accessibility" -> Icons.Outlined.AccessibilityNew
-        "overlay" -> Icons.Outlined.Layers
-        "root" -> Icons.Outlined.Key
-        "engine", "model" -> Icons.Outlined.Memory
-        "terminal" -> Icons.Outlined.Terminal
-        "notification", "notifications" -> Icons.Outlined.Notifications
-        "background" -> Icons.Outlined.History
-        "app_list" -> Icons.Outlined.Dashboard
-        LOCAL_NETWORK_PERMISSION_ITEM_ID -> Icons.Outlined.Wifi
-        "location" -> Icons.Outlined.LocationOn
-        "notification_history" -> Icons.Outlined.NotificationsActive
-        "usage_access" -> Icons.Outlined.QueryStats
-        "calendar" -> Icons.Outlined.CalendarMonth
-        "notification_policy" -> Icons.Outlined.DoNotDisturbOn
-        else -> Icons.Outlined.Shield
+        "accessibility" -> EtaSymbols.AccessibilityNew
+        "overlay" -> EtaSymbols.Layers
+        "root" -> EtaSymbols.Key
+        "engine", "model" -> EtaSymbols.Memory
+        "terminal" -> EtaSymbols.Terminal
+        "notification", "notifications" -> EtaSymbols.Notifications
+        "background" -> EtaSymbols.History
+        "app_list" -> EtaSymbols.Dashboard
+        LOCAL_NETWORK_PERMISSION_ITEM_ID -> EtaSymbols.Wifi
+        "location" -> EtaSymbols.LocationOn
+        "notification_history" -> EtaSymbols.NotificationsActive
+        "usage_access" -> EtaSymbols.QueryStats
+        "calendar" -> EtaSymbols.CalendarMonth
+        "notification_policy" -> EtaSymbols.DoNotDisturbOn
+        else -> EtaSymbols.Shield
     }
     val title = when (item.id) {
         "calendar" -> stringResource(R.string.eta_permission_calendar)

@@ -31,16 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Checklist
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.RemoveCircleOutline
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -194,9 +184,9 @@ private fun AgentWorkHeader(
             Icon(
                 imageVector = when {
                     runningTool != null -> iconForTool(runningTool.toolName)
-                    working -> Icons.Outlined.Lightbulb
-                    failed -> Icons.Outlined.ErrorOutline
-                    else -> Icons.Outlined.Checklist
+                    working -> EtaSymbols.Lightbulb
+                    failed -> EtaSymbols.Error
+                    else -> EtaSymbols.Checklist
                 },
                 contentDescription = null,
                 modifier = Modifier.size(14.5.dp),
@@ -254,7 +244,7 @@ internal fun TurnProcessRow(summary: TurnProcessSummary, expanded: Boolean, onCl
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.width(WorkGutterWidth), contentAlignment = Alignment.Center) {
-            Icon(if (failed) Icons.Outlined.ErrorOutline else Icons.Outlined.Checklist, contentDescription = null,
+            Icon(if (failed) EtaSymbols.Error else EtaSymbols.Checklist, contentDescription = null,
                 modifier = Modifier.size(14.5.dp), tint = if (failed) EtaTheme.colors.danger else EtaTheme.colors.textTertiary)
         }
         Spacer(modifier = Modifier.width(WorkGutterGap))
@@ -332,7 +322,7 @@ private fun AgentWorkStepNode(
             }
 
             is ThinkingMessageUi -> WorkTimelineNode(
-                icon = Icons.Outlined.Lightbulb,
+                icon = EtaSymbols.Lightbulb,
                 tone = if (message.isStreaming) WorkNodeTone.Running else WorkNodeTone.Done,
                 isLast = isLast,
             ) {
@@ -344,7 +334,7 @@ private fun AgentWorkStepNode(
             }
 
             is ToolSummaryMessageUi -> WorkTimelineNode(
-                icon = Icons.Outlined.Build,
+                icon = EtaSymbols.Build,
                 tone = WorkNodeTone.Done,
                 isLast = isLast,
             ) {
@@ -522,7 +512,7 @@ internal fun ExpandChevron(
         label = "expand_chevron",
     )
     Icon(
-        imageVector = Icons.Outlined.ExpandMore,
+        imageVector = EtaSymbols.KeyboardArrowDown,
         contentDescription = contentDescription,
         modifier = modifier
             .size(16.dp)
@@ -556,10 +546,10 @@ internal fun PlanChecklist(steps: List<io.github.mangi.eta.agent.tool.PlanTool.S
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
                     when (status) {
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> Icons.Outlined.CheckCircle
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.DOING -> Icons.Outlined.PlayCircle
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED -> Icons.Outlined.RemoveCircleOutline
-                        io.github.mangi.eta.agent.tool.PlanTool.Status.TODO -> Icons.Outlined.RadioButtonUnchecked
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> EtaSymbols.CheckCircle
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.DOING -> EtaSymbols.PlayCircle
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.SKIPPED -> EtaSymbols.DoNotDisturbOn
+                        io.github.mangi.eta.agent.tool.PlanTool.Status.TODO -> EtaSymbols.RadioButtonUnchecked
                     },
                     contentDescription = stringResource(when (status) {
                         io.github.mangi.eta.agent.tool.PlanTool.Status.DONE -> R.string.plan_status_done

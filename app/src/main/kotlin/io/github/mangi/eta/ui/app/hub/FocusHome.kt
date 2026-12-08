@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
@@ -33,11 +35,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +122,7 @@ internal fun FocusHome(
                             textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
                             cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
                             minLines = 1, maxLines = 6,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                             keyboardActions = KeyboardActions(onSend = { submit() }),
                             decorationBox = { field ->
                                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -138,7 +135,7 @@ internal fun FocusHome(
                         )
                         if (expanded) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice), actions.onVoice)
+                                ThemeAction(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice), actions.onVoice)
                                 if (modelLabel != null) Text(modelLabel, Modifier.weight(1f).padding(horizontal = 4.dp),
                                     style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -150,14 +147,14 @@ internal fun FocusHome(
                                         if (canSend) EtaTheme.colors.textPrimary else EtaTheme.colors.surfaceSunken)
                                         .indication(sendInteraction, LocalIndication.current),
                                         contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Outlined.ArrowUpward, sendLabel, Modifier.size(20.dp),
+                                        Icon(EtaSymbols.ArrowUpward, sendLabel, Modifier.size(20.dp),
                                             tint = if (canSend) EtaTheme.colors.canvas else EtaTheme.colors.textSecondary)
                                     }
                                 }
                             }
                         }
                     }
-                    if (!expanded) ThemeAction(Icons.Outlined.Mic, stringResource(R.string.hub_compose_voice),
+                    if (!expanded) ThemeAction(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice),
                         actions.onVoice, Modifier.align(Alignment.CenterEnd))
                 }
 

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,20 +24,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -44,13 +37,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.MarkChatRead
-import androidx.compose.material.icons.outlined.MarkChatUnread
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -323,7 +309,7 @@ internal fun DesktopSessionsContent(
         actions = {
             if (ready) {
                 EtaIconButton(onClick = { searching = !searching; if (!searching) onQueryChange("") }) {
-                    Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.desktop_search_hint))
+                    Icon(EtaSymbols.Search, contentDescription = stringResource(R.string.desktop_search_hint))
                 }
                 EtaIconButton(
                     onClick = {
@@ -332,11 +318,11 @@ internal fun DesktopSessionsContent(
                     },
                     enabled = connected && !creating,
                 ) {
-                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.desktop_new_session))
+                    Icon(EtaSymbols.Add, contentDescription = stringResource(R.string.desktop_new_session))
                 }
             }
             EtaIconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.desktop_settings_title))
+                Icon(EtaSymbols.Settings, contentDescription = stringResource(R.string.desktop_settings_title))
             }
         },
         overlay = overlay,
@@ -346,7 +332,7 @@ internal fun DesktopSessionsContent(
                 ListEmptyState(
                     title = stringResource(R.string.desktop_link_disabled),
                     summary = stringResource(R.string.desktop_link_disabled_summary),
-                    icon = Icons.Outlined.Computer,
+                    icon = EtaSymbols.Computer,
                     action = { EtaButton(text = stringResource(R.string.desktop_link_enable), onClick = onEnable) },
                 )
             }
@@ -367,7 +353,7 @@ internal fun DesktopSessionsContent(
                 ListEmptyState(
                     title = stringResource(R.string.desktop_not_configured),
                     summary = stringResource(R.string.desktop_settings_entry_summary),
-                    icon = Icons.Outlined.Computer,
+                    icon = EtaSymbols.Computer,
                     action = { EtaButton(text = stringResource(R.string.desktop_configure), onClick = onOpenSettings) },
                 )
             }
@@ -380,7 +366,7 @@ internal fun DesktopSessionsContent(
                         title = stringResource(R.string.desktop_schedule_title),
                         summary = schedulesSummary,
                         startAction = {
-                            Icon(Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),
+                            Icon(EtaSymbols.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),
                                 tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
                         },
                         onClick = onOpenSchedules,
@@ -430,7 +416,7 @@ internal fun DesktopSessionsContent(
                 .filter { row -> row.title.orEmpty().contains(trimmed, ignoreCase = true) || row.id in contentHits }
                 .sortedByDescending { it.updatedAt }
             if (matches.isEmpty()) {
-                item(key = "results-empty") { ListEmptyState(title = stringResource(R.string.desktop_search_empty), icon = Icons.Outlined.Search) }
+                item(key = "results-empty") { ListEmptyState(title = stringResource(R.string.desktop_search_empty), icon = EtaSymbols.Search, action = { EtaButton(stringResource(R.string.eta_clear_search), { onQueryChange("") }) }) }
             } else {
                 sessionRows("results", matches, showWorkspace = true, snippets = contentHits)
             }
@@ -446,7 +432,7 @@ internal fun DesktopSessionsContent(
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.desktop_no_sessions),
-                    icon = Icons.Outlined.Computer,
+                    icon = EtaSymbols.Computer,
                     action = { EtaButton(text = stringResource(R.string.desktop_new_session), onClick = { onCreate(sessions.workspaces.firstOrNull()) }, enabled = connected && !creating) },
                 )
             }
@@ -588,7 +574,7 @@ private fun DesktopGroupHeader(
             }
             val rotation by animateFloatAsState(if (expanded) 90f else 0f, uiMotion.follow(), label = "group_chevron")
             Icon(
-                Icons.Outlined.ChevronRight,
+                EtaSymbols.ChevronRight,
                 contentDescription = null,
                 tint = EtaTheme.colors.textSecondary,
                 modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = rotation },
@@ -598,7 +584,7 @@ private fun DesktopGroupHeader(
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             if (onCreate != null) {
                 EtaIconButton(onClick = onCreate, enabled = createEnabled, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.desktop_new_session_in, title), modifier = Modifier.size(20.dp))
+                    Icon(EtaSymbols.Add, contentDescription = stringResource(R.string.desktop_new_session_in, title), modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -658,7 +644,7 @@ private fun DesktopSessionLine(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (row.pinned) Icon(Icons.Outlined.PushPin, contentDescription = stringResource(R.string.desktop_pinned), tint = colors.textTertiary, modifier = Modifier.size(14.dp))
+            if (row.pinned) Icon(EtaSymbols.PushPin, contentDescription = stringResource(R.string.desktop_pinned), tint = colors.textTertiary, modifier = Modifier.size(14.dp))
             context?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = EtaTheme.type.caption, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 96.dp))
             }
@@ -703,7 +689,7 @@ private fun DesktopSessionMenu(
                 if (!target.archived) {
                     EtaArrowPreference(
                         title = stringResource(if (target.pinned) R.string.desktop_unpin else R.string.desktop_pin),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.PushPin, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.PushPin, tint = EtaPreferenceColors.Blue) },
                         onClick = { onPin(target); onDismiss() },
                     )
                     EtaPreferenceDivider(hasLeading = false)
@@ -712,20 +698,20 @@ private fun DesktopSessionMenu(
                 if (canMarkUnread) {
                     EtaArrowPreference(
                         title = stringResource(if (unread) R.string.desktop_mark_read else R.string.desktop_mark_unread),
-                        startAction = { EtaPreferenceIcon(if (unread) Icons.Outlined.MarkChatRead else Icons.Outlined.MarkChatUnread, tint = EtaPreferenceColors.Violet) },
+                        startAction = { EtaPreferenceIcon(if (unread) EtaSymbols.MarkChatRead else EtaSymbols.MarkChatUnread, tint = EtaPreferenceColors.Violet) },
                         onClick = { onUnread(target, !unread); onDismiss() },
                     )
                     EtaPreferenceDivider(hasLeading = false)
                 }
                 EtaArrowPreference(
                     title = stringResource(R.string.desktop_rename),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Edit, tint = EtaPreferenceColors.Green) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Edit, tint = EtaPreferenceColors.Green) },
                     onClick = { onRename(target); onDismiss() },
                 )
                 EtaPreferenceDivider(hasLeading = false)
                 EtaArrowPreference(
                     title = stringResource(if (target.archived) R.string.desktop_unarchive else R.string.desktop_archive),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Inventory2, tint = EtaPreferenceColors.Orange) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Inventory2, tint = EtaPreferenceColors.Orange) },
                     onClick = { onArchive(target); onDismiss() },
                 )
             }
@@ -749,7 +735,8 @@ private fun DesktopRenameSheet(row: DesktopSessionRow?, onDismiss: () -> Unit, o
     var title by remember(target.id) { mutableStateOf(target.title.orEmpty()) }
     EtaSheet(show = row != null, title = stringResource(R.string.desktop_rename), onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            TextField(value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
             EtaButton(
                 text = stringResource(R.string.desktop_rename_save),
                 modifier = Modifier.fillMaxWidth(),

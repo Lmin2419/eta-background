@@ -2,6 +2,10 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
+import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.core.AppStrings
@@ -40,12 +44,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -85,7 +83,6 @@ import io.github.mangi.eta.data.repository.ModelRepository
 import io.github.mangi.eta.data.repository.RemoteModelFetcher
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.components.EtaArrowPreference
-import io.github.mangi.eta.ui.components.EtaChoiceChip
 import io.github.mangi.eta.ui.components.EtaOverlayDialog
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
@@ -116,7 +113,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.outlined.DeleteOutline
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 private val editableReasoningEfforts = listOf(
@@ -278,7 +274,7 @@ internal fun ProviderModelsTab(
                             enabled = !isFetching && !isMutatingModel,
                             startAction = {
                                 EtaPreferenceIcon(
-                                    icon = Icons.Outlined.CloudDownload,
+                                    icon = EtaSymbols.CloudDownload,
                                     enabled = !isFetching && !isMutatingModel,
                                     tint = EtaPreferenceColors.Blue,
                                 )
@@ -342,7 +338,7 @@ internal fun ProviderModelsTab(
                             enabled = !isFetching && !isMutatingModel,
                             startAction = {
                                 EtaPreferenceIcon(
-                                    icon = Icons.Outlined.Add,
+                                    icon = EtaSymbols.Add,
                                     enabled = !isFetching && !isMutatingModel,
                                     tint = EtaPreferenceColors.Blue,
                                 )
@@ -767,7 +763,7 @@ private fun ModelDeleteBar(
     ) {
         val tint = if (active) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.disabledOnSecondaryVariant
         Icon(
-            imageVector = Icons.Outlined.DeleteOutline,
+            imageVector = EtaSymbols.Delete,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(20.dp),
@@ -861,15 +857,15 @@ private fun ModelListItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EtaIconButton(onClick = onEdit, enabled = enabled) {
                     Icon(
-                        imageVector = Icons.Outlined.Tune,
+                        imageVector = EtaSymbols.Tune,
                         contentDescription = stringResource(R.string.ui_edit_model_parameters_ba4864),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                     )
                 }
                 EtaIconButton(onClick = onSetCurrent, enabled = enabled) {
                     Icon(
-                        imageVector = if (isSelected) Icons.Outlined.Check
-                            else Icons.Outlined.RadioButtonUnchecked,
+                        imageVector = if (isSelected) EtaSymbols.Check
+                            else EtaSymbols.RadioButtonUnchecked,
                         contentDescription = if (isSelected) context.getString(R.string.page_current_model_a0af8f) else context.getString(R.string.page_set_as_current_model_183d7d),
                         tint = if (isSelected) {
                             MiuixTheme.colorScheme.primary
@@ -993,7 +989,7 @@ private fun ModelEditDialog(
                     onValueChange = { displayName = it },
                     label = stringResource(R.string.ui_display_name_ed16be),
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -1021,20 +1017,9 @@ private fun ModelEditDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 val contextValue = contextWindowOverrideText.toIntOrNull()
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 10.dp),
-                ) {
-                    contextWindowPresets.forEach { preset ->
-                        EtaChoiceChip(
-                            text = formatCompactTokenCount(preset),
-                            selected = contextValue == preset,
-                            onClick = { contextWindowOverrideText = preset.toString() },
-                            enabled = !isSaving,
-                        )
-                    }
-                }
+                EtaOverlayDropdownPreference(title = stringResource(R.string.ui_context_length_tokens_227860),
+                    items = contextWindowPresets.map { formatCompactTokenCount(it) }, selectedIndex = contextWindowPresets.indexOfFirst { it == contextValue },
+                    enabled = !isSaving, onSelectedIndexChange = { contextWindowOverrideText = contextWindowPresets[it].toString() })
                 Text(
                     text = when {
                         contextWindowOverrideText.isBlank() ->
@@ -1103,15 +1088,11 @@ private fun ModelEditDialog(
                 }
                 if (reasoningEnabled) {
                     // Default 始终可用（交给模型或 Provider 决定），不作为可选项展示。
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 10.dp),
-                    ) {
+                    Column(Modifier.fillMaxWidth()) {
                         availableEfforts.forEach { effort ->
                             val checked = effort in selectedReasoningEfforts
-                            EtaChoiceChip(
-                                text = effort.displayName,
+                            EtaCheckmarkRow(
+                                title = effort.displayName,
                                 selected = checked,
                                 onClick = {
                                     reasoningOverrideActive = true

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -7,11 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -122,7 +119,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
                 EtaArrowPreference(
                     title = guidance.first,
                     summary = guidance.second,
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.WarningAmber, tint = EtaPreferenceColors.Orange) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Warning, tint = EtaPreferenceColors.Orange) },
                     endActions = {
                         Text(guidance.third, style = EtaTheme.type.subhead, color = EtaTheme.colors.accent)
                     },
@@ -167,7 +164,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
                 EtaArrowPreference(
                     title = stringResource(preset.titleRes),
                     summary = "${ScheduledTaskScheduleCalculator.describeSchedule(preset.schedule)} · ${stringResource(preset.subtitleRes)}",
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.AutoAwesome, tint = EtaPreferenceColors.Violet) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.AutoAwesome, tint = EtaPreferenceColors.Violet) },
                     onClick = { onNavigate(AppRoute.ScheduledTaskEditor(presetId = preset.id)) },
                 )
             }
@@ -198,7 +195,7 @@ internal fun ScheduledTasksScreen(
         actions = {
             EtaIconButton(onClick = { onNavigate(AppRoute.ScheduledTaskEditor()) }) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = EtaSymbols.Add,
                     contentDescription = stringResource(R.string.route_scheduled_task_new),
                     tint = EtaTheme.colors.textPrimary,
                 )
@@ -223,7 +220,7 @@ private fun ScheduledTaskRow(
         summary = buildScheduleMetaLine(task, nowMs) + "\n" + buildStatusMetaLine(task, running, nowMs),
         startAction = {
             Box(Modifier.padding(end = 12.dp)) {
-                EtaPreferenceIcon(Icons.Outlined.Schedule, tint = if (task.enabled) EtaPreferenceColors.Blue else EtaPreferenceColors.Slate)
+                EtaPreferenceIcon(EtaSymbols.Schedule, tint = if (task.enabled) EtaPreferenceColors.Blue else EtaPreferenceColors.Slate)
                 Box(
                     Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(9.dp).clip(CircleShape).background(dot),
                 )

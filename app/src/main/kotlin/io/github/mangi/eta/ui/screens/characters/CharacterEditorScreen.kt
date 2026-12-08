@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Row
@@ -7,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +51,7 @@ internal fun CharacterEditorScreen(
                 onClick = { store.saveEditor(onSaved) },
                 enabled = !store.busy && store.draftName.isNotBlank(),
             ) {
-                Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.character_action_save))
+                Icon(EtaSymbols.Check, contentDescription = stringResource(R.string.character_action_save))
             }
         },
     ) {
@@ -80,6 +79,7 @@ internal fun CharacterEditorScreen(
                     minLines = 2,
                     maxLines = 14,
                     modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                 )
                 EtaIconButton(
                     onClick = {
@@ -90,7 +90,7 @@ internal fun CharacterEditorScreen(
                     minHeight = 44.dp,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = EtaSymbols.Close,
                         contentDescription = stringResource(R.string.character_greeting_remove),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -161,6 +161,7 @@ internal fun CharacterTextField(
         singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
         maxLines = if (singleLine) 1 else 14,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
     )
 }
 

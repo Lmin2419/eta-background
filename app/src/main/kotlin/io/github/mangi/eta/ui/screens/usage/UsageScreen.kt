@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.usage
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -88,7 +88,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
                 EtaArrowPreference(title = stringResource(R.string.usage_limit_title),
                     summary = if (limit > 0) stringResource(R.string.usage_limit_value, formatTokens(limit))
                         else stringResource(R.string.usage_limit_off),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.NotificationsActive, tint = EtaPreferenceColors.Orange) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.NotificationsActive, tint = EtaPreferenceColors.Orange) },
                     onClick = { pickingLimit = true })
             }
         }

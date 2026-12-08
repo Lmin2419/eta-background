@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,25 +35,32 @@ internal fun EtaSearchField(
     val shape = EtaTheme.shapes.radiusFull
     val focusBorder by animateColorAsState(if (focused) colors.accent else androidx.compose.ui.graphics.Color.Transparent,
         tween(EtaTheme.motion.short), label = "searchFocus")
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     BasicTextField(value = value, onValueChange = onValueChange, enabled = enabled,
         singleLine = true, interactionSource = source,
         textStyle = EtaTheme.type.subhead.copy(color = colors.textPrimary), cursorBrush = SolidColor(colors.accent),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
         keyboardActions = KeyboardActions(onSearch = { onSearch(value) }),
-        modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder }
+        modifier = Modifier.weight(1f).semantics { contentDescription = placeholder }
             .then(if (bare) Modifier else Modifier.background(colors.surfaceSunken, shape).border(1.5.dp, focusBorder, shape)),
         decorationBox = { inner ->
             Row(Modifier.heightIn(min = 44.dp).padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Outlined.Search, null, Modifier.size(20.dp), tint = colors.textTertiary)
+                Icon(EtaSymbols.Search, null, Modifier.size(20.dp), tint = colors.textTertiary)
                 Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
                     if (value.isEmpty()) Text(placeholder, style = EtaTheme.type.subhead, color = colors.textTertiary)
                     inner()
                 }
                 if (value.isNotEmpty()) EtaIconButton(onClick = { onValueChange("") }, modifier = Modifier.height(44.dp), enabled = enabled) {
-                    Icon(Icons.Outlined.Close, stringResource(R.string.eta_clear_search), Modifier.size(20.dp), tint = colors.textTertiary)
+                    Icon(EtaSymbols.Close, stringResource(R.string.eta_clear_search), Modifier.size(20.dp), tint = colors.textTertiary)
                 }
             }
         },
     )
+    if (focused) EtaButton(stringResource(R.string.action_cancel), onClick = {
+        onValueChange(""); focus.clearFocus(); keyboard?.hide()
+    }, kind = EtaButtonKind.Ghost)
+    }
 }

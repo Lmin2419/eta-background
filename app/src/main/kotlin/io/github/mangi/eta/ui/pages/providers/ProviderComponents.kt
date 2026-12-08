@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,9 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,12 +99,12 @@ internal fun ProviderIcon(
 
     when (provider) {
         is CustomProviderSetting -> EtaPreferenceIcon(
-            icon = Icons.Outlined.Dns,
+            icon = EtaSymbols.Dns,
             modifier = modifier,
             tint = EtaPreferenceColors.Blue,
         )
         else -> EtaPreferenceIcon(
-            icon = Icons.Outlined.Language,
+            icon = EtaSymbols.Language,
             modifier = modifier,
             tint = EtaPreferenceColors.Blue,
         )

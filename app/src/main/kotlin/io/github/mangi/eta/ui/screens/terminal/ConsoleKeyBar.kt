@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -16,12 +18,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardReturn
-import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
-import androidx.compose.material.icons.outlined.KeyboardHide
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -122,11 +118,11 @@ private val BAR_KEYS: List<BarKey> = listOf(
     BarKey.Special(TerminalKey.TAB, label = "Tab"),
     BarKey.Ctrl,
     BarKey.Alt,
-    BarKey.Special(TerminalKey.LEFT, icon = Icons.Outlined.KeyboardArrowUp, iconRotation = -90f, repeatable = true),
-    BarKey.Special(TerminalKey.UP, icon = Icons.Outlined.KeyboardArrowUp, repeatable = true),
-    BarKey.Special(TerminalKey.DOWN, icon = Icons.Outlined.KeyboardArrowUp, iconRotation = 180f, repeatable = true),
-    BarKey.Special(TerminalKey.RIGHT, icon = Icons.Outlined.KeyboardArrowUp, iconRotation = 90f, repeatable = true),
-    BarKey.Special(TerminalKey.ENTER, icon = Icons.AutoMirrored.Outlined.KeyboardReturn),
+    BarKey.Special(TerminalKey.LEFT, icon = EtaSymbols.KeyboardArrowUp, iconRotation = -90f, repeatable = true),
+    BarKey.Special(TerminalKey.UP, icon = EtaSymbols.KeyboardArrowUp, repeatable = true),
+    BarKey.Special(TerminalKey.DOWN, icon = EtaSymbols.KeyboardArrowUp, iconRotation = 180f, repeatable = true),
+    BarKey.Special(TerminalKey.RIGHT, icon = EtaSymbols.KeyboardArrowUp, iconRotation = 90f, repeatable = true),
+    BarKey.Special(TerminalKey.ENTER, icon = EtaSymbols.KeyboardReturn),
     BarKey.Special(TerminalKey.HOME, label = "Home"),
     BarKey.Special(TerminalKey.END, label = "End"),
     BarKey.Special(TerminalKey.PAGE_UP, label = "PgUp", repeatable = true),
@@ -201,7 +197,7 @@ internal fun ConsoleKeyBar(
                         onLongPress = modifierKeys::lockAlt,
                     )
                     BarKey.Paste -> KeyCap(
-                        icon = Icons.Outlined.ContentPaste,
+                        icon = EtaSymbols.ContentPaste,
                         contentDescription = stringResource(R.string.terminal_key_paste),
                         onPress = onPaste,
                     )
@@ -216,7 +212,7 @@ internal fun ConsoleKeyBar(
                 .background(MiuixTheme.colorScheme.dividerLine),
         )
         KeyCap(
-            icon = if (keyboardVisible) Icons.Outlined.KeyboardHide else Icons.Outlined.Keyboard,
+            icon = if (keyboardVisible) EtaSymbols.KeyboardHide else EtaSymbols.Keyboard,
             contentDescription = stringResource(
                 if (keyboardVisible) R.string.terminal_keyboard_hide else R.string.terminal_keyboard_show,
             ),

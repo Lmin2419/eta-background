@@ -29,19 +29,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -137,7 +128,7 @@ internal fun AgentAttachmentPickerButton(
             minHeight = ChatInputActionSize,
         ) {
             Icon(
-                imageVector = Icons.Outlined.Add,
+                imageVector = EtaSymbols.Add,
                 contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
                 modifier = Modifier.size(ChatInputActionIconSize),
                 tint = MiuixTheme.colorScheme.onSurface,
@@ -146,11 +137,11 @@ internal fun AgentAttachmentPickerButton(
     }
     // 「＋」：与上游一致的 COUI 菜单（照片 / 文件 / 文件夹 / 输入路径），从按钮处展开。
     EtaContextMenu(showPopup, onDismiss = { showPopup = false }, couiAnchor = anchor) {
-        EtaMenuItem(stringResource(R.string.attachment_image), icon = Icons.Outlined.Image, onClick = {
+        EtaMenuItem(stringResource(R.string.attachment_image), icon = EtaSymbols.Image, onClick = {
             showPopup = false; photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })
         if (cameraAvailable) {
-            EtaMenuItem(stringResource(R.string.attachment_camera), icon = Icons.Outlined.PhotoCamera, onClick = {
+            EtaMenuItem(stringResource(R.string.attachment_camera), icon = EtaSymbols.PhotoCamera, onClick = {
                 showPopup = false
                 val target = CameraCapture.newTarget(context)
                 if (target == null) {
@@ -167,20 +158,20 @@ internal fun AgentAttachmentPickerButton(
                 }
             })
         }
-        EtaMenuItem(stringResource(R.string.attachment_file), icon = Icons.Outlined.Description, onClick = {
+        EtaMenuItem(stringResource(R.string.attachment_file), icon = EtaSymbols.Description, onClick = {
             showPopup = false; filePicker.launch(arrayOf("*/*"))
         })
         val remote = LocalRemoteComposer.current
         if (remote == null) {
-            EtaMenuItem(stringResource(R.string.attachment_folder), icon = Icons.Outlined.Folder, onClick = {
+            EtaMenuItem(stringResource(R.string.attachment_folder), icon = EtaSymbols.Folder, onClick = {
                 showPopup = false; folderPicker.launch(null)
             })
-            EtaMenuItem(stringResource(R.string.attachment_enter_path), icon = Icons.Outlined.Terminal, onClick = {
+            EtaMenuItem(stringResource(R.string.attachment_enter_path), icon = EtaSymbols.Terminal, onClick = {
                 showPopup = false; pathInput = ""; showPathDialog = true
             })
         } else {
             remote.onBrowseDesktopFiles?.let { browse ->
-                EtaMenuItem(stringResource(R.string.desktop_file_browse), icon = Icons.Outlined.Folder, onClick = {
+                EtaMenuItem(stringResource(R.string.desktop_file_browse), icon = EtaSymbols.Folder, onClick = {
                     showPopup = false
                     browse()
                 })
@@ -260,9 +251,9 @@ internal fun PendingFileReferenceStrip(
             ) {
                 Icon(
                     imageVector = if (reference.kind == AgentFileReferenceKind.Directory) {
-                        Icons.Outlined.FolderOpen
+                        EtaSymbols.FolderOpen
                     } else {
-                        Icons.Outlined.Description
+                        EtaSymbols.Description
                     },
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
@@ -285,7 +276,7 @@ internal fun PendingFileReferenceStrip(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = EtaSymbols.Close,
                         contentDescription = stringResource(R.string.ui_remove_file_reference_04bbfc),
                         modifier = Modifier.size(15.dp),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -351,9 +342,9 @@ internal fun SentFileReferenceFlow(
             ) {
                 Icon(
                     imageVector = if (reference.kind == AgentFileReferenceKind.Directory) {
-                        Icons.Outlined.FolderOpen
+                        EtaSymbols.FolderOpen
                     } else {
-                        Icons.Outlined.Description
+                        EtaSymbols.Description
                     },
                     contentDescription = null,
                     modifier = Modifier.size(17.dp),

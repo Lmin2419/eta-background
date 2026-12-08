@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.mcp
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,10 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -82,7 +80,7 @@ internal fun McpServersScreen(
         actions = {
             EtaIconButton(onClick = { showAdd = true }) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = EtaSymbols.Add,
                     contentDescription = stringResource(R.string.mcp_add_server),
                 )
             }
@@ -95,7 +93,7 @@ internal fun McpServersScreen(
                     ListEmptyState(
                         title = stringResource(R.string.mcp_empty_title),
                         summary = stringResource(R.string.mcp_empty_summary),
-                        icon = Icons.Outlined.Hub,
+                        icon = EtaSymbols.Hub,
                         action = {
                             EtaButton(
                                 text = stringResource(R.string.mcp_add_server),
@@ -142,6 +140,7 @@ internal fun McpServersScreen(
                     singleLine = true,
                     enabled = !working,
                     modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
                 TextField(
                     value = url,
@@ -149,7 +148,7 @@ internal fun McpServersScreen(
                     label = stringResource(R.string.mcp_server_url),
                     singleLine = true,
                     enabled = !working,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 TextField(
@@ -159,7 +158,7 @@ internal fun McpServersScreen(
                     singleLine = true,
                     enabled = !working,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let {
@@ -244,13 +243,7 @@ internal fun McpServerDetailScreen(
     var showToken by remember { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
 
-    MiuixScaffoldPage(
-        title = server?.name ?: stringResource(R.string.route_mcp_server_detail),
-        onBack = onBack,
-        actions = {
-            EtaIconButton(
-                enabled = server != null && !working,
-                onClick = {
+    val refreshTools: () -> Unit = {
                     scope.launch {
                         working = true
                         val result = withContext(Dispatchers.IO) {
@@ -266,10 +259,17 @@ internal fun McpServerDetailScreen(
                             Toast.LENGTH_SHORT,
                         )
                     }
-                },
+                }
+    MiuixScaffoldPage(
+        title = server?.name ?: stringResource(R.string.route_mcp_server_detail),
+        onBack = onBack,
+        actions = {
+            EtaIconButton(
+                enabled = server != null && !working,
+                onClick = refreshTools,
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                    imageVector = EtaSymbols.Refresh,
                     contentDescription = stringResource(R.string.mcp_refresh_tools),
                 )
             }
@@ -277,7 +277,7 @@ internal fun McpServerDetailScreen(
     ) {
         if (server == null) {
             item(key = "missing") {
-                ListEmptyState(title = stringResource(R.string.mcp_server_missing))
+                ListEmptyState(title = stringResource(R.string.mcp_server_missing), action = { EtaButton(stringResource(R.string.action_back), onBack) })
             }
             return@MiuixScaffoldPage
         }
@@ -332,7 +332,8 @@ internal fun McpServerDetailScreen(
                     ListEmptyState(
                         title = stringResource(R.string.mcp_no_tools),
                         summary = stringResource(R.string.mcp_refresh_tools_hint),
-                        icon = Icons.Outlined.Refresh,
+                        action = { EtaButton(stringResource(R.string.mcp_refresh_tools), refreshTools, enabled = !working) },
+                        icon = EtaSymbols.Refresh,
                     )
                 } else {
                     server.tools.forEachIndexed { index, tool ->
@@ -405,7 +406,7 @@ internal fun McpServerDetailScreen(
                 label = stringResource(R.string.mcp_bearer_token),
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
             MiuixDialogActions(

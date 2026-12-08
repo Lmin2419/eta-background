@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.imagegen
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -14,9 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,7 +100,7 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
         actions = {
             if (records.isNotEmpty()) {
                 EtaIconButton(onClick = { confirmClearAll = true }) {
-                    Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.imagegen_gallery_clear_title), tint = EtaTheme.colors.textPrimary)
+                    Icon(EtaSymbols.DeleteSweep, contentDescription = stringResource(R.string.imagegen_gallery_clear_title), tint = EtaTheme.colors.textPrimary)
                 }
             }
         },
@@ -171,8 +171,9 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
                 ListEmptyState(
                     title = stringResource(R.string.imagegen_gallery_empty_title),
                     summary = stringResource(R.string.imagegen_gallery_empty_summary),
-                    icon = Icons.Outlined.Image,
+                    icon = EtaSymbols.Image,
                     modifier = Modifier.padding(top = 48.dp),
+                    action = { EtaButton(stringResource(R.string.desktop_refresh), ::reload) },
                 )
             }
             return@MiuixScaffoldPage

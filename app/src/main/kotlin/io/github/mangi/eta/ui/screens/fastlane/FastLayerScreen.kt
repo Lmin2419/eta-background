@@ -1,18 +1,13 @@
 package io.github.mangi.eta.ui.screens.fastlane
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.res.Resources
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.FiberManualRecord
-import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -121,7 +116,7 @@ internal fun FastLayerScreen(
                     title = stringResource(R.string.fast_layer_record_title),
                     summary = stringResource(R.string.fast_layer_record_summary),
                     checked = appearance.fastStepRecording,
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.FiberManualRecord, tint = EtaPreferenceColors.Indigo) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.FiberManualRecord, tint = EtaPreferenceColors.Indigo) },
                     onCheckedChange = { enabled -> scope.launch {
                         AppearanceSettingsRepository.update { it.copy(fastStepRecording = enabled) }
                     } },
@@ -133,7 +128,7 @@ internal fun FastLayerScreen(
                     title = stringResource(R.string.fast_layer_clear),
                     summary = recorded,
                     enabled = usage.steps > 0,
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.DeleteSweep, tint = EtaPreferenceColors.Pink) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.DeleteSweep, tint = EtaPreferenceColors.Pink) },
                     onClick = { confirmClear = true },
                 )
             }
@@ -153,7 +148,7 @@ internal fun FastLayerScreen(
                     EtaArrowPreference(
                         title = title(id),
                         summary = stateText(resources, context, state, size),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Memory, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Memory, tint = EtaPreferenceColors.Blue) },
                         endActions = {
                             if (state is LocalModels.State.Ready && chosen == id) {
                                 Text(stringResource(R.string.fast_layer_model_in_use), style = EtaTheme.type.caption,
@@ -166,7 +161,7 @@ internal fun FastLayerScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.fast_layer_import),
                     summary = stringResource(R.string.fast_layer_import_summary),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.FileOpen, tint = EtaPreferenceColors.Teal) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.FileOpen, tint = EtaPreferenceColors.Teal) },
                     onClick = { importer.launch(arrayOf("application/octet-stream", "*/*")) },
                 )
             }
@@ -190,7 +185,7 @@ internal fun FastLayerScreen(
                     title = stringResource(R.string.fast_layer_replay_run),
                     summary = summary,
                     enabled = running || (nativeAvailable && chosen != null && usage.steps > 0),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.PlayArrow, tint = EtaPreferenceColors.Green) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.PlayArrow, tint = EtaPreferenceColors.Green) },
                     onClick = {
                         if (running) FastReplayRunner.stop()
                         else chosen?.let { id -> LocalModels.file(id)?.let { file -> FastReplayRunner.start(file, title(id)) } }
@@ -207,7 +202,7 @@ internal fun FastLayerScreen(
                     }
                     EtaArrowPreference(
                         title = stringResource(R.string.fast_layer_report_copy),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.ContentCopy, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.ContentCopy, tint = EtaPreferenceColors.Indigo) },
                         onClick = {
                             context.getSystemService(android.content.ClipboardManager::class.java)
                                 ?.setPrimaryClip(android.content.ClipData.newPlainText("fast-layer-replay", lines.joinToString("\n")))

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import android.content.Context
@@ -23,11 +25,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -159,7 +156,7 @@ internal fun SharedFoldersScreen(
                         endActions = {
                             EtaIconButton(onClick = { removeTarget = mount }) {
                                 Icon(
-                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    imageVector = EtaSymbols.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
                                     modifier = Modifier.size(20.dp),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -173,7 +170,7 @@ internal fun SharedFoldersScreen(
                     title = stringResource(R.string.shared_folders_add),
                     titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.primary),
                     startAction = {
-                        EtaPreferenceIcon(Icons.Outlined.Add, tint = MiuixTheme.colorScheme.primary)
+                        EtaPreferenceIcon(EtaSymbols.Add, tint = MiuixTheme.colorScheme.primary)
                     },
                     onClick = {
                         if (TerminalRuntime.rootAvailable || Environment.isExternalStorageManager()) {
@@ -202,7 +199,7 @@ internal fun SharedFoldersScreen(
                         endActions = {
                             EtaIconButton(onClick = { notice = null }) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                    imageVector = EtaSymbols.Close,
                                     contentDescription = stringResource(R.string.action_close),
                                     modifier = Modifier.size(18.dp),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -367,7 +364,7 @@ private fun SharedFolderPickerDialog(
                 onValueChange = { pathInput = it },
                 label = stringResource(R.string.shared_folders_path_label),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                 keyboardActions = KeyboardActions(onGo = { navigateTo(pathInput) }),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -438,6 +435,7 @@ private fun SharedFolderPickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
             formError?.let { error ->
                 Text(
@@ -498,7 +496,7 @@ private fun PickerRow(label: String, onClick: () -> Unit) {
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {
         Icon(
-            imageVector = Icons.Outlined.Folder,
+            imageVector = EtaSymbols.Folder,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = EtaPreferenceColors.Orange,

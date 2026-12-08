@@ -63,10 +63,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -92,7 +88,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -104,9 +99,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.AutoAwesome
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
@@ -477,7 +469,7 @@ internal fun AgentChatInputBar(
                                 .animateContentSize(uiMotion.follow())
                                 .focusRequester(focusRequester)
                                 .onPreviewKeyEvent { event -> commandMenu?.handle(event, textFieldState.composition != null) == true },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                             textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(EtaTheme.colors.accent),
                             lineLimits = TextFieldLineLimits.MultiLine(
@@ -500,7 +492,7 @@ internal fun AgentChatInputBar(
                                 minHeight = ChatInputActionSize,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                    imageVector = EtaSymbols.Close,
                                     contentDescription = stringResource(R.string.ui_cancel_edit_c698df),
                                     modifier = Modifier.size(ChatInputActionIconSize),
                                     tint = MiuixTheme.colorScheme.onSurface,
@@ -565,7 +557,7 @@ internal fun AgentChatInputBar(
                                 },
                                 modifier = Modifier.size(44.dp),
                             ) {
-                                Icon(Icons.Outlined.Bolt, contentDescription = remoteComposer.steerLabel, tint = EtaTheme.colors.accent, modifier = Modifier.size(22.dp))
+                                Icon(EtaSymbols.Bolt, contentDescription = remoteComposer.steerLabel, tint = EtaTheme.colors.accent, modifier = Modifier.size(22.dp))
                             }
                             Spacer(modifier = Modifier.width(4.dp))
                         }
@@ -659,7 +651,7 @@ private fun ThinkingEffortChip(
     ) {
         Text(label, style = EtaTheme.type.footnote, color = if (menuEnabled) colors.textSecondary else colors.textQuiet,
             maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        if (menuEnabled) Icon(Icons.Outlined.ExpandMore, null, Modifier.size(16.dp), tint = colors.textTertiary)
+        if (menuEnabled) Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(16.dp), tint = colors.textTertiary)
     }
     EtaContextMenu(showPopup && menuEnabled, onDismiss = { showPopup = false }, couiAnchor = anchor) {
         options.forEach { option ->
@@ -726,7 +718,7 @@ private fun PendingImageStrip(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = EtaSymbols.Close,
                             contentDescription = stringResource(R.string.ui_remove_image_089db3),
                             modifier = Modifier.size(11.dp),
                             tint = EtaTheme.colors.toastForeground,

@@ -74,10 +74,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -378,7 +374,7 @@ private fun ChatImageViewerOverlay(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ViewerActionPill(
-                    icon = Icons.Rounded.Download,
+                    icon = EtaSymbols.Download,
                     label = stringResource(if (saving) R.string.ui_misc_saving else R.string.action_save),
                     enabled = !saving,
                     onClick = {
@@ -407,7 +403,7 @@ private fun ChatImageViewerOverlay(
                     },
                 )
                 ViewerActionPill(
-                    icon = Icons.Rounded.Share,
+                    icon = EtaSymbols.Share,
                     label = stringResource(R.string.ui_misc_share),
                     onClick = {
                         viewerScope.launch {
@@ -426,7 +422,7 @@ private fun ChatImageViewerOverlay(
                 )
                 request.onEditImage?.let { onEdit ->
                     ViewerActionPill(
-                        icon = Icons.Rounded.AutoFixHigh,
+                        icon = EtaSymbols.AutoFixHigh,
                         label = stringResource(R.string.ui_misc_continue_editing),
                         onClick = {
                             viewerHaptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

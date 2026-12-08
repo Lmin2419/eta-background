@@ -1,10 +1,10 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,10 +52,6 @@ import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Mic
-import top.yukonga.miuix.kmp.icon.glass.NewMessage
-import top.yukonga.miuix.kmp.icon.glass.Send
 
 /** 「对话」标签上需要的回调（列表本身沿用原侧栏的组件和管理操作）。 */
 internal class ChatHubActions(
@@ -155,7 +151,7 @@ private fun ConversationManager(state: ConversationPaneUiState, modelLabel: Stri
             hubHeader = {
                 if (back != null) {
                     item(key = "history-back") {
-                        ThemeAction(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.action_back), back)
+                        ThemeAction(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), back)
                     }
                     item(key = "history-search") {
                         EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
@@ -172,7 +168,7 @@ private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLab
     item(key = "hub-title") {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.hub_tab_chat), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
-            io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.eta_new_session),
+            io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session),
                 onClick = actions.onCompose, glass = false, iconSize = GlassIconSize)
         }
     }
@@ -205,10 +201,10 @@ private fun ComposeCard(modelLabel: String?, actions: ChatHubActions) {
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = actions.onVoice),
                 contentAlignment = Alignment.Center) {
-                Icon(MiuixIcons.Glass.Mic, stringResource(R.string.hub_compose_voice), Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+                Icon(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice), Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
             }
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.textPrimary), contentAlignment = Alignment.Center) {
-                Icon(MiuixIcons.Glass.Send, null, Modifier.size(20.dp), tint = EtaTheme.colors.canvas)
+                Icon(EtaSymbols.Send, null, Modifier.size(20.dp), tint = EtaTheme.colors.canvas)
             }
         }
     }

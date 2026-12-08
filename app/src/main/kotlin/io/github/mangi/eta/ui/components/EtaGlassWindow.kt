@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -173,7 +171,7 @@ private fun EtaGlassWindowFrame(
                         .semantics { contentDescription = closeLabel; role = androidx.compose.ui.semantics.Role.Button },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
+                    Icon(EtaSymbols.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
                 }
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalEtaWindow provides EtaWindowInfo(depth)) {

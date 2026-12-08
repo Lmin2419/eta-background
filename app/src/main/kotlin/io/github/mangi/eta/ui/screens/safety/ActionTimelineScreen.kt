@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.safety
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -91,7 +92,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
             Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         }
-        if (items.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty)) }
+        if (items.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), action = { EtaButton(stringResource(R.string.action_back), onBack) }) }
         byDay.forEach { (day, dayItems) ->
             item(key = "day-$day") {
                 val title = when (day) {
@@ -110,7 +111,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
         if (items.isNotEmpty()) item(key = "clear") {
             EtaListGroup {
                 EtaArrowPreference(title = stringResource(R.string.timeline_clear),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.DeleteSweep, tint = EtaPreferenceColors.Pink) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.DeleteSweep, tint = EtaPreferenceColors.Pink) },
                     onClick = { confirmClear = true })
             }
         }

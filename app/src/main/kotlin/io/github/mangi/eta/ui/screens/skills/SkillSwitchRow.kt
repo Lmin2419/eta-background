@@ -1,14 +1,11 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DesignServices
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +65,7 @@ internal fun SkillSwitchRow(
                 ),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.MoreHoriz,
+                    imageVector = EtaSymbols.MoreHoriz,
                     contentDescription = stringResource(R.string.skills_more_named, skill.name),
                     modifier = Modifier.size(20.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -108,7 +105,7 @@ internal fun SkillSwitchRow(
 }
 
 internal fun iconForSkill(skillId: String): ImageVector = when (skillId) {
-    "self-improving-agent" -> Icons.Outlined.Refresh
-    "skill-creator" -> Icons.Outlined.DesignServices
-    else -> Icons.Outlined.Extension
+    "self-improving-agent" -> EtaSymbols.Refresh
+    "skill-creator" -> EtaSymbols.DesignServices
+    else -> EtaSymbols.Extension
 }

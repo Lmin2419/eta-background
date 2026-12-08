@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,10 +134,10 @@ internal fun ComposerActionButton(
                 label = "composerActionIcon",
             ) { shown ->
                 Icon(when (shown) {
-                    ComposerAction.Send, ComposerAction.Disabled -> Icons.Outlined.ArrowUpward
-                    ComposerAction.Queue -> Icons.Outlined.Schedule
-                    ComposerAction.Stop -> Icons.Outlined.Stop
-                    else -> Icons.Outlined.Mic
+                    ComposerAction.Send, ComposerAction.Disabled -> EtaSymbols.ArrowUpward
+                    ComposerAction.Queue -> EtaSymbols.Schedule
+                    ComposerAction.Stop -> EtaSymbols.Stop
+                    else -> EtaSymbols.Mic
                 }, null, Modifier.size(when {
                     plain -> 22.dp
                     shown == ComposerAction.Stop -> 16.dp

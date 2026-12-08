@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBackIos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -88,7 +86,7 @@ internal fun GlassPageTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CircleIconButton(Icons.AutoMirrored.Outlined.ArrowBackIos, stringResource(R.string.action_back), onClick = onBack)
+                    CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onClick = onBack)
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                         io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
                             modifier = Modifier.heightIn(min = 44.dp).width(IntrinsicSize.Max).widthIn(max = 260.dp),

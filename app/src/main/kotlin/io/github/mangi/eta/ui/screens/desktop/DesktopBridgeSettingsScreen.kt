@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -8,13 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Visibility
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.theme.EtaTheme
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -103,7 +100,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
                         summary = stringResource(R.string.desktop_advanced_summary),
                         endActions = {
                             Icon(
-                                if (advanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                if (advanced) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
                                 contentDescription = null,
                                 tint = EtaTheme.colors.textTertiary,
                             )
@@ -135,12 +132,13 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         EtaButton(
                             text = stringResource(R.string.desktop_pair),
                             modifier = Modifier.weight(1f),
-                            kind = EtaButtonKind.Secondary,
+                            kind = EtaButtonKind.Tonal,
                             enabled = pairing.isNotBlank(),
                             onClick = { pair(pairing) },
                         )
@@ -187,6 +185,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
                         label = stringResource(R.string.desktop_address),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
                     TextField(
                         value = token,
@@ -198,11 +197,12 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
                         trailingIcon = {
                             EtaIconButton(onClick = { tokenVisible = !tokenVisible }) {
                                 Icon(
-                                    imageVector = if (tokenVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                                    imageVector = if (tokenVisible) EtaSymbols.Visibility else EtaSymbols.VisibilityOff,
                                     contentDescription = null,
                                 )
                             }
                         },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
                 }
             }

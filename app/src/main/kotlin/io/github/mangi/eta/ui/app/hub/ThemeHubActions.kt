@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
@@ -12,9 +14,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Search
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 
@@ -46,11 +45,11 @@ internal fun ThemeHomeHeader(
                 style = EtaTheme.type.largeTitle, color = ink, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         } else Spacer(Modifier.weight(1f))
-        ThemeAction(androidx.compose.material.icons.Icons.Outlined.Search,
+        ThemeAction(EtaSymbols.Search,
             androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.conversation_search_hint), onSearch, tint = ink)
-        if (onVoice != null) ThemeAction(androidx.compose.material.icons.Icons.Outlined.Mic,
+        if (onVoice != null) ThemeAction(EtaSymbols.Mic,
             androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.hub_compose_voice), onVoice, tint = ink)
-        ThemeAction(androidx.compose.material.icons.Icons.Outlined.Add,
+        ThemeAction(EtaSymbols.Add,
             androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.eta_new_session), onNew, tint = ink)
     }
 }

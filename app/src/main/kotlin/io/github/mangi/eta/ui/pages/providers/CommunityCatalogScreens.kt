@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
@@ -15,10 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +35,7 @@ import io.github.mangi.eta.data.provider.CommunityCatalogProvider
 import io.github.mangi.eta.data.provider.CommunityCatalogSource
 import io.github.mangi.eta.ui.app.CommunityCatalogStore
 import io.github.mangi.eta.ui.components.EtaCard
-import io.github.mangi.eta.ui.components.EtaCheckboxPreference
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupItem
@@ -87,7 +85,7 @@ internal fun CommunityCatalogScreen(
                 onClick = store::refresh,
                 enabled = !store.loading && !store.refreshing,
             ) {
-                Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.catalog_i18n_refresh))
+                Icon(EtaSymbols.Refresh, contentDescription = stringResource(R.string.catalog_i18n_refresh))
             }
         },
     ) {
@@ -150,7 +148,9 @@ internal fun CommunityCatalogScreen(
                     summary = stringResource(
                         if (catalog == null) R.string.catalog_i18n_empty_no_catalog_summary else R.string.catalog_i18n_empty_no_match_summary,
                     ),
-                    icon = if (catalog == null) Icons.Outlined.CloudOff else Icons.Outlined.SearchOff,
+                    icon = if (catalog == null) EtaSymbols.CloudOff else EtaSymbols.SearchOff,
+                    action = { if (catalog == null || query.isBlank()) EtaButton(stringResource(R.string.catalog_i18n_refresh), store::refresh)
+                               else EtaButton(stringResource(R.string.eta_clear_search), { query = "" }) },
                 )
             }
         } else {
@@ -160,7 +160,7 @@ internal fun CommunityCatalogScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    pressFeedbackType = PressFeedbackType.Sink,
+                    pressFeedbackType = PressFeedbackType.None,
                     onClick = { onNavigate(AppRoute.CommunityCatalogProvider(provider.id)) },
                 ) {
                     Text(
@@ -255,6 +255,7 @@ internal fun CommunityCatalogProviderScreen(
                     ListEmptyState(
                         title = stringResource(R.string.catalog_i18n_provider_not_found),
                         summary = stringResource(R.string.catalog_i18n_provider_not_found_summary),
+                        action = { EtaButton(stringResource(R.string.action_back), onBack) },
                     )
                 }
             }
@@ -338,7 +339,7 @@ internal fun CommunityCatalogProviderScreen(
         }
         if (filteredModels.isEmpty()) {
             item(key = "empty_models") {
-                ListEmptyState(title = stringResource(R.string.catalog_i18n_no_matching_models))
+                ListEmptyState(title = stringResource(R.string.catalog_i18n_no_matching_models), action = { if (query.isNotBlank()) EtaButton(stringResource(R.string.eta_clear_search), {query = ""}) else EtaButton(stringResource(R.string.action_back), onBack) })
             }
         } else {
             // 与提供商自己的模型页一致：逐项组合，画成一个连续分组。
@@ -347,7 +348,7 @@ internal fun CommunityCatalogProviderScreen(
                     isFirst = index == 0,
                     isLast = index == filteredModels.lastIndex,
                 ) {
-                    EtaCheckboxPreference(
+                    EtaCheckmarkRow(
                         title = model.displayName,
                         summary = buildString {
                             append(model.modelId)
@@ -355,9 +356,10 @@ internal fun CommunityCatalogProviderScreen(
                             append(stringResource(R.string.catalog_i18n_context_tokens, formatCompactTokenCount(model.contextWindow)))
                             model.releaseDate?.let { append(" · "); append(it) }
                         },
-                        checked = model.modelId in selectedIds,
+                        selected = model.modelId in selectedIds,
                         enabled = !store.importing,
-                        onCheckedChange = { checked ->
+                        onClick = {
+                            val checked = model.modelId !in selectedIds
                             selectedIds = if (checked) {
                                 ArrayList(selectedIds + model.modelId)
                             } else {

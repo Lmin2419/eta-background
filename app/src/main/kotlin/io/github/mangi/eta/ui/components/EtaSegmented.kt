@@ -26,6 +26,15 @@ internal fun EtaSegmented(
 ) {
     if (items.isEmpty()) return
     val motion = EtaTheme.motion
+    val backdrop = io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop.current?.layer
+    if (enabled && selectedIndex in items.indices && backdrop != null && !motion.reduceMotion &&
+        !EtaTheme.colors.increasedContrast && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) {
+        top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow(tabs = items, selectedIndex = selectedIndex,
+            onSelect = onSelectedIndexChange, backdrop = backdrop, modifier = modifier.fillMaxWidth(),
+            height = 32.dp, trackColor = EtaTheme.colors.surfaceSunken, indicatorColor = EtaTheme.colors.surfaceRaised,
+            selectedContentColor = EtaTheme.colors.textPrimary, contentColor = EtaTheme.colors.textSecondary)
+        return
+    }
     val position = animateFloatAsState(selectedIndex.coerceIn(items.indices).toFloat(),
         if (motion.reduceMotion) androidx.compose.animation.core.snap() else spring(dampingRatio = motion.dampingRatio, stiffness = motion.stiffness),
         label = "segmentPosition")

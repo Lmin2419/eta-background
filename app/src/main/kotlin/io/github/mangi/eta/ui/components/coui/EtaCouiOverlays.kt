@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components.coui
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -15,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
 import androidx.compose.runtime.CompositionLocalProvider
@@ -590,7 +590,7 @@ internal fun EtaCouiInputDialog(
                     {
                         IconButton(onClick = { onValueChange("") }, modifier = Modifier.padding(end = 4.dp)) {
                             Icon(
-                                Icons.Rounded.Cancel,
+                                EtaSymbols.Cancel,
                                 contentDescription = stringResource(R.string.tool_clear_text),
                                 modifier = Modifier.size(18.dp),
                                 tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,

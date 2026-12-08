@@ -41,7 +41,8 @@ internal fun DesktopFileReferenceDialog(
     }
     EtaWindowDialog(show = true, title = stringResource(R.string.desktop_file_browse), onDismissRequest = onDismiss) {
         TextField(value = query, onValueChange = { if (it.length <= 1024) query = it },
-            label = stringResource(R.string.desktop_file_query), singleLine = true, modifier = Modifier.fillMaxWidth())
+            label = stringResource(R.string.desktop_file_query), singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
         val rows = items
         val failed = error
         when {

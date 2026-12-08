@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,9 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -153,12 +152,12 @@ private fun SessionRow(
             }
         }
         RowIconAction(
-            icon = Icons.Outlined.RestartAlt,
+            icon = EtaSymbols.RestartAlt,
             contentDescription = stringResource(R.string.terminal_restart_session),
             onClick = onRestart,
         )
         RowIconAction(
-            icon = Icons.Outlined.Close,
+            icon = EtaSymbols.Close,
             contentDescription = stringResource(R.string.terminal_close_session),
             onClick = onClose,
         )

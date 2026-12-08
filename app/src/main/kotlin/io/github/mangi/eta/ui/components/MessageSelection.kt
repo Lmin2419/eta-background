@@ -8,11 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -76,7 +71,7 @@ internal fun selectionPlainText(messages: List<AgentChatMessageUi>, ids: Set<Str
 @Composable
 internal fun Modifier.selectionHighlight(selected: Boolean): Modifier {
     val accent = EtaTheme.colors.accent
-    val check = rememberVectorPainter(Icons.Filled.CheckCircle)
+    val check = rememberVectorPainter(EtaSymbols.CheckCircleFilled)
     return drawWithContent {
         if (selected) drawRoundRect(accent.copy(alpha = 0.10f), cornerRadius = CornerRadius(14.dp.toPx()))
         drawContent()
@@ -105,9 +100,9 @@ internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> 
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(pluralStringResource(R.plurals.message_selection_count, count, count), style = EtaTheme.type.subhead,
                 color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f), maxLines = 1)
-            SelectionAction(Icons.Outlined.ContentCopy, stringResource(R.string.ui_copy_4edd1d), count > 0, onCopy)
-            SelectionAction(Icons.Outlined.IosShare, stringResource(R.string.message_selection_share), count > 0, onShare)
-            if (onDelete != null) SelectionAction(Icons.Outlined.Delete, stringResource(R.string.chat_delete_selected), count > 0, onDelete)
+            SelectionAction(EtaSymbols.ContentCopy, stringResource(R.string.ui_copy_4edd1d), count > 0, onCopy)
+            SelectionAction(EtaSymbols.IosShare, stringResource(R.string.message_selection_share), count > 0, onShare)
+            if (onDelete != null) SelectionAction(EtaSymbols.Delete, stringResource(R.string.chat_delete_selected), count > 0, onDelete)
             EtaButton(stringResource(R.string.action_cancel), onCancel, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
         }
     }

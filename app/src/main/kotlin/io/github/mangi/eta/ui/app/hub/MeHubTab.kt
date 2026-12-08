@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import io.github.mangi.eta.ui.components.etaPageScroll
@@ -30,9 +32,6 @@ import io.github.mangi.eta.ui.components.EtaPreferenceTheme
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.navigation.AppRoute
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,22 +48,10 @@ import io.github.mangi.eta.ui.components.GlassIconSize
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
-import top.yukonga.miuix.kmp.icon.glass.ChevronForward
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
-import top.yukonga.miuix.kmp.icon.glass.BookOutline
-import top.yukonga.miuix.kmp.icon.glass.Contacts
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline
-import top.yukonga.miuix.kmp.icon.glass.Link
-import top.yukonga.miuix.kmp.icon.glass.MemoryFunction
-import top.yukonga.miuix.kmp.icon.glass.Processor
-import top.yukonga.miuix.kmp.icon.glass.Search
-import top.yukonga.miuix.kmp.icon.glass.SecurityStatus
-import top.yukonga.miuix.kmp.icon.glass.Tasks
-import top.yukonga.miuix.kmp.icon.glass.BottomSplitScreenOutline
 
 /** 「我」标签上显示的数据：默认模型、今天的概览、权限状态。今日数字都来自已有的会话和任务记录，不估算。 */
 internal data class MeHubState(
@@ -116,21 +103,21 @@ internal fun MeHubTab(
         put("title") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.hub_tab_me), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
-                io.github.mangi.eta.ui.components.CircleIconButton(MiuixIcons.Glass.Search, stringResource(R.string.hub_settings_search),
+                io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.Search, stringResource(R.string.hub_settings_search),
                     onClick = actions.onSettingsSearch, glass = false, iconSize = GlassIconSize)
             }
         }
         put("model") { Box(Modifier.padding(horizontal = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel, actions.onTasks) } }
         put("tiles") {
             val tiles = listOf(
-                MeTile(MiuixIcons.Glass.Processor, stringResource(R.string.hub_me_models), actions.onModels),
-                MeTile(MiuixIcons.Glass.Contacts, stringResource(R.string.eta_characters), actions.onCharacters),
-                MeTile(MiuixIcons.Glass.BookOutline, stringResource(R.string.route_skills), actions.onSkills),
-                MeTile(MiuixIcons.Glass.Link, stringResource(R.string.hub_me_mcp), actions.onMcp),
-                MeTile(MiuixIcons.Glass.MemoryFunction, stringResource(R.string.ui_memory_b55ff5), actions.onMemory),
-                MeTile(MiuixIcons.Glass.ImageOutline, stringResource(R.string.hub_me_images), actions.onImages),
-                MeTile(Icons.Outlined.Terminal, stringResource(R.string.route_terminal), actions.onTerminal, glass = false),
-                MeTile(Icons.Outlined.Language, stringResource(R.string.eta_browser), actions.onBrowser, glass = false),
+                MeTile(EtaSymbols.Memory, stringResource(R.string.hub_me_models), actions.onModels),
+                MeTile(EtaSymbols.Contacts, stringResource(R.string.eta_characters), actions.onCharacters),
+                MeTile(EtaSymbols.MenuBook, stringResource(R.string.route_skills), actions.onSkills),
+                MeTile(EtaSymbols.Link, stringResource(R.string.hub_me_mcp), actions.onMcp),
+                MeTile(EtaSymbols.Neurology, stringResource(R.string.ui_memory_b55ff5), actions.onMemory),
+                MeTile(EtaSymbols.Image, stringResource(R.string.hub_me_images), actions.onImages),
+                MeTile(EtaSymbols.Terminal, stringResource(R.string.route_terminal), actions.onTerminal, glass = false),
+                MeTile(EtaSymbols.Language, stringResource(R.string.eta_browser), actions.onBrowser, glass = false),
             )
             Box(Modifier.padding(horizontal = 16.dp)) { TileGrid(tiles) }
         }
@@ -139,22 +126,22 @@ internal fun MeHubTab(
                 EtaArrowPreference(stringResource(R.string.eta_tasks),
                     summary = if (state.tasksRunning > 0) stringResource(R.string.hub_me_tasks_entry_running, state.tasksRunning)
                         else stringResource(R.string.hub_me_tasks_entry_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.Tasks) }, onClick = actions.onTasks)
+                    startAction = { RowIcon(EtaSymbols.TaskAlt) }, onClick = actions.onTasks)
                 state.barSummary?.let { summary ->
                     EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = summary,
-                        startAction = { RowIcon(MiuixIcons.Glass.BottomSplitScreenOutline) }, onClick = actions.onEditBar)
+                        startAction = { RowIcon(EtaSymbols.Splitscreen) }, onClick = actions.onEditBar)
                 }
                 EtaArrowPreference(stringResource(R.string.usage_title), summary = stringResource(R.string.usage_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.Processor) }, onClick = actions.onUsage)
+                    startAction = { RowIcon(EtaSymbols.Memory) }, onClick = actions.onUsage)
                 if (!setupDone) EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
-                    startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onOnboarding)
+                    startAction = { RowIcon(EtaSymbols.VerifiedUser) }, onClick = actions.onOnboarding)
             }
         }
     }
     val footer = if (!setupDone) emptyMap() else mapOf<String, @Composable () -> Unit>("onboarding" to {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
             EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
-                startAction = { RowIcon(MiuixIcons.Glass.SecurityStatus) }, onClick = actions.onOnboarding)
+                startAction = { RowIcon(EtaSymbols.VerifiedUser) }, onClick = actions.onOnboarding)
         }
     })
     SettingsPageContent(
@@ -229,7 +216,7 @@ private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
-                Icon(MiuixIcons.Glass.Processor, null, Modifier.size(GlassIconSize), tint = EtaTheme.colors.textPrimary)
+                Icon(EtaSymbols.Memory, null, Modifier.size(GlassIconSize), tint = EtaTheme.colors.textPrimary)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -237,7 +224,7 @@ private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) 
                 Text(state.modelLabel ?: stringResource(R.string.hub_me_no_model), style = EtaTheme.type.headline,
                     color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (models != null) Icon(MiuixIcons.Glass.ChevronForward, stringResource(R.string.hub_me_pick_default_model),
+            if (models != null) Icon(EtaSymbols.ChevronRight, stringResource(R.string.hub_me_pick_default_model),
                 Modifier.size(18.dp).graphicsLayer { rotationZ = 90f }, tint = EtaTheme.colors.textSecondary)
         }
         val stats = listOf(

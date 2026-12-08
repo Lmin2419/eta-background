@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -8,12 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +50,7 @@ internal fun LazyListScope.providerHeadersEditor(
                 summary = stringResource(R.string.provider_i18n_headers_summary),
                 endActions = {
                     Icon(
-                        imageVector = Icons.Outlined.ExpandMore,
+                        imageVector = EtaSymbols.KeyboardArrowDown,
                         contentDescription = stringResource(if (expanded) R.string.speech_collapse else R.string.speech_expand),
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier.rotate(chevronRotation),
@@ -86,7 +82,7 @@ internal fun LazyListScope.providerHeadersEditor(
                     titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.primary),
                     startAction = {
                         Icon(
-                            imageVector = Icons.Outlined.Add,
+                            imageVector = EtaSymbols.Add,
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.primary,
                         )
@@ -120,6 +116,7 @@ private fun ProviderHeaderRow(
                 label = stringResource(R.string.catalog_i18n_field_name),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
             TextField(
                 value = row.header.value,
@@ -130,7 +127,7 @@ private fun ProviderHeaderRow(
                 trailingIcon = {
                     EtaIconButton(onClick = { visible = !visible }) {
                         Icon(
-                            imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            imageVector = if (visible) EtaSymbols.Visibility else EtaSymbols.VisibilityOff,
                             contentDescription = if (visible) {
                                 stringResource(R.string.page_hide_bb0e7e)
                             } else {
@@ -140,11 +137,12 @@ private fun ProviderHeaderRow(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
         }
         EtaIconButton(onClick = onRemove) {
             Icon(
-                imageVector = Icons.Outlined.Delete,
+                imageVector = EtaSymbols.Delete,
                 contentDescription = stringResource(R.string.ui_delete_3755f5),
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             )

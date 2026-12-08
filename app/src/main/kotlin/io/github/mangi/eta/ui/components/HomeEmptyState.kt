@@ -13,13 +13,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.BatteryChargingFull
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,14 +88,14 @@ internal fun HomeEmptyState(showSuggestions: Boolean, onFillDraft: (String) -> U
                 }
                 if (character == null && showSuggestions) {
                     val examples = listOf(
-                        Triple(R.string.eta_example_coffee, R.string.eta_prompt_coffee, Icons.Outlined.Coffee),
-                        Triple(R.string.eta_example_notifications, R.string.eta_prompt_notifications, Icons.Outlined.NotificationsNone),
-                        Triple(R.string.eta_example_battery, R.string.eta_prompt_battery, Icons.Outlined.BatteryChargingFull),
-                        Triple(R.string.eta_example_phones, R.string.eta_prompt_phones, Icons.Outlined.Search),
+                        Triple(R.string.eta_example_coffee, R.string.eta_prompt_coffee, EtaSymbols.Coffee),
+                        Triple(R.string.eta_example_notifications, R.string.eta_prompt_notifications, EtaSymbols.Notifications),
+                        Triple(R.string.eta_example_battery, R.string.eta_prompt_battery, EtaSymbols.BatteryChargingFull),
+                        Triple(R.string.eta_example_phones, R.string.eta_prompt_phones, EtaSymbols.Search),
                     )
                     // 常用任务点一下直接运行；示例点一下填进输入框，看过再发。
                     val cards = shortcuts.tasks.take(2).map { task ->
-                        HomeSuggestion(task.name, task.instruction, Icons.Outlined.PlayArrow) { shortcuts.onRunTask(task) }
+                        HomeSuggestion(task.name, task.instruction, EtaSymbols.PlayArrow) { shortcuts.onRunTask(task) }
                     } + examples.take(4 - shortcuts.tasks.size.coerceAtMost(2)).map { (title, prompt, icon) ->
                         val text = stringResource(prompt)
                         HomeSuggestion(stringResource(title), text, icon) { onFillDraft(text) }
@@ -183,7 +176,7 @@ private fun HomeWorkbench(greeting: String, running: List<HomeBackgroundItem>, s
                         is HomeBackgroundItem.Desktop -> WorkbenchRow(item.title.ifBlank { untitled }, leading = {
                             StatusRing(TaskVisualStatus.Running, size = 12.dp, contentDescription = null)
                         }, trailing = {
-                            Icon(Icons.Outlined.Computer, null, Modifier.size(16.dp),
+                            Icon(EtaSymbols.Computer, null, Modifier.size(16.dp),
                                 tint = EtaTheme.colors.textTertiary)
                         }) { shortcuts.onOpenDesktopSession(item.sessionId) }
                     }

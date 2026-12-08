@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import io.github.mangi.eta.ui.model.AgentModelPickerProjector
 import io.github.mangi.eta.data.model.enabledModel
@@ -9,15 +11,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.FactCheck
-import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.DashboardCustomize
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.NotificationsActive
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.EtaListGroup
@@ -41,48 +34,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.AccessibilityNew
-import androidx.compose.material.icons.outlined.AccountTree
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.outlined.GppMaybe
-import androidx.compose.material.icons.outlined.Hearing
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.ImportContacts
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Inventory
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material.icons.outlined.PowerSettingsNew
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SettingsVoice
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.SportsBar
-import androidx.compose.material.icons.outlined.SupportAgent
-import androidx.compose.material.icons.outlined.SwipeUp
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.Terminal
-import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
@@ -102,7 +53,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.screens.settings.ThemePresetPreference
 import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
 import io.github.mangi.eta.data.model.ImageGenSettings
-import androidx.compose.material.icons.outlined.Image
 import io.github.mangi.eta.agent.accessibility.AccessibilityProtectionClient
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
@@ -175,6 +125,7 @@ internal fun SettingsPageContent(
     focusSection: String? = null,
     onFocused: () -> Unit = {},
     searchQuery: String? = null,
+    onClearSearch: () -> Unit = onBack,
     settingsList: LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: Map<String, @Composable () -> Unit> = emptyMap(),
     hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
@@ -481,7 +432,7 @@ internal fun SettingsPageContent(
                         summary = providerSummary,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Cloud,
+                                icon = EtaSymbols.Cloud,
                                 tint = EtaPreferenceColors.Blue,
                             )
                         },
@@ -494,7 +445,7 @@ internal fun SettingsPageContent(
                         prefs = agentPrefs,
                         title = title,
                         key = Prefs.Keys.AGENT_THINKING_ENABLED,
-                        icon = Icons.Outlined.Psychology,
+                        icon = EtaSymbols.Psychology,
                         iconTint = EtaPreferenceColors.Blue,
                     )
                 }
@@ -507,14 +458,14 @@ internal fun SettingsPageContent(
                             selectedIndex = selectedEffortIndex,
                             enabled = defaultEffortEnabled,
                             onSelectedIndexChange = onDefaultEffortSelect,
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                            startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Blue) },
                         )
                     } else {
                         EtaPreference(
                             title = title,
                             summary = defaultEffortUnsupported,
                             enabled = false,
-                            startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                            startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Blue) },
                         )
                     }
                 }
@@ -523,7 +474,7 @@ internal fun SettingsPageContent(
                     EtaArrowPreference(
                         title = title,
                         summary = stringResource(R.string.model_presets_summary),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ModelPresets) },
                     )
                 }
@@ -533,14 +484,14 @@ internal fun SettingsPageContent(
                     // 自动压缩开关挪进「上下文压缩」页（与后台压缩、压缩模型放在一起）。
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Layers, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Layers, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ContextCompactionSettings) },
                     )
                 }
                 put(R.string.conversation_title_settings_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.AutoAwesome, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.AutoAwesome, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ConversationTitleSettings) },
                     )
                 }
@@ -549,7 +500,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.AutoMirrored.Outlined.MenuBook,
+                                icon = EtaSymbols.MenuBook,
                                 tint = EtaPreferenceColors.Violet,
                             )
                         },
@@ -563,7 +514,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.ImportContacts,
+                                icon = EtaSymbols.ImportContacts,
                                 tint = EtaPreferenceColors.Violet,
                             )
                         },
@@ -575,7 +526,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.AccountTree,
+                                icon = EtaSymbols.AccountTree,
                                 tint = EtaPreferenceColors.Teal,
                             )
                         },
@@ -587,7 +538,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Hub,
+                                icon = EtaSymbols.Hub,
                                 tint = EtaPreferenceColors.Violet,
                             )
                         },
@@ -599,7 +550,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.SportsBar,
+                                icon = EtaSymbols.SportsBar,
                                 tint = EtaPreferenceColors.Pink,
                             )
                         },
@@ -611,7 +562,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Schedule,
+                                icon = EtaSymbols.Schedule,
                                 tint = EtaPreferenceColors.Blue,
                             )
                         },
@@ -624,7 +575,7 @@ internal fun SettingsPageContent(
                         summary = stringResource(R.string.desktop_settings_entry_summary),
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Computer,
+                                icon = EtaSymbols.Computer,
                                 tint = EtaPreferenceColors.Blue,
                             )
                         },
@@ -636,7 +587,7 @@ internal fun SettingsPageContent(
                 put(R.string.settings_tools_list) { title ->
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Dashboard, tint = EtaPreferenceColors.Teal) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Dashboard, tint = EtaPreferenceColors.Teal) },
                         onClick = { onNavigate(AppRoute.Tools) },
                     )
                 }
@@ -646,7 +597,7 @@ internal fun SettingsPageContent(
                         prefs = agentPrefs,
                         title = title,
                         key = Prefs.Keys.AGENT_BROWSER_TOOLS,
-                        icon = Icons.Outlined.Language,
+                        icon = EtaSymbols.Language,
                         iconTint = EtaPreferenceColors.Teal,
                     )
                 }
@@ -655,7 +606,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.TravelExplore,
+                                icon = EtaSymbols.TravelExplore,
                                 tint = EtaPreferenceColors.Teal,
                             )
                         },
@@ -672,7 +623,7 @@ internal fun SettingsPageContent(
                         } else {
                             stringResource(R.string.ui_misc_not_enabled)
                         },
-                        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Image, tint = EtaPreferenceColors.Orange) },
+                        startAction = { EtaPreferenceIcon(icon = EtaSymbols.Image, tint = EtaPreferenceColors.Orange) },
                         onClick = { onNavigate(AppRoute.ImageGenSettings) },
                     )
                 }
@@ -682,7 +633,7 @@ internal fun SettingsPageContent(
                         prefs = agentPrefs,
                         title = title,
                         key = Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
-                        icon = Icons.Outlined.Smartphone,
+                        icon = EtaSymbols.Smartphone,
                         iconTint = EtaPreferenceColors.Teal,
                     )
                 }
@@ -693,7 +644,7 @@ internal fun SettingsPageContent(
                         title = title,
                         summary = stringResource(R.string.eta_sensitive_read_summary),
                         key = Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS,
-                        icon = Icons.Outlined.Visibility,
+                        icon = EtaSymbols.Visibility,
                         iconTint = EtaPreferenceColors.Teal,
                     )
                 }
@@ -704,7 +655,7 @@ internal fun SettingsPageContent(
                         title = title,
                         summary = stringResource(R.string.eta_sensitive_action_summary),
                         key = Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS,
-                        icon = Icons.Outlined.GppMaybe,
+                        icon = EtaSymbols.GppMaybe,
                         iconTint = EtaPreferenceColors.Teal,
                     )
                 }
@@ -715,7 +666,7 @@ internal fun SettingsPageContent(
                         title = title,
                         summary = stringResource(R.string.eta_terminal_tools_summary),
                         key = Prefs.Keys.AGENT_TERMINAL_TOOLS,
-                        icon = Icons.Outlined.Terminal,
+                        icon = EtaSymbols.Terminal,
                         iconTint = EtaPreferenceColors.Slate,
                     )
                 }
@@ -724,7 +675,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Inventory2,
+                                icon = EtaSymbols.Inventory2,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -737,7 +688,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Terminal,
+                                icon = EtaSymbols.Terminal,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -751,7 +702,7 @@ internal fun SettingsPageContent(
                         title = title,
                         summary = stringResource(if (taskNotificationsEnabled) R.string.background_notifications_enabled
                             else R.string.background_notifications_disabled),
-                        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Notifications, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(icon = EtaSymbols.Notifications, tint = EtaPreferenceColors.Indigo) },
                         onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) },
                     )
@@ -760,7 +711,7 @@ internal fun SettingsPageContent(
                     EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.appearance_task_completion_alerts_summary),
                         checked = appearance.taskCompletionAlertsEnabled,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.NotificationsActive, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.NotificationsActive, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(taskCompletionAlertsEnabled = enabled) }
                         } })
@@ -778,7 +729,7 @@ internal fun SettingsPageContent(
                     EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.completion_review_setting_summary),
                         checked = appearance.completionReviewEnabled,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.FactCheck, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.FactCheck, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(completionReviewEnabled = enabled) }
                         } })
@@ -788,7 +739,7 @@ internal fun SettingsPageContent(
                     EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.light_gui_round_effort_setting_summary),
                         checked = appearance.lightGuiRoundEffort,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Speed, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Speed, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(lightGuiRoundEffort = enabled) }
                         } })
@@ -797,7 +748,7 @@ internal fun SettingsPageContent(
                     // 22 号方案：本地小模型快手层（实验），这一版是统计和记录操作步骤。
                     EtaArrowPreference(title = title,
                         summary = stringResource(R.string.fast_layer_entry_summary),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Bolt, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Bolt, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.FastLayer) })
                 }
                 put(R.string.background_diagnostics_title) {
@@ -810,7 +761,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Palette,
+                                icon = EtaSymbols.Palette,
                                 tint = EtaPreferenceColors.Pink,
                             )
                         },
@@ -820,13 +771,13 @@ internal fun SettingsPageContent(
                 put(R.string.appearance_preset_title) {
                     ThemePresetPreference(appearance,
                         update = { transform -> coroutineScope.launch { AppearanceSettingsRepository.update(transform) } },
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.DashboardCustomize, tint = EtaPreferenceColors.Pink) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.DashboardCustomize, tint = EtaPreferenceColors.Pink) },
                     )
                 }
                 put(R.string.speech_settings_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.Mic, tint = EtaPreferenceColors.Pink) },
+                        startAction = { EtaPreferenceIcon(icon = EtaSymbols.Mic, tint = EtaPreferenceColors.Pink) },
                         onClick = { onNavigate(AppRoute.SpeechSettings) },
                     )
                 }
@@ -842,7 +793,7 @@ internal fun SettingsPageContent(
                     EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.settings_haptics_summary),
                         checked = hapticsOn,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Vibration, tint = EtaPreferenceColors.Pink) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Vibration, tint = EtaPreferenceColors.Pink) },
                         onCheckedChange = { io.github.mangi.eta.ui.components.EtaHaptics.setEnabled(hapticsContext, it) })
                 }
                 put(R.string.data_backup_title) { title ->
@@ -850,7 +801,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Description,
+                                icon = EtaSymbols.Description,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -864,7 +815,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.SupportAgent,
+                                icon = EtaSymbols.SupportAgent,
                                 tint = EtaPreferenceColors.Orange,
                             )
                         },
@@ -902,7 +853,7 @@ internal fun SettingsPageContent(
                 put(R.string.assistant_overlay_settings_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.ChatBubbleOutline, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.ChatBubble, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.AssistantOverlaySettings) },
                     )
                 }
@@ -934,7 +885,7 @@ internal fun SettingsPageContent(
                             },
                             startAction = {
                                 EtaPreferenceIcon(
-                                    icon = Icons.Outlined.PowerSettingsNew,
+                                    icon = EtaSymbols.PowerSettingsNew,
                                     tint = EtaPreferenceColors.Orange,
                                     enabled = prefs != null,
                                 )
@@ -951,27 +902,27 @@ internal fun SettingsPageContent(
                             title = title,
                             summary = stringResource(R.string.eta_auto_assistant_summary),
                             key = Prefs.Keys.ASSISTANT_AUTO_CONFIG,
-                            icon = Icons.Outlined.Settings,
+                            icon = EtaSymbols.Settings,
                             iconTint = EtaPreferenceColors.Orange,
                         )
                     }
                 }
                 put(R.string.eta_more_assistant_settings) { title ->
                     EtaArrowPreference(title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.SettingsVoice, tint = EtaPreferenceColors.Orange) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.SettingsVoice, tint = EtaPreferenceColors.Orange) },
                         onClick = { onNavigate(AppRoute.AssistantSettings) })
                 }
             }
             settingGroup("section_permissions", R.string.eta_settings_permissions) {
                 put(R.string.ui_permission_health_3048bb) { title ->
                     EtaArrowPreference(title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.VerifiedUser, tint = EtaPreferenceColors.Green) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.VerifiedUser, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.Permissions) })
                 }
                 put(R.string.safety_title) { title ->
                     // 17.2：付款、发送、删除先问；AI 不碰的应用。
                     EtaArrowPreference(title = title, summary = stringResource(R.string.safety_summary),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Shield, tint = EtaPreferenceColors.Green) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Shield, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.ActionSafety) })
                 }
                 put(R.string.ui_floating_window_permissions_076b77) { title ->
@@ -979,7 +930,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Layers,
+                                icon = EtaSymbols.Layers,
                                 tint = EtaPreferenceColors.Green,
                             )
                         },
@@ -1006,7 +957,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.AccessibilityNew,
+                                icon = EtaSymbols.AccessibilityNew,
                                 tint = EtaPreferenceColors.Green,
                             )
                         },
@@ -1068,7 +1019,7 @@ internal fun SettingsPageContent(
                             },
                             startAction = {
                                 EtaPreferenceIcon(
-                                    icon = Icons.Outlined.VerifiedUser,
+                                    icon = EtaSymbols.VerifiedUser,
                                     tint = EtaPreferenceColors.Green,
                                     enabled = prefs != null && !accessibilityProtectionPending,
                                 )
@@ -1080,7 +1031,7 @@ internal fun SettingsPageContent(
                 put(R.string.capability_enhancements) { title ->
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Security, tint = EtaPreferenceColors.Green) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Security, tint = EtaPreferenceColors.Green) },
                         onClick = { onNavigate(AppRoute.SystemEnhance) },
                     )
                 }
@@ -1089,7 +1040,7 @@ internal fun SettingsPageContent(
                 put(R.string.local_crashes_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.BugReport, tint = EtaPreferenceColors.Indigo) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.BugReport, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.LocalDiagnostics) },
                     )
                 }
@@ -1105,7 +1056,7 @@ internal fun SettingsPageContent(
                         summary = appVersionSummary,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Info,
+                                icon = EtaSymbols.Info,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -1121,7 +1072,7 @@ internal fun SettingsPageContent(
                         },
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.SystemUpdate,
+                                icon = EtaSymbols.SystemUpdate,
                                 tint = EtaPreferenceColors.Slate,
                                 enabled = !checkingUpdate,
                             )
@@ -1135,7 +1086,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.BugReport,
+                                icon = EtaSymbols.BugReport,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -1148,7 +1099,7 @@ internal fun SettingsPageContent(
                         summary = stringResource(R.string.ui_about_github_star_hint),
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Code,
+                                icon = EtaSymbols.Code,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -1174,7 +1125,7 @@ internal fun SettingsPageContent(
             }
             if (searchQuery == null) putAll(footer)
             if (!searchQuery.isNullOrBlank() && visibleGroups.isEmpty()) put("empty") {
-                io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty))
+                io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty), action = { EtaButton(stringResource(R.string.eta_clear_search), onClearSearch) })
             }
         } else {
             put("assistant_details_description") {
@@ -1189,7 +1140,7 @@ internal fun SettingsPageContent(
                             prefs = prefs,
                             title = stringResource(R.string.ui_long_press_on_the_gesture_bar_triggers_a_circle_to_s_b80117),
                             key = Prefs.Keys.GESTURE_BAR_CIRCLE_TO_SEARCH,
-                            icon = Icons.Outlined.SwipeUp,
+                            icon = EtaSymbols.SwipeUp,
                             iconTint = EtaPreferenceColors.Orange,
                         )
                         EtaPreferenceDivider()
@@ -1198,7 +1149,7 @@ internal fun SettingsPageContent(
                             prefs = prefs,
                             title = stringResource(R.string.ui_long_press_with_two_fingers_to_trigger_a_circle_sear_ab597a),
                             key = Prefs.Keys.DOUBLE_FINGER_CIRCLE_TO_SEARCH,
-                            icon = Icons.Outlined.TouchApp,
+                            icon = EtaSymbols.TouchApp,
                             iconTint = EtaPreferenceColors.Orange,
                         )
                     }
@@ -1207,7 +1158,7 @@ internal fun SettingsPageContent(
             if (!(prefs != null || hasConnectedFramework)) {
                 put("assistant_details_empty") {
                     ListEmptyState(title = stringResource(R.string.eta_assistant_details_unavailable),
-                        icon = Icons.Outlined.SettingsVoice,
+                        icon = EtaSymbols.SettingsVoice,
                         action = { EtaButton(stringResource(R.string.capability_enhancements), { onNavigate(AppRoute.SystemEnhance) }) })
                 }
             }
@@ -1286,7 +1237,7 @@ private fun KeepScreenOnModePreference(context: Context, prefs: SharedPreference
         items = modes.map { stringResource(it.labelRes()) },
         selectedIndex = modes.indexOf(mode),
         enabled = prefs != null,
-        startAction = { EtaPreferenceIcon(Icons.Outlined.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
+        startAction = { EtaPreferenceIcon(EtaSymbols.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
         onSelectedIndexChange = { index ->
             val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
             if (Prefs.setKeepScreenOnMode(selected, prefs)) {
@@ -1320,7 +1271,7 @@ private fun BgScreenMainWakePreference(context: Context, prefs: SharedPreference
         ),
         selectedIndex = modes.indexOf(mode),
         enabled = prefs != null,
-        startAction = { EtaPreferenceIcon(Icons.Outlined.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
+        startAction = { EtaPreferenceIcon(EtaSymbols.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
         onSelectedIndexChange = { index ->
             val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
             if (Prefs.setBgScreenMainWake(selected, prefs)) {
@@ -1471,7 +1422,7 @@ internal fun ExportDiagnosticsPreference() {
     EtaArrowPreference(
         title = stringResource(R.string.background_diagnostics_title),
         summary = stringResource(R.string.background_diagnostics_summary),
-        startAction = { EtaPreferenceIcon(icon = Icons.Outlined.BugReport, tint = EtaPreferenceColors.Indigo) },
+        startAction = { EtaPreferenceIcon(icon = EtaSymbols.BugReport, tint = EtaPreferenceColors.Indigo) },
         enabled = !exportingDiagnostics,
         onClick = { exportDiagnostics.launch("Etax-diagnostics-${System.currentTimeMillis()}.json") },
     )

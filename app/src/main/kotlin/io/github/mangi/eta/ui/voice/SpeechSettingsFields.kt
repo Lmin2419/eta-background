@@ -1,15 +1,13 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,7 +34,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaFormField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -80,9 +78,9 @@ internal fun SpeechNote(text: String, modifier: Modifier = Modifier) {
 
 /** 配置读取期间显示加载指示，读取失败时换成带图标的错误说明，两种状态不再长得一样。 */
 @Composable
-internal fun SpeechLoadingState(failure: String?) {
+internal fun SpeechLoadingState(failure: String?, onBack: () -> Unit) {
     if (failure != null) {
-        ListEmptyState(title = failure, icon = Icons.Outlined.ErrorOutline)
+        ListEmptyState(title = failure, icon = EtaSymbols.Error, action = { EtaButton(stringResource(R.string.action_back), onBack) })
     } else {
         Box(
             modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
@@ -113,7 +111,7 @@ internal fun SpeechField(
     onChange: (String) -> Unit,
 ) {
     var visible by rememberSaveable(label) { mutableStateOf(false) }
-    TextField(
+    EtaFormField(
         value = value,
         onValueChange = onChange,
         label = label,
@@ -126,7 +124,7 @@ internal fun SpeechField(
             {
                 EtaIconButton(onClick = { visible = !visible }) {
                     Icon(
-                        imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                        imageVector = if (visible) EtaSymbols.Visibility else EtaSymbols.VisibilityOff,
                         contentDescription = stringResource(
                             if (visible) R.string.page_hide_bb0e7e else R.string.page_show_71b677,
                         ),
@@ -136,6 +134,7 @@ internal fun SpeechField(
         } else {
             null
         },
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Text, imeAction = if (singleLine) androidx.compose.ui.text.input.ImeAction.Next else androidx.compose.ui.text.input.ImeAction.Default)
     )
 }
 

@@ -1,11 +1,7 @@
 package io.github.mangi.eta.ui.app
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.TravelExplore
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.agent.model.AgentToolCatalog
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.RootRequirement
@@ -52,18 +48,18 @@ class ToolCatalogUiTest {
         val cardIds = buildToolsState(RuntimeEnvironment.getApplication()).groups
             .flatMap { it.tools }.map { it.id }
         (runtimeNames + cardIds).distinct().forEach { name ->
-            assertNotEquals(name, Icons.Outlined.Build, iconForTool(name))
+            assertNotEquals(name, EtaSymbols.Build, iconForTool(name))
         }
     }
 
     @Test
     fun hostedSearchNamesAndDynamicMcpNamesUseTheirToolIcons() {
-        assertEquals(Icons.Outlined.TravelExplore, iconForTool("网页搜索"))
+        assertEquals(EtaSymbols.TravelExplore, iconForTool("网页搜索"))
         assertEquals(iconForTool("网页搜索"), iconForTool("web_search"))
-        assertEquals(Icons.Outlined.Language, iconForTool("browser_use"))
-        assertEquals(Icons.AutoMirrored.Outlined.Article, iconForTool("fetch_url"))
-        assertEquals(Icons.Outlined.Extension, iconForTool("mcp_server_search_012345"))
-        assertEquals(Icons.Outlined.Build, iconForTool("unknown_tool"))
+        assertEquals(EtaSymbols.Language, iconForTool("browser_use"))
+        assertEquals(EtaSymbols.Article, iconForTool("fetch_url"))
+        assertEquals(EtaSymbols.Extension, iconForTool("mcp_server_search_012345"))
+        assertEquals(EtaSymbols.Build, iconForTool("unknown_tool"))
     }
 
     @Test

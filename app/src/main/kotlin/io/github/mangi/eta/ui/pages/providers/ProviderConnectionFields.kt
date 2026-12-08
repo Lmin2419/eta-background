@@ -2,14 +2,13 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +29,11 @@ import io.github.mangi.eta.data.model.ProviderAuthModes
 import io.github.mangi.eta.data.model.ProviderSetting
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
-import io.github.mangi.eta.ui.components.EtaWindowSpinnerPreference
+import io.github.mangi.eta.ui.components.EtaDropdownPreference
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaFormField
 
 @Composable
 internal fun ProviderConnectionFields(
@@ -58,18 +57,19 @@ internal fun ProviderConnectionFields(
     val isGeminiVertex = provider is GeminiProviderSetting &&
         GeminiEndpointMode.normalize(draft.endpointMode) == GeminiEndpointMode.VERTEX_AI
     Column(modifier = Modifier.padding(16.dp)) {
-        TextField(
+        EtaFormField(
             value = draft.name,
             onValueChange = { onDraftChange(draft.copy(name = it)) },
             label = stringResource(R.string.ui_name_1be7ae),
             singleLine = true,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
         )
     }
     if (provider is GeminiProviderSetting) {
         EtaPreferenceDivider(hasLeading = false)
-        EtaWindowSpinnerPreference(
+        EtaDropdownPreference(
             title = stringResource(R.string.provider_i18n_gemini_platform),
             items = listOf(DropdownItem(text = "Google AI Studio"), DropdownItem(text = "Google Cloud Vertex AI")),
             selectedIndex = if (isGeminiVertex) 1 else 0,
@@ -90,7 +90,7 @@ internal fun ProviderConnectionFields(
     }
     if (accountMode != null) {
         EtaPreferenceDivider(hasLeading = false)
-        EtaWindowSpinnerPreference(
+        EtaDropdownPreference(
             title = stringResource(R.string.provider_i18n_auth_method),
             items = listOf(DropdownItem(text = "API Key"), DropdownItem(text = stringResource(R.string.provider_i18n_auth_account_login))),
             selectedIndex = if (oauth) 1 else 0,
@@ -115,16 +115,17 @@ internal fun ProviderConnectionFields(
         )
     } else {
         Column(modifier = Modifier.padding(16.dp)) {
-            TextField(
+            EtaFormField(
                 value = draft.baseUrl,
                 onValueChange = { onDraftChange(draft.copy(baseUrl = it)) },
                 label = "Base URL",
                 singleLine = true,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
             Spacer(modifier = Modifier.height(12.dp))
-            TextField(
+            EtaFormField(
                 value = draft.apiKey,
                 onValueChange = { onDraftChange(draft.copy(apiKey = it)) },
                 label = "API Key",
@@ -134,48 +135,52 @@ internal fun ProviderConnectionFields(
                 trailingIcon = {
                     EtaIconButton(onClick = { apiKeyVisible = !apiKeyVisible }) {
                         Icon(
-                            imageVector = if (apiKeyVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            imageVector = if (apiKeyVisible) EtaSymbols.Visibility else EtaSymbols.VisibilityOff,
                             contentDescription = context.getString(if (apiKeyVisible) R.string.page_hide_bb0e7e else R.string.page_show_71b677),
                         )
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
             if (provider is AnthropicProviderSetting) {
                 Spacer(modifier = Modifier.height(12.dp))
-                TextField(
+                EtaFormField(
                     value = draft.anthropicVersion,
                     onValueChange = { onDraftChange(draft.copy(anthropicVersion = it)) },
                     label = "anthropic-version",
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
             }
             if (isGeminiVertex) {
                 Spacer(modifier = Modifier.height(12.dp))
-                TextField(
+                EtaFormField(
                     value = draft.vertexProject,
                     onValueChange = { onDraftChange(draft.copy(vertexProject = it)) },
                     label = stringResource(R.string.provider_vertex_project_label),
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                TextField(
+                EtaFormField(
                     value = draft.vertexLocation,
                     onValueChange = { onDraftChange(draft.copy(vertexLocation = it)) },
                     label = "Location",
                     singleLine = true,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
             }
         }
         if (provider !is AnthropicProviderSetting && provider !is GeminiProviderSetting) {
             EtaPreferenceDivider(hasLeading = false)
-            EtaWindowSpinnerPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.ui_endpoint_mode_3c8546),
                 items = listOf(DropdownItem(text = "Chat Completions API"), DropdownItem(text = "Responses API")),
                 selectedIndex = if (draft.endpointMode == OpenAiEndpointMode.RESPONSES) 1 else 0,

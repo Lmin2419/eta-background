@@ -1,9 +1,6 @@
 package io.github.mangi.eta.ui.components
 
 import io.github.mangi.eta.ui.theme.EtaTypography
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.icon.glass.NewMessage
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
@@ -12,20 +9,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ShortText
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import io.github.mangi.eta.ui.theme.EtaElevation
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import io.github.mangi.eta.agent.overlay.localizedText
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -102,7 +91,7 @@ internal fun HomeConversationTopBar(
     val preset = LocalAppearanceSettings.current.themePreset
     val historyButton: @Composable () -> Unit = {
         Box(Modifier.etaChromeScale()) {
-                CircleIconButton(MiuixIcons.Glass.ChevronBackward, stringResource(R.string.action_back), onHistory, glass = preset == AppearanceThemePreset.CLASSIC, iconSize = GlassIconSize)
+                CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onHistory, glass = preset == AppearanceThemePreset.CLASSIC, iconSize = GlassIconSize)
                 // 别的对话 / 电脑会话有跑完没看的、等你处理的：右上角一个圆点（打开那个对话才清掉）。
                 val localUnseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
                 val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
@@ -146,7 +135,7 @@ internal fun HomeConversationTopBar(
                     if (character == null && !conversationTitle.isNullOrBlank()) ChatTitleCapsule(conversationTitle, models, locked, openModels)
                     else ModelPill(models, locked, character != null, openModels)
                 }
-                Box(Modifier.etaChromeScale()) { CircleIconButton(MiuixIcons.Glass.NewMessage, stringResource(R.string.action_new_conversation), onNew, iconSize = GlassIconSize) }
+                Box(Modifier.etaChromeScale()) { CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.action_new_conversation), onNew, iconSize = GlassIconSize) }
             }
         }
         CappedFontScale {
@@ -220,7 +209,7 @@ private fun ChatTitleCapsule(title: String, state: AgentModelPickerUiState, lock
                     style = EtaTheme.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, lineHeight = EtaTypography.micro.lineHeight),
                     color = when { queued != null -> EtaTheme.colors.accent; locked -> EtaTheme.colors.textQuiet; else -> EtaTheme.colors.textTertiary },
                     maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f, fill = false))
-                Icon(Icons.Outlined.ExpandMore, null, Modifier.size(12.dp), tint = EtaTheme.colors.textTertiary)
+                Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(12.dp), tint = EtaTheme.colors.textTertiary)
             }
         }
     }
@@ -251,7 +240,7 @@ internal fun ModelPill(state: AgentModelPickerUiState, locked: Boolean, iconOnly
                 modifier = Modifier.weight(1f, fill = false), style = EtaTheme.type.rowTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                 color = when { queued != null -> EtaTheme.colors.accent; locked -> EtaTheme.colors.textTertiary; else -> EtaTheme.colors.textPrimary },
                 maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            Icon(Icons.Outlined.ExpandMore, null, Modifier.size(18.dp), tint = EtaTheme.colors.textTertiary)
+            Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(18.dp), tint = EtaTheme.colors.textTertiary)
         }
     }
 }

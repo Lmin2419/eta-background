@@ -1,10 +1,8 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +37,7 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
         onBack = onBack,
     ) {
         if (current == null) {
-            item(key = "loading") { SpeechLoadingState(failure = null) }
+            item(key = "loading") { SpeechLoadingState(null, onBack) }
             return@MiuixScaffoldPage
         }
         item(key = "service_title") {
@@ -52,7 +50,7 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                     summary = if (current.recognitionEnabled) current.asr.label()
                         else stringResource(R.string.speech_recognition_disabled),
                     startAction = {
-                        EtaPreferenceIcon(icon = Icons.Outlined.Mic, tint = EtaPreferenceColors.Blue)
+                        EtaPreferenceIcon(icon = EtaSymbols.Mic, tint = EtaPreferenceColors.Blue)
                     },
                     onClick = { onNavigate(AppRoute.SpeechRecognition) },
                 )
@@ -62,7 +60,7 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                     summary = current.tts.label(),
                     startAction = {
                         EtaPreferenceIcon(
-                            icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                            icon = EtaSymbols.VolumeUp,
                             tint = EtaPreferenceColors.Orange,
                         )
                     },
@@ -83,7 +81,7 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                         enabled = current.tts != TtsProvider.NONE,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.RecordVoiceOver,
+                                icon = EtaSymbols.RecordVoiceOver,
                                 tint = EtaPreferenceColors.Green,
                             )
                         },

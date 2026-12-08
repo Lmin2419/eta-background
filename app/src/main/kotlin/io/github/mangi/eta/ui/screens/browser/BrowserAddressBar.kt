@@ -1,10 +1,8 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaTheme
-import top.yukonga.miuix.kmp.icon.glass.Clear
-import top.yukonga.miuix.kmp.icon.glass.Remove
-import top.yukonga.miuix.kmp.icon.glass.OpenWithOtherApp
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -28,14 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,13 +83,13 @@ internal fun BrowserAddressBar(
         ) {
             Row {
                 BrowserControlButton(
-                    icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                    icon = EtaSymbols.ChevronLeft,
                     description = stringResource(if (snapshot.canGoBack) R.string.browser_back else R.string.action_back),
                     enabled = !snapshot.canGoBack || !actionPending,
                     onClick = if (snapshot.canGoBack) onBack else onExit,
                 )
                 BrowserControlButton(
-                    icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                    icon = EtaSymbols.ArrowForward,
                     description = stringResource(R.string.browser_forward),
                     enabled = snapshot.canGoForward && !actionPending,
                     onClick = onForward,
@@ -116,7 +106,7 @@ internal fun BrowserAddressBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = if (snapshot.url.startsWith("https://")) Icons.Outlined.Lock else Icons.Outlined.Language,
+                imageVector = if (snapshot.url.startsWith("https://")) EtaSymbols.Lock else EtaSymbols.Language,
                 contentDescription = null,
                 modifier = Modifier.size(15.dp),
                 tint = colors.onSurfaceVariantSummary,
@@ -168,19 +158,19 @@ internal fun BrowserAddressBar(
                 BrowserMenuItem(
                     text = stringResource(R.string.browser_open_external),
                     enabled = snapshot.url.startsWith("http://") || snapshot.url.startsWith("https://"),
-                    icon = MiuixIcons.Glass.OpenWithOtherApp,
+                    icon = EtaSymbols.OpenInNew,
                     onClick = onOpenExternal,
                 ),
                 BrowserMenuItem(
                     text = stringResource(R.string.browser_close_page),
                     enabled = snapshot.available && !actionPending,
-                    icon = MiuixIcons.Glass.Remove,
+                    icon = EtaSymbols.Remove,
                     onClick = onClosePage,
                 ),
                 BrowserMenuItem(
                     text = stringResource(R.string.browser_clear_shared_data),
                     enabled = !actionPending,
-                    icon = MiuixIcons.Glass.Clear,
+                    icon = EtaSymbols.Close,
                     destructive = true,
                     onClick = onClearData,
                 ),
@@ -215,7 +205,7 @@ private fun BrowserRefreshButton(
             label = "browser_refresh_icon",
         ) { isLoading ->
             Icon(
-                imageVector = if (isLoading) Icons.Outlined.Close else Icons.Outlined.Refresh,
+                imageVector = if (isLoading) EtaSymbols.Close else EtaSymbols.Refresh,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = tint,
@@ -238,7 +228,7 @@ private fun BrowserSubmitAction(
             exit = fadeOut() + slideOutHorizontally { it / 2 },
         ) {
             BrowserControlButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                icon = EtaSymbols.ArrowForward,
                 description = stringResource(R.string.browser_search_or_address),
                 enabled = focused && canSubmit,
                 onClick = onGo,
@@ -255,7 +245,7 @@ private fun BrowserOverflowMenu(items: List<BrowserMenuItem>) {
     val anchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
     Box(Modifier.etaMenuAnchor(anchor)) {
         BrowserControlButton(
-            icon = Icons.Outlined.MoreVert,
+            icon = EtaSymbols.MoreHoriz,
             description = stringResource(R.string.action_more),
             onClick = { anchor.open { expanded = true } },
         )

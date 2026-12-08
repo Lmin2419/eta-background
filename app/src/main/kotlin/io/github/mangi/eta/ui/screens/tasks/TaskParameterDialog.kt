@@ -35,7 +35,8 @@ internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun:
                     if (value.length + values.sumOf(String::length) - values[index].length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) {
                         values = values.copyOf().also { it[index] = value }
                     }
-                }, label = name, modifier = Modifier.fillMaxWidth())
+                }, label = name, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
             }
             if (prompt == null && values.all(String::isNotBlank)) Text(stringResource(R.string.task_parameters_too_long))
         }

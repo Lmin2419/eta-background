@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -105,7 +103,7 @@ internal fun TaskCompletionCard(
                         .size(44.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.task_card_more), Modifier.size(20.dp),
+                    Icon(EtaSymbols.MoreHoriz, stringResource(R.string.task_card_more), Modifier.size(20.dp),
                         tint = EtaTheme.colors.textSecondary)
                 }
             }

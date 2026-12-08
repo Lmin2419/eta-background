@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaPageScroll
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -8,8 +10,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.shape.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,17 +71,17 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
                         style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ThemeAction(Icons.Outlined.ChevronLeft, stringResource(if (monthOpen) R.string.journal_prev_month else R.string.journal_prev_week), onClick = { move(-1) })
+                    ThemeAction(EtaSymbols.ChevronLeft, stringResource(if (monthOpen) R.string.journal_prev_month else R.string.journal_prev_week), onClick = { move(-1) })
                     val toggle = stringResource(if (monthOpen) R.string.journal_show_week else R.string.journal_show_month)
                     Row(Modifier.weight(1f).clip(EtaTheme.shapes.radiusSm)
                         .clickable(role = Role.Button, onClickLabel = toggle) { monthOpen = !monthOpen }
                         .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center) {
                         Text(monthFmt.format(month.atDay(1)), style = EtaTheme.type.subhead, color = EtaTheme.colors.textPrimary)
-                        top.yukonga.miuix.kmp.basic.Icon(if (monthOpen) Icons.Outlined.ArrowDropUp else Icons.Outlined.ArrowDropDown,
+                        top.yukonga.miuix.kmp.basic.Icon(if (monthOpen) EtaSymbols.ArrowDropUp else EtaSymbols.ArrowDropDown,
                             toggle, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
                     }
-                    ThemeAction(Icons.Outlined.ChevronRight, stringResource(if (monthOpen) R.string.journal_next_month else R.string.journal_next_week), onClick = { move(1) })
+                    ThemeAction(EtaSymbols.ChevronRight, stringResource(if (monthOpen) R.string.journal_next_month else R.string.journal_next_week), onClick = { move(1) })
                 }
                 val minGridWidth = 7 * 44.dp
                 BoxWithConstraints(Modifier.fillMaxWidth()) {

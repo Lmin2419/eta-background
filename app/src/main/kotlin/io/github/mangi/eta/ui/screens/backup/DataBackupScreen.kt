@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.backup
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -10,10 +12,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -172,7 +170,7 @@ internal fun DataBackupScreen(
                     title = stringResource(R.string.backup_encrypted_export),
                     summary = stringResource(R.string.backup_encrypted_export_summary),
                     enabled = !busy,
-                    startAction = { BackupIcon(Icons.Outlined.Lock, false) },
+                    startAction = { BackupIcon(EtaSymbols.Lock, false) },
                     onClick = { askExportPassword = true },
                 )
                 EtaPreferenceDivider(hasLeading = true)
@@ -186,7 +184,7 @@ internal fun DataBackupScreen(
                     enabled = !busy,
                     startAction = {
                         BackupIcon(
-                            icon = Icons.Outlined.Download,
+                            icon = EtaSymbols.Download,
                             loading = busy,
                         )
                     },
@@ -201,7 +199,7 @@ internal fun DataBackupScreen(
                     enabled = !busy,
                     startAction = {
                         BackupIcon(
-                            icon = Icons.Outlined.Description,
+                            icon = EtaSymbols.Description,
                             loading = false,
                         )
                     },
@@ -298,7 +296,7 @@ private fun PasswordField(value: String, label: Int, onChange: (String) -> Unit)
         onValueChange = onChange,
         label = stringResource(label),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
     )

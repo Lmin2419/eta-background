@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaSegmented
+import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import android.content.res.Resources
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -40,7 +42,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.remote.DesktopSessionState
 import io.github.mangi.eta.agent.remote.DesktopSubagent
 import io.github.mangi.eta.data.model.ReasoningEffort
-import io.github.mangi.eta.ui.components.EtaChoiceChip
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
@@ -225,11 +226,9 @@ internal fun DesktopSessionSheet(
                             if (picker.providerGroups.size > 1) {
                                 Text(group.providerName, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
                             }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                group.models.forEach { model ->
-                                    EtaChoiceChip(model.displayName, model.id == picker.selectedModel?.id, { onModel(model.id) }, enabled = !busy)
-                                }
-                            }
+                            EtaOverlayDropdownPreference(title = group.providerName,
+                                items = group.models.map { it.displayName }, selectedIndex = group.models.indexOfFirst { it.id == picker.selectedModel?.id },
+                                enabled = !busy, onSelectedIndexChange = { onModel(group.models[it].id) })
                         }
                     }
                 }
@@ -237,15 +236,7 @@ internal fun DesktopSessionSheet(
             if (allowModelChange && efforts.any { it != ReasoningEffort.OFF } ) {
                 item(key = "effort") {
                     EtaPreferenceGroupTitle(stringResource(R.string.desktop_reasoning_effort), Modifier.padding(top = 12.dp))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        efforts.forEach { option ->
-                            EtaChoiceChip(option.displayName, option == effort, { onEffort(option) }, enabled = !busy)
-                        }
-                    }
+                    EtaSegmented(efforts.map { it.displayName }, efforts.indexOf(effort), { onEffort(efforts[it]) }, enabled = !busy)
                 }
             }
             if (controls.any) {

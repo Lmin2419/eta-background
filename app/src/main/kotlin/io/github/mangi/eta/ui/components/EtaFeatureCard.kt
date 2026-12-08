@@ -30,7 +30,7 @@ internal fun EtaFeatureCard(
     EtaCard(
         modifier = modifier.heightIn(min = 136.dp),
         insideMargin = PaddingValues(EtaPreferenceDefaults.SidePadding),
-        pressFeedbackType = PressFeedbackType.Sink,
+        pressFeedbackType = PressFeedbackType.None,
         showIndication = true,
         onClick = onClick,
     ) {

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.memory
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaCrossfade as Crossfade
@@ -31,9 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,7 +106,7 @@ internal fun AgentMemoryScreen(
                 enabled = !state.isLoading && !state.isSaving && state.draft.isNotEmpty(),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.DeleteOutline,
+                    imageVector = EtaSymbols.Delete,
                     contentDescription = stringResource(R.string.ui_clear_all_memory_a43bd3),
                     tint = if (!state.isLoading && state.draft.isNotEmpty()) {
                         MiuixTheme.colorScheme.onSurface
@@ -234,7 +233,7 @@ private fun MemoryDocumentCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.Notes,
+                imageVector = EtaSymbols.Notes,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
                 tint = colors.primary,
@@ -349,6 +348,7 @@ private fun MemoryEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
         )
     }
 }

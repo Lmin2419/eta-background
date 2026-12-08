@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaAnimateItem
 
 import android.content.Intent
@@ -14,12 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.DriveFolderUpload
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -146,7 +143,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                                 InfiniteProgressIndicator(size = 20.dp)
                             }
                         } else {
-                            EtaPreferenceIcon(Icons.Outlined.DriveFolderUpload, tint = EtaPreferenceColors.Orange)
+                            EtaPreferenceIcon(EtaSymbols.DriveFolderUpload, tint = EtaPreferenceColors.Orange)
                         }
                     },
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
@@ -155,7 +152,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                 EtaPreferenceDivider(hasLeading = true)
                 EtaArrowPreference(
                     title = stringResource(R.string.capability_workspace_public),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.FolderOpen, tint = EtaPreferenceColors.Orange) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.FolderOpen, tint = EtaPreferenceColors.Orange) },
                     summary = if (publicAccess) stringResource(R.string.capability_workspace_public_granted) else stringResource(R.string.capability_workspace_public_summary),
                     onClick = {
                         try {
@@ -179,7 +176,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                         endActions = {
                             EtaIconButton(onClick = { message = null }) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                    imageVector = EtaSymbols.Close,
                                     contentDescription = stringResource(R.string.action_close),
                                     modifier = Modifier.size(18.dp),
                                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
@@ -204,7 +201,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                 ) {
                     EtaArrowPreference(
                         title = stringResource(R.string.capability_workspace_parent),
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.FolderOpen, tint = EtaPreferenceColors.Orange) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.FolderOpen, tint = EtaPreferenceColors.Orange) },
                         onClick = { path = path.substringBeforeLast('/', "") },
                     )
                 }
@@ -216,7 +213,8 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                 ListEmptyState(
                     title = stringResource(R.string.capability_workspace_empty),
                     summary = stringResource(R.string.capability_workspace_empty_summary),
-                    icon = Icons.Outlined.FolderOpen,
+                    icon = EtaSymbols.FolderOpen,
+                    action = { EtaButton(stringResource(R.string.capability_workspace_import), { importLauncher.launch(arrayOf("*/*")) }, enabled = !busy) },
                 )
             }
             // 文件逐项进入 Lazy 列表，但画成一个连续分组，与其他设置页的分组列表一致。
@@ -235,7 +233,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                             ),
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = if (entry.directory) Icons.Outlined.Folder else Icons.AutoMirrored.Outlined.InsertDriveFile,
+                                icon = if (entry.directory) EtaSymbols.Folder else EtaSymbols.Draft,
                                 enabled = !busy,
                                 tint = EtaPreferenceColors.Orange,
                             )

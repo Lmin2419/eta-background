@@ -6,20 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ShortText
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import io.github.mangi.eta.ui.theme.EtaElevation
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import io.github.mangi.eta.agent.overlay.localizedText
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -132,7 +124,7 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         StatusRing(TaskVisualStatus.Running, size = 12.dp, contentDescription = null)
                         if (running.size == 1 && first is HomeBackgroundItem.Desktop)
-                            Icon(Icons.Outlined.Computer, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
+                            Icon(EtaSymbols.Computer, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
                         Text(label, style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                             color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false))
@@ -155,7 +147,7 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
                     if (item.task.opensPreview()) io.github.mangi.eta.ui.screens.tasks.openTaskPreview(context, item.task)
                     else item.task.conversationId?.let(onOpenConversation)
                 })
-                is HomeBackgroundItem.Desktop -> EtaMenuItem(item.title.ifBlank { untitled }.taskLabel(16), icon = Icons.Outlined.Computer,
+                is HomeBackgroundItem.Desktop -> EtaMenuItem(item.title.ifBlank { untitled }.taskLabel(16), icon = EtaSymbols.Computer,
                     onClick = { open = false; onOpenDesktopSession(item.sessionId) })
             }
         }
@@ -280,7 +272,7 @@ internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem)
                 Row(Modifier.padding(start = 10.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusRing(if (item.failed) TaskVisualStatus.Failed else TaskVisualStatus.Success, size = 12.dp, contentDescription = null)
-                    if (item.desktop) Icon(Icons.Outlined.Computer, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
+                    if (item.desktop) Icon(EtaSymbols.Computer, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
                     Text(label, style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                         color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))

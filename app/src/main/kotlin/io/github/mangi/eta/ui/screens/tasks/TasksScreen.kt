@@ -1,19 +1,17 @@
 package io.github.mangi.eta.ui.screens.tasks
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.ui.components.etaPageScroll
 import io.github.mangi.eta.ui.screens.scheduled.scheduledTasksContent
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.outlined.Computer
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -99,7 +97,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
         Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
             when (tab) {
                 0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = Icons.Outlined.TaskAlt,
+                    if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = EtaSymbols.TaskAlt,
                         action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
                     items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
                     items(desktopRunning, key = { "desktop/${it.id}" }) { row ->
@@ -107,7 +105,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
                     }
                 }
                 1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = Icons.Outlined.TaskAlt) }
+                    if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
                     items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
                 }
                 3 -> {
@@ -138,7 +136,7 @@ private fun DesktopRunningTaskCard(title: String, onOpen: () -> Unit) {
         .clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         io.github.mangi.eta.ui.components.StatusRing(TaskVisualStatus.Running, size = 14.dp)
-        Icon(Icons.Outlined.Computer, stringResource(R.string.desktop_entry), Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
+        Icon(EtaSymbols.Computer, stringResource(R.string.desktop_entry), Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
         Text(title, Modifier.weight(1f), style = EtaTheme.type.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
         EtaButton(stringResource(R.string.eta_task_view), onOpen, size = EtaButtonSize.Small)
     }
@@ -179,7 +177,7 @@ internal fun ActiveTaskCard(task: TaskNotificationState, visible: Boolean, onCon
                         }, size = EtaButtonSize.Small, enabled = background || task.conversationId != null)
                         EtaButton(stringResource(if (paused) R.string.overlay_resume else R.string.overlay_pause), {
                             taskAction(task, if (paused) AgentExecutionService.ACTION_RESUME_RUN else AgentExecutionService.ACTION_PAUSE_RUN)
-                        }, kind = EtaButtonKind.Secondary, size = EtaButtonSize.Small)
+                        }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
                         EtaButton(stringResource(R.string.overlay_stop_task), { confirmStop = true }, kind = EtaButtonKind.Destructive, size = EtaButtonSize.Small)
                     }
                 }
@@ -225,7 +223,7 @@ internal fun CompletedTaskRow(task: CompletedTaskUi, onConversation: (String) ->
             val detail = listOfNotNull(applicationName, task.completedAt?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) }, duration).joinToString(" · ")
             Text(detail.ifBlank { task.status.label() }, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary)
         }
-        if (intent != null) EtaButton(stringResource(R.string.eta_open_app), { context.startActivity(intent) }, kind = EtaButtonKind.Secondary, size = EtaButtonSize.Small)
+        if (intent != null) EtaButton(stringResource(R.string.eta_open_app), { context.startActivity(intent) }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
     }
 }
 
@@ -297,7 +295,7 @@ internal fun TaskApplicationIcon(pkg: String?, modifier: Modifier = Modifier) {
         }
     }
     val icon = bitmap
-    if (icon == null) Icon(Icons.Outlined.PhoneAndroid, null, modifier, tint = EtaTheme.colors.textTertiary)
+    if (icon == null) Icon(EtaSymbols.Smartphone, null, modifier, tint = EtaTheme.colors.textTertiary)
     else Image(icon, null, modifier, contentScale = ContentScale.Fit)
 }
 

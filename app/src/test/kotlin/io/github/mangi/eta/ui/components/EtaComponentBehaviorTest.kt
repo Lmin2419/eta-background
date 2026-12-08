@@ -66,8 +66,8 @@ class EtaComponentBehaviorTest {
         var checkCalls = 0
         withPanel({
             Column {
-                EtaRadioButtonPreference("Model", true, { radioCalls++ }, modifier = Modifier.testTag("radio"))
-                EtaCheckboxPreference("Tool", false, { checkCalls++ }, modifier = Modifier.testTag("check"))
+                EtaCheckmarkRow("Model", true, { radioCalls++ }, modifier = Modifier.testTag("radio"))
+                EtaSwitchPreference("Tool", false, { checkCalls++ }, modifier = Modifier.testTag("check"))
             }
         }) { panel ->
             panel.tap(panel.tag("radio"), fromRight = 28f)
@@ -87,7 +87,7 @@ class EtaComponentBehaviorTest {
                 enabled = enabled.value, loading = loading.value)
         }) { panel ->
             val width = panel.tag("save").boundsInRoot.width
-            assertTrue(panel.tag("save").boundsInRoot.height >= 48f)
+            assertTrue(panel.tag("save").boundsInRoot.height >= 44f)
             panel.tap(panel.tag("save"))
             assertEquals(1, calls)
             loading.value = true

@@ -29,15 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.BrokenImage
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -237,7 +228,7 @@ private fun GeneratingPlaceholderCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
+                        imageVector = EtaSymbols.AutoAwesome,
                         contentDescription = null,
                         tint = accent.copy(alpha = pulse),
                         modifier = Modifier.size(22.dp),
@@ -398,7 +389,7 @@ private fun GeneratedImagesGalleryCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ImageCardChipButton(
-                    icon = Icons.Rounded.Download,
+                    icon = EtaSymbols.Download,
                     label = when {
                         saving -> stringResource(R.string.imagegen_card_saving)
                         payload.images.size > 1 -> stringResource(R.string.imagegen_card_save_all)
@@ -436,7 +427,7 @@ private fun GeneratedImagesGalleryCard(
                     },
                 )
                 ImageCardChipButton(
-                    icon = Icons.Rounded.Share,
+                    icon = EtaSymbols.Share,
                     label = stringResource(R.string.imagegen_card_action_share),
                     surfaceBg = surfaceBg,
                     contentColor = titleColor,
@@ -457,7 +448,7 @@ private fun GeneratedImagesGalleryCard(
                 )
                 if (onEditImage != null) {
                     ImageCardChipButton(
-                        icon = Icons.Rounded.AutoFixHigh,
+                        icon = EtaSymbols.AutoFixHigh,
                         label = stringResource(R.string.imagegen_card_action_edit),
                         surfaceBg = surfaceBg,
                         contentColor = titleColor,
@@ -488,7 +479,7 @@ private fun GeneratedImagesGalleryCard(
                             color = summaryColor,
                         )
                         Icon(
-                            imageVector = if (promptExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            imageVector = if (promptExpanded) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
                             contentDescription = null,
                             tint = summaryColor,
                             modifier = Modifier.size(14.dp),
@@ -588,7 +579,7 @@ private fun GeneratedImageTile(
                     modifier = Modifier.padding(12.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.BrokenImage,
+                        imageVector = EtaSymbols.BrokenImage,
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.size(22.dp),
@@ -674,7 +665,7 @@ private fun GeneratedImageStatusNotice(
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.AutoAwesome,
+            imageVector = if (isError) EtaSymbols.Error else EtaSymbols.AutoAwesome,
             contentDescription = null,
             tint = tint,
             modifier = Modifier

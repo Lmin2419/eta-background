@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
@@ -9,12 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -128,12 +125,12 @@ internal fun LinuxFilesScreen(
         when {
             linuxDistribution == null -> {
                 item(key = "invalid-distribution") {
-                    StateMessage(stringResource(R.string.linux_files_invalid_distribution), Icons.Outlined.ErrorOutline)
+                    StateMessage(stringResource(R.string.linux_files_invalid_distribution), EtaSymbols.Error, onBack)
                 }
             }
             !installed -> {
                 item(key = "not-installed") {
-                    StateMessage(stringResource(R.string.linux_files_not_installed), Icons.Outlined.Terminal)
+                    StateMessage(stringResource(R.string.linux_files_not_installed), EtaSymbols.Terminal, onBack)
                 }
             }
             openFilePath != null -> {
@@ -166,19 +163,19 @@ internal fun LinuxFilesScreen(
                     }
                     LinuxFileExplorer.ReadResult.Binary -> {
                         item(key = "viewer-binary") {
-                            StateMessage(stringResource(R.string.linux_files_binary_hint), Icons.AutoMirrored.Outlined.InsertDriveFile)
+                            StateMessage(stringResource(R.string.linux_files_binary_hint), EtaSymbols.Draft, ::closeFile)
                         }
                     }
                     LinuxFileExplorer.ReadResult.NotFile -> {
                         item(key = "viewer-not-file") {
-                            StateMessage(stringResource(R.string.linux_files_error_not_file), Icons.Outlined.ErrorOutline)
+                            StateMessage(stringResource(R.string.linux_files_error_not_file), EtaSymbols.Error, ::closeFile)
                         }
                     }
                     LinuxFileExplorer.ReadResult.Unreadable,
                     LinuxFileExplorer.ReadResult.CommandFailed,
                     LinuxFileExplorer.ReadResult.NotInstalled -> {
                         item(key = "viewer-error") {
-                            StateMessage(stringResource(R.string.linux_files_error_unreadable), Icons.Outlined.ErrorOutline)
+                            StateMessage(stringResource(R.string.linux_files_error_unreadable), EtaSymbols.Error, ::closeFile)
                         }
                     }
                     null -> item(key = "viewer-loading") { LoadingRow() }
@@ -209,7 +206,7 @@ internal fun LinuxFilesScreen(
                 when {
                     listError != null -> {
                         item(key = "list-error") {
-                            StateMessage(stringResource(listError ?: R.string.linux_files_error_unreadable), Icons.Outlined.ErrorOutline)
+                            StateMessage(stringResource(listError ?: R.string.linux_files_error_unreadable), EtaSymbols.Error, { if (currentPath == "/") onBack() else currentPath = currentPath.substringBeforeLast('/').ifEmpty { "/" } })
                         }
                     }
                     currentEntries == null -> {
@@ -217,7 +214,7 @@ internal fun LinuxFilesScreen(
                     }
                     currentEntries.isEmpty() -> {
                         item(key = "list-empty") {
-                            StateMessage(stringResource(R.string.linux_files_empty), Icons.Outlined.FolderOpen)
+                            StateMessage(stringResource(R.string.linux_files_empty), EtaSymbols.FolderOpen, { if (currentPath == "/") onBack() else currentPath = currentPath.substringBeforeLast('/').ifEmpty { "/" } })
                         }
                     }
                     else -> {
@@ -263,8 +260,8 @@ private fun PathBar(path: String) {
 }
 
 @Composable
-private fun StateMessage(message: String, icon: ImageVector) {
-    ListEmptyState(title = message, icon = icon)
+private fun StateMessage(message: String, icon: ImageVector, onReturn: () -> Unit) {
+    ListEmptyState(title = message, icon = icon, action = { EtaButton(stringResource(R.string.action_back), onReturn) })
 }
 
 @Composable
@@ -299,7 +296,7 @@ private fun FileRow(
             summary = summary,
             startAction = {
                 EtaPreferenceIcon(
-                    icon = if (isDir) Icons.Outlined.Folder else Icons.AutoMirrored.Outlined.InsertDriveFile,
+                    icon = if (isDir) EtaSymbols.Folder else EtaSymbols.Draft,
                     tint = if (isDir) EtaPreferenceColors.Orange else MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
             },

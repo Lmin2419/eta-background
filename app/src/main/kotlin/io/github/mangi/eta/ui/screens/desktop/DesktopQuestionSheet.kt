@@ -1,12 +1,11 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.ui.Alignment
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import io.github.mangi.eta.agent.remote.DesktopQuestionAnswer
 import io.github.mangi.eta.agent.remote.DesktopQuestionItem
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaButtonKind
-import io.github.mangi.eta.ui.components.EtaChoiceChip
 import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.markdown.StaticMarkdown
@@ -127,6 +125,7 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                             onValueChange = { customs[item.id] = it },
                             label = stringResource(R.string.desktop_plan_feedback),
                             modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             EtaButton(
@@ -156,10 +155,10 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                         }
                     } else {
                         if (item.options.isNotEmpty()) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.fillMaxWidth()) {
                                 for (option in item.options) {
                                     val picked = option.label in selections[item.id].orEmpty()
-                                    EtaChoiceChip(option.label, picked, {
+                                    EtaCheckmarkRow(option.label, picked, {
                                         val current = selections[item.id].orEmpty()
                                         selections[item.id] = when {
                                             item.multiSelect && picked -> current - option.label
@@ -183,6 +182,7 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                             },
                             label = stringResource(if (item.options.isEmpty()) R.string.desktop_question_answer else R.string.desktop_question_other),
                             modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                         )
                     }
                 }

@@ -1,8 +1,9 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +67,7 @@ private fun FocusHeader(state: MeHubState, actions: MeHubActions) {
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                top.yukonga.miuix.kmp.basic.Icon(androidx.compose.material.icons.Icons.Outlined.Search, null, tint = EtaTheme.colors.textSecondary)
+                top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Search, null, tint = EtaTheme.colors.textSecondary)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     stringResource(R.string.hub_settings_search),

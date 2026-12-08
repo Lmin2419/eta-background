@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +21,6 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,7 +65,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
         modifier = Modifier.imePadding(),
     ) {
         if (!store.loaded) {
-            item(key = "loading") { SpeechLoadingState(store.message) }
+            item(key = "loading") { SpeechLoadingState(store.message, onBack) }
             return@MiuixScaffoldPage
         }
         item(key = "recognition_enabled") {
@@ -145,7 +145,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                             title = stringResource(R.string.speech_oss_title),
                             summary = settings.oss.bucket.ifBlank { stringResource(R.string.speech_oss_configure) },
                             startAction = {
-                                EtaPreferenceIcon(icon = Icons.Outlined.CloudUpload, tint = EtaPreferenceColors.Blue)
+                                EtaPreferenceIcon(icon = EtaSymbols.CloudUpload, tint = EtaPreferenceColors.Blue)
                             },
                             onClick = onOpenOss,
                         )

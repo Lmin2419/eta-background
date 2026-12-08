@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,14 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -128,7 +122,7 @@ internal fun ScheduledTaskDetailScreen(
             if (currentTask != null) {
                 EtaIconButton(onClick = { onNavigate(AppRoute.ScheduledTaskEditor(taskId = taskId)) }) {
                     Icon(
-                        Icons.Outlined.Edit,
+                        EtaSymbols.Edit,
                         contentDescription = stringResource(R.string.route_scheduled_task_edit),
                         tint = EtaTheme.colors.textPrimary,
                     )
@@ -207,7 +201,7 @@ internal fun ScheduledTaskDetailScreen(
                     summary = nextText,
                     checked = currentTask.enabled,
                     onCheckedChange = onToggleEnabled,
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Blue) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Blue) },
                 )
                 val nextTaskName by androidx.compose.runtime.produceState<String?>(null, currentTask.thenTaskId) {
                     value = currentTask.thenTaskId?.let { id ->
@@ -231,7 +225,7 @@ internal fun ScheduledTaskDetailScreen(
                     ),
                     startAction = {
                         EtaPreferenceIcon(
-                            if (isRunning) Icons.Outlined.Stop else Icons.Outlined.PlayArrow,
+                            if (isRunning) EtaSymbols.Stop else EtaSymbols.PlayArrow,
                             tint = if (isRunning) EtaPreferenceColors.Orange else EtaPreferenceColors.Green,
                         )
                     },
@@ -246,7 +240,7 @@ internal fun ScheduledTaskDetailScreen(
                 EtaPreference(
                     title = stringResource(R.string.scheduled_field_model),
                     summary = modelDisplay,
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Cloud, tint = EtaPreferenceColors.Blue) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Cloud, tint = EtaPreferenceColors.Blue) },
                 )
                 EtaPreferenceDivider()
                 EtaPreference(
@@ -257,13 +251,13 @@ internal fun ScheduledTaskDetailScreen(
                             else R.string.scheduled_progress_badge_silent,
                         ) + " · " +
                         ScheduledTaskUiFormatting.sessionModeLabel(currentTask.sessionMode),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Notifications, tint = EtaPreferenceColors.Orange) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Notifications, tint = EtaPreferenceColors.Orange) },
                 )
                 EtaPreferenceDivider()
                 EtaPreference(
                     title = stringResource(R.string.scheduled_detail_field_capabilities),
                     summary = buildCapabilitiesSummary(currentTask),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Tune, tint = EtaPreferenceColors.Violet) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Violet) },
                 )
             }
         }
@@ -294,7 +288,7 @@ internal fun ScheduledTaskDetailScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.scheduled_action_delete_task),
                     titleColor = errorTitleColor(),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Delete, tint = EtaPreferenceColors.Pink) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Delete, tint = EtaPreferenceColors.Pink) },
                     onClick = { showDeleteConfirm = true },
                 )
             }

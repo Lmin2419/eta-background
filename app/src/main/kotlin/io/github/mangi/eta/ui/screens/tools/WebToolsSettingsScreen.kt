@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -10,11 +12,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +67,7 @@ internal fun WebToolsSettingsScreen(onBack: () -> Unit) {
         modifier = Modifier.imePadding(),
     ) {
         if (!store.loaded) {
-            item(key = "loading") { WebToolsLoadingState(store.message) }
+            item(key = "loading") { WebToolsLoadingState(store.message, onBack) }
             return@MiuixScaffoldPage
         }
         item(key = "service_title") {
@@ -163,7 +160,7 @@ private fun DeepSeekWebSection(store: WebToolsSettingsStore) {
                 title = stringResource(R.string.speech_advanced),
                 endActions = {
                     Icon(
-                        imageVector = Icons.Outlined.ExpandMore,
+                        imageVector = EtaSymbols.KeyboardArrowDown,
                         contentDescription = stringResource(
                             if (advanced) R.string.speech_collapse else R.string.speech_expand,
                         ),
@@ -237,7 +234,7 @@ private fun CustomSearchSection(store: WebToolsSettingsStore) {
                 title = stringResource(R.string.web_tools_mapping_and_template),
                 endActions = {
                     Icon(
-                        imageVector = Icons.Outlined.ExpandMore,
+                        imageVector = EtaSymbols.KeyboardArrowDown,
                         contentDescription = stringResource(
                             if (advanced) R.string.speech_collapse else R.string.speech_expand,
                         ),
@@ -345,7 +342,7 @@ private fun CustomFetchSection(store: WebToolsSettingsStore) {
                 title = stringResource(R.string.web_tools_mapping_and_template),
                 endActions = {
                     Icon(
-                        imageVector = Icons.Outlined.ExpandMore,
+                        imageVector = EtaSymbols.KeyboardArrowDown,
                         contentDescription = stringResource(
                             if (advanced) R.string.speech_collapse else R.string.speech_expand,
                         ),
@@ -426,9 +423,9 @@ private fun WebToolsNote(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WebToolsLoadingState(failure: String?) {
+private fun WebToolsLoadingState(failure: String?, onBack: () -> Unit) {
     if (failure != null) {
-        ListEmptyState(title = failure, icon = Icons.Outlined.ErrorOutline)
+        ListEmptyState(title = failure, icon = EtaSymbols.Error, action = { EtaButton(stringResource(R.string.action_back), onBack) })
     } else {
         Box(
             modifier = Modifier
@@ -471,7 +468,7 @@ private fun WebToolsField(
             {
                 EtaIconButton(onClick = { visible = !visible }) {
                     Icon(
-                        imageVector = if (visible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                        imageVector = if (visible) EtaSymbols.Visibility else EtaSymbols.VisibilityOff,
                         contentDescription = stringResource(
                             if (visible) R.string.page_hide_bb0e7e else R.string.page_show_71b677,
                         ),
@@ -481,6 +478,7 @@ private fun WebToolsField(
         } else {
             null
         },
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
     )
 }
 

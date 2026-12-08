@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.markdown
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.clip
@@ -21,16 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckBox
-import androidx.compose.material.icons.outlined.CheckBoxOutlineBlank
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Feedback
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Report
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -329,7 +321,7 @@ private fun CopyButton(text: String, tint: Color) {
         ) { done ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = if (done) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                    imageVector = if (done) EtaSymbols.Check else EtaSymbols.ContentCopy,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
                     tint = color,
@@ -403,11 +395,11 @@ private fun MarkdownAlertBlock(block: MarkdownAlert, scope: MarkdownRenderScope)
 
 private val MarkdownAlertKind.icon: ImageVector
     get() = when (this) {
-        MarkdownAlertKind.Note -> Icons.Outlined.Info
-        MarkdownAlertKind.Tip -> Icons.Outlined.Lightbulb
-        MarkdownAlertKind.Important -> Icons.Outlined.Feedback
-        MarkdownAlertKind.Warning -> Icons.Outlined.Warning
-        MarkdownAlertKind.Caution -> Icons.Outlined.Report
+        MarkdownAlertKind.Note -> EtaSymbols.Info
+        MarkdownAlertKind.Tip -> EtaSymbols.Lightbulb
+        MarkdownAlertKind.Important -> EtaSymbols.Feedback
+        MarkdownAlertKind.Warning -> EtaSymbols.Warning
+        MarkdownAlertKind.Caution -> EtaSymbols.Report
     }
 
 private val MarkdownAlertKind.label: Int
@@ -492,7 +484,7 @@ private fun RowScope.ListMarker(
             val lineHeight = with(LocalDensity.current) { style.body.lineHeight.toDp() }
             Box(markerModifier.height(lineHeight), contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (item.checked) Icons.Outlined.CheckBox else Icons.Outlined.CheckBoxOutlineBlank,
+                    imageVector = if (item.checked) EtaSymbols.CheckBox else EtaSymbols.CheckBoxOutlineBlank,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint = if (item.checked) MiuixTheme.colorScheme.primary else style.markerColor,

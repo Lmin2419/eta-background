@@ -1,9 +1,7 @@
 package io.github.mangi.eta.ui.screens.terminal
 
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.icon.glass.Document
-import top.yukonga.miuix.kmp.icon.glass.Copy
-import top.yukonga.miuix.kmp.icon.MiuixIcons
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -26,10 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -349,11 +343,11 @@ private fun BlockMenu(
 ) {
     io.github.mangi.eta.ui.components.EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor) {
         io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_copy_command), onCopyCommand,
-            icon = MiuixIcons.Glass.Copy)
+            icon = EtaSymbols.ContentCopy)
         io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_copy_output), onCopyOutput,
-            enabled = hasOutput, icon = MiuixIcons.Glass.Document)
+            enabled = hasOutput, icon = EtaSymbols.Description)
         io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.terminal_reinput), onReinput,
-            icon = MiuixIcons.Glass.Edit)
+            icon = EtaSymbols.Edit)
     }
 }
 
@@ -409,8 +403,7 @@ private fun InputPanel(
             singleLine = true,
             keyboardOptions = KeyboardOptions(
                 imeAction = ImeAction.Send,
-                autoCorrectEnabled = false,
-            ),
+                autoCorrectEnabled = false, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
             keyboardActions = KeyboardActions(onSend = { onSubmit() }),
             textStyle = MiuixTheme.textStyles.body2.copy(fontFamily = EtaMonospace),
             trailingIcon = {
@@ -429,7 +422,7 @@ private fun InputPanel(
                     modifier = Modifier.padding(end = 8.dp),
                 ) {
                     Icon(
-                        imageVector = if (stopMode) Icons.Outlined.Stop else Icons.Outlined.ArrowUpward,
+                        imageVector = if (stopMode) EtaSymbols.Stop else EtaSymbols.ArrowUpward,
                         contentDescription = stringResource(
                             if (stopMode) R.string.terminal_stop else R.string.terminal_send,
                         ),
@@ -449,7 +442,7 @@ private fun InputPanel(
 @Composable
 private fun LinuxGuide(onOpenEnvironment: () -> Unit) {
     TerminalPlaceholder(
-        icon = Icons.Outlined.Terminal,
+        icon = EtaSymbols.Terminal,
         message = stringResource(R.string.terminal_linux_not_ready),
         actionText = stringResource(R.string.terminal_open_environment),
         onAction = onOpenEnvironment,
@@ -459,7 +452,7 @@ private fun LinuxGuide(onOpenEnvironment: () -> Unit) {
 @Composable
 private fun EmptyHint(message: String? = null) {
     TerminalPlaceholder(
-        icon = Icons.Outlined.Terminal,
+        icon = EtaSymbols.Terminal,
         message = message ?: stringResource(R.string.terminal_empty_hint),
     )
 }

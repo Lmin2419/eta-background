@@ -21,10 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +67,7 @@ internal fun MessageSourcesPill(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Icon(
-            imageVector = Icons.Rounded.Language,
+            imageVector = EtaSymbols.Language,
             contentDescription = null,
             modifier = Modifier.size(13.dp),
             tint = contentTint.copy(alpha = 0.78f),
@@ -88,7 +84,7 @@ internal fun MessageSourcesPill(
             maxLines = 1,
         )
         Icon(
-            imageVector = Icons.Rounded.ChevronRight,
+            imageVector = EtaSymbols.ChevronRight,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = contentTint.copy(alpha = 0.52f),
@@ -208,7 +204,7 @@ private fun MessageSourceRow(
             }
         }
         Icon(
-            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+            imageVector = EtaSymbols.OpenInNew,
             contentDescription = stringResource(R.string.chat_sources_open_desc),
             modifier = Modifier
                 .padding(top = 3.dp)

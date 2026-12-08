@@ -18,7 +18,6 @@ import io.github.mangi.eta.agent.remote.DesktopReminderScope
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
-import io.github.mangi.eta.ui.components.EtaChoiceChip
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -108,16 +107,10 @@ internal fun LazyListScope.desktopLinkSections(prefs: DesktopLinkPrefs) {
         EtaPreferenceGroup {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.desktop_remind_what), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaChoiceChip(stringResource(R.string.desktop_link_remind_completed), prefs.remindCompleted,
-                        { DesktopLinkSettings.update { it.copy(remindCompleted = !it.remindCompleted) } }, enabled = prefs.enabled)
-                    EtaChoiceChip(stringResource(R.string.desktop_link_remind_approval), prefs.remindApproval,
-                        { DesktopLinkSettings.update { it.copy(remindApproval = !it.remindApproval) } }, enabled = prefs.enabled)
-                    EtaChoiceChip(stringResource(R.string.desktop_link_remind_question), prefs.remindQuestion,
-                        { DesktopLinkSettings.update { it.copy(remindQuestion = !it.remindQuestion) } }, enabled = prefs.enabled)
-                    EtaChoiceChip(stringResource(R.string.desktop_link_remind_error), prefs.remindError,
-                        { DesktopLinkSettings.update { it.copy(remindError = !it.remindError) } }, enabled = prefs.enabled)
-                }
+                EtaSwitchPreference(stringResource(R.string.desktop_link_remind_completed), prefs.remindCompleted, { on -> DesktopLinkSettings.update { it.copy(remindCompleted = on) } }, enabled = prefs.enabled)
+                EtaSwitchPreference(stringResource(R.string.desktop_link_remind_approval), prefs.remindApproval, { on -> DesktopLinkSettings.update { it.copy(remindApproval = on) } }, enabled = prefs.enabled)
+                EtaSwitchPreference(stringResource(R.string.desktop_link_remind_question), prefs.remindQuestion, { on -> DesktopLinkSettings.update { it.copy(remindQuestion = on) } }, enabled = prefs.enabled)
+                EtaSwitchPreference(stringResource(R.string.desktop_link_remind_error), prefs.remindError, { on -> DesktopLinkSettings.update { it.copy(remindError = on) } }, enabled = prefs.enabled)
                 Text(stringResource(R.string.desktop_remind_which), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
                 EtaSegmented(
                     items = listOf(stringResource(R.string.desktop_remind_scope_watched), stringResource(R.string.desktop_remind_scope_all)),

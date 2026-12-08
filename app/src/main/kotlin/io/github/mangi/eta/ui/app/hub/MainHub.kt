@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import androidx.compose.foundation.layout.defaultMinSize
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.core.Animatable
@@ -50,22 +52,10 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.glass.GlassNavigationRail
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.BookOutline
-import top.yukonga.miuix.kmp.icon.glass.ClockOutline
-import top.yukonga.miuix.kmp.icon.glass.Computer
-import top.yukonga.miuix.kmp.icon.glass.Contacts
-import top.yukonga.miuix.kmp.icon.glass.ContactsCircle
-import top.yukonga.miuix.kmp.icon.glass.ImageOutline
-import top.yukonga.miuix.kmp.icon.glass.MemoryFunction
-import top.yukonga.miuix.kmp.icon.glass.Messages
-import top.yukonga.miuix.kmp.icon.glass.Tasks
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -95,16 +85,16 @@ internal fun hubTabLabel(tab: HubTab): String = stringResource(when (tab) {
 })
 
 internal fun hubTabIcon(tab: HubTab): ImageVector = when (tab) {
-    HubTab.Chat -> MiuixIcons.Glass.Messages
-    HubTab.Tasks -> MiuixIcons.Glass.Tasks
-    HubTab.Desktop -> MiuixIcons.Glass.Computer
-    HubTab.Scheduled -> MiuixIcons.Glass.ClockOutline
-    HubTab.Terminal -> Icons.Outlined.Terminal
-    HubTab.Characters -> MiuixIcons.Glass.Contacts
-    HubTab.Skills -> MiuixIcons.Glass.BookOutline
-    HubTab.Memory -> MiuixIcons.Glass.MemoryFunction
-    HubTab.Images -> MiuixIcons.Glass.ImageOutline
-    HubTab.Me -> MiuixIcons.Glass.ContactsCircle
+    HubTab.Chat -> EtaSymbols.Chat
+    HubTab.Tasks -> EtaSymbols.TaskAlt
+    HubTab.Desktop -> EtaSymbols.Computer
+    HubTab.Scheduled -> EtaSymbols.Schedule
+    HubTab.Terminal -> EtaSymbols.Terminal
+    HubTab.Characters -> EtaSymbols.Contacts
+    HubTab.Skills -> EtaSymbols.MenuBook
+    HubTab.Memory -> EtaSymbols.Neurology
+    HubTab.Images -> EtaSymbols.Image
+    HubTab.Me -> EtaSymbols.AccountCircle
 }
 
 /**

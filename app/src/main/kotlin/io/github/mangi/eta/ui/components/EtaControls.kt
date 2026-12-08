@@ -21,7 +21,7 @@ import top.yukonga.miuix.kmp.window.WindowDialog
 
 internal object EtaControlDefaults {
     val ButtonCornerRadius = 999.dp
-    val ButtonMinHeight = 48.dp
+    val ButtonMinHeight = 44.dp
     val ButtonPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
     val DialogInsideMargin = DpSize(24.dp, 24.dp)
     val DialogOutsideMargin = DpSize(24.dp, 24.dp)
@@ -80,7 +80,6 @@ internal fun EtaSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    // 与上游一致的 COUI 开关（拖动、回弹和触感都由它处理）。打开时轨道用正文色：浅色是黑、深色是浅色，不再满屏珊瑚橘。
     val dark = EtaTheme.colors.isDark
     io.github.mangi.eta.ui.components.coui.EtaCouiSwitch(
         checked = checked,
@@ -88,9 +87,8 @@ internal fun EtaSwitch(
         modifier = modifier,
         enabled = enabled,
         dark = dark,
-        trackOn = EtaTheme.colors.textPrimary,
-        // 圆点用页面底色：浅色模式白点配黑轨道，深色模式深色圆点配浅色轨道，两种状态都看得清。
-        thumb = if (dark) EtaTheme.colors.canvas else Color.White,
+        trackOn = EtaTheme.colors.switchOn,
+        thumb = Color.White,
     )
 }
 

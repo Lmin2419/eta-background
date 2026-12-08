@@ -1,10 +1,7 @@
 package io.github.mangi.eta.ui.screens.tasks
 
-import top.yukonga.miuix.kmp.icon.glass.Delete
-import top.yukonga.miuix.kmp.icon.glass.AddWindow
-import top.yukonga.miuix.kmp.icon.glass.Copy
-import top.yukonga.miuix.kmp.icon.glass.Edit
-import top.yukonga.miuix.kmp.icon.MiuixIcons
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.combinedClickable
@@ -32,13 +29,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.material.icons.outlined.Add
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.etaElevation
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.material.icons.outlined.MoreHoriz
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.EtaIconButton
@@ -47,8 +42,6 @@ import io.github.mangi.eta.ui.components.EtaButtonSize
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -125,13 +118,14 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         if (store.loadFailed) {
             item(key = "error") {
                 ListEmptyState(title = stringResource(R.string.common_tasks_load_failed),
-                    summary = stringResource(R.string.common_tasks_load_preserved), icon = Icons.Outlined.BookmarkBorder,
+                    summary = stringResource(R.string.common_tasks_load_preserved), icon = EtaSymbols.Bookmark,
                     action = { EtaButton(stringResource(R.string.common_tasks_retry), store::refresh, enabled = !store.busy) })
             }
         } else if (store.tasks.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(title = stringResource(if (store.busy) R.string.common_tasks_loading else R.string.common_tasks_empty),
-                    summary = stringResource(R.string.common_tasks_empty_hint), icon = Icons.Outlined.BookmarkBorder)
+                    summary = stringResource(R.string.common_tasks_empty_hint), icon = EtaSymbols.Bookmark,
+                    action = { EtaButton(stringResource(R.string.common_tasks_create), { edit(null) }, enabled = editable) })
             }
         }
         items(store.tasks, key = { it.id }) { task ->
@@ -154,7 +148,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                     EtaButton(stringResource(R.string.common_tasks_run), { onRun(task) },
                         enabled = editable, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
                     EtaIconButton({ menuAnchor.open { menuId = task.id } }, enabled = editable) {
-                        Icon(Icons.Outlined.MoreHoriz, stringResource(R.string.common_tasks_manage))
+                        Icon(EtaSymbols.MoreHoriz, stringResource(R.string.common_tasks_manage))
                     }
                 }
             }
@@ -189,7 +183,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                 .heightIn(min = 52.dp).widthIn(min = 52.dp)
                 .padding(horizontal = if (collapsed) 14.dp else 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(24.dp), tint = EtaTheme.colors.onAccent)
+                Icon(EtaSymbols.Add, null, Modifier.size(24.dp), tint = EtaTheme.colors.onAccent)
                 if (!collapsed) Text(createLabel, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.onAccent)
             }
         }
@@ -207,11 +201,13 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextField(value = name, onValueChange = { if (it.length <= CommonTaskRepository.MAX_NAME_LENGTH) name = it },
                     label = stringResource(R.string.common_tasks_name), singleLine = true, enabled = !store.busy,
-                    modifier = Modifier.fillMaxWidth())
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
                 TextField(value = instruction,
                     onValueChange = { if (it.length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) instruction = it },
                     label = stringResource(R.string.common_tasks_instruction), minLines = 4, maxLines = 10,
-                    enabled = !store.busy, modifier = Modifier.fillMaxWidth())
+                    enabled = !store.busy, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
                 io.github.mangi.eta.ui.components.EtaSwitchPreference(
                     title = stringResource(R.string.task_parameters),
                     summary = stringResource(R.string.task_parameters_hint),
@@ -250,12 +246,12 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
 private fun CommonTaskMenu(task: CommonTask, show: Boolean, anchor: io.github.mangi.eta.ui.components.coui.EtaMenuAnchor,
     onDismiss: () -> Unit, canCopy: Boolean, onEdit: () -> Unit, onCopy: () -> Unit, onPin: () -> Unit, onDelete: () -> Unit) {
     io.github.mangi.eta.ui.components.EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor, header = task.name) {
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_edit), onEdit, icon = MiuixIcons.Glass.Edit)
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_edit), onEdit, icon = EtaSymbols.Edit)
         io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_copy), onCopy, enabled = canCopy,
-            icon = MiuixIcons.Glass.Copy)
-        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_pin), onPin, icon = MiuixIcons.Glass.AddWindow)
+            icon = EtaSymbols.ContentCopy)
+        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_pin), onPin, icon = EtaSymbols.AddToQueue)
         io.github.mangi.eta.ui.components.EtaMenuDivider()
         io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_delete), onDelete, destructive = true,
-            icon = MiuixIcons.Glass.Delete)
+            icon = EtaSymbols.Delete)
     }
 }

@@ -22,7 +22,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaButton
-import io.github.mangi.eta.ui.components.EtaWindowSpinnerPreference
+import io.github.mangi.eta.ui.components.EtaDropdownPreference
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -101,7 +101,7 @@ internal fun LinuxEnvironmentConfiguration(
     val distributions = LinuxDistribution.entries
     val backends = listOf(LinuxExecutionBackend.PROOT, LinuxExecutionBackend.CHROOT)
     EtaPreferenceGroup {
-        EtaWindowSpinnerPreference(
+        EtaDropdownPreference(
             title = stringResource(R.string.linux_distribution_title),
             items = distributions.map {
                 DropdownItem(
@@ -120,7 +120,7 @@ internal fun LinuxEnvironmentConfiguration(
         )
         if (rootGranted || backend == LinuxExecutionBackend.CHROOT) {
             EtaPreferenceDivider(hasLeading = false)
-            EtaWindowSpinnerPreference(
+            EtaDropdownPreference(
                 title = stringResource(R.string.capability_linux_backend),
                 items = backends.map {
                     DropdownItem(

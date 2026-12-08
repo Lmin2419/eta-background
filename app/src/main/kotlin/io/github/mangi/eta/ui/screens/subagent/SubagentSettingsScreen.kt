@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.subagent
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,16 +24,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Hub
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Route
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,7 +58,6 @@ import io.github.mangi.eta.data.model.enabledModel
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.components.EtaArrowPreference
-import io.github.mangi.eta.ui.components.EtaChoiceChip
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
@@ -199,7 +190,7 @@ internal fun SubagentSettingsScreen(
                 },
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = EtaSymbols.Add,
                     contentDescription = stringResource(R.string.subagent_settings_create),
                 )
             }
@@ -362,6 +353,7 @@ internal fun SubagentSettingsScreen(
                                 label = stringResource(R.string.subagent_settings_field_name),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
                             TextField(
                                 value = activeDraft.description,
@@ -369,6 +361,7 @@ internal fun SubagentSettingsScreen(
                                 label = stringResource(R.string.subagent_settings_field_description),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
                             TextField(
                                 value = activeDraft.toolsText,
@@ -376,6 +369,7 @@ internal fun SubagentSettingsScreen(
                                 label = stringResource(R.string.subagent_settings_field_tools),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
                             TextField(
                                 value = activeDraft.prompt,
@@ -384,6 +378,7 @@ internal fun SubagentSettingsScreen(
                                 minLines = 4,
                                 maxLines = 8,
                                 modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
                             )
                             editorError?.let { err ->
                                 Text(
@@ -456,7 +451,7 @@ internal fun SubagentSettingsScreen(
                     enabled = agentPrefs != null,
                     startAction = {
                         EtaPreferenceIcon(
-                            icon = Icons.Outlined.Hub,
+                            icon = EtaSymbols.Hub,
                             tint = EtaPreferenceColors.Violet,
                         )
                     },
@@ -482,7 +477,7 @@ internal fun SubagentSettingsScreen(
                     enabled = subagentEnabled,
                     startAction = {
                         EtaPreferenceIcon(
-                            icon = Icons.Outlined.Cloud,
+                            icon = EtaSymbols.Cloud,
                             tint = EtaPreferenceColors.Blue,
                         )
                     },
@@ -497,7 +492,7 @@ internal fun SubagentSettingsScreen(
                         enabled = subagentEnabled,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = Icons.Outlined.Psychology,
+                                icon = EtaSymbols.Psychology,
                                 tint = EtaPreferenceColors.Orange,
                             )
                         },
@@ -544,7 +539,7 @@ internal fun SubagentSettingsScreen(
                     ListEmptyState(
                         title = stringResource(R.string.subagent_settings_empty_title),
                         summary = stringResource(R.string.subagent_settings_empty_summary),
-                        icon = Icons.Outlined.Extension,
+                        icon = EtaSymbols.Extension,
                         action = {
                             EtaButton(
                                 text = stringResource(R.string.subagent_settings_create),
@@ -564,7 +559,7 @@ internal fun SubagentSettingsScreen(
                             bottomAction = { SubagentRoleModelSummary(profile.name, subagentSettings, providers) },
                             startAction = {
                                 EtaPreferenceIcon(
-                                    icon = Icons.Outlined.Extension,
+                                    icon = EtaSymbols.Extension,
                                     tint = EtaPreferenceColors.Blue,
                                 )
                             },
@@ -578,10 +573,10 @@ internal fun SubagentSettingsScreen(
 }
 
 private fun iconForProfile(name: String): ImageVector = when (name) {
-    SubagentProfile.TYPE_EXPLORE -> Icons.Outlined.Explore
-    SubagentProfile.TYPE_CODER -> Icons.Outlined.Code
-    SubagentProfile.TYPE_PLAN -> Icons.Outlined.Route
-    else -> Icons.Outlined.Hub
+    SubagentProfile.TYPE_EXPLORE -> EtaSymbols.Explore
+    SubagentProfile.TYPE_CODER -> EtaSymbols.Code
+    SubagentProfile.TYPE_PLAN -> EtaSymbols.Route
+    else -> EtaSymbols.Hub
 }
 
 @Composable
@@ -625,30 +620,11 @@ internal fun SubagentModelPickerContent(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
         if (pickerState.providerGroups.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item(key = "filter:all") {
-                    EtaChoiceChip(
-                        text = stringResource(R.string.model_picker_filter_all),
-                        selected = providerFilter == null,
-                        onClick = { providerFilter = null },
-                    )
-                }
-                items(
-                    items = pickerState.providerGroups,
-                    key = { "filter:${it.providerId}" },
-                ) { group ->
-                    EtaChoiceChip(
-                        text = group.providerName,
-                        selected = providerFilter == group.providerId,
-                        onClick = {
-                            providerFilter = if (providerFilter == group.providerId) null else group.providerId
-                        },
-                    )
-                }
-            }
+            val groups = pickerState.providerGroups
+            EtaOverlayDropdownPreference(title = stringResource(R.string.model_picker_filter_all),
+                items = listOf(stringResource(R.string.model_picker_filter_all)) + groups.map { it.providerName },
+                selectedIndex = groups.indexOfFirst { it.providerId == providerFilter } + 1,
+                onSelectedIndexChange = { providerFilter = groups.getOrNull(it - 1)?.providerId })
         }
 
         LazyColumn(
@@ -762,7 +738,7 @@ private fun SubagentModelRow(
         }
         if (selected) {
             Icon(
-                imageVector = Icons.Outlined.Check,
+                imageVector = EtaSymbols.Check,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),

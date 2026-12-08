@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,10 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Wallpaper
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -215,9 +213,9 @@ private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boo
                 if (innerColor != null) Box(Modifier.size(24.dp).clip(CircleShape).background(innerColor))
                 val glyphTint = if ((innerColor ?: Color.Black).luminance() > 0.55f) EtaArtworkColors.darkInk else Color.White
                 when {
-                    selected && badge != SwatchBadge.EDIT -> Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = Color.White)
-                    badge == SwatchBadge.WALLPAPER -> Icon(Icons.Outlined.Wallpaper, null, Modifier.size(16.dp), tint = Color.White)
-                    badge == SwatchBadge.EDIT -> Icon(Icons.Rounded.Edit, null, Modifier.size(14.dp), tint = glyphTint)
+                    selected && badge != SwatchBadge.EDIT -> Icon(EtaSymbols.Check, null, Modifier.size(18.dp), tint = Color.White)
+                    badge == SwatchBadge.WALLPAPER -> Icon(EtaSymbols.Wallpaper, null, Modifier.size(16.dp), tint = Color.White)
+                    badge == SwatchBadge.EDIT -> Icon(EtaSymbols.Edit, null, Modifier.size(14.dp), tint = glyphTint)
                 }
             }
         }
@@ -273,7 +271,7 @@ private fun GlowChip(label: String, stops: GlowStops, selected: Boolean, onClick
                 .background(Brush.horizontalGradient(stops.all)),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Icon(Icons.Rounded.Check, null, Modifier.size(14.dp), tint = Color.White)
+            if (selected) Icon(EtaSymbols.Check, null, Modifier.size(14.dp), tint = Color.White)
         }
         Text(label, style = EtaTheme.type.caption, maxLines = 1, color = if (selected) colors.textPrimary else colors.textSecondary,
             modifier = Modifier.padding(top = 4.dp))
@@ -328,7 +326,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
                 },
                 label = stringResource(R.string.appearance_custom_hex),
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             MiuixDialogActions(

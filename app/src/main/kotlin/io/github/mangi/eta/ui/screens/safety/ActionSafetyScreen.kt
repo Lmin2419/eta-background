@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.safety
 
+import io.github.mangi.eta.ui.components.EtaSymbols
+
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.clickable
@@ -9,14 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -82,11 +76,11 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
         item(key = "confirm") {
             EtaListGroup(title = stringResource(R.string.safety_confirm_group)) {
                 ConfirmSwitch(CriticalActionKind.PAY, version, R.string.safety_confirm_pay, R.string.safety_confirm_pay_summary,
-                    Icons.Outlined.Payments, EtaPreferenceColors.Orange)
+                    EtaSymbols.Payments, EtaPreferenceColors.Orange)
                 ConfirmSwitch(CriticalActionKind.SEND, version, R.string.safety_confirm_send, R.string.safety_confirm_send_summary,
-                    Icons.AutoMirrored.Outlined.Send, EtaPreferenceColors.Blue)
+                    EtaSymbols.Send, EtaPreferenceColors.Blue)
                 ConfirmSwitch(CriticalActionKind.DELETE, version, R.string.safety_confirm_delete, R.string.safety_confirm_delete_summary,
-                    Icons.Outlined.DeleteOutline, EtaPreferenceColors.Pink)
+                    EtaSymbols.Delete, EtaPreferenceColors.Pink)
             }
         }
         item(key = "confirm_note") {
@@ -97,14 +91,14 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
             EtaListGroup(title = stringResource(R.string.safety_apps_group)) {
                 shown.forEach { app ->
                     EtaArrowPreference(title = app.label, summary = app.packageName,
-                        startAction = { EtaPreferenceIcon(Icons.Outlined.Shield, tint = EtaPreferenceColors.Green) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Shield, tint = EtaPreferenceColors.Green) },
                         onClick = { removing = app })
                 }
                 EtaArrowPreference(title = stringResource(R.string.safety_apps_add),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.Add, tint = EtaPreferenceColors.Indigo) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Add, tint = EtaPreferenceColors.Indigo) },
                     onClick = { adding = true })
                 EtaArrowPreference(title = stringResource(R.string.safety_apps_reset),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.RestartAlt, tint = EtaPreferenceColors.Indigo) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.RestartAlt, tint = EtaPreferenceColors.Indigo) },
                     onClick = { ActionSafetySettings.setProtectedApps(ProtectedAppDefaults.apps) })
             }
         }
@@ -119,7 +113,7 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
         item(key = "log") {
             EtaListGroup(title = stringResource(R.string.safety_log_group)) {
                 EtaArrowPreference(title = stringResource(R.string.timeline_title), summary = stringResource(R.string.timeline_summary),
-                    startAction = { EtaPreferenceIcon(Icons.Outlined.History, tint = EtaPreferenceColors.Blue) },
+                    startAction = { EtaPreferenceIcon(EtaSymbols.History, tint = EtaPreferenceColors.Blue) },
                     onClick = onOpenTimeline)
             }
         }

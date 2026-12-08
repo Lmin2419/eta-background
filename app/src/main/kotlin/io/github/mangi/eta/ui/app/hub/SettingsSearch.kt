@@ -58,7 +58,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
             resumeAtEnd = results.canScrollBackward && !results.canScrollForward
             focusManager.clearFocus()
             onNavigate(destination)
-        }, onBack = onBack, searchQuery = query, settingsList = results,
+        }, onBack = onBack, searchQuery = query, onClearSearch = { query = "" }, settingsList = results,
         hubList = { state, rows ->
             MiuixScaffold(title = stringResource(R.string.hub_settings_search), onBack = onBack) { padding, _, side ->
                 Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
