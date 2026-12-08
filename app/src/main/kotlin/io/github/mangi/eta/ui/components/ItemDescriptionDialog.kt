@@ -20,7 +20,7 @@ internal fun ItemDescriptionDialog(
     description: String,
     onDismiss: () -> Unit,
 ) {
-    EtaWindowDialog(show = true, title = title, onDismissRequest = onDismiss) {
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

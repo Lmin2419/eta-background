@@ -257,7 +257,7 @@ internal fun DesktopScheduleDetail(
         }
     }
 
-    EtaWindowDialog(show = !confirmDelete && !history, title = schedule.title.ifBlank { stringResource(R.string.desktop_schedule_title) }, onDismissRequest = onDismiss) {
+    io.github.mangi.eta.ui.components.EtaSheet(show = !confirmDelete && !history, title = schedule.title.ifBlank { stringResource(R.string.desktop_schedule_title) }, onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 schedule.prompt, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
@@ -356,7 +356,7 @@ private fun DesktopScheduleHistoryDialog(
     }
     LaunchedEffect(schedule.id) { load(null) }
 
-    EtaWindowDialog(show = true, title = stringResource(R.string.desktop_schedule_history), onDismissRequest = onDismiss) {
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_schedule_history), onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val list = records
             when {
@@ -436,7 +436,7 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
         }
     }
 
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaFormPage(
         show = true,
         title = stringResource(if (schedule == null) R.string.desktop_schedule_new else R.string.desktop_schedule_edit),
         onDismissRequest = onDismiss,

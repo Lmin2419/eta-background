@@ -10,7 +10,7 @@ import androidx.room.Upsert
 
 @Dao
 internal interface ConversationDao : ChunkedTextDao {
-    @Query("SELECT id, substr(title, 1, 80) AS title FROM conversations WHERE archived_at IS NULL ORDER BY updated_at DESC, id LIMIT 3")
+    @Query("SELECT id, substr(title, 1, 80) AS title FROM conversations WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY updated_at DESC, id LIMIT 3")
     fun recentLauncherConversations(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
 
     @Query(
@@ -23,12 +23,24 @@ internal interface ConversationDao : ChunkedTextDao {
             "FROM conversations c LEFT JOIN conversation_messages m ON m.conversation_id = c.id " +
             "AND m.sort_index = (SELECT MAX(sort_index) FROM conversation_messages WHERE conversation_id = c.id " +
             "AND NOT (type = 'system_notice' AND content = 'run_performance')) " +
-            "ORDER BY c.updated_at DESC, c.id ASC"
+            "WHERE (c.deleted_at IS NOT NULL) = :deleted ORDER BY c.updated_at DESC, c.id ASC"
     )
-    suspend fun conversationIndex(): List<ConversationIndexRow>
+    suspend fun conversationIndex(deleted: Boolean = false): List<ConversationIndexRow>
 
-    @Query("SELECT id, title, created_at, updated_at, archived_at, pinned_at, group_id FROM conversations")
+    @Query("SELECT id, title, created_at, updated_at, archived_at, pinned_at, group_id FROM conversations WHERE deleted_at IS NULL")
     suspend fun conversationIdentities(): List<ConversationIdentity>
+
+    @Query("UPDATE conversations SET deleted_at = :timestamp WHERE id = :id AND deleted_at IS NULL")
+    suspend fun moveToTrash(id: String, timestamp: Long)
+
+    @Query("UPDATE conversations SET deleted_at = NULL WHERE id IN (:ids) AND deleted_at IS NOT NULL")
+    suspend fun restoreFromTrash(ids: List<String>)
+
+    @Query("DELETE FROM conversations WHERE deleted_at IS NOT NULL AND deleted_at <= :cutoff")
+    suspend fun purgeTrash(cutoff: Long)
+
+    @Query("SELECT id, title FROM conversations WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id")
+    fun recentlyDeleted(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
 
     @Query("UPDATE conversations SET archived_at = :archivedAt, pinned_at = CASE WHEN :archivedAt IS NULL THEN pinned_at ELSE NULL END WHERE id = :conversationId")
     suspend fun updateArchivedAt(conversationId: String, archivedAt: Long?)
@@ -66,7 +78,7 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query(
         "SELECT id, title, thinking_enabled, reasoning_effort, " +
             "applied_runtime_run_ids_json, roleplay_json, revisions_json, created_at, updated_at, model_id, archived_at, pinned_at, group_id " +
-            "FROM conversations WHERE id = :conversationId"
+            "FROM conversations WHERE deleted_at IS NULL AND id = :conversationId"
     )
     suspend fun conversationMetadataRow(conversationId: String): ConversationMetadata?
 
@@ -77,7 +89,7 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query(
         "SELECT id, title, thinking_enabled, reasoning_effort, " +
             "applied_runtime_run_ids_json, roleplay_json, revisions_json, created_at, updated_at, model_id, archived_at, pinned_at, group_id " +
-            "FROM conversations ORDER BY updated_at DESC"
+            "FROM conversations WHERE deleted_at IS NULL ORDER BY updated_at DESC"
     )
     suspend fun conversationMetadataRows(): List<ConversationMetadata>
 
@@ -87,7 +99,7 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query(
         "SELECT id, title, thinking_enabled, reasoning_effort, " +
             "applied_runtime_run_ids_json, roleplay_json, revisions_json, created_at, updated_at, model_id, archived_at, pinned_at, group_id " +
-            "FROM conversations ORDER BY updated_at DESC LIMIT :limit OFFSET :offset"
+            "FROM conversations WHERE deleted_at IS NULL ORDER BY updated_at DESC LIMIT :limit OFFSET :offset"
     )
     suspend fun conversationMetadataPage(limit: Int, offset: Int): List<ConversationMetadata>
 
@@ -178,13 +190,16 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query("SELECT COALESCE(MAX(sort_index) + 1, 0) FROM conversation_messages WHERE conversation_id = :conversationId")
     suspend fun nextMessageIndex(conversationId: String): Int
 
-    @Query("SELECT DISTINCT conversation_id FROM conversation_messages WHERE type = 'system_notice' AND content IN (:codes)")
+    @Query("SELECT DISTINCT m.conversation_id FROM conversation_messages m JOIN conversations c ON c.id = m.conversation_id " +
+        "WHERE c.deleted_at IS NULL AND m.type = 'system_notice' AND m.content IN (:codes)")
     suspend fun searchSystemNotices(codes: List<String>): List<String>
 
     @Query("SELECT m.id, m.conversation_id, m.type, m.content, m.tool_name, m.arguments_summary, m.result_summary, m.tools_json " +
-        "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id WHERE f.terms MATCH :query " +
+        "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id JOIN conversations c ON c.id = m.conversation_id " +
+        "WHERE f.terms MATCH :query AND c.deleted_at IS NULL " +
         "UNION ALL SELECT m.id, m.conversation_id, m.type, m.content, m.tool_name, m.arguments_summary, m.result_summary, m.tools_json " +
-        "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id WHERE f.terms MATCH 'overflow'")
+        "FROM message_search_fts f JOIN conversation_messages m ON m.id = f.message_id JOIN conversations c ON c.id = m.conversation_id " +
+        "WHERE f.terms MATCH 'overflow' AND c.deleted_at IS NULL")
     fun messageSearchCursor(query: String): Cursor
 
     @Query("SELECT m.id, m.sort_index, m.type, m.content FROM conversation_messages m " +

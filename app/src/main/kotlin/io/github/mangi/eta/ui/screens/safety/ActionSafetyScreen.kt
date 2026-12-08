@@ -153,7 +153,7 @@ internal fun AppPickerDialog(title: String, candidates: List<ProtectedApp>, onPi
         val q = query.trim().lowercase()
         if (q.isEmpty()) candidates else candidates.filter { q in it.label.lowercase() || q in it.packageName.lowercase() }
     }
-    EtaCouiDialog(show = true, title = title, message = null, onDismissRequest = onDismiss,
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, summary = null, onDismissRequest = onDismiss,
         closeText = stringResource(R.string.action_cancel)) {
         Column(Modifier.fillMaxWidth()) {
             EtaSearchField(query, { query = it }, stringResource(R.string.safety_apps_search), Modifier.fillMaxWidth())

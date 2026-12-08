@@ -252,7 +252,7 @@ class ConversationBatchGestureTest {
             panel.longPress(panel.require("Alpha"))
             panel.tapNode(panel.require(ctx.getString(R.string.eta_archive)))
             assertNotNull(panel.find(ctx.getString(R.string.eta_undo)))
-            panel.advance(220)
+            panel.advance(270)
             assertNull(panel.find(ctx.getString(R.string.eta_undo)))
         } finally { panel.close() }
     }

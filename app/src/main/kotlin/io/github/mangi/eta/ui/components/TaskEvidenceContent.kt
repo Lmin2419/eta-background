@@ -175,7 +175,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
             }
         }
         val title = stringResource(R.string.task_evidence_screenshot)
-        EtaWindowDialog(show = true, title = title, onDismissRequest = { photo = false }) {
+        io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = title, onDismissRequest = { photo = false }) {
             when (val result = preview) {
                 ScreenshotPreview.Loading -> top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(size = 24.dp)
                 ScreenshotPreview.Unavailable -> {
@@ -189,7 +189,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
     }
     text?.takeIf { it.first in items.documents }?.let { (doc, body) ->
         val name = doc.name
-        EtaWindowDialog(show = true, title = name, onDismissRequest = { text = null }) {
+        io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = name, onDismissRequest = { text = null }) {
             SelectionContainer { Text(body, Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())) }
             val file = doc.snapshot
             if (file != null) CardAction(R.string.task_evidence_open_document, true) {

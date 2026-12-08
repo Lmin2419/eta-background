@@ -285,7 +285,7 @@ internal fun DesktopFullResultLink(seq: Long, omitted: Int, terminal: Boolean) {
                 failed = true
             }
         }
-        EtaWindowDialog(show = true, title = stringResource(R.string.desktop_full_result_title), onDismissRequest = { open = false }) {
+        io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_full_result_title), onDismissRequest = { open = false }) {
             val body = text
             Box(Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
                 when {

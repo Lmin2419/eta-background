@@ -39,7 +39,7 @@
   <plurals name="character_detail_compatibility_summary">
     <item quantity="other">%1$d 项内容按兼容范围处理</item>
   </plurals>
-  <string name="character_delete_confirm_message">「%1$s」将从角色库移除，角色图片与剧情记忆一并删除；已有对话保留。此操作无法撤销。</string>
+  <string name="character_delete_confirm_message">删除「%1$s」？角色图片和剧情记忆会一起删除，已有对话保留。</string>
 
   <string name="character_section_description">角色设定</string>
   <string name="character_section_greetings">开场白</string>

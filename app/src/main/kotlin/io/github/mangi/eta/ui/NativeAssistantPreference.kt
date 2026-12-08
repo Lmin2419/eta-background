@@ -54,7 +54,7 @@ internal fun NativeAssistantPreference(context: Context) {
         startAction = { EtaPreferenceIcon(EtaSymbols.PowerSettingsNew, tint = EtaPreferenceColors.Yellow) },
         onClick = { show = true; NativeAssistantSettings.refresh(context) },
     )
-    EtaWindowDialog(show = show, title = stringResource(R.string.native_assistant_title),
+    io.github.mangi.eta.ui.components.EtaSheet(show = show, title = stringResource(R.string.native_assistant_title),
         onDismissRequest = { show = false }) {
         Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
             EtaPreference(summary = stringResource(R.string.native_assistant_explanation))

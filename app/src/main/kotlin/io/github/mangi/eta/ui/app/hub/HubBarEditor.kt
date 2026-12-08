@@ -59,10 +59,10 @@ internal fun HubBarEditorDialog(
     onDismiss: () -> Unit,
 ) {
     var draft by remember(show, slots) { mutableStateOf(slots) }
-    EtaCouiDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = show,
         title = stringResource(R.string.hub_bar_title),
-        message = stringResource(R.string.hub_bar_summary),
+        summary = stringResource(R.string.hub_bar_summary),
         onDismissRequest = onDismiss,
         closeText = stringResource(R.string.action_close),
     ) {

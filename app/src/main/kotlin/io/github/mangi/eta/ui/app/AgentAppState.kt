@@ -1494,6 +1494,25 @@ internal class AgentAppState(
         persistConversations()
     }
 
+    val recentlyDeleted by lazy { io.github.mangi.eta.data.db.EtaDatabase.get(appContext).conversationDao().recentlyDeleted() }
+
+    fun restoreConversations(ids: Set<String>) {
+        scope.launch(Dispatchers.Main.immediate) {
+            if (persistencePaused) return@launch
+            persistenceJob?.join()
+            val trash = AgentConversationStore.trashed(appContext)
+            if (persistencePaused) return@launch
+            val targets = ids.intersect(trash.conversationsById.keys) - conversationsById.keys
+            if (targets.isEmpty()) return@launch
+            conversationsById = conversationsById + trash.conversationsById.filterKeys { it in targets }
+            conversationTitles = conversationTitles + trash.titles.filterKeys { it in targets }
+            conversationUpdatedAt = conversationUpdatedAt + trash.updatedAt.filterKeys { it in targets }
+            refreshConversationSummaries()
+            if (!persistConversations().await())
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed)
+        }
+    }
+
     fun deleteConversation(conversationId: String) = deleteConversations(setOf(conversationId))
 
     /** Register the whole batch before stopping any run: settlement can call back immediately. */
@@ -1535,7 +1554,12 @@ internal class AgentAppState(
             refreshConversationSummaries()
             val saved = persistConversations()
             scope.launch {
-                if (saved.await()) batch.onComplete(ids.size)
+                if (saved.await()) {
+                    batch.onComplete(ids.size)
+                    io.github.mangi.eta.ui.components.EtaToastCenter.showAction(
+                        appContext.getString(R.string.eta_deleted_count, ids.size), appContext.getString(R.string.eta_undo),
+                    ) { restoreConversations(ids) }
+                }
                 else io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed, Toast.LENGTH_LONG)
             }
         }

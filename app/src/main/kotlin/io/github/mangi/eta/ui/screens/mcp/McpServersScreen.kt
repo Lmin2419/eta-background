@@ -119,7 +119,7 @@ internal fun McpServersScreen(
         }
     }
 
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaFormPage(
         show = showAdd,
         title = stringResource(R.string.mcp_add_server),
         onDismissRequest = { if (!working) showAdd = false },
@@ -393,7 +393,7 @@ internal fun McpServerDetailScreen(
         }
     }
 
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = showToken,
         title = stringResource(R.string.mcp_update_token),
         summary = stringResource(R.string.mcp_update_token_summary),

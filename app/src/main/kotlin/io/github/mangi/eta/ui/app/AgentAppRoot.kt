@@ -350,7 +350,7 @@ fun AgentAppRoot(
     // 09 第五期 5.1：消息多选的状态放在根上，标题胶囊菜单和消息列表共用。
     val findMessages = remember(agentState.conversationPaneState.selectedConversationId) { io.github.mangi.eta.ui.components.ChatFindState() }
     val messageSelection = remember { io.github.mangi.eta.ui.components.MessageSelectionState() }
-    var conversationDeleteTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
+
     var conversationExportTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     var messageDeleteTarget by remember { mutableStateOf<MessageMutationTarget?>(null) }
     var messageRegenerateTarget by remember { mutableStateOf<MessageMutationTarget?>(null) }
@@ -668,6 +668,8 @@ fun AgentAppRoot(
     val paneManagementActions = remember(agentState) {
         io.github.mangi.eta.ui.components.PaneManagementActions(
             delete = agentState::deleteConversations,
+            recentlyDeleted = agentState.recentlyDeleted,
+            restore = agentState::restoreConversations,
             archive = agentState::archiveConversations,
             unarchive = agentState::unarchiveConversations,
             pin = agentState::setConversationsPinned,
@@ -756,7 +758,7 @@ fun AgentAppRoot(
                                     conversation.title.ifBlank { conversation.preview },
                                     resources.getString(R.string.conversation_export_default_name)))
                             },
-                            onConversationDelete = { conversationDeleteTarget = it },
+                            onConversationDelete = { agentState.deleteConversation(it.id) },
                             onOpenSettings = { pushRoute(AppRoute.Settings) },
                             onOpenModelProviders = { pushRoute(AppRoute.ModelProviders) },
                             onOpenTools = { pushRoute(AppRoute.Tools) },
@@ -888,7 +890,8 @@ fun AgentAppRoot(
             },
             paneManagement = paneManagementActions,
             onConversationDelete = { conversation ->
-                conversationDeleteTarget = conversation
+                if ((backStack.lastOrNull() as? AppRoute.Browser)?.sessionKey == conversation.id) navigator.popToHome()
+                agentState.deleteConversation(conversation.id)
             },
             onOpenTools = { pushRoute(AppRoute.Tools) },
             onOpenSkills = { pushRoute(AppRoute.Skills) },
@@ -1675,28 +1678,6 @@ fun AgentAppRoot(
             },
             onDismissRequest = { conversationRenameTarget = null },
         )
-    }
-
-    conversationDeleteTarget?.let { conversation ->
-        io.github.mangi.eta.ui.components.EtaWindowDialog(
-            show = true,
-            title = stringResource(R.string.conversation_delete_title),
-            summary = stringResource(if (conversation.isActiveRun) R.string.conversation_stop_and_delete_message else R.string.conversation_delete_message),
-            onDismissRequest = { conversationDeleteTarget = null },
-        ) {
-            MiuixDialogActions(
-                confirmText = stringResource(if (conversation.isActiveRun) R.string.conversation_stop_and_delete else R.string.action_delete),
-                destructive = true,
-                onCancel = { conversationDeleteTarget = null },
-                onConfirm = {
-                    if ((backStack.lastOrNull() as? AppRoute.Browser)?.sessionKey == conversation.id) {
-                        navigator.popToHome()
-                    }
-                    agentState.deleteConversation(conversation.id)
-                    conversationDeleteTarget = null
-                },
-            )
-        }
     }
 
     messageDeleteTarget?.let { target ->

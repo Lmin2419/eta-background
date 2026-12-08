@@ -328,8 +328,8 @@ internal fun SystemSpeechProbeDialog(
     val context = LocalContext.current
     val resources = LocalResources.current
     val copied = stringResource(R.string.speech_probe_copied)
-    EtaWindowDialog(show = report != null, title = stringResource(R.string.speech_probe_result_title), onDismissRequest = onDismiss) {
-        val current = report ?: return@EtaWindowDialog
+    io.github.mangi.eta.ui.components.EtaSheet(show = report != null, title = stringResource(R.string.speech_probe_result_title), onDismissRequest = onDismiss) {
+        val current = report ?: return@EtaSheet
         Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!current.micGranted) Text(stringResource(R.string.speech_probe_no_mic), style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText)
             if (current.results.isEmpty()) {

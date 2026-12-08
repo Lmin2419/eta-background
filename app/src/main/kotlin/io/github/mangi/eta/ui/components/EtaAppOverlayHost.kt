@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -67,9 +68,8 @@ internal fun EtaAppOverlayHost(content: @Composable () -> Unit) {
                 EtaOverlayLayer(overlay, appBackdrop)
                 // 全局提示条：在输入框上方，避开导航栏和键盘。
                 androidx.compose.runtime.CompositionLocalProvider(LocalEtaGlassBackdrop provides appBackdrop) {
-                    EtaToastHost(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                        .padding(horizontal = 24.dp).padding(bottom = 84.dp))
+                    EtaToastHost(Modifier.align(androidx.compose.ui.Alignment.TopCenter)
+                        .statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp))
                 }
                 val appearance = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current
                 if (appearance.renderDiagnosticsEnabled) RenderDiagnosticsOverlay(appearance.blurEnabled,

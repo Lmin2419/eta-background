@@ -249,23 +249,26 @@ class EtaComponentBehaviorTest {
             }
         }) { panel ->
             panel.advance(60)
-            // 2026111642 起半窗回到小窗：居中卡片、底部一个「关闭」，点外面或返回键也能关。
+            // The bottom sheet keeps its own close action and outside-tap policy.
             assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Import" } == true })
             assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Close" } == true })
             // 不允许关闭时，点外面没有反应。
             panel.tapAt(100f, 60f)
             panel.advance(30)
             assertEquals(0, requests)
+            fun scrimAction() = panel.nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick) }
+                .singleOrNull { it.label == "Dismiss" }
+            assertNull(scrimAction())
             allow.value = true
             panel.advance()
-            panel.tapAt(100f, 60f)
+            assertTrue(requireNotNull(scrimAction()).action!!.invoke())
             panel.advance(90)
             assertEquals(1, requests)
             assertEquals(1, finished)
         }
     }
 
-    @Test fun toastActionDoesNotReplaceTheThreeSecondDismissal() {
+    @Test fun toastActionRemainsAvailableForFourSeconds() {
         val message = mutableStateOf<String?>("Saved")
         var actions = 0
         var dismissed = 0
@@ -277,6 +280,8 @@ class EtaComponentBehaviorTest {
             assertEquals(1, actions)
             assertEquals(0, dismissed)
             panel.advance(180)
+            assertEquals(0, dismissed)
+            panel.advance(80)
             assertEquals(1, dismissed)
             assertNull(message.value)
             panel.advance(90)
@@ -392,7 +397,7 @@ class EtaComponentBehaviorTest {
             val now = SystemClock.uptimeMillis()
             listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEachIndexed { i, action ->
                 val event = MotionEvent.obtain(now, now + i * 20L, action, x, y, 0)
-                (root() as View).dispatchTouchEvent(event)
+                (roots().last() as View).dispatchTouchEvent(event)
                 event.recycle()
             }
             advance()

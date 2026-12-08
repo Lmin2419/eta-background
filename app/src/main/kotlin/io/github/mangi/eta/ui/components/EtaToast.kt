@@ -23,7 +23,7 @@ import top.yukonga.miuix.kmp.basic.TextButtonColors
 internal fun EtaToast(
     message: String?, onDismiss: () -> Unit, modifier: Modifier = Modifier,
     actionLabel: String? = null, onAction: (() -> Unit)? = null,
-    durationMillis: Long = 3000,
+    durationMillis: Long = if (actionLabel != null) 4000 else 2000,
 ) {
     val latestDismiss by rememberUpdatedState(onDismiss)
     val accessibility = LocalAccessibilityManager.current
@@ -42,11 +42,11 @@ internal fun EtaToast(
     SideEffect { if (message != null) displayed = message }
     // 胶囊提示条：左边一枚小爪印，从下方带一点弹性浮上来，淡出时往下沉。
     val motion = EtaTheme.motion
-    AnimatedVisibility(message != null, modifier.padding(bottom = 12.dp),
-        enter = fadeIn(tween(motion.short)) + slideInVertically(
-            if (motion.reduceMotion) tween(motion.short) else motion.follow()) { it } +
-            scaleIn(tween(motion.short), initialScale = 0.94f),
-        exit = fadeOut(tween(motion.short)) + slideOutVertically(tween(motion.short)) { it / 2 }) {
+    val enter = fadeIn(tween(motion.toastEnter))
+    val exit = fadeOut(tween(motion.toastExit))
+    AnimatedVisibility(message != null, modifier,
+        enter = if (motion.reduceMotion) enter else enter + slideInVertically(tween(motion.toastEnter)) { -it },
+        exit = if (motion.reduceMotion) exit else exit + slideOutVertically(tween(motion.toastExit)) { -it }) {
         Row(Modifier.heightIn(min = 44.dp)
             .etaGlass(EtaTheme.shapes.radiusFull, tint = colors.surfaceRaised, elevation = io.github.mangi.eta.ui.theme.EtaElevation.E2, blurAlpha = 0.8f)
             .padding(start = 14.dp, end = 16.dp, top = if (actionLabel != null && onAction != null) 6.dp else 10.dp,
@@ -68,7 +68,7 @@ internal fun EtaToast(
  * 调用方式与 Toast.makeText(...).show() 相同（文字或字符串资源 + 时长）。
  */
 internal object EtaToastCenter {
-    data class Item(val id: Long, val text: String, val long: Boolean)
+    data class Item(val id: Long, val text: String, val long: Boolean, val actionLabel: String? = null, val onAction: (() -> Unit)? = null)
     private val state = kotlinx.coroutines.flow.MutableStateFlow<Item?>(null)
     val current: kotlinx.coroutines.flow.StateFlow<Item?> get() = state
     private val visibleHosts = java.util.concurrent.atomic.AtomicInteger(0)
@@ -82,6 +82,9 @@ internal object EtaToastCenter {
     fun show(context: android.content.Context, @androidx.annotation.StringRes res: Int, duration: Int = android.widget.Toast.LENGTH_SHORT) =
         show(context, context.getString(res), duration)
 
+    fun showAction(text: String, label: String, action: () -> Unit) {
+        state.value = Item(ids.incrementAndGet(), text, false, label, action)
+    }
     internal fun dismiss(id: Long) { state.compareAndSet(state.value?.takeIf { it.id == id }, null) }
     internal fun hostVisible(visible: Boolean) { if (visible) visibleHosts.incrementAndGet() else visibleHosts.decrementAndGet() }
 }
@@ -100,6 +103,11 @@ internal fun EtaToastHost(modifier: Modifier = Modifier) {
         onDispose { lifecycle.removeObserver(observer); if (counted) EtaToastCenter.hostVisible(false) }
     }
     val item by EtaToastCenter.current.collectAsState()
-    EtaToast(item?.text, { item?.let { EtaToastCenter.dismiss(it.id) } }, modifier,
-        durationMillis = if (item?.long == true) 3500 else 2200)
+    val shown = item
+    key(shown?.id) {
+        EtaToast(shown?.text, { shown?.let { EtaToastCenter.dismiss(it.id) } }, modifier,
+            actionLabel = shown?.actionLabel, onAction = shown?.onAction?.let { action ->
+                { EtaToastCenter.dismiss(shown.id); action() }
+            })
+    }
 }

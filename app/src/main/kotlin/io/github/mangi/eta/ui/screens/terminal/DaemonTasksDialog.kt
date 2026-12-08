@@ -44,7 +44,7 @@ internal fun DaemonTasksDialog(
     onStop: (String) -> Unit,
     onLoadLogs: suspend (String) -> String,
 ) {
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = true,
         title = stringResource(R.string.terminal_daemon_tasks),
         onDismissRequest = onDismiss,

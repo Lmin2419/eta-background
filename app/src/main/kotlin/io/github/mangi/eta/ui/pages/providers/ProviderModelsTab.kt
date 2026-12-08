@@ -971,7 +971,7 @@ private fun ModelEditDialog(
         },
     )
 
-    EtaOverlayDialog(
+    io.github.mangi.eta.ui.components.EtaFormPage(
         show = true,
         title = if (isNew) context.getString(R.string.page_add_model_532a64) else context.getString(R.string.page_edit_model_29e31e),
         onDismissRequest = { if (!isSaving) onDismiss() },

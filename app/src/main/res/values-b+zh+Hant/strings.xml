@@ -1163,7 +1163,7 @@
   <string name="mcp_enable_tool">啟用</string>
   <string name="mcp_update_token_summary">輸入新 Token，留空則移除身分驗證</string>
   <string name="mcp_bearer_token">Bearer Token</string>
-  <string name="mcp_delete_confirm">刪除 %1$s？此操作無法復原。</string>
+  <string name="mcp_delete_confirm">移除「%1$s」？</string>
   <string name="mcp_read_only_tool">唯讀工具</string>
   <string name="mcp_may_modify_data">可能修改資料或存取外部服務</string>
   <string name="data_backup_title">資料備份</string>
@@ -1967,7 +1967,7 @@
   <string name="subagent_settings_save_failed">儲存失敗</string>
   <string name="subagent_settings_name_exists">已存在名為「%1$s」的自訂 Subagent，請改用其他名稱</string>
   <string name="subagent_settings_delete_title">刪除 Subagent</string>
-  <string name="subagent_settings_delete_confirm">確定刪除自訂 Subagent「%1$s」？對應的 agents/%1$s.md 檔案將被移除，此操作無法復原。</string>
+  <string name="subagent_settings_delete_confirm">刪除分身「%1$s」？</string>
   <string name="route_scheduled_tasks">排程任務</string>
   <string name="route_scheduled_task_detail">任務詳情</string>
   <string name="route_scheduled_task_new">新增排程任務</string>
@@ -2592,4 +2592,10 @@
     <string name="list_loading">正在載入…</string>
   <string name="eta_decrease_value">減少%1$s</string>
   <string name="eta_increase_value">增加%1$s</string>
+  <string name="hig_sheet_half">收為半屏</string>
+  <string name="hig_sheet_expand">展開至全螢幕</string>
+  <string name="hig_recently_deleted">最近刪除</string>
+  <string name="hig_trash_retention">刪除的對話會保留 30 天。</string>
+  <string name="hig_trash_empty">沒有已刪除的對話</string>
+  <string name="hig_restore">還原</string>
 </resources>

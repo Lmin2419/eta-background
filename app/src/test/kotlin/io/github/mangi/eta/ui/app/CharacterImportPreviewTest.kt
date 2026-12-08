@@ -95,15 +95,18 @@ class CharacterImportPreviewTest {
             output.toByteArray()
         }
 
-    private fun Stage3TestPanel.clickWhenEnabled(resource: Int) {
+    private fun Stage3TestPanel.clickWhenEnabled(resource: Int, pane: String? = null) {
         val label = app.getString(resource)
         waitUntil {
             advance(2)
             val target = nodes().filter { node ->
-                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                    label in node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
             }.mapNotNull { node ->
                 generateSequence(node) { it.parent }.firstOrNull { SemanticsActions.OnClick in it.config }
-            }.firstOrNull { SemanticsProperties.Disabled !in it.config }
+            }.firstOrNull { action -> SemanticsProperties.Disabled !in action.config &&
+                (pane == null || generateSequence(action) { it.parent }.any { it.config.getOrNull(SemanticsProperties.PaneTitle) == pane })
+            }
             if (target != null) click(target)
             target != null
         }
@@ -333,7 +336,7 @@ class CharacterImportPreviewTest {
             assertTrue(panel.nodes().any { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.endsWith("末尾凭据") }
             })
-            panel.clickWhenEnabled(R.string.action_close)
+            panel.clickWhenEnabled(R.string.action_back, app.getString(R.string.character_section_description))
             panel.advance(15)
             assertTrue(panel.nodes().any { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty()
                 .any { it.text == app.getString(R.string.card_import_preview) } })
@@ -361,7 +364,7 @@ class CharacterImportPreviewTest {
             visible.value = true
             panel.advance(25)
             assertTrue(readerOpen())
-            panel.clickWhenEnabled(R.string.action_close)
+            panel.clickWhenEnabled(R.string.action_back, app.getString(R.string.character_section_description))
             panel.advance(15)
             assertFalse(readerOpen())
         }) {

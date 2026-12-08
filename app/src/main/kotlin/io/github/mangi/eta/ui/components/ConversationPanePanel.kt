@@ -76,6 +76,8 @@ internal data class PaneDesktopSession(val id: String, val title: String, val up
     /** 跑完了还没在手机上看过（DesktopBridge.unread）。 */
     val unread: Boolean = false)
 internal data class PaneManagementActions(
+    val recentlyDeleted: kotlinx.coroutines.flow.Flow<List<io.github.mangi.eta.data.db.LauncherConversation>> = kotlinx.coroutines.flow.flowOf(emptyList()),
+    val restore: (Set<String>) -> Unit = {},
     val delete: (Set<String>, (Int) -> Unit) -> Unit = { _, _ -> },
     val archive: (Set<String>) -> ConversationArchiveChange = { ConversationArchiveChange(emptySet(), 0, 0) },
     val unarchive: (Set<String>, Long?) -> Int = { _, _ -> 0 },
@@ -110,6 +112,7 @@ internal fun ConversationPanePanel(
      */
     hubHeader: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
     hubBottomInset: Dp = 0.dp,
+    showRecentlyDeletedEntry: Boolean = true,
 ) {
     val hub = hubHeader != null
     val listBackground = if (hub) EtaTheme.colors.canvas else EtaTheme.colors.groupedPageBackground
@@ -120,7 +123,11 @@ internal fun ConversationPanePanel(
     var selectedIds by remember { mutableStateOf(emptySet<String>()) }
     var showMore by remember { mutableStateOf(false) }
     val groupDialogs = remember { ConversationGroupDialogState() }
-    var deleteTarget by remember { mutableStateOf(emptySet<String>()) }
+    var showTrash by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    fun remove(ids: Set<String>) {
+        selectedIds = emptySet()
+        management.delete(ids) {}
+    }
     var toast by remember { mutableStateOf<String?>(null) }
     var toastVersion by remember { mutableIntStateOf(0) }
     var undo by remember { mutableStateOf<ConversationArchiveChange?>(null) }
@@ -138,7 +145,7 @@ internal fun ConversationPanePanel(
     }
     val visibleIds = remember(visibleConversations) { visibleConversations.mapTo(linkedSetOf()) { it.id } }
     LaunchedEffect(visibleIds) { selectedIds = selectedIds.intersect(visibleIds) }
-    LaunchedEffect(active) { if (!active) { selectedIds = emptySet(); showMore = false; deleteTarget = emptySet(); groupDialogs.dismiss() } }
+    LaunchedEffect(active) { if (!active) { selectedIds = emptySet(); showMore = false; showTrash = false; groupDialogs.dismiss() } }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = active && (selecting || archived),
         onBackCompleted = { if (selecting) selectedIds = emptySet() else { archived = false; onSearchChange("") } })
     val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
@@ -225,7 +232,7 @@ internal fun ConversationPanePanel(
                         .combinedClickable(onClick = { management.toggleGroup(group.id) }, onLongClick = { groupDialogs.menuId = group.id })
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size), Modifier.weight(1f),
-                            style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
                         Icon(EtaSymbols.ChevronRight, null,
@@ -259,7 +266,8 @@ internal fun ConversationPanePanel(
                             }
                         }, modifier = etaAnimateItem(),
                         leading = stringResource(if (conversation.isPinned) R.string.eta_unpin else R.string.eta_pin),
-                        onLeading = { management.pin(ids, !conversation.isPinned) }, enabled = hub && !selecting
+                        onLeading = if (archived) null else ({ management.pin(ids, !conversation.isPinned) }),
+                        deleteLabel = stringResource(R.string.action_delete), onDelete = { remove(ids) }, enabled = hub && !selecting
                     ) {
                     ConversationTextRow(conversation, if (selecting) conversation.id in selectedIds else state.selectedConversationId == conversation.id, state.searchQuery,
                         taskStatuses[conversation.id] ?: TaskVisualStatus.Running.takeIf { conversation.isActiveRun }, selecting,
@@ -282,6 +290,9 @@ internal fun ConversationPanePanel(
             }
             // 归档入口是列表最后一行，随列表滚动，不压在玻璃栏上。
             val archiveCount = state.conversations.count { it.archivedAt != null }
+            if (showRecentlyDeletedEntry && !archived && !selecting && state.searchQuery.isBlank()) item(key = "recently-deleted") {
+                EtaArrowPreference(stringResource(R.string.hig_recently_deleted), onClick = { showTrash = true })
+            }
             if (!archived && !selecting && state.searchQuery.isBlank() && archiveCount > 0) item(key = "archive-entry") {
                 Box(etaAnimateItem().padding(top = 8.dp).clip(EtaTheme.shapes.radiusLg)) {
                     EtaArrowPreference(stringResource(R.string.eta_archived_count, archiveCount),
@@ -290,12 +301,14 @@ internal fun ConversationPanePanel(
             }
         }
         }
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
             key(toastVersion) {
                 EtaToast(toast, { toast = null; undo = null }, Modifier.padding(horizontal = 12.dp),
                     actionLabel = if (undo != null) stringResource(R.string.eta_undo) else null,
                     onAction = undo?.let { change -> { management.unarchive(change.ids, change.archivedAt); undo = null; toast = null } })
             }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             if (showDock) PaneBottomDock(state.searchQuery, onSearchChange, workspace.permissionsPending > 0,
                 onOpenPermissions, onOpenSettings, paneBackdrop)
         }
@@ -314,7 +327,7 @@ internal fun ConversationPanePanel(
                     toast = if (change.skipped > 0) resources.getString(R.string.eta_archived_skipped, change.ids.size, change.skipped)
                         else resources.getString(R.string.eta_archive_done, change.ids.size)
                 }
-            }, onDelete = { deleteTarget = selectedIds }, onMore = { showMore = true })
+            }, onDelete = { remove(selectedIds) }, onMore = { showMore = true })
         else Spacer(Modifier.height(0.dp))
     }
     }
@@ -340,19 +353,23 @@ internal fun ConversationPanePanel(
         onPin = { management.pin(setOf(it.id), !it.isPinned) },
         onMoveToGroup = { groupDialogs.moveIds = setOf(it.id) },
         onRename = onConversationRename, onExport = onConversationExport,
-        onSelect = { selectedIds = setOf(it.id) }, onDelete = { deleteTarget = setOf(it.id) })
+        onSelect = { selectedIds = setOf(it.id) }, onDelete = { remove(setOf(it.id)) })
     ConversationGroupDialogs(state, management, groupDialogs) { selectedIds = emptySet() }
-    if (deleteTarget.isNotEmpty()) {
-        val running = state.conversations.count { it.id in deleteTarget && (it.isActiveRun || taskStatuses[it.id] != null) }
-        EtaWindowDialog(true, title = stringResource(R.string.eta_delete_count_title, deleteTarget.size),
-            summary = stringResource(R.string.eta_delete_count_body, deleteTarget.size) +
-                if (running > 0) "\n" + stringResource(R.string.eta_delete_running_body, running) else "",
-            onDismissRequest = { deleteTarget = emptySet() }) {
-            MiuixDialogActions(confirmText = stringResource(if (running > 0) R.string.conversation_stop_and_delete else R.string.action_delete), destructive = true,
-                onCancel = { deleteTarget = emptySet() }, onConfirm = {
-                    val ids = deleteTarget; deleteTarget = emptySet(); selectedIds = emptySet(); undo = null
-                    management.delete(ids) { count -> toastVersion++; toast = resources.getString(R.string.eta_deleted_count, count) }
-                })
+    if (showTrash) {
+        val trash by management.recentlyDeleted.collectAsState(initial = emptyList())
+        EtaSheet(true, title = stringResource(R.string.hig_recently_deleted),
+            summary = stringResource(R.string.hig_trash_retention), onDismissRequest = { showTrash = false }) {
+            androidx.compose.foundation.lazy.LazyColumn {
+                if (trash.isEmpty()) item { Text(stringResource(R.string.hig_trash_empty)) }
+                items(trash.size, key = { trash[it].id }) { index ->
+                    val row = trash[index]
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(row.title.ifBlank { stringResource(R.string.conversation_export_default_name) },
+                            Modifier.weight(1f), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        EtaButton(stringResource(R.string.hig_restore), { management.restore(setOf(row.id)) }, kind = EtaButtonKind.Ghost)
+                    }
+                }
+            }
         }
     }
 }
@@ -407,22 +424,22 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         if (preset == AppearanceThemePreset.MULBERRY) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(markedTitle, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (!selecting && query.isBlank() && conversation.archivedAt == null &&
                     conversation.preview.isNotBlank() && conversation.preview != title) {
                     Text(conversation.preview, style = EtaTheme.type.footnote, color = colors.textSecondary,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         } else Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
-            color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (selecting && taskStatus != null) StatusRing(taskStatus, size = 12.dp)
         if (conversation.archivedAt != null && query.isNotBlank()) Text(stringResource(R.string.eta_archived),
             Modifier.background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
             style = EtaTheme.type.caption, color = colors.textSecondary)
         if (groupName != null && query.isNotBlank()) Text(groupName,
             Modifier.widthIn(max = 80.dp).background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
-            style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         // 跑完了还没看：时间前面一个圆点（出错是危险色）。运行中已有状态圈，不再加点。
         if (unseen != null && taskStatus == null && !selecting) UnseenDot(if (unseen) UnseenLevel.Failed else UnseenLevel.Done)
         Text(conversation.timeLabel, style = EtaTheme.type.caption, color = colors.textTertiary, maxLines = 1)
@@ -445,7 +462,7 @@ private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(EtaSymbols.Computer, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
             Text(listOfNotNull(stringResource(R.string.desktop_entry), name?.takeIf { it.isNotBlank() }).joinToString(" · "),
-                Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Modifier.weight(1f, fill = false), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Box(Modifier.size(6.dp).background(if (online) EtaTheme.colors.success else EtaTheme.colors.textTertiary, EtaTheme.shapes.radiusFull))
             Spacer(Modifier.weight(1f))
             Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
@@ -467,7 +484,7 @@ private fun DesktopPaneRow(row: PaneDesktopSession, onClick: () -> Unit, modifie
             else Icon(EtaSymbols.Computer, stringResource(R.string.desktop_entry), Modifier.size(22.dp), tint = colors.textSecondary)
         }
         Text(row.title.ifBlank { stringResource(R.string.desktop_untitled) }, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
-            color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            color = colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (row.unread && row.status == null) UnseenDot(UnseenLevel.Done)
         val yesterday = stringResource(R.string.eta_yesterday)
         Text(remember(row.updatedAt, yesterday) { io.github.mangi.eta.ui.app.ConversationTimeLabels.label(row.updatedAt, yesterdayLabel = yesterday, recentLabel = "") },
@@ -587,7 +604,7 @@ private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
                             .background(colors.brand, EtaTheme.shapes.radiusFull).padding(horizontal = 5.dp, vertical = 1.dp))
                 }
                 Text(tile.label, style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }

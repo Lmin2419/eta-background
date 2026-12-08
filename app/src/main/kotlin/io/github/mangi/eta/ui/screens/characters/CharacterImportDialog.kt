@@ -46,8 +46,8 @@ internal fun CharacterImportDialog(preview: PreparedCharacterImport, sameName: B
     }
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val bodyHeight = with(LocalDensity.current) { (windowHeight * 0.42f).toDp().coerceAtMost(320.dp) }
-    EtaCouiDialog(show = true, title = stringResource(R.string.card_import_preview), message = null,
-        onDismissRequest = onCancel, closeText = stringResource(R.string.action_cancel), dismissible = !busy) {
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.card_import_preview), summary = null,
+        onDismissRequest = onCancel, closeText = stringResource(R.string.action_cancel), allowDismiss = !busy) {
         Column(Modifier.fillMaxWidth().heightIn(max = bodyHeight).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(card.name, style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)

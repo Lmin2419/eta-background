@@ -333,7 +333,7 @@ internal fun SubagentSettingsScreen(
             }
 
             val activeDraft = editorDraft
-            EtaWindowDialog(
+            io.github.mangi.eta.ui.components.EtaSheet(
                 show = activeDraft != null,
                 title = stringResource(if (activeDraft?.originalName != null) R.string.subagent_settings_edit else R.string.subagent_settings_create),
                 onDismissRequest = { editorDraft = null },

@@ -106,7 +106,7 @@ internal fun SkillShareDialog(id: String, onDismiss: () -> Unit) {
             io.github.mangi.eta.ui.components.EtaToastCenter.show(app, R.string.skill_transfer_failed, Toast.LENGTH_LONG)
         }
     }
-    EtaWindowDialog(show = true, title = title, onDismissRequest = { if (!saving) onDismiss() },
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, onDismissRequest = { if (!saving) onDismiss() },
         summary = when {
             failed -> stringResource(R.string.skill_transfer_failed)
             item == null -> stringResource(R.string.skills_checking_package)

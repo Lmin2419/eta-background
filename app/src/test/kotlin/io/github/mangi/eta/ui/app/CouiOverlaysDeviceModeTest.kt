@@ -105,11 +105,11 @@ class CouiOverlaysDeviceModeTest {
         }
     }
 
-    @Test fun dialogWithActions() = variants("overlay-dialog", expect = "删除这个对话？",
-        act = { it.assertSystemText("删除这个对话？", expectedWeight = FontWeight.SemiBold) }) {
+    @Test fun dialogWithActions() = variants("overlay-dialog", expect = "清空图片？",
+        act = { it.assertSystemText("清空图片？", expectedWeight = FontWeight.SemiBold) }) {
         Box(Modifier.fillMaxSize()) {
             Page()
-            EtaWindowDialog(show = true, title = "删除这个对话？", summary = "删除后无法恢复，相关的定时任务也会停用。",
+            EtaWindowDialog(show = true, title = "清空图片？", summary = "图库中的所有图片都会删除。",
                 onDismissRequest = {}) {
                 MiuixDialogActions(confirmText = "删除", onCancel = {}, onConfirm = {}, destructive = true)
             }
@@ -132,6 +132,15 @@ class CouiOverlaysDeviceModeTest {
                 listOf("日常（快）", "深度（慢，适合复杂问题）", "看图").forEach { label ->
                     io.github.mangi.eta.ui.components.EtaPreference(title = label, onClick = {})
                 }
+            }
+        }
+    }
+
+    @Test fun editorPage() = variants("overlay-form-page", expect = "连接设置") {
+        Box(Modifier.fillMaxSize()) {
+            Page()
+            io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = "连接设置", onDismissRequest = {}) {
+                io.github.mangi.eta.ui.components.EtaPreference(title = "服务地址", onClick = {})
             }
         }
     }

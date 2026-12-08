@@ -52,7 +52,7 @@ internal fun SessionListDialog(
     onClose: (String) -> Unit,
     onNew: () -> Unit,
 ) {
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = true,
         title = stringResource(R.string.terminal_sessions),
         onDismissRequest = onDismiss,

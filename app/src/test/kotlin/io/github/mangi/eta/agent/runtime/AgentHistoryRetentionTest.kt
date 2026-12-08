@@ -68,10 +68,22 @@ class AgentHistoryRetentionTest {
         assertEquals(listOf(summary), restored.history)
         assertEquals(text, (restored.messages.single() as UserMessageUi).content)
         assertEquals(listOf("run"), restored.appliedRuntimeRunIds)
-        // 重复保存、缩短正文、删除会话都清理对应分块。
+        // Saving a conversation twice must preserve the full journal.
         runBlocking { AgentConversationStore.save(context, "c", mapOf("c" to restored), mapOf("c" to "历史"), mapOf("c" to 2L)) }
         assertEquals(journal, AgentConversationStore.load(context).conversationsById.getValue("c").journal)
         runBlocking { AgentConversationStore.save(context, null, emptyMap(), emptyMap(), emptyMap()) }
+        // A deleted conversation is hidden immediately. Its message chunks remain recoverable until expiry.
+        val dao = EtaDatabase.get(context).conversationDao()
+        assertTrue(runBlocking { dao.conversationIndex().none { it.id == "c" } })
+        assertTrue(runBlocking { dao.conversationIndex(deleted = true).any { it.id == "c" } })
+        runBlocking { dao.restoreFromTrash(listOf("c")) }
+        val recovered = AgentConversationStore.load(context).conversationsById.getValue("c")
+        assertEquals(journal, recovered.journal)
+        assertEquals(text, (recovered.messages.single() as UserMessageUi).content)
+        runBlocking {
+            dao.moveToTrash("c", 1L)
+            dao.purgeTrash(1L)
+        }
         EtaDatabase.get(context).openHelper.readableDatabase.query("SELECT COUNT(*) FROM agent_text_chunks").use {
             assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0))
         }

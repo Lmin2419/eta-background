@@ -263,7 +263,7 @@ internal fun BackupDialog(exporting: Boolean, encrypted: Boolean, onCancel: () -
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     val mismatch = exporting && confirmation.isNotEmpty() && confirmation != password
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = true,
         title = stringResource(if (exporting) R.string.backup_encrypted_export else R.string.data_backup_import_confirm_title),
         summary = stringResource(if (exporting) R.string.backup_password_keep else R.string.data_backup_import_confirm_summary),

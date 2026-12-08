@@ -224,10 +224,10 @@ internal fun FastLayerScreen(
     val dialogId = openModel
     val dialogState = dialogId?.let { states[it] } ?: LocalModels.State.Missing
     val dialogSize = LocalModels.catalog.firstOrNull { it.id == dialogId }?.bytes ?: 0L
-    EtaCouiDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = dialogId != null,
         title = dialogId?.let(::title),
-        message = when (dialogState) {
+        summary = when (dialogState) {
             is LocalModels.State.Ready -> stringResource(R.string.fast_layer_model_ready_message,
                 Formatter.formatShortFileSize(context, dialogState.bytes))
             is LocalModels.State.Downloading -> stringResource(R.string.fast_layer_model_running_message,
@@ -240,7 +240,7 @@ internal fun FastLayerScreen(
         onDismissRequest = { openModel = null },
         closeText = stringResource(R.string.action_cancel),
     ) {
-        val id = dialogId ?: return@EtaCouiDialog
+        val id = dialogId ?: return@EtaSheet
         when (dialogState) {
             is LocalModels.State.Ready -> MiuixDialogActions(
                 confirmText = stringResource(R.string.fast_layer_model_use),

@@ -290,7 +290,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
         hsl = next
         hexText = ColorSchemeChoices.hex(hslArgb(next))
     }
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = show,
         title = stringResource(R.string.appearance_custom_color_title),
         summary = stringResource(R.string.appearance_custom_color_summary),

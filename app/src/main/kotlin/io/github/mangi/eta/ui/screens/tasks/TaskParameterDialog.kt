@@ -28,7 +28,7 @@ internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun:
     val names = remember(task.instruction) { TaskParameters.names(task.instruction) }
     var values by rememberSaveable { mutableStateOf(Array(names.size) { "" }) }
     val prompt = TaskParameters.render(task.instruction, names.zip(values.asList()).toMap())
-    EtaWindowDialog(show = true, title = task.name, onDismissRequest = onDismiss) {
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = task.name, onDismissRequest = onDismiss) {
         Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             names.forEachIndexed { index, name ->
                 TextField(value = values[index], onValueChange = { value ->

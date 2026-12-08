@@ -200,7 +200,7 @@ private fun ModelRow(model: String, totals: UsageTotals) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LimitDialog(current: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
-    EtaCouiDialog(show = true, title = stringResource(R.string.usage_limit_title), message = stringResource(R.string.usage_limit_message),
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.usage_limit_title), summary = stringResource(R.string.usage_limit_message),
         onDismissRequest = onDismiss, closeText = stringResource(R.string.action_cancel)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             LIMIT_CHOICES.forEach { value ->

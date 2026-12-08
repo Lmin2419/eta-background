@@ -51,7 +51,7 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean, exp
             }
         },
     )
-    if (showExport) EtaWindowDialog(show = true, title = shareTitle, summary = stringResource(R.string.role_link_large),
+    if (showExport) io.github.mangi.eta.ui.components.EtaSheet(show = true, title = shareTitle, summary = stringResource(R.string.role_link_large),
         onDismissRequest = { showExport = false }) {
         MiuixDialogActions(confirmText = stringResource(R.string.character_action_export_json),
             cancelText = stringResource(R.string.action_close), onCancel = { showExport = false },

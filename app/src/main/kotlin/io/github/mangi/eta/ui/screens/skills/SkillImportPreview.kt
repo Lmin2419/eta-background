@@ -53,7 +53,7 @@ internal fun SkillImportPreview(value: String, onDismiss: () -> Unit, onConfirm:
         is SkillArchiveInspectionResult.Success -> listOfNotNull(candidate?.name, candidate?.description)
             .filter(String::isNotBlank).joinToString("\n").take(800)
     }
-    EtaWindowDialog(show = true, title = stringResource(R.string.skill_package_preview), summary = summary,
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.skill_package_preview), summary = summary,
         onDismissRequest = onDismiss) {
         if (!unreadable && result !is SkillArchiveInspectionResult.Failure) {
             MiuixDialogActions(confirmText = stringResource(R.string.skill_package_install), confirmEnabled = success?.archiveSha256 != null,

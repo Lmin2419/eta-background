@@ -95,8 +95,7 @@ internal object DesktopFileKind {
 internal fun DesktopFilesSheet(show: Boolean, sessionId: String, onDismiss: () -> Unit) {
     var directory by remember(sessionId) { mutableStateOf("") }
     var opened by remember(sessionId) { mutableStateOf<String?>(null) }
-    EtaSheet(
-        show,
+    EtaSheet(show, initiallyExpanded = true,
         title = opened?.substringAfterLast('/') ?: stringResource(R.string.desktop_files_title),
         onDismissRequest = { opened = null; onDismiss() },
     ) {

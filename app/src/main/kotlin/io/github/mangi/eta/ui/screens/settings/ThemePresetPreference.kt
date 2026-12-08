@@ -59,7 +59,7 @@ internal fun ThemePresetPreference(
         endActions = { ThemeMiniature(EtaTheme.colors, appearance.themePreset, Modifier.size(60.dp, 38.dp)) },
         onClick = { show = true },
     )
-    EtaWindowDialog(show = show, title = title, onDismissRequest = { show = false }) {
+    io.github.mangi.eta.ui.components.EtaSheet(show = show, title = title, onDismissRequest = { show = false }) {
         ThemePresetGallery(appearance) { preset ->
             update { it.copy(themePreset = preset) }
             show = false

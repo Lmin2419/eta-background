@@ -1208,7 +1208,7 @@
   <string name="mcp_enable_tool">Enable</string>
   <string name="mcp_update_token_summary">Enter a new token, or leave it blank to remove authentication</string>
   <string name="mcp_bearer_token">Bearer token</string>
-  <string name="mcp_delete_confirm">Delete %1$s? This cannot be undone.</string>
+  <string name="mcp_delete_confirm">Remove “%1$s”?</string>
   <string name="mcp_read_only_tool">Read-only tool</string>
   <string name="mcp_may_modify_data">May modify data or call an external service</string>
   <string name="data_backup_title">Data backup</string>
@@ -2093,7 +2093,7 @@
   <string name="subagent_settings_save_failed">Failed to save</string>
   <string name="subagent_settings_name_exists">A custom Subagent named “%1$s” already exists. Choose a different name.</string>
   <string name="subagent_settings_delete_title">Delete Subagent</string>
-  <string name="subagent_settings_delete_confirm">Delete custom Subagent “%1$s”? Its agents/%1$s.md file will be removed and cannot be undone.</string>
+  <string name="subagent_settings_delete_confirm">Delete “%1$s”?</string>
   <string name="route_scheduled_tasks">Scheduled Tasks</string>
   <string name="route_scheduled_task_detail">Task Details</string>
   <string name="route_scheduled_task_new">New Scheduled Task</string>
@@ -2619,4 +2619,10 @@
     <string name="list_loading">Loading…</string>
   <string name="eta_decrease_value">Decrease %1$s</string>
   <string name="eta_increase_value">Increase %1$s</string>
+  <string name="hig_sheet_half">Use Half Height</string>
+  <string name="hig_sheet_expand">Expand Sheet</string>
+  <string name="hig_recently_deleted">Recently Deleted</string>
+  <string name="hig_trash_retention">Chats can be restored for 30 days.</string>
+  <string name="hig_trash_empty">No deleted chats</string>
+  <string name="hig_restore">Restore</string>
 </resources>

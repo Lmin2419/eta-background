@@ -220,7 +220,7 @@ internal fun DesktopPermissionDialog(show: Boolean, current: String?, onDismiss:
             failed = true
         }
     }
-    EtaWindowDialog(show = confirm == null, title = stringResource(R.string.desktop_permission_title),
+    io.github.mangi.eta.ui.components.EtaSheet(show = confirm == null, title = stringResource(R.string.desktop_permission_title),
         summary = stringResource(R.string.desktop_permission_dialog_summary), onDismissRequest = onDismiss) {
         val options = catalog?.options
         when {
@@ -294,7 +294,7 @@ internal fun DesktopGoalDialog(show: Boolean, sessionId: String, goal: DesktopGo
         }
     }
 
-    EtaWindowDialog(show = !confirmClear, title = stringResource(R.string.desktop_goal_title),
+    io.github.mangi.eta.ui.components.EtaSheet(show = !confirmClear, title = stringResource(R.string.desktop_goal_title),
         summary = if (goal == null) stringResource(R.string.desktop_goal_summary) else null, onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (goal != null && !editing) {
@@ -477,7 +477,7 @@ internal fun DesktopPresetDialog(presets: List<DesktopAgentPreset>?, onDismiss: 
     val res = LocalResources.current
     val usable = presets.filter { it.broken == null }.sortedByDescending { it.isDefault }
     var picked by remember(presets) { mutableStateOf(usable.firstOrNull { it.isDefault }?.id ?: usable.firstOrNull()?.id) }
-    EtaWindowDialog(show = true, title = stringResource(R.string.desktop_preset_title),
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_preset_title),
         summary = stringResource(R.string.desktop_preset_summary), onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             EtaListGroup(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {

@@ -28,6 +28,7 @@ internal data class ConversationEntity(
     @ColumnInfo(name = "archived_at") @SerialName("archived_at") val archivedAt: Long? = null,
     @ColumnInfo(name = "pinned_at") @SerialName("pinned_at") val pinnedAt: Long? = null,
     @ColumnInfo(name = "group_id") @SerialName("group_id") val groupId: String? = null,
+    @ColumnInfo(name = "deleted_at") @SerialName("deleted_at") val deletedAt: Long? = null,
 )
 
 internal data class LauncherConversation(val id: String, val title: String)

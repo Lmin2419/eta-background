@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.CompositionLocalProvider
 import io.github.mangi.eta.ui.components.LocalChatToast
 import io.github.mangi.eta.ui.components.LocalPaneWorkspace
@@ -188,8 +189,8 @@ internal fun AgentAppShell(
         } else {
             pageContent()
         }
-        EtaToast(toast, { toast = null }, Modifier.align(Alignment.BottomCenter)
-            .navigationBarsPadding().imePadding().padding(bottom = 112.dp))
+        EtaToast(toast, { toast = null }, Modifier.align(Alignment.TopCenter)
+            .statusBarsPadding().padding(top = 8.dp))
     }
     }
 }

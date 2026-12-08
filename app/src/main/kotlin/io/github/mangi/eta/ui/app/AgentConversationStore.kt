@@ -63,6 +63,12 @@ internal object AgentConversationStore {
         val groups: List<ConversationGroupEntity> = emptyList(),
     )
 
+    internal const val trashRetentionMillis = 30L * 24 * 60 * 60 * 1000
+
+    suspend fun trashed(context: Context): Snapshot = withContext(Dispatchers.IO) {
+        loadSnapshot(context.applicationContext, deleted = true)
+    }
+
     private val saveMutex = Mutex()
 
     fun load(context: Context): Snapshot =
@@ -102,9 +108,14 @@ internal object AgentConversationStore {
                         (storedGroups.keys - groupIds).forEach { dao.deleteConversationGroup(it) }
                         val changedGroups = groups.filter { storedGroups[it.id] != it }
                         if (changedGroups.isNotEmpty()) dao.insertConversationGroups(changedGroups)
+                        val now = System.currentTimeMillis()
+                        dao.purgeTrash(now - trashRetentionMillis)
+                        // Revive only rows explicitly returned to the active in-memory snapshot.
+                        val active = dao.conversationIdentities().mapTo(hashSetOf()) { it.id }
+                        (current.keys - active).chunked(500).forEach { dao.restoreFromTrash(it) }
                         val stored = dao.conversationIdentities().associateBy { it.id }
                         phase = "delete_conversations"
-                        (stored.keys - current.keys).forEach { dao.deleteConversation(it) }
+                        (stored.keys - current.keys).forEach { dao.moveToTrash(it, now) }
                         for ((id, state) in current) {
                             if (!state.isConversationLoaded) {
                                 val row = stored[id] ?: continue
@@ -196,9 +207,10 @@ internal object AgentConversationStore {
         }
     }
 
-    private suspend fun loadSnapshot(context: Context): Snapshot {
+    private suspend fun loadSnapshot(context: Context, deleted: Boolean = false): Snapshot {
         val dao = EtaDatabase.get(context).conversationDao()
-        val conversations = dao.conversationIndex()
+        dao.purgeTrash(System.currentTimeMillis() - trashRetentionMillis)
+        val conversations = dao.conversationIndex(deleted)
         val groups = dao.conversationGroups()
         if (conversations.isEmpty()) {
             return Snapshot(
@@ -231,6 +243,8 @@ internal object AgentConversationStore {
             titles[conversation.id] = conversation.title.takeUnless { it == LEGACY_UNNAMED_TITLE }.orEmpty()
             updatedAt[conversation.id] = conversation.updatedAt
         }
+
+        if (deleted) return Snapshot(null, states, titles, updatedAt, groups = groups)
 
         val selected = dao.state()?.selectedConversationId
             ?.takeIf { it in states }

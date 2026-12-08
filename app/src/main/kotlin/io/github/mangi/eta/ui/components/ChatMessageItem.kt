@@ -839,7 +839,7 @@ private fun AgentMessageBlock(
     // 整轮的思考与回答在同一个可选区域里：可以从思考一直选到回答（手机对话、电脑会话一样）。
     val segmentsOf = LocalTurnSegments.current
     // 只看 selectingText：点菜单项时菜单会顺手把 menu 关掉，以前写成 menu && selectingText，面板永远打不开（2026120303 反馈）。
-    EtaSheet(selectingText, title = stringResource(R.string.eta_select_text), onDismissRequest = { menu = false; selectingText = false }) {
+    EtaSheet(selectingText, initiallyExpanded = true, title = stringResource(R.string.eta_select_text), onDismissRequest = { menu = false; selectingText = false }) {
         val segments = remember(message.id, message.content, segmentsOf) {
             segmentsOf?.invoke(message.id)?.takeIf { it.isNotEmpty() } ?: listOf(TurnSegment(message.content, thinking = false))
         }

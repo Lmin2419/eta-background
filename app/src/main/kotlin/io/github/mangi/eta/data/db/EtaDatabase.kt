@@ -30,7 +30,7 @@ import androidx.room.migration.Migration
         ScheduledTaskEntity::class,
         ScheduledTaskRunEntity::class,
     ],
-    version = 34,
+    version = 35,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -90,6 +90,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_31_32,
                     MIGRATION_32_33,
                     MIGRATION_33_34,
+                    MIGRATION_34_35,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -260,6 +261,15 @@ internal abstract class EtaDatabase : RoomDatabase() {
         }
 
         internal val MIGRATION_32_33 = Migration(32, 33) { db -> MessageSearchIndex.migrate(db) }
+        /** Existing rows stay visible, including after an interrupted upgrade. */
+        internal val MIGRATION_34_35 = Migration(34, 35) { db ->
+            val alreadyAdded = db.query("PRAGMA table_info(conversations)").use { cursor ->
+                val column = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(column) else null }.any { it == "deleted_at" }
+            }
+            if (!alreadyAdded) db.execSQL("ALTER TABLE conversations ADD COLUMN deleted_at INTEGER")
+        }
+
         /** C6 任务链：定时任务「做完接着做」哪一个。 */
         internal val MIGRATION_33_34 = Migration(33, 34) { db ->
             // 已有这一列（中途失败后重试等）时不重复加，否则 ALTER 报错、整个库打不开。

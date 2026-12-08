@@ -67,7 +67,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
     val scope = rememberCoroutineScope()
     val image = bitmap
     val tooLarge = !loading && image == null
-    EtaWindowDialog(show = true, title = title, onDismissRequest = { show = false },
+    io.github.mangi.eta.ui.components.EtaSheet(show = true, title = title, onDismissRequest = { show = false },
         summary = stringResource(when {
             !tooLarge -> R.string.role_qr_hint
             fallbackLink != null -> R.string.role_qr_use_link

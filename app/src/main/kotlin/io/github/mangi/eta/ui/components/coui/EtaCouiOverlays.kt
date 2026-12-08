@@ -1,5 +1,10 @@
 package io.github.mangi.eta.ui.components.coui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.zIndex
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -239,6 +244,8 @@ private class RecordingDemandNode(private var demand: EtaPageRecordingDemand) : 
  */
 @Stable
 internal class EtaMenuAnchor {
+    internal var previewing by mutableStateOf(false)
+    internal var touchedLargeItem = false
     internal var coordinates: LayoutCoordinates? = null
     /** 最近一次按下的位置（窗口坐标）。 */
     internal var touch: Offset? = null
@@ -251,6 +258,8 @@ internal class EtaMenuAnchor {
     fun open(show: () -> Unit) {
         val current = coordinates?.takeIf { it.isAttached }?.boundsInWindow()
         val finger = touch?.takeIf { current != null && current.inflate(1f).contains(it) }
+        touchedLargeItem = finger != null && current != null &&
+            (current.width > largeAnchorPx * 2 || current.height > largeAnchorPx)
         bounds = when {
             current == null -> null
             finger != null && current.height > largeAnchorPx -> Rect(finger.x - 1f, finger.y - 1f, finger.x + 1f, finger.y + 1f)
@@ -274,7 +283,14 @@ internal fun rememberEtaMenuAnchor(): EtaMenuAnchor = remember { EtaMenuAnchor()
 
 /** 记下元素位置和按下的位置；不消费触摸，不影响元素自己的点击、长按。 */
 internal fun Modifier.etaMenuAnchor(anchor: EtaMenuAnchor): Modifier =
-    onGloballyPositioned { anchor.coordinates = it }
+    composed {
+        if (!anchor.previewing) Modifier else {
+            val shape = RoundedCornerShape(14.dp)
+            val scale = if (EtaTheme.motion.reduceMotion) 1f else 1.025f
+            Modifier.zIndex(1f).shadow(6.dp, shape).graphicsLayer { scaleX = scale; scaleY = scale }
+                .background(EtaTheme.colors.surfaceRaised, shape)
+        }
+    }.onGloballyPositioned { anchor.coordinates = it }
         .pointerInput(anchor) {
             anchor.largeAnchorPx = EtaGlassTokens.MenuLargeAnchor.toPx()
             awaitEachGesture {
@@ -333,6 +349,10 @@ internal fun EtaCouiMenu(
         request.header = header
         request.anchor = anchor
         request.onDismiss = onDismiss
+    }
+    DisposableEffect(visible, anchor) {
+        if (visible && anchor?.touchedLargeItem == true) anchor.previewing = true
+        onDispose { if (visible) anchor?.previewing = false }
     }
     LaunchedEffect(visible) {
         if (visible && host.requests.none { it === request }) host.requests.add(request)
@@ -455,7 +475,7 @@ private fun EtaGlassDialogButton(text: String, role: GlassDialogButtonRole, enab
 
 /** 按钮行：声明了按钮时是「取消 / 确定」（危险操作的确定用警示色），否则是 [closeText]（为空时不显示）。 */
 @Composable
-private fun EtaDialogButtons(sink: EtaDialogActionSink, closeText: String?, onClose: () -> Unit, closeEnabled: Boolean) {
+internal fun EtaDialogButtons(sink: EtaDialogActionSink, closeText: String?, onClose: () -> Unit, closeEnabled: Boolean) {
     val spec = sink.spec
     val top = Modifier.padding(top = EtaGlassTokens.DialogButtonTop)
     if (spec != null) {
@@ -565,17 +585,13 @@ internal fun EtaCouiInputDialog(
 ) {
     WarnIfNoHost(visible, "input_dialog")
     val focus = remember { FocusRequester() }
-    GlassDialog(
-        show = visible,
-        onDismissRequest = onDismissRequest,
-        backdrop = etaOverlayBackdrop(),
-        modifier = Modifier.semantics { title?.let { paneTitle = it } },
-        largeScreen = true,
-        insideMargin = DpSize(EtaGlassTokens.DialogInsideHorizontal, EtaGlassTokens.DialogInsideVertical),
-        stroke = if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) GlassDialogDefaults.stroke() else null,
+    io.github.mangi.eta.ui.components.EtaSheet(
+        show = visible, title = title, onDismissRequest = onDismissRequest, closeText = "",
+        startAction = { io.github.mangi.eta.ui.components.EtaButton(cancelText, onDismissRequest, kind = io.github.mangi.eta.ui.components.EtaButtonKind.Ghost) },
+        endAction = { io.github.mangi.eta.ui.components.EtaButton(confirmText, onConfirm, enabled = confirmEnabled, kind = io.github.mangi.eta.ui.components.EtaButtonKind.Ghost) },
     ) {
-        EtaDialogHeader(title, error ?: message,
-            summaryColor = if (error != null) EtaTheme.colors.dangerText else MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        if (error != null || message != null) Text(error ?: message.orEmpty(), style = EtaTheme.type.footnote,
+            color = if (error != null) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)
         Column(Modifier.fillMaxWidth()) {
             GlassTextField(
                 value = value,
@@ -584,7 +600,7 @@ internal fun EtaCouiInputDialog(
                 label = placeholder.orEmpty(),
                 useLabelAsPlaceholder = true,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (confirmEnabled) onConfirm() }),
                 trailingIcon = if (value.isNotEmpty()) {
                     {
@@ -599,13 +615,7 @@ internal fun EtaCouiInputDialog(
                     }
                 } else null,
             )
-            Row(
-                Modifier.fillMaxWidth().padding(top = EtaGlassTokens.DialogButtonTop),
-                horizontalArrangement = Arrangement.spacedBy(EtaGlassTokens.DialogButtonGap),
-            ) {
-                EtaGlassDialogButton(cancelText, GlassDialogButtonRole.Normal, true, Modifier.weight(1f), onDismissRequest)
-                EtaGlassDialogButton(confirmText, GlassDialogButtonRole.Primary, confirmEnabled, Modifier.weight(1f), onConfirm)
-            }
+
         }
     }
     LaunchedEffect(visible) {

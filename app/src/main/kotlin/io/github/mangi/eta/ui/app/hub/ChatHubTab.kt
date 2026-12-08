@@ -144,7 +144,7 @@ private fun ConversationManager(state: ConversationPaneUiState, modelLabel: Stri
             onOpenModelProviders = actions.onOpenModelProviders, onOpenTools = actions.onOpenTools,
             onOpenSkills = actions.onOpenSkills, onOpenCharacters = actions.onOpenCharacters,
             onOpenPermissions = actions.onOpenPermissions,
-            hubBottomInset = bottom,
+            hubBottomInset = bottom, showRecentlyDeletedEntry = back != null,
             hubHeader = {
                 if (back != null) {
                     item(key = "history-back") {

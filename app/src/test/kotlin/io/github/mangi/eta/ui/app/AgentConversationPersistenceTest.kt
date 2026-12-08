@@ -173,7 +173,7 @@ class AgentConversationPersistenceTest {
     }
 
     @Test
-    fun deletingAConversationCleansItsChunksAndPreservesOthers() = runBlocking {
+    fun trashKeepsChunksUntilExpiryAndPreservesOtherConversations() = runBlocking {
         val persistence = AgentConversationPersistence()
         val initial = snapshot(mapOf("active" to state("active"), "deleted" to state("deleted")))
         persistence.save(context, initial)
@@ -184,10 +184,14 @@ class AgentConversationPersistenceTest {
         val dao = EtaDatabase.get(context).conversationDao()
         assertEquals(listOf("active"), dao.conversations().map { it.id })
         assertEquals(0, events("conversation_messages", "active-thinking"))
-        val count = EtaDatabase.get(context).openHelper.readableDatabase.query(
+        fun chunkCount() = EtaDatabase.get(context).openHelper.readableDatabase.query(
             "SELECT COUNT(*) FROM agent_text_chunks WHERE owner_id IN ('deleted', 'deleted-thinking')",
         ).use { it.moveToFirst(); it.getInt(0) }
-        assertEquals(0, count)
+        assertTrue("Trash must preserve the original text", chunkCount() > 0)
+        dao.purgeTrash(System.currentTimeMillis())
+        assertEquals(0, chunkCount())
+        assertEquals(listOf("active"), dao.conversations().map { it.id })
+        assertEquals(0, events("conversation_messages", "active-thinking"))
     }
 
     @Test

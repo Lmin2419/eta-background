@@ -355,7 +355,7 @@ private fun SharedFolderPickerDialog(
         }
     }
 
-    EtaWindowDialog(
+    io.github.mangi.eta.ui.components.EtaSheet(
         show = true,
         title = stringResource(R.string.shared_folders_picker_title),
         onDismissRequest = onDismiss,

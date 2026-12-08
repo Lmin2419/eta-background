@@ -231,7 +231,8 @@ class AgentAppStateConversationLoadingTest {
 
         awaitLoaded(state, "second")
         assertEquals(listOf("second-0", "second-1", "second-2"), state.homeState.messages.map { it.id })
-        awaitCondition { runBlocking { EtaDatabase.get(context).conversationDao().messageCount("first") == 0 } }
+        awaitCondition { runBlocking { EtaDatabase.get(context).conversationDao().conversationIndex(deleted = true).any { it.id == "first" } } }
+        assertEquals(3, runBlocking { EtaDatabase.get(context).conversationDao().messageCount("first") })
         assertEquals(3, runBlocking { EtaDatabase.get(context).conversationDao().messageCount("second") })
     }
 
@@ -241,7 +242,8 @@ class AgentAppStateConversationLoadingTest {
         val state = AgentAppState(context, scope)
 
         state.deleteConversation("second")
-        awaitCondition { runBlocking { EtaDatabase.get(context).conversationDao().messageCount("second") == 0 } }
+        awaitCondition { runBlocking { EtaDatabase.get(context).conversationDao().conversationIndex(deleted = true).any { it.id == "second" } } }
+        assertEquals(3, runBlocking { EtaDatabase.get(context).conversationDao().messageCount("second") })
         state.selectConversation("third")
 
         awaitLoaded(state, "third")
@@ -638,6 +640,41 @@ class AgentAppStateConversationLoadingTest {
         AgentAppState::class.java.getDeclaredMethod("applyRunResult", String::class.java,
             AgentRuntimeWire.RunResult::class.java, Boolean::class.javaPrimitiveType)
             .apply { isAccessible = true }.invoke(this, runId, result, false)
+    }
+
+    @Test fun deletedConversationRestoresTheOriginalTranscriptAndAttachment() {
+        val image = java.io.File(context.filesDir, "trash-attachment.png").apply { writeBytes(byteArrayOf(1, 3, 5)) }
+        val original = conversation("trip")
+        val first = (original.messages.first() as UserMessageUi).copy(images = listOf(image.toURI().toString()))
+        seed("trip" to original.copy(messages = listOf(first) + original.messages.drop(1)), "keep" to conversation("keep"))
+        val state = AgentAppState(context, scope)
+        awaitLoaded(state, "trip")
+        state.deleteConversation("trip")
+        awaitCondition { state.conversationPaneState.conversations.none { it.id == "trip" } }
+        awaitPersistence(state)
+        assertNull(runBlocking { AgentConversationStore.loadConversation(context, "trip") })
+        assertTrue(runBlocking { AgentConversationStore.trashed(context) }.conversationsById.containsKey("trip"))
+        assertFalse("Trash must not appear in global message search",
+            "trip" in runBlocking { AgentConversationStore.searchConversationIds(context, "trip-message-1-end") })
+        state.restoreConversations(setOf("trip"))
+        awaitCondition { state.conversationPaneState.conversations.any { it.id == "trip" } }
+        awaitPersistence(state)
+        val restored = requireNotNull(runBlocking { AgentConversationStore.loadConversation(context, "trip") })
+        assertEquals(listOf(first) + original.messages.drop(1), restored.messages)
+        assertTrue("Restored messages should be searchable again",
+            "trip" in runBlocking { AgentConversationStore.searchConversationIds(context, "trip-message-1-end") })
+        org.junit.Assert.assertArrayEquals(byteArrayOf(1, 3, 5), image.readBytes())
+    }
+
+    @Test fun trashExpiresAtThirtyDaysAndLeavesNewerChatsAlone() = runBlocking {
+        seed("expired" to conversation("expired"), "recent" to conversation("recent"))
+        val dao = EtaDatabase.get(context).conversationDao()
+        val cutoff = System.currentTimeMillis() - AgentConversationStore.trashRetentionMillis
+        dao.moveToTrash("expired", cutoff)
+        dao.moveToTrash("recent", cutoff + 1)
+        dao.purgeTrash(cutoff)
+        assertEquals(listOf("recent"), dao.conversationIndex(deleted = true).map { it.id })
+        assertEquals(0, dao.messageCount("expired"))
     }
 
     private fun conversation(id: String, count: Int = 3): AgentChatHomeUiState {

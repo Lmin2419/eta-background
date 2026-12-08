@@ -58,7 +58,7 @@ internal fun RemoteModelImportSheet(
     onDismissRequest: () -> Unit,
     onConfirm: (RemoteModelImport, Set<String>) -> Unit,
 ) {
-    EtaSheet(
+    EtaSheet(initiallyExpanded = true,
         show = pending != null,
         title = stringResource(R.string.remote_model_import_title),
         onDismissRequest = onDismissRequest,
