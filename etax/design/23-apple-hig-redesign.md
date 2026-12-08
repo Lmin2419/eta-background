@@ -811,4 +811,4 @@
 | 期 | versionCode | 提交 | 做了什么 | 和方案不一样的地方、原因 |
 | --- | --- | --- | --- | --- |
 | 1 | 2026120901 | [`78fc448`](https://github.com/Lmin2419/eta-background/commit/78fc448) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48148310768) | 正文改为 17sp，大标题改为 34sp；设置按主题使用分组底色，读屏能按标题跳转，小按钮的触控区域补到 44dp。 | 第 1 期先停用摄像头光圈预览动画，整页移除属第 7 期。 |
-
+| 2 | 2026120902 | [`1fbd2ec`](https://github.com/Lmin2419/eta-background/commit/1fbd2ec) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48168667214) | 开关改为绿色；单选、列表选择和日期选取都有统一控件，搜索框可直接取消。图标改用按需生成的 Material Symbols Rounded。 | 保留 Android 输入法的回车语义；本地 Windows 的平台差异另记于版本说明。 |

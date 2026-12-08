@@ -53,6 +53,14 @@
 
 ## 版本更新记录
 
+<a id="release-2026120902"></a>
+
+### 2026120902 · 界面改版第 2 期
+
+开关改为绿色；单选、列表选择和日期选取都有统一控件，搜索框可直接取消。图标改用按需生成的 Material Symbols Rounded。
+
+[签名 APK 与组件截图](https://github.com/Lmin2419/eta-background/actions/runs/48168667214)。APK artifact 比上期小 77,232 字节。Windows 全量 3440 项，75 项失败、4 项跳过；Linux CI 全量与 Lint 通过。
+
 <a id="release-2026120901"></a>
 
 ### 2026120901 · 界面改版第 1 期

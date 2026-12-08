@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120901 · Interface redesign, phase 1**
+**3.3.5 · 2026120902 · Interface redesign, phase 2**
 
-Body text is now 17sp and large titles are 34sp. Settings use grouped backgrounds, screen readers can navigate by heading, and small controls have larger touch targets.
+Switches are green. Selection rows, date pickers and search fields now share consistent controls. The app bundles only the rounded icons it uses.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120901.apk](https://github.com/Lmin2419/eta-background/actions/runs/48148310768) · [Changelog](etax/README.md#release-2026120901)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120902.apk](https://github.com/Lmin2419/eta-background/actions/runs/48168667214) · [Changelog](etax/README.md#release-2026120902)
 
 ## What this branch adds
 
