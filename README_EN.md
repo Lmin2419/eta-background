@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120906 · Interface redesign, phase 6**
+**3.3.5 · 2026120907 · Interface redesign, phase 7**
 
-Search within Settings, open common destinations from Me, edit long character fields on their own page, and reach the browser address bar at the bottom.
+Task notifications use brief, private summaries. Home screen widgets adapt to show progress and recent chats, and running tasks use a single edge glow.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120906.apk](https://github.com/Lmin2419/eta-background/actions/runs/48214723933) · [Changelog](etax/README.md#release-2026120906)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120907.apk](https://github.com/Lmin2419/eta-background/actions/runs/48221777689) · [Changelog](etax/README.md#release-2026120907)
 
 ## What this branch adds
 

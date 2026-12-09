@@ -816,6 +816,7 @@
 | 4 | 2026120904 | [`1cf89ed`](https://github.com/Lmin2419/eta-background/commit/1cf89edba5b6866dc688ca9bd30268e36b078076) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48185590801) | 选择和短编辑使用可拉伸面板，长表单整页编辑。删除的对话可撤销，也可在 30 天内从「全部对话 → 最近删除」恢复。 | 打开或保存时清理过期记录；不为清理单独启动后台服务。 |
 | 5 | 2026120905 | [`616db00`](https://github.com/Lmin2419/eta-background/commit/616db00c9527de962e26436a98c4c913b89c8ba6) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48194719298) | 对话顶栏显示模型和上下文用量，查找可跳到上一处或下一处；实体键盘回车发送，Shift + 回车换行。手机和电脑对话沿用各自原有操作。 | 输入法正在组字时保留回车；文字选择使用系统手柄和编辑菜单。 |
 | 6 | 2026120906 | [`256b264`](https://github.com/Lmin2419/eta-background/commit/256b2648f6c858edd32fff4a0fb5a973b250b985) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48214723933) | 设置首页可直接搜索；「我」收拢为常用入口。外观保留主题、配色、玻璃和流光等选项，角色长文单独编辑，浏览器地址栏移到底部。对话菜单可分享 Markdown，电脑会话的团队、上下文和耗时在同一面板内切换。 | 旧偏好仍可读取；删去的界面选项不再覆盖系统设置。 |
+| 7 | 2026120907 | [`a7a6bdf`](https://github.com/Lmin2419/eta-background/commit/a7a6bdf190b15f458c43c075d743ee5219e1880c) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48221777689) | 运行中、需要处理和完成的通知各有简明提示，锁屏隐藏正文。桌面小组件按尺寸显示进度与最近对话；运行时仅保留边缘流光。 | 小组件随系统分配大小适配；通知保留 Android 模板和用户已设定的渠道偏好，公开版本隐藏会话、定时任务和后台命令的正文。 |
 
 ### 第 4 期 · 弹层调用清单
 
