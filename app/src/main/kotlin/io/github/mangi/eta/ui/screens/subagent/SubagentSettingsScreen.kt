@@ -531,7 +531,7 @@ internal fun SubagentSettingsScreen(
         }
 
         item(key = "custom_title") {
-            EtaPreferenceGroupTitle("Custom Subagents")
+            EtaPreferenceGroupTitle(stringResource(R.string.subagent_settings_group_custom))
         }
         item(key = "custom_group") {
             EtaPreferenceGroup {
