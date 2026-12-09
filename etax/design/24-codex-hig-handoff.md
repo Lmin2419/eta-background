@@ -203,6 +203,51 @@ python3 etax/tools/check_translations.py
    - 已知问题、需要用户在真机上看的地方。
 3. 给用户一段话：最新 APK 在哪个 run 下载、这一轮改了什么（5 行以内）。
 
+## 7. 第二轮修补（2026-12-09 Claude 核查第 1–7 期后）
+
+核查范围：`5b2d148..a7a6bdf` 共 17 个提交、293 个文件；对照 23 号第 19 节逐项查令牌、守护测试、越界改动、三语、密钥和 TLS，并看了第 7 期 CI 的 347 张截图。
+
+**已经对上的（不用动）**：字号表、配色（含 `groupedCanvas`、`switchOn`、经典主色 #AD4F2C、危险色 #C62F2F、纯黑三层）逐值一致；8 套配色 × 深浅 × 5 种底色的对比度测试；旧控件禁用清单在主代码里全部为 0，`material-icons-extended` 已删；`heading()` 从 6 处到 21 处；写死的字号从 78 处降到 16 处；最近删除走软删除 + 34→35 迁移 + 迁移测试；agent/ 下只动了通知文案和流光收拢，引擎、dsh-bridge、数据格式未动；没有配对码、令牌、TLS 改动；三份语言的键数和改版前一样对齐。
+
+下面按顺序做，**一个版本**（versionCode 取当天下一个序号），做完补第 20 节一行、交付记录和三处更新说明。
+
+### 7.1 先把第 7 期收尾
+
+1. **CI 红**：run 48221777689 的 `HubVoiceEntryTest.enabledMicRequestsPermissionOnlyAfterTheHomeButtonIsTapped` 失败（`HubVoiceEntryTest.kt:64`，点到了语音按钮，但 10 秒内没有发起录音权限请求；耗时 10.159 秒，正好撞到截止时间）。第 7 期没有改这条路径（点按 → `createConversation()` → `hubDictationPending` → 进对话页再请求权限），属于按墙钟计时的等待在 CI 负载下不够。按第 2 节规矩：不跳过，改成确定性等待——按帧推进到对话页出现、听写待办被消费为止，再断言权限请求；不要再用墙钟 10 秒当唯一条件。
+2. 第 20 节补第 7 期一行；本文「交付记录」填写；`etax/README.md`、`README.md`、`README_EN.md` 补 2026120907（或本轮版本）的更新说明——现在三处都停在 2026120906。
+
+### 7.2 和方案不一致、要改回的
+
+3. **底部面板的头部**（`ui/components/EtaSheet.kt`，58 处调用）。23 号第 5.3 节写的是「左上『取消』右上『完成』」，现在是：标题画在内容区、头部只有一个可见的「展开 / 半屏」按钮（`EtaSymbols.UnfoldMore`）、底部一个整宽「关闭」按钮。改成：
+   - 标题放进头部那一行，和拖动条同区，居中 17 半粗；
+   - 编辑类（有保存动作）：左上「取消」右上「完成」，「完成」用主色字，表单无效时置灰；
+   - 选择类（点一行就选中并关闭）：只在右上放圆形 ✕ 关闭；
+   - 删掉底部「关闭」大按钮和可见的展开按钮；半屏 / 全屏靠拖动条切换，另给读屏加自定义操作「展开」「收起」（`customActions`），保证不靠手势也能切；
+   - `closeText` 参数随之删除或改义，调用方逐个改；`EtaDialogButtons` 那套「内容里登记按钮」的机制改为登记到头部。
+   - 验收：`overlay-sheet-*` 三张截图头部是「标题 + 取消 / 完成」或「标题 + ✕」，底部没有按钮；读屏能执行「展开」。
+4. **设置分组里图标混排**（`ui/SettingsScreen.kt` 约 491 行起「常用」等组）。同一组里有的行带图标块、有的没有，文字左边缘一会儿 16 一会儿 58，分隔线缩进也乱。规则：**同一组要么全有图标，要么全没有**。给 `appearance_turn_stats`、`appearance_fold_process` 等缺图标的行补图标（Material Symbols Rounded，经 `etax/tools/generate_symbols.py` 生成），或整组去掉图标。加一条测试：遍历设置首页每个分组，图标有无必须一致。
+5. **漏网的自绘黑底胶囊**（第 16 节第 9 条定的是主色铺底，黑底已作废）：
+   - `ui/app/hub/OnboardingScreen.kt:129` 步骤按钮 → `EtaButton`，未完成用 `Primary` + `Small`，已完成用 `Tonal`；
+   - `ui/app/hub/HubBarEditor.kt:119` `Chip` → 分段控件或打勾行（这就是被禁的 `EtaChoiceChip` 换了个名字）；
+   - `ui/screens/usage/UsageScreen.kt:223` 上限选择 → 打勾行列表；
+   - 三处现在高度约 32dp，改完要 ≥ 44dp。`LegacyControlAuditTest` 加一条：禁止用不透明的 `textPrimary` 做 `.background(...)` 填充（带 alpha 的按压底色除外）；`TouchTargetAuditTest` 增加引导页、用量页、底栏编辑三处。
+6. **200% 字号下的底栏**：`hub-chat-font200` 截图里底栏文字放得很大，角标「1」压住「Computer」，右端搜索圆钮被挤小。iOS 的做法是底栏文字不随字号放大，长按显示放大标签（大内容查看器）。改为：底栏标签字号封顶 1.0 倍，长按某个标签时在上方显示放大的图标 + 文字；角标不压字；搜索圆钮保持 44dp。验收看 `hub-chat-font200`、`hub-me-font200`。
+7. **文案与注释过期**：
+   - `appearance_glow_palette_summary` 三份语言还写着「摄像头光圈、顶部光条」，第 7 期已经删了，改成只说屏幕边光和运行中圆环；
+   - `ui/components/EtaToast.kt` 第 66 行左右的注释还写「显示在底部」，实际在顶部；
+   - `DeviceModeScreensTest.toastFollowsPage` 把提示条摆在 `BottomCenter`，和实际位置不符，改成顶部，截图才有参考价值。
+
+### 7.3 次要（有余力再做）
+
+8. **英文大小写统一**：第 7 期把一部分英文改成了首字母大写，结果混用，例如 "Model providers" / "Model Presets"、"New chat" / "Default Model"、"Start using" / "Try It"。按 Apple 的写法：页面标题、按钮、菜单项、分组标题用 Title Case；说明、副标题、提示句用 sentence case。只改 `values/`，中文不动；改完同步测试里写死的英文。顺手把 "Computer Today" 这类不通的统计标签改成通顺的说法。
+9. **200% 字号的色板名**被截成 "Car…"、"Wa…"：大字号时每行少放几个，让名字完整显示。
+
+### 7.4 用户在真机上看的
+
+- 玻璃顶栏下滚动时标题是否清楚（`desktop-chat-light` 截图里标题和后面的正文叠在一起，Robolectric 不画模糊，判断不了）；
+- 长按菜单的阴影和边界；
+- 对话列表下滑时底栏收成小胶囊、上滑恢复。
+
 ## 交付记录（Codex 填）
 
 （空）
