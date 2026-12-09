@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Root transport. Mutable display/input/capture state lives in independent workers. */
 public final class VDrive {
-    static final String BUILD = "20261130-e53-recents-takeover";
+    static final String BUILD = "20261210-e54-touch-cancel-flag";
     static java.util.function.BooleanSupplier health = () -> true;
     static volatile boolean systemInvalid;
     // Installed only by the resident process entrypoint, never by embedded tests.

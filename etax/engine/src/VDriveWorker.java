@@ -1901,7 +1901,7 @@ class VDriveWorker implements VDrive.Worker {
         long downTime = SystemClock.uptimeMillis();
         try {
             checkCanceled();
-            injectMotion(did, downTime, MotionEvent.ACTION_DOWN, x1, y1);
+            downTime = pressDown(did, downTime, x1, y1);
             down = true;
             if (holdMs > 0) sleepCancellable(holdMs);
             if (moveMs > 0) {
@@ -1972,6 +1972,40 @@ class VDriveWorker implements VDrive.Worker {
         return new JSONObject().put("ok", true);
     }
 
+    /**
+     * Android 15+ InputDispatcher verifies every injected touch stream per display and per
+     * device (InputVerifier), and all injectInputEvent callers count as one device
+     * (VIRTUAL_KEYBOARD_ID). If an earlier stream on this display was left down without its
+     * UP/CANCEL (a CANCEL without FLAG_CANCELED before e54, an `input swipe` killed by a
+     * timeout, another injector), every later DOWN there is rejected as "pointers already
+     * down" until that finger is released - it never heals by itself. When DOWN is rejected,
+     * release the stale finger with one CANCEL and press again once.
+     */
+    long pressDown(int did, long downTime, float x, float y) throws Exception {
+        try {
+            injectMotion(did, downTime, MotionEvent.ACTION_DOWN, x, y);
+            return downTime;
+        } catch (IllegalStateException rejected) {
+            if (!String.valueOf(rejected.getMessage()).startsWith("INPUT_REJECTED")) throw rejected;
+            try {
+                injectMotion(did, downTime, MotionEvent.ACTION_CANCEL, x, y);
+            } catch (IllegalStateException noStaleTouch) {
+                // CANCEL rejected too: nothing was held down, so DOWN failed for another reason.
+                inputLog("DOWN rejected on display " + did + "; no stale touch to cancel");
+                throw rejected;
+            }
+            inputLog("DOWN rejected on display " + did + "; cancelled a stale injected touch and retried");
+            long retry = SystemClock.uptimeMillis();
+            injectMotion(did, retry, MotionEvent.ACTION_DOWN, x, y);
+            return retry;
+        }
+    }
+
+    // InputVerifier rejects ACTION_CANCEL without FLAG_CANCELED (public since API 33, value
+    // 0x20 on every release). The DOWN before it was already accepted, so a bare CANCEL left
+    // that finger down and blocked every later touch on the display.
+    private static final int MOTION_FLAG_CANCELED = 0x20;
+
     // MotionEvent.FLAG_NO_FOCUS_CHANGE is hidden from the SDK, but its framework value is
     // 0x40 since Android 12. InputDispatcher preserves it for trusted injected events and
     // skips the outside-focus notification that can dismiss the main display's IME.
@@ -1990,6 +2024,7 @@ class VDriveWorker implements VDrive.Worker {
         // must still be able to focus the window the user actually touched.
         int flags = did > 0 && android.os.Build.VERSION.SDK_INT >= 31
                 ? MOTION_FLAG_NO_FOCUS_CHANGE : 0;
+        if (action == MotionEvent.ACTION_CANCEL) flags |= MOTION_FLAG_CANCELED;
         MotionEvent ev = MotionEvent.obtain(downTime, now, action, 1,
                 new MotionEvent.PointerProperties[]{finger}, new MotionEvent.PointerCoords[]{point},
                 0, 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, flags);

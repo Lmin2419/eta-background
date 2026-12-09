@@ -293,7 +293,6 @@ internal fun DesktopSessionsContent(
 ) {
     val connected = connection is DesktopBridgeClient.State.Connected
     var showArchived by rememberSaveable { mutableStateOf(false) }
-    var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     val needsYou = buildSet {
         approvals.forEach { add(it.sessionId) }
         questions.forEach { add(it.sessionId) }
@@ -301,7 +300,8 @@ internal fun DesktopSessionsContent(
     val listed = sessions.rows.filter { it.listed }
     val recent = recentSessions(listed, needsYou, touched)
     val ready = configured && enabled
-    // 顶栏只放标题和三个图标：搜索、新建（在最近用过的工作区）、设置。连接状态在标题下一行。
+    // 顶栏只放两个图标：新建（在最近用过的工作区）、设置，不收进「⋯」。搜索框常驻在列表顶上
+    // （第 3 期把搜索钮收进「⋯」后，手机上看起来就是搜索没了）。连接状态在标题下一行。
     MiuixScaffoldPage(
         title = (connection as? DesktopBridgeClient.State.Connected)?.host?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_title),
         onBack = onBack,
@@ -316,7 +316,6 @@ internal fun DesktopSessionsContent(
                     val workspaceId = recent.firstOrNull()?.workspaceId
                     onCreate(sessions.workspaces.firstOrNull { it.id == workspaceId } ?: sessions.workspaces.firstOrNull())
                 },
-                EtaToolbarAction(stringResource(R.string.desktop_search_hint), EtaSymbols.Search) { searching = !searching; if (!searching) onQueryChange("") },
                 settingsAction,
             ) else EtaToolbarActions(settingsAction)
         },
@@ -354,6 +353,14 @@ internal fun DesktopSessionsContent(
             }
             return@MiuixScaffoldPage
         }
+        item(key = "search") {
+            EtaSearchField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(R.string.desktop_search_hint),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+            )
+        }
         if (schedulesSummary != null && query.isEmpty()) {
             item(key = "schedules") {
                 io.github.mangi.eta.ui.components.EtaPreferenceGroup {
@@ -367,16 +374,6 @@ internal fun DesktopSessionsContent(
                         onClick = onOpenSchedules,
                     )
                 }
-            }
-        }
-        if (searching || query.isNotEmpty()) {
-            item(key = "search") {
-                EtaSearchField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = stringResource(R.string.desktop_search_hint),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                )
             }
         }
         val workspaceTitles = sessions.workspaces.associate { it.id to it.title }

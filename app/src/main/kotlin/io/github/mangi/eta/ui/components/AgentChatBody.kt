@@ -902,6 +902,23 @@ internal fun AgentConversationMessages(
         }
     }
 
+    // 键盘弹出、输入框变高时，列表底部留白（afterContentPadding = 输入器高度）跟着变大，而 LazyColumn
+    // 按顶部定位、不会自己上移。生成中有跟底逻辑兜着；空闲的对话（已完成的任务）以前什么都不做，
+    // 一弹键盘，贴着输入框的最后几行就被输入框压住。留白变大多少就把列表往上推多少，原来贴着
+    // 输入框的内容仍在它上方。留白变小（收键盘）时 LazyColumn 到底会自己回收空白，不用管。
+    val currentIsUserDragging by rememberUpdatedState(isUserDragging)
+    LaunchedEffect(scrollState) {
+        var previous = -1
+        snapshotFlow { scrollState.layoutInfo.afterContentPadding }
+            .collect { padding ->
+                val grow = if (previous < 0) 0 else padding - previous
+                previous = padding
+                if (grow > 0 && !shouldFollowBottom && !currentIsUserDragging) {
+                    scrollState.dispatchRawDelta(grow.toFloat())
+                }
+            }
+    }
+
     val chrome = LocalEtaChrome.current
     val chromeRange = with(androidx.compose.ui.platform.LocalDensity.current) { 140.dp.toPx() }
     val chromeScroll = remember(chrome, chromeRange) {

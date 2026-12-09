@@ -124,6 +124,11 @@ class DesktopScreensRenderTest {
                 assertTrue(labels.toString(), labels.any { it == "Recent" || it == "最近" })
                 // 桌面预建的空白「新对话」和归档会话都不在主列表里。
                 assertTrue(labels.toString(), labels.none { "迁移旧数据库" in it })
+                // 搜索框常驻列表顶上；顶栏只有新建和设置两个钮，不再收进「⋯」（2026120911 真机反馈：搜索框没了）。
+                val descriptions = panel.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }
+                assertTrue(descriptions.toString(), descriptions.any { it == "Search titles and messages" || it == "搜索标题和聊天内容" })
+                assertTrue(descriptions.toString(), descriptions.none { it == "More" || it == "更多" })
+                assertTrue(descriptions.toString(), descriptions.any { it == "New session" || it == "新建会话" })
             } else if (query.isEmpty()) {
                 // 收起的分组只剩标题、会话数和运行状态；归档在底部。
                 assertTrue(labels.toString(), labels.none { "修复登录页的空指针" in it })

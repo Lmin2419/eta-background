@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026120910 · 逐页点击巡检，修收藏星标和开关读屏**
+**3.3.5 · 2026120911 · 后台点不动自愈、键盘不再压住回答、电脑会话搜索框回来**
 
-角色收藏后星标变成实心，取消后变回空心。技能、定时任务、世界书条目、工具卡的行尾开关，读屏能念出各自的名字。子代理设置的「自定义分身」分组标题不再显示英文。技能行的「更多操作」改用统一的弹出菜单，「删除」显示红色。另外新增 57 种页面的逐页点击巡检，在 CI 里单独跑。
+AI 在后台屏点不动（一直报 `INPUT_REJECTED`）时，引擎会先松开系统里残留的那次按下再点一次；息屏叫醒后台屏的「按下再取消」也不再留下残留（引擎 e54）。已完成的对话里点输入框弹出键盘，最后的回答不再被输入框压住。电脑会话页的搜索框常驻在列表顶上。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026120910.apk](https://github.com/Lmin2419/eta-background/actions/runs/48277259282) · [更新记录](etax/README.md#release-2026120910)
+[下载签名 APK：Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0) · [更新记录](etax/README.md#release-2026120911)
 
 ## 我们新增与改进的功能
 

@@ -260,6 +260,7 @@ Codex 完成第 1–7 期（`5b2d148..a7a6bdf`，每期 versionCode 和 CI 见 2
 | 第二轮 | 2026120908 | 分支 `claude/deepseek-mobile-sync-j54ub0` | 见 `etax/README.md` 的 2026120908 条 |
 | 二轮补修 | 2026120909 | 分支 `claude/deepseek-mobile-sync-j54ub0` | 见 `etax/README.md` 的 2026120909 条 |
 | 第三轮 | 2026120910 | 分支 `claude/deepseek-mobile-sync-j54ub0` | 见 `etax/README.md` 的 2026120910 条 |
+| 真机反馈 | 2026120911 | 分支 `claude/deepseek-mobile-sync-j54ub0` | 见 `etax/README.md` 的 2026120911 条 |
 
 **第二轮做了**：第 7 节 1–9 条。
 - 第 3 条：`EtaSheet` 头部一行由自己排版（两侧按钮对称留位，标题最多两行），确认类按钮主色粗体、危险操作红色；没有按钮时右上灰底 ✕；锁定不可关闭时不画 ✕。输入框面板 `EtaCouiInputDialog` 同样用头部「取消 / 完成」。
@@ -280,3 +281,5 @@ Codex 完成第 1–7 期（`5b2d148..a7a6bdf`，每期 versionCode 和 CI 见 2
 查出并修了：角色收藏后星标仍是空心（第 2 期回归）；技能、定时任务、世界书条目、工具卡的行尾开关读屏没有名字；子代理设置「自定义分身」分组标题写死英文（11 月 4 日起）；技能行「更多操作」菜单读屏念成单选按钮。专项测试 `Round3FunctionTest`：收藏切换、技能开关切换、技能菜单、工具页分段、开关有名字。其余页面的按钮、菜单、长按菜单、面板、开关、下拉都能用。
 
 **需要用户在真机上看**：玻璃顶栏下滚动时标题是否清楚；长按菜单的阴影和边界；对话列表下滑时底栏收起；底部面板头部的「取消 / 完成」和 ✕ 在玻璃底上的对比度。
+
+**真机反馈（2026120911）**：电脑会话页搜索框不见了——第 3 期统一顶栏时搜索钮被收进「⋯」，改为搜索框常驻列表顶上，`DesktopScreensRenderTest` 加断言。已完成的对话里弹键盘，输入框压住最后的回答——列表底部留白变大时空闲状态不上推，`AgentConversationMessages` 按留白增量上推，新增 `AgentChatKeyboardInsetTest`。另修引擎后台触摸被系统拒收（e54，见 `etax/README.md`）。

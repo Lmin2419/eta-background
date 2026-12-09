@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120910 · Page-by-page tap checks**
+**3.3.5 · 2026120911 · Background taps recover, keyboard no longer covers replies, desktop search is back**
 
-Favorited characters show a filled star again, and an empty one after unfavoriting. Row-end switches for skills, scheduled tasks, worldbook entries and tool cards now tell screen readers what they control. The Custom Subagents group title is localized, and the skill row's More menu uses the app's standard menu with Delete in red. A new CI job opens all 57 page types and taps every control.
+When background taps keep failing with `INPUT_REJECTED`, the engine now releases the stale press the system is still holding and taps again; waking a sleeping background screen no longer leaves one behind (engine e54). Opening the keyboard in a finished conversation no longer hides the last reply behind the composer. The desktop sessions list shows its search field at the top again.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120910.apk](https://github.com/Lmin2419/eta-background/actions/runs/48277259282) · [Changelog](etax/README.md#release-2026120910)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0) · [Changelog](etax/README.md#release-2026120911)
 
 ## What this branch adds
 

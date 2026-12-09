@@ -107,7 +107,7 @@ bash etax/embed_engine.sh            # 直接跑 Gradle 之前必须先跑这个
   （日期部分沿用 `20261116` 前缀加序号是历史原因，继续往上加就行：下一个是 `2026111658`。）
 - 每个版本：`etax/README.md` 顶部加一条（带 `<a id="release-<versionCode>"></a>` 锚点），`README.md` / `README_EN.md`
   「最新测试版本」改 versionCode、APK 名、锚点和「新：/ New:」一句话；对应方案文档的进度表填一行。
-- 引擎 `BUILD` 现在是 `20261130-e53-recents-takeover`。
+- 引擎 `BUILD` 现在是 `20261210-e54-touch-cancel-flag`。
 
 ---
 
