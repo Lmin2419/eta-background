@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -28,7 +29,6 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
-import io.github.mangi.eta.agent.overlay.cameraRingAdjust
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.ui.MainActivity
@@ -70,19 +70,19 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private var glowWindowParams: WindowManager.LayoutParams? = null
     private var endPulseParams: WindowManager.LayoutParams? = null
     /** 摄像头开孔位置；横竖屏切换后重新取（2026111625）。 */
-    private val glowCutout = androidx.compose.runtime.mutableStateOf<android.graphics.RectF?>(null)
+
     private val rotationWatcher by lazy {
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher(this) {
             val context = AgentAccessibilityService.current() ?: this
             val wm = context.getSystemService(WindowManager::class.java) ?: return@DisplayRotationWatcher
-            glowCutout.value = io.github.mangi.eta.agent.overlay.CameraCutoutLocator.bounds(context)
+
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowWindowParams)
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
         }
     }
     // 电脑任务要不要亮流光（开关打开且电脑上有任务在跑）；真正显示还要看外观设置和手机流光。
     private val glowWanted = MutableStateFlow(false)
-    private val glowLook = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.data.model.AppearanceSettings())
+
     private var reminders: DesktopReminders? = null
     private var started = false
 
@@ -121,7 +121,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing) { wanted, look, phone ->
                 Triple(wanted, look, phone)
             }.collect { (wanted, look, phone) ->
-                glowLook.value = look
+
                 val show = wanted && look.runtimeGlowEnabled && !phone
                 if (show != visible) {
                     // 任务跑完（不是被手机流光顶掉、也不是关了开关）时亮一下「结束」提示。
@@ -205,7 +205,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     /** 电脑上有任务在跑时的流体云 / 实时活动通知（Android 16 起系统提升为胶囊）。 */
     private fun buildLive(summary: LinkSummary): Notification {
-        val builder = Notification.Builder(this, CHANNEL_ONGOING)
+        val builder = privateNotification(this, CHANNEL_ONGOING, R.string.desktop_link_subtext)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.desktop_link_running, summary.running.size))
             .setContentText(summary.running.take(3).joinToString(" · "))
@@ -235,7 +235,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             else -> getString(R.string.desktop_link_idle_text)
         }
         val channel = if (summary.lowPriority && !summary.fluidCloud) CHANNEL_ONGOING_LOW else CHANNEL_ONGOING
-        val builder = Notification.Builder(this, channel)
+        val builder = privateNotification(this, channel, R.string.desktop_link_subtext)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(text)
@@ -271,21 +271,9 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val accessibility = AgentAccessibilityService.current() != null
         if (!accessibility && !Settings.canDrawOverlays(this)) return
         val view = overlayView(context) {
-            val look = glowLook.value
-            val smart = look.runtimeGlowStyle == io.github.mangi.eta.data.model.AppearanceGlowStyle.SMART
-            // 电脑任务对手机来说是「后台干活」：智能模式下只亮摄像头小光圈或顶部光条（跟外观设置走）。
-            AgentOverlayGlow(
-                state = AgentOverlayState.Initial,
-                corners = cornerRadii(context),
-                intensity = look.runtimeGlowIntensity,
-                presence = io.github.mangi.eta.agent.overlay.AmbientGlowPolicy.presence(
-                    look.runtimeGlowStyle, mainScreenOwned = false, mark = look.runtimeGlowBackgroundMark),
-                cameraCutout = glowCutout.value,
-                startSweep = smart,
-                ringAdjust = look.cameraRingAdjust(),
-            )
+            AgentOverlayGlow(state = AgentOverlayState.Initial, corners = cornerRadii(context), startSweep = true)
         }
-        glowCutout.value = io.github.mangi.eta.agent.overlay.CameraCutoutLocator.bounds(context)
+
         rotationWatcher.start()
         val params = glowParams(wm, accessibility)
         runCatching { wm.addView(view, params) }.onSuccess { glowView = view; glowWindowParams = params }
@@ -338,7 +326,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val accessibility = AgentAccessibilityService.current() != null
         if (!accessibility && !Settings.canDrawOverlays(this)) return
         val corners = cornerRadii(context)
-        val intensity = glowLook.value.runtimeGlowIntensity
+        val intensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT
         val view = overlayView(context) {
             io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse(corners, intensity) { scope.launch { removeEndPulse() } }
         }

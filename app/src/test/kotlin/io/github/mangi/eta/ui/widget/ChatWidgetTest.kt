@@ -75,6 +75,13 @@ class ChatWidgetTest {
         clickLabel(expanded, task.title)
         assertEquals(task.conversationId, MainActivityLaunchRequests().accept(shadowOf(app).nextStartedActivity).conversationId)
         assertTrue(texts(expanded).contains(app.getString(R.string.widget_step, 2, 4)))
+        val recents = listOf(io.github.mangi.eta.data.db.LauncherConversation("r1", "购物单"),
+            io.github.mangi.eta.data.db.LauncherConversation("r2", "行程安排"))
+        val medium = render("widget-medium-recents", 250, 180, widgetTasks(listOf(task)).copy(recent = recents))
+        for (recent in recents) {
+            clickLabel(medium, recent.title)
+            assertEquals(recent.id, MainActivityLaunchRequests().accept(shadowOf(app).nextStartedActivity).conversationId)
+        }
         val idle = render("widget-compact", 150, 64, widgetTasks(emptyList()))
         assertTrue(app.getString(R.string.widget_compose) in texts(idle))
         assertFalse(app.getString(R.string.widget_idle) in texts(idle))

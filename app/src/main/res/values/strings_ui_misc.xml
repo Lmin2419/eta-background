@@ -6,9 +6,9 @@
   <string name="catalog_i18n_refresh">Refresh model catalog</string>
   <string name="catalog_i18n_search_providers">Search providers</string>
   <string name="catalog_i18n_status_section">Catalog status</string>
-  <string name="catalog_i18n_community_title">models.dev community catalog</string>
+  <string name="catalog_i18n_community_title">models.dev Community Catalog</string>
   <string name="catalog_i18n_community_privacy">Reading the catalog never uploads your 胖小胖 API keys</string>
-  <string name="catalog_i18n_candidate_title">Community candidate entries</string>
+  <string name="catalog_i18n_candidate_title">Community Candidate Entries</string>
   <string name="catalog_i18n_candidate_summary">Availability depends on your provider account permissions and live API</string>
   <string name="catalog_i18n_loading_local">Reading local catalog</string>
   <string name="catalog_i18n_unavailable">Catalog unavailable</string>
@@ -62,7 +62,7 @@
   <string name="provider_i18n_builtin_siliconflow">SiliconFlow</string>
   <string name="provider_i18n_add_gemini">Add Gemini</string>
   <string name="provider_i18n_add_gemini_summary">Supports Google AI Studio and Vertex AI</string>
-  <string name="provider_i18n_account_title">%1$s account</string>
+  <string name="provider_i18n_account_title">%1$s Account</string>
   <string name="provider_i18n_login_loading">Checking sign-in status…</string>
   <string name="provider_i18n_login_saving">Saving configuration…</string>
   <string name="provider_i18n_login_disconnecting">Signing out…</string>
@@ -124,7 +124,7 @@
   <string name="provider_i18n_vertex_config_invalid">Invalid Vertex AI connection configuration.</string>
 
   <!-- Chat stats popover -->
-  <string name="stats_session_title">Session stats</string>
+  <string name="stats_session_title">Session Stats</string>
   <plurals name="stats_turns_count">
     <item quantity="one">%d turn</item>
     <item quantity="other">%d turns</item>
@@ -175,11 +175,11 @@
   <string name="subagent_i18n_ephemeral_summary">Temporary specialized Subagent</string>
   <string name="subagent_i18n_reasoning_auto">Auto</string>
   <string name="subagent_i18n_action_thinking">Thinking…</string>
-  <string name="subagent_i18n_action_thinking_round">Thinking (round %1$d)…</string>
+  <string name="subagent_i18n_action_thinking_round">Thinking (Round %1$d)…</string>
   <string name="subagent_i18n_step_thinking">Thinking</string>
-  <string name="subagent_i18n_action_summarizing">Summarizing report…</string>
-  <string name="subagent_i18n_action_analyzing">Analyzing results…</string>
-  <string name="subagent_i18n_action_failed">Execution failed</string>
+  <string name="subagent_i18n_action_summarizing">Summarizing Report…</string>
+  <string name="subagent_i18n_action_analyzing">Analyzing Results…</string>
+  <string name="subagent_i18n_action_failed">Execution Failed</string>
 
   <!-- Work step outcome labels -->
   <string name="workstep_failure_label">Failed</string>
@@ -200,7 +200,7 @@
   <string name="ui_misc_compaction_completed">Context compaction completed</string>
   <string name="ui_misc_compaction_stopped">Context compaction stopped</string>
   <string name="ui_misc_compaction_failed">Context compaction failed</string>
-  <string name="ui_misc_scheduled_task_default_title">Scheduled task</string>
+  <string name="ui_misc_scheduled_task_default_title">Scheduled Task</string>
   <string name="ui_misc_character_save_failed">Could not save character conversation settings</string>
   <string name="ui_misc_character_prepare_failed">Could not load or save character settings. Please try again.</string>
   <string name="ui_misc_scheduled_run_no_conversation">No conversation record available for this run</string>
@@ -215,10 +215,10 @@
   <string name="ui_misc_tool_character_memory_get_desc">Character chats only. Read long-term story events and relationships for the current character.</string>
   <string name="ui_misc_tool_character_memory_write">Update story memory</string>
   <string name="ui_misc_tool_character_memory_write_desc">Character chats only. Update the current character’s story memory without writing to MEMORY.md.</string>
-  <string name="ui_misc_perm_calendar_title">Calendar access</string>
+  <string name="ui_misc_perm_calendar_title">Calendar Access</string>
   <string name="ui_misc_perm_calendar_summary">Read schedules and create or edit events and reminders; falls back to Root channel only if Root is granted.</string>
   <string name="ui_misc_perm_action_authorize">Grant</string>
-  <string name="ui_misc_perm_dnd_title">Do Not Disturb access</string>
+  <string name="ui_misc_perm_dnd_title">Do Not Disturb Access</string>
   <string name="ui_misc_perm_dnd_summary">Allows switching between silent, vibrate, and ring modes without Root.</string>
   <string name="ui_misc_not_enabled">Off</string>
   <string name="ui_misc_enabled_with_value">On · %1$s</string>

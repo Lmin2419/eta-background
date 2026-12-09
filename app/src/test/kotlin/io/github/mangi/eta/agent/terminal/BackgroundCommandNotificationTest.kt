@@ -31,6 +31,10 @@ class BackgroundCommandNotificationTest {
         assertEquals("生成报告", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertFalse(notification.extras.toString().contains("secret-command"))
         assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+        val locked = requireNotNull(notification.publicVersion)
+        assertEquals(context.getString(R.string.hig_unlock_to_view), locked.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertFalse(locked.extras.toString().contains(task.description))
+        assertEquals(null, locked.contentIntent)
         assertEquals(MainActivity.ACTION_OPEN_TERMINAL, shadowOf(notification.contentIntent).savedIntent.action)
     }
 }

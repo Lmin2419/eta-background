@@ -25,6 +25,43 @@ class Stage81NotificationTest {
             TaskNotificationState::class.java, Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
             .apply { isAccessible = true }.invoke(AgentExecutionService.Companion, context, task, 7, false) as Notification
 
+    @Test
+    @Config(sdk = [34], qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun systemTemplatesShowProgressAttentionAndCompletionWithoutLeakingPrivateContent() {
+        val samples = mapOf(
+            "running" to task(completed = false, status = AgentOverlayStatus.Reasoning).copy(
+                plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(3, 8, "整理清单")),
+            "attention" to task(status = AgentOverlayStatus.ContinuationUnavailable).copy(completed = false),
+            "complete" to task().copy(streamPreview = "清单已整理完成。"),
+        )
+        for ((name, sample) in samples) {
+            val n = notification(sample.copy(title = "周末清单"))
+            assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
+            val publicText = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT).joinToString {
+                n.publicVersion.extras.getCharSequence(it)?.toString().orEmpty()
+            }
+            assertFalse(publicText.contains("周末清单"))
+            assertFalse(publicText.contains("整理清单"))
+            val remote = Notification.Builder.recoverBuilder(context, n).createContentView()
+            val host = android.widget.FrameLayout(context)
+            host.addView(remote.apply(context, host))
+            val width = (380 * context.resources.displayMetrics.density).toInt()
+            host.measure(android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+            assertTrue(host.measuredHeight > 0)
+            host.layout(0, 0, width, host.measuredHeight)
+            val bitmap = android.graphics.Bitmap.createBitmap(width, host.height, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(android.graphics.Color.WHITE)
+            host.draw(canvas)
+            val file = java.io.File("build/reports/device-mode/notification-$name.png")
+            file.parentFile.mkdirs()
+            file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+    }
+
     @Test fun allCompletedOutcomesOpenTheConversationAndKeepThreeIndependentActions() {
         for (status in listOf(AgentOverlayStatus.ResultReady, AgentOverlayStatus.RunFailed, AgentOverlayStatus.Stopped)) {
             val n = notification(task(status = status))

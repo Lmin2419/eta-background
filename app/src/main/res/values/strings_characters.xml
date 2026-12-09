@@ -2,26 +2,26 @@
 <resources>
   <string name="character_library_title">Characters</string>
   <string name="character_library_search_hint">Search by name or tag</string>
-  <string name="character_library_empty_title">No characters yet</string>
+  <string name="character_library_empty_title">No Characters Yet</string>
   <string name="character_library_empty_summary">Create a character or import a PNG or JSON character card to start chatting</string>
-  <string name="character_library_no_results_title">No matching characters</string>
+  <string name="character_library_no_results_title">No Matching Characters</string>
   <string name="character_library_no_results_summary">Try another keyword — search matches names and tags</string>
   <string name="character_library_section_mine">Mine</string>
 
-  <string name="character_action_create">Create character</string>
-  <string name="character_action_new">New character</string>
-  <string name="character_action_edit">Edit character</string>
-  <string name="character_action_save">Save character</string>
-  <string name="character_action_import_card">Import card or QR</string>
-  <string name="character_action_restore_default">Restore default character</string>
-  <string name="character_action_change_avatar">Change avatar</string>
+  <string name="character_action_create">Create Character</string>
+  <string name="character_action_new">New Character</string>
+  <string name="character_action_edit">Edit Character</string>
+  <string name="character_action_save">Save Character</string>
+  <string name="character_action_import_card">Import Card or QR</string>
+  <string name="character_action_restore_default">Restore Default Character</string>
+  <string name="character_action_change_avatar">Change Avatar</string>
   <string name="character_action_favorite">Favorite</string>
-  <string name="character_action_unfavorite">Remove from favorites</string>
-  <string name="character_action_start_chat">Start chat</string>
-  <string name="character_action_duplicate">Duplicate character</string>
-  <string name="character_action_export_png">Export PNG character card</string>
-  <string name="character_action_export_json">Export JSON character card</string>
-  <string name="character_action_delete">Delete character</string>
+  <string name="character_action_unfavorite">Remove from Favorites</string>
+  <string name="character_action_start_chat">Start Chat</string>
+  <string name="character_action_duplicate">Duplicate Character</string>
+  <string name="character_action_export_png">Export PNG Character Card</string>
+  <string name="character_action_export_json">Export JSON Character Card</string>
+  <string name="character_action_delete">Delete Character</string>
 
   <string name="character_default_user_name">User</string>
   <string name="character_draft_default_name">New character</string>
@@ -35,7 +35,7 @@
   <string name="character_detail_edit_persona">Edit my persona</string>
   <string name="character_detail_section_manage">Manage</string>
   <string name="character_detail_memory_summary">Story and relationship notes shared across chats with this character</string>
-  <string name="character_detail_compatibility_title">Compatibility notes</string>
+  <string name="character_detail_compatibility_title">Compatibility Notes</string>
   <plurals name="character_detail_compatibility_summary">
     <item quantity="one">%1$d item handled within compatibility scope</item>
     <item quantity="other">%1$d items handled within compatibility scope</item>
@@ -58,7 +58,7 @@
   <string name="character_editor_loading">Loading…</string>
   <string name="character_editor_load_failed">Could not load character. Go back and try again</string>
   <string name="character_editor_processing">Processing…</string>
-  <string name="character_editor_advanced_title">Advanced settings</string>
+  <string name="character_editor_advanced_title">Advanced Settings</string>
   <string name="character_editor_advanced_summary">Personality, scenario, example dialogue, prompts, credits, and worldbook</string>
   <string name="character_editor_compatibility_note">Third-party scripts and extension UIs in character cards are not executed, and their data is preserved when exporting.</string>
 
@@ -86,7 +86,7 @@
   <string name="character_worldbook_name_label">Worldbook name</string>
   <string name="character_worldbook_scan_depth_label">Recent messages to scan (leave blank for default)</string>
   <string name="character_worldbook_token_budget_label">Token budget (leave blank for automatic)</string>
-  <string name="character_worldbook_recursive_title">Recursive scanning</string>
+  <string name="character_worldbook_recursive_title">Recursive Scanning</string>
   <string name="character_worldbook_recursive_summary">Scan matched entries to trigger additional related entries</string>
   <string name="character_worldbook_entries_section">Entries</string>
   <string name="character_worldbook_entry_default_title">Entry %1$d</string>
@@ -101,17 +101,17 @@
   <string name="character_worldbook_group_trigger">Trigger</string>
   <string name="character_worldbook_primary_keys_label">Primary keywords (one per line)</string>
   <string name="character_worldbook_secondary_keys_label">Secondary keywords (one per line)</string>
-  <string name="character_worldbook_selective_title">Require secondary keywords</string>
+  <string name="character_worldbook_selective_title">Require Secondary Keywords</string>
   <string name="character_worldbook_group_insertion">Insertion</string>
-  <string name="character_worldbook_constant_title">Always active</string>
-  <string name="character_worldbook_before_char_title">Place before character definition</string>
+  <string name="character_worldbook_constant_title">Always Active</string>
+  <string name="character_worldbook_before_char_title">Place Before Character Definition</string>
   <string name="character_worldbook_before_char_summary">When off, placed after character definition</string>
   <string name="character_worldbook_insertion_order_label">Insertion order</string>
   <string name="character_worldbook_remove_entry">Remove entry</string>
   <string name="character_list_separator_semicolon">"; "</string>
   <string name="character_list_separator_comma">", "</string>
 
-  <string name="character_persona_title">My persona</string>
+  <string name="character_persona_title">My Persona</string>
   <string name="character_persona_entry_summary">How characters address you and your role in the story</string>
   <string name="character_persona_name_unset">Name not set</string>
   <string name="character_persona_description_hint">Set your identity in the story. You can choose whether to use it when starting a chat; existing stories keep the persona they started with.</string>
@@ -119,7 +119,7 @@
   <string name="character_persona_identity_label">Identity and relationship</string>
   <string name="character_persona_save">Save persona</string>
 
-  <string name="character_memory_title">Story memory</string>
+  <string name="character_memory_title">Story Memory</string>
   <string name="character_memory_description_hint">Record key events, relationships, and promises for this character. Shared across all chats with this character and governed by the global memory switch.</string>
   <string name="character_memory_content_label">Story and relationships</string>
   <string name="character_memory_reload">Reload</string>
@@ -203,7 +203,7 @@
   <string name="role_link_share">Share character link</string>
   <string name="role_link_share_summary">Includes the text card and its settings. Use PNG to share the portrait.</string>
   <string name="role_link_preview">Preview</string>
-  <string name="role_qr_title">Character QR code</string>
+  <string name="role_qr_title">Character QR Code</string>
   <string name="role_qr_image">Shareable QR code for %1$s</string>
   <string name="role_qr_hint">To import this card, choose the QR image under Import in the character library.</string>
   <string name="role_qr_send">Share image</string>

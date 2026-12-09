@@ -285,7 +285,7 @@ internal object DeviceModeScreens {
     }
 
     @Composable
-    fun CameraRing() {
-        SettingsProviders { io.github.mangi.eta.ui.screens.settings.CameraRingSettingsScreen(onBack = {}) }
+    fun RunningLightAppearance() {
+        SettingsProviders { io.github.mangi.eta.ui.AppearanceSettingsScreen(onBack = {}) }
     }
 }

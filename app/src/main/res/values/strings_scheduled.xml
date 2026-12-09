@@ -12,13 +12,13 @@
     <string name="scheduled_status_currently_paused">Currently paused</string>
     <string name="scheduled_toast_toggle_failed">Failed to update scheduled task switch</string>
 
-    <string name="scheduled_health_battery_title">Allow unrestricted background battery</string>
+    <string name="scheduled_health_battery_title">Allow Unrestricted Background Battery</string>
     <string name="scheduled_health_battery_summary">Android Doze cuts off background network access after 10 seconds for restricted apps. Enabling unrestricted battery helps scheduled reasoning and web checks finish reliably.</string>
     <string name="scheduled_health_battery_action">Open settings</string>
-    <string name="scheduled_health_exact_alarm_title">Exact alarm permission not granted</string>
+    <string name="scheduled_health_exact_alarm_title">Exact Alarm Permission Not Granted</string>
     <string name="scheduled_health_exact_alarm_summary">Without exact alarm permission, scheduled tasks may trigger several minutes late. Grant it for on-time wake-ups.</string>
     <string name="scheduled_health_exact_alarm_action">Allow exact alarms</string>
-    <string name="scheduled_health_notification_title">Notifications are turned off</string>
+    <string name="scheduled_health_notification_title">Notifications Are Turned Off</string>
     <string name="scheduled_health_notification_summary">Scheduled tasks will still run in the background, but result summaries and failure alerts cannot be delivered.</string>
     <string name="scheduled_health_notification_action">Enable notifications</string>
 
@@ -40,18 +40,18 @@
     <string name="scheduled_detail_field_capabilities">Capabilities</string>
     <string name="scheduled_detail_miuix_model_meta">Model: %1$s · %2$s · %3$s</string>
     <string name="scheduled_detail_miuix_capabilities_meta">Capabilities: %1$s</string>
-    <string name="scheduled_detail_memo_title">Task memo</string>
+    <string name="scheduled_detail_memo_title">Task Memo</string>
     <string name="scheduled_detail_memo_title_with_hint">Task memo (used for next-run comparison)</string>
-    <string name="scheduled_action_clear_memo">Clear memo</string>
+    <string name="scheduled_action_clear_memo">Clear Memo</string>
     <string name="scheduled_action_clear">Clear</string>
     <string name="scheduled_detail_section_timeline">Run timeline</string>
     <string name="scheduled_detail_timeline_empty">No runs yet. Tap \"Run now\" above to test this task.</string>
-    <string name="scheduled_action_delete_task">Delete scheduled task</string>
+    <string name="scheduled_action_delete_task">Delete Scheduled Task</string>
     <string name="scheduled_delete_dialog_message">Delete \"%1$s\"? Future schedules will be cancelled and its run timeline cleared. Conversations already imported into main chat will be kept.</string>
-    <string name="scheduled_clear_memo_dialog_title">Clear task memo</string>
+    <string name="scheduled_clear_memo_dialog_title">Clear Task Memo</string>
     <string name="scheduled_clear_memo_dialog_message">After clearing, the next scheduled run will no longer reference the previously recorded state or cursor.</string>
     <string name="scheduled_next_run_prefix">Next run: %1$s</string>
-    <string name="scheduled_detail_enable_schedule_title">Enable schedule</string>
+    <string name="scheduled_detail_enable_schedule_title">Enable Schedule</string>
     <string name="scheduled_detail_enable_schedule_on_summary">Automatically wakes and runs in the background on the schedule above</string>
     <string name="scheduled_detail_enable_schedule_off_summary">Automatic triggers paused; you can still run manually anytime</string>
     <string name="scheduled_timeline_tap_live">Tap to watch live progress</string>
@@ -70,15 +70,15 @@
     <string name="scheduled_cap_short_gui">App UI control</string>
     <string name="scheduled_cap_browser_title">Web search &amp; built-in browser</string>
     <string name="scheduled_cap_browser_summary">Fetch web pages with the shared logged-in WebView even while locked</string>
-    <string name="scheduled_cap_device_read_title">Device info reading</string>
+    <string name="scheduled_cap_device_read_title">Device Info Reading</string>
     <string name="scheduled_cap_device_read_summary">Notification history, calendar, app usage, system status, and personal records</string>
-    <string name="scheduled_cap_device_action_title">Device controls</string>
-    <string name="scheduled_cap_device_action_summary">Allow write actions such as system settings, volume, and alarms</string>
+    <string name="scheduled_cap_device_action_title">Device Controls</string>
+    <string name="scheduled_cap_device_action_summary">Allow Write Actions Such as System Settings, Volume, and Alarms</string>
     <string name="scheduled_cap_terminal_title">Terminal, files &amp; Linux</string>
     <string name="scheduled_cap_terminal_summary">Run Android/Linux commands and read or write workspace files</string>
-    <string name="scheduled_cap_mcp_title">MCP remote tools</string>
+    <string name="scheduled_cap_mcp_title">MCP Remote Tools</string>
     <string name="scheduled_cap_mcp_summary">Call MCP server tools enabled in 胖小胖</string>
-    <string name="scheduled_cap_gui_title">App UI automation (GUI)</string>
+    <string name="scheduled_cap_gui_title">App UI Automation (GUI)</string>
     <string name="scheduled_cap_gui_summary">Off by default; runs silently on a virtual display when supported, otherwise sends a reminder to run after unlock</string>
 
     <!-- Editor screen -->
@@ -96,7 +96,7 @@
     <string name="scheduled_editor_schedule_preview">Schedule preview</string>
     <string name="scheduled_editor_section_delivery">Notifications</string>
     <string name="scheduled_editor_result_notification">Result notifications</string>
-    <string name="scheduled_editor_show_progress_title">Show progress notification while running</string>
+    <string name="scheduled_editor_show_progress_title">Show Progress Notification While Running</string>
     <string name="scheduled_editor_show_progress_summary">When off, runs silently in the background without a status bar capsule and only delivers the result upon completion</string>
     <string name="scheduled_editor_advanced_collapse">Hide advanced settings</string>
     <string name="scheduled_editor_advanced_expand">Advanced settings (model, permissions, session &amp; quiet hours)</string>
@@ -109,7 +109,7 @@
     <string name="scheduled_editor_section_session_policy">Session &amp; safeguards</string>
     <string name="scheduled_editor_session_mode">Result destination</string>
     <string name="scheduled_editor_misfire_policy">When missed</string>
-    <string name="scheduled_editor_quiet_hours_title">Quiet hours (23:00 – 07:30)</string>
+    <string name="scheduled_editor_quiet_hours_title">Quiet Hours (23:00 – 07:30)</string>
     <string name="scheduled_editor_quiet_hours_summary">Recurring triggers falling within quiet hours are skipped automatically</string>
     <string name="scheduled_editor_timeout">Max duration per run</string>
 
@@ -255,17 +255,17 @@
     <string name="scheduled_run_completed_summary">Execution completed</string>
 
     <!-- Presets -->
-    <string name="scheduled_preset_evening_briefing_title">Daily evening briefing</string>
+    <string name="scheduled_preset_evening_briefing_title">Daily Evening Briefing</string>
     <string name="scheduled_preset_evening_briefing_subtitle">Summarize missed important notifications, app usage, and tomorrow\'s schedule</string>
     <string name="scheduled_preset_evening_briefing_name">Daily evening briefing</string>
     <string name="scheduled_preset_evening_briefing_prompt">Prepare a concise evening briefing for today:\n1. Review today\'s important notifications and highlight items I may have missed that need follow-up (ignore ads and routine system prompts).\n2. Check tomorrow\'s calendar for key times and anything that needs preparation in advance.\n3. Briefly summarize today\'s app usage distribution (if permission is available).\nKeep the output concise enough to read on one screen, with key points first.</string>
 
-    <string name="scheduled_preset_morning_digest_title">Weekday morning digest</string>
+    <string name="scheduled_preset_morning_digest_title">Weekday Morning Digest</string>
     <string name="scheduled_preset_morning_digest_subtitle">Morning highlights combining today\'s schedule, local weather, and tracked topics</string>
     <string name="scheduled_preset_morning_digest_name">Weekday morning digest</string>
     <string name="scheduled_preset_morning_digest_prompt">Prepare today\'s morning digest for me:\n1. Check today\'s calendar events and reminders.\n2. Look up today\'s weather for my current location or usual city, with clothing and commute tips.\n3. If my long-term memory lists ongoing projects or topics I\'m tracking, remind me of key updates.\nKeep the tone natural and concise, getting straight to the point.</string>
 
-    <string name="scheduled_preset_web_watcher_title">Web change radar</string>
+    <string name="scheduled_preset_web_watcher_title">Web Change Radar</string>
     <string name="scheduled_preset_web_watcher_subtitle">Check a web page on schedule; notify immediately on changes, stay silent otherwise</string>
     <string name="scheduled_preset_web_watcher_name">Web change radar</string>
     <string name="scheduled_preset_web_watcher_prompt">Monitor the latest updates on my target web page (replace this with the URL or topic you want to watch):\n- Read the current page content and compare it against the previous state saved in the task memo.\n- If there are no meaningful updates, call scheduled_task_report with no_change to stay silent.\n- If you spot new announcements, price changes, or status updates, update the memo and briefly report what changed.</string>

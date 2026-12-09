@@ -125,9 +125,6 @@ sealed interface AppRoute : NavKey {
     data object LocalDiagnostics : AppRoute
 
     @Serializable
-    data object CameraRingSettings : AppRoute
-
-    @Serializable
     data object SpeechSettings : AppRoute
 
     @Serializable

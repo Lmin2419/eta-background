@@ -95,11 +95,7 @@
     <string name="desktop_schedule_problem_cron">Cron 表达式是五段。</string>
     <string name="desktop_schedule_problem_session">选一个会话。</string>
 
-    <string name="desktop_team_title">团队看板</string>
-    <string name="desktop_team_enable">Agent Team</string>
-    <string name="desktop_team_enable_summary">让 Agent 把工作拆开，分给队友并行做</string>
     <string name="desktop_team_off">未开启</string>
-    <string name="desktop_team_off_summary">这个会话没有开启 Agent Team。</string>
     <string name="desktop_team_on_empty">已开启 · 还没有任务</string>
     <string name="desktop_team_empty">团队还没有建任务。</string>
     <string name="desktop_team_counts">完成 %1$d / %2$d</string>
@@ -109,7 +105,6 @@
     <string name="desktop_team_owner">由 %1$s 负责</string>
     <string name="desktop_team_blocked">等 %1$s</string>
 
-    <string name="desktop_context_title">上下文占用</string>
     <string name="desktop_context_none">还没有数据</string>
     <string name="desktop_context_used_of">%1$s / %2$s（%3$d%%）</string>
     <string name="desktop_context_system">系统提示</string>

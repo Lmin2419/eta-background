@@ -78,7 +78,7 @@ class OnboardingTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue("onboarding-$suffix must not be blank", shot.ink > 300)
-            listOf("Getting started", "Choose a model", "Turn on accessibility").forEach { e ->
+            listOf("Getting Started", "Choose a Model", "Turn on Accessibility").forEach { e ->
                 assertTrue("onboarding-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
         }

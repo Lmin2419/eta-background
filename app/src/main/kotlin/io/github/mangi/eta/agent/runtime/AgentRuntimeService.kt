@@ -51,7 +51,6 @@ import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.overlay.AgentHapticFeedback
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
-import io.github.mangi.eta.agent.overlay.cameraRingAdjust
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.agent.overlay.AgentOverlayCapsule
 import io.github.mangi.eta.agent.overlay.AgentOverlayClearance
@@ -120,21 +119,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private var windowManager: WindowManager? = null
     private var glowView: ComposeView? = null
     private var runtimeGlowEnabled = true
-    private val runtimeGlowIntensity = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT)
-    private var runtimeGlowStyle = io.github.mangi.eta.data.model.AppearanceGlowStyle.SMART
-    private var runtimeGlowMark = io.github.mangi.eta.data.model.AppearanceGlowMark.CAMERA
-    // 智能流光：AI 在操作屏幕时四周细光，后台干活时摄像头小光圈（AmbientGlowPolicy）。
-    private val glowPresence = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.agent.overlay.GlowPresence.CAMERA)
     // 当前光效窗口是真的在画流光（而不是只为保持亮屏的 1×1 空窗口）。
     private var glowWindowVisual = false
-    /** 摄像头开孔位置；横竖屏切换后重新取（2026111625）。 */
-    private val glowCutout = androidx.compose.runtime.mutableStateOf<android.graphics.RectF?>(null)
     private var endPulseParams: WindowManager.LayoutParams? = null
     private val rotationWatcher by lazy {
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher(this) { refitGlowWindows() }
     }
     private var endPulseView: ComposeView? = null
-    private val cameraRingAdjust = androidx.compose.runtime.mutableStateOf(io.github.mangi.eta.agent.overlay.CameraRingAdjust.AUTO)
     // Fail closed until the persisted preference is loaded; this controls only the legacy fallback.
     private var taskCompletionAlertsEnabled = false
     private var capsuleView: ComposeView? = null
@@ -214,13 +205,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         serviceScope.launch {
             AppearanceSettingsRepository.settingsFlow().collect { appearance ->
                 taskCompletionAlertsEnabled = appearance.taskCompletionAlertsEnabled
-                runtimeGlowIntensity.value = appearance.runtimeGlowIntensity
-                cameraRingAdjust.value = appearance.cameraRingAdjust()
-                if (runtimeGlowStyle != appearance.runtimeGlowStyle || runtimeGlowMark != appearance.runtimeGlowBackgroundMark) {
-                    runtimeGlowStyle = appearance.runtimeGlowStyle
-                    runtimeGlowMark = appearance.runtimeGlowBackgroundMark
-                    publishExecutionState()
-                }
                 if (runtimeGlowEnabled != appearance.runtimeGlowEnabled) {
                     runtimeGlowEnabled = appearance.runtimeGlowEnabled
                     glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
@@ -1334,10 +1318,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
         val selected = active.firstOrNull { it.runId == guiControl.state.value.ownerRunId }
             ?: displayedRun?.takeIf { it in active } ?: active.lastOrNull()
-        val guiNow = guiControl.state.value
-        val operatingScreen = !guiNow.userPaused && guiNow.ownerRunId?.let(runs::get)?.session
-            ?.let { !it.isTerminal && !it.controller.isPaused && !it.controller.isCancelled } == true
-        glowPresence.value = io.github.mangi.eta.agent.overlay.AmbientGlowPolicy.presence(runtimeGlowStyle, operatingScreen, runtimeGlowMark)
         if (selected != null) {
             if (displayedRun !== selected) bindDisplayedRun(selected)
             state.value = selected.overlayState.copy(status = taskStatus(selected),
@@ -1439,17 +1419,16 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
         if ((showGlow || keepScreenOn.value) && glowView == null) {
             val corners = screenCornerRadii()
-            glowCutout.value = io.github.mangi.eta.agent.overlay.CameraCutoutLocator.bounds(overlayContext())
+
             rotationWatcher.start()
-            val sweep = runtimeGlowStyle == io.github.mangi.eta.data.model.AppearanceGlowStyle.SMART
+
             val glow = createOverlayComposeView {
                 if (showGlow) {
                     androidx.compose.runtime.DisposableEffect(Unit) {
                         io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing.value = true
                         onDispose { io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing.value = false }
                     }
-                    AgentOverlayGlow(state = ambientState.value, corners = corners, intensity = runtimeGlowIntensity.value,
-                        presence = glowPresence.value, cameraCutout = glowCutout.value, startSweep = sweep, ringAdjust = cameraRingAdjust.value)
+                    AgentOverlayGlow(state = ambientState.value, corners = corners, startSweep = true)
                 }
             }
             val glowLp = glowLayoutParams().apply {
@@ -1765,7 +1744,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 横竖屏切换后：光效窗口按新的屏幕大小铺满，开孔位置重新取。 */
     private fun refitGlowWindows() {
         val wm = windowManager ?: return
-        glowCutout.value = io.github.mangi.eta.agent.overlay.CameraCutoutLocator.bounds(overlayContext())
+
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowParams)
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
     }
@@ -1807,7 +1786,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (endPulseView != null) return
         val wm = windowManager ?: return
         val corners = screenCornerRadii()
-        val intensity = runtimeGlowIntensity.value
+        val intensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT
         val view = createOverlayComposeView {
             AgentOverlayEndPulse(corners, intensity) { mainHandler.post { removeEndPulse() } }
         }

@@ -42,7 +42,7 @@ class ActionSafetyScreenTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue("safety-$suffix must not be blank", shot.ink > 300)
-            listOf("Hand off safely", "Paying", "Sending", "Deleting", "支付宝", "招商银行", "Add an app").forEach { e ->
+            listOf("Hand Off Safely", "Paying", "Sending", "Deleting", "支付宝", "招商银行", "Add an app").forEach { e ->
                 assertTrue("safety-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
             assertTrue("safety-$suffix 不该列出没受保护的微信：$seen", seen.none { it == "微信" })
@@ -70,7 +70,7 @@ class ActionSafetyScreenTest {
                 }
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
-            listOf("AI activity log", "Today", "Tapped “发送”", "Typed 12 characters", "Asked you", "Blocked", "Clear all entries").forEach { e ->
+            listOf("AI Activity Log", "Today", "Tapped “发送”", "Typed 12 characters", "Asked you", "Blocked", "Clear all entries").forEach { e ->
                 assertTrue("timeline-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
         }

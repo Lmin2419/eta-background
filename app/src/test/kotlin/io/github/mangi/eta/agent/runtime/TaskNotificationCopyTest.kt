@@ -15,17 +15,17 @@ import org.robolectric.annotation.Config
 class TaskNotificationCopyTest {
     private val resources get() = RuntimeEnvironment.getApplication().resources
     private fun card(status: AgentOverlayStatus = AgentOverlayStatus.Reasoning) = TaskNotificationState("notice", "chat", "Task", status)
-    @Test fun titleKeepsAppPrefixAndNeverBreaksSurrogatePairs() {
-        assertEquals("App · Task", taskNotificationCopy(resources, card(), "App").title)
+    @Test fun titleShowsTaskWithoutRepeatingAppAndNeverBreaksSurrogatePairs() {
+        assertEquals("Task", taskNotificationCopy(resources, card(), "App").title)
         assertEquals("Task", taskNotificationCopy(resources, card(), null).title)
         val long = taskNotificationCopy(resources, card().copy(title = "😀".repeat(50)), "App").title
-        assertTrue(long.startsWith("App · ")); assertTrue(long.length <= 60)
+        assertTrue(long.startsWith("😀")); assertTrue(long.length <= 60)
         assertFalse(long.dropLast(1).last().isHighSurrogate())
     }
     @Test fun runningUsesKnownStepButNeverStreamsThoughtIntoNotification() {
         val card = card().copy(streamPreview = "private reasoning")
         val withStep = taskNotificationCopy(resources, card, null, 7).body
-        assertTrue(withStep.endsWith(resources.getString(R.string.task_notice_step, 7)))
+        assertTrue(withStep.startsWith(resources.getString(R.string.task_notice_step, 7)))
         assertFalse(withStep.contains("private reasoning"))
         val noStep = taskNotificationCopy(resources, card, null).body
         assertFalse(noStep.contains("7")); assertFalse(noStep.contains(" · "))

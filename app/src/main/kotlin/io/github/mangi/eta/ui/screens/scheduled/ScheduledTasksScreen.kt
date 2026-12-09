@@ -187,6 +187,7 @@ internal fun ScheduledTasksScreen(
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
 ) {
+    io.github.mangi.eta.ui.components.EtaFirstVisitTip("schedule", R.string.hig_schedule_tip)
     val context = LocalContext.current
     val model = rememberScheduledTasksModel()
     MiuixScaffoldPage(

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.scheduler
 
+import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,8 +33,10 @@ internal object ScheduledTaskNotificationManager {
             NotificationChannel(
                 CHANNEL_RESULTS,
                 context.getString(R.string.scheduled_notification_channel_results),
-                NotificationManager.IMPORTANCE_DEFAULT,
+                NotificationManager.IMPORTANCE_LOW,
             ).apply {
+                setSound(null, null)
+                enableVibration(false)
                 description = context.getString(R.string.scheduled_notification_channel_results_desc)
             }
         )
@@ -62,11 +65,11 @@ internal object ScheduledTaskNotificationManager {
             context.getString(R.string.scheduled_notification_completed_fallback)
         }
         val contentIntent = buildOpenRunIntent(context, task.id, run.archiveConversationKey)
-        val notification = Notification.Builder(context, CHANNEL_RESULTS)
+        val notification = privateNotification(context, CHANNEL_RESULTS, R.string.route_scheduled_tasks)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(BRAND_COLOR)
             .setContentTitle(task.name.ifBlank { context.getString(R.string.route_scheduled_tasks) })
-            .setContentText(cleanSummary)
+            .setContentText(cleanSummary.lineSequence().first().take(120))
             .setStyle(Notification.BigTextStyle().bigText(cleanSummary.take(600)))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
@@ -100,7 +103,7 @@ internal object ScheduledTaskNotificationManager {
             context.getString(R.string.scheduled_notification_failed_fallback)
         }
         val contentIntent = buildOpenTaskDetailIntent(context, task.id)
-        val notification = Notification.Builder(context, CHANNEL_ALERTS)
+        val notification = privateNotification(context, CHANNEL_ALERTS, R.string.route_scheduled_tasks)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(BRAND_COLOR)
             .setContentTitle(title)
@@ -140,7 +143,7 @@ internal object ScheduledTaskNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val detailIntent = buildOpenTaskDetailIntent(context, task.id)
-        val notification = Notification.Builder(context, CHANNEL_ALERTS)
+        val notification = privateNotification(context, CHANNEL_ALERTS, R.string.route_scheduled_tasks)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(BRAND_COLOR)
             .setContentTitle(context.getString(R.string.scheduled_notification_gui_ready_title, task.name))

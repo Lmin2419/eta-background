@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.terminal
 
+import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -32,12 +33,11 @@ internal object BackgroundCommandNotification {
             "interrupted" -> context.getString(R.string.execution_bg_cmd_interrupted)
             else -> context.getString(R.string.execution_bg_cmd_failed)
         }
-        val notification = Notification.Builder(context, CHANNEL)
+        val notification = privateNotification(context, CHANNEL, R.string.route_terminal)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(task.description.ifBlank { context.getString(R.string.execution_bg_cmd_open_hint) })
             .setSubText(task.exitCode?.let { context.getString(R.string.execution_bg_cmd_exit_code, it) })
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)

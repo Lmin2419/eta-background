@@ -31,20 +31,20 @@
     <string name="auth_err_oidc_identity_invalid">无法验证登录账号，请重新登录</string>
     <string name="auth_err_oidc_token_invalid">授权服务返回了无效的身份凭据</string>
 
-    <string name="mcp_err_server_not_found">MCP 服务器不存在</string>
-    <string name="mcp_err_tool_empty">MCP 工具返回为空</string>
-    <string name="mcp_err_init_empty">MCP initialize 返回为空</string>
-    <string name="mcp_err_unsupported_protocol">MCP 服务器返回了不支持的协议版本</string>
-    <string name="mcp_err_client_closed">MCP 客户端已关闭</string>
-    <string name="mcp_err_tools_list_empty">MCP tools/list 返回为空</string>
-    <string name="mcp_err_tools_list_legacy">MCP tools/list 返回了旧协议结果</string>
-    <string name="mcp_err_tools_list_unsupported">MCP tools/list 返回了不支持的结果类型</string>
-    <string name="mcp_err_client_busy">MCP 客户端正在执行其他请求</string>
-    <string name="mcp_err_body_empty">MCP 响应正文为空</string>
-    <string name="mcp_err_id_mismatch">MCP 响应 id 不匹配</string>
-    <string name="mcp_err_missing_result">MCP 响应缺少 result</string>
-    <string name="mcp_err_response_too_large">MCP 响应超过大小限制</string>
-    <string name="mcp_err_http_status">MCP 请求失败：HTTP %1$d %2$s</string>
-    <string name="mcp_err_protocol_code">MCP 协议错误：code=%1$d %2$s</string>
-    <string name="mcp_err_invalid_url">MCP 地址无效</string>
+    <string name="mcp_err_server_not_found">外部工具不存在</string>
+    <string name="mcp_err_tool_empty">外部工具返回为空</string>
+    <string name="mcp_err_init_empty">外部工具 initialize 返回为空</string>
+    <string name="mcp_err_unsupported_protocol">外部工具返回了不支持的协议版本</string>
+    <string name="mcp_err_client_closed">外部工具客户端已关闭</string>
+    <string name="mcp_err_tools_list_empty">外部工具 tools/list 返回为空</string>
+    <string name="mcp_err_tools_list_legacy">外部工具 tools/list 返回了旧协议结果</string>
+    <string name="mcp_err_tools_list_unsupported">外部工具 tools/list 返回了不支持的结果类型</string>
+    <string name="mcp_err_client_busy">外部工具客户端正在执行其他请求</string>
+    <string name="mcp_err_body_empty">外部工具响应正文为空</string>
+    <string name="mcp_err_id_mismatch">外部工具响应 id 不匹配</string>
+    <string name="mcp_err_missing_result">外部工具响应缺少 result</string>
+    <string name="mcp_err_response_too_large">外部工具响应超过大小限制</string>
+    <string name="mcp_err_http_status">外部工具请求失败：HTTP %1$d %2$s</string>
+    <string name="mcp_err_protocol_code">外部工具协议错误：code=%1$d %2$s</string>
+    <string name="mcp_err_invalid_url">外部工具地址无效</string>
 </resources>

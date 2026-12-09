@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
-import io.github.mangi.eta.agent.overlay.GlowPresence
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.data.model.AppearanceGlowIntensity
 import io.github.mangi.eta.data.model.AppearanceGlowPalette
@@ -75,16 +74,16 @@ class LiveAssistantGlowTest {
         }
     }
 
-    @Test fun screenEdgeRepaintsInPlace() = checkOverlay(GlowPresence.EDGE)
-    @Test fun cameraRingRepaintsInPlace() = checkOverlay(GlowPresence.CAMERA)
-    @Test fun topBarRepaintsInPlace() = checkOverlay(GlowPresence.TOP_BAR)
+    @Test fun screenEdgeRepaintsInPlace() = checkOverlay("edge", 24f, false)
+    @Test fun squareScreenEdgeRepaintsInPlace() = checkOverlay("square-edge", 0f, false)
+    @Test fun roundedScreenEdgeRepaintsAfterStartSweep() = checkOverlay("start-edge", 50f, true)
 
     @Test fun completionFlashRepaintsDuringTheSamePulse() = checkOpenWindow(shot = "completion", initialFrames = 9, finalFrames = 1) {
         AgentOverlayEndPulse(ScreenCornerRadii(24f, 24f, 24f, 24f), AppearanceGlowIntensity.STANDARD) {}
     }
 
-    private fun checkOverlay(presence: GlowPresence) = checkOpenWindow(shot = presence.name.lowercase()) {
-        AgentOverlayGlow(AgentOverlayState(), ScreenCornerRadii(24f, 24f, 24f, 24f), presence = presence)
+    private fun checkOverlay(shot: String, radius: Float, startSweep: Boolean) = checkOpenWindow(shot = shot) {
+        AgentOverlayGlow(AgentOverlayState(), ScreenCornerRadii(radius, radius, radius, radius), startSweep = startSweep)
     }
 
     private fun checkOpenWindow(shot: String, initialFrames: Int = 90, finalFrames: Int = 5, content: @Composable () -> Unit) {

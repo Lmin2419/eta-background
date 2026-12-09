@@ -31,20 +31,20 @@
     <string name="auth_err_oidc_identity_invalid">無法驗證登入帳號，請重新登入</string>
     <string name="auth_err_oidc_token_invalid">授權服務回傳了無效的身分憑證</string>
 
-    <string name="mcp_err_server_not_found">MCP 伺服器不存在</string>
-    <string name="mcp_err_tool_empty">MCP 工具回傳為空</string>
-    <string name="mcp_err_init_empty">MCP initialize 回傳為空</string>
-    <string name="mcp_err_unsupported_protocol">MCP 伺服器回傳了不支援的協定版本</string>
-    <string name="mcp_err_client_closed">MCP 用戶端已關閉</string>
-    <string name="mcp_err_tools_list_empty">MCP tools/list 回傳為空</string>
-    <string name="mcp_err_tools_list_legacy">MCP tools/list 回傳了舊協定結果</string>
-    <string name="mcp_err_tools_list_unsupported">MCP tools/list 回傳了不支援的結果類型</string>
-    <string name="mcp_err_client_busy">MCP 用戶端正在執行其他請求</string>
-    <string name="mcp_err_body_empty">MCP 回應正文為空</string>
-    <string name="mcp_err_id_mismatch">MCP 回應 id 不符</string>
-    <string name="mcp_err_missing_result">MCP 回應缺少 result</string>
-    <string name="mcp_err_response_too_large">MCP 回應超過大小限制</string>
-    <string name="mcp_err_http_status">MCP 請求失敗：HTTP %1$d %2$s</string>
-    <string name="mcp_err_protocol_code">MCP 協定錯誤：code=%1$d %2$s</string>
-    <string name="mcp_err_invalid_url">MCP 位址無效</string>
+    <string name="mcp_err_server_not_found">外部工具不存在</string>
+    <string name="mcp_err_tool_empty">外部工具回傳為空</string>
+    <string name="mcp_err_init_empty">外部工具 initialize 回傳為空</string>
+    <string name="mcp_err_unsupported_protocol">外部工具回傳了不支援的協定版本</string>
+    <string name="mcp_err_client_closed">外部工具用戶端已關閉</string>
+    <string name="mcp_err_tools_list_empty">外部工具 tools/list 回傳為空</string>
+    <string name="mcp_err_tools_list_legacy">外部工具 tools/list 回傳了舊協定結果</string>
+    <string name="mcp_err_tools_list_unsupported">外部工具 tools/list 回傳了不支援的結果類型</string>
+    <string name="mcp_err_client_busy">外部工具用戶端正在執行其他請求</string>
+    <string name="mcp_err_body_empty">外部工具回應正文為空</string>
+    <string name="mcp_err_id_mismatch">外部工具回應 id 不符</string>
+    <string name="mcp_err_missing_result">外部工具回應缺少 result</string>
+    <string name="mcp_err_response_too_large">外部工具回應超過大小限制</string>
+    <string name="mcp_err_http_status">外部工具請求失敗：HTTP %1$d %2$s</string>
+    <string name="mcp_err_protocol_code">外部工具協定錯誤：code=%1$d %2$s</string>
+    <string name="mcp_err_invalid_url">外部工具位址無效</string>
 </resources>

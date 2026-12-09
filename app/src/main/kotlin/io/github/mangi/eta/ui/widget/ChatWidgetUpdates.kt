@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 internal data class WidgetTasks(val count: Int, val conversationId: String?, val title: String,
-    val paused: Boolean, val currentStep: Int?, val totalSteps: Int?)
+    val paused: Boolean, val currentStep: Int?, val totalSteps: Int?,
+    val recent: List<io.github.mangi.eta.data.db.LauncherConversation> = emptyList())
 
 internal fun widgetTasks(cards: List<TaskNotificationState>): WidgetTasks {
     val active = cards.filterNot { it.completed }
@@ -50,7 +51,8 @@ internal object ChatWidgetUpdates {
     fun states(context: Context) = combine(
         AgentExecutionService.taskSnapshots.map(::widgetTasks).distinctUntilChanged(),
         AppearanceSettingsRepository.settingsFlow().map { widgetStyle(context, it) }.distinctUntilChanged(),
-    ) { tasks, style -> tasks to style }
+        io.github.mangi.eta.data.db.EtaDatabase.get(context).conversationDao().recentWidgetConversations().distinctUntilChanged(),
+    ) { tasks, style, recent -> tasks.copy(recent = recent) to style }
 
     suspend fun observe(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return

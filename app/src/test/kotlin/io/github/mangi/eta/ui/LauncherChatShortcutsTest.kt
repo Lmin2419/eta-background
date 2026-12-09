@@ -91,6 +91,10 @@ class LauncherChatShortcutsTest {
                 thinkingEnabled = false, createdAt = 0L, updatedAt = i.toLong()) })
             suspend fun ids() = dao.recentLauncherConversations().first().map { it.id }
             assertEquals(listOf("c5", "c4", "c3"), ids())
+            dao.updatePinnedAt("c1", 1)
+            assertEquals(listOf("c1", "c5", "c4"), ids())
+            assertEquals(listOf("c5", "c4"), dao.recentWidgetConversations().first().map { it.id })
+            dao.updatePinnedAt("c1", null)
             dao.updateArchivedAt("c5", 100)
             dao.deleteConversation("c4")
             assertEquals(listOf("c3", "c2", "c1"), ids())

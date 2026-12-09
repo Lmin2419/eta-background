@@ -330,7 +330,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
             MiuixDialogActions(
-                confirmText = stringResource(R.string.action_confirm),
+                confirmText = stringResource(R.string.action_save),
                 onCancel = onDismiss,
                 onConfirm = { onConfirm(argb) },
                 modifier = Modifier.padding(top = 16.dp),

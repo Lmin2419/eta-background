@@ -67,7 +67,7 @@ internal fun widgetStyle(context: Context, appearance: AppearanceSettings): Widg
 }
 
 internal class ChatWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(DpSize(150.dp, 64.dp), DpSize(205.dp, 130.dp)))
+    override val sizeMode = SizeMode.Responsive(setOf(DpSize(150.dp, 64.dp), DpSize(205.dp, 130.dp), DpSize(250.dp, 180.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val states = ChatWidgetUpdates.states(context)
@@ -107,11 +107,23 @@ internal fun ChatWidgetContent(tasks: WidgetTasks, style: WidgetStyle) {
         .semantics { contentDescription = context.getString(R.string.widget_compose) }
     if (expanded) {
         Column(background, verticalAlignment = Alignment.CenterVertically) {
-            Row(compose.fillMaxWidth().height(48.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(compose.fillMaxWidth().height(if (tasks.recent.isEmpty()) 48.dp else 44.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 ComposerLabel(style)
             }
             Spacer(GlanceModifier.height(6.dp))
             TaskRow(tasks, style, compact = false, modifier = GlanceModifier.fillMaxWidth().defaultWeight())
+            if (tasks.recent.isNotEmpty()) {
+                Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    tasks.recent.forEach { chat ->
+                        val label = chat.title.ifBlank { context.getString(R.string.hig_widget_untitled) }
+                        Row(GlanceModifier.defaultWeight().fillMaxHeight().clickable(actionStartActivity(widgetLaunch(context, chat.id)))
+                            .semantics { contentDescription = label }.padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(label, style = TextStyle(color = style.color { it.text }, fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     } else {
         Row(background, verticalAlignment = Alignment.CenterVertically) {

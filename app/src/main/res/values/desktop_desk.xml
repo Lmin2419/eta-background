@@ -98,11 +98,7 @@
     <string name="desktop_schedule_problem_cron">A cron expression has five fields.</string>
     <string name="desktop_schedule_problem_session">Pick a conversation.</string>
 
-    <string name="desktop_team_title">Team board</string>
-    <string name="desktop_team_enable">Agent Team</string>
-    <string name="desktop_team_enable_summary">Lets the agent split the work and hand parts to teammates</string>
     <string name="desktop_team_off">Off</string>
-    <string name="desktop_team_off_summary">Agent Team is off for this conversation.</string>
     <string name="desktop_team_on_empty">On · no tasks yet</string>
     <string name="desktop_team_empty">The team hasn\'t created any tasks yet.</string>
     <string name="desktop_team_counts">%1$d of %2$d done</string>
@@ -112,7 +108,6 @@
     <string name="desktop_team_owner">by %1$s</string>
     <string name="desktop_team_blocked">waiting on %1$s</string>
 
-    <string name="desktop_context_title">Context usage</string>
     <string name="desktop_context_none">No data yet</string>
     <string name="desktop_context_used_of">%1$s of %2$s (%3$d%%)</string>
     <string name="desktop_context_system">System prompt</string>

@@ -26,8 +26,7 @@ internal fun taskNotificationCopy(
 )
 
 private fun buildTitle(task: TaskNotificationState, appName: String?): String {
-    return listOfNotNull(appName?.trim()?.takeIf(String::isNotEmpty), task.title.trim().takeIf(String::isNotEmpty))
-        .joinToString(SEP).truncateForTitle()
+    return task.title.lineSequence().first().trim().ifEmpty { appName.orEmpty().trim() }.truncateForTitle()
 }
 
 private fun String.truncateForTitle(): String =
@@ -45,15 +44,12 @@ private fun buildBody(
 
     when (status) {
         TaskVisualStatus.Running -> {
-            // 保留 localizedText 的自然语法（可能已含"正在执行：X"），不叠加"正在"
-            parts += resources.getString(
-                R.string.task_notice_running,
-                task.status.localizedText(resources),
-            )
-            if (task.plan != null) {
-                parts += resources.getString(R.string.task_plan_step, task.plan.current, task.plan.total, task.plan.text)
-            } else if (step != null && step > 0) {
-                parts += resources.getString(R.string.task_notice_step, step)
+            val plan = task.plan
+            if (plan != null) {
+                parts += resources.getString(R.string.task_plan_step, plan.current, plan.total, plan.text)
+            } else {
+                if (step != null && step > 0) parts += resources.getString(R.string.task_notice_step, step)
+                parts += task.status.localizedText(resources)
             }
         }
         TaskVisualStatus.Attention -> {

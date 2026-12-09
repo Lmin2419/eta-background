@@ -23,48 +23,39 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AmbientGlowTest {
+    private fun perimeter(width: Float, height: Float, radius: Float, density: Float = 2f) =
+        screenEdgePath(width, height, ScreenCornerRadii(radius, radius, radius, radius), density)
+
     @Test
-    fun smartGlowUsesEdgeOnlyWhileOperatingTheScreen() {
-        assertEquals(GlowPresence.EDGE, AmbientGlowPolicy.presence(AppearanceGlowStyle.SMART, mainScreenOwned = true))
-        assertEquals(GlowPresence.CAMERA, AmbientGlowPolicy.presence(AppearanceGlowStyle.SMART, mainScreenOwned = false))
-        assertEquals(GlowPresence.EDGE, AmbientGlowPolicy.presence(AppearanceGlowStyle.FULL, mainScreenOwned = false))
+    fun continuousEdgeEnclosesTheWholeDisplay() {
+        val path = perimeter(720f, 1560f, 80f)
+        val bounds = RectF().also { path.computeBounds(it, true) }
+        assertEquals(3f, bounds.left, 1f)
+        assertEquals(717f, bounds.right, 1f)
+        assertEquals(3f, bounds.top, 1f)
+        assertEquals(1557f, bounds.bottom, 1f)
     }
 
     @Test
-    fun cameraRingWrapsTheCutoutOrFallsBackToTopCenter() {
-        val density = 2f
-        val ring = AmbientGlowPolicy.cameraRing(RectF(340f, 30f, 380f, 70f), 720f, density)
-        val gap = AmbientGlowPolicy.RING_GAP_DP * density
-        assertEquals(RectF(340f - gap, 30f - gap, 380f + gap, 70f + gap), ring)
-
-        val fallback = AmbientGlowPolicy.cameraRing(null, 720f, density)
-        assertEquals(360f, fallback.centerX(), 0.01f)
-        assertEquals(AmbientGlowPolicy.FALLBACK_RING_WIDTH_DP * density, fallback.width(), 0.01f)
-        assertTrue(fallback.top > 0f)
+    fun edgeUsesDisplayDensityForItsInset() {
+        for (density in listOf(1f, 2f, 3f)) {
+            val path = perimeter(1080f, 2400f, 120f, density)
+            val bounds = RectF().also { path.computeBounds(it, true) }
+            assertEquals(1.5f * density, bounds.left, 1f)
+            assertEquals(1080f - 1.5f * density, bounds.right, 1f)
+        }
     }
 
     @Test
-    fun tallReportedCutoutBecomesACircleAndUserAdjustmentsApply() {
-        val density = 3f
-        // ColorOS 一类：报给应用的范围比摄像头孔高出一大截。
-        val tall = RectF(500f, 0f, 580f, 140f)
-        val ring = AmbientGlowPolicy.cameraRing(tall, 1080f, density)
-        assertEquals(ring.width(), ring.height(), 0.01f)
-        assertEquals(540f, ring.centerX(), 0.01f)
-        assertEquals(70f, ring.centerY(), 0.01f)
-
-        val moved = AmbientGlowPolicy.cameraRing(tall, 1080f, density, CameraRingAdjust(offsetXDp = 2f, offsetYDp = -4f, widthDp = 120f, heightDp = 30f))
-        assertEquals(540f + 6f, moved.centerX(), 0.01f)
-        assertEquals(70f - 12f, moved.centerY(), 0.01f)
-        assertEquals(360f, moved.width(), 0.01f)
-        assertEquals(90f, moved.height(), 0.01f)
-        // 只改偏移、宽高留 0：大小仍按开孔自动算。
-        val shifted = AmbientGlowPolicy.cameraRing(tall, 1080f, density, CameraRingAdjust(offsetYDp = 5f))
-        assertEquals(ring.width(), shifted.width(), 0.01f)
-        assertEquals(ring.centerY() + 15f, shifted.centerY(), 0.01f)
+    fun runningBorderDoesNotPaintTheCameraArea() {
+        val bitmap = Bitmap.createBitmap(720, 1560, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.GREEN; style = Paint.Style.STROKE; strokeWidth = 3f }
+        Canvas(bitmap).drawPath(perimeter(720f, 1560f, 80f), paint)
+        assertEquals(0, bitmap.getPixel(360, 34))
+        assertTrue(bitmap.getPixel(3, 780) != 0)
+        bitmap.recycle()
     }
 
-    /** 画出几帧给人看：后台小光圈、操作时细边框、开始流光、结束呼吸、无开孔时的顶边小胶囊。 */
     @Test
     fun renderFrames() {
         val density = 2f
@@ -98,56 +89,34 @@ class AmbientGlowTest {
             assertTrue("$name drew nothing", lit > 0)
         }
 
-        frame("1-background-camera-ring") {
-            drawCameraRing(AmbientGlowPolicy.cameraRing(cutout, width.toFloat(), density), colors, 40f, intensity, density, 1f)
-        }
-        frame("2-operating-edge") {
+        fun Canvas.paintEdge() {
             val (halo, line) = strokePaints(edgeShader(colors, width.toFloat(), height.toFloat(), 40f), 0, intensity, density, 1f)
             drawPath(edge, halo); drawPath(edge, line)
         }
+        frame("1-background-edge") { paintEdge() }
+        frame("2-operating-edge") { paintEdge() }
         frame("3-start-sweep") { drawStartSweep(edge, width.toFloat(), 0.35f, colors, intensity, density) }
         frame("4-end-pulse") { drawEndPulse(edge, width.toFloat(), height.toFloat(), 0.5f, colors, intensity, density) }
-        frame("5-no-cutout-fallback", withCutout = false) {
-            drawCameraRing(AmbientGlowPolicy.cameraRing(null, width.toFloat(), density), colors, 40f, intensity, density, 1f)
-        }
-        // 顶部光条：画一个展开的流体云（黑色胶囊）在摄像头那里，光条在它上方、贴着最上沿。
-        val capsule = RectF(width / 2f - 200f, 14f, width / 2f + 200f, 74f)
-        for ((name, phase) in listOf("6-top-bar-start" to 0.1f, "7-top-bar-flowing" to 0.55f, "8-top-bar-ends" to 0.92f)) {
-            frame(name) {
-                drawRoundRect(capsule, 30f, 30f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() })
-                drawTopBar(edge, width.toFloat(), 80f, colors, phase, intensity, density, 1f)
-            }
-        }
+        frame("5-no-cutout-edge", withCutout = false) { paintEdge() }
     }
 
-    /** 2026111624：后台提示可选顶部光条；操作屏幕时仍是四周细光，「整圈」一直是四周细光。 */
     @Test
-    fun topBarIsChosenOnlyForBackgroundWorkInSmartMode() {
-        val bar = io.github.mangi.eta.data.model.AppearanceGlowMark.TOP_BAR
-        assertEquals(GlowPresence.TOP_BAR, AmbientGlowPolicy.presence(AppearanceGlowStyle.SMART, mainScreenOwned = false, mark = bar))
-        assertEquals(GlowPresence.EDGE, AmbientGlowPolicy.presence(AppearanceGlowStyle.SMART, mainScreenOwned = true, mark = bar))
-        assertEquals(GlowPresence.EDGE, AmbientGlowPolicy.presence(AppearanceGlowStyle.FULL, mainScreenOwned = false, mark = bar))
-        assertEquals(GlowPresence.CAMERA, AmbientGlowPolicy.presence(AppearanceGlowStyle.SMART, mainScreenOwned = false))
+    fun endPulseIsInvisibleAtBothEndpoints() {
+        val bitmap = Bitmap.createBitmap(300, 660, Bitmap.Config.ARGB_8888)
+        for (phase in listOf(0f, 1f)) {
+            Canvas(bitmap).drawEndPulse(perimeter(300f, 660f, 30f), 300f, 660f, phase,
+                intArrayOf(android.graphics.Color.RED, android.graphics.Color.BLUE), AppearanceGlowIntensity.SOFT, 2f)
+            assertEquals(0, bitmap.getPixel(3, 330))
+        }
+        bitmap.recycle()
     }
 
-    /** 光条两端顺着圆角淡出：圆弧里的端点处为 0，过了圆角才全亮；没有圆角时两端也各淡出一小段。 */
     @Test
-    fun topBarFadesOutAlongTheRoundedCorners() {
-        val density = 3f
-        val width = 1080f
-        val radius = 120f
-        assertEquals(width / 2f - radius / 2f, TopBarGeometry.halfSpan(width, radius), 0.01f)
-        assertEquals(0f, TopBarGeometry.envelope(0f, width, radius, density), 0f)
-        assertEquals(0f, TopBarGeometry.envelope(30f, width, radius, density), 0f) // 还在圆弧里光条端点以外
-        val mid = TopBarGeometry.envelope(radius, width, radius, density)
-        assertTrue(mid > 0f && mid < 1f)
-        assertEquals(1f, TopBarGeometry.envelope(radius + 28f * density, width, radius, density), 0f)
-        assertEquals(1f, TopBarGeometry.envelope(width / 2f, width, radius, density), 0f)
-        // 左右对称。
-        assertEquals(TopBarGeometry.envelope(200f, width, radius, density), TopBarGeometry.envelope(width - 200f, width, radius, density), 0.0001f)
-        // 没有圆角：贴满整条顶边，两端各淡出 28dp。
-        assertEquals(width / 2f, TopBarGeometry.halfSpan(width, 0f), 0.01f)
-        assertEquals(0f, TopBarGeometry.envelope(0f, width, 0f, density), 0f)
-        assertTrue(TopBarGeometry.envelope(40f, width, 0f, density) in 0.01f..0.99f)
+    fun flatAndRoundedScreensBothKeepAClosedEdge() {
+        for (radius in listOf(0f, 40f, 120f)) {
+            val measure = android.graphics.PathMeasure(perimeter(720f, 1560f, radius), false)
+            assertTrue("radius=$radius", measure.isClosed)
+            assertTrue(measure.length > 2 * 1560f)
+        }
     }
 }

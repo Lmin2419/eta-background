@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -144,7 +145,7 @@ internal class DesktopReminders(private val context: Context, private val scope:
 
     private fun base(sessionId: String, id: Int): Notification.Builder {
         val channel = if (prefs.reminderSound) DesktopLinkService.CHANNEL_REMINDERS else DesktopLinkService.CHANNEL_REMINDERS_SILENT
-        return Notification.Builder(context, channel)
+        return privateNotification(context, channel, R.string.desktop_link_subtext)
             .setSmallIcon(io.github.mangi.eta.R.drawable.ic_notification)
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_MESSAGE)
@@ -213,7 +214,7 @@ internal class DesktopReminderReceiver : BroadcastReceiver() {
 
     private fun notifyResult(context: Context, manager: NotificationManager, id: Int, sessionId: String, text: String) {
         val channel = DesktopLinkService.CHANNEL_REMINDERS_SILENT
-        manager.notify(id, Notification.Builder(context, channel)
+        manager.notify(id, privateNotification(context, channel, R.string.desktop_link_subtext)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentText(text)
             .setAutoCancel(true)

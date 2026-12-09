@@ -57,7 +57,7 @@
     <string name="imagegen_preset_note_sf_flux_schnell">SiliconFlow · Ultra-fast text-to-image</string>
 
     <!-- Settings screen -->
-    <string name="imagegen_enable_title">Enable AI image generation</string>
+    <string name="imagegen_enable_title">Enable AI Image Generation</string>
     <string name="imagegen_enable_summary">When enabled, any chat model can automatically invoke image generation and editing tools, showing generated images directly in the conversation.</string>
     <string name="imagegen_section_service">Image service</string>
     <string name="imagegen_provider_channel">Provider</string>
@@ -97,15 +97,15 @@
     <string name="imagegen_quality_standard_auto">Standard (Auto)</string>
     <string name="imagegen_quality_high">High quality (High)</string>
     <string name="imagegen_resolution_fixed_by_model">%1$s (fixed by model)</string>
-    <string name="imagegen_doubao_watermark_title">Add AI watermark</string>
+    <string name="imagegen_doubao_watermark_title">Add AI Watermark</string>
     <string name="imagegen_doubao_watermark_summary">Off by default. When enabled, adds a Volcengine Ark watermark in the bottom-right corner.</string>
-    <string name="imagegen_qwen_prompt_extend_title">Smart prompt enhancement</string>
+    <string name="imagegen_qwen_prompt_extend_title">Smart Prompt Enhancement</string>
     <string name="imagegen_qwen_prompt_extend_summary">Let Qwen automatically enrich scene details (recommended).</string>
-    <string name="imagegen_qwen_watermark_title">Add Qwen-Image watermark</string>
+    <string name="imagegen_qwen_watermark_title">Add Qwen-Image Watermark</string>
     <string name="imagegen_default_off">Off by default</string>
-    <string name="imagegen_action_test">Test generation</string>
+    <string name="imagegen_action_test">Test Generation</string>
     <string name="imagegen_action_testing">Generating…</string>
-    <string name="imagegen_action_save_config">Save settings</string>
+    <string name="imagegen_action_save_config">Save Settings</string>
     <string name="imagegen_action_saving">Saving…</string>
     <string name="imagegen_section_local_images">Local images</string>
     <string name="imagegen_open_gallery">Generated images gallery</string>
@@ -115,7 +115,7 @@
         <item quantity="other">%1$d images · %2$s</item>
     </plurals>
     <string name="imagegen_test_preview_desc">Test generation preview</string>
-    <string name="imagegen_test_preview_title">Test succeeded, tap to view full image</string>
+    <string name="imagegen_test_preview_title">Test Succeeded, Tap to View Full Image</string>
     <string name="imagegen_test_saved_prompt">Connectivity test · Orange cat wearing a blue scarf</string>
 
     <!-- Settings store status & errors -->
@@ -132,12 +132,12 @@
     <!-- Gallery screen -->
     <string name="imagegen_action_clear">Clear</string>
     <string name="imagegen_gallery_clear_all_desc">Clear all</string>
-    <string name="imagegen_gallery_clear_title">Clear generated images</string>
+    <string name="imagegen_gallery_clear_title">Clear Generated Images</string>
     <plurals name="imagegen_gallery_clear_message">
         <item quantity="one">Delete %1$d locally cached image (about %2$s)? Images already saved to your system gallery will not be affected.</item>
         <item quantity="other">Delete %1$d locally cached images (about %2$s)? Images already saved to your system gallery will not be affected.</item>
     </plurals>
-    <string name="imagegen_gallery_delete_title">Delete this image</string>
+    <string name="imagegen_gallery_delete_title">Delete This Image</string>
     <string name="imagegen_gallery_delete_message">Once deleted, this local original image can no longer be loaded in chat history.</string>
     <string name="imagegen_gallery_deleted">Deleted</string>
     <string name="imagegen_gallery_delete_failed">Failed to delete. Please try again</string>
@@ -146,7 +146,7 @@
         <item quantity="other">Cleared %1$d local images</item>
     </plurals>
     <string name="imagegen_gallery_nothing_to_clear">No images to clear</string>
-    <string name="imagegen_gallery_empty_title">No generated images yet</string>
+    <string name="imagegen_gallery_empty_title">No Generated Images Yet</string>
     <string name="imagegen_gallery_empty_summary">Enable AI image generation and ask 胖小胖 to draw in chat to automatically save images here.</string>
     <plurals name="imagegen_gallery_header_summary">
         <item quantity="one">%1$d image · %2$s used (tap to view, save, or share)</item>
@@ -192,7 +192,7 @@
     <string name="imagegen_store_error_gallery_stream_failed">Could not open gallery output stream</string>
     <string name="imagegen_store_error_gallery_publish_failed">Failed to update gallery publish status</string>
     <string name="imagegen_store_error_share_prepare_failed">Could not prepare image for sharing</string>
-    <string name="imagegen_share_chooser_title">Share image</string>
+    <string name="imagegen_share_chooser_title">Share Image</string>
 
     <!-- Client labels & errors -->
     <string name="imagegen_client_label_openai">OpenAI Image</string>

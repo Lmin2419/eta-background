@@ -100,6 +100,7 @@ internal fun DesktopSessionsScreen(
     onOpenSettings: () -> Unit,
     onOpenSchedules: () -> Unit = {},
 ) {
+    io.github.mangi.eta.ui.components.EtaFirstVisitTip("desktop", R.string.hig_desktop_tip)
     val context = LocalContext.current
     val resources = LocalResources.current
     DisposableEffect(Unit) {

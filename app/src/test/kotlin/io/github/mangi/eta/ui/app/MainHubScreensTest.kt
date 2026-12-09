@@ -111,7 +111,7 @@ class MainHubScreensTest {
     }
 
     // 17.0：换成「任务 · 终端」，并打开「底部导航」设置小框。
-    @Test fun barEditor() = shoot("bar-editor", HubTab.Me, listOf("Bottom bar", "Slot 2", "Slot 3", "Hide", "Reset", "Done")) {
+    @Test fun barEditor() = shoot("bar-editor", HubTab.Me, listOf("Bottom Bar", "Slot 2", "Slot 3", "Hide", "Reset", "Done")) {
         val slots = listOf(HubTab.Tasks, HubTab.Terminal)
         Hub(HubTab.Me, HubBar.tabs(slots))
         HubBarEditorDialog(show = true, slots = slots, onSave = {}, onDismiss = {})
@@ -394,7 +394,7 @@ class MainHubScreensTest {
 
     @Test fun chatTab() = shoot("chat", HubTab.Chat, listOf("整理本周工作进展", "Ask anything", "Chats", "Computer", "Me"))
 
-    @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default model", "示例模型", "Skills"))
+    @Test fun meTab() = shoot("me", HubTab.Me, listOf("Default Model", "示例模型", "Skills"))
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
@@ -450,7 +450,7 @@ class MainHubScreensTest {
         var picked: String? = null
         var seen = emptyList<String>()
         val shot = DeviceModeScreens.capture("hub-me-model-chooser", deviceMode = false, act = { panel ->
-            panel.click(panel.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Default model" } })
+            panel.click(panel.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Default Model" } })
             panel.advance(40)
             seen = panel.texts()
             panel.click(panel.nodes().last { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "备用模型" } })
@@ -462,7 +462,7 @@ class MainHubScreensTest {
             }
         }
         assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
-        assertTrue("没弹出选择默认模型：$seen", seen.any { "Choose the default model" in it })
+        assertTrue("没弹出选择默认模型：$seen", seen.any { "Choose the Default Model" in it })
         assertTrue(seen.any { "备用模型" in it })
         assertEquals("m2", picked)
     }

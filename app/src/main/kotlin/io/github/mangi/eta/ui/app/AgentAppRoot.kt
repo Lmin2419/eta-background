@@ -1582,9 +1582,6 @@ fun AgentAppRoot(
             entry<AppRoute.LocalDiagnostics>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.LocalDiagnosticsScreen(onBack = ::popRoute)
             }
-            entry<AppRoute.CameraRingSettings>(swipeDismiss = swipeDismiss) {
-                io.github.mangi.eta.ui.screens.settings.CameraRingSettingsScreen(onBack = ::popRoute)
-            }
             entry<AppRoute.DataBackup>(swipeDismiss = swipeDismiss) {
                 DataBackupScreen(
                     context = context,
