@@ -49,7 +49,7 @@ class TouchTargetAuditTest {
     @Test fun home() = audit("home") { DeviceModeScreens.HomeWorkbench() }
     @Test fun conversation() = audit("chat") { DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "对话") }
     @Test fun desktop() = audit("desktop") { DeviceModeScreens.DesktopChat() }
-    @Test fun settings() = audit("settings", setOf("模型")) { DeviceModeScreens.Settings() }
+    @Test fun settings() = audit("settings", setOf("模型提供商", "常用")) { DeviceModeScreens.Settings() }
     @Test fun appearance() = audit("appearance", setOf("颜色与主题")) { DeviceModeScreens.Appearance() }
     @Test fun tasks() = audit("tasks") {
         val context = LocalContext.current

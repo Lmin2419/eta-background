@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.DisposableEffect
@@ -164,6 +165,13 @@ internal fun DataBackupScreen(
         item(key = "actions-title") {
             EtaPreferenceGroupTitle(stringResource(R.string.data_backup_actions))
         }
+        if (busy) item(key = "transfer-progress") {
+            // The backup provider does not expose a total for a compressed/encrypted stream.
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                top.yukonga.miuix.kmp.basic.LinearProgressIndicator()
+                Text(stringResource(R.string.data_backup_working), style = MiuixTheme.textStyles.footnote1)
+            }
+        }
         item(key = "actions-card") {
             EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                 EtaArrowPreference(
@@ -176,16 +184,12 @@ internal fun DataBackupScreen(
                 EtaPreferenceDivider(hasLeading = true)
                 EtaArrowPreference(
                     title = stringResource(R.string.data_backup_export),
-                    summary = if (busy) {
-                        stringResource(R.string.data_backup_working)
-                    } else {
-                        stringResource(R.string.data_backup_export_summary)
-                    },
+                    summary = stringResource(R.string.data_backup_export_summary),
                     enabled = !busy,
                     startAction = {
                         BackupIcon(
                             icon = EtaSymbols.Download,
-                            loading = busy,
+                            loading = false,
                         )
                     },
                     onClick = {

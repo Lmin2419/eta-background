@@ -73,6 +73,8 @@ internal fun HomeConversationTopBar(
     // 09 第五期 5.1：标题胶囊菜单里的「多选消息」。
     onSelectMessages: (() -> Unit)? = null,
     onFindMessages: (() -> Unit)? = null,
+    onConversationSettings: (() -> Unit)? = null,
+    onShareConversation: (() -> Unit)? = null,
 ) {
     val moreAnchor = rememberEtaMenuAnchor()
     var more by remember { mutableStateOf(false) }
@@ -156,6 +158,8 @@ internal fun HomeConversationTopBar(
     val conversationActions = ConversationMenuActions(
         onRename = onRename?.takeIf { titled }?.let { rename -> { settings = false; rename() } },
         onExport = if (titled && canExport) ({ settings = false; onExport() }) else null,
+        onSettings = onConversationSettings,
+        onShare = onShareConversation?.takeIf { canExport },
         onFindMessages = onFindMessages?.let { find -> { settings = false; find() } },
         onSelectMessages = onSelectMessages?.takeIf { titled }?.let { select -> { settings = false; select() } },
     )
@@ -299,7 +303,7 @@ private fun ModelPopover(
                 EtaMenuItem(stringResource(R.string.eta_manage_models_ellipsis), onClick = onManageModels)
                 if (conversation.any) {
                     EtaMenuDivider()
-                    ConversationMenuItems(conversation)
+                    ConversationMenuItems(conversation, onDismiss)
                 }
             }
         }
@@ -338,14 +342,16 @@ private fun PresetMenuItems(state: PresetMenuState, models: AgentModelPickerUiSt
 
 /** 标题胶囊菜单里「这个对话」的操作；为 null 的不显示（新对话没有标题时两项都不显示）。 */
 internal class ConversationMenuActions(val onRename: (() -> Unit)?, val onExport: (() -> Unit)?,
-    val onSelectMessages: (() -> Unit)? = null, val onFindMessages: (() -> Unit)? = null) {
-    val any: Boolean get() = onRename != null || onExport != null || onSelectMessages != null || onFindMessages != null
+    val onSelectMessages: (() -> Unit)? = null, val onFindMessages: (() -> Unit)? = null, val onSettings: (() -> Unit)? = null, val onShare: (() -> Unit)? = null) {
+    val any: Boolean get() = onRename != null || onExport != null || onSelectMessages != null || onFindMessages != null || onSettings != null || onShare != null
 }
 
 @Composable
 private fun ConversationMenuItems(actions: ConversationMenuActions, close: () -> Unit = {}) {
     actions.onRename?.let { EtaMenuItem(stringResource(R.string.action_rename), onClick = { close(); it() }) }
     actions.onExport?.let { EtaMenuItem(stringResource(R.string.action_export), onClick = { close(); it() }) }
+    actions.onShare?.let { EtaMenuItem(stringResource(R.string.hig_share_conversation), onClick = { close(); it() }) }
+    actions.onSettings?.let { EtaMenuItem(stringResource(R.string.conversation_title_settings_title), onClick = { close(); it() }) }
     actions.onFindMessages?.let { EtaMenuItem(stringResource(R.string.find_chat_messages), onClick = { close(); it() }) }
     actions.onSelectMessages?.let { EtaMenuItem(stringResource(R.string.message_selection_start), onClick = { close(); it() }) }
 }

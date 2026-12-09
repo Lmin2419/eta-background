@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
@@ -107,7 +109,14 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     permissionHealthState: PermissionHealthUiState = PermissionHealthUiState(emptyList()),
 ) {
-    SettingsPageContent(context, onNavigate, onBack, permissionHealthState)
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    val field = mapOf<String, @Composable () -> Unit>("settings-search" to {
+        io.github.mangi.eta.ui.components.EtaSearchField(query, { query = it }, stringResource(R.string.hig_settings_search),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+    })
+    androidx.activity.compose.BackHandler(query.isNotBlank()) { query = "" }
+    SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
+        searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field)
 }
 
 @Composable
@@ -423,7 +432,7 @@ internal fun SettingsPageContent(
     }
 
     val appearance = LocalAppearanceSettings.current
-    val groups = buildList {
+    val originalGroups = buildList {
         if (!assistantDetails) {
             settingGroup("section_models", R.string.eta_settings_models) {
                 put(R.string.ui_model_provider_e8c7f5) { title ->
@@ -480,6 +489,18 @@ internal fun SettingsPageContent(
                 }
             }
             settingGroup("section_conversation_memory", R.string.settings_conversation_memory) {
+                put(R.string.appearance_turn_stats) { label ->
+                    EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_turn_stats_summary),
+                        checked = appearance.showTurnStats, onCheckedChange = { enabled -> coroutineScope.launch {
+                            AppearanceSettingsRepository.update { it.copy(showTurnStats = enabled) }
+                        } })
+                }
+                put(R.string.appearance_fold_process) { label ->
+                    EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_fold_process_summary),
+                        checked = appearance.foldFinishedProcess, onCheckedChange = { enabled -> coroutineScope.launch {
+                            AppearanceSettingsRepository.update { it.copy(foldFinishedProcess = enabled) }
+                        } })
+                }
                 put(R.string.compaction_settings_title) { title ->
                     // 自动压缩开关挪进「上下文压缩」页（与后台压缩、压缩模型放在一起）。
                     EtaArrowPreference(
@@ -1037,6 +1058,12 @@ internal fun SettingsPageContent(
                 }
             }
             settingGroup("section_about", R.string.ui_about_bed172) {
+                put(R.string.appearance_render_diagnostics) { label ->
+                    EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_render_diagnostics_summary),
+                        checked = appearance.renderDiagnosticsEnabled, onCheckedChange = { enabled -> coroutineScope.launch {
+                            AppearanceSettingsRepository.update { it.copy(renderDiagnosticsEnabled = enabled) }
+                        } })
+                }
                 put(R.string.local_crashes_title) { title ->
                     EtaArrowPreference(
                         title = title,
@@ -1110,6 +1137,7 @@ internal fun SettingsPageContent(
         }
     }
     val resources = androidx.compose.ui.platform.LocalResources.current
+    val groups = originalGroups.higDirectory(includeMoved = searchQuery != null)
     val visibleGroups = if (searchQuery == null) groups else groups.matchingSettings(searchQuery, resources::getString)
     val rows = buildMap<String, @Composable () -> Unit> {
         putAll(header)

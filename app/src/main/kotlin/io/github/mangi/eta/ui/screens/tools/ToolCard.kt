@@ -63,62 +63,24 @@ internal fun ToolCard(
         AgentToolsAction.OpenEnhancements -> stringResource(R.string.tools_view_enhancements)
         else -> stringResource(R.string.ui_view_description)
     }
-    EtaFeatureCard(
+    io.github.mangi.eta.ui.components.EtaPreference(
         title = tool.title,
-        summary = description,
+        summary = listOfNotNull(description, requirementText).joinToString("\n"),
         modifier = modifier,
+        startAction = { EtaPreferenceIcon(icon = iconForTool(tool.id), tint = EtaPreferenceColors.Green) },
         onClick = { if (action != null) onAction(action) else showDescription = true },
-        icon = { EtaPreferenceIcon(icon = iconForTool(tool.id), tint = EtaPreferenceColors.Green) },
-        action = if (action != null) {
-            {
-                EtaIconButton(onClick = { showDescription = true }) {
-                    Icon(
-                        imageVector = EtaSymbols.Info,
-                        contentDescription = stringResource(R.string.ui_description_named, tool.title),
-                        modifier = Modifier.size(18.dp),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    )
-                }
+        endActions = {
+            if (action != null) EtaIconButton(onClick = { showDescription = true }) {
+                Icon(EtaSymbols.Info, stringResource(R.string.ui_description_named, tool.title))
             }
-        } else null,
-    ) {
-        requirementText?.let {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = it,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = actionText,
-                style = MiuixTheme.textStyles.footnote1,
-                color = if (action != null) MiuixTheme.colorScheme.primary
-                    else MiuixTheme.colorScheme.onSurfaceVariantActions,
-                modifier = Modifier.weight(1f),
-            )
-            if (action != null) {
-                Icon(
-                    imageVector = EtaSymbols.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MiuixTheme.colorScheme.primary,
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
             io.github.mangi.eta.ui.components.EtaSwitch(
                 checked = toolEnabled,
                 onCheckedChange = { enabled ->
-                    if (io.github.mangi.eta.config.Prefs.setToolEnabled(tool.id, enabled, io.github.mangi.eta.EtaApp.serviceInstance)) {
-                        toolEnabled = enabled
-                    }
-                },
-                modifier = Modifier.semantics { contentDescription = tool.title },
-            )
-        }
-    }
+                    if (io.github.mangi.eta.config.Prefs.setToolEnabled(tool.id, enabled, io.github.mangi.eta.EtaApp.serviceInstance)) toolEnabled = enabled
+                }, modifier = Modifier.semantics { contentDescription = tool.title })
+        },
+        bottomAction = if (action == null) null else ({ Text(actionText, style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote) }),
+    )
     if (showDescription) {
         ItemDescriptionDialog(
             title = tool.title,

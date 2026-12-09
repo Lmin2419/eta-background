@@ -55,6 +55,7 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object ConversationTitleSettings : AppRoute
+    @Serializable
     data object ModelPresets : AppRoute
 
     @Serializable

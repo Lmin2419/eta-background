@@ -29,7 +29,9 @@ class RenderSourcesTest {
         // 绘制时抛出的异常会弄坏 Compose 的全局快照通知，连累同一进程里后面的测试（ChatHistoryPagingTest）。
         val panel = Stage3TestPanel(controller.get(), blur = true) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.drawWithContent { }) {
-                DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
+                androidx.compose.runtime.CompositionLocalProvider(LocalBlurEnabled provides true) {
+                    DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
+                }
             }
         }
         try {

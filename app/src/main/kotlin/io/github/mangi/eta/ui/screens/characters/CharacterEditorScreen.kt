@@ -156,13 +156,26 @@ internal fun CharacterTextField(
     singleLine: Boolean = false,
     minLines: Int = 2,
 ) {
-    TextField(
-        value = value, onValueChange = onChange, label = label, enabled = enabled,
-        singleLine = singleLine, minLines = if (singleLine) 1 else minLines,
-        maxLines = if (singleLine) 1 else 14,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
-    )
+    if (singleLine) {
+        io.github.mangi.eta.ui.components.EtaFormField(
+            value, onChange, label, Modifier.padding(horizontal = 16.dp), enabled = enabled,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+        )
+    } else {
+        var editing by rememberSaveable { mutableStateOf(false) }
+        EtaArrowPreference(title = label,
+            summary = value.lineSequence().firstOrNull { it.isNotBlank() }?.take(80),
+            enabled = enabled, onClick = { editing = true })
+        io.github.mangi.eta.ui.components.EtaFormPage(editing, label, { editing = false }) {
+            TextField(value = value, onValueChange = onChange, label = label, enabled = enabled,
+                minLines = minLines, maxLines = Int.MAX_VALUE, modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Default))
+        }
+    }
 }
 
 @Composable

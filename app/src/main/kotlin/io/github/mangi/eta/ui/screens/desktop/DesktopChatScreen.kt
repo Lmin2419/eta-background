@@ -187,9 +187,7 @@ internal fun DesktopChatScreen(
     var showPermission by remember(sessionId) { mutableStateOf(false) }
     var showGoal by remember(sessionId) { mutableStateOf(false) }
     var showJobs by remember(sessionId) { mutableStateOf(false) }
-    var showTeam by remember(sessionId) { mutableStateOf(false) }
-    var showContext by remember(sessionId) { mutableStateOf(false) }
-    var showLedger by remember(sessionId) { mutableStateOf(false) }
+    var deskPart by androidx.compose.runtime.saveable.rememberSaveable(sessionId) { mutableStateOf<DesktopDeskPart?>(null) }
     var showFiles by remember(sessionId) { mutableStateOf(false) }
     var subagentDirectory by remember(sessionId) { mutableStateOf<List<DesktopSubagent>?>(null) }
     var showSubagents by remember(sessionId) { mutableStateOf(false) }
@@ -722,9 +720,9 @@ internal fun DesktopChatScreen(
         onExport = if (!isChild) ({ showSettings = false; exportConversation() }) else null,
         controls = if (isChild) DesktopControlRows(
             context = deskContext,
-            onContext = { showSettings = false; showContext = true },
+            onContext = { showSettings = false; deskPart = DesktopDeskPart.Context },
             ledger = deskLedger,
-            onLedger = { showSettings = false; showLedger = true },
+            onLedger = { showSettings = false; deskPart = DesktopDeskPart.Timing },
         ) else DesktopControlRows(
             permission = permissionValue?.takeIf { server?.supports("permissions") == true }
                 ?.let { DesktopSessionControls.permissionName(resources, it) },
@@ -741,18 +739,22 @@ internal fun DesktopChatScreen(
                 ?.let { DesktopSessionControls.jobsSummary(resources, it) },
             onJobs = { showSettings = false; showJobs = true },
             team = state.team?.takeIf { server?.supports("team") == true }?.let { DesktopDeskText.teamSummary(resources, it) },
-            onTeam = { showSettings = false; showTeam = true },
+            onTeam = { showSettings = false; deskPart = DesktopDeskPart.Team },
             context = deskContext,
-            onContext = { showSettings = false; showContext = true },
+            onContext = { showSettings = false; deskPart = DesktopDeskPart.Context },
             ledger = deskLedger,
-            onLedger = { showSettings = false; showLedger = true },
+            onLedger = { showSettings = false; deskPart = DesktopDeskPart.Timing },
             files = if (server?.supports("browse") == true) stringResource(R.string.desktop_files_summary) else null,
             onFiles = { showSettings = false; showFiles = true },
         ),
     )
-    DesktopTeamSheet(show = showTeam, sessionId = sessionId, team = state.team, canToggle = !isChild, onDismiss = { showTeam = false })
-    DesktopContextSheet(show = showContext, state = state, onDismiss = { showContext = false })
-    DesktopLedgerSheet(show = showLedger, sessionId = sessionId, state = state, onDismiss = { showLedger = false })
+    val deskParts = buildList {
+        if (!isChild && state.team != null && server?.supports("team") == true) add(DesktopDeskPart.Team)
+        if (deskContext != null) add(DesktopDeskPart.Context)
+        if (deskLedger != null) add(DesktopDeskPart.Timing)
+    }
+    DesktopDeskSheet(deskPart, deskParts, state, canToggle = !isChild,
+        onSelect = { deskPart = it }, onDismiss = { deskPart = null })
     DesktopFilesSheet(show = showFiles, sessionId = sessionId, onDismiss = { showFiles = false })
     DesktopPermissionDialog(
         show = showPermission,

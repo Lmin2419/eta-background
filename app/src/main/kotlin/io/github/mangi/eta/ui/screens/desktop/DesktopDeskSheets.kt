@@ -1,6 +1,9 @@
 package io.github.mangi.eta.ui.screens.desktop
 
 import io.github.mangi.eta.ui.theme.EtaColors
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.mangi.eta.ui.components.EtaSegmented
 import android.content.res.Resources
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -100,58 +103,81 @@ internal object DesktopDeskText {
     }
 }
 
+internal enum class DesktopDeskPart(val label: Int) {
+    Team(R.string.hig_desk_team), Context(R.string.hig_desk_context), Timing(R.string.hig_desk_timing)
+}
+
+@Composable
+internal fun DesktopDeskSheet(
+    selection: DesktopDeskPart?, available: List<DesktopDeskPart>, state: DesktopSessionState,
+    canToggle: Boolean, onSelect: (DesktopDeskPart) -> Unit, onDismiss: () -> Unit,
+) {
+    val active = selection?.takeIf { it in available } ?: available.firstOrNull()
+    EtaSheet(selection != null && active != null, title = stringResource(R.string.hig_desktop_workbench), onDismissRequest = onDismiss) {
+        if (active != null) {
+            if (available.size > 1) {
+                EtaSegmented(available.map { stringResource(it.label) }, available.indexOf(active),
+                    { onSelect(available[it]) }, Modifier.padding(bottom = 8.dp))
+            }
+            when (active) {
+                DesktopDeskPart.Team -> DesktopTeamPanel(state.sessionId, state.team, canToggle)
+                DesktopDeskPart.Context -> DesktopContextPanel(state)
+                DesktopDeskPart.Timing -> DesktopLedgerPanel(state.sessionId, state)
+            }
+        }
+    }
+}
+
 /** Agent Team 看板：开关团队，看成员认领、进行中、完成的任务和依赖。 */
 @Composable
-internal fun DesktopTeamSheet(show: Boolean, sessionId: String, team: DesktopTeamBoard?, canToggle: Boolean, onDismiss: () -> Unit) {
+private fun DesktopTeamPanel(sessionId: String, team: DesktopTeamBoard?, canToggle: Boolean) {
     val res = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    EtaSheet(show, title = stringResource(R.string.desktop_team_title), onDismissRequest = onDismiss) {
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
-            if (canToggle) item(key = "switch") {
-                EtaListGroup(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                    EtaSwitchPreference(
-                        title = stringResource(R.string.desktop_team_enable),
-                        summary = stringResource(R.string.desktop_team_enable_summary),
-                        checked = team?.enabled == true,
-                        enabled = !busy,
-                        onCheckedChange = { on ->
-                            busy = true
-                            scope.launch {
-                                try {
-                                    DesktopBridge.setTeam(sessionId, on)
-                                } catch (error: DesktopBridgeException) {
-                                    EtaToastCenter.show(context, error.display(res), Toast.LENGTH_SHORT)
-                                } finally {
-                                    busy = false
-                                }
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
+        if (canToggle) item(key = "switch") {
+            EtaListGroup(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                EtaSwitchPreference(
+                    title = stringResource(R.string.desktop_team_enable),
+                    summary = stringResource(R.string.desktop_team_enable_summary),
+                    checked = team?.enabled == true,
+                    enabled = !busy,
+                    onCheckedChange = { on ->
+                        busy = true
+                        scope.launch {
+                            try {
+                                DesktopBridge.setTeam(sessionId, on)
+                            } catch (error: DesktopBridgeException) {
+                                EtaToastCenter.show(context, error.display(res), Toast.LENGTH_SHORT)
+                            } finally {
+                                busy = false
                             }
-                        },
-                    )
-                }
+                        }
+                    },
+                )
             }
-            team?.failure?.let { failure ->
-                item(key = "failure") { Text(failure, style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        }
+        team?.failure?.let { failure ->
+            item(key = "failure") { Text(failure, style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        }
+        val tasks = team?.tasks.orEmpty()
+        if (tasks.isEmpty()) {
+            item(key = "empty") {
+                Text(stringResource(if (team?.enabled == true) R.string.desktop_team_empty else R.string.desktop_team_off_summary),
+                    style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
             }
-            val tasks = team?.tasks.orEmpty()
-            if (tasks.isEmpty()) {
-                item(key = "empty") {
-                    Text(stringResource(if (team?.enabled == true) R.string.desktop_team_empty else R.string.desktop_team_off_summary),
-                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
+        } else {
+            val order = listOf("in_progress", "pending", "completed")
+            tasks.groupBy { if (it.status in order) it.status else "pending" }.toSortedMap(compareBy { order.indexOf(it) }).forEach { (status, rows) ->
+                item(key = "title-$status") {
+                    EtaPreferenceGroupTitle(res.getString(when (status) {
+                        "in_progress" -> R.string.desktop_team_in_progress
+                        "completed" -> R.string.desktop_team_completed
+                        else -> R.string.desktop_team_pending
+                    }) + " · ${rows.size}", Modifier.padding(top = 6.dp))
                 }
-            } else {
-                val order = listOf("in_progress", "pending", "completed")
-                tasks.groupBy { if (it.status in order) it.status else "pending" }.toSortedMap(compareBy { order.indexOf(it) }).forEach { (status, rows) ->
-                    item(key = "title-$status") {
-                        EtaPreferenceGroupTitle(res.getString(when (status) {
-                            "in_progress" -> R.string.desktop_team_in_progress
-                            "completed" -> R.string.desktop_team_completed
-                            else -> R.string.desktop_team_pending
-                        }) + " · ${rows.size}", Modifier.padding(top = 6.dp))
-                    }
-                    items(rows, key = { "task-${it.id}" }) { task -> TeamTaskRow(task) }
-                }
+                items(rows, key = { "task-${it.id}" }) { task -> TeamTaskRow(task) }
             }
         }
     }
@@ -179,53 +205,51 @@ private fun TeamTaskRow(task: DesktopTeamTask) {
 
 /** 上下文占用：一条分段条（系统提示 / 工具 / 消息 / 剩余），下面逐项列出 token 和占比。 */
 @Composable
-internal fun DesktopContextSheet(show: Boolean, state: DesktopSessionState, onDismiss: () -> Unit) {
+private fun DesktopContextPanel(state: DesktopSessionState) {
     val res = LocalResources.current
-    EtaSheet(show, title = stringResource(R.string.desktop_context_title), onDismissRequest = onDismiss) {
-        val breakdown = state.breakdown
-        val window = state.pressure?.contextWindow?.takeIf { it > 0 }
-        val used = state.pressure?.pressureTokens ?: breakdown?.total
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(DesktopDeskText.contextSummary(res, used, window) ?: stringResource(R.string.desktop_context_none),
-                style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
-            if (breakdown != null && breakdown.total > 0) {
-                val parts = contextParts(res, breakdown, EtaTheme.colors)
-                ContextBar(parts, capacity = maxOf(window ?: 0, breakdown.total))
-                EtaListGroup(modifier = Modifier.fillMaxWidth()) {
-                    parts.forEachIndexed { index, part ->
-                        if (index > 0) EtaPreferenceDivider(false)
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(10.dp).background(part.color, CircleShape))
-                            Spacer(Modifier.width(10.dp))
-                            Text(part.label, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-                            Text(DesktopChatProjector.exactTokens(part.tokens) + "  " + percent(part.tokens, window ?: breakdown.total),
-                                style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
-                        }
-                    }
-                    if (window != null) {
-                        EtaPreferenceDivider(false)
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(10.dp).background(EtaTheme.colors.surfaceSunken, CircleShape).border(1.dp, EtaTheme.colors.textTertiary.copy(alpha = 0.5f), CircleShape))
-                            Spacer(Modifier.width(10.dp))
-                            Text(stringResource(R.string.desktop_context_free), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
-                            Text(DesktopChatProjector.exactTokens((window - breakdown.total).coerceAtLeast(0)), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
-                        }
+    val breakdown = state.breakdown
+    val window = state.pressure?.contextWindow?.takeIf { it > 0 }
+    val used = state.pressure?.pressureTokens ?: breakdown?.total
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(DesktopDeskText.contextSummary(res, used, window) ?: stringResource(R.string.desktop_context_none),
+            style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        if (breakdown != null && breakdown.total > 0) {
+            val parts = contextParts(res, breakdown, EtaTheme.colors)
+            ContextBar(parts, capacity = maxOf(window ?: 0, breakdown.total))
+            EtaListGroup(modifier = Modifier.fillMaxWidth()) {
+                parts.forEachIndexed { index, part ->
+                    if (index > 0) EtaPreferenceDivider(false)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(part.color, CircleShape))
+                        Spacer(Modifier.width(10.dp))
+                        Text(part.label, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                        Text(DesktopChatProjector.exactTokens(part.tokens) + "  " + percent(part.tokens, window ?: breakdown.total),
+                            style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
                     }
                 }
-            } else {
-                Text(stringResource(R.string.desktop_context_breakdown_missing), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary)
+                if (window != null) {
+                    EtaPreferenceDivider(false)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).background(EtaTheme.colors.surfaceSunken, CircleShape).border(1.dp, EtaTheme.colors.textTertiary.copy(alpha = 0.5f), CircleShape))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.desktop_context_free), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+                        Text(DesktopChatProjector.exactTokens((window - breakdown.total).coerceAtLeast(0)), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+                    }
+                }
             }
-            state.usage?.let { usage ->
-                Text(stringResource(R.string.desktop_context_session_total), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary,
-                    modifier = Modifier.padding(top = 4.dp))
-                Text(listOfNotNull(
-                    res.getString(R.string.desktop_ledger_input, DesktopChatProjector.compactTokens(usage.uncachedInput + usage.cacheRead)),
-                    usage.cacheHitPercent?.let { res.getString(R.string.desktop_ledger_hit, it) },
-                    res.getString(R.string.desktop_context_output, DesktopChatProjector.compactTokens(usage.output)),
-                ).joinToString(" · "), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-            }
-            Text(stringResource(R.string.desktop_context_note), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(bottom = 8.dp))
+        } else {
+            Text(stringResource(R.string.desktop_context_breakdown_missing), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary)
         }
+        state.usage?.let { usage ->
+            Text(stringResource(R.string.desktop_context_session_total), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary,
+                modifier = Modifier.padding(top = 4.dp))
+            Text(listOfNotNull(
+                res.getString(R.string.desktop_ledger_input, DesktopChatProjector.compactTokens(usage.uncachedInput + usage.cacheRead)),
+                usage.cacheHitPercent?.let { res.getString(R.string.desktop_ledger_hit, it) },
+                res.getString(R.string.desktop_context_output, DesktopChatProjector.compactTokens(usage.output)),
+            ).joinToString(" · "), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        }
+        Text(stringResource(R.string.desktop_context_note), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(bottom = 8.dp))
     }
 }
 
@@ -262,7 +286,7 @@ private fun ContextBar(parts: List<ContextPart>, capacity: Long) {
  * 新的在前，往下翻可以取更早的轮次。
  */
 @Composable
-internal fun DesktopLedgerSheet(show: Boolean, sessionId: String, state: DesktopSessionState, onDismiss: () -> Unit) {
+private fun DesktopLedgerPanel(sessionId: String, state: DesktopSessionState) {
     val res = LocalResources.current
     val scope = rememberCoroutineScope()
     var turns by remember(sessionId) { mutableStateOf<List<DesktopTurnLedger>?>(null) }
@@ -287,38 +311,36 @@ internal fun DesktopLedgerSheet(show: Boolean, sessionId: String, state: Desktop
         }
     }
     // 打开时取最近一页；跑完一轮后重新取，新的一轮会出现在最上面。
-    LaunchedEffect(show, state.running) { if (show && !state.running) load(null) }
+    LaunchedEffect(sessionId, state.running) { if (!state.running) load(null) }
 
-    EtaSheet(show, title = stringResource(R.string.desktop_ledger_title), onDismissRequest = onDismiss) {
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
-            item(key = "totals") {
-                val stats = state.stats
-                val usage = state.usage
-                val totals = listOfNotNull(
-                    stats?.let { it.llmMs + it.toolMs }?.takeIf { it > 0 }?.let { res.getString(R.string.desktop_ledger_total_time, formatDuration(res, it)) },
-                    stats?.takeIf { it.turns > 0 }?.let { res.getString(R.string.desktop_stats_counts, it.turns, it.steps) },
-                    stats?.averageTtftMs?.let { res.getString(R.string.desktop_ledger_ttft, formatDuration(res, it)) },
-                    stats?.tokensPerSecond?.let { "${DesktopChatProjector.formatRate(it)} tok/s" },
-                    usage?.cacheHitPercent?.let { res.getString(R.string.desktop_ledger_hit, it) },
-                )
-                if (totals.isNotEmpty()) Text(totals.joinToString(" · "), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
+        item(key = "totals") {
+            val stats = state.stats
+            val usage = state.usage
+            val totals = listOfNotNull(
+                stats?.let { it.llmMs + it.toolMs }?.takeIf { it > 0 }?.let { res.getString(R.string.desktop_ledger_total_time, formatDuration(res, it)) },
+                stats?.takeIf { it.turns > 0 }?.let { res.getString(R.string.desktop_stats_counts, it.turns, it.steps) },
+                stats?.averageTtftMs?.let { res.getString(R.string.desktop_ledger_ttft, formatDuration(res, it)) },
+                stats?.tokensPerSecond?.let { "${DesktopChatProjector.formatRate(it)} tok/s" },
+                usage?.cacheHitPercent?.let { res.getString(R.string.desktop_ledger_hit, it) },
+            )
+            if (totals.isNotEmpty()) Text(totals.joinToString(" · "), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp))
+        }
+        val list = turns
+        when {
+            list == null -> item(key = "loading") {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
             }
-            val list = turns
-            when {
-                list == null -> item(key = "loading") {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
-                }
-                list.isEmpty() -> item(key = "empty") {
-                    Text(failure ?: stringResource(if (state.running) R.string.desktop_ledger_running else R.string.desktop_ledger_empty),
-                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
-                }
-                else -> items(list, key = { "turn-${it.turn}-${it.seq}" }) { turn -> LedgerTurnRow(turn) }
+            list.isEmpty() -> item(key = "empty") {
+                Text(failure ?: stringResource(if (state.running) R.string.desktop_ledger_running else R.string.desktop_ledger_empty),
+                    style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
             }
-            if (hasMore && next != null && !list.isNullOrEmpty()) item(key = "more") {
-                EtaButton(stringResource(R.string.desktop_load_older), { scope.launch { load(next) } }, kind = EtaButtonKind.Ghost,
-                    enabled = !loading, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
-            }
+            else -> items(list, key = { "turn-${it.turn}-${it.seq}" }) { turn -> LedgerTurnRow(turn) }
+        }
+        if (hasMore && next != null && !list.isNullOrEmpty()) item(key = "more") {
+            EtaButton(stringResource(R.string.desktop_load_older), { scope.launch { load(next) } }, kind = EtaButtonKind.Ghost,
+                enabled = !loading, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
 }

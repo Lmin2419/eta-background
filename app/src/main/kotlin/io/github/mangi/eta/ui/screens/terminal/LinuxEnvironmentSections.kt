@@ -35,6 +35,7 @@ internal fun LinuxEnvironmentStatusCard(
     mode: String,
     summary: String,
     busy: Boolean,
+    fraction: Float?,
     message: String?,
     actionText: String?,
     actionEnabled: Boolean,
@@ -59,7 +60,7 @@ internal fun LinuxEnvironmentStatusCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (busy) InfiniteProgressIndicator(size = 20.dp)
+                if (busy && fraction == null) InfiniteProgressIndicator(size = 20.dp)
                 Text(
                     text = summary,
                     style = MiuixTheme.textStyles.body2,
@@ -67,6 +68,7 @@ internal fun LinuxEnvironmentStatusCard(
                     modifier = Modifier.weight(1f),
                 )
             }
+            if (fraction != null) top.yukonga.miuix.kmp.basic.LinearProgressIndicator(progress = { fraction })
             message?.let {
                 SelectionContainer {
                     Text(

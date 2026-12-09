@@ -67,8 +67,8 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
         io.github.mangi.eta.ui.components.desktopRunningSessions(desktopState,
             desktopLink is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
     }
-    // 分页内部编号：0 进行中、1 已完成、2 常用、3 定时（16.2 新增）；显示顺序是 进行中 / 定时 / 已完成 / 常用。
-    var tab by rememberSaveable { mutableIntStateOf(initialTab.takeIf { it in 0..3 } ?: if (active.isNotEmpty() || desktopRunning.isNotEmpty()) 0 else 2) }
+    // Keep existing deep-link indices; scheduled tasks now open from the toolbar.
+    var tab by rememberSaveable { mutableIntStateOf(initialTab.takeIf { it in 0..2 } ?: if (active.isNotEmpty() || desktopRunning.isNotEmpty()) 0 else 2) }
     val context = LocalContext.current
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var archive by remember { mutableStateOf(emptyList<CompletedTaskUi>()) }
@@ -88,11 +88,14 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
         Row(Modifier.fillMaxWidth().padding(horizontal = if (hubPage != null) 20.dp else 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
             if (hubPage == null) MiuixBackButton(onClick = onBack)
-            Text(stringResource(R.string.eta_tasks), style = if (embedded) EtaTheme.type.title2 else EtaTheme.type.title1)
+            Text(stringResource(R.string.eta_tasks), Modifier.weight(1f), style = EtaTheme.type.largeTitle)
+            EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
+                Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))
+            }
         }
         val order = TasksTabOrder
-        EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.route_scheduled_tasks),
-            stringResource(R.string.eta_tasks_completed), stringResource(R.string.eta_tasks_saved)),
+        EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
+            stringResource(R.string.eta_tasks_completed)),
             order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
             when (tab) {
@@ -107,21 +110,6 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
                 1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
                     items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
-                }
-                3 -> {
-                    val scheduled = io.github.mangi.eta.ui.screens.scheduled.rememberScheduledTasksModel()
-                    io.github.mangi.eta.ui.components.EtaPreferenceTheme {
-                        LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                            item(key = "new") {
-                                Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                                    EtaButton(stringResource(R.string.route_scheduled_task_new), {
-                                        onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTaskEditor())
-                                    }, size = EtaButtonSize.Small)
-                                }
-                            }
-                            scheduledTasksContent(scheduled, context, onNavigate)
-                        }
-                    }
                 }
                 else -> CommonTasksScreen(store, onBack, onRun, embedded = true)
             }
@@ -313,4 +301,4 @@ private object RootTaskFrameSource : TaskFrameSource {
 }
 
 /** 「任务」分页的显示顺序（内部编号见 TasksScreen）：进行中、定时、已完成、常用。 */
-internal val TasksTabOrder = listOf(0, 3, 1, 2)
+internal val TasksTabOrder = listOf(0, 2, 1)

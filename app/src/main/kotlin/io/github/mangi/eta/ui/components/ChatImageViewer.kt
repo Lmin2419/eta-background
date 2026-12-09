@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -229,6 +231,9 @@ private fun ChatImageViewerOverlay(
         }
     }
 
+    var toolsVisible by remember(request.id) { mutableStateOf(true) }
+    val toggleTools = { toolsVisible = !toolsVisible }
+    val toggleLabel = stringResource(if (toolsVisible) R.string.image_hide_controls else R.string.image_show_controls)
     var zoomedPage by remember { mutableIntStateOf(-1) }
     val sourceCornerPx = with(LocalDensity.current) { request.sourceCornerRadius.toPx() }
     // 电脑会话的图片地址是 `dsh-image:`：先向电脑取回原图（data URL）再显示，保存、分享也用取回的原图。
@@ -270,7 +275,7 @@ private fun ChatImageViewerOverlay(
                 sourceCornerPx = sourceCornerPx,
                 isActivePage = true,
                 onZoomedChange = {},
-                onDismiss = previewer::dismiss,
+                onToggleTools = toggleTools, toggleLabel = toggleLabel, onDismiss = previewer::dismiss,
             )
         } else {
             val pagerState = rememberPagerState(
@@ -313,12 +318,19 @@ private fun ChatImageViewerOverlay(
                             zoomedPage = -1
                         }
                     },
-                    onDismiss = previewer::dismiss,
+                    onToggleTools = toggleTools, toggleLabel = toggleLabel, onDismiss = previewer::dismiss,
                 )
             }
         }
 
-        if (request.images.size > 1) {
+        if (toolsVisible) {
+            EtaIconButton(onClick = previewer::dismiss,
+                modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(8.dp),
+                backgroundColor = Color.Black.copy(alpha = 0.56f)) {
+                Icon(EtaSymbols.Close, stringResource(R.string.action_close), tint = Color.White)
+            }
+        }
+        if (toolsVisible && request.images.size > 1) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -359,7 +371,7 @@ private fun ChatImageViewerOverlay(
             val viewerScope = rememberCoroutineScope()
             val viewerHaptic = LocalHapticFeedback.current
             var saving by remember { mutableStateOf(false) }
-            Row(
+            if (toolsVisible) Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .graphicsLayer {
@@ -447,6 +459,7 @@ private fun ViewerActionPill(
         modifier = Modifier
             .clip(CircleShape)
             .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -477,6 +490,8 @@ private fun HeroZoomableImageCanvas(
     sourceCornerPx: Float,
     isActivePage: Boolean,
     onZoomedChange: (Boolean) -> Unit,
+    onToggleTools: () -> Unit,
+    toggleLabel: String,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -518,7 +533,7 @@ private fun HeroZoomableImageCanvas(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onDismiss,
+                    onClickLabel = toggleLabel, onClick = onToggleTools,
                 ),
         )
         return
@@ -551,10 +566,10 @@ private fun HeroZoomableImageCanvas(
     Canvas(
         modifier = Modifier
             .fillMaxSize()
-            .semantics { contentDescription = imageDescription }
+            .semantics { contentDescription = imageDescription; onClick(toggleLabel) { onToggleTools(); true } }
             .pointerInput(bitmap) {
                 detectTapGestures(
-                    onTap = { onDismiss() },
+                    onTap = { onToggleTools() },
                     onDoubleTap = { tapOffset ->
                         val viewW = size.width.toFloat().coerceAtLeast(1f)
                         val viewH = size.height.toFloat().coerceAtLeast(1f)
@@ -580,13 +595,27 @@ private fun HeroZoomableImageCanvas(
             }
             .pointerInput(bitmap) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
+                    val first = awaitFirstDown(requireUnconsumed = false)
+                    var pull = 0f
+                    var single = true
+                    var dragging = false
                     val viewW = size.width.toFloat().coerceAtLeast(1f)
                     val viewH = size.height.toFloat().coerceAtLeast(1f)
                     do {
                         val event = awaitPointerEvent()
                         val pointerCount = event.changes.count { it.pressed }
                         val currentlyZoomed = scale.value > 1.02f
+                        if (pointerCount > 1 || currentlyZoomed) single = false
+                        if (single && pointerCount == 1) {
+                            val change = event.changes.first()
+                            val delta = change.position - first.position
+                            if (!dragging && delta.y > viewConfiguration.touchSlop && delta.y > abs(delta.x)) dragging = true
+                            if (dragging) {
+                                pull = delta.y.coerceAtLeast(0f)
+                                scope.launch { offsetY.snapTo(pull) }
+                                change.consume()
+                            }
+                        }
                         if (pointerCount >= 2 || currentlyZoomed) {
                             val zoomChange = event.calculateZoom()
                             val panChange = event.calculatePan()
@@ -620,6 +649,8 @@ private fun HeroZoomableImageCanvas(
                         }
                     } while (event.changes.any { it.pressed })
 
+                    if (dragging && single && pull >= viewH * 0.18f) onDismiss()
+                    else if (dragging && !isZoomed) scope.launch { offsetY.animateTo(0f, zoomSpring) }
                     if (scale.value < 1f) {
                         scope.launch {
                             launch { scale.animateTo(1f, zoomSpring) }

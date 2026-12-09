@@ -110,6 +110,7 @@ internal fun AgentBrowserScreen(
             .imePadding()
             .navigationBarsPadding(),
     ) {
+        BrowserWebViewHost(session = session, modifier = Modifier.weight(1f))
         BrowserAddressBar(
             snapshot = snapshot,
             address = address,
@@ -144,7 +145,6 @@ internal fun AgentBrowserScreen(
             },
             onClearData = { showClearDataDialog = true },
         )
-        BrowserWebViewHost(session = session, modifier = Modifier.weight(1f))
     }
 
     if (showClearDataDialog) {

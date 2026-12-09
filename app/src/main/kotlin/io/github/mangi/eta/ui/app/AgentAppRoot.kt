@@ -167,11 +167,13 @@ fun AgentAppRoot(
     onAssistantConversationOpened: (Boolean) -> Unit = {},
     requestedCommonTask: CommonTaskLaunchRequest? = null,
     onCommonTaskConsumed: (String) -> Boolean = { false },
+    initialRoute: AppRoute = AppRoute.Home,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val uiScope = rememberCoroutineScope()
-    val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
+    val backStack = if (initialRoute == AppRoute.Home) rememberNavBackStack<AppRoute>(AppRoute.Home)
+        else rememberNavBackStack<AppRoute>(AppRoute.Home, initialRoute)
     val appViewModel = viewModel<AgentAppViewModel>()
     val agentState = appViewModel.state
     if (agentState == null) {
@@ -935,6 +937,22 @@ fun AgentAppRoot(
                         conversationRenameTarget = pane.conversations.firstOrNull { it.id == pane.selectedConversationId }
                     },
                     showBackgroundCapsule = home.messages.isNotEmpty(),
+                    onConversationSettings = { pushRoute(AppRoute.ConversationTitleSettings) },
+                    onShareConversation = {
+                        agentState.conversationPaneState.selectedConversationId?.let { id ->
+                            val title = agentState.conversationPaneState.conversations.firstOrNull { it.id == id }?.title.orEmpty()
+                            uiScope.launch {
+                                try {
+                                    val markdown = requireNotNull(agentState.exportConversationMarkdown(id))
+                                    shareConversation(context, title, markdown)
+                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, R.string.hig_share_chat_failed)
+                                }
+                            }
+                        }
+                    },
                     onFindMessages = { findMessages.open = true }.takeIf {
                         home.roleplay == null && home.isConversationLoaded && !home.isStreaming && home.messageEdit == null &&
                             agentState.conversationPaneState.selectedConversationId != null
@@ -1556,7 +1574,7 @@ fun AgentAppRoot(
                 SpeechOssScreen(onBack = ::popRoute)
             }
             entry<AppRoute.AppearanceSettings>(swipeDismiss = swipeDismiss) {
-                AppearanceSettingsScreen(onBack = ::popRoute, onOpenCameraRing = { pushRoute(AppRoute.CameraRingSettings) })
+                AppearanceSettingsScreen(onBack = ::popRoute)
             }
             entry<AppRoute.EvidenceStorage>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.TaskEvidenceStorageScreen(onBack = ::popRoute)

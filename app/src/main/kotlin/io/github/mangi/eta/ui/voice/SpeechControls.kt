@@ -78,6 +78,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -313,7 +315,7 @@ internal fun SpeechDictationButton(
 
     Box(
         modifier = modifier
-            .size(34.dp)
+            .size(44.dp)
             .graphicsLayer {
                 val scale = pressScale.value * (1f + 0.18f * holdProgress - 0.06f * cancelProgress)
                 scaleX = scale
@@ -649,6 +651,7 @@ internal fun SpeechInputFeedback(
                 )
                 Text(
                     text = text,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     fontSize = EtaTypography.footnote.fontSize,
                     lineHeight = EtaTypography.footnote.lineHeight,
                     fontWeight = if (emphasizeHoldText) FontWeight.Medium else FontWeight.Normal,
@@ -666,7 +669,7 @@ internal fun SpeechInputFeedback(
                     onClick = controller::finish,
                 )
             } else if (isHold && state.phase == EtaSpeechPhase.RECOGNIZING) {
-                IconButton(onClick = controller::cancel, minWidth = 28.dp, minHeight = 28.dp) {
+                EtaIconButton(onClick = controller::cancel, minWidth = 44.dp, minHeight = 44.dp) {
                     Icon(
                         imageVector = EtaSymbols.Close,
                         contentDescription = stringResource(R.string.action_cancel),

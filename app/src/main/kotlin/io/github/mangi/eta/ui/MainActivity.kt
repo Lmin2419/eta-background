@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         launchRequests = MainActivityLaunchRequests.restore(savedInstanceState, intent)
         lifecycleScope.launch {
             val initialAppearance = AppearanceSettingsRepository.settings()
-            appliedPredictiveBackEnabled = initialAppearance.predictiveBackEnabled
+            appliedPredictiveBackEnabled = true
             setContent {
                 val appearance by AppearanceSettingsRepository.settingsFlow()
                     .collectAsState(initial = initialAppearance)
@@ -67,15 +67,6 @@ class MainActivity : ComponentActivity() {
                     updateApplicationNightMode(appearance.themeMode)
                 }
 
-                LaunchedEffect(appearance.predictiveBackEnabled) {
-                    val enabled = appearance.predictiveBackEnabled
-                    if (enabled != appliedPredictiveBackEnabled &&
-                        PredictiveBackController.apply(applicationInfo, enabled)
-                    ) {
-                        appliedPredictiveBackEnabled = enabled
-                        recreateWithoutTransition()
-                    }
-                }
 
                 AgentAppTheme(
                     appearance = appearance,

@@ -96,7 +96,6 @@ internal fun MeHubTab(
 ) {
     val preset = LocalAppearanceSettings.current.themePreset
     val cardShape = if (preset == AppearanceThemePreset.CLASSIC) EtaTheme.shapes.radiusLg else RoundedCornerShape(EtaTheme.shapes.cardRadius(preset))
-    var indexTarget by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     // 模型和三项后台权限都好了就算「上手做完了」：引导收到设置最底下，不再占概览（21 号 B1）。
     val setupDone = androidx.compose.runtime.remember(state.permissions, state.modelLabel) { onboardingDone(state) }
     val header = buildMap<String, @Composable () -> Unit> {
@@ -144,35 +143,30 @@ internal fun MeHubTab(
                 startAction = { RowIcon(EtaSymbols.VerifiedUser) }, onClick = actions.onOnboarding)
         }
     })
-    SettingsPageContent(
-        context = LocalContext.current,
-        onNavigate = actions.onNavigate,
-        onBack = {},
-        permissionHealthState = state.permissions,
-        focusSection = focusSection ?: indexTarget,
-        onFocused = { indexTarget = null; onFocused() },
-        hiddenRows = ME_HUB_HIDDEN_ROWS,
-        footer = footer,
-        header = if (preset == AppearanceThemePreset.CLASSIC) header else buildMap {
-            put("layout-header") { MeLayoutHeader(preset, state, actions) { indexTarget = it } }
-            // 19 号方案：三套主题也直接显示默认模型和能力格，不再折叠在「工具与快捷入口」后面（经典一直是直接显示的）。
-            put("model", header.getValue("model"))
-            put("tiles", header.getValue("tiles"))
-            put("more", header.getValue("more"))
-        },
-        hubList = { listState, rows ->
-            val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
-            EtaPreferenceTheme {
-                LazyColumn(
-                    Modifier.fillMaxSize().background(EtaTheme.colors.groupedCanvas).statusBarsPadding().etaPageScroll(),
-                    state = listState,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = rows,
-                )
+    val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
+    androidx.compose.runtime.LaunchedEffect(focusSection) {
+        if (focusSection != null) { onFocused(); actions.onNavigate(if (focusSection == "section_permissions") AppRoute.Permissions else AppRoute.Settings) }
+    }
+    EtaPreferenceTheme {
+        LazyColumn(Modifier.fillMaxSize().background(EtaTheme.colors.groupedCanvas).statusBarsPadding().etaPageScroll(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            header.forEach { (key, render) -> item(key) {
+                if (key == "title" && preset != AppearanceThemePreset.CLASSIC) {
+                    MeLayoutHeader(preset, state, actions) { destination ->
+                        actions.onNavigate(if (destination == "section_permissions") AppRoute.Permissions else AppRoute.Settings)
+                    }
+                } else render()
+            } }
+            item("settings") {
+                io.github.mangi.eta.ui.components.EtaListGroup(title = stringResource(R.string.hig_general)) {
+                    EtaArrowPreference(stringResource(R.string.route_settings), startAction = { RowIcon(EtaSymbols.Settings) },
+                        onClick = { actions.onNavigate(AppRoute.Settings) })
+                }
             }
-        },
-    )
+            footer.forEach { (key, render) -> item(key) { render() } }
+        }
+    }
 }
 
 /** 能力格和默认模型卡已经能到的设置页，「我」页的设置分组里不再重复（搜索仍能找到）。 */

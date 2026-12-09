@@ -122,25 +122,19 @@ internal fun ModelProviderListScreen(
             }
         }
 
-        item(key = "list_section") {
-            ProviderSection(title = pluralStringResource(R.plurals.provider_configured_count, filteredProviders.size, filteredProviders.size)) {
-                if (filteredProviders.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (searchQuery.isBlank()) {
-                                stringResource(R.string.provider_empty)
-                            } else {
-                                stringResource(R.string.provider_no_matches)
-                            },
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                } else {
-                    filteredProviders.forEachIndexed { index, provider ->
+        if (filteredProviders.isEmpty()) {
+            item(key = "empty") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+                    Text(stringResource(if (searchQuery.isBlank()) R.string.provider_empty else R.string.provider_no_matches),
+                        style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                }
+            }
+        }
+        listOf(true, false).forEach { enabled ->
+            val section = filteredProviders.filter { it.isEnabled == enabled }
+            if (section.isNotEmpty()) item(key = "providers-$enabled") {
+                ProviderSection(title = stringResource(if (enabled) R.string.hig_providers_on else R.string.hig_providers_off)) {
+                    section.forEachIndexed { index, provider ->
                         if (index > 0) EtaPreferenceDivider()
                         ProviderListItem(
                             provider = provider,

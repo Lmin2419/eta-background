@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,7 +70,8 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
     var records by remember { mutableStateOf<List<GeneratedImageRecord>>(emptyList()) }
     var totalBytes by remember { mutableLongStateOf(0L) }
     var confirmClearAll by remember { mutableStateOf(false) }
-    var pendingDelete by remember { mutableStateOf<GeneratedImageRecord?>(null) }
+    val pending by GalleryDeletion.pending.collectAsState()
+    val timeout = androidx.compose.ui.platform.LocalAccessibilityManager.current
     val itemBounds = remember { mutableStateMapOf<Int, Rect>() }
 
     fun reload() {
@@ -81,8 +83,9 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
             totalBytes = bytes
         }
     }
-    LaunchedEffect(Unit) { reload() }
-    val imagePaths = remember(records) { records.map { it.filePath } }
+    LaunchedEffect(pending) { reload() }
+    val visibleRecords = records.filterNot { it.id in pending }
+    val imagePaths = visibleRecords.map { it.filePath }
     val openAt: (Int) -> Unit = { idx ->
         previewer?.open(
             images = imagePaths,
@@ -137,36 +140,10 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
                     },
                 )
             }
-            val target = pendingDelete
-            EtaWindowDialog(
-                show = target != null,
-                title = stringResource(R.string.imagegen_gallery_delete_title),
-                summary = target?.prompt?.take(80)?.ifBlank { null },
-                onDismissRequest = { pendingDelete = null },
-            ) {
-                MiuixDialogActions(
-                    confirmText = stringResource(R.string.action_delete),
-                    onCancel = { pendingDelete = null },
-                    onConfirm = {
-                        val rec = pendingDelete
-                        pendingDelete = null
-                        if (rec != null) {
-                            scope.launch {
-                                val ok = withContext(Dispatchers.IO) { GeneratedImageStore.deleteRecord(context, rec.filePath) }
-                                reload()
-                                EtaToastCenter.show(
-                                    context,
-                                    if (ok) R.string.imagegen_gallery_deleted else R.string.imagegen_gallery_delete_failed,
-                                    Toast.LENGTH_SHORT,
-                                )
-                            }
-                        }
-                    },
-                )
-            }
+
         },
     ) {
-        if (records.isEmpty()) {
+        if (visibleRecords.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.imagegen_gallery_empty_title),
@@ -194,7 +171,7 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
         }
-        val rows = records.withIndex().chunked(GALLERY_COLUMNS)
+        val rows = visibleRecords.withIndex().chunked(GALLERY_COLUMNS)
         rows.forEachIndexed { rowIndex, row ->
             item(key = "row-$rowIndex-${row.first().value.id}") {
                 Row(
@@ -207,7 +184,10 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
                             modifier = Modifier.weight(1f)
                                 .onGloballyPositioned { itemBounds[index] = it.boundsInWindow() },
                             onClick = { openAt(index) },
-                            onLongClick = { pendingDelete = record },
+                            onLongClick = {
+                                val delayMs = timeout?.calculateRecommendedTimeoutMillis(4000, containsText = true, containsControls = true) ?: 4000L
+                                GalleryDeletion.stage(context, record, delayMs)
+                            },
                         )
                     }
                     repeat(GALLERY_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
@@ -232,6 +212,37 @@ private fun GalleryTile(
     ) {
         if (bitmap != null) {
             Image(bitmap, contentDescription = record.prompt.take(60), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+    }
+}
+
+
+/** Hide immediately; delete only after the same accessible undo window as the notice.
+ * Navigation or rotation does not discard an outstanding Undo. Process death keeps the file.
+ */
+internal object GalleryDeletion {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+    private val jobs = mutableMapOf<String, kotlinx.coroutines.Job>()
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+    fun stage(context: android.content.Context, record: GeneratedImageRecord, timeout: Long) {
+        val app = context.applicationContext
+        if (record.id in jobs) return
+        pending.value = pending.value + record.id
+        jobs[record.id] = scope.launch {
+            kotlinx.coroutines.delay(timeout.coerceAtLeast(4000L))
+            jobs.remove(record.id)
+            try {
+                val ok = withContext(Dispatchers.IO) {
+                    val current = GeneratedImageStore.findById(app, record.id)
+                    current == null || (current.filePath == record.filePath && GeneratedImageStore.deleteRecord(app, current.filePath))
+                }
+                if (!ok) EtaToastCenter.show(app, R.string.imagegen_gallery_delete_failed)
+            } finally {
+                pending.value = pending.value - record.id
+            }
+        }
+        EtaToastCenter.showAction(app.getString(R.string.imagegen_gallery_deleted), app.getString(R.string.eta_undo)) {
+            if (jobs.remove(record.id)?.also { it.cancel() } != null) pending.value = pending.value - record.id
         }
     }
 }

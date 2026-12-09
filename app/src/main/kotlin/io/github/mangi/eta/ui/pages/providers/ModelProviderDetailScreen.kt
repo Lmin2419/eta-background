@@ -145,7 +145,12 @@ internal fun ModelProviderDetailScreen(
     ) {
         mutableStateOf(ProviderConfigDraft.from(initial))
     }
-    val title = if (isNew) context.getString(R.string.page_create_new_provider_36cab9) else initial.name
+    if (isNew) {
+        ProviderConfigTab(provider = initial, draft = configDraft, onDraftChange = { configDraft = it },
+            scope = scope, isNew = true, onCreated = { createdId = it }, onDeleted = onBack)
+        return
+    }
+    val title = initial.name
 
     MiuixScaffold(title = title, onBack = onBack) { paddingValues, scrollBehavior, sidePadding ->
         Column(
@@ -199,8 +204,8 @@ private fun ProviderConfigTab(
     onDraftChange: (ProviderConfigDraft) -> Unit,
     scope: CoroutineScope,
     isNew: Boolean,
-    scrollBehavior: ScrollBehavior,
-    contentSidePadding: Dp,
+    scrollBehavior: ScrollBehavior? = null,
+    contentSidePadding: Dp = 0.dp,
     onCreated: (String) -> Unit,
     onDeleted: () -> Unit,
 ) {
@@ -236,231 +241,250 @@ private fun ProviderConfigTab(
         if (prompt != null && prompt.userCode == null) openBrowser()
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            // 低层 MiuixScaffold 只负责把顶栏 Insets 传给调用方，输入法 Insets 由列表自行消费。
-            .imePadding()
-            .scrollEndHaptic()
-            .overScrollVertical()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentPadding = PaddingValues(
-            start = contentSidePadding,
-            end = contentSidePadding,
-        ),
-        overscrollEffect = null,
-    ) {
-        item(key = "connection") {
-            ProviderSection(title = stringResource(R.string.ui_connection_configuration_7d057b)) {
-                ProviderConnectionFields(
-                    provider = provider,
-                    draft = draft,
-                    onDraftChange = onDraftChange,
-                    loginState = loginState,
-                    enabled = !isWorking && !loginState.isBusy,
-                    browserError = browserError,
-                    onOpenBrowser = openBrowser,
-                    onManageUsage = { browserError = openProviderAccountLink(context, "https://chatgpt.com/codex/settings/usage") },
-                    onLogin = {
-                        val validationError = validateProviderDraft(context, draft)
-                        if (validationError != null) {
-                            status = context.getString(R.string.provider_error, validationError)
-                        } else {
-                            loginStore.login(draft.toProvider(provider))
-                        }
-                    },
-                    onDisconnect = loginStore::disconnect,
-                    onCancel = loginStore::cancel,
-                )
-                EtaPreferenceDivider(hasLeading = false)
-                EtaPreference(
-                    title = stringResource(R.string.ui_test_connection_10b7d8),
-                    summary = testStatus,
-                    enabled = !isWorking && !loginState.isBusy,
-                    onClick = {
-                        val validationError = validateProviderDraft(context, draft)
-                        if (validationError != null) {
-                            testStatus = context.getString(R.string.provider_error, validationError)
-                            return@EtaPreference
-                        }
-                        scope.launch {
-                            isWorking = true
-                            testStatus = context.getString(R.string.page_testing_f43705)
-                            try {
-                                testStatus = testConnection(
-                                    context,
-                                    draft.toProvider(provider)
-                                )
-                            } finally {
-                                isWorking = false
-                            }
-                        }
-                    },
-                )
-            }
+    fun submit() {
+        if (isWorking || loginState.isBusy || creationCommitted) return
+        val validationError = validateProviderDraft(context, draft)
+        if (validationError != null) {
+            status = context.getString(R.string.provider_error, validationError)
+            return
         }
-
-        providerHeadersEditor(
-            headers = draft.headers,
-            expanded = headersExpanded,
-            onExpandedChange = { headersExpanded = it },
-            onHeadersChange = { onDraftChange(draft.copy(headers = it)) },
-        )
-
-        item(key = "preferences_and_prompt") {
-            ProviderSection(title = stringResource(R.string.ui_preferences_and_strategies_2abd3c)) {
-                EtaSwitchPreference(
-                    title = stringResource(R.string.ui_enable_this_provider_683a76),
-                    checked = draft.isEnabled,
-                    onCheckedChange = { onDraftChange(draft.copy(isEnabled = it)) }
-                )
-                EtaPreferenceDivider(hasLeading = false)
-                Column(modifier = Modifier.padding(16.dp)) {
-                    TextField(
-                        value = draft.systemPrompt,
-                        onValueChange = { onDraftChange(draft.copy(systemPrompt = it)) },
-                        label = stringResource(R.string.ui_system_prompt_word_193981),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(120.dp),
-                        singleLine = false,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
-                    )
-                    Text(
-                        text = stringResource(R.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-        }
-
-        item(key = "actions") {
-            // 操作分层：主按钮实心独占，次要操作降级为文字按钮，与弹窗按钮语言一致
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = EtaPreferenceDefaults.SidePadding)
-                    .padding(top = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                EtaButton(
-                    text = when {
-                        isWorking -> context.getString(R.string.page_saving_d70d42)
-                        creationCommitted -> context.getString(R.string.page_created_62cfc5)
-                        isNew -> context.getString(R.string.page_create_fcbd09)
-                        else -> context.getString(R.string.page_save_configuration_817af1)
-                    },
-                    enabled = !isWorking && !loginState.isBusy && !creationCommitted,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                    onClick = {
-                        val validationError = validateProviderDraft(context, draft)
-                        if (validationError != null) {
-                            status = context.getString(R.string.provider_error, validationError)
-                            return@EtaButton
+        scope.launch {
+            isWorking = true
+            val built = draft.toProvider(provider)
+            try {
+                if (isNew) {
+                    // Vertex AI 没有可枚举的模型列表接口，新建时预置官方目录里的模型。
+                    val seeded = if (built is GeminiProviderSetting && built.isVertexAi && built.models.isEmpty()) {
+                        val presets = OfficialModelCatalog.modelsForProvider(built).map { model ->
+                            model.copy(id = ProviderRepository.newId(), isBuiltIn = false)
                         }
-                        scope.launch {
-                            isWorking = true
-                            val built = draft.toProvider(provider)
-                            try {
-                                if (isNew) {
-                                    // Vertex AI 没有可枚举的模型列表接口，新建时预置官方目录里的模型。
-                                    val seeded = if (built is GeminiProviderSetting && built.isVertexAi && built.models.isEmpty()) {
-                                        val presets = OfficialModelCatalog.modelsForProvider(built).map { model ->
-                                            model.copy(id = ProviderRepository.newId(), isBuiltIn = false)
-                                        }
-                                        built.withModels(presets)
-                                    } else {
-                                        built
-                                    }
-                                    val added = ProviderRepository.addProvider(
-                                        seeded.withId(ProviderRepository.newId())
-                                    )
-                                    if (added.isEnabled) {
-                                        RuntimeConfigRepository.setSelectedProviderId(added.id)
-                                    }
-                                    RuntimeConfigRepository.syncToRemotePreferences(
-                                        EtaApp.serviceInstance
-                                    )
-                                    status = context.getString(R.string.capability_provider_created)
-                                    creationCommitted = true
-                                    onCreated(added.id)
-                                } else {
-                                    ProviderRepository.updateProvider(built)
-                                    if (built.isEnabled) {
-                                        RuntimeConfigRepository.setSelectedProviderId(built.id)
-                                    }
-                                    RuntimeConfigRepository.syncToRemotePreferences(
-                                        EtaApp.serviceInstance
-                                    )
-                                    status = when {
-                                        !built.isEnabled -> context.getString(R.string.page_saved_provider_not_enabled_7afa54)
-                                        else -> context.getString(R.string.capability_provider_saved)
-                                    }
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (throwable: Throwable) {
-                                status = context.getString(
-                                    R.string.provider_error,
-                                    throwable.message ?: context.getString(R.string.provider_save_failed),
-                                )
-                            } finally {
-                                isWorking = false
-                            }
-                        }
-                    },
-                )
-                status?.let { message ->
-                    Text(
-                        text = message,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = if (message.startsWith(context.getString(R.string.page_fail_3e3c80))) StatusError else StatusSuccess,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-        }
-
-        if (!isNew) {
-            item(key = "danger_zone") {
-                EtaCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 12.dp),
-                    showIndication = true,
-                    onClick = if (isWorking || loginState.isBusy) {
-                        null
+                        built.withModels(presets)
                     } else {
-                        {
-                            if (provider.isBuiltIn) showResetDialog = true else showDeleteDialog = true
-                        }
-                    },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                        built
+                    }
+                    val added = ProviderRepository.addProvider(
+                        seeded.withId(ProviderRepository.newId())
+                    )
+                    if (added.isEnabled) {
+                        RuntimeConfigRepository.setSelectedProviderId(added.id)
+                    }
+                    RuntimeConfigRepository.syncToRemotePreferences(
+                        EtaApp.serviceInstance
+                    )
+                    status = context.getString(R.string.capability_provider_created)
+                    creationCommitted = true
+                    onCreated(added.id)
+                } else {
+                    ProviderRepository.updateProvider(built)
+                    if (built.isEnabled) {
+                        RuntimeConfigRepository.setSelectedProviderId(built.id)
+                    }
+                    RuntimeConfigRepository.syncToRemotePreferences(
+                        EtaApp.serviceInstance
+                    )
+                    status = when {
+                        !built.isEnabled -> context.getString(R.string.page_saved_provider_not_enabled_7afa54)
+                        else -> context.getString(R.string.capability_provider_saved)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                status = context.getString(
+                    R.string.provider_error,
+                    throwable.message ?: context.getString(R.string.provider_save_failed),
+                )
+            } finally {
+                isWorking = false
+            }
+        }
+    }
+
+    val form: @Composable (ScrollBehavior, Dp) -> Unit = { scrollBehavior, contentSidePadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                // 低层 MiuixScaffold 只负责把顶栏 Insets 传给调用方，输入法 Insets 由列表自行消费。
+                .imePadding()
+                .scrollEndHaptic()
+                .overScrollVertical()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = PaddingValues(
+                start = contentSidePadding,
+                end = contentSidePadding,
+            ),
+            overscrollEffect = null,
+        ) {
+            if (isNew && status != null) item(key = "save_status") {
+                Text(status.orEmpty(), modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding),
+                    style = MiuixTheme.textStyles.footnote2, color = StatusError)
+            }
+            item(key = "connection") {
+                ProviderSection(title = stringResource(R.string.ui_connection_configuration_7d057b)) {
+                    ProviderConnectionFields(
+                        provider = provider,
+                        draft = draft,
+                        onDraftChange = onDraftChange,
+                        loginState = loginState,
+                        enabled = !isWorking && !loginState.isBusy,
+                        browserError = browserError,
+                        onOpenBrowser = openBrowser,
+                        onManageUsage = { browserError = openProviderAccountLink(context, "https://chatgpt.com/codex/settings/usage") },
+                        onLogin = {
+                            val validationError = validateProviderDraft(context, draft)
+                            if (validationError != null) {
+                                status = context.getString(R.string.provider_error, validationError)
+                            } else {
+                                loginStore.login(draft.toProvider(provider))
+                            }
+                        },
+                        onDisconnect = loginStore::disconnect,
+                        onCancel = loginStore::cancel,
+                    )
+                    EtaPreferenceDivider(hasLeading = false)
+                    EtaPreference(
+                        title = stringResource(R.string.ui_test_connection_10b7d8),
+                        summary = testStatus,
+                        enabled = !isWorking && !loginState.isBusy,
+                        onClick = {
+                            val validationError = validateProviderDraft(context, draft)
+                            if (validationError != null) {
+                                testStatus = context.getString(R.string.provider_error, validationError)
+                                return@EtaPreference
+                            }
+                            scope.launch {
+                                isWorking = true
+                                testStatus = context.getString(R.string.page_testing_f43705)
+                                try {
+                                    testStatus = testConnection(
+                                        context,
+                                        draft.toProvider(provider)
+                                    )
+                                } finally {
+                                    isWorking = false
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+
+            providerHeadersEditor(
+                headers = draft.headers,
+                expanded = headersExpanded,
+                onExpandedChange = { headersExpanded = it },
+                onHeadersChange = { onDraftChange(draft.copy(headers = it)) },
+            )
+
+            item(key = "preferences_and_prompt") {
+                ProviderSection(title = stringResource(R.string.ui_preferences_and_strategies_2abd3c)) {
+                    EtaSwitchPreference(
+                        title = stringResource(R.string.ui_enable_this_provider_683a76),
+                        checked = draft.isEnabled,
+                        onCheckedChange = { onDraftChange(draft.copy(isEnabled = it)) }
+                    )
+                    EtaPreferenceDivider(hasLeading = false)
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        TextField(
+                            value = draft.systemPrompt,
+                            onValueChange = { onDraftChange(draft.copy(systemPrompt = it)) },
+                            label = stringResource(R.string.ui_system_prompt_word_193981),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(120.dp),
+                            singleLine = false,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
+                        )
                         Text(
-                            text = if (provider.isBuiltIn) context.getString(R.string.page_reset_built_in_configuration_35b6ec) else context.getString(R.string.page_remove_provider_9f848f),
-                            fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.error,
+                            text = stringResource(R.string.ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }
             }
-        }
 
-        item(key = "bottom_spacer") {
-            MiuixPageBottomSpacer()
+            if (!isNew) item(key = "actions") {
+                // 操作分层：主按钮实心独占，次要操作降级为文字按钮，与弹窗按钮语言一致
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = EtaPreferenceDefaults.SidePadding)
+                        .padding(top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    EtaButton(
+                        text = when {
+                            isWorking -> context.getString(R.string.page_saving_d70d42)
+                            creationCommitted -> context.getString(R.string.page_created_62cfc5)
+                            else -> context.getString(R.string.page_save_configuration_817af1)
+                        },
+                        enabled = !isWorking && !loginState.isBusy && !creationCommitted && (!isNew || validateProviderDraft(context, draft) == null),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        onClick = ::submit,
+                    )
+                    status?.let { message ->
+                        Text(
+                            text = message,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = if (message.startsWith(context.getString(R.string.page_fail_3e3c80))) StatusError else StatusSuccess,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+
+            if (!isNew) {
+                item(key = "danger_zone") {
+                    EtaCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .padding(top = 12.dp),
+                        showIndication = true,
+                        onClick = if (isWorking || loginState.isBusy) {
+                            null
+                        } else {
+                            {
+                                if (provider.isBuiltIn) showResetDialog = true else showDeleteDialog = true
+                            }
+                        },
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (provider.isBuiltIn) context.getString(R.string.page_reset_built_in_configuration_35b6ec) else context.getString(R.string.page_remove_provider_9f848f),
+                                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "bottom_spacer") {
+                MiuixPageBottomSpacer()
+            }
         }
     }
+    if (isNew) {
+        MiuixScaffold(title = stringResource(R.string.page_create_new_provider_36cab9), onBack = onDeleted, actions = {
+            EtaButton(text = stringResource(if (isWorking) R.string.page_saving_d70d42 else R.string.action_save),
+                enabled = !isWorking && !loginState.isBusy && !creationCommitted && validateProviderDraft(context, draft) == null,
+                onClick = ::submit)
+        }) { padding, behavior, side ->
+            Box(Modifier.fillMaxSize().horizontalCutoutPadding().padding(top = padding.calculateTopPadding())) {
+                form(behavior, side)
+            }
+        }
+    } else form(requireNotNull(scrollBehavior), contentSidePadding)
 
     if (showDeleteDialog) {
         EtaOverlayDialog(

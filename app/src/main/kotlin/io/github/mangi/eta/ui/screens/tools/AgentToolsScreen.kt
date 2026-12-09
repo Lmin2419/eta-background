@@ -79,67 +79,12 @@ fun AgentToolsScreen(
             item(key = "${group.id}-title") {
                 EtaPreferenceGroupTitle(group.title)
             }
-            items(
-                items = group.tools.chunked(2),
-                key = { row -> "${group.id}-${row.joinToString(separator = "-") { it.id }}" },
-            ) { row ->
-                ToolGridRow(
-                    tools = row,
-                    rootGranted = capabilities.root.isGranted,
-                    capabilities = capabilities.tools,
-                    onAction = onAction,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolGridRow(
-    tools: List<ToolItemUi>,
-    rootGranted: Boolean,
-    capabilities: AgentToolCapabilities,
-    onAction: (AgentToolsAction) -> Unit,
-) {
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = ToolsMetrics.GridHorizontalPadding)
-            .padding(bottom = ToolsMetrics.GridGap),
-    ) {
-        val useSingleColumn = maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.3f
-        if (useSingleColumn) {
-            Column(verticalArrangement = Arrangement.spacedBy(ToolsMetrics.GridGap)) {
-                tools.forEach { tool ->
-                    ToolCard(
-                        tool = tool,
-                        rootGranted = rootGranted,
-                        capabilities = capabilities,
-                        onAction = onAction,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(ToolsMetrics.GridGap),
-            ) {
-                tools.forEach { tool ->
-                    ToolCard(
-                        tool = tool,
-                        rootGranted = rootGranted,
-                        capabilities = capabilities,
-                        onAction = onAction,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                }
-                if (tools.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+            item(key = group.id) {
+                EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) {
+                    group.tools.forEachIndexed { index, tool ->
+                        if (index > 0) io.github.mangi.eta.ui.components.EtaPreferenceDivider()
+                        ToolCard(tool, capabilities.root.isGranted, capabilities.tools, onAction, Modifier.fillMaxWidth())
+                    }
                 }
             }
         }

@@ -28,6 +28,7 @@ import io.github.mangi.eta.ui.model.ConversationModeUi
 import io.github.mangi.eta.ui.model.ConversationPaneUiState
 import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.components.dragFinger
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
@@ -333,21 +334,22 @@ class MainHubScreensTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
-    fun journalIndexOpensAppearanceInTheSameSettingsList() {
+    fun journalIndexOpensTheSettingsDirectory() {
         var target: io.github.mangi.eta.ui.navigation.AppRoute? = null
         val appearance = io.github.mangi.eta.data.model.AppearanceSettings(
             themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY)
         val actions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, onNavigate = { target = it })
         DeviceModeScreens.capture("journal-settings-index-jump", deviceMode = false, act = { panel ->
             fun tap(label: String) {
-                panel.click(panel.nodes().first { node ->
+                fun row() = panel.nodes().firstOrNull { node -> node.boundsInRoot.height > 0 &&
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
-                })
+                }
+                repeat(10) { if (row() == null) panel.dragFinger(fromX = 411f, fromY = 1300f, toY = 700f, settleFrames = 60) }
+                panel.click(checkNotNull(row()) { "Settings row missing: " + panel.texts() })
                 panel.advance(12)
             }
             val app = org.robolectric.RuntimeEnvironment.getApplication()
-            tap(app.getString(io.github.mangi.eta.R.string.eta_settings_personalization))
-            tap(app.getString(io.github.mangi.eta.R.string.appearance_title))
+            tap(app.getString(io.github.mangi.eta.R.string.route_settings))
         }) {
             AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
                 DeviceModeScreens.SettingsProviders(appearance) {
@@ -355,7 +357,7 @@ class MainHubScreensTest {
                 }
             }
         }
-        assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.AppearanceSettings, target)
+        assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.Settings, target)
     }
 
     @Test
@@ -396,25 +398,29 @@ class MainHubScreensTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
-    fun meFocusesSettingsGroupAndOpensAppearanceDirectly() {
+    fun meHandsLegacyFocusToTheSettingsDirectoryOnce() {
         val context = org.robolectric.RuntimeEnvironment.getApplication()
-        val title = context.getString(io.github.mangi.eta.R.string.appearance_title)
+        val title = context.getString(io.github.mangi.eta.R.string.route_settings)
         listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f)).forEach { (name, dark, scale) ->
             var opened: io.github.mangi.eta.ui.navigation.AppRoute? = null
             val focus = mutableStateOf<String?>("section_personalization")
             val tab = mutableStateOf(HubTab.Me)
             val shot = DeviceModeScreens.capture("hub-me-settings-$name", dark = dark, fontScale = scale, deviceMode = false, act = { panel ->
                 panel.advance(120)
-                // Switching tabs disposes Me. MainHub restores its scroll after the one-shot search result is consumed.
+                assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.Settings, opened)
+                opened = null
+                // Returning to Me must not fire the consumed deep link again.
                 tab.value = HubTab.Chat
                 panel.advance(25)
                 tab.value = HubTab.Me
                 panel.advance(35)
-                val row = panel.nodes().firstOrNull { node ->
-                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title }
+                assertNull(opened)
+                repeat(10) {
+                    if (panel.nodes().none { node -> node.boundsInRoot.height > 0 &&
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } }) panel.dragFinger(fromX = 411f, fromY = 1300f, toY = 700f, settleFrames = 60)
                 }
-                checkNotNull(row) { "Missing $title ($name, pending=${focus.value}): ${panel.texts()}" }
-                panel.click(row)
+                panel.click(panel.nodes().first { node -> node.boundsInRoot.height > 0 &&
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } })
             }) {
                 DeviceModeScreens.SettingsProviders {
                     MainHub(tab.value, { tab.value = it }, HubBadges()) { current ->
@@ -427,7 +433,7 @@ class MainHubScreensTest {
                 }
             }
             assertNull(focus.value)
-            assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.AppearanceSettings, opened)
+            assertEquals(io.github.mangi.eta.ui.navigation.AppRoute.Settings, opened)
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue(shot.ink > 300)
         }

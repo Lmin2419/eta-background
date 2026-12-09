@@ -59,7 +59,7 @@ internal fun widgetStyle(context: Context, appearance: AppearanceSettings): Widg
             appearance.accentColor == AppearanceAccentColor.SYSTEM -> EtaGlow.systemAccent(context) ?: colors.accent
             else -> appearance.accentSeedColor()
         }
-        return WidgetPalette(if (dark && appearance.pureBlackEnabled) Color.Black else colors.canvas,
+        return WidgetPalette(colors.canvas,
             colors.surfaceSunken, colors.textPrimary, colors.textSecondary, accent)
     }
     return WidgetStyle(palette(appearance.themeMode == AppearanceThemeMode.DARK),

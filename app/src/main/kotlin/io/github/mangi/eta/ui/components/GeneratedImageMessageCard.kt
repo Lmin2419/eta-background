@@ -14,6 +14,13 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
+import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
+import io.github.mangi.eta.ui.screens.imagegen.GalleryDeletion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -334,7 +341,7 @@ private fun GeneratedImagesGalleryCard(
                 parsePlaceholderRatio(payload.aspectRatio)
             }
             GeneratedImageTile(
-                filePath = item.filePath,
+                image = item,
                 groupKey = messageId,
                 index = 0,
                 previewer = previewer,
@@ -358,7 +365,7 @@ private fun GeneratedImagesGalleryCard(
                         rowItems.forEachIndexed { colIdx, item ->
                             val globalIdx = rowIdx * 2 + colIdx
                             GeneratedImageTile(
-                                filePath = item.filePath,
+                                image = item,
                                 groupKey = messageId,
                                 index = globalIdx,
                                 previewer = previewer,
@@ -525,7 +532,7 @@ private fun GeneratedImagesGalleryCard(
 
 @Composable
 private fun GeneratedImageTile(
-    filePath: String,
+    image: GeneratedImageActivityPayload.GeneratedImageItem,
     groupKey: Any,
     index: Int,
     previewer: ChatImagePreviewer?,
@@ -536,8 +543,17 @@ private fun GeneratedImageTile(
     onBoundsChanged: (Rect) -> Unit,
     onClick: () -> Unit,
 ) {
-    val bitmap = rememberChatImageBitmap(source = filePath, maxDimensionPx = 1600)
-    val fileMissing = remember(filePath, bitmap) { bitmap == null && !File(filePath.removePrefix("file://")).isFile }
+    val filePath = image.filePath
+    val pendingIds by GalleryDeletion.pending.collectAsState()
+    val pending = image.id in pendingIds
+    // The chat thumbnail cache can outlive its file. Recheck after either Undo or expiry.
+    val fileMissing = remember(filePath, pending) { pending || !File(filePath.removePrefix("file://")).isFile }
+    val bitmap = if (fileMissing) null else rememberChatImageBitmap(source = filePath, maxDimensionPx = 1600)
+    val anchor = rememberEtaMenuAnchor()
+    val context = LocalContext.current
+    val timeout = LocalAccessibilityManager.current
+    val scope = rememberCoroutineScope()
+    var menu by remember(image.id) { mutableStateOf(false) }
     val cornerShape = RoundedCornerShape(16.dp)
 
     Box(
@@ -560,7 +576,9 @@ private fun GeneratedImageTile(
                         .squircleBorder(0.75.dp, borderColor, 16.dp)
                 },
             )
-            .clickable(enabled = bitmap != null && previewer != null, onClick = onClick),
+            .etaMenuAnchor(anchor)
+            .combinedClickable(enabled = bitmap != null && previewer != null, onClick = onClick,
+                onLongClickLabel = stringResource(R.string.action_more), onLongClick = { anchor.open { menu = true } }),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -599,6 +617,38 @@ private fun GeneratedImageTile(
                 )
             }
         }
+        if (bitmap != null && previewer != null) {
+            EtaIconButton(onClick = { anchor.open { menu = true } }, modifier = Modifier.align(Alignment.TopEnd)) {
+                Icon(EtaSymbols.MoreHoriz, stringResource(R.string.action_more),
+                    modifier = Modifier.clip(CircleShape).background(EtaTheme.colors.surface).padding(3.dp),
+                    tint = EtaTheme.colors.textPrimary)
+            }
+        }
+        EtaContextMenu(show = menu, onDismiss = { menu = false }, couiAnchor = anchor) {
+            EtaMenuItem(stringResource(R.string.action_save), onClick = {
+                menu = false
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) { GeneratedImageStore.saveToSystemGallery(context, filePath).isSuccess }
+                    EtaToastCenter.show(context, if (saved) R.string.imagegen_card_saved_single else R.string.imagegen_card_save_failed)
+                }
+            }, icon = EtaSymbols.Download)
+            EtaMenuItem(stringResource(R.string.imagegen_card_action_share), onClick = {
+                menu = false
+                if (GeneratedImageStore.shareImage(context, filePath).isFailure)
+                    EtaToastCenter.show(context, R.string.imagegen_card_share_failed)
+            }, icon = EtaSymbols.Share)
+            EtaMenuItem(stringResource(R.string.imagegen_gallery_delete_image_desc), onClick = {
+                menu = false
+                scope.launch {
+                    val record = withContext(Dispatchers.IO) { GeneratedImageStore.findById(context, image.id) }
+                    if (record?.filePath == filePath) {
+                        val millis = timeout?.calculateRecommendedTimeoutMillis(4000, containsIcons = true,
+                            containsText = true, containsControls = true) ?: 4000L
+                        GalleryDeletion.stage(context, record, millis)
+                    } else EtaToastCenter.show(context, R.string.imagegen_gallery_delete_failed)
+                }
+            }, destructive = true, icon = EtaSymbols.Delete)
+        }
     }
 }
 
@@ -616,6 +666,7 @@ private fun ImageCardChipButton(
             .clip(CircleShape)
             .background(surfaceBg)
             .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = 44.dp)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,

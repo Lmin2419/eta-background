@@ -335,6 +335,14 @@ internal fun LinuxEnvironmentScreen(
                     )
                 },
                 busy = busyTarget != null,
+                fraction = when (busyTarget) {
+                    InstallTarget.BASE, InstallTarget.TOOLS -> if (selectedDistribution == LinuxDistribution.ALPINE)
+                        progress?.takeIf { it.stage == AlpineInstallStage.DOWNLOADING && it.totalBytes > 0 }?.let { it.downloadedBytes.toFloat() / it.totalBytes }
+                    else debianProgress?.takeIf { it.stage == DebianInstallStage.DOWNLOADING && it.totalBytes > 0 }?.let { it.downloadedBytes.toFloat() / it.totalBytes }
+                    InstallTarget.APK_ANALYSIS -> apkAnalysisProgress?.takeIf { it.stage == ApkAnalysisInstallStage.DOWNLOADING && it.totalBytes > 0 }
+                        ?.let { it.downloadedBytes.toFloat() / it.totalBytes }
+                    else -> null
+                },
                 message = resultMessage,
                 actionText = when {
                     requiresRoot -> stringResource(R.string.capability_enhancements)

@@ -529,6 +529,12 @@ class DesktopScreensRenderTest {
         if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {})
     }
 
+    @androidx.compose.runtime.Composable
+    private fun deskPreview(show: Boolean, initial: DesktopDeskPart, state: io.github.mangi.eta.agent.remote.DesktopSessionState) {
+        val selected = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
+        DesktopDeskSheet(selected.value.takeIf { show }, DesktopDeskPart.entries, state, true, { selected.value = it }, {})
+    }
+
     private val deskTeam = io.github.mangi.eta.agent.remote.DesktopTeamBoard(true, listOf(
         io.github.mangi.eta.agent.remote.DesktopTeamTask("1", "拆分登录表单校验", "把 validate() 拆成独立函数", "completed", "alice", emptyList(), true),
         io.github.mangi.eta.agent.remote.DesktopTeamTask("2", "补注册页单测", "", "in_progress", "bob", emptyList(), true),
@@ -537,22 +543,22 @@ class DesktopScreensRenderTest {
     ))
 
     @Test @Config(qualifiers = "+b+zh+Hans") fun deskTeamLight() = renderSheet("desk-team-light") { show ->
-        DesktopTeamSheet(show, "s1", deskTeam, canToggle = true, onDismiss = {})
+        deskPreview(show, DesktopDeskPart.Team, chatState().copy(team = deskTeam))
     }
 
     @Test @Config(qualifiers = "+b+zh+Hans") fun deskTeamOffLight() = renderSheet("desk-team-off-light") { show ->
-        DesktopTeamSheet(show, "s1", io.github.mangi.eta.agent.remote.DesktopTeamBoard(false, emptyList()), canToggle = true, onDismiss = {})
+        deskPreview(show, DesktopDeskPart.Team, chatState().copy(team = io.github.mangi.eta.agent.remote.DesktopTeamBoard(false, emptyList())))
     }
 
     private fun deskContextState() = chatState().copy(breakdown = io.github.mangi.eta.agent.remote.DesktopContextBreakdown(9_800, 14_600, 21_000))
         .let { it.copy(pressure = it.pressure?.copy(pressureTokens = 45_400, contextWindow = 128_000)) }
 
     @Test @Config(qualifiers = "+b+zh+Hans") fun deskContextLight() = renderSheet("desk-context-light") { show ->
-        DesktopContextSheet(show, deskContextState(), onDismiss = {})
+        deskPreview(show, DesktopDeskPart.Context, deskContextState())
     }
 
     @Test @Config(qualifiers = "+b+zh+Hans") fun deskContextDark() = renderSheet("desk-context-dark", dark = true) { show ->
-        DesktopContextSheet(show, deskContextState(), onDismiss = {})
+        deskPreview(show, DesktopDeskPart.Context, deskContextState())
     }
 
     @Test @Config(qualifiers = "+b+zh+Hans") fun deskLedgerRowsLight() = renderSheet("desk-ledger-rows-light") { _ ->

@@ -95,12 +95,24 @@ internal fun AgentMemoryScreen(
         }
     }
     val currentMode = mode ?: MemoryViewMode.Preview
+    var finishAfterSave by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.hasUnsavedChanges, state.isSaving, state.notice) {
+        if (finishAfterSave && !state.isSaving) {
+            if (!state.hasUnsavedChanges) { mode = MemoryViewMode.Preview; finishAfterSave = false }
+            else if (state.notice != null) finishAfterSave = false
+        }
+    }
     val imeVisible = WindowInsets.isImeVisible
 
     MiuixScaffold(
         title = stringResource(R.string.ui_memory_b55ff5),
         onBack = { onAction(AgentMemoryAction.NavigateBack) },
         actions = {
+            if (currentMode == MemoryViewMode.Edit) EtaButton(stringResource(R.string.action_done), {
+                if (state.hasUnsavedChanges) { finishAfterSave = true; onAction(AgentMemoryAction.Save) }
+                else mode = MemoryViewMode.Preview
+            }, enabled = !state.isSaving && !state.isLoading && (!state.hasUnsavedChanges || state.canSave),
+                kind = io.github.mangi.eta.ui.components.EtaButtonKind.Primary)
             EtaIconButton(
                 onClick = { showClearDialog = true },
                 enabled = !state.isLoading && !state.isSaving && state.draft.isNotEmpty(),
@@ -127,6 +139,10 @@ internal fun AgentMemoryScreen(
                 .imePadding()
                 .navigationBarsPadding(),
         ) {
+            io.github.mangi.eta.ui.components.EtaSegmented(
+                listOf(stringResource(R.string.memory_mode_preview), stringResource(R.string.memory_mode_edit)),
+                currentMode.ordinal, { mode = MemoryViewMode.entries[it] },
+                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding), enabled = !state.isLoading)
             // 键盘弹出时收起设置区，把有限高度全部让给正在编辑的文档。
             AnimatedVisibility(
                 visible = !imeVisible,
@@ -259,7 +275,6 @@ private fun MemoryDocumentCard(
                     color = if (overLimit) colors.error else colors.onSurfaceVariantSummary,
                 )
             }
-            MemoryModeSwitch(mode = mode, enabled = !state.isLoading, onModeChange = onModeChange)
         }
         }
         Box(
@@ -363,45 +378,6 @@ private fun MemoryEditor(
 
 @Composable
 private fun MemoryTextStyle() = MiuixTheme.textStyles.body2.copy(lineHeight = EtaTypography.headline.lineHeight)
-
-/** 轻量分段切换：两个选项常驻可见，选中项用浮起的胶囊表示，比整行 TabRow 更贴合卡片标题栏。 */
-@Composable
-private fun MemoryModeSwitch(
-    mode: MemoryViewMode,
-    enabled: Boolean,
-    onModeChange: (MemoryViewMode) -> Unit,
-) {
-    val colors = MiuixTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .squircleSurface(color = colors.surfaceContainerHigh, cornerRadius = 12.dp)
-            .padding(3.dp),
-    ) {
-        MemoryViewMode.entries.forEach { option ->
-            val selected = option == mode
-            val background by animateColorAsState(
-                if (selected) colors.surface else colors.surfaceContainerHigh,
-                label = "memory_mode_tab",
-            )
-            Box(
-                modifier = Modifier
-                    .squircleSurface(color = background, cornerRadius = 9.dp)
-                    .clickable(enabled = enabled && !selected) { onModeChange(option) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (option == MemoryViewMode.Preview) R.string.memory_mode_preview else R.string.memory_mode_edit,
-                    ),
-                    style = MiuixTheme.textStyles.footnote1,
-                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                    color = if (selected) colors.onSurface else colors.onSurfaceVariantSummary,
-                )
-            }
-        }
-    }
-}
 
 /** 有未保存修改或超限时才出现：左侧说明状态，右侧放弃与保存，避免常驻一个灰掉的保存按钮。 */
 @Composable

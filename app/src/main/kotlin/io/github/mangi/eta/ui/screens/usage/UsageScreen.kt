@@ -145,6 +145,19 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.usage_week), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+        var table by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        io.github.mangi.eta.ui.components.EtaSegmented(
+            listOf(stringResource(R.string.hig_usage_chart), stringResource(R.string.hig_usage_table)),
+            if (table) 1 else 0, { table = it == 1 },
+        )
+        if (table) {
+            val dateFormat = java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)
+            days.forEach { (day, totals) ->
+                Text(stringResource(R.string.usage_day_value, dateFormat.format(day), formatTokens(totals.total)),
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp), style = EtaTheme.type.body)
+            }
+            return@Column
+        }
         days.getOrNull(selected)?.let { (day, totals) ->
             Text(
                 stringResource(R.string.usage_day_value,

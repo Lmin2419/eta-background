@@ -46,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
@@ -157,6 +158,10 @@ internal fun FastLayerScreen(
                         },
                         onClick = { openModel = id },
                     )
+                    if (state is LocalModels.State.Downloading && state.total > 0) {
+                        LinearProgressIndicator(progress = { state.done.toFloat() / state.total },
+                            modifier = Modifier.padding(start = 58.dp, end = 16.dp, bottom = 10.dp))
+                    }
                 }
                 EtaArrowPreference(
                     title = stringResource(R.string.fast_layer_import),
@@ -191,6 +196,10 @@ internal fun FastLayerScreen(
                         else chosen?.let { id -> LocalModels.file(id)?.let { file -> FastReplayRunner.start(file, title(id)) } }
                     },
                 )
+                (replay as? FastReplayRunner.State.Running)?.takeIf { it.total > 0 }?.let { run ->
+                    LinearProgressIndicator(progress = { run.done.toFloat() / run.total },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                }
                 report?.let { result ->
                     val lines = reportLines(resources, result)
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {

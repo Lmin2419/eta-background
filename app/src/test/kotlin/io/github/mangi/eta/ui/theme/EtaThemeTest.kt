@@ -82,7 +82,7 @@ class EtaThemeTest {
                 customAccentArgb = 0xFFA73C49, pureBlackEnabled = true, themeMode = AppearanceThemeMode.DARK,
                 glowPalette = io.github.mangi.eta.data.model.AppearanceGlowPalette.OCEAN)
             host.advance()
-            assertEquals(Color.Black, host.palette!!.canvas)
+            assertEquals(preset.colors(true).canvas, host.palette!!.canvas)
             assertEquals(preset.colors(true).surfaceRaised, host.palette!!.surfaceRaised)
             assertNotEquals(initial, host.palette!!.brand)
             assertEquals("Local theme overrides must preserve the process glow", processGlow, EtaGlow.stops)
@@ -140,13 +140,13 @@ class EtaThemeTest {
         }
     }
 
-    @Test fun pureBlackWorksInDarkModeForEveryColorSchemeAndPreservesRaisedSurfaces() {
+    @Test fun retiredBlackOverridePreservesEveryPresetSurface() {
         listOf(false, true).forEach { dark ->
             listOf(false, true).forEach { monet ->
                 val resolved = resolveEtaColors(AppearanceSettings(monetEnabled = monet, pureBlackEnabled = true), dark, lightColorScheme())
                 val base = if (dark) darkEtaColors() else lightEtaColors()
-                assertEquals(if (dark) Color.Black else base.canvas, resolved.canvas)
-                assertEquals(if (dark) Color.Black else base.surface, resolved.surface)
+                assertEquals(base.canvas, resolved.canvas)
+                assertEquals(base.surface, resolved.surface)
                 assertEquals(base.surfaceRaised, resolved.surfaceRaised)
             }
         }
@@ -172,7 +172,7 @@ class EtaThemeTest {
         val unscaled = host.density
         host.settings.value = host.settings.value.copy(interfaceScale = 0.8f)
         host.advance()
-        assertEquals(unscaled * 0.8f, host.density, 0.001f)
+        assertEquals(unscaled, host.density, 0.001f)
     }
 
     @Test

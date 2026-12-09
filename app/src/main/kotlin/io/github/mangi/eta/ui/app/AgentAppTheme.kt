@@ -67,7 +67,7 @@ fun AgentAppTheme(
             colorSchemeMode = colorSchemeMode,
             keyColor = keyColor,
             colorSpec = ThemeColorSpec.Spec2025,
-            paletteStyle = appearance.paletteStyle.toMiuixPaletteStyle(),
+            paletteStyle = io.github.mangi.eta.data.model.AppearancePaletteStyle.TONAL_SPOT.toMiuixPaletteStyle(),
             isDark = isDark,
         )
     }
@@ -86,22 +86,12 @@ fun AgentAppTheme(
         footnote1 = type.footnote, footnote2 = type.micro, button = type.callout,
     )) {
         val platformDensity = LocalDensity.current
-        val appDensity = remember(platformDensity, appearance.interfaceScale, applyInterfaceScale) {
-            if (applyInterfaceScale) {
-                Density(
-                    density = platformDensity.density * appearance.interfaceScale,
-                    fontScale = platformDensity.fontScale,
-                )
-            } else {
-                platformDensity
-            }
-        }
-        EtaRefreshRate.Apply(EtaRefreshRate.enabled(appearance))
+        val appDensity = platformDensity
         CompositionLocalProvider(
             LocalAppearanceSettings provides appearance,
             // 系统省电模式下真模糊自动降为磨砂底色。
-            LocalBlurEnabled provides (appearance.blurEnabled && !highContrast && !rememberPowerSaveMode()),
-            LocalTopBarBlurStyle provides appearance.topBarBlurStyle,
+            LocalBlurEnabled provides (io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls && !highContrast && !rememberPowerSaveMode()),
+            LocalTopBarBlurStyle provides io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE,
             LocalPlatformDensity provides platformDensity,
             LocalDensity provides appDensity,
         ) {

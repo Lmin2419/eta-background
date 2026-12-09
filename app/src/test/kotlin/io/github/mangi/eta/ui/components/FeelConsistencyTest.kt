@@ -36,7 +36,8 @@ class FeelConsistencyTest {
         assertTrue("没挂回弹的整页列表：$missing", missing.isEmpty())
         // 任务页三个标签页的列表都要有。
         val tasks = File(sources, "ui/screens/tasks/TasksScreen.kt").readText()
-        assertEquals(3, Regex("""LazyColumn\(Modifier\.fillMaxSize\(\)\.etaPageScroll\(\)""").findAll(tasks).count())
+        assertTrue("saved tab delegates to its scrollable page", "else -> CommonTasksScreen(" in tasks)
+        assertEquals(2, Regex("""LazyColumn\(Modifier\.fillMaxSize\(\)\.etaPageScroll\(\)""").findAll(tasks).count())
     }
 
     @Test fun hapticSwitchAlsoGatesComposeHaptics() {

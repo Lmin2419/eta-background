@@ -67,9 +67,9 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
     var revision by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<WorkspaceMessage?>(null) }
-    var publicAccess by remember { mutableStateOf(Environment.isExternalStorageManager()) }
+    var publicAccess by remember { mutableStateOf(hasPublicStorageAccess()) }
     val accessLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        publicAccess = Environment.isExternalStorageManager()
+        publicAccess = hasPublicStorageAccess()
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
@@ -254,3 +254,8 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
 
 /** 导入导出结果；失败需要醒目区分，不能和成功提示同色。 */
 private data class WorkspaceMessage(val text: String, val isError: Boolean)
+
+
+// Some devices have no mounted shared-storage volume; the private workspace is still usable.
+private fun hasPublicStorageAccess(): Boolean =
+    try { Environment.isExternalStorageManager() } catch (_: IndexOutOfBoundsException) { false }

@@ -68,7 +68,7 @@ class SettingsReorganizationTest {
             mainPanel.advance(40)
             val seen = mainPanel.collectScrollingTexts(maxSteps = 28)
 
-            assertEquals("must expose exactly nine main groups", 9, groupTitles.size)
+            assertEquals("must expose six HIG directory groups", 6, groupTitles.size)
             groupTitles.forEach { group ->
                 assertTrue("missing main group: $group. seen=$seen", group in seen)
             }
@@ -351,18 +351,9 @@ class SettingsReorganizationTest {
     }
 
     private fun mainGroupTitles(context: Context): List<String> = listOf(
-        // 15 号方案第 2 期：参考上游 4.0 的分组（模型 / 对话与记忆 / 扩展 / 工具 / 通用 / 系统助手 / 权限与增强 / 关于），
-        // 加上胖小胖自己的「后台执行」。「数据」并进「通用」。
-        context.getString(R.string.eta_settings_models),
-        context.getString(R.string.settings_conversation_memory),
-        context.getString(R.string.settings_extensions),
-        context.getString(R.string.eta_settings_capabilities),
-        context.getString(R.string.eta_settings_background),
-        context.getString(R.string.eta_settings_personalization),
-        context.getString(R.string.eta_settings_assistant),
-        context.getString(R.string.eta_settings_permissions),
-        context.getString(R.string.ui_about_bed172),
-    )
+        R.string.ui_model_provider_e8c7f5, R.string.hig_frequent, R.string.eta_settings_capabilities,
+        R.string.eta_settings_background, R.string.hig_general, R.string.ui_about_bed172,
+    ).map { context.getString(it) }
 
     /** Hard-coded contract for the 42 legacy settings rows, in the old visual order. */
     private fun expectedTitles(context: Context): List<String> = listOf(

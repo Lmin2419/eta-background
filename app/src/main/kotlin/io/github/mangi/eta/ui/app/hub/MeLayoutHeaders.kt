@@ -136,70 +136,8 @@ private fun BoardHeader(state: MeHubState, actions: MeHubActions, jump: (String)
 
 @Composable
 private fun JournalHeader(actions: MeHubActions, jump: (String) -> Unit) {
-    val largeFonts = LocalDensity.current.fontScale >= 1.3f
-    val sections = listOf(
-        R.string.eta_settings_models to "section_models",
-        R.string.settings_conversation_memory to "section_conversation_memory",
-        R.string.settings_extensions to "section_extensions",
-        R.string.eta_settings_capabilities to "section_capabilities",
-        R.string.eta_settings_background to "section_background",
-        R.string.eta_settings_personalization to "section_personalization",
-        R.string.eta_settings_assistant to "section_assistant",
-        R.string.eta_settings_permissions to "section_permissions",
-        R.string.ui_about_bed172 to "section_about",
-    )
-
-    Column(
-        Modifier.fillMaxWidth().background(EtaTheme.colors.canvas)
-            .padding(horizontal = 24.dp, vertical = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.me_index_title), Modifier.semantics { heading() },
-                style = EtaTheme.type.largeTitle,
-                color = EtaTheme.colors.textPrimary,
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                stringResource(R.string.hub_settings_search),
-                modifier = Modifier.clip(EtaTheme.shapes.radiusSm).clickable(onClick = actions.onSettingsSearch).padding(horizontal = 8.dp, vertical = 14.dp),
-                style = EtaTheme.type.footnote,
-                color = EtaTheme.colors.textSecondary,
-            )
-        }
-        if (largeFonts) {
-            JournalItems(sections, jump)
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(Modifier.weight(1f)) { JournalItems(sections.take(5), jump) }
-                Column(Modifier.weight(1f)) { JournalItems(sections.drop(5), jump) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun JournalItems(sections: List<Pair<Int, String>>, jump: (String) -> Unit) {
-    sections.forEach { (id, key) ->
-        JournalEntry(stringResource(id)) { jump(key) }
-    }
-}
-
-@Composable
-private fun JournalEntry(label: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusXs).clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            modifier = Modifier.weight(1f),
-            style = EtaTheme.type.rowTitle,
-            color = EtaTheme.colors.textPrimary,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Box(Modifier.width(16.dp).height(1.dp).background(EtaTheme.colors.outline))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
+        Text(stringResource(R.string.hub_tab_me), Modifier.semantics { heading() }, style = EtaTheme.type.largeTitle)
+        Text(stringResource(R.string.me_index_title), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
     }
 }

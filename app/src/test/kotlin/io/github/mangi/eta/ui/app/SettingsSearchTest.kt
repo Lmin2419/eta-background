@@ -64,7 +64,10 @@ class SettingsSearchTest {
     }
 
     private fun Stage3TestPanel.tap(text: String) {
-        val node = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.Text)?.any { s -> s.text == text } == true }
+        val node = nodes().firstOrNull { n ->
+            n.config.getOrNull(SemanticsProperties.Text)?.any { s -> s.text == text } == true &&
+                generateSequence(n) { it.parent }.any { it.config.contains(SemanticsActions.OnClick) }
+        }
         click(checkNotNull(node) { "Missing $text in " + texts() })
         advance(15)
     }
@@ -78,14 +81,15 @@ class SettingsSearchTest {
     @Test fun aSettingFromEveryMeGroupOpensItsOwnDestination() {
         val app = RuntimeEnvironment.getApplication()
         val rows = listOf(
-            Triple(R.string.eta_settings_models, R.string.ui_model_provider_e8c7f5, AppRoute.ModelProviders),
-            Triple(R.string.settings_conversation_memory, R.string.compaction_settings_title, AppRoute.ContextCompactionSettings),
-            Triple(R.string.settings_extensions, R.string.route_skills, AppRoute.Skills),
+            Triple(R.string.ui_model_provider_e8c7f5, R.string.ui_model_provider_e8c7f5, AppRoute.ModelProviders),
+            Triple(R.string.hig_frequent, R.string.compaction_settings_title, AppRoute.ContextCompactionSettings),
+            Triple(R.string.eta_settings_capabilities, R.string.route_skills, AppRoute.Skills),
             Triple(R.string.eta_settings_capabilities, R.string.settings_tools_list, AppRoute.Tools),
             Triple(R.string.eta_settings_background, R.string.background_notifications_title, null),
-            Triple(R.string.eta_settings_personalization, R.string.appearance_title, AppRoute.AppearanceSettings),
-            Triple(R.string.eta_settings_assistant, R.string.eta_more_assistant_settings, AppRoute.AssistantSettings),
-            Triple(R.string.eta_settings_permissions, R.string.ui_permission_health_3048bb, AppRoute.Permissions),
+            Triple(R.string.hig_frequent, R.string.appearance_title, AppRoute.AppearanceSettings),
+            Triple(R.string.eta_settings_capabilities, R.string.eta_more_assistant_settings, AppRoute.AssistantSettings),
+            Triple(R.string.eta_settings_background, R.string.ui_permission_health_3048bb, AppRoute.Permissions),
+            Triple(R.string.hig_general, R.string.data_backup_title, AppRoute.DataBackup),
             Triple(R.string.ui_about_bed172, R.string.local_crashes_title, AppRoute.LocalDiagnostics),
         )
         val opened = mutableStateOf<AppRoute?>(null)
@@ -196,8 +200,8 @@ class SettingsSearchTest {
         DeviceModeScreens.capture("settings-search-position", fontScale = 2f, deviceMode = false, act = { panel ->
             panel.type("通用")
             val scroll = panel.nodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
-            // Header, appearance, layout, speech, language, haptics, backup.
-            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(6))
+            // General contains language, layout, haptics and backup.
+            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(4))
             panel.advance(24)
             fun backupTop() = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "数据备份" } == true
@@ -286,8 +290,8 @@ class SettingsSearchTest {
             val shot = DeviceModeScreens.capture("settings-search-controls-$name", dark, scale, deviceMode = false,
                 act = { panel ->
                     panel.type("通用")
-                    assertTrue("外观与主题" in panel.texts())
-                    assertTrue("界面主题" in panel.texts())
+                    assertTrue("通用" in panel.texts())
+                    assertTrue("触感反馈" in panel.texts())
                 }) {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}) }
             }
