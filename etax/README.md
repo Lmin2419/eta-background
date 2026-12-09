@@ -65,7 +65,7 @@
 
 **电脑会话页的搜索框没了**：第 3 期把顶栏图标统一成最多两个，多的收进「⋯」，搜索就藏进了菜单。现在搜索框常驻在会话列表顶上，顶栏只留「新建」和「设置」。
 
-[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0)。Linux CI 全量、Lint 与页面巡检通过。新增测试：`VDriveTouchRecoveryTest` 按 AOSP 的校验规则模拟系统（残留按下 → 取消 → 再按 → 松开；取消带标记；别的屏的残留不影响；取消不掉时只试一次）；`AgentChatKeyboardInsetTest`（键盘逐帧升起后最后一条回答仍在输入框上方；翻看历史时贴着输入框的那行位置不变；收起键盘不越底）；电脑会话列表截图测试加了「搜索框在、顶栏没有⋯」。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/48376697787)（构建自 `848bdb0`）。APK artifact 较上期增加 3,456 字节。Linux CI 全量、Lint 与页面巡检通过（推送后第一次 CI 有一项首页麦克风测试 `HubVoiceEntryTest` 超时，本机和出包这次都通过，与本次改动无关）。新增测试：`VDriveTouchRecoveryTest` 按 AOSP 的校验规则模拟系统（残留按下 → 取消 → 再按 → 松开；取消带标记；别的屏的残留不影响；取消不掉时只试一次）；`AgentChatKeyboardInsetTest`（键盘逐帧升起后最后一条回答仍在输入框上方；翻看历史时贴着输入框的那行位置不变；收起键盘不越底）；电脑会话列表截图测试加了「搜索框在、顶栏没有⋯」。
 
 **需要你帮忙**：我这边没有真机。装上后再试一次菜鸟一键取件；如果还失败，把 `/data/local/tmp/eta/vdrive.log` 里 `DOWN rejected` 开头的几行发我（会写明是取消掉残留后重试成功，还是没有残留可取消）。
 

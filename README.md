@@ -10,7 +10,7 @@
 
 AI 在后台屏点不动（一直报 `INPUT_REJECTED`）时，引擎会先松开系统里残留的那次按下再点一次；息屏叫醒后台屏的「按下再取消」也不再留下残留（引擎 e54）。已完成的对话里点输入框弹出键盘，最后的回答不再被输入框压住。电脑会话页的搜索框常驻在列表顶上。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0) · [更新记录](etax/README.md#release-2026120911)
+[下载签名 APK：Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/runs/48376697787) · [更新记录](etax/README.md#release-2026120911)
 
 ## 我们新增与改进的功能
 

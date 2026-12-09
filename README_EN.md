@@ -12,7 +12,7 @@ A development candidate adds built-in Root configuration for the system assistan
 
 When background taps keep failing with `INPUT_REJECTED`, the engine now releases the stale press the system is still holding and taps again; waking a sleeping background screen no longer leaves one behind (engine e54). Opening the keyboard in a finished conversation no longer hides the last reply behind the composer. The desktop sessions list shows its search field at the top again.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0) · [Changelog](etax/README.md#release-2026120911)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/runs/48376697787) · [Changelog](etax/README.md#release-2026120911)
 
 ## What this branch adds
 
