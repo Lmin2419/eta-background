@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026120905 · 界面改版第 5 期**
+**3.3.5 · 2026120906 · 界面改版第 6 期**
 
-对话顶栏显示模型和上下文用量，查找可跳到上一处或下一处；实体键盘回车发送，Shift + 回车换行。手机和电脑对话沿用各自原有操作。
+设置首页可直接搜索；「我」收拢为常用入口。外观保留主题、配色、玻璃和流光等选项，角色长文单独编辑，浏览器地址栏移到底部。对话菜单可分享 Markdown，电脑会话的团队、上下文和耗时在同一面板内切换。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026120905.apk](https://github.com/Lmin2419/eta-background/actions/runs/48194719298) · [更新记录](etax/README.md#release-2026120905)
+[下载签名 APK：Pangxiaopang-3.3.5-2026120906.apk](https://github.com/Lmin2419/eta-background/actions/runs/48214723933) · [更新记录](etax/README.md#release-2026120906)
 
 ## 我们新增与改进的功能
 

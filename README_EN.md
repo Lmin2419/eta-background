@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120905 · Interface redesign, phase 5**
+**3.3.5 · 2026120906 · Interface redesign, phase 6**
 
-Chat shows its model and context usage in the header. Move between search matches, send with Enter, and insert a line break with Shift+Enter.
+Search within Settings, open common destinations from Me, edit long character fields on their own page, and reach the browser address bar at the bottom.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120905.apk](https://github.com/Lmin2419/eta-background/actions/runs/48194719298) · [Changelog](etax/README.md#release-2026120905)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120906.apk](https://github.com/Lmin2419/eta-background/actions/runs/48214723933) · [Changelog](etax/README.md#release-2026120906)
 
 ## What this branch adds
 
