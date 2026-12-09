@@ -1,8 +1,9 @@
 name: Etax Build
 
-# 后台版唯一的 CI。三个 job 从上往下依次执行：
+# 后台版唯一的 CI。四个 job：
 #   check   每次推送都跑：接线、引擎部署测试、全量单元测试、lint
-#   build   check 通过后，仅 main / etax-* / 手动运行：Release 构建、签名、上传 APK
+#   crawl   每次推送都跑，和 check 并行：57 个页面逐个打开、每个控件点一遍（PageCrawlTest）
+#   build   check 和 crawl 都通过后，仅 main / etax-* / 手动运行：Release 构建、签名、上传 APK
 #   release build 成功后，仅 main 且用自有证书签名：发布 GitHub 预发布
 # 测试只在 check 里跑一次。不需要 pull_request 触发：PR 的源分支推送时已经测过，
 # PR 页面会显示该提交的检查结果。
@@ -190,9 +191,45 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  crawl:
+    name: 页面巡检
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      - name: 从源码编译 root 引擎并内嵌
+        run: bash etax/embed_engine.sh
+
+      - name: 逐页点击巡检
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 \
+            "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
+            -PpageCrawl :app:testDebugUnitTest --tests '*.PageCrawlTest'
+
+      - name: 保存巡检报告
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: page-crawl
+          path: |
+            app/build/reports/page-crawl/
+            app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
   build:
     name: 签名构建 APK
-    needs: check
+    needs: [check, crawl]
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/etax-') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45

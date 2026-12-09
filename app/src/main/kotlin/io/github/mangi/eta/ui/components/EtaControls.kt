@@ -79,6 +79,8 @@ internal fun EtaSwitch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** 开关单独可点（整行不可点）时给读屏念的名字。 */
+    label: String? = null,
 ) {
     val dark = EtaTheme.colors.isDark
     io.github.mangi.eta.ui.components.coui.EtaCouiSwitch(
@@ -89,6 +91,7 @@ internal fun EtaSwitch(
         dark = dark,
         trackOn = EtaTheme.colors.switchOn,
         thumb = Color.White,
+        label = label,
     )
 }
 

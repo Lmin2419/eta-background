@@ -95,7 +95,7 @@ internal fun CharacterPortraitCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (card.favorite) EtaSymbols.Star else EtaSymbols.Star,
+                    imageVector = if (card.favorite) EtaSymbols.StarFilled else EtaSymbols.Star,
                     contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
                     modifier = Modifier.size(16.dp),
                     tint = if (card.favorite) FavoriteColor else EtaTheme.colors.textSecondary,

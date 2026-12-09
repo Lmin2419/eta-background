@@ -2,8 +2,6 @@ package io.github.mangi.eta.ui.screens.tools
 
 import io.github.mangi.eta.ui.components.EtaSymbols
 
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +75,7 @@ internal fun ToolCard(
                 checked = toolEnabled,
                 onCheckedChange = { enabled ->
                     if (io.github.mangi.eta.config.Prefs.setToolEnabled(tool.id, enabled, io.github.mangi.eta.EtaApp.serviceInstance)) toolEnabled = enabled
-                }, modifier = Modifier.semantics { contentDescription = tool.title })
+                }, label = tool.title)
         },
         bottomAction = if (action == null) null else ({ Text(actionText, style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote) }),
     )

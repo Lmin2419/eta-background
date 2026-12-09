@@ -100,6 +100,7 @@ internal fun LazyListScope.characterWorldbookEditor(
                     EtaSwitch(
                         checked = entry.enabled,
                         enabled = enabled,
+                        label = entry.name.take(120).ifBlank { stringResource(R.string.character_worldbook_entry_default_title, index + 1) },
                         onCheckedChange = { value ->
                             store.updateWorldbook { current ->
                                 current.copy(entries = current.entries.toMutableList().apply { this[index] = entry.copy(enabled = value) })

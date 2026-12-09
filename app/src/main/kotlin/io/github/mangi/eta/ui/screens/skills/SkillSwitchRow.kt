@@ -77,6 +77,7 @@ internal fun SkillSwitchRow(
                 onCheckedChange = onToggle,
                 enabled = enabled,
                 modifier = Modifier.align(Alignment.CenterVertically),
+                label = skill.name,
             )
         },
     ) {

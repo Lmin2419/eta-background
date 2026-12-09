@@ -155,7 +155,7 @@ internal fun CharacterHero(
                 )
                 EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 44.dp, minHeight = 44.dp) {
                     Icon(
-                        imageVector = if (card.favorite) EtaSymbols.Star else EtaSymbols.Star,
+                        imageVector = if (card.favorite) EtaSymbols.StarFilled else EtaSymbols.Star,
                         contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
                         modifier = Modifier.size(20.dp),
                         tint = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,

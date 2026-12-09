@@ -227,7 +227,8 @@ private fun ScheduledTaskRow(
                 )
             }
         },
-        endActions = { EtaSwitch(checked = task.enabled, onCheckedChange = onToggle) },
+        endActions = { EtaSwitch(checked = task.enabled, onCheckedChange = onToggle,
+            label = task.name.ifBlank { stringResource(R.string.scheduled_untitled) }) },
         onClick = onClick,
     )
 }

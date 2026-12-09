@@ -149,6 +149,9 @@ android {
             // This limit applies only to host tests, never to the Android app process.
             it.maxHeapSize = "2g"
             it.maxParallelForks = 1
+            // 页面巡检（PageCrawlTest，57 个页面逐个点一遍，十几分钟）在 CI 单独的 job 里跑，
+            // 全量测试默认不带它；本机要跑就加 -PpageCrawl。
+            if (!providers.gradleProperty("pageCrawl").isPresent) it.filter.excludeTestsMatching("*.PageCrawlTest")
             // 测试进程固定用 UTF-8 语言环境：系统是 POSIX/C 时 JVM 的文件名编码（sun.jnu.encoding）是 ASCII，
             // 中文文件名和子进程输出会变成 ??（本机的 AgentFileOperationsTest、BackgroundTerminalJobsTest）。
             it.environment("LANG", "C.UTF-8")

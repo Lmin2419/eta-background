@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.components.coui
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -61,6 +67,7 @@ internal fun EtaCouiSwitch(
     dark: Boolean,
     trackOn: androidx.compose.ui.graphics.Color,
     thumb: androidx.compose.ui.graphics.Color,
+    label: String? = null,
 ) {
     // 15 号方案：换成 Miuix 开关；配色、尺寸与换库前一致（打开时轨道是正文色，圆点是页面底色）。
     // 和以前一样：开关自己处理点击时留出 48×48 的触控区域（整行可点时不留），行高因此不变。
@@ -69,7 +76,14 @@ internal fun EtaCouiSwitch(
     } else {
         Modifier
     }
-    androidx.compose.foundation.layout.Box(modifier.then(touchTarget), contentAlignment = androidx.compose.ui.Alignment.Center) {
+    // 开关单独放在行尾、不和标题合成一行时：读屏只认这一个节点，并念出它管的是什么（不然只念「开关」）。
+    val named = if (label != null && onCheckedChange != null) Modifier.clearAndSetSemantics {
+        contentDescription = label
+        role = androidx.compose.ui.semantics.Role.Switch
+        toggleableState = androidx.compose.ui.state.ToggleableState(checked)
+        if (enabled) onClick { onCheckedChange(!checked); true } else disabled()
+    } else Modifier
+    androidx.compose.foundation.layout.Box(modifier.then(touchTarget).then(named), contentAlignment = androidx.compose.ui.Alignment.Center) {
         top.yukonga.miuix.kmp.basic.Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
