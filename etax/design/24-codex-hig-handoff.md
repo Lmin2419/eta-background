@@ -205,4 +205,32 @@ python3 etax/tools/check_translations.py
 
 ## 交付记录（Codex 填）
 
-（空）
+| 期 | versionCode | 构建与最后的验收提交 | 签名 APK（Actions） |
+| --- | --- | --- | --- |
+| 1 | 2026120901 | [构建 78fc448](https://github.com/Lmin2419/eta-background/commit/78fc44850780223596d28cdf1a6b76e957c432c6) · [验收 e54fabc](https://github.com/Lmin2419/eta-background/commit/e54fabcdbd62d3fde7419b78d39d2a0f5e5013d0) | [运行 48148310768](https://github.com/Lmin2419/eta-background/actions/runs/48148310768) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48148310768/artifacts/16210074204) · 13,215,381 B |
+| 2 | 2026120902 | [构建 1fbd2ec](https://github.com/Lmin2419/eta-background/commit/1fbd2ecd244ebebd206fe427288391481b379a1c) · [验收 831320d](https://github.com/Lmin2419/eta-background/commit/831320d24a23d8deccd0b0933a0cffae59539f63) | [运行 48168667214](https://github.com/Lmin2419/eta-background/actions/runs/48168667214) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48168667214/artifacts/16222468283) · 13,138,149 B |
+| 3 | 2026120903 | [构建 102c3ac](https://github.com/Lmin2419/eta-background/commit/102c3ac809de19ef7fa8c4930cd795015738b4fc) · [验收 1d43e28](https://github.com/Lmin2419/eta-background/commit/1d43e28cb9dbf180a43883f6ac40a141009c7d47) | [运行 48174091011](https://github.com/Lmin2419/eta-background/actions/runs/48174091011) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48174091011/artifacts/16226723318) · 13,125,589 B |
+| 4 | 2026120904 | [构建 1cf89ed](https://github.com/Lmin2419/eta-background/commit/1cf89edba5b6866dc688ca9bd30268e36b078076) · [验收 17a777c](https://github.com/Lmin2419/eta-background/commit/17a777cabade8845e2b12f53c8d2c6f8a9ef721a) | [运行 48185590801](https://github.com/Lmin2419/eta-background/actions/runs/48185590801) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48185590801/artifacts/16231028843) · 13,169,653 B |
+| 5 | 2026120905 | [构建 616db00](https://github.com/Lmin2419/eta-background/commit/616db00c9527de962e26436a98c4c913b89c8ba6) · [验收 12a2d48](https://github.com/Lmin2419/eta-background/commit/12a2d4810d584487f96951aace29ff5820b76c25) | [运行 48194719298](https://github.com/Lmin2419/eta-background/actions/runs/48194719298) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48194719298/artifacts/16236145387) · 13,172,473 B |
+| 6 | 2026120906 | [构建 256b264](https://github.com/Lmin2419/eta-background/commit/256b2648f6c858edd32fff4a0fb5a973b250b985) · [验收 41b9854](https://github.com/Lmin2419/eta-background/commit/41b9854f75889957b65c56266d1d9a54cd961963) | [运行 48214723933](https://github.com/Lmin2419/eta-background/actions/runs/48214723933) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48214723933/artifacts/16243144738) · 13,163,433 B |
+| 7 | 2026120907 | [构建 a7a6bdf](https://github.com/Lmin2419/eta-background/commit/a7a6bdf190b15f458c43c075d743ee5219e1880c) · [验收 d6ed462](https://github.com/Lmin2419/eta-background/commit/d6ed4629100922b92ab061e2141fa9eb521cf21d) | [运行 48221777689](https://github.com/Lmin2419/eta-background/actions/runs/48221777689) · [APK](https://github.com/Lmin2419/eta-background/actions/runs/48221777689/artifacts/16248019966) · 13,154,773 B |
+
+以上提交对应签名二进制；各期验收说明在构建完成后另行提交。第 23 号第 20 节列出逐期范围和全部弹层调用。
+
+**和方案不同的地方**
+
+- 第 1 期：第 1 期先停用摄像头光圈预览动画，整页移除属第 7 期。
+- 第 2 期：保留 Android 输入法的回车语义；本地 Windows 的平台差异另记于版本说明。
+- 第 3 期：保留 Android 系统返回手势；玻璃不可用时使用实色控件。
+- 第 4 期：打开或保存时清理过期记录；不为清理单独启动后台服务。
+- 第 5 期：输入法正在组字时保留回车；文字选择使用系统手柄和编辑菜单。
+- 第 6 期：旧偏好仍可读取；删去的界面选项不再覆盖系统设置。
+- 第 7 期：小组件随系统分配大小适配；通知保留 Android 模板和用户已设定的渠道偏好，公开版本隐藏会话、定时任务和后台命令的正文。
+
+**验证边界与真机复核**
+
+- Windows 机器已按期运行全量；本地不能复现 Linux/Android 的 POSIX 文件、终端和 FileProvider 语义，未把本地失败算作通过。逐期数量见版本说明；没有关闭测试。
+- CI 截图使用 Robolectric。ADB 未列出设备，未取得真机录屏。请在真机分别核对：玻璃叠在长列表上的帧率、半折时输入栏相对折痕的位置、系统返回手势、中文输入法组字时的回车，以及锁屏通知在系统隐私设置下的显示。
+- 页面图集中不含用户自己的模型、配对电脑、终端工作区或系统授权数据；依赖这些数据的页面使用空状态或仓库测试样例。
+
+**尚无实测证据的项目**：未录制实体手机视频，未在折叠屏、锁屏或外接键盘真机上验收。CI 截图、设备模式与按键测试不能替代这些结果。
