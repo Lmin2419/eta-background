@@ -282,7 +282,7 @@ class DeviceModeScreensTest {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                     DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "整理本周工作进展")
                     io.github.mangi.eta.ui.components.EtaToast("已切换到 Example Model", {},
-                        androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 120.dp),
+                        androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 8.dp, start = 16.dp, end = 16.dp),
                         durationMillis = 60_000)
                 }
             })
@@ -322,7 +322,7 @@ class DeviceModeScreensTest {
     @Test fun settings() = variants("settings", deviceMode = false) { DeviceModeScreens.Settings() }
 
     @Test fun appearanceSettings() = variants("appearance", deviceMode = false) { DeviceModeScreens.Appearance() }
-    /** 2026111619：摄像头光圈位置（本机测试没有开孔，光圈在顶边正中）。 */
+    /** 外观页的运行流光开关（第 7 期起只剩屏幕边光）。 */
     @Test fun runningLightAppearance() = variants("running-light", deviceMode = false) { DeviceModeScreens.RunningLightAppearance() }
 
     /** 09 第三期 3.1：设置 › 模型预设（改名、删除在点一行弹出的菜单里）。 */

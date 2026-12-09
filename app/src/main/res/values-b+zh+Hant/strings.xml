@@ -2261,7 +2261,7 @@
   <string name="appearance_accent_summary">按鈕、連結、傳送鍵和執行中的圓環用這個顏色</string>
   <string name="appearance_accent_selected">%1$s，已選</string>
   <string name="appearance_glow_palette">流光配色</string>
-  <string name="appearance_glow_palette_summary">螢幕邊光、相機光圈、頂部光條和執行中圓環的顏色</string>
+  <string name="appearance_glow_palette_summary">螢幕邊光和執行中圓環的顏色</string>
   <string name="appearance_glow_palette_follow">跟隨主題</string>
   <string name="appearance_glow_palette_coral">珊瑚</string>
   <string name="appearance_glow_palette_aurora">極光</string>

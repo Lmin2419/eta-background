@@ -249,9 +249,11 @@ class EtaComponentBehaviorTest {
             }
         }) { panel ->
             panel.advance(60)
-            // The bottom sheet keeps its own close action and outside-tap policy.
+            // The bottom sheet keeps its own close action and outside-tap policy: no header ✕ while dismissal is locked.
+            fun hasClose() = panel.nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains("Close") == true }
             assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Import" } == true })
-            assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Close" } == true })
+            assertTrue(panel.nodes().none { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == "Close" } == true })
+            assertFalse(hasClose())
             // 不允许关闭时，点外面没有反应。
             panel.tapAt(100f, 60f)
             panel.advance(30)
@@ -261,6 +263,7 @@ class EtaComponentBehaviorTest {
             assertNull(scrimAction())
             allow.value = true
             panel.advance()
+            assertTrue(hasClose())
             assertTrue(requireNotNull(scrimAction()).action!!.invoke())
             panel.advance(90)
             assertEquals(1, requests)

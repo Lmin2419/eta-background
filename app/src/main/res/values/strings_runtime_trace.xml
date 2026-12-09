@@ -703,9 +703,9 @@
 
     <string name="tool_cat_search_bills_title">Search Bills</string>
     <string name="tool_cat_search_bills_desc">Find bill records by merchant, content, and time.</string>
-    <string name="tool_cat_search_todos_title">Search to-do Leads</string>
+    <string name="tool_cat_search_todos_title">Search To-Do Leads</string>
     <string name="tool_cat_search_todos_desc">Search system-extracted to-do leads from personal data; undated entries cannot match time filters.</string>
-    <string name="tool_cat_search_calendar_todos_title">Search Calendar to-dos</string>
+    <string name="tool_cat_search_calendar_todos_title">Search Calendar To-Dos</string>
     <string name="tool_cat_search_calendar_todos_desc">Search calendar to-dos and their scheduled times.</string>
     <string name="tool_cat_search_memory_collections_title">Search Memory Collections</string>
     <string name="tool_cat_search_memory_collections_desc">Find saved memory collections (does not support time filtering).</string>

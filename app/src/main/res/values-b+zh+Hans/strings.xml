@@ -2365,7 +2365,7 @@
   <string name="appearance_accent_summary">按钮、链接、发送键和运行中的圆环用这个颜色</string>
   <string name="appearance_accent_selected">%1$s，已选</string>
   <string name="appearance_glow_palette">流光配色</string>
-  <string name="appearance_glow_palette_summary">屏幕边光、摄像头光圈、顶部光条和运行中圆环的颜色</string>
+  <string name="appearance_glow_palette_summary">屏幕边光和运行中圆环的颜色</string>
   <string name="appearance_glow_palette_follow">跟随主题</string>
   <string name="appearance_glow_palette_coral">珊瑚</string>
   <string name="appearance_glow_palette_aurora">极光</string>

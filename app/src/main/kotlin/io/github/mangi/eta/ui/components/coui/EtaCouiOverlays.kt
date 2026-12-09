@@ -587,8 +587,8 @@ internal fun EtaCouiInputDialog(
     val focus = remember { FocusRequester() }
     io.github.mangi.eta.ui.components.EtaSheet(
         show = visible, title = title, onDismissRequest = onDismissRequest, closeText = "",
-        startAction = { io.github.mangi.eta.ui.components.EtaButton(cancelText, onDismissRequest, kind = io.github.mangi.eta.ui.components.EtaButtonKind.Ghost) },
-        endAction = { io.github.mangi.eta.ui.components.EtaButton(confirmText, onConfirm, enabled = confirmEnabled, kind = io.github.mangi.eta.ui.components.EtaButtonKind.Ghost) },
+        startAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(cancelText, onDismissRequest) },
+        endAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(confirmText, onConfirm, enabled = confirmEnabled, prominent = true) },
     ) {
         if (error != null || message != null) Text(error ?: message.orEmpty(), style = EtaTheme.type.footnote,
             color = if (error != null) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)

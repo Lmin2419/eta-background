@@ -215,17 +215,12 @@ private fun ModelRow(model: String, totals: UsageTotals) {
 private fun LimitDialog(current: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.usage_limit_title), summary = stringResource(R.string.usage_limit_message),
         onDismissRequest = onDismiss, closeText = stringResource(R.string.action_cancel)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // 单选：打勾行（23 号第 5.4 节），点一行即选中并关闭。
+        Column(Modifier.fillMaxWidth()) {
             LIMIT_CHOICES.forEach { value ->
-                val chosen = value == current
-                Box(
-                    Modifier.clip(RoundedCornerShape(50))
-                        .background(if (chosen) EtaTheme.colors.textPrimary else EtaTheme.colors.surfaceSunken)
-                        .clickable(role = Role.RadioButton) { onPick(value) }.padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Text(if (value == 0L) stringResource(R.string.usage_limit_off) else formatTokens(value), style = EtaTheme.type.subhead,
-                        color = if (chosen) EtaTheme.colors.surfaceRaised else EtaTheme.colors.textPrimary)
-                }
+                io.github.mangi.eta.ui.components.EtaCheckmarkRow(
+                    title = if (value == 0L) stringResource(R.string.usage_limit_off) else formatTokens(value),
+                    selected = value == current, onClick = { onPick(value) })
             }
         }
     }

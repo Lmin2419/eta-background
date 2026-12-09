@@ -200,8 +200,10 @@ private enum class SwatchBadge { NONE, WALLPAPER, EDIT }
 private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boolean, badge: SwatchBadge, onClick: () -> Unit) {
     val colors = EtaTheme.colors
     val description = if (selected) stringResource(R.string.appearance_accent_selected, label) else label
+    // 大字号时色块格子跟着变宽（每行少放几个），名字不被截成「Car…」。
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
     Column(
-        modifier = Modifier.width(56.dp).clip(RoundedCornerShape(12.dp))
+        modifier = Modifier.width(56.dp * fontScale).clip(RoundedCornerShape(12.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description; this.selected = selected }
             .padding(vertical = 4.dp),

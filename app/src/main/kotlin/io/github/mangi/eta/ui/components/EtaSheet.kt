@@ -8,6 +8,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -25,7 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
-/** Bottom panel for short forms and selections. Alerts and page editors use separate hosts. */
+/**
+ * Bottom panel for short forms and selections. Alerts and page editors use separate hosts.
+ *
+ * 头部一行（23 号第 5.3 节）：标题居中；内容里用 [MiuixDialogActions] 登记了按钮时，左上是取消类、右上是确认类
+ * （主色粗体，危险操作红色）；没登记按钮时右上是圆形 ✕。半屏 / 全屏靠拖动条切换，读屏另有「展开」「收起」操作。
+ */
 @Composable
 internal fun EtaSheet(
     show: Boolean, modifier: Modifier = Modifier, title: String? = null,
@@ -33,7 +40,7 @@ internal fun EtaSheet(
     onDismissRequest: (() -> Unit)? = null, onDismissFinished: (() -> Unit)? = null,
     insideMargin: DpSize = DpSize(16.dp, 16.dp),
     allowDismiss: Boolean = true, enableNestedScroll: Boolean = true, renderInRootScaffold: Boolean = true,
-    /** 底部关闭按钮的文字，默认「关闭」；先不处理、回头再来的弹窗用「稍后」；空字符串表示不画（内容里已有按钮行）。 */
+    /** 右上 ✕ 的读屏文字，默认「关闭」（如「稍后」「取消」）；空字符串表示不画 ✕（内容里已有自己的按钮）。 */
     closeText: String? = null,
     initiallyExpanded: Boolean = false,
     summary: String? = null,
@@ -57,6 +64,7 @@ internal fun EtaSheet(
     val sink = remember { EtaDialogActionSink() }
     val dismiss = { if (allowDismiss) onDismissRequest?.invoke(); Unit }
     val resize = stringResource(if (expanded) R.string.hig_sheet_half else R.string.hig_sheet_expand)
+    val closeLabel = stringResource(R.string.action_close)
     val backdrop = etaOverlayBackdrop()
     val currentDismiss by rememberUpdatedState(dismiss)
     GlassBottomSheet(show = show, onDismissRequest = dismiss, onDismissFinished = onDismissFinished,
@@ -66,7 +74,10 @@ internal fun EtaSheet(
         stroke = null, cornerRadius = radius,
         modifier = modifier.padding(horizontal = if (expanded) 0.dp else 8.dp)
             .padding(bottom = if (expanded) 0.dp else 8.dp).clip(shape)
-            .height(panelHeight).semantics { title?.let { paneTitle = it } }
+            .height(panelHeight).semantics {
+                title?.let { paneTitle = it }
+                customActions = listOf(CustomAccessibilityAction(resize) { expanded = !expanded; true })
+            }
             .pointerInput(allowDismiss, expanded) {
                 // Claim vertical drags on the handle only; fields, lists and header buttons keep their gestures.
                 awaitEachGesture {
@@ -96,28 +107,92 @@ internal fun EtaSheet(
                 }
             },
         outsideMargin = DpSize(0.dp, 0.dp), insideMargin = insideMargin,
-        startAction = startAction, endAction = { Row {
-            EtaIconButton(onClick = { expanded = !expanded }) {
-                top.yukonga.miuix.kmp.basic.Icon(
-                    EtaSymbols.UnfoldMore, resize)
+        // 整个头部一行放进起始槽（占满宽度），标题和两侧按钮自己排，长标题不会压到按钮上。
+        startAction = {
+            val spec = sink.spec
+            val start: (@Composable () -> Unit)? = startAction ?: spec?.let { action ->
+                { EtaSheetTextAction(action.cancelText, { sink.onCancel() }, enabled = action.cancelEnabled) }
             }
-            endAction?.invoke()
-        } },
+            val end: (@Composable () -> Unit)? = endAction ?: spec?.let { action ->
+                { EtaSheetTextAction(action.confirmText, { sink.onConfirm() }, enabled = action.confirmEnabled,
+                    prominent = true, destructive = action.destructive) }
+            } ?: if (closeText != "" && allowDismiss) {
+                { EtaSheetCloseButton(closeText ?: closeLabel, dismiss) }
+            } else null
+            EtaSheetHeader(title, start, end)
+        },
     ) { header ->
         CompositionLocalProvider(locals) {
             Column(Modifier.fillMaxSize().padding(header)) {
-                title?.let {
-                    top.yukonga.miuix.kmp.basic.Text(it, modifier = Modifier.fillMaxWidth().semantics { heading() },
-                        style = EtaTheme.type.dialogTitle, color = EtaTheme.colors.textPrimary,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                summary?.let {
+                    top.yukonga.miuix.kmp.basic.Text(it, Modifier.fillMaxWidth().padding(bottom = 8.dp), style = EtaTheme.type.subhead,
+                        color = EtaTheme.colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                summary?.let { top.yukonga.miuix.kmp.basic.Text(it, style = EtaTheme.type.subhead) }
                 Column(Modifier.fillMaxWidth().weight(1f)) {
                     CompositionLocalProvider(LocalEtaDialogActionSink provides sink) { content() }
                 }
-                EtaDialogButtons(sink, closeText?.takeUnless { it.isEmpty() }
-                    ?: if (closeText == null) stringResource(R.string.action_close) else null, dismiss, allowDismiss)
             }
+        }
+    }
+}
+
+/** 头部：两侧按钮按较宽的一边对称留位，标题在中间最多两行。 */
+@Composable
+private fun EtaSheetHeader(title: String?, start: (@Composable () -> Unit)?, end: (@Composable () -> Unit)?) {
+    androidx.compose.ui.layout.Layout(
+        content = {
+            Box(contentAlignment = androidx.compose.ui.Alignment.CenterStart) { start?.invoke() }
+            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+                title?.let {
+                    top.yukonga.miuix.kmp.basic.Text(it, Modifier.semantics { heading() }, style = EtaTheme.type.dialogTitle,
+                        color = EtaTheme.colors.textPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            Box(contentAlignment = androidx.compose.ui.Alignment.CenterEnd) { end?.invoke() }
+        },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val sideMax = (width * 0.4f).toInt()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val startPlaceable = measurables[0].measure(loose.copy(maxWidth = sideMax))
+        val endPlaceable = measurables[2].measure(loose.copy(maxWidth = sideMax))
+        val gap = 8.dp.roundToPx()
+        val side = maxOf(startPlaceable.width, endPlaceable.width)
+        val titleWidth = (width - 2 * (side + if (side > 0) gap else 0)).coerceAtLeast(0)
+        val titlePlaceable = measurables[1].measure(loose.copy(maxWidth = titleWidth))
+        val height = maxOf(constraints.minHeight, startPlaceable.height, endPlaceable.height, titlePlaceable.height)
+        layout(width, height) {
+            startPlaceable.placeRelative(0, (height - startPlaceable.height) / 2)
+            titlePlaceable.placeRelative((width - titlePlaceable.width) / 2, (height - titlePlaceable.height) / 2)
+            endPlaceable.placeRelative(width - endPlaceable.width, (height - endPlaceable.height) / 2)
+        }
+    }
+}
+
+/** 头部文字按钮：取消类常规字重，确认类主色粗体，危险操作红色。 */
+@Composable
+internal fun EtaSheetTextAction(text: String, onClick: () -> Unit, enabled: Boolean = true,
+    prominent: Boolean = false, destructive: Boolean = false) {
+    EtaButton(text, onClick, enabled = enabled, minWidth = 44.dp,
+        kind = if (destructive) EtaButtonKind.Destructive else EtaButtonKind.Ghost,
+        insideMargin = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+        textStyle = if (prominent) EtaTheme.type.headline else EtaTheme.type.body.copy(lineHeight = EtaTheme.type.headline.lineHeight))
+}
+
+/** 头部右上的圆形 ✕：灰底小圆，触控区 44dp。 */
+@Composable
+private fun EtaSheetCloseButton(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        Box(Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(EtaTheme.colors.surfaceSunken), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
         }
     }
 }

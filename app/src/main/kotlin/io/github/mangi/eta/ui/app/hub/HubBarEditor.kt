@@ -68,17 +68,16 @@ internal fun HubBarEditorDialog(
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BarPreview(HubBar.tabs(draft), draft)
+            // 每格一行，点开弹出菜单选页面（iOS 表单里的弹出式选择），不再用一排胶囊。
+            val options = HubBar.choices + listOf<HubTab?>(null)
+            val labels = options.map { choice -> choice?.let { hubTabLabel(it) } ?: stringResource(R.string.hub_bar_none) }
             for (index in 0..1) {
-                Text(stringResource(R.string.hub_bar_slot, index + 2), style = EtaTheme.type.caption,
-                    color = EtaTheme.colors.textSecondary, modifier = Modifier.padding(start = 2.dp, top = 6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (HubBar.choices + listOf<HubTab?>(null)).forEach { choice ->
-                        Chip(
-                            text = choice?.let { hubTabLabel(it) } ?: stringResource(R.string.hub_bar_none),
-                            selected = draft[index] == choice,
-                        ) { draft = HubBar.pick(draft, index, choice) }
-                    }
-                }
+                io.github.mangi.eta.ui.components.EtaDropdownPreference(
+                    title = stringResource(R.string.hub_bar_slot, index + 2),
+                    items = labels.map { top.yukonga.miuix.kmp.basic.DropdownItem(text = it) },
+                    selectedIndex = options.indexOf(draft[index]).coerceAtLeast(0),
+                    useWindow = false,
+                ) { picked -> if (picked in options.indices) draft = HubBar.pick(draft, index, options[picked]) }
             }
         }
         MiuixDialogActions(
@@ -109,20 +108,6 @@ private fun BarPreview(tabs: List<HubTab>, slots: List<HubTab?>) {
                 Text(hubTabLabel(tab), style = EtaTheme.type.caption, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-    }
-}
-
-@Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.clip(RoundedCornerShape(50))
-            .background(if (selected) EtaTheme.colors.textPrimary else EtaTheme.colors.surfaceSunken)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(text, style = EtaTheme.type.subhead,
-            color = if (selected) EtaTheme.colors.surfaceRaised else EtaTheme.colors.textPrimary)
     }
 }
 

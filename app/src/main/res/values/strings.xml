@@ -319,9 +319,9 @@
   <string name="ui_apk_analysis_95ad17">APK analysis</string>
   <string name="ui_agent_and_local_tools_can_still_be_used_but_the_syst_b14479">Agent and local tools remain available. System assistant takeover, Gemini, and Circle to Search settings cannot be changed right now.</string>
   <string name="ui_endpoint_mode_3c8546">Endpoint mode</string>
-  <string name="ui_eta_system_assistant_003e9b">Digital assistant app</string>
+  <string name="ui_eta_system_assistant_003e9b">Digital Assistant App</string>
   <string name="ui_lsposed_service_is_not_connected_44734d">LSPosed service is not connected</string>
-  <string name="ui_linux_tool_environment_314d22">Linux tool environment</string>
+  <string name="ui_linux_tool_environment_314d22">Linux Tool Environment</string>
   <string name="ui_the_entire_contents_of_memory_md_will_be_deleted_and_83a8ac">The entire contents of MEMORY.md will be deleted and the memory switch will remain in its current state.</string>
   <string name="ui_provider_does_not_exist_83cee6">Provider does not exist</string>
   <string name="ui_search_in_one_turn_179584">Circle to Search</string>
@@ -330,10 +330,10 @@
   <string name="ui_only_check_the_ranges_actually_supported_by_the_mode_2c343d">Only pick levels the model or gateway supports.</string>
   <string name="ui_preferences_and_strategies_2abd3c">Preferences and Strategies</string>
   <string name="ui_stop_a17f70">stop</string>
-  <string name="ui_allow_sensitive_device_operation_3d42ea">Allow sensitive device operation</string>
+  <string name="ui_allow_sensitive_device_operation_3d42ea">Allow Sensitive Device Operation</string>
   <string name="ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f">Allows the model to call web searches provided by the Provider</string>
-  <string name="ui_allow_reading_of_sensitive_device_information_feaec0">Allow reading of sensitive device information</string>
-  <string name="ui_about_bed172">about</string>
+  <string name="ui_allow_reading_of_sensitive_device_information_feaec0">Allow Reading of Sensitive Device Information</string>
+  <string name="ui_about_bed172">About</string>
   <string name="ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23">After closing, no memory will be injected, and the model will not be allowed to read or write; existing content will be retained.</string>
   <string name="ui_built_in_09ceea">built-in</string>
   <string name="ui_built_in_skills_1ceedf">Built-in</string>
@@ -349,10 +349,10 @@
   <string name="ui_optional_tools_3097d6">Optional tools</string>
   <string name="ui_name_1be7ae">name</string>
   <string name="ui_enable_this_provider_683a76">Enable this provider</string>
-  <string name="ui_enable_terminal_file_tools_18bb43">Enable terminal/file tools</string>
-  <string name="ui_enable_web_browsing_tools_8b6b03">Enable web search, reading and browser</string>
+  <string name="ui_enable_terminal_file_tools_18bb43">Enable Terminal/File Tools</string>
+  <string name="ui_enable_web_browsing_tools_8b6b03">Enable Web Search, Reading and Browser</string>
   <string name="ui_enable_memory_4b69b7">Enable memory</string>
-  <string name="ui_enable_device_direct_tools_e2d595">Enable device direct tools</string>
+  <string name="ui_enable_device_direct_tools_e2d595">Enable Device Direct Tools</string>
   <string name="ui_back_to_bottom_32282e">back to bottom</string>
   <string name="ui_copy_4edd1d">copy</string>
   <string name="ui_install_087db6">Install</string>
@@ -363,11 +363,11 @@
   <string name="ui_disabled_0fe5a9">Disabled</string>
   <string name="ui_removed_4e5c49">Removed</string>
   <string name="ui_edited_c36776">Edited</string>
-  <string name="ui_enforce_accessibility_55e838">Enforce accessibility</string>
+  <string name="ui_enforce_accessibility_55e838">Enforce Accessibility</string>
   <string name="ui_current_25e74d">current</string>
   <string name="ui_current_model_a0af8f">current model</string>
   <string name="ui_restore_automatic_8d4e1e">Restore automatic</string>
-  <string name="ui_floating_window_permissions_076b77">Floating window permissions</string>
+  <string name="ui_floating_window_permissions_076b77">Floating Window Permissions</string>
   <string name="ui_manually_fill_in_the_display_name_and_model_id_077a7b">Manually fill in the display name and Model ID</string>
   <string name="ui_long_press_on_the_gesture_bar_triggers_a_circle_to_s_b80117">Touch and hold the gesture bar to start Circle to Search</string>
   <string name="ui_open_current_browser_58358e">Open current browser</string>
@@ -381,7 +381,7 @@
   <string name="ui_new_anthropic_db6098">Add Anthropic provider</string>
   <string name="ui_added_openai_compatible_6bd471">Add OpenAI-compatible provider</string>
   <string name="ui_add_new_provider_74df54">Add new provider</string>
-  <string name="ui_accessibility_enhancement_tools_8fd257">Accessibility enhancement tools</string>
+  <string name="ui_accessibility_enhancement_tools_8fd257">Accessibility Enhancement Tools</string>
   <string name="ui_no_skills_installed_yet_4e960f">No Skills installed yet</string>
   <string name="ui_replace_user_skills_250e98">Replace Skill?</string>
   <string name="ui_how_can_i_help_you_e75391">How can I help you?</string>
@@ -391,7 +391,7 @@
   <string name="ui_permission_health_3048bb">Permissions</string>
   <string name="ui_check_memory_pressure_2d9600">Check memory pressure</string>
   <string name="ui_core_memory_injection_budget_48b5d5">Core memory injection budget</string>
-  <string name="ui_model_provider_e8c7f5">Model providers</string>
+  <string name="ui_model_provider_e8c7f5">Model Providers</string>
   <string name="ui_model_management_183414">Model management</string>
   <string name="ui_test_connection_10b7d8">test connection</string>
   <string name="ui_browse_the_web_da7afb">Browse the web</string>
@@ -412,7 +412,7 @@
   <string name="ui_click_to_reinstall_dc60de">Click to reinstall</string>
   <string name="ui_environmental_status_5b32a1">Environment status</string>
   <string name="ui_user_skills_748e7f">Installed by you</string>
-  <string name="ui_long_press_the_power_button_1958d0">Long press the power button</string>
+  <string name="ui_long_press_the_power_button_1958d0">Long Press the Power Button</string>
   <string name="ui_leave_blank_to_use_the_default_mobile_agent_prompt_w_21e7c8">Tell the AI how you\'d like it to communicate and what instructions to follow, or leave this blank. When using a character card, its prompt is used instead.</string>
   <string name="ui_knew_cb63c6">Got it</string>
   <string name="ui_remove_image_089db3">Remove image</string>
@@ -424,7 +424,7 @@
   <string name="ui_edit_a7f814">edit</string>
   <string name="ui_edit_model_parameters_ba4864">Edit model parameters</string>
   <string name="browser_search_or_address">Search or enter address</string>
-  <string name="ui_automatically_set_default_assistant_f86963">Automatically set default assistant</string>
+  <string name="ui_automatically_set_default_assistant_f86963">Automatically Set Default Assistant</string>
   <string name="ui_memory_b55ff5">Memory</string>
   <string name="ui_set_up_7debf9">set up</string>
   <string name="ui_input_file_path_36d474">input file path</string>
@@ -434,8 +434,8 @@
   <string name="ui_regenerate_2e1905">Regenerate</string>
   <string name="ui_regenerate_reply_84a7d9">Regenerate reply</string>
   <string name="ui_reset_built_in_configuration_35b6ec">Reset built-in settings</string>
-  <string name="ui_deep_thinking_enabled_by_default_c032d6">Reasoning enabled by default</string>
-  <string name="settings_default_reasoning_effort">Default reasoning effort</string>
+  <string name="ui_deep_thinking_enabled_by_default_c032d6">Reasoning Enabled by Default</string>
+  <string name="settings_default_reasoning_effort">Default Reasoning Effort</string>
   <string name="tool_tap_area">Tap area</string>
   <string name="tool_current_context">Time and location</string>
   <string name="tool_memory_get">Read memory</string>
@@ -1255,7 +1255,7 @@
   <string name="speech_resource_id_hint">Resource ID (leave empty for the default)</string>
   <string name="speech_language_hint">Recognition language (empty = auto, e.g. zh, en, yue)</string>
   <string name="speech_group_result">Recognition result</string>
-  <string name="speech_auto_send_title">Auto-send After Pause</string>
+  <string name="speech_auto_send_title">Auto-Send After Pause</string>
   <string name="speech_auto_send_off">Off</string>
   <string name="speech_auto_send_seconds">%1$s s</string>
   <string name="speech_auto_send_note">Applies to the assistant overlay only. When you hold the microphone, it sends on release.</string>
@@ -1335,7 +1335,7 @@
   <string name="speech_disable_auto_read">Disable auto read-aloud</string>
   <string name="speech_enable_auto_read">Enable auto read-aloud</string>
   <string name="read_aloud_channel">Read aloud</string>
-  <string name="read_aloud_notification_title">胖小胖 Is Reading Aloud</string>
+  <string name="read_aloud_notification_title">胖小胖 is reading aloud</string>
   <string name="speech_mic_permission">Allow 胖小胖 to use the microphone</string>
   <string name="speech_open_settings">Speech settings</string>
   <string name="speech_test_result">Recognition result: %1$s</string>
@@ -1558,11 +1558,11 @@
     <string name="eta_select_text">Select text</string>
   <string name="eta_settings_models">Models</string>
   <string name="eta_settings_capabilities">Tools</string>
-  <string name="eta_settings_background">Background execution</string>
-  <string name="eta_settings_assistant">System assistant</string>
-  <string name="eta_settings_permissions">Permissions and enhancements</string>
+  <string name="eta_settings_background">Background Execution</string>
+  <string name="eta_settings_assistant">System Assistant</string>
+  <string name="eta_settings_permissions">Permissions and Enhancements</string>
   <string name="eta_settings_personalization">General</string>
-  <string name="eta_more_assistant_settings">More assistant settings</string>
+  <string name="eta_more_assistant_settings">More Assistant Settings</string>
   <string name="eta_assistant_details_summary">Configure vendor assistant handoff, voice wake and Circle to Search. Connect the required enhancements to change these options.</string>
   <string name="eta_assistant_details_unavailable">No assistant enhancements available</string>
   <string name="eta_sensitive_read_summary">Allow AI to read sensitive device information, including notifications and location. Relevant permissions are still required.</string>
@@ -1670,7 +1670,7 @@
     <string name="desktop_image">Image</string>
     <string name="desktop_offline_hint">Offline, showing the last synced content</string>
     <string name="desktop_loading">Loading from the computer…</string>
-    <string name="desktop_action_unsupported">Not Available for Computer Sessions Yet</string>
+    <string name="desktop_action_unsupported">Not available for computer sessions yet</string>
     <string name="desktop_pairing_code">Pairing code</string>
     <string name="desktop_pairing_hint">Paste the pxp:// code printed by the server setup script. It fills in the address, certificate fingerprint and token.</string>
     <string name="desktop_paste_pair">Paste and connect</string>
@@ -1880,7 +1880,7 @@
   <string name="conversation_empty_hint">Tap the new chat button above to start</string>
   <string name="conversation_model_unconfigured">Not set</string>
   <string name="conversation_permission_attention">Permissions need attention</string>
-  <string name="conversation_title_settings_title">Auto-generate Titles</string>
+  <string name="conversation_title_settings_title">Auto-Generate Titles</string>
   <string name="conversation_title_settings_group">General &amp; Model</string>
   <string name="conversation_title_settings_enabled">Enable auto-title</string>
   <string name="conversation_title_settings_model">Title generation model</string>
@@ -1906,7 +1906,7 @@
   <string name="appearance_glass_clear">Clear</string>
   <string name="appearance_glass_standard">Standard</string>
   <string name="appearance_glass_frosted">Frosted</string>
-  <string name="appearance_turn_stats">Speed under replies</string>
+  <string name="appearance_turn_stats">Speed Under Replies</string>
   <string name="appearance_turn_stats_summary">Show generation speed, time to first token and total time under each reply</string>
   <string name="turn_stats_ttft">TTFT %1$s</string>
   <string name="turn_stats_open">Show stats for this reply</string>
@@ -1941,7 +1941,7 @@
   <string name="eta_task_done_notice">“%1$s” is done</string>
   <string name="eta_task_failed_notice">“%1$s” ran into an error</string>
   <string name="eta_task_notice_open">Open</string>
-  <string name="appearance_render_diagnostics">Render diagnostics</string>
+  <string name="appearance_render_diagnostics">Render Diagnostics</string>
   <string name="appearance_render_diagnostics_summary">Show frame rate, late frames and background sampling sources at the top of the page. Tap the line to copy a report</string>
   <string name="eta_render_diag_line">%1$dHz · %2$d frames · %3$d late · avg %4$sms · %5$d sources</string>
   <string name="eta_render_diag_copied">Diagnostics copied</string>
@@ -1951,7 +1951,7 @@
   <string name="eta_turn_process">Process</string>
   <string name="eta_turn_duration_min_sec">%1$dm %2$ds</string>
   <string name="eta_turn_duration_sec">%1$ds</string>
-  <string name="appearance_fold_process">Fold finished process</string>
+  <string name="appearance_fold_process">Fold Finished Process</string>
   <string name="appearance_fold_process_summary">After a reply finishes, its thinking and steps collapse into one line; tap to expand</string>
   <string name="model_presets_title">Model Presets</string>
   <string name="model_presets_summary">Model and thinking combos for one-tap switching</string>
@@ -1980,15 +1980,15 @@
     <item quantity="other">Copied %d messages</item>
   </plurals>
   <string name="completion_review_marker">Self-checked before answering</string>
-  <string name="completion_review_setting">Self-check before answering</string>
+  <string name="completion_review_setting">Self-Check Before Answering</string>
   <string name="completion_review_setting_summary">When a step failed and wasn\'t fixed, the agent re-checks the error and retries once before giving you its conclusion</string>
   <plurals name="completion_review_details">
     <item quantity="one">%d failed step wasn\'t resolved before answering, so it re-checked and retried first.</item>
     <item quantity="other">%d failed steps weren\'t resolved before answering, so it re-checked and retried first.</item>
   </plurals>
-  <string name="light_gui_round_effort_setting">Lighter thinking after screen steps (experiment)</string>
+  <string name="light_gui_round_effort_setting">Lighter Thinking After Screen Steps (Experiment)</string>
   <string name="light_gui_round_effort_setting_summary">After a round that only looked at, tapped or waited on the screen, the next round uses a lower reasoning level so it answers sooner. Only models with selectable levels are affected. Off by default</string>
-  <string name="settings_keep_screen_on">Keep screen on while running</string>
+  <string name="settings_keep_screen_on">Keep Screen On While Running</string>
   <string name="assistant_role_status_unset">Not set</string>
   <string name="assistant_role_status_other">Other app</string>
   <string name="chat_queue_steer_images_deferred">Messages with images will be sent next after the current task finishes</string>
@@ -2067,7 +2067,7 @@
   <string name="keep_screen_on_mode_foreground_summary">Stays on while operating the main screen, chatting, or while you are looking at 胖小胖. Background-screen work and scheduled tasks let the screen sleep</string>
   <string name="keep_screen_on_mode_all_summary">Any running task keeps the screen on, including background-screen work and scheduled tasks (uses more battery)</string>
   <string name="scheduled_auto_paused_title">Auto-paused</string>
-  <string name="scheduled_action_stop_summary">Stop This Run</string>
+  <string name="scheduled_action_stop_summary">Stop this run</string>
   <string name="scheduled_action_run_now_summary">Run once in the background right now; the schedule and quiet hours are not affected</string>
   <string name="scheduled_field_prompt">Instruction</string>
   <string name="scheduled_cap_short_gui_background">App UI control (background screen)</string>
@@ -2086,7 +2086,7 @@
   <string name="scheduled_ed_cap_device_read">Read device info</string>
   <string name="scheduled_ed_cap_device_read_summary">Notifications, calendar, screen time and so on</string>
   <string name="scheduled_ed_cap_device_action">Change device state</string>
-  <string name="scheduled_ed_cap_device_action_summary">Alarms, Brightness, Toggles and Other Actions That Change Settings</string>
+  <string name="scheduled_ed_cap_device_action_summary">Alarms, brightness, toggles and other actions that change settings</string>
   <string name="scheduled_ed_cap_mcp">MCP tools</string>
   <string name="scheduled_ed_cap_gui">Operate app UI</string>
   <string name="scheduled_ed_cap_gui_summary">Open third-party apps, tap and type</string>
@@ -2165,7 +2165,7 @@
   <string name="voice_suggestion_help_prompt">How do I use this page?</string>
   <string name="voice_suggestion_highlights_prompt">Is there anything on screen worth noticing?</string>
   <string name="shadow_notice_task_unfinished">Task didn\'t finish</string>
-  <string name="bg_screen_main_wake_title">When the Background Screen Won\'T Wake</string>
+  <string name="bg_screen_main_wake_title">When the Background Screen Won\'t Wake</string>
   <string name="bg_screen_main_wake_never">Don\'t light the screen</string>
   <string name="bg_screen_main_wake_scheduled">Light it for scheduled tasks</string>
   <string name="bg_screen_main_wake_always">Light it for all tasks</string>
@@ -2211,9 +2211,9 @@
   <string name="desktop_action_branch_latest">Branch Session</string>
   <string name="desktop_action_branch_latest_summary">Copy everything up to the last finished turn into a new session; this one stays as it is</string>
   <string name="desktop_action_compact">Compact Context</string>
-  <string name="desktop_action_compact_summary">Run /compact on the Computer to Summarize Earlier History</string>
+  <string name="desktop_action_compact_summary">Run /compact on the computer to summarize earlier history</string>
   <string name="desktop_action_export">Export as Markdown</string>
-  <string name="desktop_action_export_summary">Save the Whole Session, Including Earlier History, as a File</string>
+  <string name="desktop_action_export_summary">Save the whole session, including earlier history, as a file</string>
   <string name="eta_engine_need_root_summary">The background engine runs with Root. Turn on Root first, then come back and start the engine.</string>
   <string name="eta_engine_stopped_summary">The background engine isn\'t running. Tap Start engine to start it with Root; it takes a few seconds.</string>
   <string name="eta_engine_open_root">Turn on Root</string>
@@ -2237,7 +2237,7 @@
   <string name="native_assistant_reapply">Re-apply</string>
   <string name="native_assistant_reapply_summary">Restore the original configuration, then set it up again for the current phone. Requires Root.</string>
   <string name="native_assistant_foreign_cleared">A power-key backup copied over from another phone was discarded; those settings never applied to this phone.</string>
-  <string name="settings_conversation_memory">Conversations &amp; memory</string>
+  <string name="settings_conversation_memory">Conversations &amp; Memory</string>
   <string name="settings_extensions">Extensions</string>
   <string name="hub_tab_chat">Chats</string>
   <string name="hub_tab_tasks">Tasks</string>
@@ -2245,7 +2245,7 @@
   <string name="hub_tab_me">Me</string>
   <string name="hub_compose_hint">Ask anything, or let me do it on your phone…</string>
   <string name="hub_compose_voice">Voice input</string>
-  <string name="hub_running_title">In Background: %1$s</string>
+  <string name="hub_running_title">In background: %1$s</string>
   <string name="hub_running_more">%1$d more</string>
   <string name="hub_running_step">Step %1$d</string>
   <string name="hub_running_view">View</string>
@@ -2254,14 +2254,14 @@
   <string name="hub_me_images">Images</string>
   <string name="hub_me_permissions_ok">All Permissions Ready</string>
   <string name="hub_me_permissions_pending">%1$d Permissions Need Attention</string>
-  <string name="hub_me_permissions_summary">Root, Accessibility, Background Screen Engine</string>
-  <string name="hub_me_scheduled_summary">Run Tasks on a Schedule</string>
-  <string name="hub_me_settings_summary">Appearance, Notifications, Power Key, Background…</string>
+  <string name="hub_me_permissions_summary">Root, accessibility, background screen engine</string>
+  <string name="hub_me_scheduled_summary">Run tasks on a schedule</string>
+  <string name="hub_me_settings_summary">Appearance, notifications, power key, background…</string>
   <string name="hub_me_default_model">Default Model</string>
   <string name="hub_me_no_model">No Model Yet</string>
-  <string name="hub_me_today_conversations">Chats Today</string>
-  <string name="hub_me_tasks_running">Running Tasks</string>
-  <string name="hub_me_today_desktop">Computer Today</string>
+  <string name="hub_me_today_conversations">Chats today</string>
+  <string name="hub_me_tasks_running">Running tasks</string>
+  <string name="hub_me_today_desktop">Computer sessions today</string>
   <string name="hub_effort_on">Thinking</string>
   <string name="hub_settings_search">Search</string>
   <string name="hub_settings_search_hint">Search chats, settings, skills or tasks</string>
@@ -2297,7 +2297,7 @@
   <string name="onboarding_action_try">Try It</string>
   <string name="onboarding_done_step">Done</string>
   <string name="onboarding_finish">Start using</string>
-  <string name="hub_me_onboarding_summary">Model, Permissions, Background Screen, a Sample Task</string>
+  <string name="hub_me_onboarding_summary">Model, permissions, background screen, a sample task</string>
   <string name="onboarding_sample_task_background">In the background, open the system Settings app, find About phone, and tell me this phone\'s model and Android version. Only look; don\'t change any settings.</string>
   <string name="safety_title">Hand Off Safely</string>
   <string name="safety_summary">Ask before paying, sending or deleting; apps the AI never touches</string>
@@ -2392,7 +2392,7 @@
   <string name="appearance_accent_summary">Buttons, links, the send key and running rings</string>
   <string name="appearance_accent_selected">%1$s, selected</string>
   <string name="appearance_glow_palette">Glow colors</string>
-  <string name="appearance_glow_palette_summary">Screen edge light, camera ring, top light bar and running rings</string>
+  <string name="appearance_glow_palette_summary">Screen edge light and running rings</string>
   <string name="appearance_glow_palette_follow">Match</string>
   <string name="appearance_glow_palette_coral">Coral</string>
   <string name="appearance_glow_palette_aurora">Aurora</string>
@@ -2433,7 +2433,7 @@
   <string name="storage_read_failed">Could not measure this category. Tap to retry.</string>
   <string name="storage_calculating">Calculating…</string>
   <string name="storage_clear_failed">Could not finish clearing. Check the remaining size.</string>
-  <string name="task_evidence_storage">Storage cleanup</string>
+  <string name="task_evidence_storage">Storage Cleanup</string>
   <string name="task_evidence_files">Task evidence</string>
   <string name="task_evidence_usage">%1$d items · %2$s</string>
   <string name="task_evidence_clear">Clear task evidence</string>
@@ -2487,7 +2487,7 @@
     <string name="search_show_all">Show all (%1$d)</string>
     <string name="search_chats_unavailable">Conversation search is temporarily unavailable</string>
   <string name="task_evidence_screenshot_unreadable">This screenshot could not be read.</string>
-  <string name="assistant_test_open">Test assistant launch</string>
+  <string name="assistant_test_open">Test Assistant Launch</string>
   <string name="assistant_oppo_test_hint">Opens this assistant directly. If it opens here but holding the power button starts Breeno, check the power button shortcut in ColorOS Settings.</string>
     <string name="task_parameters">Ask for parameters</string>
     <string name="task_parameters_hint">Use {{name}} in the instruction for each value to fill in.</string>
@@ -2552,8 +2552,8 @@
   <string name="scheduled_chain_detail">Then: %1$s</string>
   <string name="scheduled_trigger_source_event">Event</string>
   <string name="scheduled_trigger_source_chain">After the previous step</string>
-  <string name="hub_me_tasks_entry_summary">Scheduled, Completed and Saved Tasks</string>
-  <string name="hub_me_tasks_entry_running">%1$d Running · Scheduled, Completed, Saved</string>
+  <string name="hub_me_tasks_entry_summary">Scheduled, completed and saved tasks</string>
+  <string name="hub_me_tasks_entry_running">%1$d running · scheduled, completed, saved</string>
     <string name="list_loading">Loading…</string>
   <string name="eta_decrease_value">Decrease %1$s</string>
   <string name="eta_increase_value">Increase %1$s</string>

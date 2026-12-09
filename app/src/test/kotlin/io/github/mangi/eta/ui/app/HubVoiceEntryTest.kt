@@ -45,21 +45,28 @@ class HubVoiceEntryTest {
             runBlocking { SpeechSettingsRepository.save(original.copy(recognitionEnabled = true)) }
             DeviceModeScreens.capture("voice-entry-permission", deviceMode = false, act = { panel ->
                 val label = context.getString(R.string.hub_compose_voice)
-                val deadline = System.nanoTime() + 10_000_000_000L
-                var tapped = false
-                while (System.nanoTime() < deadline && requests.isEmpty()) {
-                    panel.advance(5)
-                    if (!tapped) panel.nodes().firstOrNull {
+                // Two phases with their own budgets: under CI load the tap can land late, and the
+                // conversation it creates is written on a background thread before dictation starts.
+                fun waitUntil(seconds: Long, done: () -> Boolean): Boolean {
+                    val deadline = System.nanoTime() + seconds * 1_000_000_000L
+                    while (!done()) {
+                        if (System.nanoTime() > deadline) return false
+                        panel.advance(5)
+                        Thread.sleep(10)
+                    }
+                    return true
+                }
+                var button: androidx.compose.ui.semantics.SemanticsNode? = null
+                org.junit.Assert.assertTrue("voice button never appeared", waitUntil(45) {
+                    button = panel.nodes().firstOrNull {
                         label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() ||
                             it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text == label }
-                    }?.let {
-                        assertEquals(emptyList<String>(), requests)
-                        panel.click(it)
-                        tapped = true
                     }
-                    Thread.sleep(10)
-                }
-                org.junit.Assert.assertTrue(tapped)
+                    button != null
+                })
+                assertEquals(emptyList<String>(), requests)
+                panel.click(button!!)
+                org.junit.Assert.assertTrue("tap did not request the microphone", waitUntil(45) { requests.isNotEmpty() })
                 panel.advance(20)
                 assertEquals(listOf(android.Manifest.permission.RECORD_AUDIO), requests)
             }) {

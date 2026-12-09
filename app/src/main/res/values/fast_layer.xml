@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 22 号方案：本地小模型快手层（实验）。 -->
-    <string name="fast_layer_title">Fast layer (experimental)</string>
+    <string name="fast_layer_title">Fast Layer (Experimental)</string>
     <string name="fast_layer_entry_summary">Let a small model on this phone take routine steps</string>
     <string name="fast_layer_intro">Routine background steps (tap, scroll, back) can later be picked by a small model on the phone instead of asking the cloud every time. This version downloads a local model and replays your recorded steps offline to see how long each step takes and how often it picks what the AI picked. It does not take over real tasks yet.</string>
     <string name="fast_layer_stats_title">Recent runs</string>

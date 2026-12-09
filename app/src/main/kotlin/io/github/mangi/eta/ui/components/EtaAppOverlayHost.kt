@@ -66,7 +66,7 @@ internal fun EtaAppOverlayHost(content: @Composable () -> Unit) {
                     ChatImagePreviewHost { content() }
                 }
                 EtaOverlayLayer(overlay, appBackdrop)
-                // 全局提示条：在输入框上方，避开导航栏和键盘。
+                // 全局提示条：顶部玻璃小胶囊，避开状态栏（23 号第 5.3 节）。
                 androidx.compose.runtime.CompositionLocalProvider(LocalEtaGlassBackdrop provides appBackdrop) {
                     EtaToastHost(Modifier.align(androidx.compose.ui.Alignment.TopCenter)
                         .statusBarsPadding().padding(horizontal = 16.dp).padding(top = 8.dp))

@@ -73,7 +73,7 @@
     <string name="scheduled_cap_device_read_title">Device Info Reading</string>
     <string name="scheduled_cap_device_read_summary">Notification history, calendar, app usage, system status, and personal records</string>
     <string name="scheduled_cap_device_action_title">Device Controls</string>
-    <string name="scheduled_cap_device_action_summary">Allow Write Actions Such as System Settings, Volume, and Alarms</string>
+    <string name="scheduled_cap_device_action_summary">Allow write actions such as system settings, volume, and alarms</string>
     <string name="scheduled_cap_terminal_title">Terminal, files &amp; Linux</string>
     <string name="scheduled_cap_terminal_summary">Run Android/Linux commands and read or write workspace files</string>
     <string name="scheduled_cap_mcp_title">MCP Remote Tools</string>

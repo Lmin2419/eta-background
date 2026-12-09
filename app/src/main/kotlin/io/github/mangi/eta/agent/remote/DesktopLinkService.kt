@@ -69,8 +69,6 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private var endPulseView: ComposeView? = null
     private var glowWindowParams: WindowManager.LayoutParams? = null
     private var endPulseParams: WindowManager.LayoutParams? = null
-    /** 摄像头开孔位置；横竖屏切换后重新取（2026111625）。 */
-
     private val rotationWatcher by lazy {
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher(this) {
             val context = AgentAccessibilityService.current() ?: this

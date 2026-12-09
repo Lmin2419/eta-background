@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.app.hub
 
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonKind
 
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.annotation.StringRes
@@ -93,13 +95,10 @@ internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> U
             item(key = step.key) { StepCard(index + 1, step) { onStep(step.key) } }
         }
         item(key = "finish") {
-            Box(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).clip(RoundedCornerShape(18.dp))
-                    .background(EtaTheme.colors.accent).clickable(role = Role.Button, onClick = onFinish).padding(vertical = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(R.string.onboarding_finish), style = EtaTheme.type.rowTitle, color = Color.White)
-            }
+            EtaButton(stringResource(R.string.onboarding_finish), onFinish,
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                minHeight = 50.dp, cornerRadius = 25.dp, kind = EtaButtonKind.Primary,
+                textStyle = EtaTheme.type.headline)
         }
     }
 }
@@ -124,13 +123,9 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
             Text(stringResource(step.title), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
             Text(stringResource(step.summary), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         }
-        Box(
-            Modifier.clip(RoundedCornerShape(50))
-                .background(if (step.done) EtaTheme.colors.surfaceSunken else EtaTheme.colors.textPrimary)
-                .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp),
-        ) {
-            Text(stringResource(if (step.done) R.string.onboarding_done_step else step.action), style = EtaTheme.type.subhead,
-                color = if (step.done) EtaTheme.colors.textSecondary else EtaTheme.colors.surfaceRaised)
-        }
+        // 未完成：主色铺底的主按钮；已完成：灰底按钮（23 号第 16 节第 9 条，黑底作废）。
+        EtaButton(stringResource(if (step.done) R.string.onboarding_done_step else step.action), onClick,
+            kind = if (step.done) EtaButtonKind.Tonal else EtaButtonKind.Primary,
+            insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp))
     }
 }

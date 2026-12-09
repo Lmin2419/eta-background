@@ -115,7 +115,7 @@
         <item quantity="other">%1$d images · %2$s</item>
     </plurals>
     <string name="imagegen_test_preview_desc">Test generation preview</string>
-    <string name="imagegen_test_preview_title">Test Succeeded, Tap to View Full Image</string>
+    <string name="imagegen_test_preview_title">Test succeeded, tap to view full image</string>
     <string name="imagegen_test_saved_prompt">Connectivity test · Orange cat wearing a blue scarf</string>
 
     <!-- Settings store status & errors -->

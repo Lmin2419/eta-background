@@ -105,13 +105,36 @@ class MainHubScreensTest {
         }
     }
 
+    /** 第二轮 7.2-6：200% 字号时底栏标签最多放大到 1.3 倍，右端搜索钮保持 44dp。 */
+    @Test fun barLabelsStopGrowingAtLargeFonts() {
+        fun measure(scale: Float): Pair<Float, Float> {
+            var label = 0f
+            var search = 0f
+            DeviceModeScreens.capture("hub-bar-scale-$scale", fontScale = scale, deviceMode = false, act = { panel ->
+                panel.advance(30)
+                val nodes = panel.nodes()
+                val density = nodes.first().layoutInfo.density.density
+                // 底栏在最下面：同名节点取最靠下的那个。
+                label = nodes.filter { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Computer" } }
+                    .maxBy { it.boundsInRoot.top }.boundsInRoot.height / density
+                search = nodes.filter { node -> node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it == "Search" } }
+                    .maxBy { it.boundsInRoot.top }.touchBoundsInRoot.width / density
+            }) { Hub(HubTab.Chat) }
+            return label to search
+        }
+        val (normal, _) = measure(1f)
+        val (large, search) = measure(2f)
+        assertTrue("底栏标签在 200% 下放大了 ${large / normal} 倍", large / normal <= io.github.mangi.eta.ui.app.hub.HubBarMaxFontScale + 0.1f)
+        assertTrue("搜索钮只有 $search dp", search >= 43.5f)
+    }
+
     // 2026120401：任务挪到「我」里，没配对电脑时默认只有两格（对话 · 我）。
     @Test fun threeTabsWithoutDesktop() = shoot("chat-2tabs", HubTab.Chat, listOf("Chats", "Me"), absent = listOf("Computer", "Tasks")) {
         Hub(HubTab.Chat, HubBar.tabs(HubBar.defaults(desktopPaired = false)))
     }
 
     // 17.0：换成「任务 · 终端」，并打开「底部导航」设置小框。
-    @Test fun barEditor() = shoot("bar-editor", HubTab.Me, listOf("Bottom Bar", "Slot 2", "Slot 3", "Hide", "Reset", "Done")) {
+    @Test fun barEditor() = shoot("bar-editor", HubTab.Me, listOf("Bottom Bar", "Slot 2", "Slot 3", "Reset", "Done")) {
         val slots = listOf(HubTab.Tasks, HubTab.Terminal)
         Hub(HubTab.Me, HubBar.tabs(slots))
         HubBarEditorDialog(show = true, slots = slots, onSave = {}, onDismiss = {})

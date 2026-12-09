@@ -1,5 +1,5 @@
 <resources>
-    <string name="local_crashes_title">Crash diagnostics</string>
+    <string name="local_crashes_title">Crash Diagnostics</string>
     <string name="local_crashes_clear">Clear crash records</string>
     <string name="local_crashes_confirm">Clear all local crash records?</string>
     <string name="local_crashes_unavailable">Could not read records. Tap to retry.</string>

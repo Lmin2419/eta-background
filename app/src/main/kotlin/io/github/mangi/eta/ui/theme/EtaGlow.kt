@@ -11,7 +11,7 @@ import io.github.mangi.eta.data.model.AppearanceSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** 流光四色，从浅到深（屏幕边光、摄像头光圈、顶部光条、电源键助手边光、运行中圆环共用）。 */
+/** 流光四色，从浅到深（屏幕边光、电源键助手边光、运行中圆环共用）。 */
 @Immutable
 data class GlowStops(val light: Color, val mid: Color, val main: Color, val deep: Color) {
     val all: List<Color> get() = listOf(light, mid, main, deep)

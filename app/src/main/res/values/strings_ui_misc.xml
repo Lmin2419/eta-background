@@ -175,11 +175,11 @@
   <string name="subagent_i18n_ephemeral_summary">Temporary specialized Subagent</string>
   <string name="subagent_i18n_reasoning_auto">Auto</string>
   <string name="subagent_i18n_action_thinking">Thinking…</string>
-  <string name="subagent_i18n_action_thinking_round">Thinking (Round %1$d)…</string>
+  <string name="subagent_i18n_action_thinking_round">Thinking (round %1$d)…</string>
   <string name="subagent_i18n_step_thinking">Thinking</string>
-  <string name="subagent_i18n_action_summarizing">Summarizing Report…</string>
-  <string name="subagent_i18n_action_analyzing">Analyzing Results…</string>
-  <string name="subagent_i18n_action_failed">Execution Failed</string>
+  <string name="subagent_i18n_action_summarizing">Summarizing report…</string>
+  <string name="subagent_i18n_action_analyzing">Analyzing results…</string>
+  <string name="subagent_i18n_action_failed">Execution failed</string>
 
   <!-- Work step outcome labels -->
   <string name="workstep_failure_label">Failed</string>

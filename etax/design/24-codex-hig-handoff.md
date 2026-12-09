@@ -203,7 +203,7 @@ python3 etax/tools/check_translations.py
    - 已知问题、需要用户在真机上看的地方。
 3. 给用户一段话：最新 APK 在哪个 run 下载、这一轮改了什么（5 行以内）。
 
-## 7. 第二轮修补（2026-12-09 Claude 核查第 1–7 期后）
+## 7. 第二轮修补（2026-12-09 Claude 核查第 1–7 期后；Codex 暂停，由 Claude 完成）
 
 核查范围：`5b2d148..a7a6bdf` 共 17 个提交、293 个文件；对照 23 号第 19 节逐项查令牌、守护测试、越界改动、三语、密钥和 TLS，并看了第 7 期 CI 的 347 张截图。
 
@@ -232,6 +232,7 @@ python3 etax/tools/check_translations.py
    - `ui/screens/usage/UsageScreen.kt:223` 上限选择 → 打勾行列表；
    - 三处现在高度约 32dp，改完要 ≥ 44dp。`LegacyControlAuditTest` 加一条：禁止用不透明的 `textPrimary` 做 `.background(...)` 填充（带 alpha 的按压底色除外）；`TouchTargetAuditTest` 增加引导页、用量页、底栏编辑三处。
 6. **200% 字号下的底栏**：`hub-chat-font200` 截图里底栏文字放得很大，角标「1」压住「Computer」，右端搜索圆钮被挤小。iOS 的做法是底栏文字不随字号放大，长按显示放大标签（大内容查看器）。改为：底栏标签字号封顶 1.0 倍，长按某个标签时在上方显示放大的图标 + 文字；角标不压字；搜索圆钮保持 44dp。验收看 `hub-chat-font200`、`hub-me-font200`。
+   - **实际做法（二轮）**：长按底栏已经用来打开「底栏编辑」，放大查看器和它冲突，所以只做字号封顶，上限定为 1.3 倍（1.0 倍对大字号用户太小）；`MainHubScreensTest.barLabelsStopGrowingAtLargeFonts` 检查标签放大不超过 1.3 倍、搜索钮不小于 44dp。
 7. **文案与注释过期**：
    - `appearance_glow_palette_summary` 三份语言还写着「摄像头光圈、顶部光条」，第 7 期已经删了，改成只说屏幕边光和运行中圆环；
    - `ui/components/EtaToast.kt` 第 66 行左右的注释还写「显示在底部」，实际在顶部；
@@ -248,6 +249,26 @@ python3 etax/tools/check_translations.py
 - 长按菜单的阴影和边界；
 - 对话列表下滑时底栏收成小胶囊、上滑恢复。
 
-## 交付记录（Codex 填）
+## 交付记录
 
-（空）
+Codex 完成第 1–7 期（`5b2d148..a7a6bdf`，每期 versionCode 和 CI 见 23 号第 20 节）；第二轮由 Claude 接手（2026-12-09，Codex 暂停）。
+
+| 轮次 | versionCode | 最后提交 | APK |
+| --- | --- | --- | --- |
+| 第 1–6 期 | 2026120901–06 | 见 23 号第 20 节 | 各期 CI run |
+| 第 7 期 | 2026120907 | `a7a6bdf` | [run 48221777689](https://github.com/Lmin2419/eta-background/actions/runs/48221777689)（第 2 次运行出包） |
+| 第二轮 | 2026120908 | 分支 `claude/deepseek-mobile-sync-j54ub0` | 见 `etax/README.md` 的 2026120908 条 |
+
+**第二轮做了**：第 7 节 1–9 条。
+- 第 3 条：`EtaSheet` 头部一行由自己排版（两侧按钮对称留位，标题最多两行），确认类按钮主色粗体、危险操作红色；没有按钮时右上灰底 ✕；锁定不可关闭时不画 ✕。输入框面板 `EtaCouiInputDialog` 同样用头部「取消 / 完成」。
+- 第 5 条：底栏编辑改成两行弹出菜单（第 2 格 / 第 3 格），用量上限改成打勾行，引导页改用 `EtaButton`。`LegacyControlAuditTest.noOpaqueTextColorFills` 防回退；`TouchTargetAuditTest` 加了引导页。
+- 第 8 条：Codex 把一批说明、进度文字也改成了首字母大写（如 "Run Tasks on a Schedule"、"Thinking (Round 2)…"），已改回句子写法；修正 "Won'T" 这类大小写错误和连字符词（"To-Do"、"Auto-Send"）；设置首页的行标题和分组标题统一为 Title Case。其他页面的英文没有逐条过。
+
+**和方案不一样的地方（汇总）**：
+- 底栏不做长按放大查看器，改为字号封顶 1.3 倍（见第 7 节第 6 条）。
+- 流光亮度固定「柔和」，设置只留开 / 关（23 号第 16 节第 11 条的落地方式）。
+- 应用内提示仍用 `EtaToastCenter`，位置改为顶部小胶囊；原地反馈（按钮变「✓ 已复制」）只在消息复制等部分地方做了，诊断、快手层报告等的复制和报错类提示仍用胶囊。
+
+**没做完的**：设置首页以外页面的英文大小写没有逐条核对；原地反馈只覆盖了部分复制操作。
+
+**需要用户在真机上看**：玻璃顶栏下滚动时标题是否清楚；长按菜单的阴影和边界；对话列表下滑时底栏收起；底部面板头部的「取消 / 完成」和 ✕ 在玻璃底上的对比度。

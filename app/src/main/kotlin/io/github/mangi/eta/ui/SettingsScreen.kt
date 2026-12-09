@@ -491,12 +491,14 @@ internal fun SettingsPageContent(
             settingGroup("section_conversation_memory", R.string.settings_conversation_memory) {
                 put(R.string.appearance_turn_stats) { label ->
                     EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_turn_stats_summary),
+                        startAction = { EtaPreferenceIcon(EtaSymbols.QueryStats, tint = EtaPreferenceColors.Blue) },
                         checked = appearance.showTurnStats, onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(showTurnStats = enabled) }
                         } })
                 }
                 put(R.string.appearance_fold_process) { label ->
                     EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_fold_process_summary),
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Compress, tint = EtaPreferenceColors.Blue) },
                         checked = appearance.foldFinishedProcess, onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(foldFinishedProcess = enabled) }
                         } })
@@ -859,6 +861,7 @@ internal fun SettingsPageContent(
                         EtaArrowPreference(
                             title = title,
                             summary = stringResource(R.string.assistant_oppo_test_hint),
+                            startAction = { EtaPreferenceIcon(EtaSymbols.PlayArrow, tint = EtaPreferenceColors.Orange) },
                             onClick = {
                                 val intent = Intent(context, io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity::class.java)
                                     .setAction(Intent.ACTION_ASSIST)
@@ -1060,6 +1063,7 @@ internal fun SettingsPageContent(
             settingGroup("section_about", R.string.ui_about_bed172) {
                 put(R.string.appearance_render_diagnostics) { label ->
                     EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_render_diagnostics_summary),
+                        startAction = { EtaPreferenceIcon(EtaSymbols.MonitorHeart, tint = EtaPreferenceColors.Indigo) },
                         checked = appearance.renderDiagnosticsEnabled, onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(renderDiagnosticsEnabled = enabled) }
                         } })
@@ -1074,6 +1078,7 @@ internal fun SettingsPageContent(
                 put(R.string.task_evidence_storage) { title ->
                     EtaPreference(
                         title = title,
+                        startAction = { EtaPreferenceIcon(EtaSymbols.FolderOpen, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.EvidenceStorage) },
                     )
                 }

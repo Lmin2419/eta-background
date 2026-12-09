@@ -187,6 +187,12 @@ internal fun MainHub(
         val layer = backdrop.layer
         val haptics = LocalHapticFeedback.current
         val editBar = onEditBar?.let { edit -> { haptics.performHapticFeedback(HapticFeedbackType.LongPress); edit() } }
+        // 底栏文字最多放大到 1.3 倍：再大角标会压字、右端搜索钮被挤小（iOS 的底栏同样不跟随超大字号）。
+        val density = LocalDensity.current
+        val barDensity = remember(density) {
+            androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, HubBarMaxFontScale))
+        }
+        CompositionLocalProvider(LocalDensity provides barDensity) {
         if (wide) {
             Column(Modifier.align(Alignment.CenterStart).widthIn(max = 148.dp).fillMaxHeight()
                 .statusBarsPadding().navigationBarsPadding().padding(horizontal = 8.dp)) {
@@ -215,8 +221,12 @@ internal fun MainHub(
                 }
             }
         }
+        }
     }
 }
+
+/** 底栏标签和角标跟随系统字号的上限。 */
+internal const val HubBarMaxFontScale = 1.3f
 
 @Composable
 private fun HubBadge(count: Int) {

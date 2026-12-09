@@ -51,6 +51,17 @@ class TouchTargetAuditTest {
     @Test fun desktop() = audit("desktop") { DeviceModeScreens.DesktopChat() }
     @Test fun settings() = audit("settings", setOf("模型提供商", "常用")) { DeviceModeScreens.Settings() }
     @Test fun appearance() = audit("appearance", setOf("颜色与主题")) { DeviceModeScreens.Appearance() }
+    @Test fun onboarding() = audit("onboarding") {
+        val steps = listOf(
+            io.github.mangi.eta.ui.app.hub.OnboardingStep("done", io.github.mangi.eta.R.string.onboarding_title,
+                io.github.mangi.eta.R.string.onboarding_intro, io.github.mangi.eta.R.string.onboarding_finish, done = true),
+            io.github.mangi.eta.ui.app.hub.OnboardingStep("todo", io.github.mangi.eta.R.string.onboarding_title,
+                io.github.mangi.eta.R.string.onboarding_intro, io.github.mangi.eta.R.string.onboarding_finish, done = false),
+        )
+        DeviceModeScreens.SettingsProviders {
+            io.github.mangi.eta.ui.app.hub.OnboardingScreen(steps, onStep = {}, onFinish = {}, onBack = {})
+        }
+    }
     @Test fun tasks() = audit("tasks") {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()

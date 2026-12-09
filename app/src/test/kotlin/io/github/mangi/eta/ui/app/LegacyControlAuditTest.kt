@@ -17,4 +17,15 @@ class LegacyControlAuditTest {
         }.toList()
         assertTrue(hits.joinToString("\n"), hits.isEmpty())
     }
+
+    /** 23 号第 16 节第 9 条：实心填充用主色；正文色只能带透明度做按压或选中底（黑底胶囊已作废）。 */
+    @Test fun noOpaqueTextColorFills() {
+        val root = File("src/main/kotlin")
+        val fill = Regex("""\.background\(([^()]|\([^()]*\))*colors\.textPrimary(?!\.copy)""")
+        val hits = root.walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            file.readLines().withIndex().filter { (_, line) -> fill.containsMatchIn(line) }
+                .map { (index, line) -> "${file.relativeTo(root)}:${index + 1}: ${line.trim()}" }
+        }.toList()
+        assertTrue(hits.joinToString("\n"), hits.isEmpty())
+    }
 }

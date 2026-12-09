@@ -64,7 +64,7 @@ internal fun EtaToast(
 }
 
 /**
- * App 内的全局提示：界面在前台时，以跟随页面颜色的胶囊提示条显示在底部；App 不在前台时退回系统 Toast。
+ * App 内的全局提示：界面在前台时，以跟随页面颜色的胶囊提示条从顶部滑下；App 不在前台时退回系统 Toast。
  * 调用方式与 Toast.makeText(...).show() 相同（文字或字符串资源 + 时长）。
  */
 internal object EtaToastCenter {
