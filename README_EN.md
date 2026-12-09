@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120907 · Interface redesign, phase 7**
+**3.3.5 · 2026120909 · Bottom sheets scroll to the end**
 
-The running light keeps only the screen-edge glow; the camera ring, the top light bar and their settings page are gone. Background notifications use shorter text and show a public version on the lock screen, the widget lists the two latest chats, and wording follows the new glossary in all three languages.
+Bottom sheets now size to their content, scroll inside when they don't fit, and can be dragged up to full screen, so the mode and model lists in a new desktop session reach the last item. Recently Deleted can delete one chat or all of them for good, after a confirmation. Removed appearance switches (refresh rate, predictive back, voice glow strength) no longer keep their old values, and full-page forms opened from a sheet draw their own Save button.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120907.apk](https://github.com/Lmin2419/eta-background/actions/runs/48221777689) · [Changelog](etax/README.md#release-2026120907)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120909.apk](https://github.com/Lmin2419/eta-background/actions/runs/48248802556) · [Changelog](etax/README.md#release-2026120909)
 
 ## What this branch adds
 
