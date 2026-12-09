@@ -323,9 +323,12 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             var after = snapshot()
             // 开关常是异步写（技能开关写索引期间整组变灰），等开关自己翻过来，别把「变灰」当成结果。
             val deadline = System.nanoTime() + (if (wasToggle != null) 6_000_000_000L else 3_000_000_000L)
+            // 只少了控件、没多出新的：多半是保存中整页按钮变灰（如角色收藏），等它恢复后再判断。
+            fun busyOnly() = after.windows == before.windows && after.panes == before.panes &&
+                after.controls.size < before.controls.size && before.controls.containsAll(after.controls)
             fun settled() = started != null || after.windows != before.windows || after.panes != before.panes ||
                 (if (wasToggle != null) after.toggles[key].let { it != null && it != wasToggle }
-                else after.controls != before.controls || after.texts != before.texts || after.selected != before.selected)
+                else !busyOnly() && (after.controls != before.controls || after.texts != before.texts || after.selected != before.selected))
             while (!settled() && System.nanoTime() < deadline) {
                 Thread.sleep(30); p().advance(4)
                 started = started ?: drainStarted(); after = snapshot()
@@ -364,7 +367,18 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         if (result.first == Effect.CHANGED || result.first == Effect.OVERLAY) result = followUp(key, node, before, result)
         hits += Hit(key, result.first, result.second)
         if (result.first == Effect.CRASH) { reopen(); return }
+        // 开关点完翻回去：不少开关会收起下面的行（关掉自动标题、语音识别后相关设置就不显示了），
+        // 不翻回去，后面的控件就点不到了。没弹窗时就地翻回（收起几行不是离开页面，不用按返回）。
+        val was = before.toggles[key]
+        fun flipBack() {
+            val now = find(key) ?: return
+            if (was == null || now.config.getOrNull(SemanticsProperties.ToggleableState) == was) return
+            act(key, now)
+            settle { toggle(key) == was }
+        }
+        if (was != null) snapshot().let { if (it.windows == before.windows && it.panes == before.panes) flipBack() }
         restore(before)
+        if (was != null) { flipBack(); restore(before) }
     }
 
     /** 第二层：重新点开面板，点里面的一个控件。 */
