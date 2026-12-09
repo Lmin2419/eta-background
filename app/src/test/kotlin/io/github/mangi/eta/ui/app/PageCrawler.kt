@@ -436,7 +436,9 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             val visible = visibleControls()
             record(visible)
             // 「保存」没填完时是灰的（不算控件），也要认出这是表单页。
-            if (mainNodes().any { n -> n.config.getOrNull(SemanticsActions.OnClick) != null && texts(n).any(::isSave) }) formPage = true
+            // 按钮的字在子节点上，用 label 取（含子节点）；灰按钮带 Disabled、不一定有 OnClick。
+            if (mainNodes().any { n -> (n.config.getOrNull(SemanticsActions.OnClick) != null ||
+                    n.config.contains(SemanticsProperties.Disabled)) && isSave(label(n)) }) formPage = true
             visible.forEach { (k, n) -> if (n.boundsInRoot.center.y in 0f..(height() - 32f)) stepOf.putIfAbsent(k, steps) }
             if (steps >= maxSteps) break
             val beforeValue = scrollValue()
