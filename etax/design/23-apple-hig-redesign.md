@@ -814,6 +814,7 @@
 | 2 | 2026120902 | [`1fbd2ec`](https://github.com/Lmin2419/eta-background/commit/1fbd2ec) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48168667214) | 开关改为绿色；单选、列表选择和日期选取都有统一控件，搜索框可直接取消。图标改用按需生成的 Material Symbols Rounded。 | 保留 Android 输入法的回车语义；本地 Windows 的平台差异另记于版本说明。 |
 | 3 | 2026120903 | [`102c3ac`](https://github.com/Lmin2419/eta-background/commit/102c3ac809de19ef7fa8c4930cd795015738b4fc) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48174091011) | 手机底栏右侧可直接搜索；向下滚动收起底栏。宽屏使用侧栏，对话支持半折布局和列表滑动操作。 | 保留 Android 系统返回手势；玻璃不可用时使用实色控件。 |
 | 4 | 2026120904 | [`1cf89ed`](https://github.com/Lmin2419/eta-background/commit/1cf89edba5b6866dc688ca9bd30268e36b078076) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48185590801) | 选择和短编辑使用可拉伸面板，长表单整页编辑。删除的对话可撤销，也可在 30 天内从「全部对话 → 最近删除」恢复。 | 打开或保存时清理过期记录；不为清理单独启动后台服务。 |
+| 5 | 2026120905 | [`616db00`](https://github.com/Lmin2419/eta-background/commit/616db00c9527de962e26436a98c4c913b89c8ba6) · [CI](https://github.com/Lmin2419/eta-background/actions/runs/48194719298) | 对话顶栏显示模型和上下文用量，查找可跳到上一处或下一处；实体键盘回车发送，Shift + 回车换行。手机和电脑对话沿用各自原有操作。 | 输入法正在组字时保留回车；文字选择使用系统手柄和编辑菜单。 |
 
 ### 第 4 期 · 弹层调用清单
 

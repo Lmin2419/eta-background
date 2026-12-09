@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120904 · Interface redesign, phase 4**
+**3.3.5 · 2026120905 · Interface redesign, phase 5**
 
-Pickers and short editors open in resizable sheets. Deleted chats can be undone or recovered from Recently Deleted for 30 days.
+Chat shows its model and context usage in the header. Move between search matches, send with Enter, and insert a line break with Shift+Enter.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120904.apk](https://github.com/Lmin2419/eta-background/actions/runs/48185590801) · [Changelog](etax/README.md#release-2026120904)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120905.apk](https://github.com/Lmin2419/eta-background/actions/runs/48194719298) · [Changelog](etax/README.md#release-2026120905)
 
 ## What this branch adds
 
