@@ -86,8 +86,8 @@ class Stage9SubagentSettingsTest {
         }
         val owner = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(owner.get()) { SubagentSettingsScreen({}) }
-        fun text(value: String): androidx.compose.ui.semantics.SemanticsNode {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        fun text(value: String, seconds: Long = 5): androidx.compose.ui.semantics.SemanticsNode {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
             do {
                 panel.nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value } }?.let { return it }
                 panel.advance(); Thread.sleep(5)
@@ -108,7 +108,8 @@ class Stage9SubagentSettingsTest {
             // The search field echoes the query. Click the actual result, identified by its
             // model-id subtitle, then wait for the role detail to show the committed choice.
             panel.click(text("A"))
-            text("Fixture / Model A")
+            // 选中后要等 DataStore 写完再回到界面；CI 全量并行时 5 秒不够（2026-12-09 偶发超时），放宽到 30 秒，找到即返回。
+            text("Fixture / Model A", seconds = 30)
             persist {
                 val saved = SettingsDataStore.subagentSettings()
                 assertEquals("stage9-A", saved.profiles["explore"]?.modelId)
