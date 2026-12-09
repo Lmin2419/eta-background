@@ -71,6 +71,18 @@ internal object AgentConversationStore {
 
     private val saveMutex = Mutex()
 
+    /** 从「最近删除」里彻底删掉。和保存共用一把锁，免得与正在进行的恢复交错。 */
+    suspend fun deleteForever(context: Context, ids: Set<String>) {
+        if (ids.isEmpty()) return
+        val appContext = context.applicationContext
+        saveMutex.withLock {
+            withContext(Dispatchers.IO) {
+                val dao = EtaDatabase.get(appContext).conversationDao()
+                ids.chunked(500).forEach { dao.deleteFromTrash(it) }
+            }
+        }
+    }
+
     fun load(context: Context): Snapshot =
         runBlocking { loadAsync(context) }
 

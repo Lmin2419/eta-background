@@ -42,6 +42,10 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query("DELETE FROM conversations WHERE deleted_at IS NOT NULL AND deleted_at <= :cutoff")
     suspend fun purgeTrash(cutoff: Long)
 
+    /** 「最近删除」里彻底删掉；只动已在回收站的行，消息随外键一起删。 */
+    @Query("DELETE FROM conversations WHERE deleted_at IS NOT NULL AND id IN (:ids)")
+    suspend fun deleteFromTrash(ids: List<String>)
+
     @Query("SELECT id, title FROM conversations WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id")
     fun recentlyDeleted(): kotlinx.coroutines.flow.Flow<List<LauncherConversation>>
 

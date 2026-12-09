@@ -195,6 +195,27 @@ class AgentConversationPersistenceTest {
     }
 
     @Test
+    fun deleteForeverRemovesOnlyTheChosenTrashedConversations() = runBlocking {
+        val persistence = AgentConversationPersistence()
+        val initial = snapshot(mapOf("active" to state("active"), "gone" to state("gone"), "kept" to state("kept")))
+        persistence.save(context, initial)
+        persistence.save(context, initial.copy(conversationsById = initial.conversationsById - "gone" - "kept"))
+        val dao = EtaDatabase.get(context).conversationDao()
+        fun chunkCount(id: String) = EtaDatabase.get(context).openHelper.readableDatabase.query(
+            "SELECT COUNT(*) FROM agent_text_chunks WHERE owner_id IN ('$id', '$id-thinking')",
+        ).use { it.moveToFirst(); it.getInt(0) }
+        assertTrue(chunkCount("gone") > 0)
+
+        // 「active」不在回收站里，就算传进来也不能删。
+        AgentConversationStore.deleteForever(context, setOf("gone", "active"))
+
+        assertEquals(listOf("active"), dao.conversations().map { it.id })
+        assertEquals(listOf("kept"), AgentConversationStore.trashed(context).conversationsById.keys.toList())
+        assertEquals(0, chunkCount("gone"))
+        assertTrue("Other trashed conversations keep their text", chunkCount("kept") > 0)
+    }
+
+    @Test
     fun restartAfterSavingAroundAStreamingPlaceholderKeepsEveryMessage() = runBlocking {
         // 空白流式占位不入库，运行中途保存会在 sort_index 中留下空洞；重启后列表被压紧。
         val running = state("active").copy(messages = listOf(

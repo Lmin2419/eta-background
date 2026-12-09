@@ -132,6 +132,40 @@ class EtaSheetGestureTest {
         }
     }
 
+    /** 电脑会话设置里一个服务商有几十个模型：下拉菜单放不下要能滚，选得到最后一个。 */
+    @Test fun longModelDropdownInSheetScrollsToTheLastModel() {
+        val models = (1..30).map { "Model $it" }
+        var picked = -1
+        DeviceModeScreens.capture("sheet-long-dropdown", deviceMode = false, act = { panel ->
+            panel.advance(40)
+            val height = (panel.root() as android.view.View).height.toFloat()
+            val (x, y) = panel.center("Provider")
+            panel.tap(x, y)
+            assertTrue("dropdown menu did not open", panel.has("Model 2"))
+            fun last() = panel.nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "Model 30" } }
+            // boundsInRoot 是被菜单裁过的范围：没滚到的项是空矩形，完整露出时和自身高度一样。
+            fun visible(node: androidx.compose.ui.semantics.SemanticsNode?) = node != null && node.size.height > 0 &&
+                node.boundsInRoot.height >= node.size.height - 1f && node.boundsInRoot.bottom <= height
+            // 在菜单中间往上拖，直到最后一项排出来并完整出现在屏幕里。
+            val (mx, top) = panel.center("Model 2")
+            val my = (top + height) / 2f
+            repeat(10) {
+                if (visible(last())) return@repeat
+                panel.drag(mx, my, my - 400f)
+            }
+            val node = last()
+            assertTrue("last model never scrolled into view: ${node?.boundsInRoot} of $height", visible(node))
+            panel.tap(node!!.boundsInRoot.center.x, node.boundsInRoot.center.y)
+            assertEquals(29, picked)
+        }) {
+            DeviceModeScreens.SettingsProviders {
+                EtaSheet(show = true, title = "Session", onDismissRequest = {}, scrollContent = true) {
+                    EtaOverlayDropdownPreference(title = "Provider", items = models, selectedIndex = 0) { picked = it }
+                }
+            }
+        }
+    }
+
     @Test fun shortSheetWrapsItsContent() {
         DeviceModeScreens.capture("sheet-wraps-content", deviceMode = false, act = { panel ->
             panel.advance(40)

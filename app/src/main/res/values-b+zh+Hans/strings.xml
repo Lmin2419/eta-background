@@ -2536,6 +2536,7 @@
   <string name="hig_trash_retention">删除的对话会保留 30 天。</string>
   <string name="hig_trash_empty">没有已删除的对话</string>
   <string name="hig_restore">恢复</string>
+  <string name="hig_trash_delete_all">全部删除</string>
   <string name="hig_previous_match">上一个匹配项</string>
   <string name="hig_next_match">下一个匹配项</string>
   <string name="hig_match_number">%1$d / %2$d</string>

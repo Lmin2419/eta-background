@@ -672,6 +672,7 @@ fun AgentAppRoot(
             delete = agentState::deleteConversations,
             recentlyDeleted = agentState.recentlyDeleted,
             restore = agentState::restoreConversations,
+            deleteForever = agentState::deleteConversationsForever,
             archive = agentState::archiveConversations,
             unarchive = agentState::unarchiveConversations,
             pin = agentState::setConversationsPinned,

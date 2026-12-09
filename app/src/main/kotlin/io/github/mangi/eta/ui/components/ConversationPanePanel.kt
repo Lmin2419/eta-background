@@ -78,6 +78,8 @@ internal data class PaneDesktopSession(val id: String, val title: String, val up
 internal data class PaneManagementActions(
     val recentlyDeleted: kotlinx.coroutines.flow.Flow<List<io.github.mangi.eta.data.db.LauncherConversation>> = kotlinx.coroutines.flow.flowOf(emptyList()),
     val restore: (Set<String>) -> Unit = {},
+    /** 从「最近删除」里彻底删掉，不能撤销。 */
+    val deleteForever: (Set<String>) -> Unit = {},
     val delete: (Set<String>, (Int) -> Unit) -> Unit = { _, _ -> },
     val archive: (Set<String>) -> ConversationArchiveChange = { ConversationArchiveChange(emptySet(), 0, 0) },
     val unarchive: (Set<String>, Long?) -> Int = { _, _ -> 0 },
@@ -357,18 +359,39 @@ internal fun ConversationPanePanel(
     ConversationGroupDialogs(state, management, groupDialogs) { selectedIds = emptySet() }
     if (showTrash) {
         val trash by management.recentlyDeleted.collectAsState(initial = emptyList())
-        EtaSheet(true, title = stringResource(R.string.hig_recently_deleted),
-            summary = stringResource(R.string.hig_trash_retention), onDismissRequest = { showTrash = false }) {
+        // 2026-12-09：删除改进回收站后只剩「恢复」，想彻底删掉（隐私）没有入口；补上单条删除和全部删除，先确认再删。
+        var purge by remember { mutableStateOf<Set<String>?>(null) }
+        EtaSheet(purge == null, title = stringResource(R.string.hig_recently_deleted),
+            summary = stringResource(R.string.hig_trash_retention), onDismissRequest = { showTrash = false },
+            startAction = if (trash.isEmpty()) null else ({
+                EtaSheetTextAction(stringResource(R.string.hig_trash_delete_all),
+                    { purge = trash.mapTo(linkedSetOf()) { it.id } }, destructive = true)
+            })) {
             androidx.compose.foundation.lazy.LazyColumn {
-                if (trash.isEmpty()) item { Text(stringResource(R.string.hig_trash_empty)) }
+                if (trash.isEmpty()) item {
+                    Text(stringResource(R.string.hig_trash_empty), Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                        style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
                 items(trash.size, key = { trash[it].id }) { index ->
                     val row = trash[index]
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.title.ifBlank { stringResource(R.string.conversation_export_default_name) },
-                            Modifier.weight(1f), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Modifier.weight(1f), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+                            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         EtaButton(stringResource(R.string.hig_restore), { management.restore(setOf(row.id)) }, kind = EtaButtonKind.Ghost)
+                        EtaIconButton({ purge = setOf(row.id) }) {
+                            Icon(EtaSymbols.Delete, stringResource(R.string.action_delete), tint = EtaTheme.colors.dangerText)
+                        }
                     }
                 }
+            }
+        }
+        purge?.let { ids ->
+            EtaWindowDialog(true, title = stringResource(R.string.eta_delete_count_title, ids.size),
+                summary = stringResource(R.string.eta_delete_count_body, ids.size), onDismissRequest = { purge = null }) {
+                MiuixDialogActions(confirmText = stringResource(R.string.action_delete), destructive = true,
+                    onCancel = { purge = null }, onConfirm = { management.deleteForever(ids); purge = null })
             }
         }
     }

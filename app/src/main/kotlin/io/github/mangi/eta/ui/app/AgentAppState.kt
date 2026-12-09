@@ -1513,6 +1513,21 @@ internal class AgentAppState(
         }
     }
 
+    /** 「最近删除」里彻底删除；已经恢复回列表的不删。 */
+    fun deleteConversationsForever(ids: Set<String>) {
+        scope.launch(Dispatchers.Main.immediate) {
+            val targets = ids - conversationsById.keys
+            if (targets.isEmpty()) return@launch
+            try {
+                AgentConversationStore.deleteForever(appContext, targets)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.conversation_delete_save_failed)
+            }
+        }
+    }
+
     fun deleteConversation(conversationId: String) = deleteConversations(setOf(conversationId))
 
     /** Register the whole batch before stopping any run: settlement can call back immediately. */
