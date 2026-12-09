@@ -271,7 +271,7 @@ internal fun BackupDialog(exporting: Boolean, encrypted: Boolean, onCancel: () -
         show = true,
         title = stringResource(if (exporting) R.string.backup_encrypted_export else R.string.data_backup_import_confirm_title),
         summary = stringResource(if (exporting) R.string.backup_password_keep else R.string.data_backup_import_confirm_summary),
-        onDismissRequest = onCancel,
+        onDismissRequest = onCancel, scrollContent = true
     ) {
         if (encrypted) {
             PasswordField(password, R.string.backup_password) { password = it }

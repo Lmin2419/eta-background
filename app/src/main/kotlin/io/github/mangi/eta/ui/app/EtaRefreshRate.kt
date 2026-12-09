@@ -19,8 +19,12 @@ import io.github.mangi.eta.data.model.AppearanceSettings
 internal object EtaRefreshRate {
     private val hyperOs by lazy { PowerKeyAdapterSettings.detected() == PowerKeyAdapter.HYPEROS }
 
-    /** 用户没选过时：HyperOS 上默认打开，其他手机交给系统。 */
-    fun enabled(appearance: AppearanceSettings): Boolean = appearance.highRefreshRate ?: hyperOs
+    /**
+     * HyperOS 上打开，其他手机交给系统。23 号方案第 12.2 节删了「高刷新率」开关（跟系统），
+     * 以前存下的开 / 关不再生效：否则关过的人没有入口再打开。
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun enabled(appearance: AppearanceSettings): Boolean = hyperOs
 
     internal data class Mode(val id: Int, val width: Int, val height: Int, val hz: Float)
 

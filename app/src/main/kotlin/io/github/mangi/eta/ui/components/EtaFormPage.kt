@@ -34,7 +34,9 @@ internal fun EtaFormPage(show: Boolean, title: String?, onDismissRequest: () -> 
                 }
                 Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                     summary?.let { Text(it, style = EtaTheme.type.subhead) }
-                    content()
+                    // 整页表单自己画按钮行：从底部面板里打开时，不要把「保存」交给下面那个面板的头部。
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        io.github.mangi.eta.ui.components.coui.LocalEtaDialogActionSink provides null) { content() }
                 }
             }
         }

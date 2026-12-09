@@ -397,7 +397,7 @@ internal fun McpServerDetailScreen(
         show = showToken,
         title = stringResource(R.string.mcp_update_token),
         summary = stringResource(R.string.mcp_update_token_summary),
-        onDismissRequest = { showToken = false },
+        onDismissRequest = { showToken = false }, scrollContent = true
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextField(

@@ -588,7 +588,7 @@ internal fun EtaCouiInputDialog(
     io.github.mangi.eta.ui.components.EtaSheet(
         show = visible, title = title, onDismissRequest = onDismissRequest, closeText = "",
         startAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(cancelText, onDismissRequest) },
-        endAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(confirmText, onConfirm, enabled = confirmEnabled, prominent = true) },
+        endAction = { io.github.mangi.eta.ui.components.EtaSheetTextAction(confirmText, onConfirm, enabled = confirmEnabled, prominent = true) }, scrollContent = true
     ) {
         if (error != null || message != null) Text(error ?: message.orEmpty(), style = EtaTheme.type.footnote,
             color = if (error != null) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)

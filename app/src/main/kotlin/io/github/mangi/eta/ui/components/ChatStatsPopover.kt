@@ -334,7 +334,7 @@ internal fun ChatStatsPopoverPopup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 统计卡片：与上游一致的半窗（COUI 底部对话框，材质模糊背后的页面）。
-    EtaSheet(show, onDismissRequest = onDismissRequest) {
+    EtaSheet(show, onDismissRequest = onDismissRequest, scrollContent = true) {
         Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), content = content)
     }
 }

@@ -72,7 +72,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
             !tooLarge -> R.string.role_qr_hint
             fallbackLink != null -> R.string.role_qr_use_link
             else -> R.string.role_qr_large
-        })) {
+        }), scrollContent = true) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (loading) InfiniteProgressIndicator(size = 24.dp)
             if (image != null) {

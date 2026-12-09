@@ -296,7 +296,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
         show = show,
         title = stringResource(R.string.appearance_custom_color_title),
         summary = stringResource(R.string.appearance_custom_color_summary),
-        onDismissRequest = onDismiss,
+        onDismissRequest = onDismiss, scrollContent = true
     ) {
         Column {
             val color = Color(argb.toInt())

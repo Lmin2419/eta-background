@@ -221,7 +221,7 @@ internal fun DesktopPermissionDialog(show: Boolean, current: String?, onDismiss:
         }
     }
     io.github.mangi.eta.ui.components.EtaSheet(show = confirm == null, title = stringResource(R.string.desktop_permission_title),
-        summary = stringResource(R.string.desktop_permission_dialog_summary), onDismissRequest = onDismiss) {
+        summary = stringResource(R.string.desktop_permission_dialog_summary), onDismissRequest = onDismiss, scrollContent = true) {
         val options = catalog?.options
         when {
             options != null && options.isNotEmpty() -> EtaListGroup(modifier = Modifier.fillMaxWidth()) {
@@ -295,7 +295,7 @@ internal fun DesktopGoalDialog(show: Boolean, sessionId: String, goal: DesktopGo
     }
 
     io.github.mangi.eta.ui.components.EtaSheet(show = !confirmClear, title = stringResource(R.string.desktop_goal_title),
-        summary = if (goal == null) stringResource(R.string.desktop_goal_summary) else null, onDismissRequest = onDismiss) {
+        summary = if (goal == null) stringResource(R.string.desktop_goal_summary) else null, onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (goal != null && !editing) {
                 Column(
@@ -478,9 +478,10 @@ internal fun DesktopPresetDialog(presets: List<DesktopAgentPreset>?, onDismiss: 
     val usable = presets.filter { it.broken == null }.sortedByDescending { it.isDefault }
     var picked by remember(presets) { mutableStateOf(usable.firstOrNull { it.isDefault }?.id ?: usable.firstOrNull()?.id) }
     io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_preset_title),
-        summary = stringResource(R.string.desktop_preset_summary), onDismissRequest = onDismiss) {
+        summary = stringResource(R.string.desktop_preset_summary), onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EtaListGroup(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+            // 不再限高：限高又不滚动时，第四个以后的工作模式看不到；面板自己滚动。
+            EtaListGroup(modifier = Modifier.fillMaxWidth()) {
                 usable.forEachIndexed { index, preset ->
                     if (index > 0) EtaPreferenceDivider(false)
                     EtaCheckmarkRow(

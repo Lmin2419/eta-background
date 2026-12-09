@@ -54,7 +54,7 @@ internal fun SkillImportPreview(value: String, onDismiss: () -> Unit, onConfirm:
             .filter(String::isNotBlank).joinToString("\n").take(800)
     }
     io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.skill_package_preview), summary = summary,
-        onDismissRequest = onDismiss) {
+        onDismissRequest = onDismiss, scrollContent = true) {
         if (!unreadable && result !is SkillArchiveInspectionResult.Failure) {
             MiuixDialogActions(confirmText = stringResource(R.string.skill_package_install), confirmEnabled = success?.archiveSha256 != null,
                 onCancel = onDismiss, onConfirm = { canonicalSource?.let { source -> success?.archiveSha256?.let { onConfirm(source, it) } } })

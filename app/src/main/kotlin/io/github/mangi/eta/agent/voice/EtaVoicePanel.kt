@@ -241,7 +241,8 @@ internal fun EtaVoicePanel(
         if (glowAppearance.runtimeGlowEnabled) EtaAssistantEdgeGlow(
             active = (speech.active || !entranceComplete) && !exitRequested,
             onEntranceFinished = onEntranceFinished,
-            strength = glowAppearance.runtimeGlowIntensity.wakeAlpha,
+            // 流光亮度开关已删，固定柔和档（和任务流光一致），不读旧设置。
+            strength = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT.wakeAlpha,
         )
         else LaunchedEffect(entranceComplete) {
             // Text entry must not wait for an animation that the user has disabled.

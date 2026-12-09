@@ -64,7 +64,7 @@ internal fun HubBarEditorDialog(
         title = stringResource(R.string.hub_bar_title),
         summary = stringResource(R.string.hub_bar_summary),
         onDismissRequest = onDismiss,
-        closeText = stringResource(R.string.action_close),
+        closeText = stringResource(R.string.action_close), scrollContent = true
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BarPreview(HubBar.tabs(draft), draft)

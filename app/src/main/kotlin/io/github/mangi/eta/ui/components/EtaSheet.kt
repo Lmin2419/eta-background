@@ -2,7 +2,7 @@ package io.github.mangi.eta.ui.components
 
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -31,7 +33,11 @@ import androidx.compose.ui.unit.dp
  * Bottom panel for short forms and selections. Alerts and page editors use separate hosts.
  *
  * 头部一行（23 号第 5.3 节）：标题居中；内容里用 [MiuixDialogActions] 登记了按钮时，左上是取消类、右上是确认类
- * （主色粗体，危险操作红色）；没登记按钮时右上是圆形 ✕。半屏 / 全屏靠拖动条切换，读屏另有「展开」「收起」操作。
+ * （主色粗体，危险操作红色）；没登记按钮时右上是圆形 ✕。
+ *
+ * 高度跟着内容走，最高到状态栏下面；拖动条上拉（读屏用「展开」操作）占满可用高度。内容比面板高时：
+ * 内容自己带滚动列表（`LazyColumn` 或限高的 `verticalScroll`）的照旧；普通的一列行传 [scrollContent] = true，
+ * 由面板负责滚动。不要给内容写死比面板还高的高度。
  */
 @Composable
 internal fun EtaSheet(
@@ -44,6 +50,8 @@ internal fun EtaSheet(
     closeText: String? = null,
     initiallyExpanded: Boolean = false,
     summary: String? = null,
+    /** 内容是普通的一列（没有自己的滚动列表）时传 true：放不下就在面板里上下滚动。 */
+    scrollContent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val locals = currentCompositionLocalContext
@@ -53,10 +61,7 @@ internal fun EtaSheet(
     val height = with(density) { windowSize.height.toDp() }
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val available = (height - status - 10.dp).coerceAtLeast(1.dp)
-    val short = (height / 2).coerceAtMost(available)
     val motion = EtaTheme.motion
-    val panelHeight by animateDpAsState(if (expanded) available else short,
-        animationSpec = motion.follow(), label = "panel height")
     val screenRadius = top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius()
     val radius = if (screenRadius > 8.dp) screenRadius - 8.dp else 32.dp
     val shape = RoundedCornerShape(topStart = radius, topEnd = radius,
@@ -74,7 +79,10 @@ internal fun EtaSheet(
         stroke = null, cornerRadius = radius,
         modifier = modifier.padding(horizontal = if (expanded) 0.dp else 8.dp)
             .padding(bottom = if (expanded) 0.dp else 8.dp).clip(shape)
-            .height(panelHeight).semantics {
+            .then(if (motion.reduceMotion) Modifier else Modifier.animateContentSize(motion.follow()))
+            // 2026-12-09：原来固定半屏高，内容高过半屏就被截掉又不能滚（新会话的工作模式、模型列表拉不到底）。
+            .heightIn(max = available).then(if (expanded) Modifier.fillMaxHeight() else Modifier)
+            .semantics {
                 title?.let { paneTitle = it }
                 customActions = listOf(CustomAccessibilityAction(resize) { expanded = !expanded; true })
             }
@@ -123,12 +131,13 @@ internal fun EtaSheet(
         },
     ) { header ->
         CompositionLocalProvider(locals) {
-            Column(Modifier.fillMaxSize().padding(header)) {
+            Column(Modifier.fillMaxWidth().then(if (expanded) Modifier.fillMaxHeight() else Modifier).padding(header)) {
                 summary?.let {
                     top.yukonga.miuix.kmp.basic.Text(it, Modifier.fillMaxWidth().padding(bottom = 8.dp), style = EtaTheme.type.subhead,
                         color = EtaTheme.colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                Column(Modifier.fillMaxWidth().weight(1f)) {
+                Column(Modifier.fillMaxWidth().weight(1f, fill = expanded)
+                    .then(if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
                     CompositionLocalProvider(LocalEtaDialogActionSink provides sink) { content() }
                 }
             }

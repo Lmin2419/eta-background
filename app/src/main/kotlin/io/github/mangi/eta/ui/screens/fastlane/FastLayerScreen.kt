@@ -247,7 +247,7 @@ internal fun FastLayerScreen(
             else -> stringResource(R.string.fast_layer_model_download_message, Formatter.formatShortFileSize(context, dialogSize))
         },
         onDismissRequest = { openModel = null },
-        closeText = stringResource(R.string.action_cancel),
+        closeText = stringResource(R.string.action_cancel), scrollContent = true
     ) {
         val id = dialogId ?: return@EtaSheet
         when (dialogState) {

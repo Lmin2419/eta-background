@@ -467,7 +467,7 @@ internal fun AgentChatInputBar(
                 }
         var chooseEffort by remember { mutableStateOf(false) }
         if (chooseEffort) EtaSheet(true, title = stringResource(R.string.eta_effort_label, reasoningEffortLevelText(reasoningEffort)),
-            onDismissRequest = { chooseEffort = false }) {
+            onDismissRequest = { chooseEffort = false }, scrollContent = true) {
             availableReasoningEfforts.forEach { level ->
                 EtaCheckmarkRow(level.displayName, selected = level == reasoningEffort, onClick = {
                     onReasoningEffortChange(level); chooseEffort = false

@@ -214,7 +214,7 @@ private fun ModelRow(model: String, totals: UsageTotals) {
 @Composable
 private fun LimitDialog(current: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.usage_limit_title), summary = stringResource(R.string.usage_limit_message),
-        onDismissRequest = onDismiss, closeText = stringResource(R.string.action_cancel)) {
+        onDismissRequest = onDismiss, closeText = stringResource(R.string.action_cancel), scrollContent = true) {
         // 单选：打勾行（23 号第 5.4 节），点一行即选中并关闭。
         Column(Modifier.fillMaxWidth()) {
             LIMIT_CHOICES.forEach { value ->

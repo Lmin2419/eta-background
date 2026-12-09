@@ -678,7 +678,7 @@ private fun DesktopSessionMenu(
     var last by remember { mutableStateOf(row) }
     if (row != null) last = row
     val target = last ?: return
-    EtaSheet(show = row != null, title = target.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled), onDismissRequest = onDismiss) {
+    EtaSheet(show = row != null, title = target.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled), onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             EtaPreferenceGroup(modifier = Modifier) {
                 if (!target.archived) {
@@ -728,7 +728,7 @@ private fun DesktopRenameSheet(row: DesktopSessionRow?, onDismiss: () -> Unit, o
     if (row != null) last = row
     val target = last ?: return
     var title by remember(target.id) { mutableStateOf(target.title.orEmpty()) }
-    EtaSheet(show = row != null, title = stringResource(R.string.desktop_rename), onDismissRequest = onDismiss) {
+    EtaSheet(show = row != null, title = stringResource(R.string.desktop_rename), onDismissRequest = onDismiss, scrollContent = true) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TextField(value = title, onValueChange = { title = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))

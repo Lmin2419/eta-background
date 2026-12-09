@@ -32,7 +32,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 /**
  * 模块 UI 进程的 Application。
@@ -71,10 +70,8 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         RootAccess.initialize(this)
         applicationScope.launch { TerminalRuntime.backgroundJobs(this@EtaApp).resume() }
         SettingsDataStore.init(this)
-        val predictiveBackEnabled = runBlocking(Dispatchers.IO) {
-            AppearanceSettingsRepository.settings().predictiveBackEnabled
-        }
-        PredictiveBackController.apply(applicationInfo, predictiveBackEnabled)
+        // 「预测返回」开关已删（23 号第 12.2 节，跟系统）：以前关过的也恢复成系统默认，不然没有入口再打开。
+        PredictiveBackController.apply(applicationInfo, true)
         wallpaperAccent.value = EtaGlow.systemAccent(this)
         applicationScope.launch {
             EtaGlow.observe(AppearanceSettingsRepository.settingsFlow(), wallpaperAccent)

@@ -111,7 +111,7 @@ internal fun SkillShareDialog(id: String, onDismiss: () -> Unit) {
             failed -> stringResource(R.string.skill_transfer_failed)
             item == null -> stringResource(R.string.skills_checking_package)
             else -> null
-        }) {
+        }, scrollContent = true) {
         item?.let { export ->
             DisposableEffect(export) {
                 onDispose { if (pendingZip != export.zip.name) export.zip.delete() }

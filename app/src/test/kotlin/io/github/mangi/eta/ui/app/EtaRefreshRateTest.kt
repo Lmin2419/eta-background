@@ -4,7 +4,6 @@ import io.github.mangi.eta.data.model.AppearanceSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EtaRefreshRateTest {
@@ -21,8 +20,10 @@ class EtaRefreshRateTest {
         assertNull(EtaRefreshRate.preferredModeId(m(1, 1080, 2400, 60f), listOf(m(1, 1080, 2400, 60f), m(5, 720, 1600, 90f))))
     }
 
-    @Test fun explicitChoiceWins() {
-        assertTrue(EtaRefreshRate.enabled(AppearanceSettings(highRefreshRate = true)))
+    @Test fun removedSwitchNoLongerOverridesTheSystem() {
+        // 开关删掉后，旧的开 / 关都按默认处理（本机测试不是 HyperOS：交给系统）。
+        assertFalse(EtaRefreshRate.enabled(AppearanceSettings(highRefreshRate = true)))
         assertFalse(EtaRefreshRate.enabled(AppearanceSettings(highRefreshRate = false)))
+        assertEquals(EtaRefreshRate.enabled(AppearanceSettings()), EtaRefreshRate.enabled(AppearanceSettings(highRefreshRate = false)))
     }
 }

@@ -331,7 +331,7 @@ internal fun ConversationPanePanel(
         else Spacer(Modifier.height(0.dp))
     }
     }
-    EtaSheet(showMore, title = stringResource(R.string.eta_more), onDismissRequest = { showMore = false }) {
+    EtaSheet(showMore, title = stringResource(R.string.eta_more), onDismissRequest = { showMore = false }, scrollContent = true) {
         val target = visibleConversations.singleOrNull { it.id in selectedIds }
         Column {
             val targets = visibleConversations.filter { it.id in selectedIds }

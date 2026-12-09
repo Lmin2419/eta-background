@@ -52,7 +52,7 @@ internal fun CharacterSharePreference(card: CharacterCard, enabled: Boolean, exp
         },
     )
     if (showExport) io.github.mangi.eta.ui.components.EtaSheet(show = true, title = shareTitle, summary = stringResource(R.string.role_link_large),
-        onDismissRequest = { showExport = false }) {
+        onDismissRequest = { showExport = false }, scrollContent = true) {
         MiuixDialogActions(confirmText = stringResource(R.string.character_action_export_json),
             cancelText = stringResource(R.string.action_close), onCancel = { showExport = false },
             onConfirm = { showExport = false; exportFile() })

@@ -44,7 +44,7 @@ internal fun ConversationGroupDialogs(state: ConversationPaneUiState, actions: P
         }
     }
     val group = groups.firstOrNull { it.id == dialogs.menuId }
-    EtaSheet(group != null, title = group?.name, onDismissRequest = { dialogs.menuId = null }) {
+    EtaSheet(group != null, title = group?.name, onDismissRequest = { dialogs.menuId = null }, scrollContent = true) {
         if (group != null) Column {
             val index = groups.indexOf(group)
             EtaArrowPreference(stringResource(R.string.eta_rename_group), onClick = {

@@ -176,7 +176,8 @@ class CharacterImportPreviewTest {
                         panel.advance(2)
                         heading = panel.nodes().firstOrNull { node -> SemanticsProperties.Heading in node.config &&
                             node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } }
-                        heading != null
+                        // 面板第一帧还没量好宽度，等标题排好再量。
+                        (heading?.boundsInRoot?.width ?: 0f) > 0f
                     }
                     val root = generateSequence(heading!!) { it.parent }.last().boundsInRoot.width
                     assertTrue("sheet title squeezed to ${heading!!.boundsInRoot.width} of $root",
