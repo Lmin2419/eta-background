@@ -104,6 +104,10 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
 
     // 给专项测试用的小工具。
     fun keys(): List<String> = visibleControls().map { it.first }
+    /** 控件当前的开关状态；控件不可点（如保存中变灰）时为 null。 */
+    fun toggle(key: String): ToggleableState? =
+        visibleControls().firstOrNull { it.first == key }?.second?.config?.getOrNull(SemanticsProperties.ToggleableState)
+    fun pageTexts(): List<String> = mainNodes().flatMap(::texts) + p().roots().size.toString()
     fun hasText(text: String) = p().nodes().any { n -> texts(n).any { it == text } }
     fun selected(key: String) = visibleControls().firstOrNull { it.first == key }?.second
         ?.config?.getOrNull(SemanticsProperties.Selected) == true
@@ -310,10 +314,11 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             val wasToggle = before.toggles[key]
             var started = drainStarted()
             var after = snapshot()
-            val deadline = System.nanoTime() + 3_000_000_000L
-            fun settled() = started != null || after.windows != before.windows || after.controls != before.controls ||
-                after.panes != before.panes ||
-                (if (wasToggle != null) after.toggles[key] != wasToggle else after.texts != before.texts || after.selected != before.selected)
+            // 开关常是异步写（技能开关写索引期间整组变灰），等开关自己翻过来，别把「变灰」当成结果。
+            val deadline = System.nanoTime() + (if (wasToggle != null) 6_000_000_000L else 3_000_000_000L)
+            fun settled() = started != null || after.windows != before.windows || after.panes != before.panes ||
+                (if (wasToggle != null) after.toggles[key].let { it != null && it != wasToggle }
+                else after.controls != before.controls || after.texts != before.texts || after.selected != before.selected)
             while (!settled() && System.nanoTime() < deadline) {
                 Thread.sleep(30); p().advance(4)
                 started = started ?: drainStarted(); after = snapshot()

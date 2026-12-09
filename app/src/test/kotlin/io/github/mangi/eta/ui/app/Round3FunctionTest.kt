@@ -43,6 +43,16 @@ class Round3FunctionTest {
             kotlinx.coroutines.runBlocking { io.github.mangi.eta.data.repository.CharacterRepository.get(role.id) }?.card?.favorite == false })
     }
 
+    @Test fun skillSwitchToggles() {
+        val skills = PageCrawler(AppRoute.Skills).also { crawler = it }
+        skills.open()
+        val key = skills.keys().first { it.endsWith("[Switch]") }
+        val before = skills.toggle(key)
+        skills.tapControl(key)
+        val changed = skills.waitUntil(10) { skills.toggle(key).let { it != null && it != before } }
+        assertTrue("技能开关点了没变：$key $before → ${skills.toggle(key)}；${skills.pageTexts()}", changed)
+    }
+
     @Test fun toolsSegmentSwitches() {
         val tools = PageCrawler(AppRoute.Tools).also { crawler = it }
         tools.open()
