@@ -136,37 +136,54 @@ internal fun EtaSheet(
     }
 }
 
-/** 头部：两侧按钮按较宽的一边对称留位，标题在中间最多两行。 */
+/**
+ * 头部：两侧按钮按较宽的一边对称留位，标题在中间。标题在中间放不下（一行放不下且中间不到三成宽，
+ * 或两行也放不下）时改成两行：按钮一行在上，标题占满宽度在下，大字号和长按钮文字下标题不被挤成单字。
+ */
 @Composable
 private fun EtaSheetHeader(title: String?, start: (@Composable () -> Unit)?, end: (@Composable () -> Unit)?) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val titleStyle = EtaTheme.type.dialogTitle
     androidx.compose.ui.layout.Layout(
         content = {
-            Box(contentAlignment = androidx.compose.ui.Alignment.CenterStart) { start?.invoke() }
-            Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+            // 读屏顺序固定为 左按钮 → 标题 → 右按钮，两行排法下也一样。
+            Box(Modifier.semantics { traversalIndex = 0f }, contentAlignment = androidx.compose.ui.Alignment.CenterStart) { start?.invoke() }
+            Box(Modifier.semantics { traversalIndex = 1f }, contentAlignment = androidx.compose.ui.Alignment.Center) {
                 title?.let {
-                    top.yukonga.miuix.kmp.basic.Text(it, Modifier.semantics { heading() }, style = EtaTheme.type.dialogTitle,
+                    top.yukonga.miuix.kmp.basic.Text(it, Modifier.semantics { heading() }, style = titleStyle,
                         color = EtaTheme.colors.textPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
-            Box(contentAlignment = androidx.compose.ui.Alignment.CenterEnd) { end?.invoke() }
+            Box(Modifier.semantics { traversalIndex = 2f }, contentAlignment = androidx.compose.ui.Alignment.CenterEnd) { end?.invoke() }
         },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics { isTraversalGroup = true },
     ) { measurables, constraints ->
         val width = constraints.maxWidth
-        val sideMax = (width * 0.4f).toInt()
+        val gap = 8.dp.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val sideMax = ((width - gap) / 2).coerceAtLeast(0)
         val startPlaceable = measurables[0].measure(loose.copy(maxWidth = sideMax))
         val endPlaceable = measurables[2].measure(loose.copy(maxWidth = sideMax))
-        val gap = 8.dp.roundToPx()
         val side = maxOf(startPlaceable.width, endPlaceable.width)
-        val titleWidth = (width - 2 * (side + if (side > 0) gap else 0)).coerceAtLeast(0)
-        val titlePlaceable = measurables[1].measure(loose.copy(maxWidth = titleWidth))
-        val height = maxOf(constraints.minHeight, startPlaceable.height, endPlaceable.height, titlePlaceable.height)
+        val middle = (width - 2 * (side + if (side > 0) gap else 0)).coerceAtLeast(0)
+        val stacked = side > 0 && title != null && run {
+            val fit = measurer.measure(title, titleStyle, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                constraints = androidx.compose.ui.unit.Constraints(maxWidth = middle))
+            fit.hasVisualOverflow || (fit.lineCount > 1 && middle < width * 0.3f)
+        }
+        val titlePlaceable = measurables[1].measure(loose.copy(maxWidth = if (stacked) width else middle))
+        val minHeight = 44.dp.roundToPx()
+        val row = maxOf(minHeight, startPlaceable.height, endPlaceable.height)
+        val height = if (stacked) row + titlePlaceable.height + 4.dp.roundToPx()
+            else maxOf(row, titlePlaceable.height)
         layout(width, height) {
-            startPlaceable.placeRelative(0, (height - startPlaceable.height) / 2)
-            titlePlaceable.placeRelative((width - titlePlaceable.width) / 2, (height - titlePlaceable.height) / 2)
-            endPlaceable.placeRelative(width - endPlaceable.width, (height - endPlaceable.height) / 2)
+            val rowHeight = if (stacked) row else height
+            startPlaceable.placeRelative(0, (rowHeight - startPlaceable.height) / 2)
+            endPlaceable.placeRelative(width - endPlaceable.width, (rowHeight - endPlaceable.height) / 2)
+            if (stacked) titlePlaceable.placeRelative((width - titlePlaceable.width) / 2, height - titlePlaceable.height)
+            else titlePlaceable.placeRelative((width - titlePlaceable.width) / 2, (height - titlePlaceable.height) / 2)
         }
     }
 }

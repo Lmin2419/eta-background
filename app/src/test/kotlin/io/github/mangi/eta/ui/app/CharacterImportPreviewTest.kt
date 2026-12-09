@@ -169,6 +169,18 @@ class CharacterImportPreviewTest {
             val shot = DeviceModeScreens.capture("role-qr-fallback-$length", fontScale = 2f, deviceMode = false, act = { panel ->
                 panel.clickWhenEnabled(R.string.role_qr_title)
                 if (length == 3000) {
+                    // 200% 字号加长按钮文字时，面板标题改到按钮下面一行，不被挤成单字。
+                    val title = app.getString(R.string.role_qr_title)
+                    var heading: androidx.compose.ui.semantics.SemanticsNode? = null
+                    waitUntil {
+                        panel.advance(2)
+                        heading = panel.nodes().firstOrNull { node -> SemanticsProperties.Heading in node.config &&
+                            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } }
+                        heading != null
+                    }
+                    val root = generateSequence(heading!!) { it.parent }.last().boundsInRoot.width
+                    assertTrue("sheet title squeezed to ${heading!!.boundsInRoot.width} of $root",
+                        heading!!.boundsInRoot.width >= root * 0.3f)
                     panel.clickWhenEnabled(R.string.role_link_share)
                     val chooser = checkNotNull(shadowOf(app).nextStartedActivity)
                     val send = checkNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
