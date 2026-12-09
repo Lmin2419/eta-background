@@ -32,10 +32,12 @@ class PageCrawlTest {
      * - Root 唤起：测试环境没有 Root，申请失败后开关留在关是对的。
      * - 使用我的人设：只对当前这个角色对话生效，不落盘（11 月 16 日起的设计）。
      * - 生图「常用模型预设」里的「自定义模型 ID」：只是提示去下面的「模型 ID」里填，选它不改值（生图功能上线时的设计）。
+     * - 语音识别 / 播报选「已绑定的模型和 API」：要先选一个绑定的模型才保存（保存前校验），测试环境没有带语音能力的模型。
      */
     private val allowed: (PageCrawler.Hit) -> Boolean = { hit ->
         hit.label.startsWith("长按电源键唤起（Root）") || hit.label.startsWith("使用我的人设") ||
-            (hit.label.startsWith("常用模型预设") && hit.detail.contains("自定义模型 ID"))
+            (hit.label.startsWith("常用模型预设") && hit.detail.contains("自定义模型 ID")) ||
+            (hit.effect == PageCrawler.Effect.NOT_SAVED && hit.detail.contains("「已绑定的模型和 API」"))
     }
 
     private fun run(name: String, vararg routes: AppRoute) = crawlAll(name, routes.map { PageCrawler(it, skip) })

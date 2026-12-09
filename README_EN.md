@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120909 · Bottom sheets scroll to the end**
+**3.3.5 · 2026120910 · Page-by-page tap checks**
 
-Bottom sheets now size to their content, scroll inside when they don't fit, and can be dragged up to full screen, so the mode and model lists in a new desktop session reach the last item. Recently Deleted can delete one chat or all of them for good, after a confirmation. Removed appearance switches (refresh rate, predictive back, voice glow strength) no longer keep their old values, and full-page forms opened from a sheet draw their own Save button.
+Favorited characters show a filled star again, and an empty one after unfavoriting. Row-end switches for skills, scheduled tasks, worldbook entries and tool cards now tell screen readers what they control. The Custom Subagents group title is localized, and the skill row's More menu uses the app's standard menu with Delete in red. A new CI job opens all 57 page types and taps every control.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120909.apk](https://github.com/Lmin2419/eta-background/actions/runs/48248802556) · [Changelog](etax/README.md#release-2026120909)
+[Download the signed APK: Pangxiaopang-3.3.5-2026120910.apk](https://github.com/Lmin2419/eta-background/actions/runs/48277259282) · [Changelog](etax/README.md#release-2026120910)
 
 ## What this branch adds
 

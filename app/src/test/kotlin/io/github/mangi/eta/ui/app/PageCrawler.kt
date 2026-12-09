@@ -364,6 +364,8 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             if (innerKeys.isNotEmpty()) inners += Inner(key, steps, innerKeys)
         }
         var result = effect
+        // 选项多的下拉弹出来盖住了大半页，会被算成「跳到了别的页」，它其实还是下拉：照样选一项、查保存。
+        if (result.first == Effect.NAVIGATED && key.endsWith("[DropdownList]")) result = Effect.OVERLAY to "选项盖住了页面"
         if (result.first == Effect.CHANGED || result.first == Effect.OVERLAY) result = followUp(key, node, before, result)
         hits += Hit(key, result.first, result.second)
         if (result.first == Effect.CRASH) { reopen(); return }
