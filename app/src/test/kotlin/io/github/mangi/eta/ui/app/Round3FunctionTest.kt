@@ -53,6 +53,19 @@ class Round3FunctionTest {
         assertTrue("技能开关点了没变：$key $before → ${skills.toggle(key)}；${skills.pageTexts()}", changed)
     }
 
+    /** 技能行的「更多操作」是操作菜单：能打开、点「查看说明」弹出说明。 */
+    @Test fun skillMenuOpensDescription() {
+        val skills = PageCrawler(AppRoute.Skills).also { crawler = it }
+        skills.open()
+        val more = skills.keys().first { it.endsWith("的更多操作[Button]") }
+        skills.tapControl(more)
+        assertTrue("菜单没打开：" + skills.allKeys(), skills.waitUntil { skills.allKeys().any { it.startsWith("查看说明") } })
+        assertTrue("菜单项不该是单选按钮：" + skills.allKeys(), skills.allKeys().none { it.endsWith("[RadioButton]") })
+        skills.tapAny(skills.allKeys().first { it.startsWith("查看说明") })
+        assertTrue("没弹出技能说明：" + skills.allKeys(), skills.waitUntil { skills.allKeys().none { it.startsWith("查看说明") } &&
+            skills.pageTexts().any { it.length > 20 } })
+    }
+
     @Test fun toolsSegmentSwitches() {
         val tools = PageCrawler(AppRoute.Tools).also { crawler = it }
         tools.open()

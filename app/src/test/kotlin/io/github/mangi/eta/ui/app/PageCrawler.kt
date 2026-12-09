@@ -107,6 +107,13 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
     /** 控件当前的开关状态；控件不可点（如保存中变灰）时为 null。 */
     fun toggle(key: String): ToggleableState? =
         visibleControls().firstOrNull { it.first == key }?.second?.config?.getOrNull(SemanticsProperties.ToggleableState)
+    /** 连弹出窗口里的控件一起算。 */
+    fun allKeys(): List<String> = allControls().map { it.first }
+    fun tapAny(key: String) {
+        val node = allControls().firstOrNull { it.first == key }?.second ?: error("没有控件 $key：" + allKeys())
+        act(key, node)
+        p().advance(60)
+    }
     fun pageTexts(): List<String> = mainNodes().flatMap(::texts) + p().roots().size.toString()
     fun hasText(text: String) = p().nodes().any { n -> texts(n).any { it == text } }
     fun selected(key: String) = visibleControls().firstOrNull { it.first == key }?.second

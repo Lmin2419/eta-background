@@ -19,17 +19,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.EtaContextMenu
+import io.github.mangi.eta.ui.components.EtaIconButton
+import io.github.mangi.eta.ui.components.EtaMenuItem
 import io.github.mangi.eta.ui.components.EtaPreference
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
+import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.EtaSwitch
 import io.github.mangi.eta.ui.components.ItemDescriptionDialog
 import io.github.mangi.eta.ui.model.SkillItemUi
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -45,24 +47,12 @@ internal fun SkillSwitchRow(
     EtaPreference(
         startAction = { EtaPreferenceIcon(iconForSkill(skill.id), enabled = enabled, tint = EtaPreferenceColors.Violet) },
         endActions = {
-            OverlayIconDropdownMenu(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                entry = DropdownEntry(
-                    items = listOfNotNull(
-                        DropdownItem(
-                            text = stringResource(R.string.ui_view_description),
-                            onClick = { showDescription = true },
-                        ),
-                        DropdownItem(text = stringResource(R.string.skill_transfer_share), enabled = enabled, onClick = onShare),
-                        onDelete?.let { delete ->
-                            DropdownItem(
-                                text = stringResource(R.string.ui_delete_3755f5),
-                                enabled = enabled,
-                                onClick = { if (enabled) delete() },
-                            )
-                        },
-                    ),
-                ),
+            // 操作菜单用项目统一的 EtaContextMenu（Miuix 的下拉是选择列表，读屏会把每项念成「单选按钮」）。
+            var menu by remember(skill.id) { mutableStateOf(false) }
+            val anchor = rememberEtaMenuAnchor()
+            EtaIconButton(
+                onClick = { anchor.open { menu = true } },
+                modifier = Modifier.align(Alignment.CenterVertically).etaMenuAnchor(anchor),
             ) {
                 Icon(
                     imageVector = EtaSymbols.MoreHoriz,
@@ -70,6 +60,14 @@ internal fun SkillSwitchRow(
                     modifier = Modifier.size(20.dp),
                     tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
+            }
+            EtaContextMenu(show = menu, onDismiss = { menu = false }, couiAnchor = anchor) {
+                EtaMenuItem(stringResource(R.string.ui_view_description), onClick = { menu = false; showDescription = true })
+                EtaMenuItem(stringResource(R.string.skill_transfer_share), enabled = enabled, onClick = { menu = false; onShare() })
+                onDelete?.let { delete ->
+                    EtaMenuItem(stringResource(R.string.ui_delete_3755f5), enabled = enabled, destructive = true,
+                        onClick = { menu = false; if (enabled) delete() })
+                }
             }
             Spacer(modifier = Modifier.width(4.dp))
             EtaSwitch(
