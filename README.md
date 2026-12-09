@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026120903 · 界面改版第 3 期**
+**3.3.5 · 2026120904 · 界面改版第 4 期**
 
-手机底栏右侧可直接搜索；向下滚动收起底栏。宽屏使用侧栏，对话支持半折布局和列表滑动操作。
+选择和短编辑使用可拉伸面板，长表单整页编辑。删除的对话可撤销，也可在 30 天内从「全部对话 → 最近删除」恢复。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026120903.apk](https://github.com/Lmin2419/eta-background/actions/runs/48174091011) · [更新记录](etax/README.md#release-2026120903)
+[下载签名 APK：Pangxiaopang-3.3.5-2026120904.apk](https://github.com/Lmin2419/eta-background/actions/runs/48185590801) · [更新记录](etax/README.md#release-2026120904)
 
 ## 我们新增与改进的功能
 
