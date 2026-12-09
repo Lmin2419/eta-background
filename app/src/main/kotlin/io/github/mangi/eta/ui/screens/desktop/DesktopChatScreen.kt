@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
@@ -471,11 +472,13 @@ internal fun DesktopChatScreen(
     val title = state.title?.takeIf { it.isNotBlank() } ?: listTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled)
     // 计划模式和完全访问要一眼看得到：跟在副标题后面。
     val permissionValue = state.permission
-    val subtitle = listOfNotNull(
-        stringResource(R.string.desktop_title),
-        workspaceTitle?.takeIf { it.isNotBlank() },
+    val modelLabel = (state.model ?: catalog?.default)?.let { selected ->
+        catalog?.groups?.firstOrNull { it.id == selected.provider }?.models
+            ?.firstOrNull { it.id == selected.model }?.name ?: selected.model
+    }
+    val subtitle = listOfNotNull(modelLabel ?: workspaceTitle ?: stringResource(R.string.desktop_title),
         stringResource(R.string.desktop_plan_mode).takeIf { DesktopSessionControls.planTarget(state.plan) },
-        permissionValue?.takeIf { DesktopSessionControls.isDangerous(it) }?.let { DesktopSessionControls.permissionName(resources, it) },
+        permissionValue?.takeIf { DesktopSessionControls.isDangerous(it) }?.let { DesktopSessionControls.permissionName(resources, it) }
     ).joinToString(" · ")
     DesktopChatFrame(
         title = title,
@@ -490,26 +493,22 @@ internal fun DesktopChatScreen(
         onOpenTasks = onOpenTasks,
         trailing = {
                 if (!isChild) {
-                    val remind = linkPrefs.reminds(sessionId)
-                    io.github.mangi.eta.ui.components.CircleIconButton(
-                        if (remind) EtaSymbols.NotificationsActive else EtaSymbols.NotificationsOff,
-                        stringResource(R.string.desktop_session_remind),
-                        onClick = { DesktopLinkSettings.setSessionReminders(sessionId, !remind) },
-                        tint = if (remind) EtaTheme.colors.accent else EtaTheme.colors.textTertiary,
-                    )
-                }
-                if (!isChild && state.subagents.isNotEmpty()) {
-                    Box {
-                        io.github.mangi.eta.ui.components.CircleIconButton(EtaSymbols.Hub,
-                            stringResource(R.string.desktop_subagents), onClick = ::openSubagents)
-                        Text(
-                            state.subagents.size.toString(),
-                            style = EtaTheme.type.caption,
-                            color = EtaTheme.colors.onAccent,
-                            modifier = Modifier.align(Alignment.TopEnd)
-                                .background(EtaTheme.colors.accent, EtaTheme.shapes.radiusFull)
-                                .padding(horizontal = 4.dp),
-                        )
+                    val menuAnchor = io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor()
+                    var menu by remember(sessionId) { mutableStateOf(false) }
+                    io.github.mangi.eta.ui.components.EtaIconButton(
+                        modifier = Modifier.etaMenuAnchor(menuAnchor),
+                        onClick = { menuAnchor.open { menu = true } }) {
+                        Icon(EtaSymbols.MoreHoriz, stringResource(R.string.eta_more))
+                    }
+                    io.github.mangi.eta.ui.components.EtaContextMenu(show = menu, couiAnchor = menuAnchor, onDismiss = { menu = false }) {
+                        io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.desktop_session_remind),
+                            icon = EtaSymbols.NotificationsActive, selected = linkPrefs.reminds(sessionId), onClick = {
+                                menu = false
+                                DesktopLinkSettings.setSessionReminders(sessionId, !linkPrefs.reminds(sessionId))
+                            })
+                        if (state.subagents.isNotEmpty()) io.github.mangi.eta.ui.components.EtaMenuItem(
+                            stringResource(R.string.desktop_subagents) + " (" + state.subagents.size + ")",
+                            icon = EtaSymbols.Hub, onClick = { menu = false; openSubagents() })
                     }
                 }
                 if (isChild) Box(Modifier.padding(horizontal = 12.dp)) { DesktopRunningDot(state.running) }

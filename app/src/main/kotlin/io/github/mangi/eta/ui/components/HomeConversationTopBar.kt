@@ -49,13 +49,13 @@ internal val LocalChatToast = staticCompositionLocalOf<(String) -> Unit> { {} }
 @Composable
 internal fun HomeConversationTopBar(
     models: AgentModelPickerUiState, isStreaming: Boolean, isCompacting: Boolean,
-    @Suppress("UNUSED_PARAMETER") usage: AgentContextUsageUi,
-    @Suppress("UNUSED_PARAMETER") canCompact: Boolean,
+    usage: AgentContextUsageUi,
+    canCompact: Boolean,
     canExport: Boolean,
     character: RoleplayChatUi?,
     onHistory: () -> Unit, onNew: () -> Unit, onTasks: () -> Unit,
     onCharacter: () -> Unit, onModel: (String) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onCompact: () -> Unit,
+    onCompact: () -> Unit,
     onExport: () -> Unit,
     onManageModels: () -> Unit,
     conversationTitle: String? = null,
@@ -74,6 +74,8 @@ internal fun HomeConversationTopBar(
     onSelectMessages: (() -> Unit)? = null,
     onFindMessages: (() -> Unit)? = null,
 ) {
+    val moreAnchor = rememberEtaMenuAnchor()
+    var more by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     var savingPreset by remember { mutableStateOf(false) }
     var presetName by remember { mutableStateOf("") }
@@ -117,16 +119,31 @@ internal fun HomeConversationTopBar(
                         Text(character.characterName, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Box((if (character == null) Modifier.weight(1f) else Modifier).etaChromeScale(0.88f)
+                Box((if (character == null) Modifier.weight(1f) else Modifier.weight(0.9f))
                     .etaMenuAnchor(pillAnchor), contentAlignment = Alignment.Center) {
                     // 回复进行中也能选模型：这一轮回复完后才换（AgentAppState.selectModel）；压缩和切换中仍锁住。
                     val locked = isCompacting || models.isChanging
                     val openModels = { if (locked) toast(lockedText) else pillAnchor.open { settings = true } }
                     // 与上游一致：对话有了标题时，中间上行标题、下行模型；新对话只显示模型胶囊。
-                    if (character == null && !conversationTitle.isNullOrBlank()) ChatTitleCapsule(conversationTitle, models, locked, openModels)
-                    else ModelPill(models, locked, character != null, openModels)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        val current = models.selectedModel?.displayName ?: stringResource(R.string.model_not_selected)
+                        val model = models.queuedModel?.let { "${it.pillName} · ${stringResource(R.string.eta_model_next_turn)}" }
+                            ?: models.selectedModel?.pillName ?: current
+                        Column(Modifier.weight(1f).heightIn(min = 44.dp)
+                            .semantics { contentDescription = current }
+                            .clickable(role = Role.Button, onClick = openModels).padding(horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                            Text(conversationTitle?.takeIf { it.isNotBlank() } ?: stringResource(R.string.eta_new_session),
+                                Modifier.semantics { heading() }, style = EtaTheme.type.topBarTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(model, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                        }
+                        if ((usage.progress ?: 0f) >= ContextRingThreshold || isCompacting)
+                            AgentContextUsageButton(usage, onCompact, canCompact && !isStreaming && !isCompacting, backgroundCompacting = isCompacting)
+                    }
                 }
-                Box(Modifier.etaChromeScale()) { CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.action_new_conversation), onNew, iconSize = GlassIconSize) }
+                Box(Modifier.etaMenuAnchor(moreAnchor)) {
+                    CircleIconButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_more), { moreAnchor.open { more = true } }, iconSize = GlassIconSize)
+                }
             }
         }
         CappedFontScale {
@@ -161,6 +178,10 @@ internal fun HomeConversationTopBar(
         onConfirm = { savingPreset = false; onSavePreset(presetName.trim()) },
         onDismissRequest = { savingPreset = false },
     )
+    EtaContextMenu(more, onDismiss = { more = false }, couiAnchor = moreAnchor) {
+        EtaMenuItem(stringResource(R.string.action_new_conversation), onClick = { more = false; onNew() })
+        ConversationMenuItems(conversationActions) { more = false }
+    }
     ModelPopover(settings, pillAnchor, models, isCompacting, conversationActions, presetState,
         onDismiss = { settings = false },
         onModel = { id ->
@@ -253,35 +274,7 @@ private fun ModelPopover(
     val autoRead = speech?.tts != null && speech?.tts != TtsProvider.NONE
     val multipleGroups = models.providerGroups.size > 1
     val nextTurn = stringResource(R.string.eta_model_next_turn)
-    if (models.modelCount <= ModelMenuLimit) {
-        // 模型不多：与上游一致的 COUI 菜单，从模型胶囊处展开。
-        EtaContextMenu(show, onDismiss = onDismiss, couiAnchor = anchor) {
-            if (presets != null) {
-                PresetMenuItems(presets, models, busy)
-                EtaMenuDivider()
-            }
-            models.providerGroups.forEachIndexed { groupIndex, group ->
-                group.models.forEachIndexed { index, model ->
-                    if (multipleGroups && groupIndex > 0 && index == 0) EtaMenuDivider()
-                    val name = if (multipleGroups) "${group.providerName} · ${model.displayName}" else model.displayName
-                    EtaMenuItem(if (model.id == models.queuedModel?.id) "$name · $nextTurn" else name,
-                        onClick = { onModel(model.id) }, enabled = !busy && !models.isChanging,
-                        selected = model.id == models.selectedModel?.id)
-                }
-            }
-            if (conversation.any) {
-                EtaMenuDivider()
-                ConversationMenuItems(conversation)
-            }
-            EtaMenuDivider()
-            if (autoRead) EtaMenuItem(stringResource(R.string.eta_auto_read), selected = speech?.chatAutoSpeak == true, onClick = {
-                onDismiss()
-                speech?.let { value -> scope.launch { SpeechSettingsRepository.save(value.copy(chatAutoSpeak = !value.chatAutoSpeak)) } }
-            })
-            EtaMenuItem(stringResource(R.string.eta_manage_models_ellipsis), onClick = onManageModels)
-        }
-    } else {
-        // 模型很多：半窗（COUI 底部对话框）里带搜索的完整列表。
+    if (show) {
         var query by remember(show) { mutableStateOf("") }
         val groups = remember(models.providerGroups, query) { models.filterGroups(query) }
         EtaSheet(show, title = stringResource(R.string.model_picker_title), onDismissRequest = onDismiss) {
@@ -350,11 +343,11 @@ internal class ConversationMenuActions(val onRename: (() -> Unit)?, val onExport
 }
 
 @Composable
-private fun ConversationMenuItems(actions: ConversationMenuActions) {
-    actions.onRename?.let { EtaMenuItem(stringResource(R.string.action_rename), onClick = it) }
-    actions.onExport?.let { EtaMenuItem(stringResource(R.string.action_export), onClick = it) }
-    actions.onFindMessages?.let { EtaMenuItem(stringResource(R.string.find_chat_messages), onClick = it) }
-    actions.onSelectMessages?.let { EtaMenuItem(stringResource(R.string.message_selection_start), onClick = it) }
+private fun ConversationMenuItems(actions: ConversationMenuActions, close: () -> Unit = {}) {
+    actions.onRename?.let { EtaMenuItem(stringResource(R.string.action_rename), onClick = { close(); it() }) }
+    actions.onExport?.let { EtaMenuItem(stringResource(R.string.action_export), onClick = { close(); it() }) }
+    actions.onFindMessages?.let { EtaMenuItem(stringResource(R.string.find_chat_messages), onClick = { close(); it() }) }
+    actions.onSelectMessages?.let { EtaMenuItem(stringResource(R.string.message_selection_start), onClick = { close(); it() }) }
 }
 
 /** 与上游一致：模型不超过 8 个用菜单，更多时用带搜索的半窗。 */

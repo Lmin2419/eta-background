@@ -28,6 +28,22 @@ import java.util.IdentityHashMap
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    internal var chatKeyboardActions: Map<Int, Pair<String, () -> Unit>> = emptyMap()
+    override fun onKeyShortcut(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val action = chatKeyboardActions[keyCode]?.second
+        if (action != null && event.hasModifiers(android.view.KeyEvent.META_CTRL_ON)) {
+            if (event.repeatCount == 0) action()
+            return true
+        }
+        return super.onKeyShortcut(keyCode, event)
+    }
+    override fun onProvideKeyboardShortcuts(groups: MutableList<android.view.KeyboardShortcutGroup>,
+        menu: android.view.Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(groups, menu, deviceId)
+        if (chatKeyboardActions.isNotEmpty()) groups += android.view.KeyboardShortcutGroup(getString(io.github.mangi.eta.R.string.hub_tab_chat),
+            chatKeyboardActions.map { (key, entry) -> android.view.KeyboardShortcutInfo(entry.first, key, android.view.KeyEvent.META_CTRL_ON) })
+    }
+
     private var launchRequests by mutableStateOf(MainActivityLaunchRequests())
     private var appliedPredictiveBackEnabled = true
 

@@ -8,7 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -64,27 +64,26 @@ internal fun turnPlainText(segments: List<TurnSegment>, includeThinking: Boolean
  */
 @Composable
 internal fun TurnSelectionContent(segments: List<TurnSegment>) {
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
+    var copiedPart by remember(segments) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(copiedPart) { if (copiedPart != null) { kotlinx.coroutines.delay(2000); copiedPart = null } }
     // 09 第一期 1.3：长内容不用拖选择柄，一键复制整轮（含思考）或只复制回答。
-    val context = androidx.compose.ui.platform.LocalContext.current
     @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val copied = stringResource(R.string.copy_copied)
     val copy: (String) -> Unit = { text ->
         clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
-        EtaToastCenter.show(context, copied)
     }
     val hasThinking = segments.any { it.thinking }
     // 按钮行和可选区域包在同一个 Column 里：组件只往父布局发一个节点（父布局是 Box 时不会叠在一起）。
     Column(Modifier.fillMaxWidth()) {
     androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(bottom = 10.dp),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        EtaButton(stringResource(R.string.eta_copy_all), { copy(turnPlainText(segments, includeThinking = true)) },
+        EtaButton(if (copiedPart == true) copied else stringResource(R.string.eta_copy_all), { copy(turnPlainText(segments, includeThinking = true)); copiedPart = true },
             size = EtaButtonSize.Small)
-        if (hasThinking) EtaButton(stringResource(R.string.eta_copy_answer_only), { copy(turnPlainText(segments, includeThinking = false)) },
+        if (hasThinking) EtaButton(if (copiedPart == false) copied else stringResource(R.string.eta_copy_answer_only), { copy(turnPlainText(segments, includeThinking = false)); copiedPart = false },
             size = EtaButtonSize.Small)
     }
     SelectionContainer {
-        Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             segments.forEachIndexed { index, segment ->
                 val top = if (index == 0) 0.dp else 14.dp
                 if (segment.thinking) {

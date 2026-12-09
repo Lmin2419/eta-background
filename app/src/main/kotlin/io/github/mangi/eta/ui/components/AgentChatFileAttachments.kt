@@ -83,6 +83,8 @@ internal fun AgentAttachmentPickerButton(
     onAttachFolder: (String) -> Unit,
     onAttachFilePath: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onEffort: (() -> Unit)? = null,
+    onCommand: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var showPopup by remember { mutableStateOf(false) }
@@ -137,6 +139,9 @@ internal fun AgentAttachmentPickerButton(
     }
     // 「＋」：与上游一致的 COUI 菜单（照片 / 文件 / 文件夹 / 输入路径），从按钮处展开。
     EtaContextMenu(showPopup, onDismiss = { showPopup = false }, couiAnchor = anchor) {
+        if (onCommand != null) EtaMenuItem(stringResource(R.string.hig_commands), icon = EtaSymbols.Terminal,
+            onClick = { showPopup = false; onCommand() })
+        if (onEffort != null) EtaMenuItem(stringResource(R.string.hig_reasoning), onClick = { showPopup = false; onEffort() })
         EtaMenuItem(stringResource(R.string.attachment_image), icon = EtaSymbols.Image, onClick = {
             showPopup = false; photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })

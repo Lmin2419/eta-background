@@ -222,6 +222,8 @@ class ThemeBrowseFlowsTest {
                         panel.assertSystemText(title, expectedScale = scale.coerceAtMost(1.3f))
                         panel.assertSystemText("Example Model", expectedScale = scale.coerceAtMost(1.3f))
                         assertTrue(label(R.string.action_back) in panel.labels())
+                        assertTrue(label(R.string.eta_more) in panel.labels())
+                        panel.tap(label(R.string.eta_more))
                         assertTrue(label(R.string.action_new_conversation) in panel.labels())
                     }) {
                     AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {

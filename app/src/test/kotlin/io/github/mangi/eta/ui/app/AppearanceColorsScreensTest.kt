@@ -64,11 +64,13 @@ class AppearanceColorsScreensTest {
                     val first = (DeviceModeScreens.sampleMessages.first() as io.github.mangi.eta.ui.model.UserMessageUi).content
                     val last = (DeviceModeScreens.sampleMessages[2] as io.github.mangi.eta.ui.model.UserMessageUi).content
                     assertTrue(turnVisible(first) && turnVisible(last))
-                    fun top(tag: String) = panel.nodes().single { node ->
+                    fun bounds(tag: String) = panel.nodes().single { node ->
                         node.config.getOrNull(SemanticsProperties.TestTag) == tag
-                    }.boundsInRoot.top
-                    // 输入区统一「正文在上、工具行在下」。
-                    assertTrue(top("composer-draft-field") < top("composer-tool-row"))
+                    }.boundsInRoot
+                    // The editor and the action buttons now share a single row.
+                    val row = bounds("composer-tool-row")
+                    val draft = bounds("composer-draft-field")
+                    assertTrue(draft.center.y in row.top..row.bottom && draft.left > row.left && draft.right < row.right)
                 }) {
                     AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
                         DeviceModeScreens.Home(DeviceModeScreens.sampleMessages.toMutableList().apply {
@@ -80,6 +82,30 @@ class AppearanceColorsScreensTest {
                 assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
                 assertTrue(name, shot.ink > 300)
                 if (!dark) shot.assertPageGutter(name)
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun eachConversationPresetKeepsAnEditableComposerAtDoubleTypeSize() {
+        for (preset in io.github.mangi.eta.data.model.AppearanceThemePreset.entries) {
+            for (dark in listOf(false, true)) {
+                val name = "theme-" + preset.key + (if (dark) "-dark" else "-light") + "-font200"
+                val appearance = AppearanceSettings(themePreset = preset, blurEnabled = false,
+                    themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
+                val shot = DeviceModeScreens.capture(name, dark = dark, fontScale = 2f, deviceMode = false,
+                    act = { panel ->
+                        val editor = panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "composer-draft-field" }
+                        assertTrue(name, editor.boundsInRoot.width > 0 && editor.boundsInRoot.height > 0)
+                    }) {
+                    AgentAppTheme(appearance, applyInterfaceScale = false, couiOverlayHost = false) {
+                        DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "本周工作进展")
+                    }
+                }
+                assertEquals(name, android.view.PixelCopy.SUCCESS, shot.result)
+                assertTrue(name, shot.ink > 300)
+                shot.bitmap.recycle()
             }
         }
     }

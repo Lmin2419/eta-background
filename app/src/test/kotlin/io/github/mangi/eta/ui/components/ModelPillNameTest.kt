@@ -54,7 +54,7 @@ class ModelPillNameTest {
             panel.advance(5)
             val pill = panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() == id }
             val text = pill.children.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString { it.text }
-            assertEquals("DeepSeek-R1-Distill-Qwen-32B", text)
+            assertTrue("model name is available under the chat title: $text", "DeepSeek-R1-Distill-Qwen-32B" in text)
             // Previously capped at 14 characters (~120px); the pill now takes the free top-bar width.
             assertTrue("pill width ${pill.size.width}px", pill.size.width > 400)
             panel.capture("model-pill-long-name")

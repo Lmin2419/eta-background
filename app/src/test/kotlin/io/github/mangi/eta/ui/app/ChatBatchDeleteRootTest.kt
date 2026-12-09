@@ -85,7 +85,9 @@ class ChatBatchDeleteRootTest {
         val summary = app.resources.getQuantityString(R.plurals.chat_delete_count, 2, 2)
         try {
             waitFor("loaded") { text(history.last().content) != null }
-            click(title)
+            panel.click(panel.nodes().first { app.getString(R.string.eta_more) in
+                it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            panel.advance(20)
             click(app.getString(R.string.message_selection_start))
             click(history.first().content)
             click(history.last().content)
@@ -113,7 +115,9 @@ class ChatBatchDeleteRootTest {
             assertEquals(history.subList(1, 3), saved.journal)
             assertEquals(branch, load("copy"))
 
-            click(title)
+            panel.click(panel.nodes().first { app.getString(R.string.eta_more) in
+                it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            panel.advance(20)
             click(app.getString(R.string.message_selection_start))
             click(history[1].content)
             clickDeleteIcon()

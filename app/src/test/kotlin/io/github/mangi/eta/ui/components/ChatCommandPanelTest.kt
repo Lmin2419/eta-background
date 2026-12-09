@@ -111,6 +111,20 @@ class ChatCommandPanelTest {
         }
     }
 
+    @Test fun physicalEnterSendsAndShiftEnterInsertsANewLine() = withComposer { panel ->
+        panel.type("first")
+        val view = panel.root() as View
+        val now = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(AndroidKey.ACTION_DOWN, AndroidKey.ACTION_UP)) {
+            view.dispatchKeyEvent(AndroidKey(now, now, action, AndroidKey.KEYCODE_ENTER, 0, AndroidKey.META_SHIFT_ON))
+        }
+        panel.advance(8)
+        assertTrue(submitted.isEmpty())
+        assertEquals("first\n", panel.field().config[SemanticsProperties.EditableText].text)
+        panel.key(AndroidKey.KEYCODE_ENTER)
+        assertEquals(listOf("first\n"), submitted)
+    }
+
     private fun withComposer(remote: Boolean = false, block: (Stage3TestPanel) -> Unit) {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(controller.get()) {

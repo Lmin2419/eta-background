@@ -915,7 +915,10 @@ fun AgentAppRoot(
                 val modelPresets by remember { io.github.mangi.eta.data.repository.ModelPresetRepository.presetsFlow() }
                     .collectAsState(initial = emptyList())
                 val presetScope = rememberCoroutineScope()
-                HomeConversationTopBar(models, home.isStreaming, home.isCompacting, usage,
+                val searchId = agentState.conversationPaneState.selectedConversationId
+                if (findMessages.open && searchId != null)
+                    io.github.mangi.eta.ui.components.ChatFindHeader(findMessages, searchId, home)
+                else HomeConversationTopBar(models, home.isStreaming, home.isCompacting, usage,
                     home.canCompactContext, home.isConversationLoaded && home.messages.isNotEmpty(),
                     home.roleplayChatUi(),
                     onHistory = { showHub = true }, onNew = ::createConversation,
@@ -1046,9 +1049,16 @@ fun AgentAppRoot(
                     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalTurnReuse provides turnReuse,
                         io.github.mangi.eta.ui.components.LocalMessageDelete provides requestDelete,
                         io.github.mangi.eta.ui.components.LocalChatFind provides findMessages) {
-                    if (findMessages.open && selectedId != null) io.github.mangi.eta.ui.components.ChatFindDialog(
-                        findMessages, selectedId, agentState.homeState)
 
+                    val host = androidx.activity.compose.LocalActivity.current as? io.github.mangi.eta.ui.MainActivity
+                    val keyboardActions = buildMap {
+                        if (selectedId != null && agentState.homeState.roleplay == null && !agentState.homeState.isStreaming)
+                            put(android.view.KeyEvent.KEYCODE_F, resources.getString(R.string.find_chat_messages) to { findMessages.open = true })
+                        put(android.view.KeyEvent.KEYCODE_N, resources.getString(R.string.action_new_conversation) to { createConversation() })
+                        put(android.view.KeyEvent.KEYCODE_K, resources.getString(R.string.hub_settings_search) to { pushRoute(AppRoute.SettingsSearch) })
+                    }
+                    androidx.compose.runtime.SideEffect { host?.chatKeyboardActions = keyboardActions }
+                    androidx.compose.runtime.DisposableEffect(host) { onDispose { host?.chatKeyboardActions = emptyMap() } }
                     AgentHomeScreen(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,

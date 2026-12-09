@@ -67,7 +67,7 @@ class ChatFindRootTest {
         fun draft() = panel.nodes().single { node -> node.config.contains(SemanticsActions.SetText) &&
             generateSequence(node) { it.parent }.any { it.config.getOrNull(SemanticsProperties.TestTag) == "composer-draft-field" } }
         fun openSearch() {
-            fun menu() = text(title)
+            fun menu() = panel.nodes().firstOrNull { app.getString(R.string.eta_more) in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
             waitFor("conversation menu anchor") { menu() != null }
             panel.click(checkNotNull(menu()))
             panel.advance(25)
@@ -86,7 +86,7 @@ class ChatFindRootTest {
             assertTrue(input.config[SemanticsActions.SetText].action!!.invoke(AnnotatedString("海雀")))
             waitFor("old match") { text(target) != null }
             assertNull(text(other))
-            panel.click(checkNotNull(text(target)))
+            panel.click(checkNotNull(text(app.getString(R.string.action_done))))
             panel.advance(30)
             waitFor("eighth message on the timeline") { text(target) != null && text("样本消息 8") != null &&
                 text(app.getString(R.string.find_chat_messages)) == null }

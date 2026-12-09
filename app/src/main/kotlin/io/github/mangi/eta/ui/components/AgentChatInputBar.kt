@@ -55,7 +55,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.*
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -289,6 +289,16 @@ internal fun AgentChatInputBar(
     val canSend = textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
         pendingFileReferences.isNotEmpty()
+    val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
+        if (canSend && !isCompacting) {
+            dictation.cancel()
+            val submittedText = textFieldState.text.toString()
+            textFieldState.clearText()
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+            sendSweep++
+            if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
+        }
+    }
     val density = LocalDensity.current
     val statusBarTopPx = WindowInsets.statusBars.getTop(density)
     var inputContainerTopPx by remember { mutableIntStateOf(0) }
@@ -312,6 +322,11 @@ internal fun AgentChatInputBar(
         syncedVersion = inputSyncVersion
     }
 
+    val find = LocalChatFind.current
+    if (find?.open == true) {
+        ChatFindControls(find, modifier)
+        return
+    }
     Column(
         modifier = modifier.fillMaxWidth().then(if (commands == null) Modifier else
             Modifier.onFocusChanged { composerFocused = it.hasFocus }.focusGroup()),
@@ -358,45 +373,6 @@ internal fun AgentChatInputBar(
             style = EtaTheme.type.footnote, color = EtaTheme.colors.onAccentSoft,
             modifier = Modifier.background(EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull)
                 .padding(horizontal = 12.dp, vertical = 6.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { coordinates ->
-                    inputContainerTopPx = coordinates.positionInWindow().y.roundToInt()
-                },
-        ) {
-            // 输入胶囊：上游 COUI 的流体液态玻璃（背后的消息被折射、模糊透出），不支持时退回胖小胖的玻璃。
-            io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = composerShape,
-                capsule = true,
-                onClick = null,
-                // 玻璃边缘与发送动效共用同一个外轮廓。
-                cornerRadius = composerRadius,
-                wrapContent = true,
-                // 输入框更实一些：玻璃上铺一层约 78% 的白（深色模式为深灰），背后的文字只隐约透出。
-                fillAlpha = 0.78f,
-            ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // 发送后一道光从左到右扫过玻璃（画在内容下面，不盖文字）。
-                    .drawWithCache {
-                        val outline = composerShape.createOutline(size, layoutDirection, this)
-                        onDrawBehind {
-                            val p = sweepProgress.value
-                            if (p > 0.001f && p < 0.999f) {
-                                val w = size.width
-                                val x = -0.3f * w + 1.6f * w * p
-                                drawOutline(outline, androidx.compose.ui.graphics.Brush.linearGradient(
-                                    listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
-                                    start = androidx.compose.ui.geometry.Offset(x - 0.22f * w, 0f),
-                                    end = androidx.compose.ui.geometry.Offset(x + 0.22f * w, size.height)))
-                            }
-                        }
-                    }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            ) {
         AnimatedVisibility(
             visible = pendingFileReferences.isNotEmpty(),
             enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
@@ -468,7 +444,17 @@ internal fun AgentChatInputBar(
                                 // 多行输入时高度用弹簧平滑变化，不跳。
                                 .animateContentSize(uiMotion.follow())
                                 .focusRequester(focusRequester)
-                                .onPreviewKeyEvent { event -> commandMenu?.handle(event, textFieldState.composition != null) == true },
+                                .onPreviewKeyEvent { event ->
+                                    val composing = textFieldState.composition != null
+                                    if (commandMenu?.handle(event, composing) == true) true
+                                    else if (!composing && !event.isShiftPressed && !event.isCtrlPressed &&
+                                        !event.isAltPressed && !event.isMetaPressed &&
+                                        (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                                        event.nativeKeyEvent.flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0) {
+                                        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submitCurrentDraft(false)
+                                        true
+                                    } else false
+                                },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                             textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(EtaTheme.colors.accent),
@@ -479,12 +465,18 @@ internal fun AgentChatInputBar(
                         )
                     }
                 }
-                draftField()
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().testTag("composer-tool-row"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+        var chooseEffort by remember { mutableStateOf(false) }
+        if (chooseEffort) EtaSheet(true, title = stringResource(R.string.eta_effort_label, reasoningEffortLevelText(reasoningEffort)),
+            onDismissRequest = { chooseEffort = false }) {
+            availableReasoningEfforts.forEach { level ->
+                EtaCheckmarkRow(level.displayName, selected = level == reasoningEffort, onClick = {
+                    onReasoningEffortChange(level); chooseEffort = false
+                })
+            }
+        }
+        Row(Modifier.fillMaxWidth().testTag("composer-tool-row").onGloballyPositioned {
+            inputContainerTopPx = it.positionInWindow().y.roundToInt()
+        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (isEditingMessage) {
                             IconButton(
                                 onClick = onCancelMessageEdit,
@@ -506,42 +498,25 @@ internal fun AgentChatInputBar(
                                 onAttachFiles = onAttachFiles,
                                 onAttachFolder = onAttachFolder,
                                 onAttachFilePath = onAttachFilePath,
+                                onEffort = if (!isStreaming && availableReasoningEfforts.size > 1) ({ chooseEffort = true }) else null,
+                                onCommand = if (commands != null) ({ textFieldState.setTextAndPlaceCursorAtEnd("/"); focusRequester.requestFocus(); keyboard?.show() }) else null,
                             )
 
-                            Spacer(modifier = Modifier.width(2.dp))
-
-                            if (availableReasoningEfforts.any { it != ReasoningEffort.OFF }) {
-                                ThinkingEffortChip(
-                                    effort = reasoningEffort,
-                                    options = availableReasoningEfforts,
-                                    enabled = !isStreaming,
-                                    popupAnchorTopPx = inputContainerTopPx,
-                                    popupMaxHeight = thinkingPopupMaxHeight,
-                                    onEffortChange = onReasoningEffortChange,
-                                )
-                            }
                         }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        // 上下文圆环：用量 ≥ 30% 才出现；后台整理时旁边有呼吸小点。
-                        if (showContextUsage && remoteComposer == null &&
-                            ((contextUsage.progress ?: 0f) >= ContextRingThreshold || backgroundCompacting)) {
-                            AgentContextUsageButton(contextUsage, onCompactContext, canCompactContext && !isStreaming && !isCompacting,
-                                backgroundCompacting = backgroundCompacting)
-                        }
-
+            io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
+                modifier = Modifier.weight(1f),
+                shape = composerShape,
+                capsule = true,
+                onClick = null,
+                // 玻璃边缘与发送动效共用同一个外轮廓。
+                cornerRadius = composerRadius,
+                wrapContent = true,
+                // 输入框更实一些：玻璃上铺一层约 78% 的白（深色模式为深灰），背后的文字只隐约透出。
+                fillAlpha = 0.78f,
+            ) {
+                draftField()
+            }
                         val action = resolveComposerAction(isStreaming, isCompacting, canSend)
-                        val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
-                            if (canSend && !isCompacting) {
-                                dictation.cancel()
-                                val submittedText = textFieldState.text.toString()
-                                textFieldState.clearText()
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                sendSweep++
-                                if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
-                            }
-                        }
                         // 电脑会话执行中：主按钮是「加入排队」，旁边这个闪电直接插队，当前这一步结束就送达。
                         val steerSubmit = remoteComposer?.onSteerSubmit
                         if (remoteComposer != null && steerSubmit != null && action == ComposerAction.Queue) {
@@ -561,23 +536,7 @@ internal fun AgentChatInputBar(
                             }
                             Spacer(modifier = Modifier.width(4.dp))
                         }
-                        // 话筒：点按听写，按住说话；与发送键分开，发送键只负责发送 / 停止 / 排队。
-                        ComposerActionButton(
-                            action = ComposerAction.Microphone,
-                            label = stringResource(if (speechState.active) R.string.speech_dictation_finish else R.string.speech_dictation),
-                            longPressLabel = stringResource(R.string.eta_hold_to_talk),
-                            onClick = { beginDictation() },
-                            onHoldStart = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (recognitionEnabled) { microphoneTapRequest = false; microphoneHold = true; requestMicrophone() }
-                            },
-                            onHoldEnd = { released ->
-                                if (microphoneHold) { microphoneHold = false; if (released) dictation.finish() else dictation.cancel() }
-                            },
-                            onAccessibleLongClick = { beginDictation() },
-                            plain = true,
-                        )
-                        val mainAction = if (action == ComposerAction.Microphone) ComposerAction.Disabled else action
+                        val mainAction = action
                         ComposerActionButton(
                             action = mainAction,
                             label = when (mainAction) {
@@ -609,12 +568,8 @@ internal fun AgentChatInputBar(
                                 if (action == ComposerAction.Queue) submitCurrentDraft(true) else beginDictation()
                             },
                         )
-                }
-            }
-            }
         }
     }
-
 }
 
 /**
@@ -701,11 +656,11 @@ private fun PendingImageStrip(
                         contentScale = ContentScale.Crop,
                     )
                 }
-                // 可见圆点保持小巧，触控区放大到右上角 32dp，避免误触缩略图。
+                // 可见圆点保持小巧，触控区放大到右上角 44dp，避免误触缩略图。
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(32.dp)
+                        .size(44.dp)
                         .clickable(interactionSource = null, indication = null) { onRemoveImage(image.id) },
                     contentAlignment = Alignment.TopEnd,
                 ) {
