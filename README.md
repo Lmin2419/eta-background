@@ -10,7 +10,7 @@
 
 对话页底部的输入胶囊只有一行时，文字现在在胶囊里上下居中（以前偏上约 3dp；手机对话和电脑会话共用），悬浮窗的「补充说明」输入框一样；设置页灰底上的搜索框重新看得见。页面巡检每一屏都量一遍所有输入框，单行框偏离中心超过 1.5dp 就判失败。图标改成扁平：桌面图标是白底 + 纯色珊瑚橘爪印的矢量图，没有渐变、高光、投影和暗角；App 内和启动画面的爪印去掉高光，角色字标头像改纯色，侧栏方块和圆钮去掉投影改细边。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121001.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0) · [更新记录](etax/README.md#release-2026121001)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121001.apk](https://github.com/Lmin2419/eta-background/actions/runs/48575755414) · [更新记录](etax/README.md#release-2026121001)
 
 ## 我们新增与改进的功能
 
