@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.roleplay.CharacterProfile
 import io.github.mangi.eta.ui.components.CharacterAvatar
+import io.github.mangi.eta.ui.components.rememberCharacterImage
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -44,7 +45,7 @@ internal const val CharacterPortraitAspect = 2f / 3f
 internal val CharacterPortraitCorner = 20.dp
 
 /**
- * 角色库卡片：整张图铺满，底部渐暗承载名字与标签，避免图文分栏显得像设置项。
+ * 角色库卡片：整张图铺满，有照片时底部渐暗承载名字与标签（没照片的字标卡是纯色底，不压暗），避免图文分栏显得像设置项。
  * 收藏星标悬浮在右上角，点击不进入详情。
  */
 @Composable
@@ -62,14 +63,17 @@ internal fun CharacterPortraitCard(
             .background(MiuixTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick),
     ) {
+        val image = rememberCharacterImage(profile.avatarPath, maxWidth.coerceAtLeast(maxHeight))
         CharacterAvatar(
             name = card.name,
             avatarPath = profile.avatarPath,
             size = maxWidth.coerceAtLeast(maxHeight),
             shape = RectangleShape,
+            image = image,
             modifier = Modifier.fillMaxSize(),
         )
-        Box(
+        // 照片底部压暗，名字和标签才看得清；没照片的字标卡是纯色底（白字对比度 ≥ 4.6），不压暗，保持扁平。
+        if (image != null) Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(

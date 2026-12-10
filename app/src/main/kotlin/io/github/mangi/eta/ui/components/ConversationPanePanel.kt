@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.*
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import io.github.mangi.eta.ui.theme.etaElevation
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -571,7 +570,9 @@ internal fun CircleIconButton(icon: ImageVector, description: String, onClick: (
     // 对话页顶部是玻璃（模糊背后的消息）；侧栏里本身已在玻璃上，按钮用实色白圆，不叠玻璃。
     Box(Modifier.requiredSize(44.dp).etaPressScale(press, pressedScale = 0.92f)
         .then(if (glass) Modifier.etaGlass(EtaTheme.shapes.radiusFull, elevation = io.github.mangi.eta.ui.theme.EtaElevation.E1, interactionSource = press)
-            else Modifier.etaElevation(io.github.mangi.eta.ui.theme.EtaElevation.E1, EtaTheme.shapes.radiusFull).background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull))
+            // 扁平：实色白圆 + 一条细边，不加投影（2026121001 起）。
+            else Modifier.background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull)
+                .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusFull))
         .clip(EtaTheme.shapes.radiusFull).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(iconSize), tint = iconTint)
@@ -598,7 +599,7 @@ private class PaneTile(
 private const val PaneTilesPerRow = 4
 private val PaneTileWidth = 72.dp
 
-/** 侧栏顶部的一排功能方块：实色白块（圆角 16、E1），22dp 线条图标；有运行中的任务时右上角一个计数。 */
+/** 侧栏顶部的一排功能方块：实色白块（圆角 16、0.5dp 细边、无投影），22dp 线条图标；有运行中的任务时右上角一个计数。 */
 @Composable
 private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
     val colors = EtaTheme.colors
@@ -616,9 +617,10 @@ private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                // 扁平：实色白块 + 一条细边，不加投影（2026121001 起）。
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)
-                    .etaElevation(io.github.mangi.eta.ui.theme.EtaElevation.E1, shape)
-                    .background(colors.surfaceRaised, shape),
+                    .background(colors.surfaceRaised, shape)
+                    .border(0.5.dp, colors.outline, shape),
                     contentAlignment = Alignment.Center) {
                     Icon(tile.icon, null, Modifier.size(if (tile.icon in GlassTileIcons) GlassIconSize else 22.dp), tint = colors.textPrimary)
                     if (tile.count > 0) Text(tile.count.toString(),

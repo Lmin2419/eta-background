@@ -94,7 +94,8 @@ internal fun EtaFloatingSurface(
                     shape = glassShape,
                     material = GlassTopAppBarDefaults.buttonMaterial(),
                     stroke = GlassTopAppBarDefaults.buttonStroke(),
-                    shadow = GlassShadows.Regular,
+                    // 扁平一些：浮动玻璃控件只留一层很浅的投影（2026121001 起由 Regular 降到 Low）。
+                    shadow = GlassShadows.Low,
                 )
                 .then(if (focused) Modifier.border(1.dp, accent.copy(alpha = 0.55f), glassShape) else Modifier)
                 .clip(glassShape)

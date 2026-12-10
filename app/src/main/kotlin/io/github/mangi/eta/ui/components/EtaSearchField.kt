@@ -35,6 +35,9 @@ internal fun EtaSearchField(
     val shape = EtaTheme.shapes.radiusFull
     val focusBorder by animateColorAsState(if (focused) colors.accent else androidx.compose.ui.graphics.Color.Transparent,
         tween(EtaTheme.motion.short), label = "searchFocus")
+    // 半透明灰（iOS 搜索框同值）：白底上是浅灰，设置页的浅灰分组底上深一档，框始终看得见。
+    // 以前用 surfaceSunken，和分组底同为 #F2F2F7，设置页的搜索框看不出边。
+    val searchFill = if (colors.isDark) androidx.compose.ui.graphics.Color(0x3D767680) else androidx.compose.ui.graphics.Color(0x1F767680)
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -44,7 +47,7 @@ internal fun EtaSearchField(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
         keyboardActions = KeyboardActions(onSearch = { onSearch(value) }),
         modifier = Modifier.weight(1f).semantics { contentDescription = placeholder }
-            .then(if (bare) Modifier else Modifier.background(colors.surfaceSunken, shape).border(1.5.dp, focusBorder, shape)),
+            .then(if (bare) Modifier else Modifier.background(searchFill, shape).border(1.5.dp, focusBorder, shape)),
         decorationBox = { inner ->
             Row(Modifier.heightIn(min = 44.dp).padding(start = 14.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

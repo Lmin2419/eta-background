@@ -18,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -52,8 +50,6 @@ private val PadPath: Path = PathParser().parsePathString(
 ).toPath()
 private val Toes = listOf(Triple(158f, 230f, -20f), Triple(218f, 172f, -7f), Triple(294f, 172f, 7f), Triple(354f, 230f, 20f))
 
-private val Gloss = Color.White
-
 /** 每颗脚趾（0..3）与掌心的状态：[appear] 0→1 冒出来，[press] 0→1 按下去。 */
 internal class PawPose(
     val appear: (Int) -> Float = { 1f },
@@ -67,16 +63,14 @@ private fun DrawScope.drawPaw(pose: PawPose) {
     translate(left = (size.width - PawBox * s) / 2f, top = (size.height - PawBox * s) / 2f - 14f * s) {
         scale(s, s, pivot = Offset.Zero) {
             translate(-PawOrigin, -PawOrigin) {
-                val brush = Brush.radialGradient(listOf(EtaArtworkColors.PawLight, EtaArtworkColors.PawDeep), center = Offset(226f, 214f), radius = 250f)
+                // 扁平：整只爪印一个纯色，不画渐变和高光（2026121001 起，和桌面图标一致）。
+                val fill = EtaArtworkColors.Paw
                 val pad = pose.padAppear().coerceIn(0f, 1.2f)
                 if (pad > 0.01f) {
                     val maxPress = (0..3).maxOf { pose.press(it) }
                     val squash = 1f - 0.04f * maxPress
                     scale(pad * (2f - squash), pad * squash, pivot = Offset(256f, 414f)) {
-                        drawPath(PadPath, brush)
-                        rotate(-20f, pivot = Offset(222f, 306f)) {
-                            drawOval(Gloss.copy(alpha = 0.35f), topLeft = Offset(222f - 34f, 306f - 14f), size = Size(68f, 28f))
-                        }
+                        drawPath(PadPath, fill)
                     }
                 }
                 Toes.forEachIndexed { i, (cx, cy, deg) ->
@@ -86,10 +80,7 @@ private fun DrawScope.drawPaw(pose: PawPose) {
                     translate(top = 12f * p) {
                         scale(a * (1f - 0.1f * p), pivot = Offset(cx, cy)) {
                             rotate(deg, pivot = Offset(cx, cy)) {
-                                drawOval(brush, topLeft = Offset(cx - 37f, cy - 45f), size = Size(74f, 90f))
-                            }
-                            rotate(deg - 32f, pivot = Offset(cx - 9f, cy - 17f)) {
-                                drawOval(Gloss.copy(alpha = 0.43f), topLeft = Offset(cx - 20f, cy - 23.5f), size = Size(22f, 13f))
+                                drawOval(fill, topLeft = Offset(cx - 37f, cy - 45f), size = Size(74f, 90f))
                             }
                         }
                     }

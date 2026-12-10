@@ -16,7 +16,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
@@ -128,9 +127,8 @@ internal fun CharacterAvatar(
 
 @Composable
 internal fun CharacterMonogram(name: String, size: Dp, modifier: Modifier = Modifier.size(size)) {
-    val gradient = monogramGradient(name)
     Box(
-        modifier = modifier.background(Brush.linearGradient(gradient)),
+        modifier = modifier.background(monogramColor(name)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -142,8 +140,6 @@ internal fun CharacterMonogram(name: String, size: Dp, modifier: Modifier = Modi
     }
 }
 
-/** 字标配色：低饱和的双色渐变，深浅色主题下白字都清晰；按名字散列取色，结果稳定。 */
-
-
-internal fun monogramGradient(name: String): List<Color> =
+/** 字标配色：扁平纯色，深浅色主题下白字都清晰；按名字散列取色，结果稳定。 */
+internal fun monogramColor(name: String): Color =
     EtaArtworkColors.MonogramPalette[Math.floorMod(name.trim().hashCode(), EtaArtworkColors.MonogramPalette.size)]

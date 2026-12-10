@@ -403,7 +403,8 @@ internal fun AgentChatInputBar(
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 44.dp).testTag("composer-draft-field")
                             .padding(horizontal = 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.TopStart,
+                        // 单行时文字在胶囊里上下居中（26 行高放进 44 高的框，上下各 9）；多行时框跟着长高，居中不影响。
+                        contentAlignment = Alignment.CenterStart,
                     ) {
                         // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
                         val inputTextStyle = EtaTheme.type.body

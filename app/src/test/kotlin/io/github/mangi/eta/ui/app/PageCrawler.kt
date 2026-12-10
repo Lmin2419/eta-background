@@ -49,10 +49,13 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
     fun failures(allowed: (Hit) -> Boolean = { false }): List<String> =
         (seen - reachable).map { "滚不到屏幕里：$it" } +
             hits.filter { it.effect == Effect.CRASH || (it.effect in SUSPECT && !allowed(it)) }
-                .map { "${it.effect} ${it.label} → ${it.detail}" }
+                .map { "${it.effect} ${it.label} → ${it.detail}" } +
+            fieldResults.filter { it.bad }.map { "输入框没居中：" + it.line().trim() }
     val seen = linkedSetOf<String>()
     val reachable = mutableSetOf<String>()
     val skipped = linkedSetOf<String>()
+    /** 滚动次数到上限时，最后一屏底边才露出来的控件（不点、不算失败，报告里列出来）。 */
+    val capped = linkedSetOf<String>()
     var title = ""
     var steps = 0
     var totalSteps = 0
@@ -62,6 +65,8 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
     private var panel: Stage3TestPanel? = null
 
     private fun p() = panel!!
+    /** 输入框单行文字是否上下居中，见 [FieldAlignmentProbe]。 */
+    val fields = FieldAlignmentProbe { p() }
     private fun activity() = controller.get()
     private fun height() = (p().root() as View).height.toFloat()
     private fun width() = (p().root() as View).width.toFloat()
@@ -356,6 +361,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         if (skip(key)) { skipped += key; return }
         val before = snapshot()
         val (effect, after) = perform(key, before) { act(key, node) }
+        if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) fields.measureVisible("点「${title(key)}」后", ::label)
         // 弹出了面板 / 对话框 / 菜单：记下里面的控件，主循环结束后逐个点（下拉和开关另有检查）。
         val menuLike = effect.first == Effect.OVERLAY || (effect.first == Effect.CHANGED &&
             !key.endsWith("[DropdownList]") && before.toggles[key] == null)
@@ -396,6 +402,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         if (node == null) { hits += Hit(label, Effect.NONE, "面板里没找到"); restore(base); return }
         val before = snapshot()
         val (effect, _) = perform(key, before) { act(key, node) }
+        if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) fields.measureVisible("点「${title(label)}」后", ::label)
         hits += Hit(label, effect.first, effect.second)
         if (effect.first == Effect.CRASH) { reopen(); return }
         restore(base)
@@ -462,13 +469,19 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         val stepOf = linkedMapOf<String, Int>()
         while (true) {
             val visible = visibleControls()
+            val seenBefore = seen.toSet()
             record(visible)
+            fields.measureVisible("第 ${steps + 1} 屏", ::label)
             // 「保存」没填完时是灰的（不算控件），也要认出这是表单页。
             // 按钮的字在子节点上，用 label 取（含子节点）；灰按钮带 Disabled、不一定有 OnClick。
             if (mainNodes().any { n -> (n.config.getOrNull(SemanticsActions.OnClick) != null ||
                     n.config.contains(SemanticsProperties.Disabled)) && isSave(label(n)) }) formPage = true
             visible.forEach { (k, n) -> if (n.boundsInRoot.center.y in 0f..(height() - 32f)) stepOf.putIfAbsent(k, steps) }
-            if (steps >= maxSteps) break
+            if (steps >= maxSteps) {
+                // 滚到上限还没到底：最后一屏底边刚露出一点的控件没机会滚进来，不算「滚不到」（长列表如社区目录）。
+                (seen - seenBefore - reachable).forEach { seen -= it; capped += it }
+                break
+            }
             val beforeValue = scrollValue()
             val beforeKeys = visible.map { it.first }
             dragOnce()
@@ -497,13 +510,18 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
 
     val name: String get() = route.javaClass.simpleName
 
+    private val fieldResults by lazy { fields.results() }
+
     fun report(): String = buildString {
         appendLine("## $name · $title · 滚动 $totalSteps 次 · 控件 ${seen.size} 个" +
             if (persist) "" else " · 表单页")
         (seen - reachable).forEach { appendLine("  !! 滚不到屏幕里：$it") }
         hits.forEach { appendLine("  ${it.effect.name.padEnd(12)} ${it.label}${if (it.detail.isNotEmpty()) "  → ${it.detail}" else ""}") }
         skipped.forEach { appendLine("  SKIP         $it") }
+        capped.forEach { appendLine("  CAPPED       $it（滚动到上限，在最后一屏底边）") }
         (seen - hits.map { it.label }.toSet() - skipped).forEach { appendLine("  UNCLICKED    $it") }
+        fieldResults.forEach { appendLine(it.line()) }
+        fields.notes.forEach { appendLine(it) }
     }
 
     companion object {

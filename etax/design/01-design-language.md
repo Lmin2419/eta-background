@@ -185,9 +185,9 @@ Compose 实现：`Modifier.shadow(elevation, shape, ambientColor, spotColor)` �
 - 只用 material-icons-extended 的 **Rounded** 家族（现有代码混用 Outlined/Rounded，统一为 Rounded；`ShortText`、`MoreHoriz` 等也换成 Rounded 版本）。
 - 尺寸：顶栏 24，列表/菜单 20，行内/徽章 16。
 - 图标颜色默认 `textSecondary`；选中或主操作用 `accent`；危险操作用 `danger`。
-- 品牌形象「胖小胖」（阶段 12）：一枚猫爪印——四颗脚趾肉垫 + 下沿三瓣的掌心肉垫。桌面图标为白底（向边缘极轻地过渡到 `#F2EFEB`）上的珊瑚橘肉垫（`#EB9A7B → #C95F3D` 径向渐变、柔和投影和高光），爪印约占可见区 2/3；源文件 `etax/design/brand/pangxiaopang-icon.svg`，导出为 `drawable-nodpi/ic_launcher_art.webp`（648px，含可见区外的出血边）。单色场景统一用同一枚爪印的剪影 `etax/design/brand/pangxiaopang-glyph.svg`；改形状时只改这两个源文件的路径，再同步到下列矢量。资源：
-  - `ic_launcher_art`（背景层，生成）+ 空的 `ic_launcher_foreground`：桌面图标；
-  - `ic_eta_mark`（矢量）：App 内品牌标志（空状态、助手头像、「思考中」动画），珊瑚橘爪印带高光，无底色；
+- 品牌形象「胖小胖」（阶段 12；2026121001 起按 [25 号方案](25-flat-icons.md) 改成扁平）：一枚猫爪印——四颗脚趾肉垫 + 下沿三瓣的掌心肉垫。桌面图标为纯白底上的纯色珊瑚橘爪印（`#D97757`，不用渐变、高光、投影和暗角），爪印约占可见区 60%；源文件 `etax/design/brand/pangxiaopang-icon.svg`。单色场景统一用同一枚爪印的剪影 `etax/design/brand/pangxiaopang-glyph.svg`；改形状时只改这两个源文件的路径，再同步到下列矢量。资源：
+  - `@color/ic_launcher_background`（纯白）+ `ic_launcher_foreground`（纯色爪印矢量，几何同主题图标）：桌面图标；
+  - `ic_eta_mark`（矢量）：App 内品牌标志（空状态、助手头像），纯色珊瑚橘爪印，无底色、无高光；会动的版本 `EtaPaw.kt` 同色纯色；
   - `ic_launcher_monochrome` / `ic_notification`：单色爪印剪影，主题图标与状态栏用，系统按 alpha 着色；
   - `ic_task_phone`：后台任务通知大图标与预览窗占位，手机轮廓 + 珊瑚橘爪印，屏幕区域透明。
   minSdk 33 只用自适应图标，无 `mipmap-*dpi` 位图。`BrandIconRenderingTest` 会把它们按桌面遮罩、主题色、状态栏着色画成预览图（`build/reports/eta-icons/`）。

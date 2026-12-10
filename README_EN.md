@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026120911 · Background taps recover, keyboard no longer covers replies, desktop search is back**
+**3.3.5 · 2026121001 · Centred text in input fields, flat icons**
 
-When background taps keep failing with `INPUT_REJECTED`, the engine now releases the stale press the system is still holding and taps again; waking a sleeping background screen no longer leaves one behind (engine e54). Opening the keyboard in a finished conversation no longer hides the last reply behind the composer. The desktop sessions list shows its search field at the top again.
+A single line of text now sits in the vertical centre of the chat composer pill (it used to sit about 3dp high; phone chats and desktop sessions share it), and the floating window's note field got the same fix. The settings search field is visible again on the grey settings background. Every page crawl now measures every input field it sees and fails when a single-line field is more than 1.5dp off centre. Icons are flat: the launcher icon is a solid coral paw on plain white, drawn as a vector with no gradient, gloss, shadow or vignette; the in-app and splash paws lost their highlights, character monograms use solid colours, and the side-pane tiles and buttons use a hairline border instead of a drop shadow.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026120911.apk](https://github.com/Lmin2419/eta-background/actions/runs/48376697787) · [Changelog](etax/README.md#release-2026120911)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121001.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml?query=branch%3Aclaude%2Fdeepseek-mobile-sync-j54ub0) · [Changelog](etax/README.md#release-2026121001)
 
 ## What this branch adds
 

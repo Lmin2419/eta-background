@@ -256,7 +256,8 @@ internal fun OverlaySupplementInput(
                 .clip(RoundedCornerShape(14.dp))
                 .background(fieldBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            contentAlignment = Alignment.TopStart,
+            // 单行时上下居中（18 行高 + 上下 10 只有 38，框最少 44）。
+            contentAlignment = Alignment.CenterStart,
         ) {
             if (value.isBlank()) {
                 Text(
