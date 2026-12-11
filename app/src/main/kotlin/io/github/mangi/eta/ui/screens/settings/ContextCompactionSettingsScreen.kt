@@ -113,10 +113,10 @@ internal fun ContextCompactionSettingsScreen(onBack: () -> Unit) {
                     prefs = agentPrefs,
                     title = stringResource(R.string.settings_auto_compaction),
                     key = Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED,
-                    icon = EtaSymbols.Layers,
-                    iconTint = EtaPreferenceColors.Blue,
+                    // 这一页的行都不带图标：同一组里有的有、有的没有，文字左边就对不齐。
+                    icon = null,
                 )
-                EtaPreferenceDivider()
+                EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(
                     title = stringResource(R.string.compaction_settings_background),
                     summary = stringResource(R.string.compaction_settings_background_summary),

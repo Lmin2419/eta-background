@@ -89,10 +89,10 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
 
     MiuixScaffoldPage(title = stringResource(R.string.timeline_title), onBack = onBack) {
         item(key = "intro") {
-            Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+            Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         }
-        if (items.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), action = { EtaButton(stringResource(R.string.action_back), onBack) }) }
+        if (items.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), icon = EtaSymbols.History) }
         byDay.forEach { (day, dayItems) ->
             item(key = "day-$day") {
                 val title = when (day) {

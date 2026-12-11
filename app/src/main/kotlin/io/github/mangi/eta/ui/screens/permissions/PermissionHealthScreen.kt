@@ -62,8 +62,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     // Stable priority sorting retains all original permission IDs and action routing.
     val rows = (state.items.filterNot { it.id == "engine" } + engine).sortedBy { if (it.status == PermissionStatusUi.Available) 1 else 0 }
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
-        onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier,
-        containerColor = EtaTheme.colors.canvas) {
+        // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
+        onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
         item(key = "readiness") { PermissionHealthCard(state, null, engineReady = engineReady) }
         items(rows, key = { it.id }) { item ->
             val engineRow = item.id == "engine"

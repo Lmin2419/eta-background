@@ -135,12 +135,13 @@ private fun PortraitTag(text: String) {
     Text(
         text = text,
         style = MiuixTheme.textStyles.footnote2,
-        color = Color.White.copy(alpha = 0.92f),
+        color = Color.White,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        // 压暗的小胶囊：字标卡底色、照片暗部上白字都在 4.5 以上（白色半透明底会把底色提亮，只有 3.2）。
         modifier = Modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.18f))
+            .background(Color.Black.copy(alpha = 0.24f))
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }

@@ -55,10 +55,13 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
             }
         }) {
         item {
+            EtaListGroup { ExportDiagnosticsPreference() }
+            // 清除是破坏性操作：单独一组、红字、不带图标（苹果设置页「清除历史记录」的写法）。
             EtaListGroup {
-                ExportDiagnosticsPreference()
-                EtaPreferenceDivider()
                 EtaPreference(title = stringResource(R.string.local_crashes_clear),
+                    titleColor = top.yukonga.miuix.kmp.basic.BasicComponentColors(
+                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.dangerText,
+                        disabledColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.disabledOnSurface),
                     enabled = failed || !records.isNullOrEmpty(), onClick = { confirm = true })
             }
         }

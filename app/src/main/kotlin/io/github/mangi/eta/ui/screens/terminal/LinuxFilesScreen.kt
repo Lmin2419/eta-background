@@ -56,6 +56,7 @@ internal fun LinuxFilesScreen(
     context: Context,
     distribution: String,
     onBack: () -> Unit,
+    onOpenEnvironment: () -> Unit = {},
 ) {
     val appContext = context.applicationContext
     val linuxDistribution = remember(distribution) {
@@ -125,12 +126,14 @@ internal fun LinuxFilesScreen(
         when {
             linuxDistribution == null -> {
                 item(key = "invalid-distribution") {
-                    StateMessage(stringResource(R.string.linux_files_invalid_distribution), EtaSymbols.Error, onBack)
+                    ListEmptyState(title = stringResource(R.string.linux_files_invalid_distribution), icon = EtaSymbols.Error)
                 }
             }
             !installed -> {
                 item(key = "not-installed") {
-                    StateMessage(stringResource(R.string.linux_files_not_installed), EtaSymbols.Terminal, onBack)
+                    // 空状态的按钮要能解决问题：去装环境，而不是「返回」。
+                    ListEmptyState(title = stringResource(R.string.linux_files_not_installed), icon = EtaSymbols.Terminal,
+                        action = { EtaButton(stringResource(R.string.linux_install_base), onOpenEnvironment) })
                 }
             }
             openFilePath != null -> {

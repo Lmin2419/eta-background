@@ -73,12 +73,14 @@ internal fun EtaPreferenceGroup(
 }
 
 @Composable
-internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier) {
+/** [inset]：标题前面的空。放在卡片上方时 32（和卡片里的行文字对齐）；面板里直接跟一排不带卡片的行时传 16。 */
+internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier, inset: androidx.compose.ui.unit.Dp = 32.dp) {
     Text(
         text = text,
         style = EtaTheme.type.footnote,
         color = EtaTheme.colors.textSecondary,
-        modifier = modifier.semantics { heading() }.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp),
+        // 和卡片里的行文字、组下脚注左对齐（苹果分组列表的写法）：页边 16 + 行内边距 16。
+        modifier = modifier.semantics { heading() }.padding(start = inset, end = inset, top = 4.dp, bottom = 6.dp),
     )
 }
 

@@ -24,14 +24,24 @@ internal fun EtaFormField(value: String, onValueChange: (String) -> Unit, label:
     modifier: Modifier = Modifier, singleLine: Boolean = true, enabled: Boolean = true,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    trailingIcon: (@Composable () -> Unit)? = null, keyboardOptions: KeyboardOptions) {
+    trailingIcon: (@Composable () -> Unit)? = null, keyboardOptions: KeyboardOptions,
+    /** 空值时在值的位置显示的灰字（苹果表单行的「必填」、示例地址），不代替标签。 */
+    placeholder: String? = null) {
     val colors = EtaTheme.colors
     val input: @Composable (Modifier) -> Unit = { fieldModifier ->
         BasicTextField(value, onValueChange, modifier = fieldModifier.semantics { contentDescription = label },
             enabled = enabled, singleLine = singleLine, maxLines = maxLines,
             keyboardOptions = keyboardOptions, visualTransformation = visualTransformation,
             textStyle = EtaTheme.type.body.copy(color = if (enabled) colors.textPrimary else colors.textQuiet),
-            cursorBrush = SolidColor(colors.accent))
+            cursorBrush = SolidColor(colors.accent),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (placeholder != null && value.isEmpty()) {
+                        Text(placeholder, style = EtaTheme.type.body, color = colors.textTertiary, maxLines = 1)
+                    }
+                    inner()
+                }
+            })
     }
     val actions: @Composable () -> Unit = {
         if (trailingIcon != null) trailingIcon() else if (enabled && value.isNotEmpty()) {

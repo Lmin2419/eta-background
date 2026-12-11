@@ -125,15 +125,13 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
         }
     }
     MiuixScaffoldPage(title = stringResource(R.string.capability_workspace), onBack = onBack) {
+        // 苹果分组：「私有工作区」作分组标题、说明作卡片下的脚注。以前是一行不在卡片里的列表行，浮在灰底上。
         item(key = "workspace-info") {
-            EtaPreference(
-                title = stringResource(R.string.capability_workspace_private),
-                summary = stringResource(R.string.capability_workspace_private_summary),
-                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding),
-            )
+            EtaPreferenceGroupTitle(stringResource(R.string.capability_workspace_private))
         }
         item(key = "actions") {
-            EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(top = 8.dp, bottom = EtaPreferenceDefaults.GroupSpacing)) {
+            androidx.compose.foundation.layout.Column {
+            EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding)) {
                 EtaArrowPreference(
                     title = stringResource(R.string.capability_workspace_import),
                     enabled = !busy,
@@ -163,6 +161,11 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
                         }
                     },
                 )
+            }
+            top.yukonga.miuix.kmp.basic.Text(stringResource(R.string.capability_workspace_private_summary),
+                Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = EtaPreferenceDefaults.GroupSpacing),
+                style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
+                color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
             }
         }
         message?.let { current ->

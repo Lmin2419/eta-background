@@ -7,7 +7,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -53,6 +57,10 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
  * - 返回键、右侧按钮是玻璃圆钮（`GlassIconButton`）。
  * - 页面内容只在顶栏需要透出时才被录制（滚到顶部就停），对话框、菜单另用根上的采样源。
  */
+
+
+/** Miuix 大标题内缩 26，苹果对齐卡片边 16：差 10。见 [EtaCouiScaffold] 的顶栏。 */
+private val TopBarTitleShift = 10.dp
 
 /** 历史接口：COUI 主题会改按压效果、滚动回弹和选字颜色，页面内容要换回胖小胖的。换成 Miuix 后不再需要，保留名字。 */
 internal class EtaContentLocals
@@ -136,6 +144,19 @@ internal fun EtaCouiScaffold(
                 textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.Bold))) {
             GlassTopAppBar(
                 modifier = Modifier.semantics { heading() },
+                // 苹果的大标题和卡片左边对齐（离屏幕边 16）。Miuix 把大标题固定内缩 26 且不开放参数：
+                // 这里把顶栏内容层左右各放宽 10，再把返回钮、右侧按钮各往里推 10，按钮仍在原位，
+                // 大标题落到 16；收起后的小标题居中，两边对称放宽不影响。
+                contentModifier = Modifier.layout { measurable, constraints ->
+                    val extra = TopBarTitleShift.roundToPx()
+                    if (!constraints.hasBoundedWidth) {
+                        val placeable = measurable.measure(constraints)
+                        return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    }
+                    val placeable = measurable.measure(constraints.copy(
+                        minWidth = constraints.minWidth + 2 * extra, maxWidth = constraints.maxWidth + 2 * extra))
+                    layout((placeable.width - 2 * extra).coerceAtLeast(0), placeable.height) { placeable.place(-extra, 0) }
+                },
                 title = title,
                 buttonSize = 44.dp,
                 expandable = !compact && !rememberIsWideScreen(),
@@ -145,8 +166,14 @@ internal fun EtaCouiScaffold(
                 bandBrush = bandBrush,
                 defaultWindowInsetsPadding = !inWindow,
                 // 放在主页标签里时（16 号方案）没有上一页，不显示返回键。
-                navigationIcon = { if (io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current == null) EtaCouiPageBackButton(onBack) },
-                actions = actions,
+                navigationIcon = {
+                    if (io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current == null) {
+                        Box(Modifier.padding(start = TopBarTitleShift)) { EtaCouiPageBackButton(onBack) }
+                    }
+                },
+                actions = {
+                    Row(Modifier.padding(end = TopBarTitleShift), verticalAlignment = Alignment.CenterVertically, content = actions)
+                },
             )
             }
         },
@@ -199,7 +226,9 @@ internal fun EtaCouiLazyPage(
             ),
         ) {
             content()
-            item(key = "bottom_spacer") { io.github.mangi.eta.ui.components.MiuixPageBottomSpacer() }
+            // 底部留白不给 key：数据异步到达时（用量页等）新行插在它前面，带 key 的话 LazyColumn 会把
+            // 「第一个可见项」钉在留白上，列表自己往上滚一截，第一张卡滑到展开的大标题下面。
+            item(contentType = "bottom_spacer") { io.github.mangi.eta.ui.components.MiuixPageBottomSpacer() }
         }
     }
 }

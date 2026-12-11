@@ -81,6 +81,9 @@ internal fun EtaDropdownPreference(
                 style = EtaTheme.type.subhead,
                 color = color,
                 textAlign = TextAlign.End,
+                // 苹果的弹出按钮值只占一行，放不下用省略号；完整说明在展开的菜单里。
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
         Row {

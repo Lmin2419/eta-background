@@ -237,11 +237,7 @@ private fun AssistantInputBar(
                     }
                     .focusRequester(focusRequester),
                 enabled = inputEnabled,
-                textStyle = TextStyle(
-                    color = themeColors.textPrimary,
-                    fontSize = 15.sp,
-                    lineHeight = 24.sp,
-                ),
+                textStyle = EtaTheme.type.body.copy(color = themeColors.textPrimary),
                 cursorBrush = SolidColor(themeColors.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (canSubmit) onSubmit() }),
@@ -255,7 +251,7 @@ private fun AssistantInputBar(
                                     if (speech.holdToTalk) R.string.voice_release_to_send else R.string.voice_input_hint,
                                 ),
                                 color = themeColors.textTertiary,
-                                fontSize = 15.sp,
+                                style = EtaTheme.type.body,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -415,7 +411,7 @@ private fun AssistantVoiceEntry(
     Column(Modifier.fillMaxWidth()) {
         Text(input.ifBlank { stringResource(if (speech.phase == EtaSpeechPhase.RECOGNIZING)
             R.string.voice_recognizing else R.string.voice_listening) },
-            color = colors.textPrimary, fontSize = 15.sp, lineHeight = 24.sp,
+            color = colors.textPrimary, style = EtaTheme.type.body,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

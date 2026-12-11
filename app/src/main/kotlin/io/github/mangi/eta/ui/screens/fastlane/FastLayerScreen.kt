@@ -98,8 +98,8 @@ internal fun FastLayerScreen(
 
     MiuixScaffoldPage(title = stringResource(R.string.fast_layer_title), onBack = onBack) {
         item(key = "intro") {
-            Text(stringResource(R.string.fast_layer_intro), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+            Text(stringResource(R.string.fast_layer_intro), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         }
         item(key = "stats") {
             EtaListGroup(title = stringResource(R.string.fast_layer_stats_title)) {

@@ -416,7 +416,7 @@ private fun WebToolBackend.fetchLabel(): String = stringResource(
 private fun WebToolsNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.footnote2,
+        style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         modifier = modifier.padding(horizontal = 32.dp, vertical = 8.dp),
     )
@@ -501,7 +501,7 @@ private fun WebToolsSaveBlock(store: WebToolsSettingsStore) {
         store.message?.let { message ->
             Text(
                 text = message,
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.footnote1,
                 color = if (store.messageIsError) StatusError else StatusSuccess,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp),

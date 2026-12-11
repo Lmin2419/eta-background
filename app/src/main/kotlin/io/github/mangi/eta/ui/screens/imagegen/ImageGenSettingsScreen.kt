@@ -446,8 +446,8 @@ private fun ImageGenFeedback(store: ImageGenSettingsStore, onPreview: (String) -
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (!error.isNullOrBlank()) Notice(error, StatusError)
-        if (!status.isNullOrBlank()) Notice(status, StatusSuccess)
+        if (!error.isNullOrBlank()) Notice(error, StatusError, EtaTheme.colors.dangerSoft)
+        if (!status.isNullOrBlank()) Notice(status, StatusSuccess, EtaTheme.colors.successSoft)
         if (record != null) {
             val bitmap = rememberChatImageBitmap(record.filePath, maxDimensionPx = 800)
             Row(
@@ -468,9 +468,10 @@ private fun ImageGenFeedback(store: ImageGenSettingsStore, onPreview: (String) -
 }
 
 @Composable
-private fun Notice(text: String, color: androidx.compose.ui.graphics.Color) {
+private fun Notice(text: String, color: androidx.compose.ui.graphics.Color, container: androidx.compose.ui.graphics.Color) {
+    // 底色用主题的浅色状态底：原来文字色 12% 叠在分组底上，红字只有 4.1（2026121101）。
     Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.12f))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(container)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(text, style = EtaTheme.type.subhead, color = color)

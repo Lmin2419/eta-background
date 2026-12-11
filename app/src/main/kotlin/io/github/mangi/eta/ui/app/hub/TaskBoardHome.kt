@@ -104,7 +104,7 @@ private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubAc
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = stringResource(R.string.action_more)
     Column(
-        modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surfaceRaised)
+        modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surface)
             .border(1.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusMd).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -138,7 +138,7 @@ private fun RunningLane(running: List<ConversationSummaryUi>, actions: ChatHubAc
 @Composable
 private fun SavedLane(tasks: List<CommonTask>, actions: ChatHubActions, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surfaceRaised)
+        modifier.clip(EtaTheme.shapes.radiusMd).background(EtaTheme.colors.surface)
             .border(1.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusMd).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {

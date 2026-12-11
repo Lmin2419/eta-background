@@ -67,6 +67,8 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
     private fun p() = panel!!
     /** 输入框单行文字是否上下居中，见 [FieldAlignmentProbe]。 */
     val fields = FieldAlignmentProbe { p() }
+    /** 苹果规范量具（字号、对比度、可点区、截断、贴边），见 [HigProbe]。 */
+    val hig = HigProbe { p() }
     private fun activity() = controller.get()
     private fun height() = (p().root() as View).height.toFloat()
     private fun width() = (p().root() as View).width.toFloat()
@@ -361,7 +363,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         if (skip(key)) { skipped += key; return }
         val before = snapshot()
         val (effect, after) = perform(key, before) { act(key, node) }
-        if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) fields.measureVisible("点「${title(key)}」后", ::label)
+        if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) { fields.measureVisible("点「${title(key)}」后", ::label); hig.measureVisible("点「${title(key)}」后", ::label) }
         // 弹出了面板 / 对话框 / 菜单：记下里面的控件，主循环结束后逐个点（下拉和开关另有检查）。
         val menuLike = effect.first == Effect.OVERLAY || (effect.first == Effect.CHANGED &&
             !key.endsWith("[DropdownList]") && before.toggles[key] == null)
@@ -402,7 +404,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         if (node == null) { hits += Hit(label, Effect.NONE, "面板里没找到"); restore(base); return }
         val before = snapshot()
         val (effect, _) = perform(key, before) { act(key, node) }
-        if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) fields.measureVisible("点「${title(label)}」后", ::label)
+        if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) { fields.measureVisible("点「${title(label)}」后", ::label); hig.measureVisible("点「${title(label)}」后", ::label) }
         hits += Hit(label, effect.first, effect.second)
         if (effect.first == Effect.CRASH) { reopen(); return }
         restore(base)
@@ -472,6 +474,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             val seenBefore = seen.toSet()
             record(visible)
             fields.measureVisible("第 ${steps + 1} 屏", ::label)
+            hig.measureVisible("第 ${steps + 1} 屏", ::label)
             // 「保存」没填完时是灰的（不算控件），也要认出这是表单页。
             // 按钮的字在子节点上，用 label 取（含子节点）；灰按钮带 Disabled、不一定有 OnClick。
             if (mainNodes().any { n -> (n.config.getOrNull(SemanticsActions.OnClick) != null ||
@@ -522,6 +525,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         (seen - hits.map { it.label }.toSet() - skipped).forEach { appendLine("  UNCLICKED    $it") }
         fieldResults.forEach { appendLine(it.line()) }
         fields.notes.forEach { appendLine(it) }
+        hig.report().forEach { appendLine(it) }
     }
 
     companion object {
@@ -546,6 +550,10 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             Shadows.shadowOf(app as Application).declareActionUnbindable(AgentRuntimeWire.ACTION_BIND)
             app.getSharedPreferences("eta_hub", Context.MODE_PRIVATE).edit().putBoolean(Onboarding.PREF_SEEN, true).commit()
             EtaCouiSupport.shaders = false
+            // 巡检会在外观页点深色、青瓷等主题，单例存储在同一测试进程里会带到下一页：每次开始复位成默认外观。
+            kotlinx.coroutines.runBlocking {
+                io.github.mangi.eta.data.repository.AppearanceSettingsRepository.update(io.github.mangi.eta.data.model.AppearanceSettings())
+            }
         }
 
         fun write(name: String, text: String) {

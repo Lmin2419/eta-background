@@ -180,7 +180,7 @@ internal fun SubagentSettingsScreen(
     val resources = LocalResources.current
 
     MiuixScaffoldPage(
-        title = "Subagent",
+        title = stringResource(R.string.ui_misc_route_subagents),
         onBack = onBack,
         actions = {
             EtaIconButton(
@@ -508,7 +508,7 @@ internal fun SubagentSettingsScreen(
         }
 
         item(key = "builtin_title") {
-            EtaPreferenceGroupTitle("Built-in Subagents")
+            EtaPreferenceGroupTitle(stringResource(R.string.subagent_settings_group_builtin))
         }
         item(key = "builtin_group") {
             EtaPreferenceGroup {

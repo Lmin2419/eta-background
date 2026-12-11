@@ -54,8 +54,9 @@ internal fun ThemeHomeHeader(
 
 /** 首页列表区的小节标题，右侧可带「全部」入口。 */
 @Composable
-internal fun ThemeSectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun ThemeSectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         top.yukonga.miuix.kmp.basic.Text(title, Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.footnote,
             color = EtaTheme.colors.textSecondary)
         if (action != null && onAction != null) {

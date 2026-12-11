@@ -1930,7 +1930,7 @@
   <string name="scheduled_untitled">未命名任務</string>
   <string name="scheduled_run_no_conversation">這次執行暫無可查看的對話記錄</string>
   <string name="keep_screen_on_mode_off">關閉</string>
-  <string name="keep_screen_on_mode_foreground">前台操作和對話時</string>
+  <string name="keep_screen_on_mode_foreground">前台和對話</string>
   <string name="keep_screen_on_mode_all">所有任務</string>
   <string name="keep_screen_on_mode_off_summary">任務執行時不額外恆亮，依系統設定熄屏</string>
   <string name="keep_screen_on_mode_foreground_summary">在主螢幕上操作手機、一般對話、或你正看著胖小胖時恆亮；背景虛擬螢幕和排程任務不恆亮</string>
@@ -2036,8 +2036,8 @@
   <string name="shadow_notice_task_unfinished">任務未完成</string>
   <string name="bg_screen_main_wake_title">熄屏時背景屏醒不過來</string>
   <string name="bg_screen_main_wake_never">不點亮螢幕</string>
-  <string name="bg_screen_main_wake_scheduled">只對排程任務點亮</string>
-  <string name="bg_screen_main_wake_always">所有任務都點亮</string>
+  <string name="bg_screen_main_wake_scheduled">僅排程任務</string>
+  <string name="bg_screen_main_wake_always">所有任務</string>
   <string name="bg_screen_main_wake_never_summary">任務會停下來告訴你，亮屏後再試</string>
   <string name="bg_screen_main_wake_scheduled_summary">排程任務會在執行時點亮螢幕，結束後依系統設定自行熄屏</string>
   <string name="bg_screen_main_wake_always_summary">任何任務都會在執行時點亮螢幕，結束後依系統設定自行熄屏</string>
@@ -2418,7 +2418,7 @@
     <string name="appearance_preset_celadon">留白</string>
     <string name="appearance_preset_tide">看板</string>
     <string name="appearance_preset_mulberry">手記</string>
-    <string name="appearance_preset_accent">跟隨介面主題</string>
+    <string name="appearance_preset_accent">隨主題</string>
     <string name="theme_workspace_title">工作臺</string>
     <string name="theme_journal_title">對話手記</string>
     <string name="theme_classic_layout">懸浮導覽與聊天氣泡</string>
@@ -2566,4 +2566,5 @@
   <string name="desktop_team_off_summary">此對話尚未開啟團隊協作。</string>
   <string name="desktop_team_title">團隊看板</string>
   <string name="desktop_context_title">上下文用量</string>
+  <string name="form_required">必填</string>
 </resources>

@@ -61,7 +61,10 @@ internal fun JournalHome(state: ConversationPaneUiState, actions: ChatHubActions
         } else onDay(selected.plusWeeks(delta).toEpochDay())
     }
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas)) {
-        ThemeSectionTitle(stringResource(R.string.hub_tab_chat), stringResource(R.string.theme_all_conversations), openAll)
+        // 手记首页的小节标题不在带边距的列表里，自己留 16 边距（以前「对话」贴屏幕左边 0.5dp）；
+        // 「全部对话」文字自带 8 内边距，再留 8 正好离右边 16。
+        ThemeSectionTitle(stringResource(R.string.hub_tab_chat), stringResource(R.string.theme_all_conversations), openAll,
+            Modifier.padding(start = 16.dp, end = 8.dp))
         ThemeHomeHeader(stringResource(R.string.theme_journal_title), openAll, actions.onVoice, actions.onCompose,
             Modifier.padding(start = 16.dp, end = 4.dp))
         LazyColumn(Modifier.weight(1f).etaPageScroll().padding(horizontal = 16.dp)) {

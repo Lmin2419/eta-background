@@ -1347,8 +1347,8 @@ internal fun SwitchPref(
     title: String,
     summary: String? = null,
     key: String,
-    icon: ImageVector,
-    iconTint: Color,
+    icon: ImageVector?,
+    iconTint: Color = EtaPreferenceColors.Slate,
 ) {
     val enabled = prefs != null
     val history = remember(context.applicationContext) { EnhancementSettingsHistory(context) }
@@ -1388,9 +1388,7 @@ internal fun SwitchPref(
                 )
             }
         },
-        startAction = {
-            EtaPreferenceIcon(icon = icon, enabled = enabled, tint = iconTint)
-        },
+        startAction = icon?.let { glyph -> { EtaPreferenceIcon(icon = glyph, enabled = enabled, tint = iconTint) } },
         enabled = enabled,
     )
 }

@@ -37,7 +37,7 @@ import top.yukonga.miuix.kmp.basic.Text
 @Config(sdk = [36], application = Application::class, qualifiers = "zh-rCN-w393dp-h851dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class Stage8SavedTaskTest {
-    @Test fun s10_4_savedTaskButtonsAlignAndLastMenuClearsCreateButton() {
+    @Test fun s10_4_savedTaskButtonsAlignAndLastMenuStaysVisible() {
         val differences = mutableListOf<Float>()
         for (dark in listOf(false, true)) {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
@@ -52,7 +52,6 @@ class Stage8SavedTaskTest {
         store.refresh()
         val panel = Stage3TestPanel(activity.get(), dark) { EtaAppOverlayHost { CommonTasksScreen(store, {}, {}, embedded = true) } }
         val label = activity.get().getString(R.string.common_tasks_create)
-        fun button() = panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
         try {
             repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
             panel.advance(20); assertEquals(12, store.tasks.size)
@@ -63,7 +62,9 @@ class Stage8SavedTaskTest {
             panel.capture("stage8-saved-${if (dark) "dark" else "light"}")
             repeat(10) { panel.dragFinger() }
             val last = menu().last().boundsInRoot
-            assertTrue("last menu must remain above create button", last.bottom < button().boundsInRoot.top)
+            // 26 号方案：没有悬浮的新建按钮了（新建在顶栏「＋」），滚到底最后一行的菜单完整露出、不被任何东西盖住。
+            assertTrue("embedded list draws no floating create button", panel.nodes().none { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true })
+            assertTrue("last menu is fully on screen: $last", last.height > 0f && last.bottom <= panel.root().semanticsOwner.rootSemanticsNode.boundsInRoot.bottom)
             panel.capture("stage8-saved-bottom-${if (dark) "dark" else "light"}")
         } finally { panel.close(); scope.cancel(); activity.pause().stop().destroy() }
         }

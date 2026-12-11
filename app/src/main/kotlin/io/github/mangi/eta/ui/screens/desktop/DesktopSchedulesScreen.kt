@@ -72,7 +72,7 @@ import java.time.ZoneId
  * 立即执行、暂停和恢复、修改、删除、看执行记录（点一条进对应的电脑会话），也能新建。
  */
 @Composable
-internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) -> Unit) {
+internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) -> Unit, onOpenSettings: () -> Unit = {}) {
     val context = LocalContext.current
     val res = LocalResources.current
     DisposableEffect(Unit) {
@@ -139,7 +139,8 @@ internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) 
                     title = stringResource(R.string.desktop_schedule_offline),
                     summary = (connection as? DesktopBridgeClient.State.Connecting)?.lastError ?: (connection as? DesktopBridgeClient.State.Unauthorized)?.message,
                     icon = EtaSymbols.Schedule,
-                    action = { EtaButton(stringResource(R.string.action_back), onBack) },
+                    // 空状态的按钮要能解决问题（苹果 ContentUnavailableView 的写法）：去连电脑，而不是「返回」（顶栏已有返回）。
+                    action = { EtaButton(stringResource(R.string.desktop_configure), onOpenSettings) },
                 )
             }
             server != null && !supported -> item(key = "old") {
@@ -147,7 +148,6 @@ internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) 
                     title = stringResource(R.string.desktop_schedule_unsupported),
                     summary = stringResource(R.string.desktop_plugin_update_hint, "1.0.0"),
                     icon = EtaSymbols.Schedule,
-                    action = { EtaButton(stringResource(R.string.action_back), onBack) },
                 )
             }
             list == null -> item(key = "loading") {
@@ -449,7 +449,7 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
                 modifier = Modifier.fillMaxWidth(), maxLines = 6,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
 
-            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_when), Modifier.padding(top = 4.dp))
+            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_when), Modifier.padding(top = 4.dp), inset = 16.dp)
             val kinds = DesktopScheduleDraft.Kind.entries
             EtaOverlayDropdownPreference(title = stringResource(R.string.desktop_schedule_when),
                 items = kinds.map { kindLabel(it) }, selectedIndex = if (draft.keepTiming) -1 else kinds.indexOf(draft.kind),
@@ -489,7 +489,7 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
                 }
             }
 
-            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_where), Modifier.padding(top = 4.dp))
+            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_where), Modifier.padding(top = 4.dp), inset = 16.dp)
             val targets = listOf(
                     "new_once" to R.string.desktop_schedule_target_new_once,
                     "new" to R.string.desktop_schedule_target_new,

@@ -1,6 +1,5 @@
 package io.github.mangi.eta.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,10 +20,10 @@ internal fun ListEmptyState(title: String, modifier: Modifier = Modifier, summar
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         icon?.let {
-            Box(Modifier.size(64.dp).background(colors.surfaceSunken, EtaTheme.shapes.radiusFull), contentAlignment = Alignment.Center) {
-                Icon(it, null, Modifier.size(28.dp), tint = colors.tileForeground(tint))
-            }
-            Spacer(Modifier.height(16.dp))
+            // 苹果「内容不可用」视图：大号次要色符号，不垫圆底。
+            // 以前垫 surfaceSunken 圆，和分组底同为 #F2F2F7，在设置类页面上整个圆看不见。
+            Icon(it, null, Modifier.size(48.dp), tint = colors.textTertiary)
+            Spacer(Modifier.height(12.dp))
         }
         Text(title, style = EtaTheme.type.headline, color = colors.textPrimary, textAlign = TextAlign.Center)
         summary?.let {

@@ -1233,6 +1233,7 @@ fun AgentAppRoot(
                 io.github.mangi.eta.ui.screens.desktop.DesktopSchedulesScreen(
                     onBack = ::popRoute,
                     onOpenSession = { sessionId -> pushRoute(AppRoute.DesktopChat(sessionId)) },
+                    onOpenSettings = { pushRoute(AppRoute.DesktopBridgeSettings) },
                 )
             }
             entry<AppRoute.DesktopChat>(swipeDismiss = swipeDismiss) { route ->
@@ -1616,6 +1617,7 @@ fun AgentAppRoot(
                     context = context,
                     distribution = route.distribution,
                     onBack = ::popRoute,
+                    onOpenEnvironment = { pushRoute(AppRoute.LinuxEnvironment) },
                 )
             }
             entry<AppRoute.ModelProviders>(swipeDismiss = swipeDismiss) {

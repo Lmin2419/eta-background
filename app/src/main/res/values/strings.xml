@@ -2061,7 +2061,7 @@
   <string name="tool_generate_image">AI image generation</string>
   <string name="tool_generate_image_description">Create images from a text description with the configured image model, or edit a reference image and transfer its style.</string>
   <string name="keep_screen_on_mode_off">Off</string>
-  <string name="keep_screen_on_mode_foreground">Foreground &amp; chats</string>
+  <string name="keep_screen_on_mode_foreground">Foreground</string>
   <string name="keep_screen_on_mode_all">All tasks</string>
   <string name="keep_screen_on_mode_off_summary">Running tasks never keep the screen awake; it sleeps as the system decides</string>
   <string name="keep_screen_on_mode_foreground_summary">Stays on while operating the main screen, chatting, or while you are looking at 胖小胖. Background-screen work and scheduled tasks let the screen sleep</string>
@@ -2072,7 +2072,7 @@
   <string name="scheduled_field_prompt">Instruction</string>
   <string name="scheduled_cap_short_gui_background">App UI control (background screen)</string>
   <string name="scheduled_cap_short_gui_foreground">App UI control (foreground)</string>
-  <string name="scheduled_ed_session_dedicated">One fixed conversation (continued over time)</string>
+  <string name="scheduled_ed_session_dedicated">One fixed chat</string>
   <string name="scheduled_ed_timeout_30m">30 minutes</string>
   <string name="scheduled_ed_prompt_label">What should 胖小胖 do: goal, sources, output</string>
   <string name="scheduled_ed_cron_label">Cron: minute hour day month weekday (e.g. 0 9 * * 1-5)</string>
@@ -2166,9 +2166,9 @@
   <string name="voice_suggestion_highlights_prompt">Is there anything on screen worth noticing?</string>
   <string name="shadow_notice_task_unfinished">Task didn\'t finish</string>
   <string name="bg_screen_main_wake_title">When the Background Screen Won\'t Wake</string>
-  <string name="bg_screen_main_wake_never">Don\'t light the screen</string>
-  <string name="bg_screen_main_wake_scheduled">Light it for scheduled tasks</string>
-  <string name="bg_screen_main_wake_always">Light it for all tasks</string>
+  <string name="bg_screen_main_wake_never">Never</string>
+  <string name="bg_screen_main_wake_scheduled">Scheduled tasks</string>
+  <string name="bg_screen_main_wake_always">All tasks</string>
   <string name="bg_screen_main_wake_never_summary">The task stops and tells you; turn the screen on and retry</string>
   <string name="bg_screen_main_wake_scheduled_summary">Scheduled tasks may turn the screen on while they run; it turns off by itself afterwards</string>
   <string name="bg_screen_main_wake_always_summary">Any task may turn the screen on while it runs; it turns off by itself afterwards</string>
@@ -2445,7 +2445,7 @@
     <string name="appearance_preset_celadon">Focus</string>
     <string name="appearance_preset_tide">Task board</string>
     <string name="appearance_preset_mulberry">Daybook</string>
-    <string name="appearance_preset_accent">Theme default</string>
+    <string name="appearance_preset_accent">Theme</string>
     <string name="theme_workspace_title">Workspace</string>
     <string name="theme_journal_title">Journal</string>
     <string name="theme_classic_layout">Floating navigation and chat bubbles</string>
@@ -2593,4 +2593,5 @@
   <string name="desktop_team_off_summary">Teamwork is off for this conversation.</string>
   <string name="desktop_team_title">Team Board</string>
   <string name="desktop_context_title">Context Usage</string>
+  <string name="form_required">Required</string>
 </resources>

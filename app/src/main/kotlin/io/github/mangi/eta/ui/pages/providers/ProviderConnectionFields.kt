@@ -5,11 +5,13 @@ package io.github.mangi.eta.ui.pages.providers
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,11 +58,12 @@ internal fun ProviderConnectionFields(
 
     val isGeminiVertex = provider is GeminiProviderSetting &&
         GeminiEndpointMode.normalize(draft.endpointMode) == GeminiEndpointMode.VERTEX_AI
-    Column(modifier = Modifier.padding(16.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
         EtaFormField(
             value = draft.name,
             onValueChange = { onDraftChange(draft.copy(name = it)) },
             label = stringResource(R.string.ui_name_1be7ae),
+            placeholder = stringResource(R.string.form_required),
             singleLine = true,
             enabled = enabled,
             modifier = Modifier.fillMaxWidth(),
@@ -114,17 +117,18 @@ internal fun ProviderConnectionFields(
             onCancel = onCancel,
         )
     } else {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
             EtaFormField(
                 value = draft.baseUrl,
                 onValueChange = { onDraftChange(draft.copy(baseUrl = it)) },
                 label = "Base URL",
+                placeholder = "https://",
                 singleLine = true,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            ProviderFieldDivider()
             EtaFormField(
                 value = draft.apiKey,
                 onValueChange = { onDraftChange(draft.copy(apiKey = it)) },
@@ -144,7 +148,7 @@ internal fun ProviderConnectionFields(
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
             if (provider is AnthropicProviderSetting) {
-                Spacer(modifier = Modifier.height(12.dp))
+                ProviderFieldDivider()
                 EtaFormField(
                     value = draft.anthropicVersion,
                     onValueChange = { onDraftChange(draft.copy(anthropicVersion = it)) },
@@ -156,7 +160,7 @@ internal fun ProviderConnectionFields(
                 )
             }
             if (isGeminiVertex) {
-                Spacer(modifier = Modifier.height(12.dp))
+                ProviderFieldDivider()
                 EtaFormField(
                     value = draft.vertexProject,
                     onValueChange = { onDraftChange(draft.copy(vertexProject = it)) },
@@ -166,7 +170,7 @@ internal fun ProviderConnectionFields(
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                ProviderFieldDivider()
                 EtaFormField(
                     value = draft.vertexLocation,
                     onValueChange = { onDraftChange(draft.copy(vertexLocation = it)) },
@@ -182,7 +186,8 @@ internal fun ProviderConnectionFields(
             EtaPreferenceDivider(hasLeading = false)
             EtaDropdownPreference(
                 title = stringResource(R.string.ui_endpoint_mode_3c8546),
-                items = listOf(DropdownItem(text = "Chat Completions API"), DropdownItem(text = "Responses API")),
+                // 值写短：副标题里已经写了「… API」，英文界面下值带上 API 会被截断。
+                items = listOf(DropdownItem(text = "Chat Completions"), DropdownItem(text = "Responses")),
                 selectedIndex = if (draft.endpointMode == OpenAiEndpointMode.RESPONSES) 1 else 0,
                 enabled = enabled,
                 summary = context.getString(
@@ -206,4 +211,10 @@ internal fun ProviderConnectionFields(
             onCheckedChange = { onDraftChange(draft.copy(hostedWebSearchEnabled = it)) },
         )
     }
+}
+
+/** 同一张卡里两条输入行之间的细线：和行文字左右对齐（外层已缩进 16）。 */
+@Composable
+private fun ProviderFieldDivider() {
+    Box(Modifier.fillMaxWidth().height(0.33.dp).background(EtaTheme.colors.outline))
 }

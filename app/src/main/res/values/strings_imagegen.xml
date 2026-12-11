@@ -4,8 +4,8 @@
     <string name="imagegen_backend_gemini">Google Gemini (Nano Banana)</string>
     <string name="imagegen_backend_openai">OpenAI &amp; compatible</string>
     <string name="imagegen_backend_xai">xAI (Grok Imagine)</string>
-    <string name="imagegen_backend_doubao">Doubao (Volcengine Ark Seedream)</string>
-    <string name="imagegen_backend_qwen">Qwen (Alibaba Cloud Bailian Qwen-Image)</string>
+    <string name="imagegen_backend_doubao">Doubao (Ark Seedream)</string>
+    <string name="imagegen_backend_qwen">Qwen (Bailian Qwen-Image)</string>
     <string name="imagegen_backend_siliconflow">SiliconFlow</string>
 
     <string name="imagegen_backend_short_gemini">Gemini</string>
@@ -62,7 +62,7 @@
     <string name="imagegen_section_service">Image service</string>
     <string name="imagegen_provider_channel">Provider</string>
     <string name="imagegen_credential_source">Credential source</string>
-    <string name="imagegen_link_auto_match">Auto-match existing provider</string>
+    <string name="imagegen_link_auto_match">Auto-match provider</string>
     <string name="imagegen_link_provider_no_key">%1$s (No API key)</string>
     <string name="imagegen_link_standalone">Enter standalone API key</string>
     <string name="imagegen_model_presets">Model presets</string>

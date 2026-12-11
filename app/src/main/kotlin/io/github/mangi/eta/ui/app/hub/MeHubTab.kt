@@ -121,7 +121,7 @@ internal fun MeHubTab(
             Box(Modifier.padding(horizontal = 16.dp)) { TileGrid(tiles) }
         }
         put("more") {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surface)) {
                 EtaArrowPreference(stringResource(R.string.eta_tasks),
                     summary = if (state.tasksRunning > 0) stringResource(R.string.hub_me_tasks_entry_running, state.tasksRunning)
                         else stringResource(R.string.hub_me_tasks_entry_summary),
@@ -138,7 +138,7 @@ internal fun MeHubTab(
         }
     }
     val footer = if (!setupDone) emptyMap() else mapOf<String, @Composable () -> Unit>("onboarding" to {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surfaceRaised)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(cardShape).background(EtaTheme.colors.surface)) {
             EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
                 startAction = { RowIcon(EtaSymbols.VerifiedUser) }, onClick = actions.onOnboarding)
         }
@@ -202,7 +202,7 @@ private fun ModelCard(state: MeHubState, onModels: () -> Unit, onPick: (String) 
         onPick = { id -> choosing = false; onPick(id) }, onDismiss = { choosing = false },
         titleOverride = stringResource(R.string.hub_me_pick_default_model))
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surfaceRaised)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surface)
             .then(if (models != null) Modifier.etaMenuAnchor(anchor) else Modifier)
             .clickable(role = Role.Button) { if (models != null) anchor.open { choosing = true } else onModels() }
             .padding(14.dp),
@@ -273,7 +273,7 @@ private fun TileGrid(tiles: List<MeTile>) {
     val preset = LocalAppearanceSettings.current.themePreset
     if (preset != AppearanceThemePreset.CLASSIC) {
         val entry: @Composable (MeTile, Modifier) -> Unit = { tile, modifier ->
-            Row(modifier.clip(RoundedCornerShape(10.dp)).background(EtaTheme.colors.surfaceRaised)
+            Row(modifier.clip(RoundedCornerShape(10.dp)).background(EtaTheme.colors.surface)
                 .clickable(role = Role.Button, onClick = tile.onClick).heightIn(min = 48.dp)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -313,7 +313,7 @@ private fun TileGrid(tiles: List<MeTile>) {
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = tile.onClick).padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surfaceRaised), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surface), contentAlignment = Alignment.Center) {
                             Icon(tile.icon, null, Modifier.size(if (tile.glass) GlassIconSize else 22.dp), tint = EtaTheme.colors.textPrimary)
                         }
                         Text(tile.label, style = EtaTheme.type.caption, color = EtaTheme.colors.textPrimary, maxLines = 2,

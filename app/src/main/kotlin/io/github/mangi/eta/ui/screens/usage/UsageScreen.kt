@@ -106,7 +106,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
 private fun TodayCard(today: UsageTotals) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
-            .background(EtaTheme.colors.surfaceRaised).padding(16.dp),
+            .background(EtaTheme.colors.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.usage_today), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
@@ -141,7 +141,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
-            .background(EtaTheme.colors.surfaceRaised).padding(16.dp),
+            .background(EtaTheme.colors.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.usage_week), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)

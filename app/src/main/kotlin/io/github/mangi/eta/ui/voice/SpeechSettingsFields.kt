@@ -70,7 +70,7 @@ internal fun TtsProvider.label(): String = stringResource(
 internal fun SpeechNote(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.footnote2,
+        style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         modifier = modifier.padding(horizontal = 32.dp, vertical = 8.dp),
     )
@@ -149,7 +149,7 @@ internal fun SpeechSaveBlock(store: SpeechSettingsStore, validate: () -> Unit) {
     val message = store.message ?: return
     Text(
         text = message,
-        style = MiuixTheme.textStyles.footnote2,
+        style = MiuixTheme.textStyles.footnote1,
         color = if (store.messageIsError) StatusError else EtaTheme.colors.textTertiary,
         textAlign = TextAlign.Center,
         modifier = Modifier

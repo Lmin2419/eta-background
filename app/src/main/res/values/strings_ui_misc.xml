@@ -187,7 +187,7 @@
   <string name="workstep_exec_done_label">Completed</string>
 
   <!-- General UI & misc -->
-  <string name="ui_misc_route_subagents">Subagent</string>
+  <string name="ui_misc_route_subagents">Subagents</string>
   <string name="ui_misc_route_character_detail">Character details</string>
   <string name="ui_misc_route_character_editor">Edit character</string>
   <string name="ui_misc_route_character_persona">My persona</string>

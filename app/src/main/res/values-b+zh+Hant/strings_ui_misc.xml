@@ -177,7 +177,7 @@
   <string name="workstep_exec_done_label">執行完成</string>
 
   <!-- General UI & misc -->
-  <string name="ui_misc_route_subagents">Subagent</string>
+  <string name="ui_misc_route_subagents">分身</string>
   <string name="ui_misc_route_character_detail">角色詳情</string>
   <string name="ui_misc_route_character_editor">編輯角色</string>
   <string name="ui_misc_route_character_persona">我的人設</string>

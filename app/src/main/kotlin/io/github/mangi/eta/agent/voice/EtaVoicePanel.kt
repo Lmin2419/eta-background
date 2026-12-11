@@ -690,7 +690,7 @@ private fun BoxScope.AssistantPanel(
                     },
             ) {
                 if (hasMessages) {
-                    CompositionLocalProvider(LocalMarkdownBodyStyle provides EtaTheme.type.body.copy(fontSize = 15.sp, lineHeight = 24.sp)) {
+                    CompositionLocalProvider(LocalMarkdownBodyStyle provides EtaTheme.type.body) {
                     AgentConversationMessages(
                         visibleMessages = state.messages,
                         scrollState = listState,

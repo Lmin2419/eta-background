@@ -73,7 +73,8 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (CommonTask) -> Unit, embedded: Boolean = false) {
+internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (CommonTask) -> Unit, embedded: Boolean = false,
+    createRequests: Int = 0) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var editorOpen by rememberSaveable { mutableStateOf(false) }
@@ -170,29 +171,13 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         }
     }
 
-    val createButton: @Composable () -> Unit = {
-        val createLabel = stringResource(R.string.common_tasks_create)
-        Box(Modifier.fillMaxSize()) {
-            val enabled = editable && store.tasks.size < CommonTaskRepository.MAX_TASKS
-            Row(Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                .etaElevation(EtaElevation.E2, EtaTheme.shapes.radiusFull)
-                .clip(EtaTheme.shapes.radiusFull)
-                .background(EtaTheme.colors.accent.copy(alpha = if (enabled) 1f else .38f))
-                .clickable(enabled = enabled, role = Role.Button) { edit(null) }
-                .semantics { contentDescription = createLabel }
-                .heightIn(min = 52.dp).widthIn(min = 52.dp)
-                .padding(horizontal = if (collapsed) 14.dp else 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                Icon(EtaSymbols.Add, null, Modifier.size(24.dp), tint = EtaTheme.colors.onAccent)
-                if (!collapsed) Text(createLabel, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.onAccent)
-            }
-        }
-    }
+    // 新建放在顶栏右边的「+」（苹果的写法），不用右下角的浮动大按钮。嵌在「任务」页里时由那一页的顶栏发 [createRequests]。
+    LaunchedEffect(createRequests) { if (createRequests > 0 && canCreate(store)) edit(null) }
     if (embedded) Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().etaPageScroll(), state = listState, contentPadding = PaddingValues(bottom = 96.dp), content = taskContent)
-        createButton()
+        LazyColumn(Modifier.fillMaxSize().etaPageScroll(), state = listState, contentPadding = PaddingValues(bottom = 24.dp), content = taskContent)
     } else MiuixScaffoldPage(title = stringResource(R.string.common_tasks_title), onBack = onBack, listState = listState,
-        overlay = createButton, content = { taskContent(); item { Spacer(Modifier.height(96.dp)) } })
+        actions = { CommonTaskCreateAction(store) { edit(null) } },
+        content = { taskContent(); item { Spacer(Modifier.height(24.dp)) } })
 
     if (editorOpen) {
         EtaSheet(show = true, title = stringResource(if (editId == null) R.string.common_tasks_create else R.string.common_tasks_edit),
@@ -253,5 +238,16 @@ private fun CommonTaskMenu(task: CommonTask, show: Boolean, anchor: io.github.ma
         io.github.mangi.eta.ui.components.EtaMenuDivider()
         io.github.mangi.eta.ui.components.EtaMenuItem(stringResource(R.string.common_tasks_delete), onDelete, destructive = true,
             icon = EtaSymbols.Delete)
+    }
+}
+
+internal fun canCreate(store: CommonTasksStore) =
+    !store.busy && !store.loadFailed && store.tasks.size < CommonTaskRepository.MAX_TASKS
+
+/** 顶栏右边的「+」：新建常用任务。 */
+@Composable
+internal fun CommonTaskCreateAction(store: CommonTasksStore, onCreate: () -> Unit) {
+    io.github.mangi.eta.ui.components.EtaIconButton(onClick = onCreate, enabled = canCreate(store)) {
+        Icon(EtaSymbols.Add, stringResource(R.string.common_tasks_create))
     }
 }

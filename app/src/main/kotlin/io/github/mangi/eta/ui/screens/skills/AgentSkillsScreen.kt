@@ -138,7 +138,9 @@ fun AgentSkillsScreen(
                     onClickLabel = stringResource(R.string.skills_choose_zip),
                 )
                 EtaPreferenceDivider()
-                EtaPreference(title = stringResource(R.string.skill_transfer_paste), enabled = !operationPending, onClick = { invalidLink = false; pastedLink = "" })
+                EtaPreference(title = stringResource(R.string.skill_transfer_paste), enabled = !operationPending,
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Link, enabled = !operationPending, tint = EtaPreferenceColors.Violet) },
+                    onClick = { invalidLink = false; pastedLink = "" })
             }
         }
 

@@ -121,13 +121,13 @@
     <string name="scheduled_trigger_cron">Cron</string>
 
     <string name="scheduled_delivery_option_always">Notify after every run</string>
-    <string name="scheduled_delivery_option_on_change">Notify only when changes are found</string>
-    <string name="scheduled_delivery_option_silent">Archive silently without notifications</string>
+    <string name="scheduled_delivery_option_on_change">Notify only on changes</string>
+    <string name="scheduled_delivery_option_silent">Archive silently</string>
 
-    <string name="scheduled_session_option_isolated">Isolated archive each run (keep main chat clean)</string>
+    <string name="scheduled_session_option_isolated">New chat per run</string>
     <string name="scheduled_session_option_dedicated">Dedicated channel (append chronologically)</string>
 
-    <string name="scheduled_misfire_option_catchup">Catch up once within 3 hours</string>
+    <string name="scheduled_misfire_option_catchup">Catch up within 3 hrs</string>
     <string name="scheduled_misfire_option_skip">Skip if missed</string>
 
     <string name="scheduled_timeout_2m">2 minutes</string>

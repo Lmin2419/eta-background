@@ -256,15 +256,14 @@ internal fun OverlaySupplementInput(
                 .clip(RoundedCornerShape(14.dp))
                 .background(fieldBg)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            // 单行时上下居中（18 行高 + 上下 10 只有 38，框最少 44）。
+            // 单行时上下居中（20 行高 + 上下 10 只有 40，框最少 44）。
             contentAlignment = Alignment.CenterStart,
         ) {
             if (value.isBlank()) {
                 Text(
                     text = stringResource(R.string.overlay_supplement_hint),
                     color = textColor.copy(alpha = 0.45f),
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
+                    style = io.github.mangi.eta.ui.theme.EtaTypography.subhead,
                 )
             }
             BasicTextField(
@@ -273,11 +272,7 @@ internal fun OverlaySupplementInput(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
-                textStyle = TextStyle(
-                    color = textColor,
-                    fontSize = 14.sp,
-                    lineHeight = 18.sp,
-                ),
+                textStyle = io.github.mangi.eta.ui.theme.EtaTypography.subhead.copy(color = textColor),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                 cursorBrush = SolidColor(io.github.mangi.eta.ui.theme.EtaTheme.colors.accent),
                 maxLines = 4,
@@ -432,7 +427,7 @@ internal fun AgentResultCard(
                     Text(
                         text = statusLabel,
                         color = MiuixTheme.colorScheme.onSurface,
-                        fontSize = 15.sp,
+                        style = io.github.mangi.eta.ui.theme.EtaTypography.subhead,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

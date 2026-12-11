@@ -46,7 +46,7 @@ android {
         minSdk = 33
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026121001
+        versionCode = 2026121101
         versionName = "3.3.5"
 
         ndk {
@@ -152,6 +152,8 @@ android {
             // 页面巡检（PageCrawlTest，57 个页面逐个点一遍，十几分钟）在 CI 单独的 job 里跑，
             // 全量测试默认不带它；本机要跑就加 -PpageCrawl。
             if (!providers.gradleProperty("pageCrawl").isPresent) it.filter.excludeTestsMatching("*.PageCrawlTest")
+            // 苹果规范巡检（只看不点：深色、另外三套主题各走一遍 57 个页面，外加一遍深色边点边量），本机加 -PhigSweep 才跑。
+            if (!providers.gradleProperty("higSweep").isPresent) it.filter.excludeTestsMatching("*.HigSweepTest")
             // 测试进程固定用 UTF-8 语言环境：系统是 POSIX/C 时 JVM 的文件名编码（sun.jnu.encoding）是 ASCII，
             // 中文文件名和子进程输出会变成 ??（本机的 AgentFileOperationsTest、BackgroundTerminalJobsTest）。
             it.environment("LANG", "C.UTF-8")

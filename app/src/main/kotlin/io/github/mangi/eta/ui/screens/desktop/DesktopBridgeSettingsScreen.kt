@@ -114,7 +114,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
                 saved?.pin?.let { pin ->
                     Text(
                         text = stringResource(R.string.desktop_cert_pin, pin.take(16) + "…"),
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(horizontal = 32.dp).padding(bottom = 8.dp),
                     )
@@ -153,14 +153,14 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
             }
             Text(
                 text = stringResource(R.string.desktop_pairing_hint),
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
             error?.let {
                 Text(
                     text = it,
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = MiuixTheme.textStyles.footnote1,
                     color = StatusError,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 4.dp),
@@ -209,7 +209,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
             Text(
                 text = stringResource(R.string.desktop_token_hint) + "\n" + stringResource(R.string.desktop_setup_note) + "\n" +
                     stringResource(R.string.desktop_builtin_server, DesktopBridgeDefaults.SERVER_ADDRESS.removePrefix("https://")),
-                style = MiuixTheme.textStyles.footnote2,
+                style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )

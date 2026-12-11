@@ -163,7 +163,7 @@ internal fun DesktopDiagnostics() {
     }
     Text(
         text = lines.joinToString("\n"),
-        style = MiuixTheme.textStyles.footnote2,
+        style = MiuixTheme.textStyles.footnote1,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
     )

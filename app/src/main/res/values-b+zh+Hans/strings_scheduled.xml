@@ -124,7 +124,7 @@
     <string name="scheduled_delivery_option_on_change">仅发现变化时通知</string>
     <string name="scheduled_delivery_option_silent">静默归档不通知</string>
 
-    <string name="scheduled_session_option_isolated">每次独立归档（主聊天保持干净）</string>
+    <string name="scheduled_session_option_isolated">每次独立归档（不刷主聊天）</string>
     <string name="scheduled_session_option_dedicated">固定专属频道（按时间续写）</string>
 
     <string name="scheduled_misfire_option_catchup">3 小时内最多补跑最近 1 次</string>

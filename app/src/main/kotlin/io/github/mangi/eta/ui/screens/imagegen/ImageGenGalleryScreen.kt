@@ -168,7 +168,7 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
                 ),
                 style = EtaTheme.type.caption,
                 color = EtaTheme.colors.textTertiary,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
         }
         val rows = visibleRecords.withIndex().chunked(GALLERY_COLUMNS)

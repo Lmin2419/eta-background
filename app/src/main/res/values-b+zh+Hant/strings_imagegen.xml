@@ -5,7 +5,7 @@
     <string name="imagegen_backend_openai">OpenAI 及相容介面</string>
     <string name="imagegen_backend_xai">xAI（Grok Imagine）</string>
     <string name="imagegen_backend_doubao">豆包（火山方舟 Seedream）</string>
-    <string name="imagegen_backend_qwen">千問（阿里雲百煉 Qwen-Image）</string>
+    <string name="imagegen_backend_qwen">千問（百煉 Qwen-Image）</string>
     <string name="imagegen_backend_siliconflow">矽基流動（SiliconFlow）</string>
 
     <string name="imagegen_backend_short_gemini">Gemini</string>

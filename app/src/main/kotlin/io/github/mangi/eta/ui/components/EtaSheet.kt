@@ -127,7 +127,8 @@ internal fun EtaSheet(
             } ?: if (closeText != "" && allowDismiss) {
                 { EtaSheetCloseButton(closeText ?: closeLabel, dismiss) }
             } else null
-            EtaSheetHeader(title, start, end)
+            // 头部画在根容器里，和内容一样带上调用处的主题（外观设成深色而外层还是浅色时，标题不会变成深字压深底）。
+            CompositionLocalProvider(locals) { EtaSheetHeader(title, start, end) }
         },
     ) { header ->
         CompositionLocalProvider(locals) {

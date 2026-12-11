@@ -100,7 +100,8 @@ class Stage4CompletionTest {
         } finally { panel.close(); activity.pause().stop().destroy() }
     }
 
-    @Test fun savedTaskCreateButtonBecomesCircleAfterFingerScrollAndStillOpensEditor() {
+    /** 26 号方案：常用任务不再有悬浮的「新建任务」大按钮，新建是顶栏「＋」（苹果不用悬浮按钮）。 */
+    @Test fun savedTaskCreateLivesInTopBarAndOpensEditor() {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         // Seed the existing file format once; this test exercises touch/UI, not AtomicFile replacement.
@@ -111,21 +112,45 @@ class Stage4CompletionTest {
             .writeText(JSONObject().put("version", 1).put("tasks", savedTasks).toString())
         val store = CommonTasksStore(activity.get(), scope)
         store.refresh()
-        val panel = Stage3TestPanel(activity.get()) { EtaAppOverlayHost { CommonTasksScreen(store, {}, {}, embedded = true) } }
+        val panel = Stage3TestPanel(activity.get()) { EtaAppOverlayHost { CommonTasksScreen(store, {}, {}) } }
         val label = activity.get().getString(R.string.common_tasks_create)
-        fun button() = panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true }
+        val density = activity.get().resources.displayMetrics.density
+        fun clickable(node: SemanticsNode): SemanticsNode = if (node.config.getOrNull(SemanticsActions.OnClick) != null) node else clickable(requireNotNull(node.parent))
+        fun button() = clickable(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true })
         try {
             repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
             panel.advance(20); assertEquals(12, store.tasks.size)
-            val expanded = button().boundsInRoot
-            assertTrue(expanded.width > expanded.height)
+            val before = button().boundsInRoot
+            assertTrue("create sits in the top bar: $before", before.bottom / density < 120f)
+            assertTrue("create keeps a 44dp touch target: $before", before.width / density >= 43.5f && before.height / density >= 43.5f)
             panel.dragFinger()
-            val collapsed = button().boundsInRoot
-            assertEquals("collapsed create is circular", collapsed.height, collapsed.width, 1f)
-            assertEquals(52f, collapsed.width / activity.get().resources.displayMetrics.density, 1f)
-            panel.capture("stage4-saved-collapsed")
-            panel.tapFinger(collapsed.center.x, collapsed.center.y)
+            val after = button().boundsInRoot
+            assertEquals("top-bar create does not travel with the list", before.top, after.top, 1f)
+            panel.capture("stage4-saved-toolbar-create")
+            panel.tapFinger(after.center.x, after.center.y)
             assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == activity.get().getString(R.string.common_tasks_name) } == true })
+        } finally { panel.close(); scope.cancel(); activity.pause().stop().destroy() }
+    }
+
+    /** 嵌在任务页「常用」里时「＋」在任务页顶栏，列表里不再画新建按钮；顶栏点一下（createRequests 加一）打开编辑。 */
+    @Test fun embeddedSavedTasksOpenEditorFromHostRequest() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val store = CommonTasksStore(activity.get(), scope)
+        store.refresh()
+        var requests by mutableIntStateOf(0)
+        val panel = Stage3TestPanel(activity.get()) { EtaAppOverlayHost { CommonTasksScreen(store, {}, {}, embedded = true, createRequests = requests) } }
+        val label = activity.get().getString(R.string.common_tasks_create)
+        val nameLabel = activity.get().getString(R.string.common_tasks_name)
+        fun editorOpen() = panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == nameLabel } == true }
+        try {
+            repeat(100) { if (store.busy) { Thread.sleep(5); panel.advance() } }
+            panel.advance(20)
+            assertTrue("embedded list draws no create button", panel.nodes().none { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true })
+            assertFalse(editorOpen())
+            androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { requests = 1 }
+            panel.advance(20)
+            assertTrue("host create request opens the editor", editorOpen())
         } finally { panel.close(); scope.cancel(); activity.pause().stop().destroy() }
     }
 }

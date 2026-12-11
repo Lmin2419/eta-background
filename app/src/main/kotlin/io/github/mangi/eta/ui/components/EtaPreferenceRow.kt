@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Constraints
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -127,8 +128,8 @@ internal fun EtaPreferenceRow(
                     } else {
                         if (title != null) Text(
                             text = title,
+                            // 23 号第 19.1 节：列表行标题 17 常规字重（苹果设置页同款），不加粗。
                             style = EtaTheme.type.rowTitle,
-                            fontWeight = FontWeight.Medium,
                             color = if (enabled) titleColor.color else titleColor.disabledColor,
                         )
                         if (summary != null) Text(
@@ -151,7 +152,12 @@ internal fun EtaPreferenceRow(
             val leadingWidth = leadingCell + if (leading != null) EtaPreferenceDefaults.IconTextGap.roundToPx() else 0
             val available = (constraints.maxWidth - leadingWidth).coerceAtLeast(0)
             val actionGap = if (endActions != null) 12.dp.roundToPx().coerceAtMost(available) else 0
-            val actionWidth = ((available - actionGap) * 0.45f).toInt()
+            // 苹果设置页的右侧值：标题短时把剩下的宽度都给值，标题长时值最多占 45%，
+            // 标题至少保住 55%。按 45% 一刀切时「前台操作和对话时」这种值会被省略。
+            val shared = (available - actionGap).coerceAtLeast(0)
+            val titleWant = if (endActions != null) text.maxIntrinsicWidth(Constraints.Infinity) else 0
+            val titleKeep = minOf(titleWant, (shared * 0.55f).toInt())
+            val actionWidth = maxOf((shared * 0.45f).toInt(), shared - titleKeep)
             val actions = if (endActions != null) measurables[index].measure(loose.copy(maxWidth = actionWidth)) else null
             val titleBlock = text.measure(loose.copy(maxWidth = (available - actionGap - (actions?.width ?: 0)).coerceAtLeast(0)))
             val height = maxOf(leading?.height ?: 0, titleBlock.height, actions?.height ?: 0)
@@ -163,7 +169,9 @@ internal fun EtaPreferenceRow(
             }
         }
         bottomAction?.let { action ->
-            Column(Modifier.fillMaxWidth().padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(bottom = 12.dp)) {
+            // 行下的附加内容（「管理权限」等）和标题文字左对齐，不从卡片边起。
+            Column(Modifier.fillMaxWidth().padding(start = EtaPreferenceDefaults.contentStart(startAction != null),
+                end = EtaPreferenceDefaults.SidePadding).padding(bottom = 12.dp)) {
                 action()
             }
         }

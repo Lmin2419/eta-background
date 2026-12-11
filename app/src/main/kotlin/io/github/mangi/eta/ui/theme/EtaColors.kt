@@ -71,6 +71,12 @@ data class EtaColors(
     fun tileBackground(@Suppress("UNUSED_PARAMETER") color: Color): Color = surfaceSunken
 
     /**
+     * 苹果三级填充色（tertiarySystemFill：#767680 12%，深色 24%）。搜索框和分段控件轨道用它：
+     * 半透明，叠在白卡和分组浅灰底上都看得出形状。surfaceSunken 与分组底同为 #F2F2F7，放在分组底上会消失。
+     */
+    val controlFill: Color get() = if (isDark) Color(0x3D767680) else Color(0x1F767680)
+
+    /**
      * 图标只保留三种颜色：焦糖（默认）、绿色（与「正常/完成」相关）、石板灰（系统/次要）。
      * 其余分类色一律收拢到焦糖。深色模式提亮一些。
      */
@@ -105,7 +111,8 @@ fun lightEtaColors() = EtaColors(
     canvas = Color.White, groupedCanvas = Color(0xFFF2F2F7), surface = Color.White,
     surfaceRaised = Color.White, surfaceSunken = Color(0xFFF2F2F7),
     outline = Color(0xFFE5E5E5), outlineStrong = Color(0xFFD2D2D2),
-    textPrimary = Color(0xFF1A1A1A), textSecondary = Color(0xFF55534F), textTertiary = Color(0xFF6B6966),
+    textPrimary = Color(0xFF1A1A1A), textSecondary = Color(0xFF55534F), textTertiary = Color(0xFF63615E),
+    // 三级字 #63615E：在分组底上的搜索框（#767680 12% 叠 #F2F2F7 ≈ #E2E2E9）里占位字对比 4.8（原 #6B6966 只有 4.2）。
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.Black.copy(alpha = 0.06f),
     // 主色是 Claude 式珊瑚色（文字可读的深一档）；「柔和主色」改为中性灰，选中行、Tonal 按钮不再泛橘。
     accent = Color(0xFFAD4F2C), onAccent = Color.White,
@@ -122,7 +129,7 @@ fun darkEtaColors() = EtaColors(
     canvas = Color.Black, groupedCanvas = Color.Black, surface = Color(0xFF1C1C1E),
     surfaceRaised = Color(0xFF2C2C2E), surfaceSunken = Color(0xFF2C2C2E),
     outline = Color(0xFF38383A), outlineStrong = Color(0xFF48484A),
-    textPrimary = Color(0xFFF0EFED), textSecondary = Color(0xFFBDBBB7), textTertiary = Color(0xFFA09E9A),
+    textPrimary = Color(0xFFF0EFED), textSecondary = Color(0xFFBDBBB7), textTertiary = Color(0xFFACAAA6),
     scrim = Color.Black.copy(alpha = 0.56f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),
     accentSoft = Color(0xFF303030), onAccentSoft = Color(0xFFF0EFED),

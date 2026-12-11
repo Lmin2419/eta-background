@@ -88,7 +88,7 @@ internal object Onboarding {
 internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
     MiuixScaffoldPage(title = stringResource(R.string.onboarding_title), onBack = onBack) {
         item(key = "intro") {
-            Text(stringResource(R.string.onboarding_intro), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            Text(stringResource(R.string.onboarding_intro), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
         }
         steps.forEachIndexed { index, step ->
@@ -107,7 +107,7 @@ internal fun OnboardingScreen(steps: List<OnboardingStep>, onStep: (String) -> U
 private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).clip(RoundedCornerShape(20.dp))
-            .background(EtaTheme.colors.surfaceRaised).padding(14.dp),
+            .background(EtaTheme.colors.surface).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -121,11 +121,11 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(step.title), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
-            Text(stringResource(step.summary), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+            Text(stringResource(step.summary), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         }
-        // 未完成：主色铺底的主按钮；已完成：灰底按钮（23 号第 16 节第 9 条，黑底作废）。
+        // 一屏只有一个主按钮（底部「开始使用」，23 号第 19.3 节）：每一步用灰底主色字的次要按钮，做完了只留主色字。
         EtaButton(stringResource(if (step.done) R.string.onboarding_done_step else step.action), onClick,
-            kind = if (step.done) EtaButtonKind.Tonal else EtaButtonKind.Primary,
+            kind = if (step.done) EtaButtonKind.Ghost else EtaButtonKind.Tonal,
             insideMargin = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp))
     }
 }

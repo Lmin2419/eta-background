@@ -81,6 +81,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     }
     LaunchedEffect(Unit) { store.refresh() }
     val completed = remember(snapshots, archive) { completedTaskRows(snapshots, archive) }
+    var createRequests by remember { mutableIntStateOf(0) }
     val inWindow = io.github.mangi.eta.ui.components.LocalEtaWindow.current != null
     Column(Modifier.fillMaxSize().then(if (inWindow) Modifier else Modifier.background(EtaTheme.colors.canvas).statusBarsPadding())
         .navigationBarsPadding()) {
@@ -89,6 +90,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
             // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
             if (hubPage == null) MiuixBackButton(onClick = onBack)
             Text(stringResource(R.string.eta_tasks), Modifier.weight(1f), style = EtaTheme.type.largeTitle)
+            if (tab == 2) CommonTaskCreateAction(store) { createRequests++ }
             EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
                 Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))
             }
@@ -111,7 +113,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
                     if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
                     items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
                 }
-                else -> CommonTasksScreen(store, onBack, onRun, embedded = true)
+                else -> CommonTasksScreen(store, onBack, onRun, embedded = true, createRequests = createRequests)
             }
         }
     }

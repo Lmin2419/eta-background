@@ -235,7 +235,7 @@ internal fun AgentOverlayCapsule(
                         Text(
                             text = if (tasks.size > 1) stringResource(R.string.overlay_task_count, tasks.size, text) else text,
                             color = MiuixTheme.colorScheme.onSurface,
-                            fontSize = 13.sp,
+                            style = io.github.mangi.eta.ui.theme.EtaTypography.footnote,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -277,7 +277,7 @@ internal fun AgentOverlayCapsule(
                                     Text(
                                         text = (if (task.id == selectedTaskId) "● " else "○ ") + task.title,
                                         modifier = Modifier.fillMaxWidth().clickable { onSelectTask(task.id) }.heightIn(min = 48.dp).wrapContentHeight().padding(vertical = 7.dp),
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = io.github.mangi.eta.ui.theme.EtaTypography.subhead,
                                         color = MiuixTheme.colorScheme.onSurface,
                                     )
                                 }
@@ -351,8 +351,7 @@ private fun ThoughtLine(thought: String) {
     Text(
         text = lastThought,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        style = io.github.mangi.eta.ui.theme.EtaTypography.micro,
         maxLines = 1,
         // 起始端省略：保留尾部最新的推理，像滚动字幕一样向前推进。
         overflow = TextOverflow.StartEllipsis,
