@@ -12,7 +12,11 @@ internal object AmbientGlowRegistry {
     val phoneGlowShowing = kotlinx.coroutines.flow.MutableStateFlow(false)
 }
 
-/** All running tasks use the screen edge. Old cutout settings remain readable in preferences. */
+/**
+ * 运行流光只有一种：屏幕四周。只在 AI 拿着屏幕操作权（正在动你眼前的屏幕）时亮：接管时跑一遍开场流光，
+ * 交还屏幕或任务结束时亮一下再暗下去。后台干活不亮，进度看流体云 / 实况通知（2026121102）。
+ * 旧版的摄像头光圈、顶部光条设置仍能从偏好里读出，但不再使用。
+ */
 internal object AmbientGlowPolicy {
     const val START_SWEEP_MS = 1100
     const val END_PULSE_MS = 900

@@ -46,6 +46,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     })
                 EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(title = stringResource(R.string.appearance_runtime_glow), checked = appearance.runtimeGlowEnabled,
+                    summary = stringResource(R.string.appearance_runtime_glow_summary),
                     onCheckedChange = { enabled -> update { it.copy(runtimeGlowEnabled = enabled) } })
                 EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(title = stringResource(R.string.appearance_swipe_dismiss), checked = appearance.swipeDismissEnabled,

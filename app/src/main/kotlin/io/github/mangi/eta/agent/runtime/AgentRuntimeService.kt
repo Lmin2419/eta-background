@@ -1403,6 +1403,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
+    /**
+     * AI 正在动你眼前的屏幕：拿着屏幕操作权的任务在跑，没被你暂停。操作权从第一次点按、滑动、输入起一直拿到
+     * 任务交还（「释放手机操作」或任务结束），步骤之间不会来回切；后台屏幕的操作不拿操作权（TaskScreenSession）。
+     */
+    private fun operatingScreen(): Boolean {
+        val gui = guiControl.state.value
+        if (gui.userPaused) return false
+        val session = gui.ownerRunId?.let(runs::get)?.session ?: return false
+        return !session.isTerminal && !session.controller.isPaused && !session.controller.isCancelled
+    }
+
     private fun isMainDisplayOn(): Boolean = getSystemService(android.hardware.display.DisplayManager::class.java)
         .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_ON
 
@@ -1414,8 +1425,17 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         windowManager = wm
 
         // ── 氛围光窗口：全屏触摸穿透，彩虹光圈，截图时被 takeScreenshotOfWindow 过滤 ─
-        val showGlow = runtimeGlowEnabled && runs.all().any {
-            !it.session.isTerminal && !it.queued && !it.session.controller.isPaused && !it.session.controller.isCancelled
+        // 2026121102：四周流光只表示「AI 正在动你眼前的屏幕」。后台屏幕、查网页、终端、思考和写回答不拿屏幕操作权，
+        // 不亮光，进度交给流体云 / 实况通知（没有实况时是下面的小胶囊）。
+        val showGlow = runtimeGlowEnabled && operatingScreen()
+        if (glowView != null && glowWindowVisual != showGlow) {
+            // 光效窗口要么在画流光，要么是只为保持亮屏的 1×1 空窗口：AI 接管或交还屏幕时换一个。
+            val handedBack = glowWindowVisual && !guiControl.state.value.userPaused
+            glowView?.let { view -> runCatching { wm.removeView(view) } }
+            glowView = null
+            glowParams = null
+            // 交还屏幕：四周亮一下再暗下去（和接管时的开场流光成对）；任务还在后台继续，进度看流体云。
+            if (handedBack && runtimeGlowEnabled && !MainActivity.isInForeground) showEndPulse()
         }
         if ((showGlow || keepScreenOn.value) && glowView == null) {
             val corners = screenCornerRadii()
@@ -1449,7 +1469,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
 
         // System Live Updates own the task surface. The edge glow remains an independent window.
-        if (AgentExecutionService.usesSystemTaskSurface() && AgentExecutionService.taskNotificationsEnabled(this)) {
+        // Without promotion (older Android, or Live Updates turned off for the app) the capsule is the fallback.
+        if (AgentExecutionService.liveUpdatesAvailable(this)) {
             capsuleView?.let { runCatching { wm.removeView(it) } }
             capsuleView = null
             capsuleParams = null

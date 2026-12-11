@@ -1487,6 +1487,7 @@
   <string name="chat_queue_images_only">[%1$d images]</string>
   <string name="chat_queue_files_only">[%1$d files]</string>
   <string name="appearance_runtime_glow">Running Edge Light</string>
+  <string name="appearance_runtime_glow_summary">While Pangxiaopang operates your screen, a thin light runs around the edges. Background work shows in Live Updates instead.</string>
     <string name="background_task_preparing">Preparing task</string>
     <string name="background_task_waiting_gui">Waiting for foreground control</string>
     <string name="background_preview_paused">You\'re in control</string>
@@ -1757,7 +1758,7 @@
     <string name="desktop_link_fluid_cloud">Live activity (fluid cloud)</string>
     <string name="desktop_link_fluid_cloud_summary">Show a capsule while computer tasks run (Android 16+)</string>
   <string name="desktop_link_glow">Glow for computer tasks too</string>
-  <string name="desktop_link_glow_summary">While a computer task runs, show the screen glow too. Style, brightness and ring position follow Appearance settings.</string>
+  <string name="desktop_link_glow_summary">While a computer task runs, show the screen glow too. Colours follow Appearance settings.</string>
     <string name="desktop_link_sound">Sound and vibration</string>
     <string name="desktop_link_sound_summary">Reminders ring and vibrate; off keeps them silent</string>
     <string name="desktop_link_reminders_title">Reminders</string>

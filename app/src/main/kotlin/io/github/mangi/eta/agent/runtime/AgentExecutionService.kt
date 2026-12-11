@@ -533,6 +533,22 @@ internal class AgentExecutionService : Service() {
         }
 
         internal fun usesSystemTaskSurface(): Boolean = Build.VERSION.SDK_INT >= 36
+
+        /**
+         * 系统会把运行中的任务显示成流体云 / 实况通知：Android 16 起、通知开着、没有关掉这个 App 的实况通知。
+         * 不满足时后台任务在屏幕上什么都看不到，由状态栏下的小胶囊兜底（2026121102）。
+         */
+        internal fun liveUpdatesAvailable(context: Context): Boolean {
+            if (!usesSystemTaskSurface() || !taskNotificationsEnabled(context)) return false
+            promotionAllowedForTest?.let { return it }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            // 读不到时按「有」处理，和以前一样不出胶囊，免得流体云和胶囊同时出现。
+            return runCatching { manager.canPostPromotedNotifications() }.getOrDefault(true)
+        }
+
+        /** 本机测试（Robolectric）不模拟实况通知权限，固定读成「没有」；测试里用它指定。 */
+        @androidx.annotation.VisibleForTesting
+        @Volatile internal var promotionAllowedForTest: Boolean? = null
         internal fun taskNotificationsEnabled(context: Context): Boolean {
             val manager = context.getSystemService(NotificationManager::class.java)
             return manager.areNotificationsEnabled() &&
@@ -678,7 +694,7 @@ internal class AgentExecutionService : Service() {
                 builder.setStyle(Notification.ProgressStyle().setProgressIndeterminate(progressing)
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1))))
                     .setProgress(if (completed) task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1) else task.plan?.current ?: task.step?.coerceAtLeast(0) ?: 0))
-                    .setShortCriticalText(shortText(context, task.status, completed))
+                    .setShortCriticalText(planShortText(task, completed) ?: shortText(context, task.status, completed))
                 if (progressing && task.runId == liveOwner) builder.extras.putBoolean("android.requestPromotedOngoing", true)
             }
             return builder.build()
@@ -711,6 +727,21 @@ internal class AgentExecutionService : Service() {
                 .putExtra(EXTRA_RUN_ID, runId).putExtra(EXTRA_NOTIFICATION_ID, id)
             val pending = PendingIntent.getService(context, 2, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return Notification.Action.Builder(Icon.createWithResource(context, icon), context.getString(label), pending).build()
+        }
+
+        /**
+         * 有计划的任务在干活时，状态栏胶囊（流体云收起时）显示「3/7」：苹果实时活动收起时只放最要紧的一条，
+         * 进度比「执行中」有用。排队、暂停、你在操作、需要你、收尾和结束仍显示文字。
+         */
+        internal fun planShortText(task: TaskNotificationState, completed: Boolean): String? {
+            val plan = task.plan ?: return null
+            if (completed || task.paused || plan.total < 2 || plan.current !in 1..plan.total) return null
+            return when (task.status) {
+                AgentOverlayStatus.Preparing, AgentOverlayStatus.SupplementReceived, AgentOverlayStatus.Continuing,
+                is AgentOverlayStatus.BackgroundScreen, is AgentOverlayStatus.RunningTool, is AgentOverlayStatus.HostedToolRunning,
+                AgentOverlayStatus.Reasoning, AgentOverlayStatus.WaitingForModel -> "${plan.current}/${plan.total}"
+                else -> null
+            }
         }
 
         private fun shortText(context: Context, status: AgentOverlayStatus, completed: Boolean): String = context.getString(

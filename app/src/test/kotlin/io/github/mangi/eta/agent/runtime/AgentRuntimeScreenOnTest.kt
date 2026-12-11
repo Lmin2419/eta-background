@@ -248,10 +248,69 @@ class AgentRuntimeScreenOnTest {
         }
     }
 
+    /**
+     * 2026121102：四周流光只表示「AI 正在动你眼前的屏幕」。后台干活不亮；拿到屏幕操作权时亮（画流光的窗口，
+     * 不是保持亮屏的 1×1 空窗口）；交还屏幕而任务还在后台继续时撤掉流光，亮一下交还提示。
+     */
+    @Test
+    @Config(sdk = [37])
+    fun edgeGlowLightsOnlyWhileTheAgentOperatesTheRealScreen() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            val run = service.registerRun("glow-handover", ownsGui = false)
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+            service.invoke("publishExecutionState")
+            fun visualGlow() = service.field<ComposeView?>("glowView") != null && service.field<Boolean>("glowWindowVisual")
+            assertFalse("后台屏幕、查网页、思考时不亮四周流光", visualGlow())
+
+            val control = service.field<GuiControlCoordinator>("guiControl").openRun(run.runId, run.session.controller)
+            control.withAction { }
+            service.invoke("publishExecutionState")
+            assertTrue("AI 开始点按你的屏幕时亮流光", visualGlow())
+            val glowParams = service.field<android.view.WindowManager.LayoutParams>("glowParams")
+            assertEquals(android.view.WindowManager.LayoutParams.MATCH_PARENT, glowParams.width)
+            assertNull("还在操作时不放交还提示", service.field<ComposeView?>("endPulseView"))
+
+            control.release()
+            service.invoke("publishExecutionState")
+            assertFalse("交还屏幕后任务在后台继续，不再亮流光", visualGlow())
+            assertTrue("任务还没结束", AgentRuntimeService.tasks.value.any { it.runId == run.runId && !it.completed })
+            org.junit.Assert.assertNotNull("交还屏幕时亮一下再暗下去", service.field<ComposeView?>("endPulseView"))
+        } finally {
+            controller.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
+    /** 你按了暂停：流光撤掉，但这不是交还屏幕，不放交还提示。 */
+    @Test
+    @Config(sdk = [37])
+    fun userPauseRemovesTheGlowWithoutTheHandBackPulse() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            val run = service.registerRun("glow-pause", ownsGui = true)
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+            service.invoke("publishExecutionState")
+            assertTrue(service.field<Boolean>("glowWindowVisual"))
+            assertTrue(service.field<GuiControlCoordinator>("guiControl").pauseForUser(run.runId))
+            service.invoke("publishExecutionState")
+            assertNull(service.field<ComposeView?>("glowView").takeIf { service.field<Boolean>("glowWindowVisual") })
+            assertNull(service.field<ComposeView?>("endPulseView"))
+        } finally {
+            controller.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
     @Test
     @Config(sdk = [37])
     fun systemTaskSurfaceKeepsOnlyTheGlowAndNotificationControlsTargetTheirOriginalRun() {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        AgentExecutionService.promotionAllowedForTest = true
         val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
         try {
             val service = serviceController.get()
@@ -281,6 +340,31 @@ class AgentRuntimeScreenOnTest {
             shadowOf(Looper.getMainLooper()).idle()
             assertFalse(second.session.controller.isCancelled)
         } finally {
+            AgentExecutionService.promotionAllowedForTest = null
+            serviceController.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
+    /** 2026121102：Android 16 上关了这个 App 的实况通知时，流体云不会出现，后台任务由状态栏下的小胶囊兜底。 */
+    @Test
+    @Config(sdk = [37])
+    fun withoutLiveUpdatesTheCapsuleShowsBackgroundWork() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        AgentExecutionService.promotionAllowedForTest = false
+        val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = serviceController.get()
+            service.registerRun("no-live-update", ownsGui = false)
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+            service.invoke("publishExecutionState")
+            org.junit.Assert.assertNotNull(service.field<ComposeView?>("capsuleView"))
+            assertFalse("后台干活仍不亮四周流光", service.field<ComposeView?>("glowView") != null && service.field<Boolean>("glowWindowVisual"))
+            AgentExecutionService.promotionAllowedForTest = true
+            service.invoke("publishExecutionState")
+            org.junit.Assert.assertNull("有流体云时胶囊让给系统", service.field<ComposeView?>("capsuleView"))
+        } finally {
+            AgentExecutionService.promotionAllowedForTest = null
             serviceController.destroy()
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
         }

@@ -1352,6 +1352,7 @@
   <string name="chat_queue_images_only">[%1$d 張圖片]</string>
   <string name="chat_queue_files_only">[%1$d 個檔案]</string>
   <string name="appearance_runtime_glow">執行流光</string>
+  <string name="appearance_runtime_glow_summary">胖小胖在操作你的螢幕時，螢幕四周亮一圈細光；只在背景工作時不亮，進度看即時通知。</string>
   <string name="tools_background_group">背景應用程式操作</string>
   <string name="tool_background_open">開啟背景應用程式</string>
   <string name="tool_background_open_description">明確要求背景執行時使用虛擬螢幕。需要 Root 和無障礙服務；最多兩個不同應用程式並行，其他工作排隊。背景可在螢幕關閉後繼續；鎖屏不操作前臺，網路仍受省電策略影響。</string>
@@ -1636,7 +1637,7 @@
     <string name="desktop_link_fluid_cloud">流體雲 / 即時活動</string>
     <string name="desktop_link_fluid_cloud_summary">電腦有任務執行時顯示為膠囊（Android 16 以上）</string>
   <string name="desktop_link_glow">電腦任務也顯示流光</string>
-  <string name="desktop_link_glow_summary">電腦上有任務在跑時，手機螢幕也亮流光；樣式、亮度和光圈位置跟外觀設定裡的一樣。</string>
+  <string name="desktop_link_glow_summary">電腦上有任務在跑時，手機螢幕也亮流光；顏色跟外觀設定裡的一樣。</string>
     <string name="desktop_link_sound">響鈴和震動</string>
     <string name="desktop_link_sound_summary">提醒響鈴並震動；關閉時靜默提醒</string>
     <string name="desktop_link_reminders_title">提醒</string>

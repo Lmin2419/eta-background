@@ -1457,6 +1457,7 @@
   <string name="chat_queue_images_only">[%1$d 张图片]</string>
   <string name="chat_queue_files_only">[%1$d 个文件]</string>
   <string name="appearance_runtime_glow">运行流光</string>
+  <string name="appearance_runtime_glow_summary">胖小胖在操作你的屏幕时，屏幕四周亮一圈细光；只在后台干活时不亮，进度看流体云或通知。</string>
   <string name="tools_background_group">后台应用操作</string>
   <string name="tool_background_open">打开后台应用</string>
   <string name="tool_background_open_description">明确要求后台执行时使用虚拟屏。需要 Root 和无障碍服务；最多两个不同应用并行，其他任务排队。后台可在息屏后继续，锁屏时不执行前台操作；联网仍受系统省电策略影响。</string>
@@ -1741,7 +1742,7 @@
     <string name="desktop_link_fluid_cloud">流体云 / 实时活动</string>
     <string name="desktop_link_fluid_cloud_summary">电脑有任务运行时显示为胶囊（Android 16 及以上）</string>
   <string name="desktop_link_glow">电脑任务也显示流光</string>
-  <string name="desktop_link_glow_summary">电脑上有任务在跑时，手机屏幕也亮流光；样式、亮度和光圈位置跟外观设置里的一样。</string>
+  <string name="desktop_link_glow_summary">电脑上有任务在跑时，手机屏幕也亮流光；颜色跟外观设置里的一样。</string>
     <string name="desktop_link_sound">响铃和振动</string>
     <string name="desktop_link_sound_summary">提醒响铃并振动；关闭时静默提醒</string>
     <string name="desktop_link_reminders_title">提醒</string>
