@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121101 · A second pass against Apple's guidelines**
+**3.3.5 · 2026121102 · Running tasks: the edge glow only lights while the AI operates the screen**
 
-A new measuring probe checks every screen and every popup for type sizes, contrast, truncation, edge spacing and touch targets, in six appearances (classic light and dark, celadon, tide, mulberry light and dark), and everything it found, plus what the screenshots showed, was fixed. Large titles on detail pages now line up with the card edge; group headers, page intros and footers line up with row text, and footers use 13sp. Segmented controls and search fields use Apple's tertiary fill, and empty states show a large grey symbol. Tertiary text in light mode and all four dark themes now reaches 4.5:1, and sheet titles follow the page theme. Dropdown values are no longer cut off at a fixed width, menus can grow to 320dp so long options show in full, the floating "new task" button became a "+" in the top bar, and the first card on the usage page no longer slides under the large title.
+The glow around the screen edges now lights only while the AI holds control of the real screen (tapping, swiping or typing on what you see): it sweeps in when control starts, pulses once and fades when the screen is handed back or the task ends, and goes away as soon as you pause. Background work draws no glow; follow it in Live Updates or the notification instead, where tasks with a plan show "3/7" as the short status-bar text. On Android 16 with Live Updates turned off for the app, the small capsule under the status bar fills in. The top bar and camera ring stay removed because they compete with Live Updates for the same spot.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121101.apk](https://github.com/Lmin2419/eta-background/actions/runs/48870512360) · [Changelog](etax/README.md#release-2026121101)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121102.apk](https://github.com/Lmin2419/eta-background/actions/runs/48879040851) · [Changelog](etax/README.md#release-2026121102)
 
 ## What this branch adds
 
