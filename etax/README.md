@@ -71,6 +71,8 @@
 
 没改的：灰底按钮换 `controlFill` 后经典浅色珊瑚字只有 4.14，先不动；接口地址、技能简介有意只显示一行。
 
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/48870512360)（构建自 `e5bbbd6`）。APK artifact 较上期增加 4,136 字节。Linux CI 测试与 Lint、页面巡检通过（推送触发的那次被手动出包的同分支构建取代，出包这次跑全了）。新增测试：`HigProbe` 接入页面巡检（每屏、每个弹层量字号、对比度、截断、贴边、可点区，只记录）；`HigSweepTest`（`-PhigSweep`，六种外观只看不点、经典深色边点边量）；`Stage4CompletionTest` 改测顶栏「＋」新建常用任务（触控 ≥ 44dp、拖动后不挪位、嵌入任务页时由宿主请求打开编辑器）；`Stage8SavedTaskTest` 改测没有悬浮按钮、最后一项的菜单完整在屏上。
+
 <a id="release-2026121001"></a>
 
 ### 2026121001 · 输入框文字居中、图标扁平化

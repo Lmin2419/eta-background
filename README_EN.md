@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121001 · Centred text in input fields, flat icons**
+**3.3.5 · 2026121101 · A second pass against Apple's guidelines**
 
-A single line of text now sits in the vertical centre of the chat composer pill (it used to sit about 3dp high; phone chats and desktop sessions share it), and the floating window's note field got the same fix. The settings search field is visible again on the grey settings background. Every page crawl now measures every input field it sees and fails when a single-line field is more than 1.5dp off centre. Icons are flat: the launcher icon is a solid coral paw on plain white, drawn as a vector with no gradient, gloss, shadow or vignette; the in-app and splash paws lost their highlights, character monograms use solid colours, and the side-pane tiles and buttons use a hairline border instead of a drop shadow.
+A new measuring probe checks every screen and every popup for type sizes, contrast, truncation, edge spacing and touch targets, in six appearances (classic light and dark, celadon, tide, mulberry light and dark), and everything it found, plus what the screenshots showed, was fixed. Large titles on detail pages now line up with the card edge; group headers, page intros and footers line up with row text, and footers use 13sp. Segmented controls and search fields use Apple's tertiary fill, and empty states show a large grey symbol. Tertiary text in light mode and all four dark themes now reaches 4.5:1, and sheet titles follow the page theme. Dropdown values are no longer cut off at a fixed width, menus can grow to 320dp so long options show in full, the floating "new task" button became a "+" in the top bar, and the first card on the usage page no longer slides under the large title.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121001.apk](https://github.com/Lmin2419/eta-background/actions/runs/48575755414) · [Changelog](etax/README.md#release-2026121001)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121101.apk](https://github.com/Lmin2419/eta-background/actions/runs/48870512360) · [Changelog](etax/README.md#release-2026121101)
 
 ## What this branch adds
 
