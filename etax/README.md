@@ -73,7 +73,7 @@
 
 **内置浏览器不再录页面背景**：内置浏览器页用不到毛玻璃弹层的背景采样，之前一直在录整页画面做模糊，白白耗电；现在浏览器页关掉采样。
 
-APK 链接和测试结果待 CI 出包后补。新增 / 改动测试：`AgentExecutionServiceTest` 加后台命令通知（标题、正文、点击打开终端、「查看」「全部停止」、锁屏简版不含命令、和任务混合时回到普通通知）；`BackgroundTerminalJobsTest` 加两条（在跑的命令上报直到结束；root 未确认的命令不占通知）；`RootlessDeviceToolsTest` 加空键和 MENU；`DeviceStateMutationsTest` 加 `State:  ON/OFF`；`OfficialModelCatalogTest`、`ProviderRepositoryTest` 改测目录窗口默认生效、用户填的优先；`AgentConversationStoreTest` 加「清空选中后重启仍是空」。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49208799581)（构建自 `f345630`）。Linux CI 测试与 Lint、页面巡检、签名构建通过；前三次分别因一个语音测试偶发失败、CI 机器下载 Gradle 插件失败、测试超时没跑完，第四次重跑通过，都不是代码问题。新增 / 改动测试：`AgentExecutionServiceTest` 加后台命令通知（标题、正文、点击打开终端、「查看」「全部停止」、锁屏简版不含命令、和任务混合时回到普通通知）；`BackgroundTerminalJobsTest` 加两条（在跑的命令上报直到结束；root 未确认的命令不占通知）；`RootlessDeviceToolsTest` 加空键和 MENU；`DeviceStateMutationsTest` 加 `State:  ON/OFF`；`OfficialModelCatalogTest`、`ProviderRepositoryTest` 改测目录窗口默认生效、用户填的优先；`AgentConversationStoreTest` 加「清空选中后重启仍是空」。
 
 <a id="release-2026121102"></a>
 

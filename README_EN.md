@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121102 · Running tasks: the edge glow only lights while the AI operates the screen**
+**3.3.5 · 2026121401 · Following upstream v4.0.1: seven small fixes**
 
-The glow around the screen edges now lights only while the AI holds control of the real screen (tapping, swiping or typing on what you see): it sweeps in when control starts, pulses once and fades when the screen is handed back or the task ends, and goes away as soon as you pause. Background work draws no glow; follow it in Live Updates or the notification instead, where tasks with a plan show "3/7" as the short status-bar text. On Android 16 with Live Updates turned off for the app, the small capsule under the status bar fills in. The top bar and camera ring stay removed because they compete with Live Updates for the same spot.
+Starting a new task right after one ends no longer lets the previous "stop" request shut the background service down. When only background commands are still running, the notification shows the command, opens the terminal when tapped, and offers "View" and "Stop all"; the lock screen hides the command. The key-press tool checks key names first, Bluetooth state reads correctly on Android 17, models without a manually set context window compact automatically using the catalog window, deleting a conversation opens a fresh one next time, and the built-in browser no longer records the page background.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121102.apk](https://github.com/Lmin2419/eta-background/actions/runs/48879040851) · [Changelog](etax/README.md#release-2026121102)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121401.apk](https://github.com/Lmin2419/eta-background/actions/runs/49208799581) · [Changelog](etax/README.md#release-2026121401)
 
 ## What this branch adds
 
