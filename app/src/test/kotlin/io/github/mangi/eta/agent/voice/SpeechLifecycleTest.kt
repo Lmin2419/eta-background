@@ -228,8 +228,9 @@ class SpeechLifecycleTest {
                         request: io.github.mangi.eta.agent.model.ProviderRequest,
                         runController: io.github.mangi.eta.agent.runtime.AgentRunController,
                         onEvent: (io.github.mangi.eta.agent.model.ProviderEvent) -> Unit,
-                    ) = io.github.mangi.eta.agent.model.ProviderResponse(org.json.JSONObject()
-                        .put("role", "assistant").put("content", reply()).put("finish_reason", "stop"))
+                    ) = io.github.mangi.eta.agent.model.ProviderResponse(
+                        io.github.mangi.eta.agent.model.AgentMessage.assistant(content = reply(), rawStopReason = "stop"),
+                    )
                 }
             },
         )

@@ -14,6 +14,7 @@ import org.json.JSONObject
 /** 解析 Vertex AI `streamGenerateContent?alt=sse` 响应，完整保留同轮回放所需的 `thoughtSignature`。 */
 internal class VertexGenerateContentStream(
     private val onEvent: (ProviderEvent) -> Unit,
+    private val origin: ProviderReplayOrigin = ProviderReplayOrigin.of(EndpointKind.VERTEX_GENERATE_CONTENT),
 ) {
     private data class RecordedCall(
         val id: String,
@@ -43,7 +44,7 @@ internal class VertexGenerateContentStream(
     private var usage = AgentTokenUsage()
     private var receivedChars = 0L
 
-    fun read(stream: InputStream, controller: AgentRunController): JSONObject {
+    fun read(stream: InputStream, controller: AgentRunController): AgentMessage.Assistant {
         readProviderSse(stream, controller, dispatchPartialFrameAtEof = false, onEvent = ::accept)
         return finish()
     }
@@ -189,7 +190,7 @@ internal class VertexGenerateContentStream(
         activeTextBlock = null
     }
 
-    private fun finish(): JSONObject {
+    private fun finish(): AgentMessage.Assistant {
         closeActiveThinking()
         closeActiveText()
         if (!usage.isEmpty) onEvent(ProviderEvent.Usage(usage))
@@ -220,38 +221,40 @@ internal class VertexGenerateContentStream(
         }
 
         val reason = if (calls.isNotEmpty()) "tool_calls" else "stop"
-        val result = JSONObject()
-            .put("role", "assistant")
-            .put("content", textBlocks.joinToString("\n") { it.content.toString() })
-            .put("finish_reason", reason)
-        if (thoughtChunks.any(String::isNotEmpty)) {
-            result.put("reasoning_content", thoughtChunks.joinToString("\n"))
+        val joinedText = textBlocks.joinToString("\n") { it.content.toString() }
+        val joinedThought = thoughtChunks.joinToString("\n").takeIf { thoughtChunks.any(String::isNotEmpty) }.orEmpty()
+        val blocks = buildList {
+            if (joinedThought.isNotEmpty()) {
+                add(AgentAssistantBlock.Thinking(thinking = joinedThought))
+            }
+            if (joinedText.isNotEmpty()) {
+                add(AgentAssistantBlock.Text(text = joinedText))
+            }
+            calls.forEach { call ->
+                add(
+                    AgentAssistantBlock.ToolCall(
+                        id = call.id,
+                        name = call.name,
+                        argumentsJson = call.argumentsJson,
+                    ),
+                )
+            }
         }
-        if (calls.isNotEmpty()) {
-            result.put(
-                "tool_calls",
-                JSONArray().also { target ->
-                    calls.forEach { call ->
-                        target.put(
-                            JSONObject()
-                                .put("id", call.id)
-                                .put("type", "function")
-                                .put(
-                                    "function",
-                                    JSONObject()
-                                        .put("name", call.name)
-                                        .put("arguments", call.argumentsJson),
-                                ),
-                        )
-                    }
-                },
+        val replayState = if (rawParts.isNotEmpty()) {
+            ProviderReplayState.VertexGenerateContent(
+                partsJson = rawParts.map(JSONObject::toString),
+                hasFunctionCall = calls.isNotEmpty(),
+                origin = origin,
             )
+        } else {
+            null
         }
-        if (rawParts.isNotEmpty()) {
-            val serializedParts = JSONArray().also { array -> rawParts.forEach(array::put) }
-            GeminiEphemeralState.attachVertexParts(result, serializedParts)
-        }
-        return result
+        return AgentMessage.Assistant(
+            blocks = blocks,
+            stopReason = AssistantStopReason.fromWireValue(reason),
+            rawStopReason = reason,
+            replayState = replayState,
+        )
     }
 
     private fun mergeUsage(raw: JSONObject) {

@@ -2,8 +2,6 @@ package io.github.mangi.eta.agent.model
 
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,26 +34,26 @@ class AgentBackgroundCompactionTest {
 
     private fun runPending() { val jobs = pending.toList(); pending.clear(); jobs.forEach(Runnable::run) }
 
-    private fun history(turns: Int = 8) = JSONArray().put(JSONObject().put("role", "system").put("content", "固定规则")).also { array ->
+    private fun history(turns: Int = 8): MutableList<AgentMessage> = mutableListOf<AgentMessage>(AgentMessage.system("固定规则")).also { list ->
         (1..turns).forEach { turn ->
-            array.put(AgentConversationCodec.toJsonObject(AgentModelClient.ConversationMessage("user", "问题 $turn")))
-            array.put(AgentConversationCodec.toJsonObject(AgentModelClient.ConversationMessage("assistant", "事实 $turn ".repeat(400))))
+            list += AgentMessage.userText("问题 $turn")
+            list += AgentMessage.assistant(content = "事实 $turn ".repeat(400))
         }
     }
 
-    private fun response(text: String) = ProviderResponse(
-        JSONObject().put("role", "assistant").put("content", text).put("finish_reason", "stop"),
-    )
+    private fun response(text: String) = ProviderResponse(AgentMessage.assistant(content = text, rawStopReason = "stop"))
+
+    private fun MutableList<AgentMessage>.isSummaryAt(index: Int) = (this[index] as? AgentMessage.Assistant)?.isContextSummary == true
 
     private fun provider(block: (ProviderRequest) -> ProviderResponse) = object : AgentProviderClient {
         override val id = "fixture"
-        override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, true, true, true, true, false, false)
+        override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = true)
         override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit) =
             block(request)
     }
 
     private fun session(
-        messages: JSONArray,
+        messages: MutableList<AgentMessage>,
         events: MutableList<AgentEvent>,
         provider: AgentProviderClient = provider { response("较早对话的摘要") },
         policy: BackgroundCompactionPolicy = BackgroundCompactionPolicy(key, startRatio = 0.6, keepRecentTurns = 4),
@@ -63,18 +61,17 @@ class AgentBackgroundCompactionTest {
     ) = AgentContextSession(config, messages, 1, "operation", provider, AgentRunController(), { emptySet() },
         { events += it }, { snapshots += it }, background = policy)
 
-    private fun users(messages: JSONArray) = (0 until messages.length()).map(messages::getJSONObject)
-        .filter { it.optString("role") == "user" }.map { it.optString("content") }
+    private fun users(messages: List<AgentMessage>) = messages.filterIsInstance<AgentMessage.User>().map { it.plainText() }
 
     @Test fun softLineStartsBackgroundAndLeavesForegroundUntouched() {
         val messages = history()
-        val before = messages.toString()
+        val before = messages.toList()
         val events = mutableListOf<AgentEvent>()
         val session = session(messages, events)
         session.observeInputTokens(65_000)
         session.compact()
         assertEquals(BackgroundCompactionRegistry.State.RUNNING, BackgroundCompactionRegistry.state(key))
-        assertEquals(before, messages.toString())
+        assertEquals(before, messages)
         assertTrue(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_BACKGROUND_STARTED })
         assertFalse(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_STARTED })
     }
@@ -87,11 +84,11 @@ class AgentBackgroundCompactionTest {
         session.compact()
         runPending()
         // 后台整理期间前台又多了一轮。
-        messages.put(AgentConversationCodec.toJsonObject(AgentModelClient.ConversationMessage("user", "问题 9")))
-        messages.put(AgentConversationCodec.toJsonObject(AgentModelClient.ConversationMessage("assistant", "回答 9")))
+        messages += AgentMessage.userText("问题 9")
+        messages += AgentMessage.assistant(content = "回答 9")
         session.observeInputTokens(66_000)
         session.compact()
-        assertTrue(messages.getJSONObject(1).optBoolean("_eta_context_summary"))
+        assertTrue(messages.isSummaryAt(1))
         assertEquals(listOf("问题 5", "问题 6", "问题 7", "问题 8", "问题 9"), users(messages))
         assertTrue(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_COMPLETED })
         assertNull(BackgroundCompactionRegistry.state(key))
@@ -99,20 +96,19 @@ class AgentBackgroundCompactionTest {
 
     @Test fun resultCarriesOverToNextTurnWhoseHistoryWasRebuiltFromStorage() {
         // 本轮：带服务商临时字段（推理内容）和一条屏幕观察消息。
-        val list = (0 until history().length()).map(history()::getJSONObject).toMutableList()
-        list[2].put("reasoning_content", "PRIVATE_THINKING")
-        list.add(3, JSONObject().put("role", "user").put("content", "屏幕观察").put("_eta_observation", true))
-        val first = JSONArray().also { array -> list.forEach(array::put) }
+        val first = history()
+        first[2] = (first[2] as AgentMessage.Assistant).let { it.copy(blocks = listOf(AgentAssistantBlock.Thinking("PRIVATE_THINKING")) + it.blocks) }
+        first.add(3, AgentMessage.userText("屏幕观察", origin = AgentUserTurnOrigin.OBSERVATION))
         val events = mutableListOf<AgentEvent>()
         val turn1 = session(first, events)
         turn1.observeInputTokens(65_000)
         turn1.compact(final = true)
         runPending()
         // 下一轮：历史从存储重建（没有推理内容和观察消息），末尾是新问题。
-        val second = history().also { it.put(AgentConversationCodec.toJsonObject(AgentModelClient.ConversationMessage("user", "问题 9"))) }
+        val second = history().also { it += AgentMessage.userText("问题 9") }
         val turn2 = session(second, events)
         turn2.compact()
-        assertTrue(second.getJSONObject(1).optBoolean("_eta_context_summary"))
+        assertTrue(second.isSummaryAt(1))
         assertEquals(listOf("问题 5", "问题 6", "问题 7", "问题 8", "问题 9"), users(second))
     }
 
@@ -123,11 +119,11 @@ class AgentBackgroundCompactionTest {
         session.observeInputTokens(65_000)
         session.compact()
         runPending()
-        messages.getJSONObject(1).put("content", "用户改过的问题 1")
-        val edited = messages.toString()
+        messages[1] = AgentMessage.userText("用户改过的问题 1")
+        val edited = messages.toList()
         session.observeInputTokens(65_000)
         session.compact()
-        assertEquals(edited, messages.toString())
+        assertEquals(edited, messages)
         assertTrue(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_BACKGROUND_DISCARDED })
     }
 
@@ -144,7 +140,7 @@ class AgentBackgroundCompactionTest {
         Thread { Thread.sleep(150); gate.countDown() }.start()
         session.compact()
         assertEquals(1, calls)
-        assertTrue(messages.getJSONObject(1).optBoolean("_eta_context_summary"))
+        assertTrue(messages.isSummaryAt(1))
         assertFalse(events.any { it is AgentEvent.ContextCompaction && it.phase == AgentEvent.ContextCompaction.PHASE_STARTED })
     }
 
@@ -155,7 +151,7 @@ class AgentBackgroundCompactionTest {
         val p = provider { request ->
             if (fail) throw AgentModelFailure("FIXTURE", false, "fixture failure")
             syncCalls++
-            assertTrue(request.messages.length() > 0)
+            assertTrue(request.messages.isNotEmpty())
             response("同步摘要")
         }
         repeat(2) {
@@ -204,13 +200,10 @@ class AgentBackgroundCompactionTest {
     @Test fun cutNeverSplitsToolBatchesAndKeepsRecentTurns() {
         val messages = history(6)
         // 第 3 轮的回答带一个工具调用：切点不能落在调用与结果之间。
-        val call = JSONObject().put("role", "assistant").put("content", "")
-            .put("tool_calls", JSONArray().put(JSONObject().put("id", "call-1").put("type", "function")
-                .put("function", JSONObject().put("name", "read").put("arguments", "{}"))))
-        val result = JSONObject().put("role", "tool").put("tool_call_id", "call-1").put("content", "结果")
-        val list = (0 until messages.length()).map(messages::getJSONObject).toMutableList()
-        list.add(6, call); list.add(7, result)
-        val rebuilt = JSONArray().also { array -> list.forEach(array::put) }
+        val call = AgentMessage.assistant(toolCalls = listOf(AgentModelClient.ToolCall("call-1", "read", "{}")))
+        val result = AgentMessage.ToolResult(toolCallId = "call-1", content = "结果", toolName = "read")
+        val rebuilt = messages.toMutableList()
+        rebuilt.add(6, call); rebuilt.add(7, result)
         val events = mutableListOf<AgentEvent>()
         val session = session(rebuilt, events, policy = BackgroundCompactionPolicy(key, 0.6, keepRecentTurns = 2))
         session.observeInputTokens(65_000)
@@ -219,7 +212,7 @@ class AgentBackgroundCompactionTest {
         session.compact()
         val remaining = users(rebuilt)
         assertEquals(listOf("问题 5", "问题 6"), remaining)
-        val tail = (0 until rebuilt.length()).map(rebuilt::getJSONObject)
-        assertFalse(tail.any { it.optString("role") == "tool" && tail.none { m -> m.has("tool_calls") } })
+        assertFalse(rebuilt.any { it is AgentMessage.ToolResult } &&
+            rebuilt.none { it is AgentMessage.Assistant && it.toolCalls.isNotEmpty() })
     }
 }

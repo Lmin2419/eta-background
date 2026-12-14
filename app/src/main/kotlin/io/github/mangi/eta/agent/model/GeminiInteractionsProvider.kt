@@ -12,12 +12,7 @@ internal object GeminiInteractionsProvider : AgentProviderClient {
     override val id: String = "gemini_interactions"
     override val capabilities = ProviderCapabilities(
         endpoint = EndpointKind.GEMINI_INTERACTIONS,
-        streamingText = true,
-        streamingToolCalls = true,
-        imageInput = true,
         toolResultImages = false,
-        strictTools = false,
-        parallelToolCalls = true,
     )
 
     override fun complete(
@@ -46,8 +41,11 @@ internal object GeminiInteractionsProvider : AgentProviderClient {
             if (!response.isSuccessful) throw AgentModelFailure.http(
                 response.code, response.peekBody(16_384).string(), includeParameterDetails = true,
             )
-            val assistant = GeminiInteractionsStream(report).read(response.body.byteStream(), runController)
-            report(ProviderEvent.Completed(assistant.optString("finish_reason")))
+            val assistant = GeminiInteractionsStream(
+                onEvent = report,
+                origin = ProtocolCompat.replayOrigin(EndpointKind.GEMINI_INTERACTIONS, config),
+            ).read(response.body.byteStream(), runController)
+            report(ProviderEvent.Completed(assistant.rawStopReason.ifBlank { null }))
             ProviderResponse(assistant)
         }
     }

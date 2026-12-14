@@ -2,7 +2,9 @@ package io.github.mangi.eta.agent.model
 
 import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
 import io.github.mangi.eta.agent.runtime.AgentRunController
-import org.json.JSONArray
+import java.io.IOException
+import java.net.SocketTimeoutException
+import javax.net.ssl.SSLHandshakeException
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,9 +14,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import java.io.IOException
-import java.net.SocketTimeoutException
-import javax.net.ssl.SSLHandshakeException
 
 class AgentModelRetryTest {
     @Test
@@ -126,8 +125,13 @@ class AgentModelRetryTest {
     ) = retry.complete(
         initialRound = 1,
         request = ProviderRequest(
-            AgentModelClient.ModelConfig(baseUrl = "https://example.invalid", apiKey = "test-key", model = "test-model", systemPrompt = ""),
-            JSONArray(), JSONArray(),
+            AgentModelClient.ModelConfig(
+                baseUrl = "https://example.invalid",
+                apiKey = "test-key",
+                model = "test-model",
+                systemPrompt = "",
+            ),
+            emptyList(),
         ),
         provider = provider,
         controller = controller,
@@ -136,12 +140,12 @@ class AgentModelRetryTest {
         discardAttemptReasoning = {},
     )
 
-    private fun response() = ProviderResponse(JSONObject().put("content", "完成").put("finish_reason", "stop"))
+    private fun response() = ProviderResponse(AgentMessage.assistant(content = "完成", rawStopReason = "stop"))
 
     private fun provider(action: (ProviderRequest, (ProviderEvent) -> Unit) -> ProviderResponse) =
         object : AgentProviderClient {
             override val id = "test"
-            override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, true, true, true, false, false, false)
+            override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = false)
             override fun complete(
                 request: ProviderRequest,
                 runController: AgentRunController,

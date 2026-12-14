@@ -1,13 +1,12 @@
 package io.github.mangi.eta.agent.model
 
-import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRunController
-import org.json.JSONArray
+import io.github.mangi.eta.agent.runtime.AgentEvent
 
 /** 管理可替换的模型上下文；持久快照先提交，运行 transcript 始终追加。 */
 internal class AgentContextSession(
     private val config: AgentModelClient.ModelConfig,
-    private val messages: JSONArray,
+    private val messages: MutableList<AgentMessage>,
     private val systemCount: Int,
     private val operationId: String,
     private val provider: AgentProviderClient,
@@ -17,9 +16,9 @@ internal class AgentContextSession(
     private val onContextSnapshot: (AgentContextSnapshot) -> Unit,
     private val transcriptSize: () -> Int = { 0 },
     private val roleplay: Boolean = false,
-    private val mainToolsProvider: () -> JSONArray = { JSONArray() },
+    private val mainToolsProvider: () -> List<AgentToolDefinition> = ::emptyList,
     private val mainSessionId: String = operationId,
-    private val messageProjector: ((JSONArray) -> JSONArray)? = null,
+    private val messageProjector: ((List<AgentMessage>) -> List<AgentMessage>)? = null,
     private val enableCacheReuse: Boolean = false,
     private val background: BackgroundCompactionPolicy? = null,
 ) {
@@ -27,9 +26,14 @@ internal class AgentContextSession(
     private var inputTokens: Int? = null
     private var compacted = false
     private var consumedSupplementCount = 0
-    private var consumedUserTurns = (systemCount until messages.length()).sumOf {
-        val message = messages.getJSONObject(it)
-        message.optInt("_eta_compacted_users") + if (message.optString("role") == "user") 1 else 0
+    private var consumedUserTurns = (systemCount until messages.size).sumOf { index ->
+        when (val message = messages[index]) {
+            is AgentMessage.User -> 1
+            is AgentMessage.Assistant -> message.summaryMeta?.compactedUserTurns ?: 0
+            is AgentMessage.System,
+            is AgentMessage.ToolResult,
+            -> 0
+        }
     }
     private var committedSnapshot: AgentContextSnapshot? = null
 
@@ -44,7 +48,7 @@ internal class AgentContextSession(
         consumedSupplementCount++
     }
 
-    private fun publishSnapshot(candidate: JSONArray = messages) {
+    private fun publishSnapshot(candidate: List<AgentMessage> = messages) {
         if (!compacted) return
         val snapshot = createSnapshot(candidate)
         snapshot.encode()
@@ -52,7 +56,7 @@ internal class AgentContextSession(
         committedSnapshot = snapshot
     }
 
-    private fun createSnapshot(candidate: JSONArray): AgentContextSnapshot {
+    private fun createSnapshot(candidate: List<AgentMessage>): AgentContextSnapshot {
         val history = durableHistory(candidate)
         return AgentContextSnapshot(
             operationId = operationId,
@@ -82,8 +86,14 @@ internal class AgentContextSession(
                 runController.throwIfCancelled()
                 if (!final) throw failure
                 committedSnapshot = createSnapshot(messages)
-                onEvent(AgentEvent.ContextCompaction(operationId, "failed", before,
-                    reasonCode = "CONTEXT_CHECKPOINT_FAILED"))
+                onEvent(
+                    AgentEvent.ContextCompaction(
+                        operationId,
+                        "failed",
+                        before,
+                        reasonCode = "CONTEXT_CHECKPOINT_FAILED",
+                    ),
+                )
             }
             return
         }
@@ -100,7 +110,9 @@ internal class AgentContextSession(
                 messageProjector = messageProjector,
                 enableCacheReuse = enableCacheReuse,
             ).compactWithOutcome(
-                messages, systemCount, sensitiveIds(),
+                messages,
+                systemCount,
+                sensitiveIds(),
             )
             val candidate = outcome.messages
             runController.throwIfCancelled()
@@ -112,8 +124,8 @@ internal class AgentContextSession(
                 compacted = wasCompacted
                 throw failure
             }
-            while (messages.length() > 0) messages.remove(messages.length() - 1)
-            for (index in 0 until candidate.length()) messages.put(candidate.getJSONObject(index))
+            messages.clear()
+            messages.addAll(candidate)
             inputTokens = null
             onEvent(
                 AgentEvent.ContextCompaction(
@@ -128,8 +140,14 @@ internal class AgentContextSession(
             )
         } catch (failure: Exception) {
             runController.throwIfCancelled()
-            onEvent(AgentEvent.ContextCompaction(operation, "failed", before,
-                reasonCode = (failure as? AgentModelFailure)?.code ?: "CONTEXT_SUMMARY_FAILED"))
+            onEvent(
+                AgentEvent.ContextCompaction(
+                    operation,
+                    "failed",
+                    before,
+                    reasonCode = (failure as? AgentModelFailure)?.code ?: "CONTEXT_SUMMARY_FAILED",
+                ),
+            )
             if (!final) throw failure
             // 已完成的回答仍成功交付；完整快照随终态 outbox 保存，不依赖先前检查点写入成功。
             committedSnapshot = createSnapshot(messages)
@@ -165,8 +183,8 @@ internal class AgentContextSession(
         return false
     }
 
-    private fun historyCopy(): List<org.json.JSONObject> =
-        (systemCount until messages.length()).map { org.json.JSONObject(messages.getJSONObject(it).toString()) }
+    /** 消息是不可变的，拷一份列表就能交给后台线程。 */
+    private fun historyCopy(): List<AgentMessage> = messages.subList(systemCount, messages.size).toList()
 
     private fun startBackground(policy: BackgroundCompactionPolicy, before: Int) {
         val history = historyCopy()
@@ -174,7 +192,7 @@ internal class AgentContextSession(
         var keepFrom = -1
         for (index in history.indices.reversed()) {
             val message = history[index]
-            if (message.optString("role") == "user" && !message.has("_eta_observation")) {
+            if (message is AgentMessage.User && !message.isTransientObservation) {
                 seen++
                 if (seen == policy.keepRecentTurns) { keepFrom = index; break }
             }
@@ -185,21 +203,18 @@ internal class AgentContextSession(
         val durablePrefix = history.take(cut).filterNot(BackgroundCompactionRegistry::isObservation)
         val fingerprint = BackgroundCompactionRegistry.fingerprint(durablePrefix)
         val durableCut = durablePrefix.size
-        val systemMessages = (0 until systemCount).map { org.json.JSONObject(messages.getJSONObject(it).toString()) }
+        val systemMessages = messages.take(systemCount)
         val followsConversation = policy.modelConfig == null
         val compactionConfig = policy.modelConfig ?: config
         val client = if (followsConversation) provider
             else (policy.providerFactory ?: ProviderClientFactory::getClient)(compactionConfig)
         val sensitive = sensitiveIds().toSet()
-        val tools = JSONArray(mainToolsProvider().toString())
+        val tools = mainToolsProvider().toList()
         val projector = messageProjector
         val sessionId = "$mainSessionId-compact"
         val cacheReuse = enableCacheReuse && followsConversation
         val started = BackgroundCompactionRegistry.start(policy.key) {
-            val source = JSONArray().apply {
-                systemMessages.forEach(::put)
-                history.take(cut).forEach(::put)
-            }
+            val source = systemMessages + history.take(cut)
             // 独立的运行控制：前台这一轮结束或被取消，后台整理照常完成，下一轮开头接上。
             val outcome = AgentContextCompactor(
                 config = compactionConfig,
@@ -211,8 +226,15 @@ internal class AgentContextSession(
                 messageProjector = projector,
                 enableCacheReuse = cacheReuse,
             ).compactWithOutcome(source, systemCount, sensitive, protectLatestUser = false)
-            val summary = (systemCount until outcome.messages.length()).map { outcome.messages.getJSONObject(it) }
-            BackgroundCompactionRegistry.Result(durableCut, fingerprint, summary, outcome.usage, outcome.archiveId)
+            BackgroundCompactionRegistry.Result(
+                cut = durableCut,
+                fingerprint = fingerprint,
+                summary = outcome.messages.drop(systemCount),
+                usage = outcome.usage,
+                archiveId = outcome.archiveId,
+                summaryText = outcome.summaryText,
+                coveredUserTurns = outcome.coveredUserTurns,
+            )
         }
         if (started) {
             onEvent(AgentEvent.ContextCompaction(java.util.UUID.randomUUID().toString(),
@@ -229,7 +251,7 @@ internal class AgentContextSession(
         }
         val ready = BackgroundCompactionRegistry.takeReady(policy.key) ?: return false
         val before = inputTokens
-        val history = (systemCount until messages.length()).map { messages.getJSONObject(it) }
+        val history = messages.subList(systemCount, messages.size).toList()
         // 在当前历史里找到第 cut 条持久消息之后的位置；被压范围变过（编辑、删除、重新生成）就丢弃。
         var durableSeen = 0
         var position = -1
@@ -245,10 +267,22 @@ internal class AgentContextSession(
                 AgentEvent.ContextCompaction.PHASE_BACKGROUND_DISCARDED, before, reasonCode = "BACKGROUND_STALE"))
             return false
         }
-        val candidate = JSONArray()
-        for (index in 0 until systemCount) candidate.put(messages.getJSONObject(index))
-        ready.summary.forEach(candidate::put)
-        history.drop(position).forEach(candidate::put)
+        val candidate = buildList {
+            addAll(messages.take(systemCount))
+            addAll(ready.summary)
+            // 新摘要改变了前缀；后面保留的消息去掉旧的原生回放项与思考签名（与同步压缩一致）。
+            history.drop(position).forEach { message ->
+                add(
+                    when (message) {
+                        is AgentMessage.Assistant -> message.withoutReplayState()
+                        is AgentMessage.User -> if (message.isRunStart) message.copy(isRunStart = false) else message
+                        is AgentMessage.System,
+                        is AgentMessage.ToolResult,
+                        -> message
+                    },
+                )
+            }
+        }
         val wasCompacted = compacted
         compacted = true
         try {
@@ -260,10 +294,9 @@ internal class AgentContextSession(
                 AgentEvent.ContextCompaction.PHASE_BACKGROUND_DISCARDED, before, reasonCode = "CONTEXT_CHECKPOINT_FAILED"))
             return false
         }
-        while (messages.length() > 0) messages.remove(messages.length() - 1)
-        for (index in 0 until candidate.length()) messages.put(candidate.getJSONObject(index))
+        messages.clear()
+        messages.addAll(candidate)
         inputTokens = null
-        val summaryMessage = ready.summary.lastOrNull { it.optBoolean("_eta_context_summary") }
         onEvent(
             AgentEvent.ContextCompaction(
                 operationId = java.util.UUID.randomUUID().toString(),
@@ -271,19 +304,16 @@ internal class AgentContextSession(
                 tokensBefore = before,
                 usage = ready.usage,
                 archiveId = ready.archiveId,
-                summaryText = summaryMessage?.optString("content")?.let(AgentContextCompactor::stripArchiveHeader).orEmpty(),
-                coveredUserTurns = summaryMessage?.optInt("_eta_compacted_users") ?: 0,
+                summaryText = ready.summaryText,
+                coveredUserTurns = ready.coveredUserTurns,
             ),
         )
         return true
     }
 
-    private fun durableHistory(source: JSONArray): List<AgentModelClient.ConversationMessage> {
-        val durable = JSONArray()
-        for (index in systemCount until source.length()) {
-            val message = source.getJSONObject(index)
-            if (!message.optBoolean("_eta_observation")) durable.put(message)
-        }
+    private fun durableHistory(source: List<AgentMessage>): List<AgentModelClient.ConversationMessage> {
+        val durable = source.subList(systemCount, source.size)
+            .filterNot { it is AgentMessage.User && it.isTransientObservation }
         return AgentConversationCodec.transcript(durable, 0, sensitiveIds())
     }
 

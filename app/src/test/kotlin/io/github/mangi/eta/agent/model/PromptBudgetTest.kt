@@ -17,8 +17,7 @@ class PromptBudgetTest {
         for ((label, terminal, browser) in listOf(Triple("chat-only", false, false), Triple("full", true, true))) {
             val messages = AgentPromptBuilder.buildSystemMessages(config(terminal, browser), SkillContext.EMPTY,
                 AgentMemoryContext.DISABLED, rootAvailable = true)
-            val contents = (0 until messages.length()).map(messages::getJSONObject)
-                .filter { it.getString("role") == "system" }.map { it.getString("content") }
+            val contents = messages.map { it.content }
             val cjk = contents.sumOf { part -> part.count { it.code >= 0x2E80 } }
             report.appendLine("$label total=${contents.sumOf { it.length }} cjk=$cjk parts=${contents.map { it.length }}")
             File("build/reports").mkdirs()
@@ -27,8 +26,7 @@ class PromptBudgetTest {
         for (root in listOf(true, false)) {
             val messages = AgentPromptBuilder.buildSystemMessages(config(true, true), SkillContext.EMPTY,
                 AgentMemoryContext.DISABLED, rootAvailable = root)
-            File("build/reports/prompt-root-$root.txt").writeText((0 until messages.length()).map(messages::getJSONObject)
-                .filter { it.getString("role") == "system" }.joinToString("\n") { it.getString("content") })
+            File("build/reports/prompt-root-$root.txt").writeText(messages.joinToString("\n") { it.content })
         }
         File("build/reports").mkdirs()
         File("build/reports/prompt-budget.txt").writeText(report.toString())

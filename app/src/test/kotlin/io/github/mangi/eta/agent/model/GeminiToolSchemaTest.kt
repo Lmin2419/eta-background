@@ -22,7 +22,7 @@ class GeminiToolSchemaTest {
                 providerType = ProviderTypes.GEMINI, systemPrompt = "",
                 reasoningEffort = ReasoningEffort.DEFAULT,
             ),
-            JSONArray().put(AgentConversationCodec.userTextMessage("测试")), catalog,
+            listOf(AgentMessage.userText("测试")), AgentToolDefinition.fromJsonArray(catalog),
         )
         val projected = request.getJSONArray("tools").getJSONObject(1).getJSONObject("parameters")
         assertEquals(original, catalog.toString())

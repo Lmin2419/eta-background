@@ -3,7 +3,6 @@ package io.github.mangi.eta.agent.model
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
 import io.github.mangi.eta.data.model.ReasoningEffort
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -55,25 +54,22 @@ class GuiRoundEffortTest {
         val seen = mutableListOf<ReasoningEffort?>()
         val provider = object : AgentProviderClient {
             override val id = "scripted"
-            override val capabilities = ProviderCapabilities(
-                endpoint = EndpointKind.CHAT_COMPLETIONS, streamingText = true, streamingToolCalls = true,
-                imageInput = true, toolResultImages = false, strictTools = false, parallelToolCalls = false,
-            )
+            override val capabilities = ProviderCapabilities(endpoint = EndpointKind.CHAT_COMPLETIONS)
             override fun complete(request: ProviderRequest, runController: AgentRunController, onEvent: (ProviderEvent) -> Unit): ProviderResponse {
                 val names = replies[seen.size]
                 seen += request.config.reasoningEffort
-                val message = JSONObject().put("role", "assistant").put("content", if (names.isEmpty()) "完成" else "")
-                    .put("finish_reason", if (names.isEmpty()) "stop" else "tool_calls")
-                if (names.isNotEmpty()) message.put("tool_calls", JSONArray(names.mapIndexed { i, name ->
-                    JSONObject().put("id", "c${seen.size}-$i").put("type", "function")
-                        .put("function", JSONObject().put("name", name).put("arguments", "{}"))
-                }))
+                val message = AgentMessage.assistant(
+                    content = if (names.isEmpty()) "完成" else "",
+                    toolCalls = names.mapIndexed { i, name -> AgentModelClient.ToolCall("c${seen.size}-$i", name, "{}") },
+                    rawStopReason = if (names.isEmpty()) "stop" else "tool_calls",
+                )
                 return ProviderResponse(message)
             }
         }
         AgentLoop(
-            config = config(ReasoningEffort.HIGH), messages = JSONArray().put(AgentConversationCodec.userTextMessage("开始")),
-            tools = AgentToolCatalog.build(terminalTools = false, browserTools = false), provider = provider,
+            config = config(ReasoningEffort.HIGH), messages = mutableListOf<AgentMessage>(AgentMessage.userText("开始")),
+            tools = AgentToolDefinition.fromJsonArray(AgentToolCatalog.build(terminalTools = false, browserTools = false)),
+            provider = provider,
             toolExecutor = AgentModelClient.ToolExecutor { AgentModelClient.ToolResult(JSONObject().put("ok", true).toString()) },
             runController = AgentRunController(), traceFormatter = AgentTraceFormatter(), onEvent = {},
             completionReview = false, lightGuiRounds = lightGuiRounds,

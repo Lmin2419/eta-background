@@ -1,7 +1,6 @@
 package io.github.mangi.eta.agent.model
 
 import io.github.mangi.eta.agent.runtime.AgentTokenUsage
-import org.json.JSONObject
 import java.security.MessageDigest
 
 /**
@@ -23,9 +22,11 @@ internal object BackgroundCompactionRegistry {
     class Result(
         val cut: Int,
         val fingerprint: String,
-        val summary: List<JSONObject>,
+        val summary: List<AgentMessage>,
         val usage: AgentTokenUsage?,
         val archiveId: String,
+        val summaryText: String = "",
+        val coveredUserTurns: Int = 0,
     )
 
     enum class State { RUNNING, READY, FAILED }
@@ -94,9 +95,9 @@ internal object BackgroundCompactionRegistry {
 
     /**
      * 被压范围的指纹。下一轮的历史是从存储重建的（不带推理内容、服务商的临时状态和屏幕观察），
-     * 所以只比较「角色 + 文字 + 工具调用编号」，不比较原始 JSON；屏幕观察消息不参与。
+     * 所以只比较「角色 + 文字 + 工具调用编号」，不比较完整消息；屏幕观察消息不参与。
      */
-    fun fingerprint(messages: List<JSONObject>): String {
+    fun fingerprint(messages: List<AgentMessage>): String {
         val digest = MessageDigest.getInstance("SHA-256")
         messages.forEachIndexed { index, message ->
             if (index > 0) digest.update('\n'.code.toByte())
@@ -105,20 +106,23 @@ internal object BackgroundCompactionRegistry {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    fun isObservation(message: JSONObject): Boolean = message.optBoolean("_eta_observation")
+    fun isObservation(message: AgentMessage): Boolean =
+        message is AgentMessage.User && message.isTransientObservation
 
-    private fun normalized(message: JSONObject): String = buildString {
-        append(message.optString("role")).append('\u0001')
-        append(message.optString("tool_call_id")).append('\u0001')
-        when (val content = message.opt("content")) {
-            is String -> append(content.trim())
-            is org.json.JSONArray -> for (index in 0 until content.length()) {
-                val part = content.optJSONObject(index) ?: continue
-                if (part.optString("type") in setOf("text", "input_text", "output_text")) append(part.optString("text").trim())
+    private fun normalized(message: AgentMessage): String = buildString {
+        when (message) {
+            is AgentMessage.System -> append("system").append('\u0001').append('\u0001').append(message.content.trim())
+            is AgentMessage.User -> {
+                append("user").append('\u0001').append('\u0001')
+                message.parts.filterIsInstance<AgentUserContentPart.Text>().forEach { append(it.text.trim()) }
             }
-            else -> Unit
+            is AgentMessage.Assistant -> append("assistant").append('\u0001').append('\u0001').append(message.textContent.trim())
+            is AgentMessage.ToolResult -> append("tool").append('\u0001').append(message.toolCallId)
+                .append('\u0001').append(message.content.trim())
         }
         append('\u0001')
-        AgentConversationCodec.parseToolCalls(message).forEach { append(it.id).append(':').append(it.name).append(';') }
+        if (message is AgentMessage.Assistant) {
+            message.toolCalls.forEach { append(it.id).append(':').append(it.name).append(';') }
+        }
     }
 }

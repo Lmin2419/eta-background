@@ -66,10 +66,12 @@ class AgentCompactionProviderTest {
                         CustomBody("tool_choice", JsonPrimitive("required")),
                     ),
                 )
-                val tools = AgentToolCatalog.build(terminalTools = false, browserTools = false)
+                val tools = AgentToolDefinition.fromJsonArray(
+                    AgentToolCatalog.build(terminalTools = false, browserTools = false),
+                )
                 val request = ProviderRequest(
                     config = config,
-                    messages = JSONArray().put(AgentConversationCodec.userTextMessage("总结以下历史")),
+                    messages = listOf(AgentMessage.userText("总结以下历史")),
                     tools = tools,
                     purpose = ProviderRequestPurpose.COMPACTION,
                 )
@@ -122,22 +124,33 @@ class AgentCompactionProviderTest {
         server.start()
         try {
             listOf("user", "assistant", "system").forEach { role ->
-                val card = CharacterCardCodec.decodeJson("""{"name":"林舟","extensions":{"depth_prompt":{
-                    "prompt":"深度设定","depth":1,"role":"$role"}}}""")
+                val card = CharacterCardCodec.decodeJson(
+                    """{"name":"林舟","extensions":{"depth_prompt":{"prompt":"深度设定","depth":1,"role":"$role"}}}""",
+                )
                 val context = RoleplayRunContext("fixture", card, "用户", "", contextWindow = 128_000)
-                val source = JSONArray().put(context.personaMessage())
-                    .put(AgentConversationCodec.userTextMessage("第一句").put("_eta_message_id", "first"))
-                    .put(JSONObject().put("role", "assistant").put("content", "第二句"))
+                val source = listOf(
+                    context.personaMessage(),
+                    AgentMessage.userText("第一句").copy(messageId = "first"),
+                    AgentMessage.assistant(content = "第二句"),
+                )
                 val config = AgentModelClient.ModelConfig(
-                    baseUrl = "http://127.0.0.1:${server.address.port}", apiKey = "fixture",
-                    model = "fixture", systemPrompt = "",
+                    baseUrl = "http://127.0.0.1:${server.address.port}",
+                    apiKey = "fixture",
+                    model = "fixture",
+                    systemPrompt = "",
                 )
                 assertThrows(AgentModelFailure::class.java) {
-                    AnthropicMessagesProvider.complete(ProviderRequest(config, context.projectMessages(source), JSONArray()), AgentRunController())
+                    AnthropicMessagesProvider.complete(
+                        ProviderRequest(config, context.projectMessages(source)),
+                        AgentRunController(),
+                    )
                 }
                 val body = captured.get()
                 assertFalse(body.toString().contains("_eta_message_id"))
-                if (role == "system") assertTrue(body.getJSONArray("system").getJSONObject(0).getString("text").contains("深度设定")) else {
+                assertFalse(body.toString().contains("\"first\""))
+                if (role == "system") {
+                    assertTrue(body.getJSONArray("system").getJSONObject(0).getString("text").contains("深度设定"))
+                } else {
                     val text = body.getJSONArray("messages").toString()
                     assertTrue(text.indexOf("第一句") < text.indexOf("深度设定"))
                     assertTrue(text.indexOf("深度设定") < text.indexOf("第二句"))
@@ -161,15 +174,27 @@ class AgentCompactionProviderTest {
             server.start()
             try {
                 val config = AgentModelClient.ModelConfig(
-                    baseUrl = "http://127.0.0.1:${server.address.port}", apiKey = "fixture",
-                    model = "fixture", openAiEndpointMode = if (provider === OpenAiResponsesProvider) OpenAiEndpointMode.RESPONSES
-                        else OpenAiEndpointMode.CHAT_COMPLETIONS, systemPrompt = "总结规则", hostedWebSearchEnabled = true,
+                    baseUrl = "http://127.0.0.1:${server.address.port}",
+                    apiKey = "fixture",
+                    model = "fixture",
+                    openAiEndpointMode = if (provider === OpenAiResponsesProvider) {
+                        OpenAiEndpointMode.RESPONSES
+                    } else {
+                        OpenAiEndpointMode.CHAT_COMPLETIONS
+                    },
+                    systemPrompt = "总结规则",
+                    hostedWebSearchEnabled = true,
                     extraBodyJson = """{"tools":[{"type":"web_search"}],"input":"BAD_INPUT"}""",
                     customBody = listOf(CustomBody("messages", JsonPrimitive("BAD_MESSAGES"))),
                 )
-                val request = ProviderRequest(config,
-                    JSONArray().put(AgentConversationCodec.userTextMessage("总结以下历史")),
-                    AgentToolCatalog.build(terminalTools = false, browserTools = false), purpose = purpose)
+                val request = ProviderRequest(
+                    config = config,
+                    messages = listOf(AgentMessage.userText("总结以下历史")),
+                    tools = AgentToolDefinition.fromJsonArray(
+                        AgentToolCatalog.build(terminalTools = false, browserTools = false),
+                    ),
+                    purpose = purpose,
+                )
                 assertThrows(AgentModelFailure::class.java) {
                     provider.complete(request, AgentRunController())
                 }

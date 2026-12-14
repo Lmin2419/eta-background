@@ -34,7 +34,7 @@ class AgentCommonTaskPromptTest {
         assertEquals(toolsBefore, catalog().toString())
         assertFalse(before.contains("Private title"))
         assertFalse(before.contains("Private workflow"))
-        assertEquals("Custom provider instructions", prompt().getJSONObject(0).getString("content"))
+        assertEquals("Custom provider instructions", prompt()[0].content)
         assertTrue(before.contains("内置常用任务"))
         assertTrue(before.contains("读取或保存不等于执行或定时"))
         assertTrue(before.contains("当前用户要求和权限优先"))
@@ -57,8 +57,10 @@ class AgentCommonTaskPromptTest {
         val messages = AgentPromptBuilder.buildSystemMessages(config, SkillContext.EMPTY,
             AgentMemoryContext.DISABLED, rootAvailable = true)
         val tools = AgentToolCatalog.build(true, true, capabilities = AgentToolCapabilities(rootAvailable = true))
-        val chars = (0 until messages.length()).sumOf { messages.getJSONObject(it).getString("content").length }
-        val bytes = JSONObject().put("messages", messages).put("tools", tools).toString().toByteArray().size
+        val chars = messages.sumOf { it.content.length }
+        // 与线上请求体同形：每条系统消息是 {"role":"system","content":…}。
+        val wireMessages = JSONArray(messages.map { JSONObject().put("role", "system").put("content", it.content) })
+        val bytes = JSONObject().put("messages", wireMessages).put("tools", tools).toString().toByteArray().size
         assertTrue("Built-in system prompt grew to $chars characters", chars <= 6800)
         assertTrue("Built-in prefix and base schemas grew to $bytes bytes", bytes <= 78000)
     }
