@@ -21,6 +21,7 @@ internal class AgentContextSession(
     private val messageProjector: ((List<AgentMessage>) -> List<AgentMessage>)? = null,
     private val enableCacheReuse: Boolean = false,
     private val background: BackgroundCompactionPolicy? = null,
+    private val subagentsDigestProvider: (() -> String)? = null,
 ) {
     private val contextWindow = config.knownContextWindow
     private var inputTokens: Int? = null
@@ -109,6 +110,7 @@ internal class AgentContextSession(
                 mainSessionId = mainSessionId,
                 messageProjector = messageProjector,
                 enableCacheReuse = enableCacheReuse,
+                subagentsDigestProvider = subagentsDigestProvider,
             ).compactWithOutcome(
                 messages,
                 systemCount,

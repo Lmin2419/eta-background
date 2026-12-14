@@ -28,6 +28,7 @@ import kotlinx.serialization.json.Json
 import io.github.mangi.eta.agent.terminal.TerminalExecutionContext
 import org.json.JSONArray
 import org.json.JSONObject
+import io.github.mangi.eta.agent.subagent.SubagentActivitySnapshot
 
 internal object AgentModelClient {
     private val json = Json {
@@ -116,6 +117,10 @@ internal object AgentModelClient {
         assistantScreenContext: String = "",
         extraSystemContext: String = "",
         toolFilter: ((JSONArray) -> JSONArray)? = null,
+        maxRounds: Int? = null,
+        repeatToolBreakerEnabled: Boolean = false,
+        subagentsDigestProvider: (() -> String)? = null,
+        onForkHistoryProviderReady: ((() -> List<ConversationMessage>) -> Unit)? = null,
         onContextSnapshot: (AgentContextSnapshot) -> Unit = {},
         onTranscript: (List<ConversationMessage>) -> Unit = {},
         backgroundCompaction: BackgroundCompactionPolicy? = null,
@@ -264,7 +269,11 @@ internal object AgentModelClient {
             backgroundCompaction = backgroundCompaction.takeUnless { rewriteReply || compactOnly },
             completionReview = completionReview && !rewriteReply && !compactOnly,
             lightGuiRounds = lightGuiRounds && !rewriteReply && !compactOnly,
+            maxRounds = maxRounds,
+            repeatToolBreakerEnabled = repeatToolBreakerEnabled,
+            subagentsDigestProvider = subagentsDigestProvider,
         )
+        onForkHistoryProviderReady?.invoke(loop::completedHistoryForFork)
         val result = try {
             if (compactOnly) loop.compactOnly() else loop.run()
         } catch (throwable: Throwable) {
@@ -288,6 +297,9 @@ internal object AgentModelClient {
                 0,
                 result.sensitiveToolCallIds,
             ),
+            stopReason = result.stopReason,
+            sources = result.sources,
+            hasSensitiveReads = result.sensitiveToolCallIds.isNotEmpty(),
         )
     }
 
@@ -472,6 +484,9 @@ internal object AgentModelClient {
             val reasoningContent: String = "",
             val transcript: List<ConversationMessage> = emptyList(),
             val contextSnapshot: AgentContextSnapshot? = null,
+            val stopReason: String = SubagentActivitySnapshot.STOP_COMPLETED,
+            val sources: List<CitationSource> = emptyList(),
+            val hasSensitiveReads: Boolean = false,
         ) : ModelResponse
     }
 

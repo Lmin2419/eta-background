@@ -6,7 +6,6 @@ import io.github.mangi.eta.agent.imagegen.GeneratedImageActivityPayload
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.subagent.AgentSubagentToolCatalog
 import io.github.mangi.eta.agent.subagent.SubagentActivitySnapshot
-import io.github.mangi.eta.agent.subagent.SubagentProfile
 import io.github.mangi.eta.core.AppStrings
 import java.net.URI
 import java.util.Locale
@@ -93,7 +92,7 @@ internal class AgentTraceFormatter {
             "read_image" -> AppStrings.get(R.string.trace_arg_read_image, "查看图片")
             ImageGenToolCatalog.TOOL_NAME -> summarizeImageGenArguments(toolCall.argumentsJson)
             AgentSubagentToolCatalog.TOOL_NAME -> summarizeSubagentArguments(toolCall.argumentsJson)
-            AgentSubagentToolCatalog.PROFILE_TOOL_NAME -> summarizeSubagentProfileArguments(toolCall.argumentsJson)
+            AgentSubagentToolCatalog.LEGACY_PROFILE_TOOL_NAME -> summarizeSubagentProfileArguments(toolCall.argumentsJson)
             AgentConversationToolCatalog.READ_HISTORY ->
                 AppStrings.get(R.string.trace_arg_read_history, "读取当前会话历史")
             "memory_get", "character_memory_get", "memory_write", "character_memory_write" ->
@@ -409,10 +408,15 @@ internal class AgentTraceFormatter {
                     AppStrings.get(R.string.trace_res_image_gen_done, "图片生成完成")
                 }
             }
-            AgentSubagentToolCatalog.TOOL_NAME -> json?.let(::summarizeSubagentResult) ?: "完成"
-            AgentSubagentToolCatalog.PROFILE_TOOL_NAME -> json?.let(::summarizeSubagentProfileResult) ?: AppStrings.get(R.string.trace_res_done, "完成")
-            AgentConversationToolCatalog.READ_HISTORY -> AppStrings.get(R.string.trace_res_history_read, "已读取历史分页")
-            "observe_screen" -> if (result.images.isNotEmpty()) AppStrings.get(R.string.trace_res_screen_captured, "已截取当前屏幕") else AppStrings.get(R.string.trace_res_ui_captured, "已获取当前界面")
+            AgentSubagentToolCatalog.TOOL_NAME -> json?.let(::summarizeSubagentResult) ?: done
+            AgentSubagentToolCatalog.LEGACY_PROFILE_TOOL_NAME -> json?.let(::summarizeSubagentProfileResult) ?: done
+            AgentConversationToolCatalog.READ_HISTORY ->
+                AppStrings.get(R.string.trace_res_history_read, "已读取历史分页")
+            "observe_screen" -> if (result.images.isNotEmpty()) {
+                AppStrings.get(R.string.trace_res_screen_captured, "已截取当前屏幕")
+            } else {
+                AppStrings.get(R.string.trace_res_ui_captured, "已获取当前界面")
+            }
             "tap", "tap_element", "tap_area" -> AppStrings.get(R.string.trace_res_tapped, "已点击")
             "long_press", "long_press_element" -> AppStrings.get(R.string.trace_res_long_pressed, "已长按")
             "swipe" -> AppStrings.get(R.string.trace_res_swiped, "已滑动")
@@ -503,13 +507,15 @@ internal class AgentTraceFormatter {
 
     private fun summarizeSubagentArguments(argumentsJson: String): String = runCatching {
         val args = JSONObject(argumentsJson)
-        val resumeId = sanitizeSummaryValue(args.optString("resume"), 32)
-        val subagentType = sanitizeSummaryValue(args.optString("subagent_type"), 32)
-            .lowercase()
-            .ifBlank { if (resumeId.isNotBlank()) "subagent" else SubagentProfile.DEFAULT_TYPE }
+        val readonly = args.optBoolean("readonly", false)
+        val forked = args.optBoolean("fork", false)
+        val legacyType = sanitizeSummaryValue(args.optString("subagent_type"), 32).lowercase()
+        val modeTag = legacyType.ifBlank {
+            SubagentActivitySnapshot.modeLabel(readonly = readonly, forked = forked)
+        }
         val description = sanitizeSummaryValue(args.optString("description"), MAX_QUERY_SUMMARY_CHARS)
         listOfNotNull(
-            subagentType,
+            modeTag,
             description.takeIf { it.isNotBlank() },
         ).joinToString(" · ").ifBlank { "Subagent" }
     }.getOrDefault("Subagent")

@@ -17,6 +17,10 @@ internal data class TerminalExecutionContext(
     val androidWorkspacePath: String
         get() = userWorkspacePath
 
+    /** 当前目录；项目工作目录在 28.13 合入前，就是工作区本身。 */
+    val effectiveAndroidCwd: String
+        get() = androidWorkspacePath
+
     val linuxBackend: LinuxExecutionBackend
         get() = LinuxEnvironmentPaths.backendOf(linuxRootfsPath)
 
@@ -25,6 +29,9 @@ internal data class TerminalExecutionContext(
 
     val linuxWorkspacePath: String
         get() = TerminalRuntime.LINUX_WORKSPACE_PATH
+
+    val effectiveLinuxCwd: String
+        get() = linuxWorkspacePath
 
     val linuxHostWorkspacePath: String
         get() = if (linuxIdentity == "root") TerminalRuntime.ROOT_WORKSPACE_PATH else userWorkspacePath

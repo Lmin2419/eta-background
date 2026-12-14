@@ -1,6 +1,5 @@
 package io.github.mangi.eta.agent.model
 
-import io.github.mangi.eta.agent.subagent.SubagentProfile
 import io.github.mangi.eta.agent.device.RootAccessState
 import io.github.mangi.eta.agent.device.RootAccessStatus
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
@@ -190,12 +189,6 @@ class AgentPromptBuilderTest {
             assertTrue(description.contains("配置映射"))
             assertTrue(description.contains("结果为准"))
         }
-
-        val coder = SubagentProfile.CODER.roleInstruction
-        assertTrue(coder.contains("environment=\"linux\""))
-        assertTrue(coder.contains("environment=\"android\""))
-        assertTrue(coder.contains("配置映射"))
-        assertTrue(coder.contains("工具结果为准"))
     }
 
     @Test
@@ -345,6 +338,10 @@ class AgentPromptBuilderTest {
         val subagentGuidance = "可调用 subagent 派发子智能体"
         assertFalse(disabled.any { it.contains(subagentGuidance) })
         assertEquals(1, enabled.count { it.contains(subagentGuidance) })
+        val guidanceMessage = enabled.single { it.contains(subagentGuidance) }
+        assertTrue(guidanceMessage.contains("readonly=true"))
+        assertTrue(guidanceMessage.contains("fork=true"))
+        assertTrue(guidanceMessage.contains("resume"))
         assertEquals(disabled, enabled.filterNot { it.contains(subagentGuidance) })
     }
 

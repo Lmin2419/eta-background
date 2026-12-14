@@ -65,7 +65,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_28_29,
                 EtaDatabase.MIGRATION_29_30,
                 EtaDatabase.MIGRATION_30_31,
-                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37,
+                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38,
             )
             .build()
         try {
@@ -161,6 +161,75 @@ class EtaDatabaseMigrationTest {
                     database.mcpServerDao().textChunks("mcp_servers", "mcp-oversized", "tools", 10, 0).size,
                 )
             }
+
+            // 验证 v38（上游 v36）subagent_sessions 超大文本分块持久化，以及会话删除时触发器联动清理会话与分块。
+            val hugeSubagentTranscript = "[{\"role\":\"user\",\"content\":\"${"t".repeat(36_000)}\"}]"
+            val hugeSubagentSteps = "[{\"id\":\"s1\",\"kind\":\"tool\",\"detail\":\"${"s".repeat(28_000)}\"}]"
+            runBlocking(Dispatchers.IO) {
+                database.conversationDao().insertConversationRow(
+                    ConversationEntity(
+                        id = "conv-subagent-test",
+                        title = "子智能体测试",
+                        thinkingEnabled = false,
+                        createdAt = 100L,
+                        updatedAt = 100L,
+                    ),
+                )
+                val subagentRowId = "conv:conv-subagent-test::sub_1"
+                database.subagentSessionDao().upsert(
+                    SubagentSessionEntity(
+                        id = subagentRowId,
+                        sessionScopeKey = "conv:conv-subagent-test",
+                        conversationId = "conv-subagent-test",
+                        subagentId = "sub_1",
+                        parentToolCallId = "call_sub_1",
+                        description = "扫描日志",
+                        prompt = "检查最近崩溃栈",
+                        readonlyMode = true,
+                        forkedContext = false,
+                        modelId = "model-fast",
+                        modelDisplayName = "Fast Model",
+                        status = "completed",
+                        stopReason = "completed",
+                        transcriptJson = hugeSubagentTranscript,
+                        stepsJson = hugeSubagentSteps,
+                        outputText = "完整汇报正文".repeat(3_500),
+                        errorText = null,
+                        usageJson = "{\"inputTokens\":1200}",
+                        totalToolSteps = 5,
+                        hasSensitiveReads = false,
+                        createdAt = 101L,
+                        updatedAt = 102L,
+                    ),
+                )
+                val restoredSession = database.subagentSessionDao()
+                    .findSession("conv:conv-subagent-test", "sub_1")!!
+                assertEquals(hugeSubagentTranscript, restoredSession.transcriptJson)
+                assertEquals(hugeSubagentSteps, restoredSession.stepsJson)
+                assertEquals(5, restoredSession.totalToolSteps)
+                val digests = database.subagentSessionDao().listDigests("conv:conv-subagent-test", 10)
+                assertEquals(listOf("sub_1"), digests.map { it.subagentId })
+
+                database.openHelper.writableDatabase.execSQL(
+                    "DELETE FROM conversations WHERE id = 'conv-subagent-test'",
+                )
+                assertEquals(
+                    null,
+                    database.subagentSessionDao().findSession("conv:conv-subagent-test", "sub_1"),
+                )
+                assertEquals(
+                    0,
+                    database.subagentSessionDao()
+                        .textChunks("subagent_sessions", subagentRowId, "transcript_json", 10, 0)
+                        .size,
+                )
+                assertEquals(
+                    0,
+                    database.subagentSessionDao()
+                        .textChunks("subagent_sessions", subagentRowId, "steps_json", 10, 0)
+                        .size,
+                )
+            }
             assertEquals(null, provider.models.first().contextWindowOverride)
             assertEquals(null, provider.models.first().reasoningOverride)
             assertEquals(null, provider.models.first().reasoningCapabilitiesOverride)
@@ -215,7 +284,7 @@ class EtaDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
             .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
                 EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
-                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37).build()
+                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
             assertEquals(LATEST_DB_VERSION, migrated.version)
@@ -421,4 +490,4 @@ class EtaDatabaseMigrationTest {
 }
 
 /** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
-private const val LATEST_DB_VERSION = 37
+private const val LATEST_DB_VERSION = 38

@@ -2,7 +2,8 @@ package io.github.mangi.eta.agent.model
 
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
 import io.github.mangi.eta.agent.skill.SkillContext
-import io.github.mangi.eta.agent.subagent.SubagentProfile
+import io.github.mangi.eta.agent.subagent.SubagentToolGuard
+import io.github.mangi.eta.agent.tool.ToolExecutionDecision
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.data.repository.CommonTaskRepository
 import java.io.File
@@ -47,7 +48,7 @@ class AgentCommonTaskPromptTest {
         val actions = parameters.getJSONObject("properties").getJSONObject("action").getJSONArray("enum")
         assertEquals(listOf("list", "get"), (0 until actions.length()).map(actions::getString))
         assertFalse(parameters.getJSONObject("properties").has("instruction"))
-        assertTrue("common_task" in SubagentProfile.FORBIDDEN_TOOLS)
+        assertTrue(SubagentToolGuard.evaluate("common_task", "{}", readonly = false) is ToolExecutionDecision.Reject)
     }
 
     @Test fun fullBuiltInPrefixStaysWithinTheReviewedInputBudget() {

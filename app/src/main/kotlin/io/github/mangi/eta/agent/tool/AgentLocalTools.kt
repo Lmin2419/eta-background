@@ -114,10 +114,13 @@ internal class AgentLocalTools(
         io.github.mangi.eta.agent.media.ModelImageBudget.DEFAULT
     },
     browserSession: AgentBrowserSession? = null,
+    browserSessionProvider: (() -> AgentBrowserSession)? = null,
 ) : AgentModelClient.ToolExecutor, AutoCloseable {
 
     private val closed = AtomicBoolean(false)
-    private val browserSessionRef = lazy { browserSession ?: AgentBrowserSession() }
+    private val browserSessionRef = lazy {
+        browserSessionProvider?.invoke() ?: browserSession ?: AgentBrowserSession()
+    }
     private val deviceController = RootShellDeviceController(logger, screenshotExcludedPackages, rootAvailable)
     private val rootCommandExecutor = BoundedRootCommandExecutor(logger, rootAvailable = rootAvailable)
     private val structuredDeviceTools = AgentStructuredDeviceTools(

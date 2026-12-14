@@ -1,6 +1,5 @@
 package io.github.mangi.eta.data.repository
 
-import io.github.mangi.eta.agent.subagent.SubagentProfile
 import android.content.SharedPreferences
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
@@ -215,27 +214,43 @@ internal object RuntimeConfigRepository {
     }
 
     /**
-     * 解析 Subagent 实际运行所用的模型配置。
+     * 解析 Subagent 实际运行所用的模型配置与运行护栏。
      *
-     * 已保存角色的启用模型优先，其次默认子模型，最后主模型；临时角色只用默认配置。
-     * 工具开关继承父请求，并强制关闭 `subagentTools` 防止递归派发。
+     * - `forked = true` 时强制复用 [primaryConfig]，确保继承的父会话历史前缀缓存与思考签名一致；
+     * - `forked = false` 时若配置了工作模型（[SubagentSettings.modelId]）则路由至该模型，未配置或不可用时回退至主模型；
+     * - 工具能力开关继承父请求，子分身的递归与写边界由执行器层拦截，保持系统提示与工具 Schema 前缀稳定。
      */
+    suspend fun subagentSettings(): SubagentSettings = SettingsDataStore.subagentSettings()
+
     suspend fun subagentRuntimeConfig(
         primaryConfig: AgentModelClient.ModelConfig,
-        profile: SubagentProfile? = null,
+        forked: Boolean = false,
     ): AgentModelClient.ModelConfig {
         val settings = SettingsDataStore.subagentSettings()
-        val role = profile?.takeIf { it.builtin || it.filePath != null }?.let { settings.profiles[it.name] }
-        val candidates = listOfNotNull(role?.modelId, settings.modelId).filter { it.isNotBlank() }.distinct()
-        val resolvedSecondary = if (candidates.isNotEmpty()) {
-            ProviderRepository.ensureBuiltInsMerged()
-            val providers = ProviderRepository.allProviders()
-            candidates.firstNotNullOfOrNull { providers.enabledModel(it) }
-        } else null
-        val base = resolvedSecondary?.let { (provider, model) ->
+        return resolveSubagentModelConfig(
+            primaryConfig = primaryConfig,
+            settings = settings,
+            forked = forked,
+            resolveModel = { targetModelId ->
+                ProviderRepository.ensureBuiltInsMerged()
+                ProviderRepository.allProviders().enabledModel(targetModelId)?.let { it.provider to it.model }
+            },
+        )
+    }
+
+    internal inline fun resolveSubagentModelConfig(
+        primaryConfig: AgentModelClient.ModelConfig,
+        settings: SubagentSettings,
+        forked: Boolean = false,
+        resolveModel: (String) -> Pair<ProviderSetting, Model>?,
+    ): AgentModelClient.ModelConfig {
+        if (forked) return primaryConfig
+        val chosenPair = settings.modelId?.takeIf { it.isNotBlank() }?.let(resolveModel)
+        val base = chosenPair?.let { (provider, model) ->
             buildRuntimeConfig(provider, model)
         } ?: primaryConfig
-        val explicitEffort = ReasoningEffort.fromWireValue(role?.reasoningEffort) ?: settings.resolvedReasoningEffort
+
+        val explicitEffort = settings.resolvedReasoningEffort
         val effort = when {
             explicitEffort != null -> {
                 val capabilities = base.reasoningCapabilities
@@ -245,16 +260,18 @@ internal object RuntimeConfigRepository {
                     else -> base.effectiveReasoningEffort
                 }
             }
-            resolvedSecondary != null -> base.effectiveReasoningEffort
+            chosenPair != null -> base.effectiveReasoningEffort
             else -> primaryConfig.effectiveReasoningEffort
         }
         return base.copy(
+            // 保持与父请求相同的系统提示基线与能力目录开关，使同模型子分身共享完整请求前缀缓存。
+            systemPrompt = if (chosenPair == null) primaryConfig.systemPrompt else base.systemPrompt,
             terminalTools = primaryConfig.terminalTools,
             browserTools = primaryConfig.browserTools,
             deviceDirectTools = primaryConfig.deviceDirectTools,
             deviceSensitiveReadTools = primaryConfig.deviceSensitiveReadTools,
             deviceSensitiveActionTools = primaryConfig.deviceSensitiveActionTools,
-            subagentTools = false,
+            subagentTools = primaryConfig.subagentTools,
             thinkingEnabled = effort.enablesReasoning,
             reasoningEffort = effort,
             autoCompactionEnabled = primaryConfig.autoCompactionEnabled,

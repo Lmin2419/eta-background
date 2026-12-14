@@ -135,8 +135,10 @@ internal object AgentPromptBuilder {
         }
         if (config.subagentTools) {
             add(AgentMessage.system(
-                    "独立多源取证、深度检索或耗时终端任务可调用 subagent 派发子智能体，简单查询直接调工具；subagent_type 用 explore/coder/plan、已存预设或自定义英文标识，仅用户要求复用模板时 subagent_profile(action=\"save\")。" +
-                        "独立子任务同轮发出会并行；子智能体没有当前会话上下文、不能操作 GUI，要给完整目标，由你汇总答复。"
+                    "互不依赖的多源取证、深度代码/文件/日志检索、多网页调研或中间输出很多的任务可调用 subagent 派发子智能体，简单查询直接调工具。" +
+                        "纯检索、取证、分析设 readonly=true（只读沙箱）；强依赖当前对话前文时设 fork=true 继承已完成前缀并复用缓存，prompt 只写增量目标；" +
+                        "独立子任务 fork=false，prompt 写清目标路径、已定方案、时间范围和验收标准（子智能体可能跑在轻量模型上，由你规划和把关）。" +
+                        "互不依赖的子任务同轮一并发出会并发调度；可用 name 起短名（如 crash-log），续问时把名称（默认 agent-1）传入 resume；收到结果后由你统一答复用户。"
                 )
             )
         }

@@ -47,7 +47,7 @@ class Stage9SubagentSettingsTest {
             } finally { panel.close(); owner.pause().stop().destroy() }
         }
     }
-    @Test fun defaultAndPerRoleSettingsAreVisibleInTheExistingDetailSheet() {
+    @Test fun defaultModelAndLimitsAreVisibleAndPersisted() {
         val context = RuntimeEnvironment.getApplication()
         SettingsDataStore.init(context); Prefs.initLocal(context); ProviderRepository.init(context)
         persist { RuntimeConfigRepository.setSubagentSettings(SubagentSettings()) }
@@ -57,21 +57,26 @@ class Stage9SubagentSettingsTest {
             fun text(value: String) = panel.nodes().firstOrNull { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value } }
             try {
                 panel.advance(50)
-                panel.capture("stage9b-roles-${if (dark) "dark" else "light"}")
+                panel.capture("stage9b-limits-${if (dark) "dark" else "light"}")
                 assertNotNull("Global model must be labelled Default", text("默认模型"))
-                assertTrue(panel.nodes().any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { t -> t.text.contains("模型：跟随默认") } })
-                panel.click(requireNotNull(text("explore"))); panel.advance(30)
-                assertNotNull(text("模型")); assertNotNull(text("思考强度"))
-                panel.capture("stage9b-role-detail-${if (dark) "dark" else "light"}")
-                panel.click(requireNotNull(text("模型"))); panel.advance(30)
-                assertNotNull(text("跟随默认模型"))
-                panel.capture("stage9b-role-picker-${if (dark) "dark" else "light"}")
+                assertNotNull(text("并发与步数上限"))
+                assertNotNull(text("最大并行数量")); assertNotNull(text("同时 4 个"))
+                assertNotNull(text("单次步数上限")); assertNotNull(text("最多 24 步"))
+                // 去掉角色后不再有内置 / 自定义角色列表。
+                assertNull(text("explore")); assertNull(text("coder"))
             } finally { panel.close(); owner.pause().stop().destroy() }
         }
+        persist { RuntimeConfigRepository.updateSubagentSettings { it.copy(maxConcurrent = 6, maxSteps = 48) } }
+        val owner = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val panel = Stage3TestPanel(owner.get()) { SubagentSettingsScreen({}) }
+        try {
+            panel.advance(50)
+            val texts = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+            assertTrue(texts.toString(), "同时 6 个" in texts && "最多 48 步" in texts)
+        } finally { panel.close(); owner.pause().stop().destroy() }
     }
 
-
-    @Test fun rolePickerPersistsOnlyItsRoleAndWarnsWhenAChosenModelDisappears() {
+    @Test fun defaultModelPickerPersistsTheChosenWorkerModel() {
         val context = RuntimeEnvironment.getApplication()
         SettingsDataStore.init(context); Prefs.initLocal(context); ProviderRepository.init(context)
         val models = listOf("A", "B", "C").map { name -> io.github.mangi.eta.data.model.Model(id = "stage9-$name", modelId = name, displayName = "Model $name") }
@@ -80,9 +85,7 @@ class Stage9SubagentSettingsTest {
             val provider = io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting(
                 id = "stage9-ui", name = "Fixture", baseUrl = "https://example.invalid", apiKey = "fixture-not-a-secret", models = models)
             EtaDatabase.get(context).providerDao().replaceProvider(provider.toEntity(), provider.toModelEntities())
-            RuntimeConfigRepository.setSubagentSettings(SubagentSettings(modelId = "stage9-C", profiles = mapOf(
-                "explore" to io.github.mangi.eta.data.model.SubagentProfileModel(modelId = "removed"),
-                "coder" to io.github.mangi.eta.data.model.SubagentProfileModel(modelId = "stage9-B"))))
+            RuntimeConfigRepository.setSubagentSettings(SubagentSettings(modelId = "stage9-C"))
         }
         val owner = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(owner.get()) { SubagentSettingsScreen({}) }
@@ -97,25 +100,16 @@ class Stage9SubagentSettingsTest {
         }
         try {
             panel.advance(60)
-            assertNotNull(text("模型已停用，暂用默认"))
-            panel.capture("stage9b-role-unavailable-light")
-            panel.click(text("explore")); panel.advance(30)
-            assertNotNull(text("模型已停用，暂用默认"))
-            panel.click(text("模型")); panel.advance(30)
+            assertNotNull(text("Fixture / Model C"))
+            panel.click(text("默认模型")); panel.advance(30)
             val setText = androidx.compose.ui.semantics.SemanticsActions.SetText
             panel.nodes().first { it.config.getOrNull(setText) != null }.config[setText].action!!(androidx.compose.ui.text.AnnotatedString("Model A"))
             panel.advance(30)
-            // The search field echoes the query. Click the actual result, identified by its
-            // model-id subtitle, then wait for the role detail to show the committed choice.
+            // 搜索框会回显查询词；点结果行里的模型 ID 副标题。
             panel.click(text("A"))
-            // 选中后要等 DataStore 写完再回到界面；CI 全量并行时 5 秒不够（2026-12-09 偶发超时），放宽到 30 秒，找到即返回。
+            // 选中后要等 DataStore 写完再回到界面；CI 全量并行时放宽到 30 秒，找到即返回。
             text("Fixture / Model A", seconds = 30)
-            persist {
-                val saved = SettingsDataStore.subagentSettings()
-                assertEquals("stage9-A", saved.profiles["explore"]?.modelId)
-                assertEquals("stage9-C", saved.modelId)
-                assertEquals("stage9-B", saved.profiles["coder"]?.modelId)
-            }
+            persist { assertEquals("stage9-A", SettingsDataStore.subagentSettings().modelId) }
         } finally { panel.close(); owner.pause().stop().destroy() }
     }
 

@@ -19,7 +19,7 @@ class Stage9GroupsBackupTest {
     @get:Rule val settingsStore = Stage9SettingsStoreRule()
     private val context get() = RuntimeEnvironment.getApplication()
     private val dao get() = EtaDatabase.get(context).conversationDao()
-    private val roleSettings = SubagentSettings(modelId = "missing-default", profiles = mapOf("coder" to SubagentProfileModel("missing-role", "high")))
+    private val roleSettings = SubagentSettings(modelId = "missing-default", reasoningEffort = "high", maxConcurrent = 6, maxSteps = 48)
     @Before fun init() { SettingsDataStore.init(context); ProviderRepository.init(context); AgentMemoryRepository.init(context) }
     private suspend fun seed() {
         dao.insertConversationGroups(listOf(ConversationGroupEntity("work", "工作", 0, false, 1), ConversationGroupEntity("learn", "学习", 1, true, 2)))

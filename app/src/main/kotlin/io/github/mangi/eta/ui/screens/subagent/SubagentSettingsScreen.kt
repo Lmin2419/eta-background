@@ -2,7 +2,6 @@ package io.github.mangi.eta.ui.screens.subagent
 
 import io.github.mangi.eta.ui.components.EtaSymbols
 
-import io.github.mangi.eta.core.AppStrings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,11 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.EtaApp
-import io.github.mangi.eta.agent.subagent.SubagentProfile
-import io.github.mangi.eta.agent.subagent.SubagentProfileCatalog
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.ReasoningEffort
-import io.github.mangi.eta.data.model.SubagentProfileModel
 import io.github.mangi.eta.data.model.ProviderSetting
 import io.github.mangi.eta.data.model.SubagentSettings
 import io.github.mangi.eta.data.model.enabledModel
@@ -89,18 +85,6 @@ import io.github.mangi.eta.ui.components.EtaSheet
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private data class CustomSubagentDraft(
-    val originalName: String? = null,
-    val name: String = "",
-    val description: String = "",
-    val toolsText: String = "",
-    val prompt: String = "",
-    // 编辑时原样带回 whenToUse / disallowedTools / override，避免保存后丢失（上游 c643b55d）。
-    val whenToUse: String = "",
-    val disallowedTools: List<String> = emptyList(),
-    val overrideBuiltin: Boolean = false,
-)
-
 @Composable
 internal fun SubagentSettingsScreen(
     onBack: () -> Unit,
@@ -117,17 +101,8 @@ internal fun SubagentSettingsScreen(
     val primaryModelId by RuntimeConfigRepository.selectedModelIdFlow().collectAsState(initial = null)
     val subagentSettings by RuntimeConfigRepository.subagentSettingsFlow().collectAsState(initial = SubagentSettings())
 
-    var customProfiles by remember { mutableStateOf<List<SubagentProfile>>(emptyList()) }
-    fun reloadCustomProfiles() {
-        scope.launch {
-            customProfiles = withContext(Dispatchers.IO) {
-                SubagentProfileCatalog.listCustom()
-            }
-        }
-    }
     LaunchedEffect(Unit) {
         RuntimeConfigRepository.ensureDefaults(EtaApp.serviceInstance)
-        reloadCustomProfiles()
     }
 
     val pickerState = remember(providers, primaryProviderId, primaryModelId) {
@@ -171,272 +146,49 @@ internal fun SubagentSettingsScreen(
         effortOptions.indexOf(current).takeIf { it >= 0 } ?: 0
     }
 
-    var showModelSheet by remember { mutableStateOf(false) }
-    var modelRoleName by remember { mutableStateOf<String?>(null) }
-    var inspectedProfile by remember { mutableStateOf<SubagentProfile?>(null) }
-    var editorDraft by remember { mutableStateOf<CustomSubagentDraft?>(null) }
-    var editorError by remember { mutableStateOf<String?>(null) }
-    var deleteTargetProfile by remember { mutableStateOf<SubagentProfile?>(null) }
+    // 并行数和步数只给几档；旧设置里不在档位上的值也列出来，避免显示成别的档。
+    val concurrentChoices = remember(subagentSettings.effectiveMaxConcurrent) {
+        (SubagentSettings.CONCURRENT_CHOICES + subagentSettings.effectiveMaxConcurrent).distinct().sorted()
+    }
+    val stepChoices = remember(subagentSettings.effectiveMaxSteps) {
+        (SubagentSettings.MAX_STEPS_CHOICES + subagentSettings.effectiveMaxSteps).distinct().sorted()
+    }
     val resources = LocalResources.current
+
+    var showModelSheet by remember { mutableStateOf(false) }
 
     MiuixScaffoldPage(
         title = stringResource(R.string.ui_misc_route_subagents),
         onBack = onBack,
-        actions = {
-            EtaIconButton(
-                onClick = {
-                    editorError = null
-                    editorDraft = CustomSubagentDraft()
-                },
-            ) {
-                Icon(
-                    imageVector = EtaSymbols.Add,
-                    contentDescription = stringResource(R.string.subagent_settings_create),
-                )
-            }
-        },
         overlay = {
             EtaSheet(
                 show = showModelSheet,
-                title = stringResource(if (modelRoleName == null) R.string.subagent_default_model else R.string.page_model_98fd0c),
+                title = stringResource(R.string.subagent_default_model),
                 onDismissRequest = { showModelSheet = false },
                 insideMargin = DpSize(0.dp, 0.dp),
             ) {
                 SubagentModelPickerContent(
                     pickerState = pickerState,
-                    selectedSecondaryModelId = if (modelRoleName == null) subagentSettings.modelId else subagentSettings.profiles[modelRoleName]?.modelId,
-                    primaryModelName = if (modelRoleName == null) primaryModelName else resolvedSecondary?.model?.displayName ?: primaryModelName,
-                    inheritLabel = stringResource(
-                        if (modelRoleName == null) R.string.subagent_settings_follow_primary else R.string.subagent_follow_default_model,
-                    ),
+                    selectedSecondaryModelId = subagentSettings.modelId,
+                    primaryModelName = primaryModelName,
                     onSelectModel = { modelId ->
                         showModelSheet = false
                         scope.launch {
                             RuntimeConfigRepository.updateSubagentSettings { current ->
-                                val name = modelRoleName
-                                if (name == null) {
-                                    // 换默认模型后，新模型不支持的思考强度退回「跟随模型默认」。
-                                    val target = modelId?.takeIf { it.isNotBlank() }?.let { providers.enabledModel(it) }
-                                        ?: providers.enabledModel(primaryModelId)
-                                    val newCapabilities = target?.let { (provider, model) ->
-                                        RuntimeConfigRepository.reasoningCapabilities(provider, model)
-                                    }
-                                    val currentEffort = current.resolvedReasoningEffort
-                                    val compatibleEffort = currentEffort
-                                        ?.takeIf { newCapabilities?.selectableEfforts?.contains(it) == true }
-                                        ?.wireValue
-                                    current.copy(modelId = modelId, reasoningEffort = compatibleEffort)
-                                } else {
-                                    current.copy(profiles = current.profiles + (name to
-                                        (current.profiles[name] ?: SubagentProfileModel()).copy(modelId = modelId)))
+                                // 换模型后，新模型不支持的思考强度退回「跟随模型默认」。
+                                val target = modelId?.takeIf { it.isNotBlank() }?.let { providers.enabledModel(it) }
+                                    ?: providers.enabledModel(primaryModelId)
+                                val newCapabilities = target?.let { (provider, model) ->
+                                    RuntimeConfigRepository.reasoningCapabilities(provider, model)
                                 }
+                                val compatibleEffort = current.resolvedReasoningEffort
+                                    ?.takeIf { newCapabilities?.selectableEfforts?.contains(it) == true }
+                                    ?.wireValue
+                                current.copy(modelId = modelId, reasoningEffort = compatibleEffort)
                             }
                         }
                     },
                 )
-            }
-
-            val currentProfile = inspectedProfile
-            EtaSheet(
-                show = currentProfile != null && !showModelSheet,
-                title = currentProfile?.name.orEmpty(),
-                onDismissRequest = { inspectedProfile = null },
-            ) {
-                if (currentProfile != null) {
-                    SubagentProfileDetailContent(
-                        profile = currentProfile,
-                        modelSettings = {
-                            val role = subagentSettings.profiles[currentProfile.name] ?: SubagentProfileModel()
-                            val chosen = providers.enabledModel(role.modelId)
-                            val unavailable = !role.modelId.isNullOrBlank() && chosen == null
-                            val effective = chosen ?: resolvedSecondary ?: providers.enabledModel(primaryModelId)
-                            val capabilities = effective?.let { (provider, model) -> RuntimeConfigRepository.reasoningCapabilities(provider, model) }
-                            val options = listOf<ReasoningEffort?>(null) + capabilities?.selectableEfforts.orEmpty()
-                            EtaPreferenceGroup {
-                                EtaArrowPreference(title = stringResource(R.string.page_model_98fd0c),
-                                    summary = if (unavailable) null else chosen?.let { "${it.provider.name} / ${it.model.displayName}" }
-                                        ?: stringResource(R.string.subagent_follow_default_model),
-                                    bottomAction = if (unavailable) ({ Text(stringResource(R.string.subagent_model_unavailable),
-                                        color = EtaTheme.colors.attentionText, style = EtaTheme.type.footnote) }) else null,
-                                    onClick = { modelRoleName = currentProfile.name; showModelSheet = true })
-                                EtaPreferenceDivider()
-                                EtaOverlayDropdownPreference(title = stringResource(R.string.subagent_settings_reasoning),
-                                    items = options.map { it?.displayName ?: stringResource(R.string.assistant_overlay_settings_reasoning_follow_default) },
-                                    selectedIndex = options.indexOf(ReasoningEffort.fromWireValue(role.reasoningEffort)).coerceAtLeast(0),
-                                    onSelectedIndexChange = { index ->
-                                        scope.launch {
-                                            RuntimeConfigRepository.updateSubagentSettings { current ->
-                                                current.copy(profiles = current.profiles + (currentProfile.name to
-                                                    (current.profiles[currentProfile.name] ?: SubagentProfileModel()).copy(reasoningEffort = options[index]?.wireValue)))
-                                            }
-                                        }
-                                    })
-                            }
-                        },
-                        onEdit = if (!currentProfile.builtin) {
-                            {
-                                val toolsText = currentProfile.explicitTools
-                                    ?.takeUnless { it == setOf("*") }
-                                    ?.joinToString(", ")
-                                    .orEmpty()
-                                inspectedProfile = null
-                                editorError = null
-                                editorDraft = CustomSubagentDraft(
-                                    originalName = currentProfile.name,
-                                    name = currentProfile.name,
-                                    description = currentProfile.summary,
-                                    toolsText = toolsText,
-                                    prompt = currentProfile.roleInstruction,
-                                    whenToUse = currentProfile.whenToUse.takeUnless { it == currentProfile.summary }.orEmpty(),
-                                    disallowedTools = currentProfile.disallowedTools.toList(),
-                                    overrideBuiltin = currentProfile.override,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        onDelete = if (!currentProfile.builtin) {
-                            {
-                                inspectedProfile = null
-                                deleteTargetProfile = currentProfile
-                            }
-                        } else {
-                            null
-                        },
-                    )
-                }
-            }
-
-            val deleteTarget = deleteTargetProfile
-            EtaWindowDialog(
-                show = deleteTarget != null,
-                title = stringResource(R.string.action_delete),
-                summary = deleteTarget?.let { stringResource(R.string.subagent_settings_delete_confirm, it.name) },
-                onDismissRequest = { deleteTargetProfile = null },
-            ) {
-                MiuixDialogActions(
-                    confirmText = stringResource(R.string.action_delete),
-                    onCancel = { deleteTargetProfile = null },
-                    onConfirm = {
-                        val targetName = deleteTarget?.name
-                        deleteTargetProfile = null
-                        if (targetName != null) {
-                            scope.launch {
-                                withContext(Dispatchers.IO) {
-                                    SubagentProfileCatalog.deleteCustomProfile(targetName)
-                                }
-                                reloadCustomProfiles()
-                            }
-                        }
-                    },
-                )
-            }
-
-            val activeDraft = editorDraft
-            io.github.mangi.eta.ui.components.EtaSheet(
-                show = activeDraft != null,
-                title = stringResource(if (activeDraft?.originalName != null) R.string.subagent_settings_edit else R.string.subagent_settings_create),
-                onDismissRequest = { editorDraft = null },
-            ) {
-                if (activeDraft != null) {
-                    Column(modifier = Modifier.fillMaxWidth().heightIn(max = 540.dp)) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState()),
-                        ) {
-                            TextField(
-                                value = activeDraft.name,
-                                onValueChange = { editorDraft = activeDraft.copy(name = it) },
-                                label = stringResource(R.string.subagent_settings_field_name),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
-                            )
-                            TextField(
-                                value = activeDraft.description,
-                                onValueChange = { editorDraft = activeDraft.copy(description = it) },
-                                label = stringResource(R.string.subagent_settings_field_description),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
-                            )
-                            TextField(
-                                value = activeDraft.toolsText,
-                                onValueChange = { editorDraft = activeDraft.copy(toolsText = it) },
-                                label = stringResource(R.string.subagent_settings_field_tools),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
-                            )
-                            TextField(
-                                value = activeDraft.prompt,
-                                onValueChange = { editorDraft = activeDraft.copy(prompt = it) },
-                                label = stringResource(R.string.subagent_settings_field_prompt),
-                                minLines = 4,
-                                maxLines = 8,
-                                modifier = Modifier.fillMaxWidth(),
-                                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default)
-                            )
-                            editorError?.let { err ->
-                                Text(
-                                    text = err,
-                                    style = MiuixTheme.textStyles.footnote1,
-                                    color = StatusError,
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        MiuixDialogActions(
-                            confirmText = stringResource(R.string.action_save),
-                            onCancel = { editorDraft = null },
-                            onConfirm = {
-                                scope.launch {
-                                    val tools = activeDraft.toolsText
-                                        .split(",")
-                                        .map { it.trim() }
-                                        .filter { it.isNotEmpty() }
-                                    val result = withContext(Dispatchers.IO) {
-                                        runCatching {
-                                            val normalizedNewName = activeDraft.name.trim().lowercase()
-                                            if (
-                                                normalizedNewName != activeDraft.originalName &&
-                                                SubagentProfileCatalog.existsCustomProfile(normalizedNewName)
-                                            ) {
-                                                // 改名或新建撞上已有模板时不静默覆盖。
-                                                throw IllegalArgumentException(
-                                                    resources.getString(R.string.subagent_settings_name_exists, normalizedNewName),
-                                                )
-                                            }
-                                            SubagentProfileCatalog.saveCustomProfile(
-                                                name = activeDraft.name,
-                                                description = activeDraft.description,
-                                                whenToUse = activeDraft.whenToUse,
-                                                tools = tools,
-                                                disallowedTools = activeDraft.disallowedTools,
-                                                overrideBuiltin = activeDraft.overrideBuiltin,
-                                                prompt = activeDraft.prompt,
-                                                originalName = activeDraft.originalName,
-                                            )
-                                        }
-                                    }
-                                    result.fold(
-                                        onSuccess = {
-                                            editorDraft = null
-                                            editorError = null
-                                            reloadCustomProfiles()
-                                        },
-                                        onFailure = { error ->
-                                            editorError = error.message ?: AppStrings.get(R.string.subagent_settings_save_failed, "保存失败")
-                                        },
-                                    )
-                                }
-                            },
-                        )
-                    }
-                }
             }
         },
     ) {
@@ -481,7 +233,7 @@ internal fun SubagentSettingsScreen(
                             tint = EtaPreferenceColors.Blue,
                         )
                     },
-                    onClick = { modelRoleName = null; showModelSheet = true },
+                    onClick = { showModelSheet = true },
                 )
                 if (effortOptions.size > 1) {
                     EtaPreferenceDivider()
@@ -505,86 +257,59 @@ internal fun SubagentSettingsScreen(
                     )
                 }
             }
+            Text(
+                text = stringResource(R.string.subagent_settings_footer_hint),
+                style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 6.dp),
+            )
         }
 
-        item(key = "builtin_title") {
-            EtaPreferenceGroupTitle(stringResource(R.string.subagent_settings_group_builtin))
+        item(key = "limits_title") {
+            EtaPreferenceGroupTitle(stringResource(R.string.subagent_settings_group_limits))
         }
-        item(key = "builtin_group") {
+        item(key = "limits_group") {
             EtaPreferenceGroup {
-                SubagentProfile.BUILTIN_PROFILES.forEachIndexed { index, profile ->
-                    if (index > 0) EtaPreferenceDivider()
-                    EtaArrowPreference(
-                        title = profile.name,
-                        summary = profile.summary,
-                        bottomAction = { SubagentRoleModelSummary(profile.name, subagentSettings, providers) },
-                        startAction = {
-                            EtaPreferenceIcon(
-                                icon = iconForProfile(profile.name),
-                                tint = tintForProfile(profile.name),
-                            )
-                        },
-                        onClick = { inspectedProfile = profile },
-                    )
-                }
-            }
-        }
-
-        item(key = "custom_title") {
-            EtaPreferenceGroupTitle(stringResource(R.string.subagent_settings_group_custom))
-        }
-        item(key = "custom_group") {
-            EtaPreferenceGroup {
-                if (customProfiles.isEmpty()) {
-                    ListEmptyState(
-                        title = stringResource(R.string.subagent_settings_empty_title),
-                        summary = stringResource(R.string.subagent_settings_empty_summary),
-                        icon = EtaSymbols.Extension,
-                        action = {
-                            EtaButton(
-                                text = stringResource(R.string.subagent_settings_create),
-                                onClick = {
-                                    editorError = null
-                                    editorDraft = CustomSubagentDraft()
-                                },
-                            )
-                        },
-                    )
-                } else {
-                    customProfiles.forEachIndexed { index, profile ->
-                        if (index > 0) EtaPreferenceDivider()
-                        EtaArrowPreference(
-                            title = profile.name,
-                            summary = profile.summary,
-                            bottomAction = { SubagentRoleModelSummary(profile.name, subagentSettings, providers) },
-                            startAction = {
-                                EtaPreferenceIcon(
-                                    icon = EtaSymbols.Extension,
-                                    tint = EtaPreferenceColors.Blue,
-                                )
-                            },
-                            onClick = { inspectedProfile = profile },
+                EtaOverlayDropdownPreference(
+                    title = stringResource(R.string.subagent_settings_max_concurrent),
+                    items = concurrentChoices.map { resources.getString(R.string.subagent_settings_max_concurrent_item, it) },
+                    selectedIndex = concurrentChoices.indexOf(subagentSettings.effectiveMaxConcurrent).coerceAtLeast(0),
+                    enabled = subagentEnabled,
+                    startAction = {
+                        EtaPreferenceIcon(
+                            icon = EtaSymbols.Hub,
+                            tint = EtaPreferenceColors.Green,
                         )
-                    }
-                }
+                    },
+                    onSelectedIndexChange = { index ->
+                        val chosen = concurrentChoices.getOrNull(index) ?: return@EtaOverlayDropdownPreference
+                        scope.launch {
+                            RuntimeConfigRepository.updateSubagentSettings { it.copy(maxConcurrent = chosen) }
+                        }
+                    },
+                )
+                EtaPreferenceDivider()
+                EtaOverlayDropdownPreference(
+                    title = stringResource(R.string.subagent_settings_max_steps),
+                    items = stepChoices.map { resources.getString(R.string.subagent_settings_max_steps_item, it) },
+                    selectedIndex = stepChoices.indexOf(subagentSettings.effectiveMaxSteps).coerceAtLeast(0),
+                    enabled = subagentEnabled,
+                    startAction = {
+                        EtaPreferenceIcon(
+                            icon = EtaSymbols.Route,
+                            tint = EtaPreferenceColors.Orange,
+                        )
+                    },
+                    onSelectedIndexChange = { index ->
+                        val chosen = stepChoices.getOrNull(index) ?: return@EtaOverlayDropdownPreference
+                        scope.launch {
+                            RuntimeConfigRepository.updateSubagentSettings { it.copy(maxSteps = chosen) }
+                        }
+                    },
+                )
             }
         }
     }
-}
-
-private fun iconForProfile(name: String): ImageVector = when (name) {
-    SubagentProfile.TYPE_EXPLORE -> EtaSymbols.Explore
-    SubagentProfile.TYPE_CODER -> EtaSymbols.Code
-    SubagentProfile.TYPE_PLAN -> EtaSymbols.Route
-    else -> EtaSymbols.Hub
-}
-
-@Composable
-private fun tintForProfile(name: String) = when (name) {
-    SubagentProfile.TYPE_EXPLORE -> EtaPreferenceColors.Blue
-    SubagentProfile.TYPE_CODER -> EtaPreferenceColors.Green
-    SubagentProfile.TYPE_PLAN -> EtaPreferenceColors.Orange
-    else -> EtaPreferenceColors.Blue
 }
 
 @Composable
@@ -745,105 +470,4 @@ private fun SubagentModelRow(
             )
         }
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SubagentProfileDetailContent(
-    profile: SubagentProfile,
-    modelSettings: @Composable () -> Unit = {},
-    onEdit: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        modelSettings()
-        Text(
-            text = profile.summary,
-            style = MiuixTheme.textStyles.body1,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = if (profile.builtin) profile.whenToUse else profile.roleInstruction,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "Tools",
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                profile.toolHighlights.forEach { toolName ->
-                    Box(
-                        modifier = Modifier
-                            .squircleSurface(
-                                color = MiuixTheme.colorScheme.surfaceContainer,
-                                cornerRadius = 8.dp,
-                            )
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                    ) {
-                        Text(
-                            text = toolName,
-                            style = MiuixTheme.textStyles.footnote2.copy(fontFamily = EtaMonospace),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                }
-            }
-        }
-        if (onEdit != null || onDelete != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (onDelete != null) {
-                    EtaButton(
-                        text = stringResource(R.string.action_delete),
-                        onClick = onDelete,
-                        colors = ButtonDefaults.textButtonColors(
-                            textColor = StatusError,
-                        ),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (onEdit != null) {
-                    EtaButton(
-                        text = stringResource(R.string.action_edit),
-                        onClick = onEdit,
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SubagentRoleModelSummary(name: String, settings: SubagentSettings, providers: List<ProviderSetting>) {
-    val id = settings.profiles[name]?.modelId
-    val model = providers.enabledModel(id)
-    val unavailable = !id.isNullOrBlank() && model == null
-    Text(
-        text = if (unavailable) stringResource(R.string.subagent_model_unavailable)
-            else stringResource(
-                R.string.subagent_role_model_summary,
-                model?.let { "${it.provider.name} / ${it.model.displayName}" }
-                    ?: stringResource(R.string.assistant_overlay_settings_reasoning_follow_default),
-            ),
-        color = if (unavailable) EtaTheme.colors.attentionText else EtaTheme.colors.textSecondary,
-        style = EtaTheme.type.footnote,
-    )
 }

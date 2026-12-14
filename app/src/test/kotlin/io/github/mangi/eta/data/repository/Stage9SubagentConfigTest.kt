@@ -2,28 +2,26 @@ package io.github.mangi.eta.data.repository
 
 import android.app.Application
 import io.github.mangi.eta.agent.model.AgentModelClient
-import io.github.mangi.eta.agent.subagent.SubagentProfile
-import io.github.mangi.eta.agent.subagent.SubagentProfileCatalog
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.*
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
-import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 import org.junit.*
 import org.junit.Assert.*
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
+/**
+ * 28.9（上游 c623e39e）去掉了预设角色：子智能体只剩一个「子任务模型」和两项上限。
+ * 这里守住旧设置的兼容和上限的取值范围；模型路由（派生沿用主模型）在 SubagentTest 里测。
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class Stage9SubagentConfigTest {
     @get:org.junit.Rule val settingsStore = io.github.mangi.eta.data.repository.Stage9SettingsStoreRule()
-    @get:Rule val files = TemporaryFolder()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val primary = AgentModelClient.ModelConfig(baseUrl = "https://example.invalid", apiKey = "", model = "primary",
         modelDisplayName = "Primary", systemPrompt = "", terminalTools = false, browserTools = true,
@@ -32,116 +30,47 @@ class Stage9SubagentConfigTest {
         val context = RuntimeEnvironment.getApplication()
         SettingsDataStore.init(context); Prefs.initLocal(context); ProviderRepository.init(context)
         ProviderRepository.addProvider(OpenAiCompatibleProviderSetting(id = "stage9", name = "Fixture",
-            baseUrl = "https://example.invalid/v1", models = listOf("role", "default").map { name ->
+            baseUrl = "https://example.invalid/v1", models = listOf("worker").map { name ->
                 Model(id = name, modelId = name, displayName = name, reasoning = true,
                     reasoningCapabilities = ModelReasoningCapabilities(supportedEfforts = listOf(ReasoningEffort.LOW, ReasoningEffort.HIGH),
                         defaultEffort = ReasoningEffort.LOW, canDisable = true))
             } + Model(id = "disabled", modelId = "disabled", displayName = "Disabled", isEnabled = false)))
         SettingsDataStore.setSubagentSettings(SubagentSettings())
     }
-    private suspend fun settings(raw: String) = SettingsDataStore.setSubagentSettings(json.decodeFromString<SubagentSettings>(raw))
-    // The same reproducer runs on the pre-role API: it then resolves the old global config.
-    private suspend fun resolve(profile: SubagentProfile = SubagentProfile.EXPLORE): AgentModelClient.ModelConfig {
-        val method = RuntimeConfigRepository::class.java.declaredMethods.firstOrNull {
-            it.name == "subagentRuntimeConfig" && it.parameterCount == 3
-        } ?: return RuntimeConfigRepository.subagentRuntimeConfig(primary)
-        return suspendCoroutineUninterceptedOrReturn { continuation ->
-            method.invoke(RuntimeConfigRepository, primary, profile, continuation)
-        }
-    }
-    @Test fun roleWinsAndKeepsParentToolBoundaries() = runBlocking {
-        settings("""{"modelId":"default","profiles":{"explore":{"modelId":"role"}}}""")
-        val result = resolve()
-        assertEquals("role", result.model)
-        assertEquals("role", result.modelDisplayName)
-        assertEquals(primary.terminalTools, result.terminalTools); assertEquals(primary.browserTools, result.browserTools)
-        assertFalse(result.subagentTools); assertFalse(result.autoCompactionEnabled)
-    }
-    @Test fun disabledRoleFallsBackToDefaultBeforePrimary() = runBlocking {
-        settings("""{"modelId":"default","profiles":{"explore":{"modelId":"disabled"}}}""")
-        assertEquals("default", resolve().model)
-    }
-    @Test fun missingRoleUsesDefaultAndBothMissingUsePrimary() = runBlocking {
-        settings("""{"modelId":"default"}"""); assertEquals("default", resolve().model)
-        settings("""{"modelId":"missing","profiles":{"explore":{"modelId":"missing-too"}}}""")
-        assertEquals("primary", resolve().model)
-    }
-    @Test fun roleEffortWinsAndNormalizesAgainstTheActualModel() = runBlocking {
-        settings("""{"modelId":"default","reasoningEffort":"off","profiles":{"explore":{"modelId":"role","reasoningEffort":"max"}}}""")
-        assertEquals(ReasoningEffort.HIGH, resolve().reasoningEffort)
-    }
-    @Test fun defaultEffortThenModelDefaultAreUsed() = runBlocking {
-        settings("""{"modelId":"default","reasoningEffort":"high","profiles":{"explore":{"modelId":"role"}}}""")
-        assertEquals(ReasoningEffort.HIGH, resolve().reasoningEffort)
-        settings("""{"profiles":{"explore":{"modelId":"role"}}}""")
-        assertEquals(RuntimeConfigRepository.buildRuntimeConfig(requireNotNull(ProviderRepository.providerById("stage9")),
-            requireNotNull(ProviderRepository.providerById("stage9")).models.first()).effectiveReasoningEffort, resolve().reasoningEffort)
-    }
-    @Test fun unsavedTemporaryRoleIgnoresNamedOverrides() = runBlocking {
-        settings("""{"modelId":"default","reasoningEffort":"off","profiles":{"temporary":{"modelId":"role","reasoningEffort":"high"}}}""")
-        val temporary = SubagentProfile.EXPLORE.copy(name = "temporary", builtin = false, filePath = null)
-        assertEquals("default", resolve(temporary).model); assertEquals(ReasoningEffort.OFF, resolve(temporary).reasoningEffort)
-        assertEquals("role", resolve(temporary.copy(filePath = "/fixture/temporary.md")).model)
-    }
-    @Test fun roleSettingsSurviveDataStoreRoundTripAndOldJsonStillReads() = runBlocking {
-        settings("""{"modelId":"default","profiles":{"explore":{"modelId":"role","reasoningEffort":"high"}}}""")
-        val encoded = json.encodeToJsonElement(SettingsDataStore.subagentSettings()).jsonObject
-        assertEquals("role", encoded["profiles"]?.jsonObject?.get("explore")?.jsonObject?.get("modelId")?.jsonPrimitive?.content)
-        settings("""{"modelId":"default","reasoningEffort":"off"}""")
-        assertEquals("default", SettingsDataStore.subagentSettings().modelId)
-        assertEquals("off", SettingsDataStore.subagentSettings().reasoningEffort)
-    }
-    @Test fun deletingCustomProfileAlsoRemovesItsModelSettings() = runBlocking {
-        val directory = files.newFolder()
-        SubagentProfileCatalog.saveCustomProfile("reviewer", "Review", "Review files", agentsDir = directory)
-        settings("""{"profiles":{"reviewer":{"modelId":"role"},"coder":{"modelId":"default"}}}""")
-        assertTrue(SubagentProfileCatalog.deleteCustomProfile("reviewer", directory))
-        val profiles = json.encodeToJsonElement(SettingsDataStore.subagentSettings()).jsonObject["profiles"]?.jsonObject
-        assertNotNull(profiles)
-        assertFalse(requireNotNull(profiles).containsKey("reviewer")); assertTrue(profiles.containsKey("coder"))
-    }
-    @Test fun renamingCustomProfileMovesSettingsWithoutOverwritingAnotherRole() = runBlocking {
-        val directory = files.newFolder()
-        SubagentProfileCatalog.saveCustomProfile("reviewer", "Review", "Review files", agentsDir = directory)
-        settings("""{"profiles":{"reviewer":{"modelId":"role","reasoningEffort":"high"},"coder":{"modelId":"default"}}}""")
-        SubagentProfileCatalog.saveCustomProfile("auditor", "Audit", "Audit files", agentsDir = directory, originalName = "reviewer")
-        assertFalse(java.io.File(directory, "reviewer.md").exists())
-        val profiles = json.encodeToJsonElement(SettingsDataStore.subagentSettings()).jsonObject.getValue("profiles").jsonObject
-        assertFalse(profiles.containsKey("reviewer"))
-        assertEquals("role", profiles.getValue("auditor").jsonObject.getValue("modelId").jsonPrimitive.content)
-        assertEquals("high", profiles.getValue("auditor").jsonObject.getValue("reasoningEffort").jsonPrimitive.content)
-        assertTrue(profiles.containsKey("coder"))
+
+    @Test fun oldSettingsWithRoleModelsStillReadAndFallBackToDefaultLimits() = runBlocking {
+        // 2026121407 之前保存的设置里有 profiles（每个角色一套模型）；升级后忽略它，只留全局子任务模型。
+        SettingsDataStore.setSubagentSettings(json.decodeFromString<SubagentSettings>(
+            """{"modelId":"worker","reasoningEffort":"high","profiles":{"explore":{"modelId":"disabled"}}}"""))
+        val saved = SettingsDataStore.subagentSettings()
+        assertEquals("worker", saved.modelId)
+        assertEquals("high", saved.reasoningEffort)
+        assertEquals(SubagentSettings.DEFAULT_MAX_CONCURRENT, saved.effectiveMaxConcurrent)
+        assertEquals(SubagentSettings.DEFAULT_MAX_STEPS, saved.effectiveMaxSteps)
+        assertNull(json.encodeToJsonElement(saved).jsonObject["profiles"])
     }
 
-    @Test fun renameCollisionDoesNotOverwriteFilesOrSettings() = runBlocking {
-        val directory = files.newFolder()
-        SubagentProfileCatalog.saveCustomProfile("reviewer", "Review", "Original", agentsDir = directory)
-        SubagentProfileCatalog.saveCustomProfile("auditor", "Audit", "Existing", agentsDir = directory)
-        settings("""{"profiles":{"reviewer":{"modelId":"role"},"auditor":{"modelId":"default"}}}""")
-        val before = directory.listFiles()!!.associate { it.name to it.readText() }
-        val settingsBefore = SettingsDataStore.subagentSettings()
-        assertTrue(runCatching { SubagentProfileCatalog.saveCustomProfile("auditor", "Audit", "Replacement",
-            agentsDir = directory, originalName = "reviewer") }.isFailure)
-        assertEquals(before, directory.listFiles()!!.associate { it.name to it.readText() })
-        assertEquals(settingsBefore, SettingsDataStore.subagentSettings())
-    }
-    @Test fun settingsWriteFailureRollsBackBothRenameAndDeleteFiles() = runBlocking {
-        val directory = files.newFolder()
-        SubagentProfileCatalog.saveCustomProfile("reviewer", "Review", "Original", agentsDir = directory)
-        val before = java.io.File(directory, "reviewer.md").readBytes()
-        @Suppress("UNCHECKED_CAST")
-        val store = SettingsDataStore::class.java.getDeclaredField("dataStore").apply { isAccessible = true }
-            .get(SettingsDataStore) as androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
-        val key = androidx.datastore.preferences.core.stringPreferencesKey("subagent_settings_v1")
-        store.updateData { it.toMutablePreferences().apply { this[key] = "{broken" } }
-        try {
-            assertTrue(runCatching { SubagentProfileCatalog.saveCustomProfile("auditor", "Audit", "Replacement",
-                agentsDir = directory, originalName = "reviewer") }.isFailure)
-            assertFalse(java.io.File(directory, "auditor.md").exists())
-            assertArrayEquals(before, java.io.File(directory, "reviewer.md").readBytes())
-            assertTrue(runCatching { SubagentProfileCatalog.deleteCustomProfile("reviewer", directory) }.isFailure)
-            assertArrayEquals(before, java.io.File(directory, "reviewer.md").readBytes())
-        } finally { SettingsDataStore.setSubagentSettings(SubagentSettings()) }
+    @Test fun limitsAreClampedToTheSupportedRange() {
+        val low = SubagentSettings(maxConcurrent = 0, maxSteps = 1)
+        assertEquals(SubagentSettings.MIN_MAX_CONCURRENT, low.effectiveMaxConcurrent)
+        assertEquals(SubagentSettings.MIN_MAX_STEPS, low.effectiveMaxSteps)
+        val high = SubagentSettings(maxConcurrent = 99, maxSteps = 999)
+        assertEquals(SubagentSettings.MAX_MAX_CONCURRENT, high.effectiveMaxConcurrent)
+        assertEquals(SubagentSettings.MAX_MAX_STEPS, high.effectiveMaxSteps)
+        assertTrue(SubagentSettings.CONCURRENT_CHOICES.all { it in SubagentSettings.MIN_MAX_CONCURRENT..SubagentSettings.MAX_MAX_CONCURRENT })
+        assertTrue(SubagentSettings.MAX_STEPS_CHOICES.all { it in SubagentSettings.MIN_MAX_STEPS..SubagentSettings.MAX_MAX_STEPS })
     }
 
+    @Test fun workerModelKeepsParentToolSwitchesAndDisabledModelFallsBackToPrimary() = runBlocking {
+        SettingsDataStore.setSubagentSettings(SubagentSettings(modelId = "worker", reasoningEffort = "high"))
+        val worker = RuntimeConfigRepository.subagentRuntimeConfig(primary)
+        assertEquals("worker", worker.model)
+        assertEquals(ReasoningEffort.HIGH, worker.reasoningEffort)
+        assertEquals(primary.browserTools, worker.browserTools)
+        assertEquals(primary.terminalTools, worker.terminalTools)
+        // 派生（fork）始终沿用主模型，才能复用父对话的前缀缓存。
+        assertEquals("primary", RuntimeConfigRepository.subagentRuntimeConfig(primary, forked = true).model)
+        SettingsDataStore.setSubagentSettings(SubagentSettings(modelId = "disabled"))
+        assertEquals("primary", RuntimeConfigRepository.subagentRuntimeConfig(primary).model)
+    }
 }
