@@ -184,7 +184,7 @@ internal object AgentConversationCodec {
         for (index in startIndex until messages.size) {
             val assistant = messages[index] as? AgentMessage.Assistant ?: continue
             assistant.toolCalls
-                .filter { AgentSensitiveToolPolicy.isSensitive(it.name) }
+                .filter { AgentSensitiveToolPolicy.isSensitive(it.name, it.argumentsJson) }
                 .forEach { redactedIds += it.id }
         }
         return buildList {

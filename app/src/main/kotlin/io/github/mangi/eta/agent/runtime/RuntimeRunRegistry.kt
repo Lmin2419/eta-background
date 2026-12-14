@@ -37,6 +37,8 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
         var lastBackgroundApp: String? = null
         var entryPersistence: java.util.concurrent.CompletableFuture<Void> = java.util.concurrent.CompletableFuture.completedFuture(null)
         var hasExecutedForegroundTool: Boolean = false
+        /** 这次运行拿过前台操作权（接管过手机屏幕）。闹钟归并成 alarm 后，靠它判断是不是走了前台兜底。 */
+        @Volatile var hasUsedGuiOverlay: Boolean = false
         var completedContext: CompletedContext? = null
         internal var predecessors: List<Run> = emptyList()
         private val terminal = CountDownLatch(1)

@@ -6,11 +6,13 @@ import io.github.mangi.eta.agent.model.AgentToolCatalog
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.RootRequirement
 import io.github.mangi.eta.R
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.agent.overlay.toolDisplayNameResource
 import io.github.mangi.eta.ui.components.iconForTool
 import io.github.mangi.eta.ui.model.projectToolGroups
 import io.github.mangi.eta.ui.model.toolCardRequirement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -83,11 +85,19 @@ class ToolCatalogUiTest {
     @Test
     fun personalQueriesAndNativeOperationsHaveSeparateGroups() {
         val group = buildToolsState(RuntimeEnvironment.getApplication()).groups.first { it.id == "personal_data" }
-        assertTrue(group.tools.any { it.id == "search_bills" })
+        assertEquals(
+            listOf("personal_search", "personal_activity", "read_credentials", "read_personal_item", "summarize_bills"),
+            group.tools.map { it.id },
+        )
         assertTrue(group.tools.none { it.id == "personal_context" || it.id == "create_note" })
         val operations = buildToolsState(RuntimeEnvironment.getApplication()).groups.first { it.id == "device_direct" }
-        assertTrue(operations.tools.any { it.id == "set_flashlight" })
-        assertTrue(operations.tools.any { it.id == "create_calendar_event" })
+        assertEquals(
+            listOf("device_info", "device_control", "calendar", "alarm", "note"),
+            operations.tools.map { it.id },
+        )
+        assertEquals(RootRequirement.REQUIRED, toolCardRequirement("read_credentials").rootRequirement)
+        assertEquals(RootRequirement.REQUIRED, toolCardRequirement("note").rootRequirement)
+        assertTrue(toolCardRequirement("note").colorOs)
         assertEquals(RootRequirement.REQUIRED, toolCardRequirement("search_bills").rootRequirement)
         assertTrue(toolCardRequirement("search_bills").colorOs)
     }
@@ -108,4 +118,40 @@ class ToolCatalogUiTest {
             requirement.rootRequirement != RootRequirement.REQUIRED && !requirement.colorOs
         }, ordinaryCards)
     }
+
+    @Test
+    fun disabledToolsAreOmittedFromModelCatalogAndPersistInPrefs() {
+        val context = RuntimeEnvironment.getApplication()
+        Prefs.initLocal(context)
+        Prefs.setToolsEnabled(listOf("read_sms_code", "tap_area"), false)
+        assertFalse(Prefs.isToolEnabled("read_sms_code"))
+        assertFalse(Prefs.isToolEnabled("tap"))
+        assertFalse(Prefs.isToolEnabled("tap_area"))
+        assertTrue(Prefs.isToolEnabled("list_alarms"))
+
+        val tools = AgentToolCatalog.build(
+            terminalTools = true,
+            browserTools = true,
+            deviceDirectTools = true,
+            deviceSensitiveReadTools = true,
+            deviceSensitiveActionTools = true,
+            capabilities = AgentToolCapabilities(rootAvailable = true, lsposedAvailable = true),
+            disabledTools = Prefs.disabledTools(),
+        )
+        val names = (0 until tools.length()).map {
+            tools.getJSONObject(it).getJSONObject("function").getString("name")
+        }.toSet()
+        assertFalse("read_credentials" in names)
+        assertFalse("read_sms_code" in names)
+        assertFalse("tap" in names)
+        assertFalse("tap_area" in names)
+        assertTrue("alarm" in names)
+        assertTrue("tap_element" in names)
+
+        Prefs.setToolsEnabled(listOf("read_credentials", "tap_area"), true)
+        assertTrue(Prefs.isToolEnabled("read_credentials"))
+        assertTrue(Prefs.isToolEnabled("read_sms_code"))
+        assertTrue(Prefs.isToolEnabled("tap"))
+    }
+
 }

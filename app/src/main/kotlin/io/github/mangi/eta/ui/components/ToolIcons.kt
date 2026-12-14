@@ -52,23 +52,25 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "skills_list", "skills_read", "skills_read_resource",
     "skills_list_curated", "skills_inspect_github", "skills_install_from_github",
         -> EtaSymbols.Extension
-    "set_alarm", "set_timer", "list_alarms", "list_active_timers" ->
+    "alarm", "set_alarm", "set_timer", "list_alarms", "list_active_timers" ->
         EtaSymbols.Alarm
-    "device_status", "set_device_state", "get_device_environment" ->
+    "device_info", "device_status", "set_device_state", "get_device_environment" ->
         EtaSymbols.Smartphone
     "network_info", "wifi_credentials" -> EtaSymbols.Wifi
     "media_control" -> EtaSymbols.PlayArrow
     "set_volume" -> EtaSymbols.VolumeUp
     "top_memory_apps", "top_storage_apps" -> EtaSymbols.Layers
-    "read_sms_code" -> EtaSymbols.Key
+    "read_credentials", "read_sms_code" -> EtaSymbols.Key
     "recent_notifications", "search_notification_history" -> EtaSymbols.Notifications
-    "get_setting", "set_setting" -> EtaSymbols.Settings
+    "device_control", "get_setting", "set_setting" -> EtaSymbols.Settings
     "inspect_app", "app_state_control" -> EtaSymbols.AdminPanelSettings
     "get_logcat" -> EtaSymbols.Description
     "get_current_location", "search_saved_places" -> EtaSymbols.LocationOn
     "get_health_summary" -> EtaSymbols.MonitorHeart
+    "personal_activity" -> EtaSymbols.Insights
+    "personal_search" -> EtaSymbols.Search
     "recent_app_activity", "app_usage_summary" -> EtaSymbols.Insights
-    "search_calendar_events" -> EtaSymbols.CalendarMonth
+    "calendar", "search_calendar_events" -> EtaSymbols.CalendarMonth
     "search_contacts" -> EtaSymbols.Contacts
     "search_call_history" -> EtaSymbols.Call
     "search_messages" -> EtaSymbols.ChatBubble
@@ -80,7 +82,7 @@ internal fun iconForTool(toolId: String): ImageVector = when (toolId) {
     "search_files" -> EtaSymbols.FolderOpen
     "search_downloads" -> EtaSymbols.Download
     "search_clipboard_history" -> EtaSymbols.ContentPaste
-    "search_notes", "search_coloros_notes" -> EtaSymbols.StickyNote2
+    "note", "search_notes", "search_coloros_notes" -> EtaSymbols.StickyNote2
     "search_system_memories", "search_coloros_memories" -> EtaSymbols.Psychology
     "search_personal_orders" -> EtaSymbols.ShoppingBag
     "terminal", "terminal_job", "terminal_daemon", "run_command" -> EtaSymbols.Terminal

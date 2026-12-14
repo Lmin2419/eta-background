@@ -750,7 +750,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
         if (event is AgentEvent.GuiControlChanged) {
             run.guiStatus = event.status
-            if (event.status == GuiControlStatus.Acquired) lastGuiOwnerRunId = run.runId
+            if (event.status == GuiControlStatus.Acquired) {
+                run.hasUsedGuiOverlay = true
+                lastGuiOwnerRunId = run.runId
+            }
         }
         mainHandler.post {
             if (destroyed) return@post
@@ -761,8 +764,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 !guiState.userPaused && lastGuiOwnerRunId == run.runId && (ownsGui || guiState.ownerRunId == null)) {
                 bindDisplayedRun(run)
             }
-            if (AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, true)) {
+            if (AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(event, true, run.hasUsedGuiOverlay)) {
                 run.hasExecutedForegroundTool = true
+                run.hasUsedGuiOverlay = true
             }
             runCatching {
                 run.overlayState = run.overlayState.applyEvent(event)

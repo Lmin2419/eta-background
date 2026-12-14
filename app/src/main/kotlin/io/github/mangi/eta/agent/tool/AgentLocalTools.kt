@@ -246,32 +246,45 @@ internal class AgentLocalTools(
     ): AgentModelClient.ToolResult =
         runCatching {
             if (closed.get()) throw AgentRunCancelledException()
-            val args = JSONObject(toolCall.argumentsJson.ifBlank { "{}" })
-            if (AgentToolRequirements.find(toolCall.name) != null &&
-                AgentToolRequirements.rootDenied(toolCall.name, args, rootAvailable())
+            val rawArgs = JSONObject(toolCall.argumentsJson.ifBlank { "{}" })
+            val resolved = when (val resolution = AgentConsolidatedTools.resolve(toolCall.name, rawArgs)) {
+                is AgentConsolidatedTools.Resolution.Matched -> resolution
+                is AgentConsolidatedTools.Resolution.InvalidSelector -> {
+                    if (!isToolEnabled(toolCall.name)) {
+                        return@runCatching AgentModelClient.ToolResult(
+                            content = errorResult("TOOL_DISABLED", "工具 ${toolCall.name} 已在工具列表中关闭，本次未执行"),
+                        )
+                    }
+                    return@runCatching textResult(errorResult("INVALID_ARGUMENT", resolution.message))
+                }
+            }
+            val effectiveName = resolved.legacyName
+            val args = resolved.legacyArgs
+            if (AgentToolRequirements.find(effectiveName) != null &&
+                AgentToolRequirements.rootDenied(effectiveName, args, rootAvailable())
             ) {
                 return@runCatching textResult(errorResult("ROOT_REQUIRED", "此操作需要 Root 授权，本次未执行"))
             }
-            if (!isToolEnabled(toolCall.name)) {
+            if (!isToolEnabled(toolCall.name) || (effectiveName != toolCall.name && !isToolEnabled(effectiveName))) {
                 return@runCatching AgentModelClient.ToolResult(
                     content = errorResult("TOOL_DISABLED", "工具 ${toolCall.name} 已在工具列表中关闭，本次未执行"),
-                    sensitive = AgentSensitiveToolPolicy.isSensitive(toolCall.name),
+                    sensitive = AgentSensitiveToolPolicy.isSensitive(toolCall.name, toolCall.argumentsJson),
                 )
             }
-            deviceToolPermissionError(toolCall.name)?.let { return@runCatching it }
-            memoryToolPermissionError(toolCall.name)?.let { return@runCatching it }
+            deviceToolPermissionError(effectiveName)?.let { return@runCatching it }
+            memoryToolPermissionError(effectiveName)?.let { return@runCatching it }
             if (guiGeneration != null && publishedObservation.get().generation != guiGeneration) {
                 publishedObservation.set(PublishedObservation())
-                if (AgentToolRequirements.requiresFreshObservation(toolCall.name)) {
+                if (AgentToolRequirements.requiresFreshObservation(effectiveName)) {
                     return@runCatching textResult(errorResult(
                         "NO_OBSERVATION", "手机操作权已变化，请先调用 observe_screen 重新观察，再操作当前页面",
                     ))
                 }
             }
-            val preparation = if (AgentToolRequirements.hasForegroundIntentFallback(toolCall.name)) {
+            val preparation = if (AgentToolRequirements.hasForegroundIntentFallback(effectiveName)) {
                 ToolExecutionDecision.Allow
             } else {
-                beforeToolExecution(toolCall.name)
+                beforeToolExecution(effectiveName)
             }
             when (val decision = preparation) {
                 ToolExecutionDecision.Allow -> Unit
@@ -285,7 +298,7 @@ internal class AgentLocalTools(
                     )
                 }
             }
-            when (toolCall.name) {
+            when (effectiveName) {
                 "get_current_context" -> textResult(DeviceContextTool.current(context))
                 "search_apps" -> textResult(searchApps(args))
                 "launch_app" -> {
@@ -299,7 +312,7 @@ internal class AgentLocalTools(
                 "browser_use" -> browserUse(args, toolCall.id)
                 "web_search", "fetch_url" -> {
                     if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
-                    else textResult(webTools.execute(toolCall.name, args))
+                    else textResult(webTools.execute(effectiveName, args))
                 }
                 "observe_screen" -> observeScreen(args, guiGeneration)
                 "release_gui" -> {
@@ -329,14 +342,14 @@ internal class AgentLocalTools(
                     textResult(deviceController.openSystemPanel(args.optString("panel")))
                 }
                 in DEVICE_TOOL_NAMES ->
-                    structuredDeviceTools.execute(toolCall.name, args)
+                    structuredDeviceTools.execute(effectiveName, args)
                         ?: textResult(errorResult("UNKNOWN_TOOL", "未知设备工具"))
                 "read_image" -> fileVisionTool { imageTools.readImage(args) }
                 in AgentTerminalToolCatalog.names -> textResult(terminalTool {
-                    if (toolCall.name == "terminal" && args.optString("action").equals("check_root", ignoreCase = true)) checkRoot()
-                    else terminalController.executeTool(toolCall.name, args)
+                    if (effectiveName == "terminal" && args.optString("action").equals("check_root", ignoreCase = true)) checkRoot()
+                    else terminalController.executeTool(effectiveName, args)
                 })
-                in AgentFileToolCatalog.names -> textResult(terminalTool { terminalController.fileTool(toolCall.name, args) })
+                in AgentFileToolCatalog.names -> textResult(terminalTool { terminalController.fileTool(effectiveName, args) })
                 "memory_get" -> textResult(memoryGet(args))
                 "memory_write" -> textResult(memoryWrite(args))
                 "common_task" -> textResult(commonTaskTools.execute(args))
@@ -372,7 +385,7 @@ internal class AgentLocalTools(
                 )
             )
         }.let { result ->
-            if (result.sensitive || !AgentSensitiveToolPolicy.isSensitive(toolCall.name)) {
+            if (result.sensitive || !AgentSensitiveToolPolicy.isSensitive(toolCall.name, toolCall.argumentsJson)) {
                 result
             } else {
                 result.copy(sensitive = true)
