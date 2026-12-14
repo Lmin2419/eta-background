@@ -38,10 +38,7 @@ internal fun rememberEtaBackdrop(diagnosticName: String): EtaBackdrop {
     val enabled = io.github.mangi.eta.ui.app.LocalBlurEnabled.current &&
         io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls &&
         top.yukonga.miuix.kmp.material.isRuntimeShaderSupported()
-    val layer = if (enabled) top.yukonga.miuix.kmp.blur.rememberLayerBackdrop {
-        drawRect(canvas)
-        drawContent()
-    } else null
+    val layer = if (enabled) top.yukonga.miuix.kmp.blur.rememberLayerBackdrop(backgroundColor = canvas) else null
     io.github.mangi.eta.ui.components.trackRenderSource(diagnosticName, layer)
     return androidx.compose.runtime.remember(layer) { EtaBackdrop(layer) }
 }

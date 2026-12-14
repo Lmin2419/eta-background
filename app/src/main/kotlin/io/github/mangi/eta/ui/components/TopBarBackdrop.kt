@@ -29,10 +29,7 @@ import top.yukonga.miuix.kmp.blur.textureBlur
 @Composable
 internal fun rememberTopBarBackdrop(base: Color = EtaTheme.colors.canvas): LayerBackdrop? {
     if (!LocalBlurEnabled.current || !isRuntimeShaderSupported()) return null
-    return rememberLayerBackdrop {
-        drawRect(base)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = base)
 }
 
 @Composable

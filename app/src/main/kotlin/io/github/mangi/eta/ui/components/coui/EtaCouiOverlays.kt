@@ -124,10 +124,7 @@ internal fun EtaCouiOverlayRoot(blurEnabled: Boolean, content: @Composable (page
     val delegate: LayerBackdrop? = io.github.mangi.eta.ui.components.trackRenderSource(
         "应用弹层(玻璃对话框与菜单)",
         if (blurEnabled && EtaCouiSupport.shaders && isRuntimeShaderSupported()) {
-            rememberLayerBackdrop {
-                drawRect(canvas)
-                drawContent()
-            }
+            rememberLayerBackdrop(backgroundColor = canvas)
         } else {
             null
         },

@@ -53,10 +53,7 @@ internal val LocalTopBarInset = androidx.compose.runtime.compositionLocalOf { 0.
 @Composable
 internal fun rememberEtaGlassBackdrop(base: Color = EtaTheme.colors.canvas): LayerBackdrop? {
     if (!LocalBlurEnabled.current || !isRuntimeShaderSupported()) return null
-    return rememberLayerBackdrop {
-        drawRect(base)
-        drawContent()
-    }
+    return rememberLayerBackdrop(backgroundColor = base)
 }
 
 internal object EtaGlassDefaults {

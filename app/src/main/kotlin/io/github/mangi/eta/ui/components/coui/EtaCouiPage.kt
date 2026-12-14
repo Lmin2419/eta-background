@@ -75,10 +75,7 @@ internal fun ProvideEtaContentLocals(@Suppress("UNUSED_PARAMETER") locals: EtaCo
 @Composable
 private fun rememberEtaPageBackdrop(base: Color): LayerBackdrop? {
     val blur = io.github.mangi.eta.ui.app.LocalBlurEnabled.current && EtaCouiSupport.shaders && isRuntimeShaderSupported()
-    val backdrop = if (blur) rememberLayerBackdrop {
-        drawRect(base)
-        drawContent()
-    } else null
+    val backdrop = if (blur) rememberLayerBackdrop(backgroundColor = base) else null
     return io.github.mangi.eta.ui.components.trackRenderSource("二级页顶栏(玻璃)", backdrop)
 }
 
