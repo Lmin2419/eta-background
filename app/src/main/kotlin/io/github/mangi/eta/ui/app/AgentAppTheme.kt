@@ -3,8 +3,11 @@ package io.github.mangi.eta.ui.app
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.fillMaxSize
@@ -82,7 +85,14 @@ fun AgentAppTheme(
     val etaColors = if (highContrast) palette.highContrast() else palette
     val themedColors = remember(colors, etaColors) { etaColors.toMiuixColors(colors) }
 
-    LaunchedEffect(isDark) { onResolvedDarkModeChange(isDark) }
+    // 28.3（跟上游 49200eec）：同一帧里通知系统栏换色，不等下一帧的 LaunchedEffect。
+    var lastNotifiedDarkMode by remember { mutableStateOf<Boolean?>(null) }
+    SideEffect {
+        if (lastNotifiedDarkMode != isDark) {
+            lastNotifiedDarkMode = isDark
+            onResolvedDarkModeChange(isDark)
+        }
+    }
 
     val type = EtaTheme.type
     MiuixTheme(colors = themedColors, textStyles = MiuixTheme.textStyles.copy(

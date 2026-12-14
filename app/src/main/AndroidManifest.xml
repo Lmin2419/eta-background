@@ -79,6 +79,7 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="uiMode"
             android:exported="true"
             android:label="${etaxLabel}"
             android:launchMode="singleTask"
@@ -103,6 +104,7 @@
 
         <activity
             android:name=".ui.screens.browser.AgentBrowserActivity"
+            android:configChanges="uiMode"
             android:exported="false"
             android:theme="@style/Theme.Eta"
             android:windowSoftInputMode="adjustResize" />

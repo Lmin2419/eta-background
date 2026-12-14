@@ -434,7 +434,6 @@
   <string name="ui_regenerate_2e1905">Regenerate</string>
   <string name="ui_regenerate_reply_84a7d9">Regenerate reply</string>
   <string name="ui_reset_built_in_configuration_35b6ec">Reset built-in settings</string>
-  <string name="ui_deep_thinking_enabled_by_default_c032d6">Reasoning Enabled by Default</string>
   <string name="settings_default_reasoning_effort">Default Reasoning Effort</string>
   <string name="tool_tap_area">Tap area</string>
   <string name="tool_current_context">Time and location</string>
@@ -2255,6 +2254,15 @@
   <string name="native_assistant_reapply_summary">Restore the original configuration, then set it up again for the current phone. Requires Root.</string>
   <string name="native_assistant_foreign_cleared">A power-key backup copied over from another phone was discarded; those settings never applied to this phone.</string>
   <string name="settings_conversation_memory">Conversations &amp; Memory</string>
+  <string name="settings_startup_conversation">Open at Launch</string>
+  <string name="settings_startup_conversation_new">New Conversation</string>
+  <string name="settings_startup_conversation_resume">Last Conversation</string>
+  <string name="permission_exact_alarm_title">Exact Alarms</string>
+  <string name="permission_exact_alarm_summary">Lets scheduled tasks start on time. Without it they may run a few minutes late.</string>
+  <string name="permission_all_files_title">All Files Access</string>
+  <string name="permission_all_files_summary">Lets workspaces and shared folders read and write files in your phone storage.</string>
+  <string name="permission_microphone_title">Microphone</string>
+  <string name="permission_microphone_summary">Used for dictation and voice conversations.</string>
   <string name="settings_extensions">Extensions</string>
   <string name="hub_tab_chat">Chats</string>
   <string name="hub_tab_tasks">Tasks</string>

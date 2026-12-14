@@ -2,7 +2,11 @@ package io.github.mangi.eta.ui.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -174,7 +178,7 @@ fun AgentAppRoot(
     val uiScope = rememberCoroutineScope()
     val backStack = if (initialRoute == AppRoute.Home) rememberNavBackStack<AppRoute>(AppRoute.Home)
         else rememberNavBackStack<AppRoute>(AppRoute.Home, initialRoute)
-    val appViewModel = viewModel<AgentAppViewModel>()
+    val appViewModel = viewModel<AgentAppViewModel>(factory = AgentAppViewModel.Factory)
     val agentState = appViewModel.state
     if (agentState == null) {
         AgentConversationLoadState(
@@ -244,10 +248,31 @@ fun AgentAppRoot(
     val communityCatalogStore = viewModel<CommunityCatalogViewModel>().store
     val requestExecutionNotifications = rememberExecutionNotificationRequest()
     val requestLocalNetworkPermission = rememberLocalNetworkPermissionRequest(permissionHealth::refreshPermissionHealth)
+    // 28.3（跟上游 a7586c9f）：运行时权限被「不再询问」挡住时，系统不弹框，直接跳到应用详情页。
+    var runtimePermissionAttempt by remember { mutableStateOf<Pair<List<String>, Boolean>?>(null) }
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) {
+    ) { results ->
+        val attempt = runtimePermissionAttempt
+        runtimePermissionAttempt = null
         permissionHealth.refreshPermissionHealth()
+        if (attempt != null) {
+            val (requested, hadRationaleBefore) = attempt
+            val stillDenied = requested.any { results[it] != true }
+            val activity = context.findHostActivity()
+            val hasRationaleAfter = activity != null && requested.any { activity.shouldShowRequestPermissionRationale(it) }
+            if (stillDenied && !hadRationaleBefore && !hasRationaleAfter) openAppDetailsSettings(context)
+        }
+    }
+    val requestOrOpenRuntimePermissions: (Array<String>, Boolean) -> Unit = { permissions, alreadyGranted ->
+        if (alreadyGranted) {
+            openAppDetailsSettings(context)
+        } else {
+            val activity = context.findHostActivity()
+            val hadRationaleBefore = activity != null && permissions.any { activity.shouldShowRequestPermissionRationale(it) }
+            runtimePermissionAttempt = permissions.toList() to hadRationaleBefore
+            locationPermissionLauncher.launch(permissions)
+        }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -1419,7 +1444,26 @@ fun AgentAppRoot(
                             is PermissionHealthAction.OpenItemAction -> {
                                 when (action.itemId) {
                                     LOCAL_NETWORK_PERMISSION_ITEM_ID -> requestLocalNetworkPermission()
-                                    "calendar" -> locationPermissionLauncher.launch(io.github.mangi.eta.agent.device.CalendarPermissions.requested)
+                                    "calendar" -> requestOrOpenRuntimePermissions(
+                                        io.github.mangi.eta.agent.device.CalendarPermissions.requested,
+                                        io.github.mangi.eta.agent.device.CalendarPermissions.granted(context, true),
+                                    )
+                                    "microphone" -> requestOrOpenRuntimePermissions(
+                                        arrayOf(Manifest.permission.RECORD_AUDIO),
+                                        context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+                                    )
+                                    "exact_alarm" -> {
+                                        if (!startActivityIfAvailable(context,
+                                                io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker.exactAlarmSettingsIntent(context))
+                                        ) openAppDetailsSettings(context)
+                                    }
+                                    "all_files" -> {
+                                        val opened = startActivityIfAvailable(context, Intent(
+                                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                            Uri.parse("package:${context.packageName}"),
+                                        )) || startActivityIfAvailable(context, Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                        if (!opened) openAppDetailsSettings(context)
+                                    }
                                     "notification_policy" -> context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
                                     "accessibility" -> {
                                         runCatching {
@@ -1459,11 +1503,12 @@ fun AgentAppRoot(
                                     "location" -> {
                                         when (DeviceLocationProvider.accessState(context)) {
                                             DeviceLocationProvider.AccessState.DENIED -> {
-                                                locationPermissionLauncher.launch(
+                                                requestOrOpenRuntimePermissions(
                                                     arrayOf(
                                                         Manifest.permission.ACCESS_COARSE_LOCATION,
                                                         Manifest.permission.ACCESS_FINE_LOCATION,
-                                                    )
+                                                    ),
+                                                    false,
                                                 )
                                             }
                                             DeviceLocationProvider.AccessState.FOREGROUND_ONLY -> {
@@ -1770,3 +1815,26 @@ private data class MessageMutationTarget(
     /** 换模型重答时选的模型；为 null 是普通的重新生成。 */
     val modelId: String? = null,
 )
+
+private fun startActivityIfAvailable(context: Context, intent: Intent): Boolean =
+    try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+private fun openAppDetailsSettings(context: Context) {
+    startActivityIfAvailable(
+        context,
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+    )
+}
+
+private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
+}

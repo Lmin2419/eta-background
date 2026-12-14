@@ -71,8 +71,13 @@ internal object NotificationReplyRequest {
         } else AgentRuntimeWire.EntryHandoff(runId, AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE,
             AgentUiHandoffPayload(conversationId,
                 promptSupplement = AgentUiHandoffPayload.Supplement(1, text, System.currentTimeMillis())).toJson())
-        val effort = if (Prefs.isEnabled(Prefs.Keys.AGENT_THINKING_ENABLED)) stored?.reasoningEffort ?: config.effectiveReasoningEffort
-            else ReasoningEffort.OFF
+        // 对话自己选过档位就沿用；没有则按「默认思考深度」（28.3 起含「关」）。
+        val capabilities = config.reasoningCapabilities
+        val effort = stored?.reasoningEffort?.let { capabilities?.normalize(it) ?: it }
+            ?: Prefs.defaultReasoningEffort().let { requested ->
+                capabilities?.normalize(requested)
+                    ?: if (requested == ReasoningEffort.OFF) ReasoningEffort.OFF else config.effectiveReasoningEffort
+            }
         return AgentRuntimeWire.RunRequest(runId, text, config.copy(
             terminalTools = Prefs.isEnabled(Prefs.Keys.AGENT_TERMINAL_TOOLS),
             browserTools = Prefs.isEnabled(Prefs.Keys.AGENT_BROWSER_TOOLS),

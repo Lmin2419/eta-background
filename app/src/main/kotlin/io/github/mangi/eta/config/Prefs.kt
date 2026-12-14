@@ -43,7 +43,6 @@ internal object Prefs {
         const val AGENT_DEVICE_DIRECT_TOOLS = "agent_device_direct_tools"
         const val AGENT_DEVICE_SENSITIVE_READ_TOOLS = "agent_device_sensitive_read_tools"
         const val AGENT_DEVICE_SENSITIVE_ACTION_TOOLS = "agent_device_sensitive_action_tools"
-        const val AGENT_THINKING_ENABLED = "agent_thinking_enabled"
         const val AGENT_DEFAULT_REASONING_EFFORT = "agent_default_reasoning_effort"
         const val AGENT_AUTO_COMPACTION_ENABLED = "agent_auto_compaction_enabled"
         const val AGENT_SUBAGENT_ENABLED = "agent_subagent_enabled"
@@ -66,7 +65,6 @@ internal object Prefs {
             AGENT_DEVICE_DIRECT_TOOLS to true,
             AGENT_DEVICE_SENSITIVE_READ_TOOLS to true,
             AGENT_DEVICE_SENSITIVE_ACTION_TOOLS to true,
-            AGENT_THINKING_ENABLED to true,
             AGENT_AUTO_COMPACTION_ENABLED to true,
             AGENT_SUBAGENT_ENABLED to true,
             AGENT_KEEP_SCREEN_ON_ENABLED to true,
@@ -79,7 +77,6 @@ internal object Prefs {
             AGENT_DEVICE_DIRECT_TOOLS,
             AGENT_DEVICE_SENSITIVE_READ_TOOLS,
             AGENT_DEVICE_SENSITIVE_ACTION_TOOLS,
-            AGENT_THINKING_ENABLED,
             AGENT_AUTO_COMPACTION_ENABLED,
             AGENT_SUBAGENT_ENABLED,
             AGENT_KEEP_SCREEN_ON_ENABLED,
@@ -101,7 +98,10 @@ internal object Prefs {
                     localAgent = context.applicationContext.getSharedPreferences(
                         LOCAL_AGENT_GROUP,
                         Context.MODE_PRIVATE,
-                    ).also(::migrateLegacyGroupSwitchesIfNeeded)
+                    ).also {
+                        migrateLegacyGroupSwitchesIfNeeded(it)
+                        migrateLegacyThinkingSwitchIfNeeded(it)
+                    }
                 }
             }
         }
@@ -139,8 +139,13 @@ internal object Prefs {
         val raw = runCatching {
             preferences?.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, null)
         }.getOrNull()
-        val parsed = ReasoningEffort.fromWireValue(raw)
-        return if (parsed != null && parsed != ReasoningEffort.OFF) parsed else ReasoningEffort.DEFAULT
+        ReasoningEffort.fromWireValue(raw)?.let { return it }
+        // 还没迁移的旧配置（Hook 进程读远端、或刚从旧备份恢复）：旧开关关着就当「关」。
+        val legacyOff = runCatching {
+            preferences?.takeIf { it.contains(LEGACY_AGENT_THINKING_ENABLED) }
+                ?.getBoolean(LEGACY_AGENT_THINKING_ENABLED, true) == false
+        }.getOrDefault(false)
+        return if (legacyOff) ReasoningEffort.OFF else ReasoningEffort.DEFAULT
     }
 
     fun keepScreenOnMode(preferences: SharedPreferences? = localAgent ?: remote): KeepScreenOnMode {
@@ -246,6 +251,36 @@ internal object Prefs {
                     updateLocal = true
                 }
             }
+        }
+        when {
+            local.contains(Keys.AGENT_DEFAULT_REASONING_EFFORT) -> {
+                remoteEditor.putString(
+                    Keys.AGENT_DEFAULT_REASONING_EFFORT,
+                    local.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.DEFAULT.wireValue),
+                )
+                updateRemote = true
+            }
+            remotePreferences.contains(Keys.AGENT_DEFAULT_REASONING_EFFORT) -> {
+                localEditor.putString(
+                    Keys.AGENT_DEFAULT_REASONING_EFFORT,
+                    remotePreferences.getString(
+                        Keys.AGENT_DEFAULT_REASONING_EFFORT,
+                        ReasoningEffort.DEFAULT.wireValue,
+                    ),
+                )
+                updateLocal = true
+            }
+            remotePreferences.contains(LEGACY_AGENT_THINKING_ENABLED) &&
+                !remotePreferences.getBoolean(LEGACY_AGENT_THINKING_ENABLED, true) -> {
+                localEditor.putString(Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue)
+                remoteEditor.putString(Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue)
+                updateLocal = true
+                updateRemote = true
+            }
+        }
+        if (remotePreferences.contains(LEGACY_AGENT_THINKING_ENABLED)) {
+            remoteEditor.remove(LEGACY_AGENT_THINKING_ENABLED)
+            updateRemote = true
         }
         when {
             local.contains(Keys.AGENT_DISABLED_TOOLS_JSON) -> {
@@ -391,6 +426,21 @@ internal object Prefs {
         disabledLegacyGroups.forEach { key -> editor.putBoolean(key, true) }
         runCatching { editor.commit() }
     }
+
+    /**
+     * 「默认开启深度思考」开关已并进「默认思考深度」（28.3，跟上游 3a8028a4）。
+     * 旧开关关着的一次性迁成「关」，免得升级后悄悄又开始思考；开着的直接删掉，档位不变。
+     */
+    private fun migrateLegacyThinkingSwitchIfNeeded(local: SharedPreferences) {
+        if (!local.contains(LEGACY_AGENT_THINKING_ENABLED)) return
+        val editor = local.edit().remove(LEGACY_AGENT_THINKING_ENABLED)
+        if (!local.getBoolean(LEGACY_AGENT_THINKING_ENABLED, true)) {
+            editor.putString(Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue)
+        }
+        runCatching { editor.commit() }
+    }
+
+    internal const val LEGACY_AGENT_THINKING_ENABLED = "agent_thinking_enabled"
 
     private val LEGACY_TOOL_GROUP_KEYS = listOf(
         Keys.AGENT_TERMINAL_TOOLS,

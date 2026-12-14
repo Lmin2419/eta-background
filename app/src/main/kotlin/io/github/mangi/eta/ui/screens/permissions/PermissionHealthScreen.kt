@@ -93,6 +93,9 @@ private fun PermissionItemCard(item: PermissionHealthItemUi, checking: Boolean, 
         "usage_access" -> EtaSymbols.QueryStats
         "calendar" -> EtaSymbols.CalendarMonth
         "notification_policy" -> EtaSymbols.DoNotDisturbOn
+        "exact_alarm" -> EtaSymbols.Alarm
+        "all_files" -> EtaSymbols.Folder
+        "microphone" -> EtaSymbols.Mic
         else -> EtaSymbols.Shield
     }
     val title = when (item.id) {

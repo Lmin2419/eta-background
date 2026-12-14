@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
     private var launchRequests by mutableStateOf(MainActivityLaunchRequests())
     private var appliedPredictiveBackEnabled = true
+    private var latestResolvedDarkMode: Boolean? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -171,11 +172,25 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    // 28.3（跟上游 49200eec）：深浅色变化由本页自己接住（清单里 configChanges="uiMode"），不再整页重建；
+    // 回到前台或拿到焦点时把系统栏颜色补一次，免得某些 ROM 切换期间还原成旧样式。
+    override fun onResume() {
+        super.onResume()
+        latestResolvedDarkMode?.let(::updateSystemBars)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) latestResolvedDarkMode?.let(::updateSystemBars)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         launchRequests.saveTo(outState)
         super.onSaveInstanceState(outState)
     }
 
+    // 和上游不同，这里保留应用级夜间模式：冷启动的启动画面、浏览器、后台服务读到的深浅色都跟设置一致。
+    // 本页已接住 uiMode 变化，所以切换时只回调 onConfigurationChanged，不再整页重建。
     private fun updateApplicationNightMode(themeMode: AppearanceThemeMode) {
         val mode = when (themeMode) {
             AppearanceThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
@@ -187,6 +202,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateSystemBars(isDark: Boolean) {
+        latestResolvedDarkMode = isDark
+        // 不重建就不会重新套主题，窗口底色要自己跟着换（转场、键盘动画时露出来的那一圈）。
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(
+            if (isDark) 0xFF161616.toInt() else android.graphics.Color.WHITE))
         val style = if (isDark) {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         } else {

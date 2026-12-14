@@ -305,9 +305,6 @@ internal class AgentAppState(
     private fun defaultReasoningEffort(
         capabilities: ModelReasoningCapabilities? = currentReasoningCapabilities,
     ): ReasoningEffort {
-        if (!agentBooleanForUi(Prefs.Keys.AGENT_THINKING_ENABLED)) {
-            return capabilities?.normalize(ReasoningEffort.OFF) ?: ReasoningEffort.OFF
-        }
         val requested = Prefs.defaultReasoningEffort(Prefs.localAgentPreferences())
         return capabilities?.normalize(requested) ?: requested
     }
@@ -315,9 +312,7 @@ internal class AgentAppState(
     private fun observeDefaultReasoningPreferences() {
         val prefs = Prefs.localAgentPreferences() ?: return
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key != Prefs.Keys.AGENT_THINKING_ENABLED &&
-                key != Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT
-            ) {
+            if (key != Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT) {
                 return@OnSharedPreferenceChangeListener
             }
             scope.launch(Dispatchers.Main.immediate) {

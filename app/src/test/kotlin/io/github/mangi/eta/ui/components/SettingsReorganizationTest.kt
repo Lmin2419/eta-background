@@ -217,21 +217,16 @@ class SettingsReorganizationTest {
     }
 
     @Test
-    fun completionAlertsAndLocalThinkingKeepTheirOriginalPreferences() {
+    fun completionAlertsKeepTheirOriginalPreferences() {
         val context = RuntimeEnvironment.getApplication()
         initEnvironment(context)
         val before = kotlinx.coroutines.runBlocking { AppearanceSettingsRepository.settings() }
-        val prefs = requireNotNull(Prefs.localAgentPreferences())
-        val thinkingBefore = prefs.getBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, true)
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(activity.get()) {
             TestProviders { EtaAppOverlayHost { SettingsScreen(activity.get(), {}, {}) } }
         }
         try {
             panel.advance(40)
-            val thinking = context.getString(R.string.ui_deep_thinking_enabled_by_default_c032d6)
-            assertTrue(panel.tapText(thinking))
-            assertEquals(!thinkingBefore, prefs.getBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, thinkingBefore))
             val completion = context.getString(R.string.appearance_task_completion_alerts)
             assertTrue(panel.scrollDownUntil({ completion in panel.visibleTexts() }))
             val expected = before.copy(taskCompletionAlertsEnabled = !before.taskCompletionAlertsEnabled)
@@ -358,7 +353,7 @@ class SettingsReorganizationTest {
     /** Hard-coded contract for the 42 legacy settings rows, in the old visual order. */
     private fun expectedTitles(context: Context): List<String> = listOf(
         context.getString(R.string.ui_model_provider_e8c7f5), // 0
-        context.getString(R.string.ui_deep_thinking_enabled_by_default_c032d6), // 1
+        context.getString(R.string.settings_default_reasoning_effort), // 1（28.3：「默认启用思考」并进「默认思考深度」）
         context.getString(R.string.compaction_settings_title), // 2（自动压缩开关挪进「上下文压缩」页）
         context.getString(R.string.ui_memory_b55ff5), // 3
         context.getString(R.string.ui_misc_route_subagents), // 4

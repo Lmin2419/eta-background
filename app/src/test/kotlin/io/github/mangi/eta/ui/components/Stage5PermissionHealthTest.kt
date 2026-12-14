@@ -208,14 +208,14 @@ class Stage5PermissionHealthTest {
     }
 
     private fun allIdsState(missing: Set<String>): PermissionHealthUiState {
-        val ids = listOf("background", "overlay", "app_list", "local_network", "calendar", "notification_policy", "location", "notification_history", "usage_access", "accessibility", "notifications", "root")
+        val ids = listOf("background", "overlay", "app_list", "local_network", "calendar", "notification_policy", "location", "notification_history", "usage_access", "accessibility", "notifications", "exact_alarm", "all_files", "microphone", "root")
         return PermissionHealthUiState(ids.map { id ->
             PermissionHealthItemUi(id, "uid_$id", "summary", if (id in missing) PermissionStatusUi.Missing else PermissionStatusUi.Available, "enable_$id")
         })
     }
 
     private fun expectedTitles(context: Context): Set<String> {
-        val ids = listOf("background", "overlay", "app_list", "local_network", "calendar", "notification_policy", "location", "notification_history", "usage_access", "accessibility", "notifications", "root")
+        val ids = listOf("background", "overlay", "app_list", "local_network", "calendar", "notification_policy", "location", "notification_history", "usage_access", "accessibility", "notifications", "exact_alarm", "all_files", "microphone", "root")
         return ids.map { id ->
             when (id) {
                 "calendar" -> context.getString(R.string.eta_permission_calendar)

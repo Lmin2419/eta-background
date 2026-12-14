@@ -83,11 +83,26 @@ internal object AgentConversationStore {
         }
     }
 
-    fun load(context: Context): Snapshot =
-        runBlocking { loadAsync(context) }
+    /** 启动或重载时先选中哪个对话（28.3，跟上游 c2c3a306）。 */
+    sealed interface InitialSelection {
+        /** 库里记的上次选中；没有记录（退出前停在新建空对话上）就是空对话。 */
+        data object Persisted : InitialSelection
 
-    suspend fun loadAsync(context: Context): Snapshot = withContext(Dispatchers.IO) {
-        loadSnapshot(context.applicationContext)
+        /** 直接进空对话，不解码任何历史正文。 */
+        data object Blank : InitialSelection
+
+        /** 指定对话（系统在后台杀掉进程后恢复）；不存在就是空对话。 */
+        data class Specific(val conversationId: String) : InitialSelection
+    }
+
+    fun load(context: Context, initialSelection: InitialSelection = InitialSelection.Persisted): Snapshot =
+        runBlocking { loadAsync(context, initialSelection) }
+
+    suspend fun loadAsync(
+        context: Context,
+        initialSelection: InitialSelection = InitialSelection.Persisted,
+    ): Snapshot = withContext(Dispatchers.IO) {
+        loadSnapshot(context.applicationContext, initialSelection = initialSelection)
     }
 
     suspend fun save(
@@ -220,7 +235,11 @@ internal object AgentConversationStore {
         }
     }
 
-    private suspend fun loadSnapshot(context: Context, deleted: Boolean = false): Snapshot {
+    private suspend fun loadSnapshot(
+        context: Context,
+        deleted: Boolean = false,
+        initialSelection: InitialSelection = InitialSelection.Persisted,
+    ): Snapshot {
         val dao = EtaDatabase.get(context).conversationDao()
         dao.purgeTrash(System.currentTimeMillis() - trashRetentionMillis)
         val conversations = dao.conversationIndex(deleted)
@@ -260,16 +279,20 @@ internal object AgentConversationStore {
         if (deleted) return Snapshot(null, states, titles, updatedAt, groups = groups)
 
         // 没有选中记录（上次停在新建的空对话上，或选中的对话已删）就打开空对话，不再自动跳到最近一个。
-        val selected = dao.state()?.selectedConversationId
-            ?.takeIf { it in states }
+        val selected = when (initialSelection) {
+            InitialSelection.Blank -> null
+            InitialSelection.Persisted -> dao.state()?.selectedConversationId?.takeIf { it in states }
+            is InitialSelection.Specific -> initialSelection.conversationId.takeIf { it in states }
+        }
         val loaded = selected?.let { loadConversation(context, it) }
-        if (loaded != null) states[selected] = loaded
-        val unaligned = if (loaded != null &&
-            dao.nextMessageIndex(selected) != loaded.messageStartIndex + loaded.messages.size
-        ) setOf(selected) else emptySet()
+        val effectiveSelected = selected.takeIf { loaded != null }
+        if (effectiveSelected != null && loaded != null) states[effectiveSelected] = loaded
+        val unaligned = if (effectiveSelected != null && loaded != null &&
+            dao.nextMessageIndex(effectiveSelected) != loaded.messageStartIndex + loaded.messages.size
+        ) setOf(effectiveSelected) else emptySet()
 
         return Snapshot(
-            selectedConversationId = selected,
+            selectedConversationId = effectiveSelected,
             conversationsById = states,
             titles = titles,
             updatedAt = updatedAt,

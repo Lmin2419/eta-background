@@ -1,7 +1,11 @@
 package io.github.mangi.eta.ui.app
 
+import android.Manifest
+import android.app.AlarmManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.getValue
@@ -58,6 +62,12 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
     val locationAccess = DeviceLocationProvider.accessState(context)
     val notificationHistoryEnabled = io.github.mangi.eta.agent.device.AgentNotificationHistoryService.isEnabled(context)
     val usageAccessEnabled = io.github.mangi.eta.agent.tool.AgentPersonalContextTools.hasUsageAccess(context)
+    // 28.3（跟上游 a7586c9f）：原来散在定时任务、工作区、语音各自页面里的三项，这里统一看。
+    val exactAlarmEnabled = runCatching {
+        context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+    }.getOrDefault(false)
+    val allFilesEnabled = runCatching { Environment.isExternalStorageManager() }.getOrDefault(false)
+    val microphoneEnabled = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     return PermissionHealthUiState(
         items = listOfNotNull(
@@ -150,6 +160,27 @@ private fun buildPermissionHealthState(context: Context): PermissionHealthUiStat
                 summary = context.getString(R.string.capability_notifications_summary),
                 status = if (notificationsEnabled) PermissionStatusUi.Available else PermissionStatusUi.Disabled,
                 primaryActionLabel = context.getString(R.string.state_ui_go_to_settings_1f2998),
+            ),
+            PermissionHealthItemUi(
+                id = "exact_alarm",
+                title = context.getString(R.string.permission_exact_alarm_title),
+                summary = context.getString(R.string.permission_exact_alarm_summary),
+                status = if (exactAlarmEnabled) PermissionStatusUi.Available else PermissionStatusUi.Missing,
+                primaryActionLabel = if (exactAlarmEnabled) null else context.getString(R.string.state_ui_to_authorize_762ec4),
+            ),
+            PermissionHealthItemUi(
+                id = "all_files",
+                title = context.getString(R.string.permission_all_files_title),
+                summary = context.getString(R.string.permission_all_files_summary),
+                status = if (allFilesEnabled) PermissionStatusUi.Available else PermissionStatusUi.Missing,
+                primaryActionLabel = if (allFilesEnabled) null else context.getString(R.string.state_ui_to_authorize_762ec4),
+            ),
+            PermissionHealthItemUi(
+                id = "microphone",
+                title = context.getString(R.string.permission_microphone_title),
+                summary = context.getString(R.string.permission_microphone_summary),
+                status = if (microphoneEnabled) PermissionStatusUi.Available else PermissionStatusUi.Missing,
+                primaryActionLabel = if (microphoneEnabled) null else context.getString(R.string.state_ui_to_authorize_762ec4),
             ),
             PermissionHealthItemUi(
                 id = "root",

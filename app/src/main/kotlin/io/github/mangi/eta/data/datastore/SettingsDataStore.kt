@@ -25,6 +25,7 @@ import io.github.mangi.eta.data.model.SubagentSettings
 import io.github.mangi.eta.data.model.WebToolsSettings
 import kotlinx.serialization.json.Json
 import io.github.mangi.eta.data.model.Settings
+import io.github.mangi.eta.data.model.StartupConversationMode
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -213,6 +214,7 @@ internal object SettingsDataStore {
     private val SELECTED_MODEL_ID = stringPreferencesKey("selected_model_id")
     private val OFFICIAL_MODEL_CATALOG_REVISION = intPreferencesKey("official_model_catalog_revision")
     private val MEMORY_ENABLED = booleanPreferencesKey("memory_enabled")
+    private val STARTUP_CONVERSATION_MODE = stringPreferencesKey("startup_conversation_mode")
     private val LINUX_DISTRIBUTION = stringPreferencesKey("linux_distribution")
     private val APPEARANCE_THEME_MODE = stringPreferencesKey("appearance_theme_mode")
     private val APPEARANCE_MONET_ENABLED = booleanPreferencesKey("appearance_monet_enabled")
@@ -301,6 +303,7 @@ internal object SettingsDataStore {
             prefs.putOrRemove(SELECTED_PROVIDER_ID, updated.selectedProviderId)
             prefs.putOrRemove(SELECTED_MODEL_ID, updated.selectedModelId)
             prefs[MEMORY_ENABLED] = updated.memoryEnabled
+            prefs[STARTUP_CONVERSATION_MODE] = updated.startupConversationMode.persistedValue
             prefs.putAppearance(updated.appearance.normalized())
         }
     }
@@ -327,6 +330,9 @@ internal object SettingsDataStore {
 
     fun memoryEnabledFlow(): Flow<Boolean> =
         settingsFlow().map { it.memoryEnabled }
+
+    fun startupConversationModeFlow(): Flow<StartupConversationMode> =
+        settingsFlow().map { it.startupConversationMode }
 
     fun linuxDistributionFlow(): Flow<String?> {
         ensureInitialized()
@@ -391,6 +397,10 @@ internal object SettingsDataStore {
         updateSettings { it.copy(memoryEnabled = enabled) }
     }
 
+    suspend fun setStartupConversationMode(mode: StartupConversationMode) {
+        updateSettings { it.copy(startupConversationMode = mode) }
+    }
+
     suspend fun setLinuxDistribution(value: String?) {
         ensureInitialized()
         write { preferences -> preferences.putOrRemove(LINUX_DISTRIBUTION, value) }
@@ -436,6 +446,7 @@ internal object SettingsDataStore {
         selectedProviderId = this[SELECTED_PROVIDER_ID],
         selectedModelId = this[SELECTED_MODEL_ID],
         memoryEnabled = this[MEMORY_ENABLED] ?: true,
+        startupConversationMode = StartupConversationMode.fromPersistedValue(this[STARTUP_CONVERSATION_MODE]),
         appearance = AppearanceSettings(
             themeMode = AppearanceThemeMode.fromPersistedValue(this[APPEARANCE_THEME_MODE]),
             monetEnabled = this[APPEARANCE_MONET_ENABLED] ?: false,

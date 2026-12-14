@@ -697,4 +697,43 @@ class AgentConversationStoreTest {
         assertEquals(null, loaded.last().summaryText)
         assertEquals(null, loaded.last().coveredUserTurns)
     }
+
+    @Test
+    fun initialSelectionBlankAndSpecificControlStartupLoading() = runBlocking {
+        // 28.3（跟上游 c2c3a306）：启动时进新对话不解码任何历史正文；后台被杀恢复时回到指定对话。
+        val conv1 = AgentChatHomeUiState(
+            messages = listOf(UserMessageUi(id = "u1", content = "第一条")),
+            input = "", isStreaming = false, thinkingEnabled = false,
+        )
+        val conv2 = AgentChatHomeUiState(
+            messages = listOf(UserMessageUi(id = "u2", content = "第二条")),
+            input = "", isStreaming = false, thinkingEnabled = false,
+        )
+        AgentConversationStore.save(
+            context = context,
+            selectedConversationId = "conv-1",
+            conversationsById = mapOf("conv-1" to conv1, "conv-2" to conv2),
+            titles = mapOf("conv-1" to "会话一", "conv-2" to "会话二"),
+            updatedAt = mapOf("conv-1" to 2L, "conv-2" to 1L),
+        )
+
+        val persisted = AgentConversationStore.load(context)
+        assertEquals("conv-1", persisted.selectedConversationId)
+        assertTrue(persisted.conversationsById.getValue("conv-1").isConversationLoaded)
+
+        val blank = AgentConversationStore.load(context, AgentConversationStore.InitialSelection.Blank)
+        assertEquals(null, blank.selectedConversationId)
+        assertFalse(blank.conversationsById.getValue("conv-1").isConversationLoaded)
+        assertFalse(blank.conversationsById.getValue("conv-2").isConversationLoaded)
+        // 只是这次不打开，库里记的上次选中不动。
+        assertEquals("conv-1", EtaDatabase.get(context).conversationDao().state()?.selectedConversationId)
+
+        val specific = AgentConversationStore.load(context, AgentConversationStore.InitialSelection.Specific("conv-2"))
+        assertEquals("conv-2", specific.selectedConversationId)
+        assertTrue(specific.conversationsById.getValue("conv-2").isConversationLoaded)
+        assertFalse(specific.conversationsById.getValue("conv-1").isConversationLoaded)
+
+        val missing = AgentConversationStore.load(context, AgentConversationStore.InitialSelection.Specific("deleted"))
+        assertEquals(null, missing.selectedConversationId)
+    }
 }

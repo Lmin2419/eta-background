@@ -398,7 +398,6 @@
   <string name="ui_regenerate_2e1905">重新產生</string>
   <string name="ui_regenerate_reply_84a7d9">重新產生回覆</string>
   <string name="ui_reset_built_in_configuration_35b6ec">重設內建設定</string>
-  <string name="ui_deep_thinking_enabled_by_default_c032d6">預設啟用思考</string>
   <string name="settings_default_reasoning_effort">預設思考深度</string>
   <string name="tool_tap_area">點按區域</string>
   <string name="tool_current_context">時間與位置</string>
@@ -2122,6 +2121,15 @@
   <string name="native_assistant_reapply_summary">先還原原設定，再按目前適配方式重新設定，需要 Root。</string>
   <string name="native_assistant_foreign_cleared">發現從別的手機帶過來的電源鍵設定備份，已作廢（那些設定在這台手機上從沒生效過）。</string>
   <string name="settings_conversation_memory">對話與記憶</string>
+  <string name="settings_startup_conversation">啟動時進入</string>
+  <string name="settings_startup_conversation_new">新對話</string>
+  <string name="settings_startup_conversation_resume">上次對話</string>
+  <string name="permission_exact_alarm_title">精確鬧鐘</string>
+  <string name="permission_exact_alarm_summary">讓定時任務準點開始；沒開可能晚幾分鐘。</string>
+  <string name="permission_all_files_title">所有檔案存取</string>
+  <string name="permission_all_files_summary">讓工作區和共用資料夾讀寫手機儲存空間裡的檔案。</string>
+  <string name="permission_microphone_title">麥克風</string>
+  <string name="permission_microphone_summary">語音輸入和語音對話時使用。</string>
   <string name="settings_extensions">擴充</string>
   <string name="hub_tab_chat">對話</string>
   <string name="hub_tab_tasks">任務</string>

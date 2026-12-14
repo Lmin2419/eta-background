@@ -65,7 +65,6 @@ class AgentAppStateDefaultReasoningTest {
     fun unboundDraftFollowsDefaultReasoningSettingsAndNormalizesAcrossModels() {
         val prefs = checkNotNull(Prefs.localAgentPreferences())
         prefs.edit()
-            .putBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, true)
             .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.HIGH.wireValue)
             .commit()
 
@@ -89,17 +88,16 @@ class AgentAppStateDefaultReasoningTest {
                 !state.modelPickerState.isChanging
         }
 
-        prefs.edit().putBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, false).commit()
+        prefs.edit().putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue).commit()
         awaitCondition { state.homeState.reasoningEffort == ReasoningEffort.OFF }
         assertFalse(state.homeState.thinkingEnabled)
     }
 
     @Test
-    fun manualReasoningOverrideIsPreservedWhenDefaultThinkingIsOff() {
+    fun manualReasoningOverrideIsPreservedWhenDefaultEffortIsOff() {
         val prefs = checkNotNull(Prefs.localAgentPreferences())
         prefs.edit()
-            .putBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, false)
-            .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.LOW.wireValue)
+            .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue)
             .commit()
 
         val state = AgentAppState(context, scope)
@@ -117,12 +115,12 @@ class AgentAppStateDefaultReasoningTest {
         assertEquals(ReasoningEffort.HIGH, state.homeState.reasoningEffort)
 
         state.createConversation()
-        assertEquals(ReasoningEffort.OFF, state.homeState.reasoningEffort)
-        assertFalse(state.homeState.thinkingEnabled)
-
-        prefs.edit().putBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, true).commit()
-        awaitCondition { state.homeState.reasoningEffort == ReasoningEffort.MAX }
+        assertEquals(ReasoningEffort.MAX, state.homeState.reasoningEffort)
         assertTrue(state.homeState.thinkingEnabled)
+
+        prefs.edit().putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue).commit()
+        awaitCondition { state.homeState.reasoningEffort == ReasoningEffort.OFF }
+        assertFalse(state.homeState.thinkingEnabled)
     }
 
     @Test
@@ -151,8 +149,7 @@ class AgentAppStateDefaultReasoningTest {
 
         val prefs = checkNotNull(Prefs.localAgentPreferences())
         prefs.edit()
-            .putBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, false)
-            .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.MAX.wireValue)
+            .putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.OFF.wireValue)
             .commit()
 
         val state = AgentAppState(context, scope)
@@ -160,9 +157,34 @@ class AgentAppStateDefaultReasoningTest {
         assertEquals(ReasoningEffort.LOW, state.homeState.reasoningEffort)
         assertTrue(state.homeState.thinkingEnabled)
 
-        prefs.edit().putBoolean(Prefs.Keys.AGENT_THINKING_ENABLED, true).commit()
+        prefs.edit().putString(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, ReasoningEffort.MAX.wireValue).commit()
         ShadowLooper.idleMainLooper()
         assertEquals(ReasoningEffort.LOW, state.homeState.reasoningEffort)
+    }
+
+    @Test
+    fun legacyThinkingSwitchOffMigratesToOffEffortOnce() {
+        // 28.3：旧「默认启用思考」关着 → 一次性迁成默认档位「关」，旧键删掉。
+        val prefs = context.getSharedPreferences("eta_agent_preferences", Context.MODE_PRIVATE)
+        prefs.edit().clear().putBoolean(Prefs.LEGACY_AGENT_THINKING_ENABLED, false).commit()
+        resetLocalPrefsForTests()
+        Prefs.initLocal(context)
+        assertFalse(prefs.contains(Prefs.LEGACY_AGENT_THINKING_ENABLED))
+        assertEquals(ReasoningEffort.OFF, Prefs.defaultReasoningEffort(prefs))
+
+        // 旧开关开着：只删旧键，档位保持没选（= 默认）。
+        prefs.edit().clear().putBoolean(Prefs.LEGACY_AGENT_THINKING_ENABLED, true).commit()
+        resetLocalPrefsForTests()
+        Prefs.initLocal(context)
+        assertFalse(prefs.contains(Prefs.LEGACY_AGENT_THINKING_ENABLED))
+        assertFalse(prefs.contains(Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT))
+        assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(prefs))
+    }
+
+    private fun resetLocalPrefsForTests() {
+        val field = Prefs::class.java.getDeclaredField("localAgent")
+        field.isAccessible = true
+        field.set(Prefs, null)
     }
 
     private fun seedProviders() = runBlocking {

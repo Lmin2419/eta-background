@@ -21,7 +21,6 @@ class PrefsDefaultsTest {
                 Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS to true,
                 Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS to true,
                 Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS to true,
-                Prefs.Keys.AGENT_THINKING_ENABLED to true,
                 Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED to true,
                 Prefs.Keys.AGENT_SUBAGENT_ENABLED to true,
                 Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED to true,
@@ -42,7 +41,6 @@ class PrefsDefaultsTest {
                 Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
                 Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS,
                 Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS,
-                Prefs.Keys.AGENT_THINKING_ENABLED,
                 Prefs.Keys.AGENT_AUTO_COMPACTION_ENABLED,
                 Prefs.Keys.AGENT_SUBAGENT_ENABLED,
                 Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED,
@@ -52,18 +50,28 @@ class PrefsDefaultsTest {
     }
 
     @Test
-    fun defaultReasoningEffortFallsBackFromMissingOffOrUnknownValues() {
+    fun defaultReasoningEffortFallsBackFromMissingOrUnknownValuesAndKeepsOff() {
         assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(null))
         assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(stringPreferences(null)))
-        assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(stringPreferences("off")))
-        assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(stringPreferences("none")))
+        // 28.3：「关」是正式档位了，不再退回默认。
+        assertEquals(ReasoningEffort.OFF, Prefs.defaultReasoningEffort(stringPreferences("off")))
+        assertEquals(ReasoningEffort.OFF, Prefs.defaultReasoningEffort(stringPreferences("none")))
         assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(stringPreferences("unknown")))
         assertEquals(ReasoningEffort.LOW, Prefs.defaultReasoningEffort(stringPreferences("low")))
         assertEquals(ReasoningEffort.HIGH, Prefs.defaultReasoningEffort(stringPreferences("HIGH")))
         assertEquals(ReasoningEffort.MAX, Prefs.defaultReasoningEffort(stringPreferences("max")))
     }
 
-    private fun stringPreferences(value: String?): SharedPreferences =
+    @Test
+    fun unmigratedLegacyThinkingSwitchStillReadsAsOff() {
+        // Hook 进程读到的远端配置、或旧备份刚恢复时，还没跑迁移：旧开关关着就是「关」。
+        assertEquals(ReasoningEffort.OFF, Prefs.defaultReasoningEffort(stringPreferences(null, legacyThinking = false)))
+        assertEquals(ReasoningEffort.DEFAULT, Prefs.defaultReasoningEffort(stringPreferences(null, legacyThinking = true)))
+        // 已经选过档位的，以档位为准。
+        assertEquals(ReasoningEffort.HIGH, Prefs.defaultReasoningEffort(stringPreferences("high", legacyThinking = false)))
+    }
+
+    private fun stringPreferences(value: String?, legacyThinking: Boolean? = null): SharedPreferences =
         Proxy.newProxyInstance(
             javaClass.classLoader,
             arrayOf(SharedPreferences::class.java),
@@ -72,6 +80,12 @@ class PrefsDefaultsTest {
                 "getString" -> {
                     val key = arguments?.get(0) as String
                     if (key == Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT) value else arguments[1]
+                }
+                "contains" -> arguments?.get(0) == Prefs.LEGACY_AGENT_THINKING_ENABLED && legacyThinking != null
+                "getBoolean" -> if (arguments?.get(0) == Prefs.LEGACY_AGENT_THINKING_ENABLED) {
+                    legacyThinking ?: arguments[1]
+                } else {
+                    arguments?.get(1)
                 }
                 "equals" -> proxy === arguments?.firstOrNull()
                 "hashCode" -> System.identityHashCode(proxy)

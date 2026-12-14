@@ -8,6 +8,7 @@ import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import io.github.mangi.eta.ui.model.AgentModelPickerProjector
 import io.github.mangi.eta.data.model.enabledModel
 import io.github.mangi.eta.data.model.ReasoningEffort
+import io.github.mangi.eta.data.model.StartupConversationMode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Spacer
@@ -229,26 +230,19 @@ internal fun SettingsPageContent(
         }
     }
     val effortOptions = remember(effectiveCapabilities) {
-        effectiveCapabilities?.selectableEfforts
-            ?.filter { it != ReasoningEffort.OFF }
-            .orEmpty()
+        // 28.3：「默认启用思考」开关并进来了，所以这里直接列出「关」。
+        effectiveCapabilities?.selectableEfforts.orEmpty()
     }
     val providerDefaultLabel = stringResource(R.string.conversation_title_settings_reasoning_provider_default)
-    val effortLabels = remember(effortOptions, providerDefaultLabel) {
+    val effortOffLabel = stringResource(R.string.eta_effort_off)
+    val effortLabels = remember(effortOptions, providerDefaultLabel, effortOffLabel) {
         effortOptions.map { effort ->
             when (effort) {
+                ReasoningEffort.OFF -> effortOffLabel
                 ReasoningEffort.DEFAULT -> providerDefaultLabel
                 else -> effort.displayName
             }
         }
-    }
-    val defaultThinkingKey = Prefs.Keys.AGENT_THINKING_ENABLED
-    val defaultThinkingFallback = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(defaultThinkingKey)
-    var defaultThinkingEnabled by remember(agentPrefs) {
-        mutableStateOf(
-            agentPrefs?.getBoolean(defaultThinkingKey, defaultThinkingFallback)
-                ?: enhancementHistory.checked(defaultThinkingKey, defaultThinkingFallback),
-        )
     }
     var savedDefaultEffort by remember(agentPrefs) {
         mutableStateOf(Prefs.defaultReasoningEffort(agentPrefs))
@@ -256,13 +250,8 @@ internal fun SettingsPageContent(
     DisposableEffect(agentPrefs) {
         val targetPrefs = agentPrefs ?: return@DisposableEffect onDispose {}
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { changedPrefs, key ->
-            when (key) {
-                defaultThinkingKey -> {
-                    defaultThinkingEnabled = changedPrefs.getBoolean(defaultThinkingKey, defaultThinkingFallback)
-                }
-                Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT -> {
-                    savedDefaultEffort = Prefs.defaultReasoningEffort(changedPrefs)
-                }
+            if (key == Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT) {
+                savedDefaultEffort = Prefs.defaultReasoningEffort(changedPrefs)
             }
         }
         targetPrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -280,6 +269,7 @@ internal fun SettingsPageContent(
         if (chosen != null && targetPrefs != null) {
             if (putStringSync(targetPrefs, Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT, chosen.wireValue)) {
                 savedDefaultEffort = chosen
+                Prefs.reconcileAgentPreferences(EtaApp.serviceInstance)
             } else {
                 io.github.mangi.eta.ui.components.EtaToastCenter.show(
                     context.applicationContext,
@@ -289,8 +279,19 @@ internal fun SettingsPageContent(
             }
         }
     }
+    // 28.3：冷启动进入新对话还是上次对话（跟上游 c2c3a306，我们默认上次对话）。
+    val initialStartupMode = remember {
+        RuntimeConfigRepository.cachedStartupConversationMode() ?: StartupConversationMode.DEFAULT
+    }
+    val startupConversationMode by RuntimeConfigRepository.startupConversationModeFlow()
+        .collectAsState(initial = initialStartupMode)
+    val startupConversationModes = StartupConversationMode.entries
+    val startupConversationItems = listOf(
+        stringResource(R.string.settings_startup_conversation_new),
+        stringResource(R.string.settings_startup_conversation_resume),
+    )
     val defaultEffortUnsupported = stringResource(R.string.conversation_title_settings_reasoning_unsupported)
-    val defaultEffortEnabled = agentPrefs != null && defaultThinkingEnabled && effortOptions.size > 1
+    val defaultEffortEnabled = agentPrefs != null && effortOptions.size > 1
     var powerAssistantTarget by remember(prefs) {
         mutableStateOf(prefs?.let(Prefs::powerAssistantTarget) ?: enhancementHistory.powerTarget())
     }
@@ -448,18 +449,8 @@ internal fun SettingsPageContent(
                         onClick = { onNavigate(AppRoute.ModelProviders) },
                     )
                 }
-                put(R.string.ui_deep_thinking_enabled_by_default_c032d6) { title ->
-                    SwitchPref(
-                        context = context,
-                        prefs = agentPrefs,
-                        title = title,
-                        key = Prefs.Keys.AGENT_THINKING_ENABLED,
-                        icon = EtaSymbols.Psychology,
-                        iconTint = EtaPreferenceColors.Blue,
-                    )
-                }
                 put(R.string.settings_default_reasoning_effort) { title ->
-                    // 上游：新对话默认用的思考深度（只列当前默认模型支持的档位；关了默认深度思考时不可选）。
+                    // 上游：新对话默认用的思考深度（只列当前默认模型支持的档位，含「关」）。
                     if (effortOptions.size > 1) {
                         EtaOverlayDropdownPreference(
                             title = title,
@@ -489,6 +480,19 @@ internal fun SettingsPageContent(
                 }
             }
             settingGroup("section_conversation_memory", R.string.settings_conversation_memory) {
+                put(R.string.settings_startup_conversation) { title ->
+                    EtaOverlayDropdownPreference(
+                        title = title,
+                        items = startupConversationItems,
+                        selectedIndex = startupConversationModes.indexOf(startupConversationMode).coerceAtLeast(0),
+                        onSelectedIndexChange = { index ->
+                            startupConversationModes.getOrNull(index)?.let { mode ->
+                                coroutineScope.launch { RuntimeConfigRepository.setStartupConversationMode(mode) }
+                            }
+                        },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.History, tint = EtaPreferenceColors.Blue) },
+                    )
+                }
                 put(R.string.appearance_turn_stats) { label ->
                     EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_turn_stats_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.QueryStats, tint = EtaPreferenceColors.Blue) },
