@@ -53,6 +53,22 @@
 
 ## 版本更新记录
 
+<a id="release-2026121404"></a>
+
+### 2026121404 · 跟进上游 v4.0.1：新增火山方舟、智谱 AI、腾讯混元
+
+第 28.4 期（见 [28 号](design/28-upstream-401.md) 第 6 节），对应上游 a9f0911b。
+
+**三家国内服务商开箱即用**：服务商列表里新增「火山方舟」（豆包）、「智谱 AI」（GLM）、「腾讯混元」，填好 API Key 就能用，各自带官方模型预设：火山方舟 Doubao Seed Evolving / 2.1 Pro / 2.1 Turbo / 2.1 Lite，智谱 GLM-5.4 / 5.3 / 5.3 Flash / 5.3 FlashX，混元 Hunyuan 4 / 4 Flash。三家默认走 Responses 接口，也可以在服务商详情里改回 Chat Completions。
+
+**思考档位按各家规则发**：豆包 Seed 系列可选「关 / 最低 / 低 / 中 / 高」，默认高；GLM-5.4 必须思考、可选低 / 高 / 最高，GLM-5.3、5.2 可以关；GLM-4.5～5 和混元 4 只有开关。两种接口各按官方字段发送，选了这家不支持的档位会直接提示，不会悄悄换档。
+
+**自填地址也认得出来**：自定义服务商里填 `ark.*.volces.com`、`open.bigmodel.cn` / `api.z.ai`、`tokenhub.tencentmaas.com` / `api.hunyuan.cloud.tencent.com`，会自动按对应这家处理思考档位和图标；顺带补认 `api.kimi.com`、`api.minimax.cn` 这几个新域名。电脑端（DSH）模型列表里这三家也显示各自的图标。
+
+**内置服务商重新排序**：OpenAI、Anthropic、Gemini、xAI、DeepSeek、阿里百炼、火山方舟、智谱、混元、Kimi、MiniMax、MiMo、阶跃星辰、OpenRouter、硅基流动。已经装过的手机不动你现有的排序，新增的三家排在最后。
+
+新增 / 改动测试：按上游补 `ProviderReasoningTest`（三家在两种接口下的思考字段、不支持的档位报错）、`BuiltinProvidersTest`（新内置项、地址识别）、`GeminiProviderConfigurationTest`（排序）、`ProviderComponentsTest`（每家都有不重复的图标）；新增 `DesktopProviderInferenceTest`（电脑端模型列表认出三家）。
+
 <a id="release-2026121403"></a>
 
 ### 2026121403 · 跟进上游 v4.0.1：启动进哪个对话、思考设置合一、权限页补三项、切深浅色不闪

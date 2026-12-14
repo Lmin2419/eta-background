@@ -787,6 +787,9 @@ internal object DesktopChatProjector {
             "gemini" in id || "google" in id -> ProviderSourceTypes.GEMINI
             "openai" in id || "codex" in id -> ProviderSourceTypes.OPENAI
             "moonshot" in id || "kimi" in id -> ProviderSourceTypes.MOONSHOT
+            "volcengine" in id || "doubao" in id || "ark" == id -> ProviderSourceTypes.VOLCENGINE
+            "zhipu" in id || "bigmodel" in id || "glm" in id || "zai" == id -> ProviderSourceTypes.ZHIPU
+            "hunyuan" in id || "tencent" in id -> ProviderSourceTypes.HUNYUAN
             "openrouter" in id -> ProviderSourceTypes.OPENROUTER
             else -> ProviderSourceTypes.CUSTOM
         }
