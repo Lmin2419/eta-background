@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.voice
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.*
+import io.github.mangi.eta.data.provider.SpeechModelCatalog
 import io.github.mangi.eta.data.provider.ProviderSourceRegistry
 import io.github.mangi.eta.data.repository.ProviderRepository
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -34,8 +35,8 @@ internal fun boundSpeechChoices(provider: ProviderSetting, synthesis: Boolean): 
         BoundSpeechApi.DEEPSEEK -> if (synthesis) "TTS API" else "ASR API"
         BoundSpeechApi.MIMO -> if (synthesis) "mimo-v2.5-tts" else "mimo-v2.5-asr"
         BoundSpeechApi.QWEN -> if (synthesis) "qwen3-tts-flash" else "qwen3-asr-flash"
-        BoundSpeechApi.GEMINI -> if (synthesis) GeminiTtsModel.FLASH.apiId else null
-        BoundSpeechApi.MINIMAX -> MiniMaxTtsModel.TURBO.apiId
+        BoundSpeechApi.GEMINI -> if (synthesis) DEFAULT_GEMINI_TTS_MODEL_ID else null
+        BoundSpeechApi.MINIMAX -> DEFAULT_MINIMAX_TTS_MODEL_ID
         BoundSpeechApi.OPENAI_AUDIO -> if (synthesis) "tts-1" else "whisper-1"
         BoundSpeechApi.OPENAI_CHAT -> null
     }
@@ -53,8 +54,8 @@ internal fun boundSpeechChoices(provider: ProviderSetting, synthesis: Boolean): 
                         provider.endpointMode == OpenAiEndpointMode.CHAT_COMPLETIONS -> BoundSpeechApi.OPENAI_CHAT
                     else -> null
                 }
-                BoundSpeechApi.GEMINI -> if ((!synthesis && audio) || (synthesis && GeminiTtsModel.entries.any { it.apiId == id })) api else null
-                BoundSpeechApi.MINIMAX -> if (MiniMaxTtsModel.entries.any { it.apiId == id }) api else null
+                BoundSpeechApi.GEMINI -> if ((!synthesis && audio) || (synthesis && SpeechModelCatalog.ttsPresets(TtsProvider.GEMINI).any { it.id == id })) api else null
+                BoundSpeechApi.MINIMAX -> if (SpeechModelCatalog.ttsPresets(TtsProvider.MINIMAX).any { it.id == id }) api else null
                 else -> api.takeIf { id == companion && api != BoundSpeechApi.DEEPSEEK }
             } ?: continue
             add(BoundSpeechChoice(SpeechBinding(provider.id, model.id), "${provider.name} · ${model.displayName.ifBlank { id }}", route, id))

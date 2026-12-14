@@ -37,6 +37,7 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
         title = stringResource(R.string.speech_synthesis_title),
         onBack = onBack,
         modifier = Modifier.imePadding(),
+        overlay = { SpeechAccountVoiceSheet(store) },
     ) {
         if (!store.loaded) {
             item(key = "loading") { SpeechLoadingState(store.message, onBack) }
@@ -55,6 +56,9 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
                         TtsProvider.entries.getOrNull(index)?.let { store.edit(settings.copy(tts = it)) }
                     },
                 )
+                if (settings.tts != TtsProvider.NONE) {
+                    SpeechTtsModelRow(store)
+                }
             }
         }
         if (settings.tts != TtsProvider.NONE) {
@@ -72,7 +76,12 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
             SpeechSaveBlock(store) {
                 if (store.settings.tts != TtsProvider.NONE) {
                     store.validateBinding(synthesis = true)
-                    validateSpeechSettings(store.settings, store.credentials, synthesis = true)
+                    validateSpeechSettings(
+                        store.settings,
+                        store.credentials,
+                        synthesis = true,
+                        hasProviderDeepSeekKey = store.hasProviderDeepSeekKey,
+                    )
                 }
             }
         }

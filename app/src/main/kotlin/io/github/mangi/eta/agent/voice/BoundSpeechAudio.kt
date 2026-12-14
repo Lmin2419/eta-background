@@ -71,8 +71,8 @@ internal suspend fun synthesizeBoundSpeech(settings: SpeechSettings, text: Strin
         BoundSpeechApi.DEEPSEEK -> synthesizeDeepSeek(settings.deepseekTts.copy(baseUrl = base.removeSuffix("/v1")), key, text, onAudio)
         BoundSpeechApi.MIMO -> synthesizeMimo(settings.mimoTts.copy(baseUrl = base), key, text, onAudio)
         BoundSpeechApi.QWEN -> synthesizeSpeech(settings.copy(tts = TtsProvider.QWEN, qwenTts = QwenSpeechConfig(baseUrl = base.removeSuffix("/compatible-mode/v1"))), SpeechCredentials(qwenTts = key), text, onAudio)
-        BoundSpeechApi.GEMINI -> synthesizeGemini(settings.geminiTts.copy(baseUrl = base.removeSuffix("/v1beta"), model = GeminiTtsModel.entries.first { it.apiId == model }), key, text, onAudio)
-        BoundSpeechApi.MINIMAX -> synthesizeMiniMax(settings.minimaxTts.copy(baseUrl = base.removeSuffix("/v1"), model = MiniMaxTtsModel.entries.first { it.apiId == model }), key, text, onAudio)
+        BoundSpeechApi.GEMINI -> synthesizeGemini(settings.geminiTts.copy(baseUrl = base.removeSuffix("/v1beta"), model = model), key, text, onAudio)
+        BoundSpeechApi.MINIMAX -> synthesizeMiniMax(settings.minimaxTts.copy(baseUrl = base.removeSuffix("/v1"), model = model), key, text, onAudio)
         BoundSpeechApi.OPENAI_AUDIO -> {
             SpeechHttp.read(openAiSpeechRequest(connection, text)) { response ->
                 val type = response.body.contentType()

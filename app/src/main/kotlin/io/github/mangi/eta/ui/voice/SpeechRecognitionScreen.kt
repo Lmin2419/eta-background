@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.voice.SystemSpeechRecognizer
 import io.github.mangi.eta.agent.voice.validateSpeechSettings
@@ -48,6 +49,7 @@ import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.StatusError
+import io.github.mangi.eta.data.provider.SpeechModelCatalog
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -58,6 +60,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
     val store = remember { SpeechSettingsStore(context, scope) }
     SpeechLifecycle { store.stop() }
     val settings = store.settings
+    val capabilities = SpeechModelCatalog.asrCapabilities(settings.asr)
 
     MiuixScaffoldPage(
         title = stringResource(R.string.speech_recognition_title),
@@ -93,6 +96,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                                 AsrProvider.entries.getOrNull(index)?.let { store.edit(settings.copy(asr = it)) }
                             },
                         )
+                        SpeechAsrModelRow(store)
                     }
                     SpeechNote(
                         stringResource(
@@ -104,6 +108,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                                 AsrProvider.QWEN_FILE -> R.string.speech_asr_note_file
                                 AsrProvider.MIMO -> R.string.speech_asr_note_mimo
                                 AsrProvider.DEEPSEEK -> R.string.speech_asr_note_deepseek
+                                AsrProvider.OPENAI_COMPATIBLE -> R.string.speech_asr_note_openai
                             },
                         ),
                     )
@@ -119,7 +124,7 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                     SpeechConnectionSection(store, synthesis = false)
                 }
             }
-            if (settings.asr != AsrProvider.SYSTEM && settings.asr != AsrProvider.BOUND && settings.asr != AsrProvider.DOUBAO && settings.asr != AsrProvider.MIMO && settings.asr != AsrProvider.DEEPSEEK) {
+            if (capabilities.supportsQwenLanguage) {
                 item(key = "language") {
                     EtaPreferenceGroup {
                         SpeechFieldColumn {
@@ -132,13 +137,28 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
                     }
                 }
             }
+            if (capabilities.supportsOpenAiLanguage) {
+                item(key = "openai_language") {
+                    EtaPreferenceGroup {
+                        SpeechFieldColumn {
+                            SpeechField(
+                                label = stringResource(R.string.speech_language_hint),
+                                value = settings.openaiAsr.language,
+                                onChange = {
+                                    store.edit(settings.copy(openaiAsr = settings.openaiAsr.copy(language = it.trim())))
+                                },
+                            )
+                        }
+                    }
+                }
+            }
             item(key = "result_title") {
                 EtaPreferenceGroupTitle(stringResource(R.string.speech_group_result))
             }
             item(key = "result") {
-                SpeechResultSection(store)
+                SpeechResultSection(store, streaming = capabilities.streaming)
             }
-            if (settings.asr == AsrProvider.QWEN_FILE) {
+            if (capabilities.requiresOss) {
                 item(key = "oss") {
                     EtaPreferenceGroup {
                         EtaArrowPreference(
@@ -163,7 +183,12 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
         item(key = "save") {
             SpeechSaveBlock(store) {
                 store.validateBinding(synthesis = false)
-                validateSpeechSettings(store.settings, store.credentials, synthesis = false)
+                validateSpeechSettings(
+                    store.settings,
+                    store.credentials,
+                    synthesis = false,
+                    hasProviderDeepSeekKey = store.hasProviderDeepSeekKey,
+                )
             }
         }
     }
@@ -171,9 +196,8 @@ internal fun SpeechRecognitionScreen(onBack: () -> Unit, onOpenOss: () -> Unit) 
 
 /** 短音频与文件转写只在录音结束后识别，没有停顿判定，因此只对流式与系统识别提供自动发送。 */
 @Composable
-private fun SpeechResultSection(store: SpeechSettingsStore) {
+private fun SpeechResultSection(store: SpeechSettingsStore, streaming: Boolean) {
     val settings = store.settings
-    val streaming = settings.asr == AsrProvider.QWEN_REALTIME || settings.asr == AsrProvider.DOUBAO
     val options = SpeechSettings.AUTO_SEND_SILENCE_OPTIONS
     Column {
         EtaPreferenceGroup {
