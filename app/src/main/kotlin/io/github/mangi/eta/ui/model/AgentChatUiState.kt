@@ -118,6 +118,9 @@ data class SystemNoticeMessageUi(
     val usage: TokenUsageUi? = null,
     val archiveId: String = "",
     val tokensBefore: Int? = null,
+    /** 压缩摘要正文（不带归档指令头）与覆盖的用户轮数；老记录没有，界面从 history 反查。 */
+    val summaryText: String? = null,
+    val coveredUserTurns: Int? = null,
     /** 一轮结束、过程收成一行时仍留在外面（电脑会话的工作流节点，和桌面一样一直看得见）。仅运行期，不持久化。 */
     val keepVisible: Boolean = false,
 ) : AgentChatMessageUi

@@ -2132,6 +2132,20 @@
   <string name="compaction_notice_done_with_id">上下文已压缩（%1$s），用量将在下一次模型响应后更新。</string>
   <string name="compaction_notice_done">上下文已压缩，用量将在下一次模型响应后更新。</string>
   <string name="compaction_notice_failed">上下文压缩失败，原始上下文已保留。</string>
+  <!-- 28.2：点「已压缩」胶囊看摘要 -->
+  <string name="compaction_marker_done">上下文已压缩</string>
+  <string name="compaction_view_summary_desc">查看压缩摘要</string>
+  <string name="compaction_sheet_title">压缩摘要</string>
+  <plurals name="compaction_covered_turns_short">
+    <item quantity="other">覆盖 %1$d 轮</item>
+  </plurals>
+  <plurals name="compaction_sheet_covered_turns">
+    <item quantity="other">覆盖第 1–%1$d 轮</item>
+  </plurals>
+  <string name="compaction_sheet_tokens_before">压缩前 %1$s tokens</string>
+  <string name="compaction_sheet_summary_tokens">摘要 %1$s tokens</string>
+  <string name="compaction_sheet_empty_legacy">这次压缩发生在更新之前，当时没有保存摘要正文。</string>
+  <string name="compaction_sheet_footer_note">之后发给模型的是这份摘要，不再是较早的原文；完整历史仍保存在本机，模型需要时可以检索。</string>
   <string name="model_retry_notice">模型请求暂时中断，%1$d 秒后重试（%2$d/%3$d）；此前工具结果已保留。</string>
   <string name="voice_progress_listening">正在聆听</string>
   <string name="voice_progress_done_tap_insert">识别完成，点击完成插入</string>

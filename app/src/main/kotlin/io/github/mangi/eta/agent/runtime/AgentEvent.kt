@@ -31,6 +31,9 @@ internal sealed interface AgentEvent {
         val reasonCode: String = "",
         val usage: AgentTokenUsage? = null,
         val archiveId: String = "",
+        /** 压缩完成时的摘要正文与覆盖轮数，界面点「已压缩」时看（上游 8e59bee1）。 */
+        val summaryText: String = "",
+        val coveredUserTurns: Int = 0,
     ) : AgentEvent {
         val displayMessage: String get() = when (phase) {
             PHASE_STARTED -> AppStrings.get(R.string.compaction_notice_running, "正在压缩上下文…")
@@ -51,6 +54,7 @@ internal sealed interface AgentEvent {
             append(", after=").append(tokensAfter)
             append(", code=").append(reasonCode.toSafeLogToken())
             if (archiveId.isNotBlank()) append(", archive_id=").append(archiveId.toSafeLogToken())
+            if (coveredUserTurns > 0) append(", covered=").append(coveredUserTurns)
             usage?.let { u ->
                 append(", in=").append(u.inputTokens)
                 append(", cache=").append(u.cachedTokens)

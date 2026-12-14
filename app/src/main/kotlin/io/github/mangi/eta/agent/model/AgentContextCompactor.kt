@@ -22,6 +22,8 @@ internal class AgentContextCompactor(
         val messages: JSONArray,
         val archiveId: String,
         val coveredUserTurns: Int,
+        /** 不带归档指令头的摘要正文，给界面「已压缩」面板看（上游 8e59bee1）。 */
+        val summaryText: String,
         val usage: AgentTokenUsage?,
         val llmMs: Long,
     )
@@ -166,6 +168,7 @@ internal class AgentContextCompactor(
             messages = result,
             archiveId = archiveId,
             coveredUserTurns = covered,
+            summaryText = summaryResult.summary,
             usage = summaryResult.usage,
             llmMs = summaryResult.llmMs,
         )
@@ -173,6 +176,20 @@ internal class AgentContextCompactor(
 
     companion object {
         private val ARCHIVE_ID_REGEX = Regex("^fold-(\\d+)$")
+
+        /** 归档头的开头；改名前写进历史的是「Eta」，两种都认。 */
+        private val ARCHIVE_HEADER_PREFIXES = listOf("[胖小胖上下文摘要", "[Eta 上下文摘要")
+
+        fun isArchiveSummaryContent(content: String): Boolean =
+            ARCHIVE_HEADER_PREFIXES.any { content.trimStart().startsWith(it) }
+
+        /** 去掉写给模型看的归档指令头，只留摘要正文。 */
+        fun stripArchiveHeader(content: String): String {
+            val trimmed = content.trim()
+            if (!isArchiveSummaryContent(trimmed)) return trimmed
+            val headerEnd = trimmed.indexOf("]\n")
+            return if (headerEnd >= 0) trimmed.substring(headerEnd + 2).trim() else trimmed
+        }
 
         fun canSplit(history: List<JSONObject>, end: Int): Boolean {
             if (end <= 0 || end > history.size) return false

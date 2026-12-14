@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.runtime
 import android.app.Application
 import android.app.Notification
 import android.content.Context
+import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.ui.MainActivity
 import org.junit.Assert.*
@@ -98,5 +99,31 @@ class Stage81NotificationTest {
         val intent = shadowOf(n.contentIntent).savedIntent
         assertEquals(MainActivity::class.java.name, intent.component?.className)
         assertEquals("chat-1", intent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
+    }
+
+    /** 28.2：息屏或锁定时，通知正文本身也换成锁屏简版——系统默认允许锁屏显示敏感内容，只靠 publicVersion 挡不住。 */
+    @Test fun lockedScreenShowsOnlyTheRedactedCopyInTheCardItself() {
+        val running = task(completed = false, status = AgentOverlayStatus.Reasoning).copy(title = "给妈妈转账",
+            plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(3, 8, "打开银行"))
+        val unlocked = notification(running)
+        assertEquals("给妈妈转账", unlocked.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        try {
+            AgentExecutionService.lockScreenRedacted = true
+            for (sample in listOf(running, task().copy(title = "给妈妈转账", streamPreview = "已转账 500 元"),
+                task(completed = false, status = AgentOverlayStatus.Reasoning).copy(title = "给妈妈转账"))) {
+                val n = notification(sample)
+                val shown = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT)
+                    .joinToString("|") { n.extras.getCharSequence(it)?.toString().orEmpty() }
+                assertFalse(shown, shown.contains("转账"))
+                assertFalse(shown, shown.contains("银行"))
+                // 正文不能为空：只有标题的卡片在部分系统的实况模板里图标会压住按钮。
+                assertTrue(n.extras.getCharSequence(Notification.EXTRA_TEXT)?.isNotBlank() == true)
+            }
+            val locked = notification(running)
+            assertEquals(context.getString(R.string.task_public_running), locked.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals(context.getString(R.string.task_plan_count, 3, 8), locked.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        } finally {
+            AgentExecutionService.lockScreenRedacted = false
+        }
     }
 }

@@ -54,7 +54,8 @@ internal class AgentModelRetry(
                     )
                 }
                 retries += 1
-                val delayMs = BASE_DELAY_MS shl (retries - 1)
+                // 2、4、8、16 秒后封顶 30 秒：服务忙时多等几轮，又不至于一次等太久（上游 54378acd）。
+                val delayMs = minOf(BASE_DELAY_MS shl (retries - 1), MAX_DELAY_MS)
                 onEvent(AgentEvent.ModelRetryScheduled(round, retries, MAX_RETRIES, delayMs.toInt(), classified.code))
                 waitBeforeRetry(controller, delayMs)
                 controller.throwIfCancelled()
@@ -66,7 +67,8 @@ internal class AgentModelRetry(
     }
 
     companion object {
-        private const val MAX_RETRIES = 3
+        internal const val MAX_RETRIES = 8
         private const val BASE_DELAY_MS = 2_000L
+        private const val MAX_DELAY_MS = 30_000L
     }
 }

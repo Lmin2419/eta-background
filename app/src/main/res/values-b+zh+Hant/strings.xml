@@ -2028,6 +2028,20 @@
   <string name="compaction_notice_done_with_id">上下文已壓縮（%1$s），用量將在下一次模型回應後更新。</string>
   <string name="compaction_notice_done">上下文已壓縮，用量將在下一次模型回應後更新。</string>
   <string name="compaction_notice_failed">上下文壓縮失敗，原始上下文已保留。</string>
+  <!-- 28.2：點「已壓縮」膠囊看摘要 -->
+  <string name="compaction_marker_done">上下文已壓縮</string>
+  <string name="compaction_view_summary_desc">查看壓縮摘要</string>
+  <string name="compaction_sheet_title">壓縮摘要</string>
+  <plurals name="compaction_covered_turns_short">
+    <item quantity="other">涵蓋 %1$d 輪</item>
+  </plurals>
+  <plurals name="compaction_sheet_covered_turns">
+    <item quantity="other">涵蓋第 1–%1$d 輪</item>
+  </plurals>
+  <string name="compaction_sheet_tokens_before">壓縮前 %1$s tokens</string>
+  <string name="compaction_sheet_summary_tokens">摘要 %1$s tokens</string>
+  <string name="compaction_sheet_empty_legacy">這次壓縮發生在更新之前，當時沒有儲存摘要內文。</string>
+  <string name="compaction_sheet_footer_note">之後傳給模型的是這份摘要，不再是較早的原文；完整歷史仍儲存在本機，模型需要時可以檢索。</string>
   <string name="model_retry_notice">模型請求暫時中斷，%1$d 秒後重試（%2$d/%3$d）；先前工具結果已保留。</string>
   <string name="voice_progress_listening">正在聆聽</string>
   <string name="voice_progress_done_tap_insert">辨識完成，點按完成插入</string>

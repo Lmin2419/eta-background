@@ -87,10 +87,15 @@ internal fun AgentHomeScreen(
                 val browser = remember(conversationKey) {
                     BrowserSessionRegistry.get(conversationKey ?: BrowserSessionRegistry.MANUAL_SESSION_KEY)
                 }
+                // 老对话的压缩提示没存摘要正文，从 history 里按归档号反查（28.2）。
+                val compactionSummaries = remember(state.history) {
+                    io.github.mangi.eta.ui.components.extractCompactionHistoryIndex(state.history)
+                }
                 CompositionLocalProvider(
                     LocalChatHomeShortcuts provides homeShortcuts,
                     LocalRoleplayChat provides state.roleplayChatUi(),
                     LocalAgentBrowserSession provides browser,
+                    io.github.mangi.eta.ui.components.LocalCompactionHistorySummaries provides compactionSummaries,
                     io.github.mangi.eta.ui.components.LocalRegenerateWithModel provides remember(modelPickerState, onAction) {
                         io.github.mangi.eta.ui.components.RegenerateWithModelSupport(modelPickerState) { id, modelId ->
                             onAction(AgentHomeAction.RegenerateWithModel(id, modelId))

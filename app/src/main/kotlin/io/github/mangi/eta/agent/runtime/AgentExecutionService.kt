@@ -76,12 +76,46 @@ internal class AgentExecutionService : Service() {
     @Volatile private var startRejected = false
     private val replyConnections = mutableMapOf<String, NotificationReplyConnection>()
 
+    /**
+     * 28.2（上游 f1227440）：系统「锁屏显示敏感内容」默认是允许的，只靠 publicVersion 时锁屏上仍会显示任务原文。
+     * 息屏或锁定期间，通知正文本身也换成锁屏简版；息屏后键盘锁可能晚一点才上锁，所以一息屏就算锁定，
+     * 直到解锁（USER_PRESENT），或亮屏时并没有上锁。
+     */
+    private val lockStateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> updateLockScreenRedaction(true)
+                Intent.ACTION_USER_PRESENT -> updateLockScreenRedaction(false)
+                Intent.ACTION_SCREEN_ON -> updateLockScreenRedaction(isKeyguardLocked())
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
         leases.attachOwner(owner)
         ensureChannel(this)
+        lockScreenRedacted = !getSystemService(PowerManager::class.java).isInteractive || isKeyguardLocked()
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(this, lockStateReceiver,
+                android.content.IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         ensureForeground()
+    }
+
+    private fun isKeyguardLocked(): Boolean = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    private fun updateLockScreenRedaction(redacted: Boolean) {
+        if (lockScreenRedacted == redacted) return
+        lockScreenRedacted = redacted
+        // 卡片内容没变也要重发：清掉「已发出」的记录，所有卡片按新的显示方式重发一遍。
+        posted.clear()
+        if (foregroundActive) refreshNotification() else publishCards(this)
     }
 
     private fun ensureForeground() {
@@ -152,6 +186,7 @@ internal class AgentExecutionService : Service() {
     override fun onDestroy() {
         val current = instance === this
         if (current) instance = null
+        runCatching { unregisterReceiver(lockStateReceiver) }
         replyConnections.values.toList().forEach { it.close() }
         stopQueue.close(leases.drainOwner(owner))
         // A run acquired after stopSelf belongs to the next service, just like its surviving lease.
@@ -249,6 +284,11 @@ internal class AgentExecutionService : Service() {
         private val ownerSequence = AtomicLong()
         private val mainHandler = Handler(Looper.getMainLooper())
         @Volatile private var instance: AgentExecutionService? = null
+
+        /** 息屏或锁定中：通知正文用锁屏简版（见 [lockStateReceiver]）。 */
+        @Volatile
+        @androidx.annotation.VisibleForTesting
+        internal var lockScreenRedacted = false
         /** 在跑的后台命令（说明，没有说明就是命令本身），按启动时间倒序；只在没有 AI 任务时显示。 */
         private var backgroundCommandLabels: List<String> = emptyList()
 
@@ -642,15 +682,30 @@ internal class AgentExecutionService : Service() {
                 io.github.mangi.eta.agent.safety.CriticalActionLedger.pendingFor(task.runId) else null
             val commandsOnly = backgroundCommandsOnly(task)
             val commandLabels = backgroundCommandLabels
+            // 锁屏简版：不含任务标题、任务原文、要确认的内容和后台命令。
+            val publicTitle = if (task != null) context.getString(if (completed) R.string.task_public_done else R.string.task_public_running)
+                else null
+            val publicText = when {
+                task == null -> null
+                pendingConfirm != null -> context.getString(R.string.task_public_needs_you)
+                !completed && task.plan != null -> context.getString(R.string.task_plan_count, task.plan.current, task.plan.total)
+                !completed && (task.step ?: 0) > 0 -> context.getString(R.string.task_public_step, task.step)
+                else -> null
+            }
+            val redacted = lockScreenRedacted
+            val fullTitle = copy?.title?.takeIf(String::isNotBlank) ?: if (commandsOnly) {
+                context.resources.getQuantityString(R.plurals.execution_bg_cmd_running, commandLabels.size, commandLabels.size)
+            } else context.getString(R.string.execution_title)
+            val fullText = pendingConfirm?.let { confirmNoticeText(context, it) } ?: copy?.body ?: if (commandsOnly) {
+                if (redacted) context.getString(R.string.execution_bg_cmd_open_hint)
+                else backgroundCommandSummary(commandLabels).ifBlank { context.getString(R.string.execution_bg_cmd_open_hint) }
+            } else label
             val builder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
-                .setContentTitle(copy?.title?.takeIf(String::isNotBlank) ?: if (commandsOnly) {
-                    context.resources.getQuantityString(R.plurals.execution_bg_cmd_running, commandLabels.size, commandLabels.size)
-                } else context.getString(R.string.execution_title))
-                .setContentText(pendingConfirm?.let { confirmNoticeText(context, it) } ?: copy?.body ?: if (commandsOnly) {
-                    backgroundCommandSummary(commandLabels).ifBlank { context.getString(R.string.execution_bg_cmd_open_hint) }
-                } else label)
+                // 正文始终非空：只有标题的卡片在部分系统的实况通知模板里图标会压住按钮（上游 f1227440）。
+                .setContentTitle(if (redacted && publicTitle != null) publicTitle else fullTitle)
+                .setContentText(if (redacted && task != null) publicText ?: label else fullText)
                 .setContentIntent(when {
                     commandsOnly -> terminalIntent(context)
                     completed && !task.conversationId.isNullOrBlank() -> conversationIntent(context, task.conversationId)
@@ -665,14 +720,8 @@ internal class AgentExecutionService : Service() {
             builder.setPublicVersion(Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
-                .setContentTitle(context.getString(if (completed) R.string.task_public_done else R.string.task_public_running))
-                .apply {
-                    when {
-                        pendingConfirm != null -> setContentText(context.getString(R.string.task_public_needs_you))
-                        !completed && task?.plan != null -> setContentText(context.getString(R.string.task_plan_count, task.plan.current, task.plan.total))
-                        !completed && (task?.step ?: 0) > 0 -> setContentText(context.getString(R.string.task_public_step, task!!.step))
-                    }
-                }
+                .setContentTitle(publicTitle ?: context.getString(R.string.task_public_running))
+                .apply { publicText?.let(::setContentText) }
                 .build())
             completionLabel?.let(builder::setSubText)
             if (completed) {

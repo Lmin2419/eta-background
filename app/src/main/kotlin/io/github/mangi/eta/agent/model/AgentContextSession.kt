@@ -122,6 +122,8 @@ internal class AgentContextSession(
                     tokensBefore = before,
                     usage = outcome.usage,
                     archiveId = outcome.archiveId,
+                    summaryText = outcome.summaryText,
+                    coveredUserTurns = outcome.coveredUserTurns,
                 ),
             )
         } catch (failure: Exception) {
@@ -261,6 +263,7 @@ internal class AgentContextSession(
         while (messages.length() > 0) messages.remove(messages.length() - 1)
         for (index in 0 until candidate.length()) messages.put(candidate.getJSONObject(index))
         inputTokens = null
+        val summaryMessage = ready.summary.lastOrNull { it.optBoolean("_eta_context_summary") }
         onEvent(
             AgentEvent.ContextCompaction(
                 operationId = java.util.UUID.randomUUID().toString(),
@@ -268,6 +271,8 @@ internal class AgentContextSession(
                 tokensBefore = before,
                 usage = ready.usage,
                 archiveId = ready.archiveId,
+                summaryText = summaryMessage?.optString("content")?.let(AgentContextCompactor::stripArchiveHeader).orEmpty(),
+                coveredUserTurns = summaryMessage?.optInt("_eta_compacted_users") ?: 0,
             ),
         )
         return true

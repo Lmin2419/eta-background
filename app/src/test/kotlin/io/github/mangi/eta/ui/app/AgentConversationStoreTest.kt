@@ -665,4 +665,36 @@ class AgentConversationStoreTest {
         assertTrue("conv-1" in reloaded.conversationsById)
         assertFalse(reloaded.conversationsById.getValue("conv-1").isConversationLoaded)
     }
+
+    /** 28.2（上游 8e59bee1）：压缩提示带着摘要正文和覆盖轮数落库（借 arguments_summary 列，不改数据库），重开还在。 */
+    @Test
+    fun compactionSummarySurvivesSaveAndReload() = runBlocking {
+        val notice = SystemNoticeMessageUi(
+            id = "assistant-run-compaction-op",
+            code = SystemNoticeCode.ContextCompaction,
+            detail = "上下文已压缩（fold-2），用量将在下一次模型响应后更新。",
+            archiveId = "fold-2",
+            summaryText = "## 目标\n- 整理周报",
+            coveredUserTurns = 7,
+        )
+        val failed = SystemNoticeMessageUi(id = "assistant-run-compaction-failed", code = SystemNoticeCode.ContextCompaction,
+            detail = "上下文压缩失败，原始上下文已保留。")
+        val conv = AgentChatHomeUiState(
+            messages = listOf(UserMessageUi(id = "user-1", content = "继续"), notice, failed),
+            input = "", isStreaming = false, thinkingEnabled = false,
+        )
+        AgentConversationPersistence().save(context, AgentConversationStore.Snapshot(
+            selectedConversationId = "conv-c",
+            conversationsById = mapOf("conv-c" to conv),
+            titles = mapOf("conv-c" to "压缩"),
+            updatedAt = mapOf("conv-c" to 10L),
+        ))
+        val loaded = AgentConversationStore.load(context).conversationsById.getValue("conv-c").messages
+            .filterIsInstance<SystemNoticeMessageUi>()
+        assertEquals("## 目标\n- 整理周报", loaded.first().summaryText)
+        assertEquals(7, loaded.first().coveredUserTurns)
+        assertEquals("fold-2", loaded.first().archiveId)
+        assertEquals(null, loaded.last().summaryText)
+        assertEquals(null, loaded.last().coveredUserTurns)
+    }
 }

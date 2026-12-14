@@ -112,6 +112,15 @@ class AgentRuntimeWireTest {
                 ),
                 archiveId = "fold-2",
             ),
+            // 28.2：压缩摘要正文和覆盖轮数跟着完成事件过进程，界面点「已压缩」时看。
+            AgentEvent.ContextCompaction(
+                operationId = "summary",
+                phase = "completed",
+                tokensBefore = 120_000,
+                archiveId = "fold-3",
+                summaryText = "## 目标\n- 整理周报\n- 已完成 3/5",
+                coveredUserTurns = 12,
+            ),
         )) {
             val bundle = AgentRuntimeWire.eventToBundle(event)
             assertEquals(event.tokensBefore != null, bundle.containsKey("tokens_before"))
@@ -119,6 +128,14 @@ class AgentRuntimeWireTest {
             assertEquals(event, AgentRuntimeWire.eventFromBundle(bundle))
             assertEquals(event, AgentEventJsonCodec.decode(AgentEventJsonCodec.encode(event)))
         }
+    }
+
+    @Test
+    fun longCompactionSummaryIsCappedOnTheWire() {
+        val event = AgentEvent.ContextCompaction("long", "completed", archiveId = "fold-1", summaryText = "摘".repeat(20_000), coveredUserTurns = 3)
+        val decoded = AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(event)) as AgentEvent.ContextCompaction
+        assertEquals(12_000, decoded.summaryText.length)
+        assertEquals(3, decoded.coveredUserTurns)
     }
 
     @Test

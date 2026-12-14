@@ -1149,7 +1149,7 @@ fun AgentAppRoot(
                                 }
                                 is AgentHomeAction.RegenerateMessage -> {
                                     val impact = agentState.messageRevisionImpact(action.id)
-                                    if (agentState.homeState.roleplay != null || impact?.laterTurnCount == 0) {
+                                    if (agentState.isRoleplayReplyRewrite(action.id) || impact?.laterTurnCount == 0) {
                                         agentState.regenerateMessage(action.id)
                                     } else if (impact != null) {
                                         messageRegenerateTarget = MessageMutationTarget(action.id, impact.laterTurnCount)
@@ -1157,7 +1157,7 @@ fun AgentAppRoot(
                                 }
                                 is AgentHomeAction.RegenerateWithModel -> {
                                     val impact = agentState.messageRevisionImpact(action.id)
-                                    if (agentState.homeState.roleplay != null || impact?.laterTurnCount == 0) {
+                                    if (agentState.isRoleplayReplyRewrite(action.id) || impact?.laterTurnCount == 0) {
                                         agentState.regenerateWithModel(action.id, action.modelId)
                                     } else if (impact != null) {
                                         messageRegenerateTarget = MessageMutationTarget(action.id, impact.laterTurnCount, action.modelId)

@@ -25,6 +25,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -369,6 +370,7 @@ internal fun ChatMessageItem(
                 messageActionsEnabled = messageActionsEnabled,
                 onDelete = { onDeleteMessage(message.id) },
                 onRegenerate = { onRegenerateMessage(message.id) },
+                regenerateLabel = stringResource(R.string.action_retry),
                 modifier = modifier,
             )
         }
@@ -536,23 +538,45 @@ private fun MessageTooltipAction(
 // ── 上下文压缩：时间线中的轻量胶囊标记 ─────────────────────────────────
 
 /**
- * 压缩不是一轮对话结果，而是上下文维护事件；用居中胶囊标记与助手正文区分，
- * 进行中通过图标脉冲反馈，结束后保留压缩前后的 token 信息。
+ * 压缩不是一轮对话结果，而是上下文维护事件；用居中胶囊标记与助手正文区分。
+ * 进行中显示转圈，失败显示原因；完成后是「上下文已压缩 · 覆盖 12 轮 ›」，点开看压缩摘要（28.2，上游 8e59bee1）。
  */
 @Composable
 private fun ContextCompactionMarker(
     message: SystemNoticeMessageUi,
     modifier: Modifier = Modifier,
 ) {
+    val inspectable = message.canInspectCompaction()
+    val historyIndex = LocalCompactionHistorySummaries.current
+    val fallback = remember(historyIndex, message.summaryText, message.archiveId) {
+        if (message.summaryText.isNullOrBlank()) historyIndex.resolve(message.archiveId) else null
+    }
+    val summary = message.summaryText?.takeIf(String::isNotBlank) ?: fallback?.summaryText
+    val coveredTurns = message.coveredUserTurns ?: fallback?.coveredUserTurns
+    var showSheet by rememberSaveable(message.id) { mutableStateOf(false) }
+    val label = if (inspectable) compactionMarkerLabel(message, coveredTurns)
+        else message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction)
+    val viewSummary = stringResource(R.string.compaction_view_summary_desc)
     Box(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-        Row(Modifier.background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusFull).padding(horizontal = 12.dp, vertical = 6.dp),
+        Row(Modifier.clip(EtaTheme.shapes.radiusFull).background(EtaTheme.colors.surfaceSunken)
+            .then(if (inspectable) Modifier.clickable(onClickLabel = viewSummary, role = Role.Button) { showSheet = true } else Modifier)
+            .padding(start = 12.dp, end = if (inspectable) 8.dp else 12.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (message.running) StatusRing(TaskVisualStatus.Running, size = 12.dp)
             else Icon(EtaSymbols.Compress, null, Modifier.size(16.dp), tint = EtaTheme.colors.textTertiary)
-            Text(message.detail?.takeIf(String::isNotBlank) ?: stringResource(R.string.context_compaction),
-                style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
+                maxLines = if (inspectable) 1 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (inspectable) Icon(EtaSymbols.ChevronRight, contentDescription = null, modifier = Modifier.size(16.dp),
+                tint = EtaTheme.colors.textTertiary)
         }
     }
+    if (inspectable) ContextCompactionSheet(
+        show = showSheet,
+        message = message,
+        summaryText = summary,
+        coveredUserTurns = coveredTurns,
+        onDismiss = { showSheet = false },
+    )
 }
 
 // ── Agent 结果 ───────────────────────────────────────────────────────
@@ -671,6 +695,8 @@ private fun AgentMessageBlock(
     onRegenerate: () -> Unit,
     onEdit: () -> Unit = {},
     onSelectCandidate: (Int) -> Unit = {},
+    /** 停止 / 报错提示借用这个块显示时，「重新生成回复」叫「重试」。 */
+    regenerateLabel: String = stringResource(R.string.ui_regenerate_reply_84a7d9),
     modifier: Modifier = Modifier,
 ) {
     val uiMotion = EtaTheme.motion
@@ -821,7 +847,7 @@ private fun AgentMessageBlock(
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     }, tint = if (copied) EtaTheme.colors.textPrimary else null)
                 // 更早的回复只有复制和分支；重答、朗读、更多只放在最新一条回复下，长会话不挂满一排图标。
-                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.Refresh, stringResource(R.string.ui_regenerate_reply_84a7d9), onRegenerate, messageActionsEnabled && !selecting)
+                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
                 if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
                 if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
                 if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
@@ -857,7 +883,7 @@ private fun AgentMessageBlock(
             clipboardManager.setText(AnnotatedString(message.content)); copied = true; menu = false
         })
         if (allowSpeech) SpeechReadAloudMenuItem(message.id, message.content) { menu = false }
-        EtaMenuItem(stringResource(R.string.ui_regenerate_reply_84a7d9), icon = EtaSymbols.Refresh, enabled = messageActionsEnabled,
+        EtaMenuItem(regenerateLabel, icon = EtaSymbols.Refresh, enabled = messageActionsEnabled,
             onClick = { menu = false; onRegenerate() })
         if (regenerateWith != null && regenerateWith.models.providerGroups.any { it.models.isNotEmpty() }) {
             EtaMenuItem(stringResource(R.string.regenerate_with_model_ellipsis), icon = EtaSymbols.SwapHoriz,

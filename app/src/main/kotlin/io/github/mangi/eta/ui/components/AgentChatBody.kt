@@ -636,7 +636,10 @@ internal fun AgentConversationMessages(
     // 操作行（复制、重试、更多）只常显在最新一条回复下；更早的回复长按出同样的菜单，
     // 长会话里不再每条都挂一排图标。电脑会话例外：和桌面一样，每一轮完成的回复下都有复制和分支两个小按钮。
     val latestAnswerId = remember(visibleMessages, finalResultMessageIds) {
-        visibleMessages.lastOrNull { it is AgentMessageUi && (it.characterEditable || it.id in finalResultMessageIds) }?.id
+        visibleMessages.lastOrNull {
+            (it is AgentMessageUi && (it.characterEditable || it.id in finalResultMessageIds)) ||
+                (it is SystemNoticeMessageUi && it.id in finalResultMessageIds)
+        }?.id
     }
     val branchOverride = LocalBranchableMessageIds.current
     val branchMessageIds = branchOverride ?: remember(visibleMessages, pageStreaming) {
@@ -1039,7 +1042,9 @@ internal fun AgentConversationMessages(
                                 message.toolName == "browser_use" &&
                                 message.id == currentBrowserMessageId,
                             showCopyAction = message !is AgentMessageUi || message.id == latestAnswerId,
-                            showMessageActions = message.id in finalResultMessageIds ||
+                            // 停止 / 报错提示只有最新一轮的那条给「重试」，更早的只留复制，和回答一致。
+                            showMessageActions = (if (message is SystemNoticeMessageUi) message.id == latestAnswerId
+                                else message.id in finalResultMessageIds) ||
                                 (message is AgentMessageUi && message.characterEditable) ||
                                 (branchOverride != null && message.id in branchOverride),
                             messageActionsEnabled = messageActionsEnabled,
@@ -1278,8 +1283,9 @@ private fun AgentChatMessageUi.isWorkProcessMessage(): Boolean =
         (this is ToolActivityMessageUi && toolName != ImageGenToolCatalog.TOOL_NAME)
 
 /**
- * 一轮对话（两条用户消息之间）里最后一条 Agent 正文视为最终结果，其余为中间步骤。
- * 流式传输期间当前轮次尚未结束，最后一轮不标记，等传输结束后复制按钮才出现；
+ * 一轮对话（两条用户消息之间）里最后一条终态结果——Agent 正文，或停止、报错、空结果、中断这类系统提示——
+ * 视为最终结果，其余为中间步骤。停止 / 报错的那一轮因此也有操作行，可以直接「重试」（上游 54378acd）。
+ * 流式传输期间当前轮次尚未结束，最后一轮不标记，等传输结束后操作行才出现；
  * 之前已结束轮次的最终结果不受影响。
  */
 internal fun resolveFinalResultMessageIds(
@@ -1288,22 +1294,33 @@ internal fun resolveFinalResultMessageIds(
     boundaryIds: Set<String> = emptySet(),
 ): Set<String> {
     val ids = LinkedHashSet<String>()
-    var lastAgentMessageId: String? = null
+    var lastResultMessageId: String? = null
     messages.forEach { message ->
         when {
             message is UserMessageUi || message.id in boundaryIds -> {
-                lastAgentMessageId?.let(ids::add)
-                lastAgentMessageId = null
+                lastResultMessageId?.let(ids::add)
+                lastResultMessageId = null
             }
-            message is AgentMessageUi -> lastAgentMessageId = message.id
+            message is AgentMessageUi -> lastResultMessageId = message.id
+            message is SystemNoticeMessageUi && message.isTurnTerminalNotice() -> lastResultMessageId = message.id
             else -> Unit
         }
     }
     if (!isStreaming) {
-        lastAgentMessageId?.let(ids::add)
+        lastResultMessageId?.let(ids::add)
     }
     return ids
 }
+
+/** 压缩、执行统计、通用小胶囊不是这一轮的结果；角色扮演「改写失败」只针对那条回复，不抢整轮的操作行。 */
+internal fun SystemNoticeMessageUi.isTurnTerminalNotice(): Boolean =
+    code !in NON_RESULT_NOTICE_CODES && !id.startsWith("rewrite-result-")
+
+private val NON_RESULT_NOTICE_CODES = setOf(
+    SystemNoticeCode.ContextCompaction,
+    SystemNoticeCode.RunPerformance,
+    SystemNoticeCode.Marker,
+)
 
 /** 多选时替换输入框：玻璃栏放在输入框的位置，同一个采样源、同样的底部留白。 */
 @Composable

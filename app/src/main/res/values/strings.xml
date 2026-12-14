@@ -2159,6 +2159,22 @@
   <string name="compaction_notice_done_with_id">Context compacted (%1$s); usage updates after the next model reply.</string>
   <string name="compaction_notice_done">Context compacted; usage updates after the next model reply.</string>
   <string name="compaction_notice_failed">Context compaction failed; the original context is kept.</string>
+  <!-- 28.2: tap the compaction marker to read the summary -->
+  <string name="compaction_marker_done">Context compacted</string>
+  <string name="compaction_view_summary_desc">View the compaction summary</string>
+  <string name="compaction_sheet_title">Compaction Summary</string>
+  <plurals name="compaction_covered_turns_short">
+    <item quantity="one">%1$d turn</item>
+    <item quantity="other">%1$d turns</item>
+  </plurals>
+  <plurals name="compaction_sheet_covered_turns">
+    <item quantity="one">Covers turn 1</item>
+    <item quantity="other">Covers turns 1–%1$d</item>
+  </plurals>
+  <string name="compaction_sheet_tokens_before">%1$s tokens before</string>
+  <string name="compaction_sheet_summary_tokens">%1$s-token summary</string>
+  <string name="compaction_sheet_empty_legacy">This compaction happened before summaries were saved, so its text isn’t available.</string>
+  <string name="compaction_sheet_footer_note">The model now sees this summary instead of the earlier turns. The full history stays on this device, and the model can look things up in it when needed.</string>
   <string name="model_retry_notice">Model request interrupted; retrying in %1$d s (%2$d/%3$d). Earlier tool results are kept.</string>
   <string name="voice_progress_listening">Listening</string>
   <string name="voice_progress_done_tap_insert">Done; tap Done to insert</string>
