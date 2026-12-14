@@ -53,6 +53,26 @@
 
 ## 版本更新记录
 
+<a id="release-2026121408"></a>
+
+### 2026121408 · 跟进上游 v4.0.1：默认协议、回答长度上限、标准 Gemini、设置页精简
+
+第 28.8 期（见 [28 号](design/28-upstream-401.md) 第 6 节），对应上游 74bcd40d、527d4769、b5787d1f、d636264e、1f9164bf，是「协议层」三期里的最后一期。
+
+**DeepSeek、Kimi、MiniMax 默认走 Anthropic Messages，xAI 默认走 OpenAI Responses**：只影响新装和「恢复内置默认」，已经配好的服务商不动。切换内置服务商的协议时，只替换官方默认地址；自己填的地址、国际站、套餐域名都保留，联网搜索和生图复用的地址也一起换对。思考签名的校验只对 Anthropic 官方接口做，其他兼容 Messages 的服务商不会因为缺签名被拦。同一主机的模型列表只有在接口返回 404 时才退回 OpenAI 的 `/models`。
+
+**回答长度上限按模型目录来**：从 models.dev 导入的模型会记下厂商给的最大输出长度（只在内部用，编辑页不多一个输入框）。Anthropic 协议自动填的 `max_tokens` 不会超过这个上限，也不会超过上下文窗口的一半，避免目录给的数太大导致接口报 400。之前已经导入的模型要重新导入一次才会带上这个值。社区目录里，每家标出它支持的协议（多个用「/」隔开），详情页可以按协议筛选，模型行写出思考档位。目录文件上限放宽到 16 MB。
+
+**Chat Completions 的思考内容按原样回放**：有的服务商用 `reasoning_content`，有的用 `reasoning` 或结构化的思考明细，现在记下这家用的是哪个字段，下一轮按同样的字段发回去；换了服务商或接口就自动不带，避免别家网关的签名混进来。温度能不能调、缓存断点放哪、输出预算怎么算，也都并进了 28.7 那张协议差异表。
+
+**新增标准 Gemini GenerateContent 协议**（`/v1beta`）：除了 Gemini Interactions 和 Vertex AI，现在也能直接走 Google 标准接口；models.dev 里同一网关下混着 Gemini 和其他模型的，也会按模型分到对的协议。
+
+**设置页精简**：协议下拉的说明和副标题缩短，只把 Anthropic Messages 和 OpenAI Responses 标为主流标准；连接设置里去掉 `anthropic-version` 输入框（底层仍默认 2023-06-01，需要时可以用自定义请求头覆盖）。我们自己的「Location」（Vertex 区域）一项保留。上游 1f9164bf 里项目编辑弹窗的部分留到 28.13（项目）一起做。
+
+**数据库升到 37**：模型表加两列（最大输出长度、思考字段名），默认为空，原有数据不动；列已存在时跳过。上游这两列分在 v34、v35 两次迁移里，我们合成一次。
+
+新增 / 改动测试：`GeminiGenerateContentTest`（新协议的请求和流式读取）、`OpenAiChatCompletionsProviderTest`（思考字段回放与换源降级）、`AnthropicMessagesProviderTest`（`max_tokens` 上限、只对官方接口校验签名）、`ProviderReasoningTest`、`ProviderRequestHeadersTest`、`CustomHeaderAndBodyTest`、`BuiltinProvidersTest`（新默认协议、切协议时保留自定义地址）、`CommunityCatalogParserTest`、`CommunityCatalogRepositoryTest`、`RemoteModelFetcherTest`、`AgentRuntimeWireTest`、`ProviderComponentsTest`、`EtaDatabaseMigrationTest`（36→37 迁移和整条迁移链）、`MessageSearchIndexTest`。
+
 <a id="release-2026121407"></a>
 
 ### 2026121407 · 跟进上游 v4.0.1：对话记录改成固定结构，各家协议差异收成一张表

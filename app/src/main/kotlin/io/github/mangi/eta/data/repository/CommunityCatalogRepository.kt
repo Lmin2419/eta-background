@@ -8,9 +8,11 @@ import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.AnthropicProviderSetting
 import io.github.mangi.eta.data.model.ApiProtocol
 import io.github.mangi.eta.data.model.CustomProviderSetting
+import io.github.mangi.eta.data.model.GeminiProviderSetting
 import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.model.ModelSource
 import io.github.mangi.eta.data.model.ProviderSetting
+import io.github.mangi.eta.data.model.ProviderSourceTypes
 import io.github.mangi.eta.data.provider.CommunityCatalog
 import io.github.mangi.eta.data.provider.CommunityCatalogParser
 import io.github.mangi.eta.data.provider.CommunityCatalogProvider
@@ -32,7 +34,8 @@ internal object CommunityCatalogRepository {
     private const val CATALOG_URL = "https://models.dev/api.json"
     private const val SNAPSHOT_ASSET = "catalog/models-dev-api.json.gzip"
     private const val CACHE_FILE = "catalog/models-dev-api.json"
-    private const val MAX_JSON_BYTES = 8 * 1024 * 1024
+    // 线上目录 JSON 已超过 6.6 MB，预留余量避免近期刷新触发误拦截。
+    private const val MAX_JSON_BYTES = 16 * 1024 * 1024
 
     private val httpClient by lazy {
         AgentHttpClient.client.newBuilder()
@@ -159,9 +162,12 @@ internal object CommunityCatalogRepository {
                 sortOrder = index,
                 source = ModelSource.CATALOG,
                 contextWindow = model.contextWindow,
+                maxOutputTokens = model.maxOutputTokens,
                 inputModalities = model.inputModalities,
                 toolCall = true,
                 reasoning = model.reasoning,
+                reasoningCapabilities = model.reasoningCapabilities,
+                reasoningField = model.reasoningField,
                 structuredOutput = model.structuredOutput,
                 supportsTemperature = model.supportsTemperature,
                 apiProtocolOverride = model.protocolOverride?.wireId,
@@ -173,6 +179,17 @@ internal object CommunityCatalogRepository {
                 id = UUID.randomUUID().toString(),
                 name = selection.name,
                 baseUrl = selection.baseUrl,
+                isEnabled = false,
+                models = importedModels,
+            )
+            ApiProtocol.GEMINI_INTERACTIONS,
+            ApiProtocol.GEMINI_GENERATE_CONTENT,
+            ApiProtocol.GEMINI_VERTEX_AI -> GeminiProviderSetting(
+                id = UUID.randomUUID().toString(),
+                name = selection.name,
+                baseUrl = selection.baseUrl,
+                sourceType = ProviderSourceTypes.CUSTOM,
+                endpointMode = selection.protocol.geminiEndpointMode,
                 isEnabled = false,
                 models = importedModels,
             )

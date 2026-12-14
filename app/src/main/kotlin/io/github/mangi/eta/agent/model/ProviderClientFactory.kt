@@ -22,6 +22,7 @@ internal object ProviderClientFactory {
             ProviderTypes.ANTHROPIC -> AnthropicMessagesProvider
             ProviderTypes.GEMINI -> when (GeminiEndpointMode.normalize(config.geminiEndpointMode)) {
                 GeminiEndpointMode.VERTEX_AI -> VertexGenerateContentProvider
+                GeminiEndpointMode.GENERATE_CONTENT -> GeminiGenerateContentProvider
                 else -> GeminiInteractionsProvider
             }
             else -> error("不支持的 Provider 协议类型：${config.providerType}")

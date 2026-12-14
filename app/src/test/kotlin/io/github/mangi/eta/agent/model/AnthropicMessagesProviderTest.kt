@@ -91,6 +91,66 @@ class AnthropicMessagesProviderTest {
             tools = emptyList(),
         )
         assertEquals(64_000, explicitCatalogLimit.getInt("max_tokens"))
+
+        val oversizedCatalogLimit = AnthropicMessagesProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerType = ProviderTypes.ANTHROPIC,
+                providerSourceType = ProviderSourceTypes.CUSTOM,
+                baseUrl = "https://gateway.example.com/anthropic/v1",
+                apiKey = "key",
+                model = "kimi-k3.1-pro",
+                systemPrompt = "",
+                contextWindow = 1_048_576,
+                maxOutputTokens = 1_048_576,
+                thinkingEnabled = true,
+                reasoningEffort = ReasoningEffort.DEFAULT,
+                reasoningCapabilities = capabilities,
+            ),
+            messages = listOf(AgentMessage.userText("你好")),
+            tools = emptyList(),
+        )
+        assertEquals(65_536, oversizedCatalogLimit.getInt("max_tokens"))
+
+        val maxCapabilities = capabilities.copy(
+            supportedEfforts = capabilities.supportedEfforts + ReasoningEffort.MAX,
+        )
+        val deepSeekCapped = AnthropicMessagesProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerType = ProviderTypes.ANTHROPIC,
+                providerSourceType = ProviderSourceTypes.DEEPSEEK,
+                baseUrl = "https://api.deepseek.com/anthropic",
+                apiKey = "key",
+                model = "deepseek-flash",
+                systemPrompt = "",
+                contextWindow = 1_048_576,
+                maxOutputTokens = 393_216,
+                thinkingEnabled = true,
+                reasoningEffort = ReasoningEffort.MAX,
+                reasoningCapabilities = maxCapabilities,
+            ),
+            messages = listOf(AgentMessage.userText("你好")),
+            tools = emptyList(),
+        )
+        assertEquals(64_000, deepSeekCapped.getInt("max_tokens"))
+
+        val equalWindowSmallModel = AnthropicMessagesProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerType = ProviderTypes.ANTHROPIC,
+                providerSourceType = ProviderSourceTypes.CUSTOM,
+                baseUrl = "https://gateway.example.com/anthropic/v1",
+                apiKey = "key",
+                model = "compact-reasoner",
+                systemPrompt = "",
+                contextWindow = 32_768,
+                maxOutputTokens = 32_768,
+                thinkingEnabled = true,
+                reasoningEffort = ReasoningEffort.MAX,
+                reasoningCapabilities = maxCapabilities,
+            ),
+            messages = listOf(AgentMessage.userText("你好")),
+            tools = emptyList(),
+        )
+        assertEquals(16_384, equalWindowSmallModel.getInt("max_tokens"))
     }
 
     @Test
@@ -674,6 +734,55 @@ class AnthropicMessagesProviderTest {
     }
 
     @Test
+    fun allowsAndReplaysUnsignedThinkingToolTurnForCompatibleEndpoints() {
+        val body = buildString {
+            append(blockStart(0, JSONObject().put("type", "thinking").put("thinking", "先读取设备信息")))
+            append(blockStop(0))
+            append(
+                blockStart(
+                    1,
+                    JSONObject().put("type", "tool_use").put("id", "toolu_1")
+                        .put("name", "device_info").put("input", JSONObject()),
+                ),
+            )
+            append(blockStop(1))
+            append(event("message_delta", JSONObject().put("delta", JSONObject().put("stop_reason", "tool_use"))))
+            append(event("message_stop", JSONObject()))
+        }
+        lateinit var assistant: AgentMessage.Assistant
+        withAnthropicServer(body) { baseUrl ->
+            val base = providerRequest(baseUrl)
+            assistant = AnthropicMessagesProvider.complete(
+                base.copy(
+                    config = base.config.copy(
+                        providerSourceType = ProviderSourceTypes.MIMO,
+                        model = "mimo-v2.6-pro",
+                    ),
+                ),
+                AgentRunController(),
+            ).assistantMessage
+        }
+        assertEquals("先读取设备信息", assistant.reasoningContent)
+        assertEquals("toolu_1", assistant.toolCalls.single().id)
+
+        val followUp = AnthropicMessagesProvider.buildRequestJson(
+            config = providerRequest("https://api.xiaomimimo.com/anthropic").config.copy(
+                providerSourceType = ProviderSourceTypes.MIMO,
+                model = "mimo-v2.6-pro",
+            ),
+            messages = listOf(
+                AgentMessage.userText("查看设备"),
+                assistant,
+                AgentMessage.ToolResult(toolCallId = "toolu_1", content = "ok"),
+            ),
+        )
+        val assistantBlocks = followUp.getJSONArray("messages").getJSONObject(1).getJSONArray("content")
+        assertEquals("thinking", assistantBlocks.getJSONObject(0).getString("type"))
+        assertEquals("先读取设备信息", assistantBlocks.getJSONObject(0).getString("thinking"))
+        assertFalse(assistantBlocks.getJSONObject(0).has("signature"))
+    }
+
+    @Test
     fun thinkingStreamErrorsAndEarlyEofDoNotReportCompletion() {
         val prefix = blockStart(0, JSONObject().put("type", "thinking").put("thinking", "部分思考"))
         val endings = listOf(
@@ -856,6 +965,64 @@ class AnthropicMessagesProviderTest {
             assertEquals("medium", request.getJSONObject("output_config").getString("effort"))
             assertEquals(16_384, request.getInt("max_tokens"))
         }
+    }
+
+    @Test
+    fun clampsMaxTokensToRemainingContextAndHonorsFireworksCacheAndTemperatureRules() {
+        val longPrompt = "上下文".repeat(6_000)
+        val clamped = AnthropicMessagesProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerType = ProviderTypes.ANTHROPIC,
+                baseUrl = "https://api.anthropic.com",
+                apiKey = "key",
+                model = "claude-sonnet-5",
+                contextWindow = 10_000,
+                maxOutputTokens = 32_768,
+                systemPrompt = "system",
+            ),
+            messages = listOf(AgentMessage.userText(longPrompt)),
+        )
+        assertTrue(clamped.getInt("max_tokens") < 5_000)
+        assertTrue(clamped.getInt("max_tokens") >= 1_024)
+
+        val explicitOverride = AnthropicMessagesProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerType = ProviderTypes.ANTHROPIC,
+                baseUrl = "https://api.anthropic.com",
+                apiKey = "key",
+                model = "claude-sonnet-5",
+                contextWindow = 10_000,
+                maxOutputTokens = 32_768,
+                customBody = listOf(CustomBody("max_tokens", JsonPrimitive(8_192))),
+                systemPrompt = "system",
+            ),
+            messages = listOf(AgentMessage.userText(longPrompt)),
+        )
+        assertEquals(8_192, explicitOverride.getInt("max_tokens"))
+
+        val fireworks = AnthropicMessagesProvider.buildRequestJson(
+            config = AgentModelClient.ModelConfig(
+                providerType = ProviderTypes.ANTHROPIC,
+                baseUrl = "https://api.fireworks.ai/inference",
+                apiKey = "key",
+                model = "accounts/fireworks/models/deepseek-v4",
+                supportsTemperature = false,
+                customBody = listOf(CustomBody("temperature", JsonPrimitive(0.6))),
+                systemPrompt = "system",
+            ),
+            messages = listOf(AgentMessage.system("system"), AgentMessage.userText("hi")),
+            tools = listOf(
+                AgentToolDefinition.of(
+                    name = "observe_screen",
+                    description = "observe",
+                    parameters = JSONObject().put("type", "object"),
+                ),
+            ),
+        )
+        assertFalse(fireworks.has("temperature"))
+        val tool = fireworks.getJSONArray("tools").getJSONObject(0)
+        assertFalse(tool.has("cache_control"))
+        assertTrue(fireworks.getJSONArray("system").getJSONObject(0).has("cache_control"))
     }
 
     private fun signedToolAssistant(

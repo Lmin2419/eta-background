@@ -89,7 +89,9 @@ internal fun ProviderConnectionFields(
             enabled = enabled,
             summary = protocolSummaryText(draft.protocol),
             onSelectedIndexChange = { index ->
-                protocolOptions.getOrNull(index)?.let { onDraftChange(draft.withProtocol(it)) }
+                protocolOptions.getOrNull(index)?.let { selected ->
+                    onDraftChange(draft.withProtocol(selected, provider.id.takeIf { provider.isBuiltIn }))
+                }
             },
         )
     }
@@ -166,18 +168,6 @@ internal fun ProviderConnectionFields(
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
-            if (draft.protocol.isAnthropic) {
-                ProviderFieldDivider()
-                EtaFormField(
-                    value = draft.anthropicVersion,
-                    onValueChange = { onDraftChange(draft.copy(anthropicVersion = it)) },
-                    label = "anthropic-version",
-                    singleLine = true,
-                    enabled = enabled,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
-                )
-            }
             if (draft.protocol.isVertexAi) {
                 ProviderFieldDivider()
                 EtaFormField(
@@ -228,6 +218,7 @@ private fun protocolSummaryText(protocol: ApiProtocol): String = stringResource(
         ApiProtocol.ANTHROPIC_MESSAGES -> R.string.provider_i18n_protocol_messages_summary
         ApiProtocol.OPENAI_CHAT_COMPLETIONS -> R.string.provider_i18n_protocol_chat_summary
         ApiProtocol.GEMINI_INTERACTIONS -> R.string.provider_i18n_protocol_gemini_summary
+        ApiProtocol.GEMINI_GENERATE_CONTENT -> R.string.provider_i18n_protocol_gemini_generate_summary
         ApiProtocol.GEMINI_VERTEX_AI -> R.string.provider_i18n_protocol_vertex_summary
     },
 )

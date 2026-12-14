@@ -8,6 +8,7 @@ import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal object OpenAiChatCompletionsProvider : AgentProviderClient {
@@ -90,6 +91,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
                 stream = response.body.byteStream(),
                 runController = runController,
                 existingToolCallIds = existingToolCallIds,
+                origin = ProtocolCompat.replayOrigin(EndpointKind.CHAT_COMPLETIONS, config),
                 onEvent = report,
             )
             report(ProviderEvent.Completed(assistantMessage.rawStopReason.ifBlank { null }))
@@ -109,8 +111,12 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
             source = messages,
             targetOrigin = targetOrigin,
             supportsImages = config.supportsImageInput,
+            compat = compat,
         )
         val wireTools = tools.toOpenAiJsonArray()
+        if (compat.cacheControlFormat == OpenAiChatCacheControlFormat.ANTHROPIC) {
+            applyAnthropicCacheControl(wireMessages, wireTools)
+        }
         if (purpose == ProviderRequestPurpose.COMPACTION) {
             return JSONObject().also { request ->
                 mergeExtraBody(request, config.extraBodyJson)
@@ -130,6 +136,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
                     request.put("stream_options", JSONObject().put("include_usage", true))
                 }
                 ProviderReasoning.applyOpenAiCompatibleRequest(request, config)
+                sanitizeTemperature(request, compat)
             }
         }
         return JSONObject()
@@ -145,7 +152,66 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
                 mergeExtraBody(request, config.extraBodyJson)
                 RequestBodyMerge.mergeCustomBody(request, config.customBody)
                 ProviderReasoning.applyOpenAiCompatibleRequest(request, config)
+                sanitizeTemperature(request, compat)
             }
+    }
+
+    private fun sanitizeTemperature(request: JSONObject, compat: OpenAiChatProtocolCompat) {
+        if (!request.has("temperature")) return
+        val sentEffort = request.optString("reasoning_effort").takeIf(String::isNotBlank)
+            ?: request.optJSONObject("reasoning")?.optString("effort")?.takeIf(String::isNotBlank)
+        if (!ProtocolCompat.allowsTemperature(compat.supportsTemperature, sentEffort)) {
+            request.remove("temperature")
+        }
+    }
+
+    private fun applyAnthropicCacheControl(messages: JSONArray, tools: JSONArray) {
+        fun ephemeralMarker() = JSONObject().put("type", "ephemeral")
+        fun markMessageText(message: JSONObject): Boolean {
+            val content = message.opt("content")
+            if (content is String) {
+                if (content.isEmpty()) return false
+                message.put(
+                    "content",
+                    JSONArray().put(
+                        JSONObject()
+                            .put("type", "text")
+                            .put("text", content)
+                            .put("cache_control", ephemeralMarker()),
+                    ),
+                )
+                return true
+            }
+            if (content is JSONArray) {
+                for (i in content.length() - 1 downTo 0) {
+                    val part = content.optJSONObject(i) ?: continue
+                    if (part.optString("type") == "text" && part.optString("text").isNotEmpty()) {
+                        part.put("cache_control", ephemeralMarker())
+                        return true
+                    }
+                }
+            }
+            return false
+        }
+
+        for (i in 0 until messages.length()) {
+            val msg = messages.optJSONObject(i) ?: continue
+            val role = msg.optString("role")
+            if (role == "system" || role == "developer") {
+                markMessageText(msg)
+                break
+            }
+        }
+        if (tools.length() > 0) {
+            tools.optJSONObject(tools.length() - 1)?.put("cache_control", ephemeralMarker())
+        }
+        for (i in messages.length() - 1 downTo 0) {
+            val msg = messages.optJSONObject(i) ?: continue
+            val role = msg.optString("role")
+            if ((role == "user" || role == "assistant" || role == "tool") && markMessageText(msg)) {
+                break
+            }
+        }
     }
 
     private fun mergeExtraBody(request: JSONObject, extraBodyJson: String) {

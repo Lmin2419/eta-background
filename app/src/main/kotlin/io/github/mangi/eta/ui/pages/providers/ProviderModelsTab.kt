@@ -906,11 +906,15 @@ private fun ModelEditDialog(
     onDelete: (() -> Unit)?,
 ) {
     val context = LocalContext.current
-    val nativeGemini = providerProtocol.isGemini
-    val vertexGemini = providerProtocol.isVertexAi
+    var protocolOverride by remember(model.id, isNew) { mutableStateOf(model.effectiveApiProtocolOverride) }
+    val effectiveModelProtocol = if (allowProtocolOverride) (protocolOverride ?: providerProtocol) else providerProtocol
+    val vertexGemini = effectiveModelProtocol.isVertexAi
+    val nativeGemini = effectiveModelProtocol == ApiProtocol.GEMINI_INTERACTIONS || vertexGemini
     val initialCapabilities = when {
         vertexGemini -> GeminiModelCapabilities.resolveVertexReasoning(model)
         nativeGemini -> GeminiModelCapabilities.resolveReasoning(model)
+        effectiveModelProtocol == ApiProtocol.GEMINI_GENERATE_CONTENT ->
+            GeminiModelCapabilities.resolveGenerateContentReasoning(model)
         else -> model.effectiveReasoningCapabilities
     }
     var displayName by remember(model.id, isNew) { mutableStateOf(model.displayName) }
@@ -945,7 +949,6 @@ private fun ModelEditDialog(
         )
     }
     val contextError = contextWindowInputError(contextWindowOverrideText)
-    var protocolOverride by remember(model.id, isNew) { mutableStateOf(model.effectiveApiProtocolOverride) }
     var baseUrlOverride by remember(model.id, isNew) { mutableStateOf(model.normalizedBaseUrlOverride.orEmpty()) }
     val trimmedBaseUrlOverride = baseUrlOverride.trim()
     val showBaseUrlOverride = protocolOverride != null || trimmedBaseUrlOverride.isNotEmpty()
@@ -967,9 +970,17 @@ private fun ModelEditDialog(
 
     fun resetAutomaticReasoning() {
         reasoningOverrideActive = false
-        val automaticCapabilities = if (nativeGemini) GeminiModelCapabilities.resolveReasoning(
-            model.copy(modelId = modelId, reasoningOverride = null, reasoningCapabilitiesOverride = null),
-        ) else model.reasoningCapabilities
+        val clearedModel = model.copy(
+            modelId = modelId,
+            reasoningOverride = null,
+            reasoningCapabilitiesOverride = null,
+        )
+        val automaticCapabilities = when {
+            nativeGemini -> GeminiModelCapabilities.resolveReasoning(clearedModel)
+            effectiveModelProtocol == ApiProtocol.GEMINI_GENERATE_CONTENT ->
+                GeminiModelCapabilities.resolveGenerateContentReasoning(clearedModel)
+            else -> model.reasoningCapabilities
+        }
         reasoningEnabled = if (nativeGemini) automaticCapabilities?.supportedEfforts.orEmpty().isNotEmpty()
             else model.reasoning == true
         selectedReasoningEfforts = automaticCapabilities
@@ -1153,7 +1164,7 @@ private fun ModelEditDialog(
                 )
                 if (allowProtocolOverride) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    val protocolChoices = listOf<ApiProtocol?>(null) + ApiProtocol.UNIVERSAL
+                    val protocolChoices = listOf<ApiProtocol?>(null) + ApiProtocol.MODEL_OVERRIDABLE
                     EtaOverlayDropdownPreference(
                         title = stringResource(R.string.provider_i18n_model_protocol_title),
                         items = protocolChoices.map { choice ->

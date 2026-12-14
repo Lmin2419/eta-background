@@ -57,10 +57,12 @@ internal object AnthropicMessagesProvider : AgentProviderClient {
                 val errorBody = response.peekBody(16_384).string()
                 throw AgentModelFailure.http(response.code, errorBody)
             }
+            val compat = ProtocolCompat.anthropic(config)
             val assistant = AnthropicMessagesStream.read(
                 stream = response.body.byteStream(),
                 runController = runController,
                 origin = ProtocolCompat.replayOrigin(EndpointKind.ANTHROPIC_MESSAGES, config),
+                requireThinkingSignature = compat.requiresThinkingSignatureOnToolTurn,
                 onEvent = report,
             )
             report(ProviderEvent.Completed(assistant.rawStopReason.ifBlank { null }))

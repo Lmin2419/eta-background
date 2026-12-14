@@ -30,7 +30,7 @@ import androidx.room.migration.Migration
         ScheduledTaskEntity::class,
         ScheduledTaskRunEntity::class,
     ],
-    version = 36,
+    version = 37,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -92,6 +92,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_33_34,
                     MIGRATION_34_35,
                     MIGRATION_35_36,
+                    MIGRATION_36_37,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -307,6 +308,20 @@ internal abstract class EtaDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE provider_models ADD COLUMN base_url_override TEXT")
             }
         }
+
+        /**
+         * 上游 v34（527d4769）的最大输出上限与 v35（b5787d1f）的 Chat 思考字段名，合成我们的 v37。
+         * 都只在内部用，不在编辑页显示。
+         */
+        internal val MIGRATION_36_37 = Migration(36, 37) { db ->
+            val existing = db.query("PRAGMA table_info(provider_models)").use { cursor ->
+                val column = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(column) else null }.toSet()
+            }
+            if ("max_output_tokens" !in existing) db.execSQL("ALTER TABLE provider_models ADD COLUMN max_output_tokens INTEGER")
+            if ("reasoning_field" !in existing) db.execSQL("ALTER TABLE provider_models ADD COLUMN reasoning_field TEXT")
+        }
+
 
         private fun createTextChunkCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {
             mapOf("runtime_results" to "run_id", "runtime_archive_runs" to "archive_run_id",
