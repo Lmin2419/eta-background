@@ -19,6 +19,7 @@ import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.openTextStream
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.repository.ConversationSearchRepository
+import io.github.mangi.eta.agent.terminal.FileActivityPayload
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.core.safeStackTrace
@@ -402,7 +403,14 @@ internal object AgentConversationStore {
             is AgentMessageUi -> message.copy(content = message.content.take(256), sources = emptyList())
             is ThinkingMessageUi -> message.copy(content = message.content.take(256))
             is ToolActivityMessageUi -> message.copy(
-                argumentsSummary = message.argumentsSummary.take(256), command = message.command?.take(256),
+                argumentsSummary = message.argumentsSummary.take(256),
+                command = message.command?.let { raw ->
+                    if (FileActivityPayload.isEncoded(raw)) {
+                        FileActivityPayload.sanitizeForWire(raw, 512)
+                    } else {
+                        raw.take(256)
+                    }
+                },
                 resultSummary = message.resultSummary?.take(256),
             )
             is SystemNoticeMessageUi -> message.copy(detail = message.detail?.take(256), summaryText = null)
