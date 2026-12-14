@@ -34,6 +34,11 @@ fun AgentAppTheme(
      * 悬浮窗、任务预览这类自己定尺寸、不弹菜单和对话框的小窗口不放（宿主会撑满窗口）。
      */
     couiOverlayHost: Boolean = true,
+    /**
+     * 弹层取样要不要录整页。浏览器窗口传 false（上游 d40f1eb3）：里面是硬件加速的 WebView，
+     * 打开菜单时挂上 / 卸下整页离屏录制会让网页闪一下；菜单和对话框改用实色面板。
+     */
+    captureSceneBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -104,7 +109,7 @@ fun AgentAppTheme(
                     EtaTheme(colors = etaColors) { io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback {
                         if (couiOverlayHost) {
                             // 整窗内容按需记录，供玻璃对话框、菜单取样（不含这些弹层自己；没有弹层时不录）。
-                            io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot(LocalBlurEnabled.current) { pageRecording ->
+                            io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot(LocalBlurEnabled.current && captureSceneBackdrop) { pageRecording ->
                                 androidx.compose.foundation.layout.Box(
                                     androidx.compose.ui.Modifier.fillMaxSize().then(pageRecording),
                                 ) { content() }

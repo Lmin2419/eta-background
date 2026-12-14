@@ -77,7 +77,9 @@ class AgentHistoryRetentionTest {
         assertTrue(runBlocking { dao.conversationIndex().none { it.id == "c" } })
         assertTrue(runBlocking { dao.conversationIndex(deleted = true).any { it.id == "c" } })
         runBlocking { dao.restoreFromTrash(listOf("c")) }
-        val recovered = AgentConversationStore.load(context).conversationsById.getValue("c")
+        // 删除当前对话后不再自动选中别的对话（28.1），恢复的对话要点开时才完整解码。
+        assertTrue(AgentConversationStore.load(context).conversationsById.containsKey("c"))
+        val recovered = runBlocking { AgentConversationStore.loadConversation(context, "c") }!!
         assertEquals(journal, recovered.journal)
         assertEquals(text, (recovered.messages.single() as UserMessageUi).content)
         runBlocking {

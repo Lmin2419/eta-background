@@ -71,6 +71,7 @@ internal class AgentExecutionService : Service() {
     }
     private val owner = ownerSequence.incrementAndGet()
     private var foregroundActive = false
+    private var lastStartId = 0
     private var foregroundId = 0
     @Volatile private var startRejected = false
     private val replyConnections = mutableMapOf<String, NotificationReplyConnection>()
@@ -129,6 +130,7 @@ internal class AgentExecutionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         if (intent?.action == ACTION_REPLY) {
             receiveReply(intent)
         } else if (intent?.action in RUN_ACTIONS) {
@@ -217,7 +219,10 @@ internal class AgentExecutionService : Service() {
                 posted.remove(foregroundId)
             }
             publishCards(this, completedOnly = true)
-            stopSelf()
+            // 上游 da635d42：别的线程可能刚发出 startForegroundService。无条件 stopSelf 会在新启动
+            // 调 startForeground 之前销毁服务，系统报 ForegroundServiceDidNotStartInTimeException 崩溃；
+            // 按最近一次 startId 停，有新启动时保留服务，由随后的 onStartCommand 重新进入前台。
+            stopSelf(lastStartId)
         } else postForegroundNotification()
     }
 
@@ -244,6 +249,35 @@ internal class AgentExecutionService : Service() {
         private val ownerSequence = AtomicLong()
         private val mainHandler = Handler(Looper.getMainLooper())
         @Volatile private var instance: AgentExecutionService? = null
+        /** 在跑的后台命令（说明，没有说明就是命令本身），按启动时间倒序；只在没有 AI 任务时显示。 */
+        private var backgroundCommandLabels: List<String> = emptyList()
+
+        /** 上游 0e8657e6：只剩后台命令在跑时，通知写几个命令、各是什么，点开直达终端。 */
+        fun updateBackgroundCommands(labels: List<String>) {
+            mainHandler.post {
+                if (labels == backgroundCommandLabels) return@post
+                backgroundCommandLabels = labels
+                instance?.takeIf { it.foregroundActive }?.refreshNotification()
+            }
+        }
+
+        /**
+         * 后台命令共用一个租约；还有终端会话、通知回复等别的任务时，「全部停止」会一起结束它们，
+         * 这时不能只写后台命令。
+         */
+        private fun backgroundCommandsOnly(task: TaskNotificationState?): Boolean =
+            task == null && backgroundCommandLabels.isNotEmpty() && leases.count() == 1
+
+        internal fun backgroundCommandSummary(labels: List<String>): String =
+            labels.joinToString(" · ") { label ->
+                val line = label.lineSequence().map(String::trim).firstOrNull(String::isNotEmpty).orEmpty()
+                if (line.length > 40) line.take(39) + "…" else line
+            }
+
+        private fun terminalIntent(context: Context): PendingIntent = PendingIntent.getActivity(context, 0,
+            Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_TERMINAL)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private val cards = linkedMapOf<String, TaskNotificationState>()
         private val mutableTaskSnapshots = MutableStateFlow<List<TaskNotificationState>>(emptyList())
         /** Immutable, main-thread publication. UI observes; notification/runtime ownership is unchanged. */
@@ -606,12 +640,19 @@ internal class AgentExecutionService : Service() {
             // 17.2：这一轮因为「付款、发送、删除先问你」停下时，通知直接写要确认什么，并给「允许 / 不要」。
             val pendingConfirm = if (completed && !task.conversationId.isNullOrBlank())
                 io.github.mangi.eta.agent.safety.CriticalActionLedger.pendingFor(task.runId) else null
+            val commandsOnly = backgroundCommandsOnly(task)
+            val commandLabels = backgroundCommandLabels
             val builder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
-                .setContentTitle(copy?.title?.takeIf(String::isNotBlank) ?: context.getString(R.string.execution_title))
-                .setContentText(pendingConfirm?.let { confirmNoticeText(context, it) } ?: copy?.body ?: label)
+                .setContentTitle(copy?.title?.takeIf(String::isNotBlank) ?: if (commandsOnly) {
+                    context.resources.getQuantityString(R.plurals.execution_bg_cmd_running, commandLabels.size, commandLabels.size)
+                } else context.getString(R.string.execution_title))
+                .setContentText(pendingConfirm?.let { confirmNoticeText(context, it) } ?: copy?.body ?: if (commandsOnly) {
+                    backgroundCommandSummary(commandLabels).ifBlank { context.getString(R.string.execution_bg_cmd_open_hint) }
+                } else label)
                 .setContentIntent(when {
+                    commandsOnly -> terminalIntent(context)
                     completed && !task.conversationId.isNullOrBlank() -> conversationIntent(context, task.conversationId)
                     task?.targetPackage.isNullOrBlank() -> destination(context, task, id)
                     else -> TaskPreviewActivity.pendingIntent(context, task, id)
@@ -688,6 +729,9 @@ internal class AgentExecutionService : Service() {
             } else if (task == null) {
                 val stop = PendingIntent.getService(context, 1, Intent(context, AgentExecutionService::class.java).setAction(ACTION_STOP),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                if (commandsOnly) {
+                    builder.addAction(Notification.Action.Builder(null, context.getString(R.string.task_notice_view), terminalIntent(context)).build())
+                }
                 builder.addAction(Notification.Action.Builder(null, context.getString(R.string.execution_stop), stop).build())
             }
             if (task != null && usesSystemTaskSurface()) {

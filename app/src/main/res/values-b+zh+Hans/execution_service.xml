@@ -5,6 +5,9 @@
     <plurals name="execution_summary">
         <item quantity="other">%1$d 项任务正在运行，可返回胖小胖查看进度</item>
     </plurals>
+    <plurals name="execution_bg_cmd_running">
+        <item quantity="other">%1$d 个后台命令在运行</item>
+    </plurals>
     <string name="execution_stop">全部停止</string>
     <string name="execution_chip_running">操作中</string>
     <string name="execution_chip_answering">回答中</string>

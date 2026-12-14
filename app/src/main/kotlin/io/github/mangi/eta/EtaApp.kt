@@ -68,7 +68,11 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         applicationScope.launch { runCatching { crashLog.collectExits(this@EtaApp) } }
         TerminalRuntime.initialize(this)
         RootAccess.initialize(this)
-        applicationScope.launch { TerminalRuntime.backgroundJobs(this@EtaApp).resume() }
+        applicationScope.launch {
+            // 上游 0e8657e6：先等 Root 探测结果。和探测抢跑会把查不到状态的 root 命令当成还在跑。
+            RootAccess.awaitOrRetryIfPreviouslyGranted(this@EtaApp)
+            TerminalRuntime.backgroundJobs(this@EtaApp).resume()
+        }
         SettingsDataStore.init(this)
         // 「预测返回」开关已删（23 号第 12.2 节，跟系统）：以前关过的也恢复成系统默认，不然没有入口再打开。
         PredictiveBackController.apply(applicationInfo, true)

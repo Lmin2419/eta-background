@@ -28,8 +28,9 @@ data class Model(
     val source: ModelSource = ModelSource.MANUAL,
     val createdAt: Long = System.currentTimeMillis()
 ) {
+    /** 上游 c60694e6：用户手填的优先，没填就用模型目录里的窗口（以前只认手填，自动压缩没有阈值可比）。 */
     val effectiveContextWindow: Int?
-        get() = contextWindowOverride
+        get() = contextWindowOverride ?: contextWindow
 
     val effectiveReasoning: Boolean?
         get() = reasoningOverride ?: reasoning

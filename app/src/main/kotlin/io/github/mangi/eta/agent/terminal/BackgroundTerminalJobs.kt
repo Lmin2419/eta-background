@@ -17,6 +17,9 @@ internal class BackgroundTerminalJobs(
     private val releaseLease: () -> Unit = {},
     private val onCompleted: (DetachedTask) -> Unit = {},
     private val completionNotificationsEnabled: () -> Boolean = { true },
+    /** 在跑的命令集合变化时回调（只在变化时），用于前台通知。 */
+    private val onActiveChanged: (List<DetachedTask>) -> Unit = {},
+    private val rootAvailable: () -> Boolean = { TerminalRuntime.rootAvailable },
 ) : AutoCloseable {
     private val executor = Executors.newSingleThreadScheduledExecutor { runnable ->
         Thread(runnable, "eta-background-commands").apply { isDaemon = true }
@@ -26,6 +29,7 @@ internal class BackgroundTerminalJobs(
     private var monitor: ScheduledFuture<*>? = null
     private var leased = false
     private var closed = false
+    private var publishedActiveIds: List<String> = emptyList()
 
     @Synchronized
     fun start(
@@ -97,7 +101,7 @@ internal class BackgroundTerminalJobs(
     fun resume() {
         if (closed) return
         refresh()
-        if (supervisor.list().any { it.task.commandTask && it.task.completedAt == null } && lease()) monitor()
+        if (publishedActiveIds.isNotEmpty() && lease()) monitor()
     }
 
     @Synchronized
@@ -118,7 +122,11 @@ internal class BackgroundTerminalJobs(
                 }
             }
             waitLock.withLock { changed.signalAll() }
-            if (tasks.none { it.running }) {
+            // 上游 0e8657e6：Root 不可用时，root 身份的命令既查不到状态也停不了，只能当它还在跑；
+            // 不再为它占着前台通知，否则会留下一条关不掉的通知。Root 恢复后由下次 resume 重新认领。
+            val active = tasks.filter { it.running && (it.task.identity != "root" || rootAvailable()) }.map { it.task }
+            publishActive(active)
+            if (active.isEmpty()) {
                 monitor?.cancel(false)
                 monitor = null
                 release()
@@ -126,6 +134,13 @@ internal class BackgroundTerminalJobs(
         } catch (failure: Exception) {
             logger.warn("Background command refresh failed: type=${failure.javaClass.simpleName}")
         }
+    }
+
+    private fun publishActive(tasks: List<DetachedTask>) {
+        val ids = tasks.map { it.id }
+        if (ids == publishedActiveIds) return
+        publishedActiveIds = ids
+        onActiveChanged(tasks)
     }
 
     private fun monitor() {
@@ -157,6 +172,7 @@ internal class BackgroundTerminalJobs(
         monitor?.cancel(false)
         monitor = null
         executor.shutdownNow()
+        publishActive(emptyList())
         release()
         waitLock.withLock { changed.signalAll() }
     }

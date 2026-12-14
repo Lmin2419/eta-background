@@ -202,8 +202,9 @@ internal object AgentConversationStore {
                             }
                         }
                         phase = "write_selection"
+                        // 上游 c2c3a306：选中为空 = 你停在还没落库的新建空对话上。清掉选中记录，
+                        // 不再回写最近一次历史对话，下次打开仍是空对话。
                         val selected = selectedConversationId?.takeIf { it in current }
-                            ?: current.filterValues { it.archivedAt == null }.maxByOrNull { it.value.updatedAt }?.key
                         if (selected == null) dao.deleteState()
                         else dao.insertState(ConversationStateEntity(selectedConversationId = selected))
                     }
@@ -258,9 +259,9 @@ internal object AgentConversationStore {
 
         if (deleted) return Snapshot(null, states, titles, updatedAt, groups = groups)
 
+        // 没有选中记录（上次停在新建的空对话上，或选中的对话已删）就打开空对话，不再自动跳到最近一个。
         val selected = dao.state()?.selectedConversationId
             ?.takeIf { it in states }
-            ?: states.entries.firstOrNull { it.value.archivedAt == null }?.key
         val loaded = selected?.let { loadConversation(context, it) }
         if (loaded != null) states[selected] = loaded
         val unaligned = if (loaded != null &&

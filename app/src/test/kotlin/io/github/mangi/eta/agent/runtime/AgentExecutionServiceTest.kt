@@ -193,6 +193,45 @@ class AgentExecutionServiceTest {
         assertFalse(AgentExecutionService.mustRepostFresh(running, running.copy(step = 3)))
     }
 
+    /** 上游 0e8657e6：只剩后台命令时，通知写几个命令、各是什么，点开直达终端；还有别的任务时退回通用文案。 */
+    @Test
+    @Config(sdk = [36])
+    fun backgroundCommandsDescribeThemselvesAndOpenTheTerminal() {
+        val context = RuntimeEnvironment.getApplication()
+        val leaseId = "test:background-commands"
+        assertTrue(AgentExecutionService.acquire(context, leaseId) {})
+        AgentExecutionService.updateBackgroundCommands(listOf("抓取系统日志", "logcat -b all\n-f /data/local/tmp/eta/test.log"))
+        shadowOf(Looper.getMainLooper()).idle()
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        try {
+            val notification = requireNotNull(shadowOf(controller.get()).lastForegroundNotification)
+            assertEquals(context.resources.getQuantityString(R.plurals.execution_bg_cmd_running, 2, 2),
+                notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals("抓取系统日志 · logcat -b all", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+            assertFalse(notification.extras.getBoolean("android.requestPromotedOngoing"))
+            assertEquals(io.github.mangi.eta.ui.MainActivity.ACTION_OPEN_TERMINAL, shadowOf(notification.contentIntent).savedIntent.action)
+            assertEquals(listOf(context.getString(R.string.task_notice_view), context.getString(R.string.execution_stop)),
+                notification.actions.map { it.title.toString() })
+            // 锁屏简版不带命令内容。
+            val public = requireNotNull(notification.publicVersion)
+            assertFalse(public.extras.getCharSequence(Notification.EXTRA_TEXT)?.contains("logcat") == true)
+
+            // 还有终端会话等别的任务时，「全部停止」会一起结束它们，退回通用文案。
+            assertTrue(AgentExecutionService.acquire(context, "test:terminal-session") {})
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.startCommand(0, 2)
+            val mixed = context.getSystemService(NotificationManager::class.java).activeNotifications.single().notification
+            assertEquals(context.getString(R.string.execution_title), mixed.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+            assertEquals(context.getString(R.string.execution_stop), mixed.actions.single().title.toString())
+        } finally {
+            AgentExecutionService.updateBackgroundCommands(emptyList())
+            AgentExecutionService.release("test:terminal-session")
+            AgentExecutionService.release(leaseId)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.destroy()
+        }
+    }
+
     @Test
     fun foregroundExecutionUsesOnlyServiceTypesSupportedByThePlatform() {
         val controller = Robolectric.buildService(AgentExecutionService::class.java).create()

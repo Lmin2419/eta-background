@@ -540,6 +540,8 @@ class AgentConversationStoreTest {
                     )
                 )
             )
+            // 没有选中记录时打开空对话（上游 c2c3a306），这里显式选中这条旧对话。
+            dao.insertState(ConversationStateEntity(selectedConversationId = "conv-legacy-large"))
         }
 
         val restored = AgentConversationStore.load(context)
@@ -634,5 +636,33 @@ class AgentConversationStoreTest {
         val snapshot = AgentConversationStore.load(context)
         assertTrue(snapshot.conversationsById.isEmpty())
         assertEquals(null, snapshot.selectedConversationId)
+    }
+
+    /** 上游 c2c3a306：停在新建空对话上保存时清掉选中记录，不回写最近一次历史对话；重开仍是空对话。 */
+    @Test
+    fun blankSelectionClearsConversationStateAndSurvivesReload() = runBlocking {
+        val conv = AgentChatHomeUiState(
+            messages = listOf(UserMessageUi(id = "user-1", content = "上次对话")),
+            input = "",
+            isStreaming = false,
+            thinkingEnabled = false,
+        )
+        val persistence = AgentConversationPersistence()
+        val withSelection = AgentConversationStore.Snapshot(
+            selectedConversationId = "conv-1",
+            conversationsById = mapOf("conv-1" to conv),
+            titles = mapOf("conv-1" to "上次对话"),
+            updatedAt = mapOf("conv-1" to 10L),
+        )
+        persistence.save(context, withSelection)
+        assertEquals("conv-1", EtaDatabase.get(context).conversationDao().state()?.selectedConversationId)
+
+        persistence.save(context, withSelection.copy(selectedConversationId = null))
+        assertEquals(null, EtaDatabase.get(context).conversationDao().state())
+
+        val reloaded = AgentConversationStore.load(context)
+        assertEquals(null, reloaded.selectedConversationId)
+        assertTrue("conv-1" in reloaded.conversationsById)
+        assertFalse(reloaded.conversationsById.getValue("conv-1").isConversationLoaded)
     }
 }
