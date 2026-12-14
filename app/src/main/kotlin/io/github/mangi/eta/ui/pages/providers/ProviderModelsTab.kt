@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -75,7 +76,10 @@ import io.github.mangi.eta.agent.auth.ProviderAuthException
 import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
 import io.github.mangi.eta.data.model.ProviderAuthModes
-import io.github.mangi.eta.data.model.GeminiProviderSetting
+import io.github.mangi.eta.agent.model.ProviderUrls
+import io.github.mangi.eta.data.model.ApiProtocol
+import io.github.mangi.eta.data.provider.effectiveProtocol
+import io.github.mangi.eta.data.provider.supportsModelProtocolOverride
 import io.github.mangi.eta.data.provider.GeminiModelCapabilities
 import io.github.mangi.eta.data.model.ProviderSetting
 import io.github.mangi.eta.data.model.ReasoningEffort
@@ -185,6 +189,9 @@ internal fun ProviderModelsTab(
     val context = LocalContext.current
     val fetchScope = rememberCoroutineScope()
     val selectedModelId by RuntimeConfigRepository.selectedModelIdFlow().collectAsState(initial = null)
+    // 28.6（跟上游 2fdbc05c）：模型可以不跟服务商的协议，另走 Responses / Messages / Chat 和自己的地址。
+    val providerProtocol = provider.effectiveProtocol()
+    val allowProtocolOverride = provider.supportsModelProtocolOverride()
     var isFetching by remember { mutableStateOf(false) }
     var isMutatingModel by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -427,6 +434,9 @@ internal fun ProviderModelsTab(
                     ) {
                         ModelListItem(
                             model = model,
+                            protocolBadge = model.effectiveApiProtocolOverride
+                                ?.takeIf { allowProtocolOverride && it != providerProtocol }
+                                ?.shortLabel,
                             enabled = !isFetching && !isMutatingModel,
                             isSelected = model.id == selectedModelId,
                             selectionMode = selectionMode,
@@ -501,8 +511,9 @@ internal fun ProviderModelsTab(
 
     editingModel?.let { model ->
         ModelEditDialog(
-            nativeGemini = provider is GeminiProviderSetting,
-            vertexGemini = (provider as? GeminiProviderSetting)?.isVertexAi == true,
+            providerProtocol = providerProtocol,
+            providerBaseUrl = provider.baseUrl,
+            allowProtocolOverride = allowProtocolOverride,
             model = model,
             isNew = isCreatingModel,
             isSaving = isMutatingModel,
@@ -785,6 +796,7 @@ private fun ModelDeleteBar(
 @Composable
 private fun ModelListItem(
     model: Model,
+    protocolBadge: String?,
     enabled: Boolean,
     isSelected: Boolean,
     selectionMode: Boolean,
@@ -835,11 +847,12 @@ private fun ModelListItem(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
             )
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.padding(top = 6.dp),
             ) {
-                capabilityTags(model).forEach { tag ->
+                capabilityTags(model, protocolBadge).forEach { tag ->
                     TagChip(text = tag)
                 }
                 if (isSelected) {
@@ -881,8 +894,9 @@ private fun ModelListItem(
 
 @Composable
 private fun ModelEditDialog(
-    nativeGemini: Boolean,
-    vertexGemini: Boolean,
+    providerProtocol: ApiProtocol,
+    providerBaseUrl: String,
+    allowProtocolOverride: Boolean,
     model: Model,
     isNew: Boolean,
     isSaving: Boolean,
@@ -892,6 +906,8 @@ private fun ModelEditDialog(
     onDelete: (() -> Unit)?,
 ) {
     val context = LocalContext.current
+    val nativeGemini = providerProtocol.isGemini
+    val vertexGemini = providerProtocol.isVertexAi
     val initialCapabilities = when {
         vertexGemini -> GeminiModelCapabilities.resolveVertexReasoning(model)
         nativeGemini -> GeminiModelCapabilities.resolveReasoning(model)
@@ -929,6 +945,22 @@ private fun ModelEditDialog(
         )
     }
     val contextError = contextWindowInputError(contextWindowOverrideText)
+    var protocolOverride by remember(model.id, isNew) { mutableStateOf(model.effectiveApiProtocolOverride) }
+    var baseUrlOverride by remember(model.id, isNew) { mutableStateOf(model.normalizedBaseUrlOverride.orEmpty()) }
+    val trimmedBaseUrlOverride = baseUrlOverride.trim()
+    val showBaseUrlOverride = protocolOverride != null || trimmedBaseUrlOverride.isNotEmpty()
+    val baseUrlOverrideError = if (
+        allowProtocolOverride && trimmedBaseUrlOverride.isNotEmpty() && !ProviderUrls.isValidHttpBaseUrl(trimmedBaseUrlOverride)
+    ) {
+        stringResource(R.string.page_base_url_must_be_a_valid_http_s_address_0e7d58)
+    } else null
+    val overrideEndpointPreview = if (allowProtocolOverride && showBaseUrlOverride) {
+        ProviderUrls.previewInferenceUrl(
+            protocol = protocolOverride ?: providerProtocol,
+            baseUrl = trimmedBaseUrlOverride.ifEmpty { providerBaseUrl },
+            model = modelId.trim().ifEmpty { "{model}" },
+        )
+    } else null
     val modelIdError = if (vertexGemini && modelId.isNotBlank() && !GeminiModelCapabilities.isGemini4(modelId)) {
         stringResource(R.string.provider_i18n_vertex_gemini4_only)
     } else null
@@ -949,6 +981,8 @@ private fun ModelEditDialog(
     fun updated(): Model = model.copy(
         displayName = displayName.trim(),
         modelId = modelId.trim(),
+        apiProtocolOverride = if (allowProtocolOverride) protocolOverride?.wireId else model.apiProtocolOverride,
+        baseUrlOverride = if (allowProtocolOverride) trimmedBaseUrlOverride.takeIf(String::isNotEmpty) else model.baseUrlOverride,
         contextWindowOverride = contextWindowOverrideText.trim()
             .takeIf(String::isNotEmpty)
             ?.toInt(),
@@ -1117,7 +1151,44 @@ private fun ModelEditDialog(
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
-                (modelIdError ?: error)?.let { message ->
+                if (allowProtocolOverride) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    val protocolChoices = listOf<ApiProtocol?>(null) + ApiProtocol.UNIVERSAL
+                    EtaOverlayDropdownPreference(
+                        title = stringResource(R.string.provider_i18n_model_protocol_title),
+                        items = protocolChoices.map { choice ->
+                            choice?.shortLabel ?: stringResource(R.string.provider_i18n_model_protocol_inherit)
+                        },
+                        selectedIndex = protocolChoices.indexOf(protocolOverride).coerceAtLeast(0),
+                        enabled = !isSaving,
+                        onSelectedIndexChange = { index ->
+                            protocolOverride = protocolChoices.getOrNull(index)
+                            if (protocolOverride == null) baseUrlOverride = ""
+                        },
+                    )
+                    if (showBaseUrlOverride) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TextField(
+                            value = baseUrlOverride,
+                            onValueChange = { baseUrlOverride = it },
+                            label = stringResource(R.string.provider_i18n_model_base_url_override_label),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Text(
+                        text = overrideEndpointPreview?.let { "POST $it" }
+                            ?: stringResource(R.string.provider_i18n_model_protocol_inherit_hint, providerProtocol.displayName),
+                        style = MiuixTheme.textStyles.footnote2.let {
+                            if (overrideEndpointPreview != null) it.copy(fontFamily = FontFamily.Monospace) else it
+                        },
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        softWrap = true,
+                        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                    )
+                }
+                (modelIdError ?: baseUrlOverrideError ?: error)?.let { message ->
                     Text(
                         text = message,
                         style = MiuixTheme.textStyles.footnote2,
@@ -1167,6 +1238,7 @@ private fun ModelEditDialog(
                 displayName.isNotBlank() &&
                 modelId.isNotBlank() &&
                 modelIdError == null &&
+                baseUrlOverrideError == null &&
                 contextError == null,
             cancelEnabled = !isSaving,
             onCancel = onDismiss,
@@ -1177,9 +1249,10 @@ private fun ModelEditDialog(
 }
 
 @Composable
-private fun capabilityTags(model: Model): List<String> {
+private fun capabilityTags(model: Model, protocolBadge: String?): List<String> {
     val context = LocalContext.current
     return buildList {
+    protocolBadge?.let(::add)
     add(
         model.effectiveContextWindow?.let { contextWindow ->
             stringResource(

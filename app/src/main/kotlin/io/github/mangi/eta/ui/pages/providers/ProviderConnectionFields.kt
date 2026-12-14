@@ -23,12 +23,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.data.model.AnthropicProviderSetting
-import io.github.mangi.eta.data.model.GeminiEndpointMode
-import io.github.mangi.eta.data.model.GeminiProviderSetting
-import io.github.mangi.eta.data.model.OpenAiEndpointMode
+import androidx.compose.ui.text.font.FontFamily
+import io.github.mangi.eta.agent.model.ProviderUrls
+import io.github.mangi.eta.data.model.ApiProtocol
 import io.github.mangi.eta.data.model.ProviderAuthModes
 import io.github.mangi.eta.data.model.ProviderSetting
+import io.github.mangi.eta.data.provider.allowedProtocols
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaDropdownPreference
@@ -40,6 +42,7 @@ import io.github.mangi.eta.ui.components.EtaFormField
 @Composable
 internal fun ProviderConnectionFields(
     provider: ProviderSetting,
+    isNew: Boolean,
     draft: ProviderConfigDraft,
     onDraftChange: (ProviderConfigDraft) -> Unit,
     loginState: ProviderLoginState,
@@ -55,9 +58,16 @@ internal fun ProviderConnectionFields(
     var apiKeyVisible by remember { mutableStateOf(false) }
     val oauth = ProviderAuthModes.isOAuth(draft.authMode)
     val accountMode = providerAccountAuthMode(provider)
-
-    val isGeminiVertex = provider is GeminiProviderSetting &&
-        GeminiEndpointMode.normalize(draft.endpointMode) == GeminiEndpointMode.VERTEX_AI
+    // 28.6（跟上游 2fdbc05c）：协议和品牌分开。内置服务商只能在通用三种协议里换，Gemini 只在它自己的两种里换。
+    val protocolOptions = remember(provider.id, provider.isBuiltIn, isNew) { provider.allowedProtocols(isNew) }
+    val endpointPreview = remember(draft.protocol, draft.baseUrl, draft.vertexProject, draft.vertexLocation) {
+        ProviderUrls.previewInferenceUrl(
+            protocol = draft.protocol,
+            baseUrl = draft.baseUrl,
+            vertexProject = draft.vertexProject,
+            vertexLocation = draft.vertexLocation,
+        )
+    }
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
         EtaFormField(
             value = draft.name,
@@ -70,24 +80,16 @@ internal fun ProviderConnectionFields(
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
         )
     }
-    if (provider is GeminiProviderSetting) {
+    if (!oauth && protocolOptions.size > 1) {
         EtaPreferenceDivider(hasLeading = false)
         EtaDropdownPreference(
-            title = stringResource(R.string.provider_i18n_gemini_platform),
-            items = listOf(DropdownItem(text = "Google AI Studio"), DropdownItem(text = "Google Cloud Vertex AI")),
-            selectedIndex = if (isGeminiVertex) 1 else 0,
+            title = stringResource(R.string.provider_i18n_api_protocol),
+            items = remember(protocolOptions) { protocolOptions.map { DropdownItem(text = it.displayName) } },
+            selectedIndex = protocolOptions.indexOf(draft.protocol).coerceAtLeast(0),
             enabled = enabled,
-            summary = if (isGeminiVertex) {
-                stringResource(R.string.provider_i18n_gemini_vertex_summary)
-            } else {
-                stringResource(R.string.provider_i18n_gemini_ai_studio_summary)
-            },
+            summary = protocolSummaryText(draft.protocol),
             onSelectedIndexChange = { index ->
-                onDraftChange(
-                    draft.withGeminiEndpointMode(
-                        if (index == 1) GeminiEndpointMode.VERTEX_AI else GeminiEndpointMode.AI_STUDIO,
-                    ),
-                )
+                protocolOptions.getOrNull(index)?.let { onDraftChange(draft.withProtocol(it)) }
             },
         )
     }
@@ -128,6 +130,23 @@ internal fun ProviderConnectionFields(
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
+            // 填好地址后直接给出最终请求的完整地址，填错路径（比如多一层 /v1）一眼能看出来。
+            val endpointHint = when {
+                endpointPreview != null -> "POST $endpointPreview"
+                draft.baseUrl.isBlank() -> stringResource(R.string.provider_i18n_base_url_example, draft.protocol.placeholderBaseUrl)
+                else -> null
+            }
+            if (endpointHint != null) {
+                Text(
+                    text = endpointHint,
+                    style = MiuixTheme.textStyles.footnote2.let {
+                        if (endpointPreview != null) it.copy(fontFamily = FontFamily.Monospace) else it
+                    },
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    softWrap = true,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             ProviderFieldDivider()
             EtaFormField(
                 value = draft.apiKey,
@@ -147,7 +166,7 @@ internal fun ProviderConnectionFields(
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
-            if (provider is AnthropicProviderSetting) {
+            if (draft.protocol.isAnthropic) {
                 ProviderFieldDivider()
                 EtaFormField(
                     value = draft.anthropicVersion,
@@ -159,7 +178,7 @@ internal fun ProviderConnectionFields(
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
             }
-            if (isGeminiVertex) {
+            if (draft.protocol.isVertexAi) {
                 ProviderFieldDivider()
                 EtaFormField(
                     value = draft.vertexProject,
@@ -182,29 +201,12 @@ internal fun ProviderConnectionFields(
                 )
             }
         }
-        if (provider !is AnthropicProviderSetting && provider !is GeminiProviderSetting) {
-            EtaPreferenceDivider(hasLeading = false)
-            EtaDropdownPreference(
-                title = stringResource(R.string.ui_endpoint_mode_3c8546),
-                // 值写短：副标题里已经写了「… API」，英文界面下值带上 API 会被截断。
-                items = listOf(DropdownItem(text = "Chat Completions"), DropdownItem(text = "Responses")),
-                selectedIndex = if (draft.endpointMode == OpenAiEndpointMode.RESPONSES) 1 else 0,
-                enabled = enabled,
-                summary = context.getString(
-                    if (draft.endpointMode == OpenAiEndpointMode.RESPONSES) R.string.page_using_typed_items_with_semantic_streaming_events_f9c906
-                    else R.string.page_use_standard_chat_completions_ee4b1a,
-                ),
-                onSelectedIndexChange = { index ->
-                    onDraftChange(draft.copy(endpointMode = if (index == 1) OpenAiEndpointMode.RESPONSES else OpenAiEndpointMode.CHAT_COMPLETIONS))
-                },
-            )
-        }
     }
-    if ((provider is GeminiProviderSetting && !isGeminiVertex) || (draft.endpointMode == OpenAiEndpointMode.RESPONSES && provider !is AnthropicProviderSetting)) {
+    if (draft.protocol.supportsHostedWebSearch) {
         EtaPreferenceDivider(hasLeading = false)
         EtaSwitchPreference(
-            title = if (provider is GeminiProviderSetting) "Google Search" else stringResource(R.string.ui_server_side_web_search_ddb8e0),
-            summary = if (provider is GeminiProviderSetting) null
+            title = if (draft.protocol.isGemini) "Google Search" else stringResource(R.string.ui_server_side_web_search_ddb8e0),
+            summary = if (draft.protocol.isGemini) null
                 else stringResource(R.string.ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f),
             checked = draft.hostedWebSearchEnabled,
             enabled = enabled,
@@ -218,3 +220,14 @@ internal fun ProviderConnectionFields(
 private fun ProviderFieldDivider() {
     Box(Modifier.fillMaxWidth().height(0.33.dp).background(EtaTheme.colors.outline))
 }
+
+@Composable
+private fun protocolSummaryText(protocol: ApiProtocol): String = stringResource(
+    when (protocol) {
+        ApiProtocol.OPENAI_RESPONSES -> R.string.provider_i18n_protocol_responses_summary
+        ApiProtocol.ANTHROPIC_MESSAGES -> R.string.provider_i18n_protocol_messages_summary
+        ApiProtocol.OPENAI_CHAT_COMPLETIONS -> R.string.provider_i18n_protocol_chat_summary
+        ApiProtocol.GEMINI_INTERACTIONS -> R.string.provider_i18n_protocol_gemini_summary
+        ApiProtocol.GEMINI_VERTEX_AI -> R.string.provider_i18n_protocol_vertex_summary
+    },
+)

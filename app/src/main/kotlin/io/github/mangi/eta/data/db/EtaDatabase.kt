@@ -30,7 +30,7 @@ import androidx.room.migration.Migration
         ScheduledTaskEntity::class,
         ScheduledTaskRunEntity::class,
     ],
-    version = 35,
+    version = 36,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -91,6 +91,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_32_33,
                     MIGRATION_33_34,
                     MIGRATION_34_35,
+                    MIGRATION_35_36,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -291,6 +292,20 @@ internal abstract class EtaDatabase : RoomDatabase() {
             database.execSQL(
                 "ALTER TABLE conversation_messages ADD COLUMN sources_json TEXT NOT NULL DEFAULT '[]'"
             )
+        }
+
+        /** 28.6（跟上游 2fdbc05c 的 v33）：单个模型可以改用别的协议、别的地址。 */
+        internal val MIGRATION_35_36 = Migration(35, 36) { db ->
+            val existing = db.query("PRAGMA table_info(provider_models)").use { cursor ->
+                val column = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(column) else null }.toSet()
+            }
+            if ("api_protocol_override" !in existing) {
+                db.execSQL("ALTER TABLE provider_models ADD COLUMN api_protocol_override TEXT")
+            }
+            if ("base_url_override" !in existing) {
+                db.execSQL("ALTER TABLE provider_models ADD COLUMN base_url_override TEXT")
+            }
         }
 
         private fun createTextChunkCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {

@@ -71,7 +71,9 @@ internal fun CommunityCatalogScreen(
             term.isEmpty() ||
                 provider.name.contains(term, ignoreCase = true) ||
                 provider.id.contains(term, ignoreCase = true) ||
-                provider.baseUrl.contains(term, ignoreCase = true)
+                provider.baseUrl.contains(term, ignoreCase = true) ||
+                provider.protocol.displayName.contains(term, ignoreCase = true) ||
+                provider.protocol.shortLabel.contains(term, ignoreCase = true)
         }
     }
 
@@ -178,7 +180,8 @@ internal fun CommunityCatalogScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = pluralStringResource(R.plurals.catalog_i18n_importable_models_count, provider.models.size, provider.models.size),
+                        text = "${provider.protocol.shortLabel} · " +
+                            pluralStringResource(R.plurals.catalog_i18n_importable_models_count, provider.models.size, provider.models.size),
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -266,6 +269,8 @@ internal fun CommunityCatalogProviderScreen(
             ProviderSection(title = stringResource(R.string.catalog_i18n_provider_section)) {
                 EtaPreference(title = stringResource(R.string.catalog_i18n_field_name), summary = provider.name)
                 EtaPreferenceDivider(hasLeading = false)
+                EtaPreference(title = stringResource(R.string.provider_i18n_api_protocol), summary = provider.protocol.displayName)
+                EtaPreferenceDivider(hasLeading = false)
                 EtaPreference(title = null) {
                     Text(
                         text = "Base URL",
@@ -352,6 +357,7 @@ internal fun CommunityCatalogProviderScreen(
                         title = model.displayName,
                         summary = buildString {
                             append(model.modelId)
+                            model.protocolOverride?.let { append(" · "); append(it.shortLabel) }
                             append(" · ")
                             append(stringResource(R.string.catalog_i18n_context_tokens, formatCompactTokenCount(model.contextWindow)))
                             model.releaseDate?.let { append(" · "); append(it) }

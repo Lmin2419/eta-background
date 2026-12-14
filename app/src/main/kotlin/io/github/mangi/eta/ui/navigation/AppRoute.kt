@@ -173,7 +173,7 @@ sealed interface AppRoute : NavKey {
     data class ModelProviderDetail(val providerId: String) : AppRoute
 
     @Serializable
-    data class ModelProviderNew(val providerType: NewProviderType) : AppRoute
+    data class ModelProviderNew(val providerType: NewProviderType = NewProviderType.Custom) : AppRoute
 
     /** 电脑端 DeepSeek Harness 会话列表（经 dsh-bridge 同步）。 */
     @Serializable
@@ -192,7 +192,7 @@ sealed interface AppRoute : NavKey {
 }
 
 @Serializable
-enum class NewProviderType { OpenAiCompatible, Anthropic, Gemini }
+enum class NewProviderType { Custom, OpenAiCompatible, Anthropic, Gemini }
 
 /** 呈现方式（etax/design/05 §4）：沉浸内容整页，设置类在对话上方的玻璃窗口里打开。 */
 enum class AppRoutePresentation { Page, Window }

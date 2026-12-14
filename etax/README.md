@@ -53,6 +53,26 @@
 
 ## 版本更新记录
 
+<a id="release-2026121406"></a>
+
+### 2026121406 · 跟进上游 v4.0.1：协议与品牌分开、服务商排序、单个模型换协议
+
+第 28.6 期（见 [28 号](design/28-upstream-401.md) 第 6 节），对应上游 2fdbc05c，是「协议层」三期里的第一期。
+
+**接口协议单独一项**：服务商详情里原来的「Gemini 平台」「接口模式」两个下拉合成一个「接口协议」，可选 OpenAI Responses、Anthropic Messages、OpenAI Chat Completions、Gemini Interactions、Vertex AI。协议只决定请求怎么发，服务商的图标和名字只看它是谁（内置身份或域名），不再跟着协议变。Base URL 下面直接显示实际会请求的地址（`POST https://…`），填错一眼能看出来。
+
+**新增服务商只剩一个入口**：「添加自定义提供商」进去先选协议；原来分开的 OpenAI / Anthropic / Gemini 三个添加入口合并掉了。社区目录导入保留，目录里每家都标出它用的协议。
+
+**服务商可以排序**：列表右上角点排序按钮进入排序，拖右侧手柄或点上下箭头调整，点「完成」退出（返回键也能退出）。顺序马上保存。
+
+**列表更清爽**：已启用的排在上面并写出个数；未启用的默认折叠，点一下展开，搜索时自动展开。搜索也能搜中文名和协议名，每行副标题显示协议。
+
+**单个模型可以走别的协议**：模型编辑里新增「接口协议」（默认「跟随提供商」）和「独立 Base URL」，同一家服务商下个别模型可以改走另一种协议或另一个地址（比如同一个网关里 Claude 走 Messages、其他走 Chat），下面同样显示实际请求地址。改过的模型在列表里带协议标签。
+
+**数据库升到 36**：模型表加两列（协议覆盖、地址覆盖），默认为空，原有数据不动；列已存在时跳过，不会重复加。
+
+新增 / 改动测试：`EtaDatabaseMigrationTest`（35→36 迁移和整条迁移链）、`ProviderUrlsTest`（各协议的请求地址预览）、`CommunityCatalogParserTest`（目录里的协议字段）、`ProviderRepositoryTest`（排序保存）、`RuntimeConfigRepositoryTest`（模型级协议和地址覆盖生效）、`GeminiProviderConfigurationTest`、`ProviderComponentsTest`、`AppRouteSerializationTest`、`PageCrawlTest`（新增服务商页）。
+
 <a id="release-2026121405"></a>
 
 ### 2026121405 · 跟进上游 v4.0.1：Miuix rc06 与编译工具链

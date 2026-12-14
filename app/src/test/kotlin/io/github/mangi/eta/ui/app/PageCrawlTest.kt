@@ -96,6 +96,7 @@ class PageCrawlTest {
     @Test fun settingsAndModels() = run("settings", AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
         AppRoute.ModelProviderNew(NewProviderType.Anthropic), AppRoute.ModelProviderNew(NewProviderType.Gemini),
+        AppRoute.ModelProviderNew(NewProviderType.Custom),
         AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,
         AppRoute.ContextCompactionSettings, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings)
 
