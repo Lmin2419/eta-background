@@ -82,6 +82,8 @@ internal object ConversationBranchRepository {
             roleplayJson = source.roleplayJson,
             revisionsJson = if (source.roleplayJson.isBlank()) "" else json.encodeToString(remappedRoleplay),
             createdAt = now, updatedAt = now,
+            // 分支留在原项目（分组）里，工作目录和项目说明跟着走。
+            groupId = source.groupId,
         )))
         dao.updateContextCheckpoint(
             branchId,

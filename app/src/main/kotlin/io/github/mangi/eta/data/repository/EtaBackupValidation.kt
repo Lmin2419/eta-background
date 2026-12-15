@@ -140,6 +140,11 @@ internal object EtaBackupValidation {
         if (document.schemaVersion >= 6) {
             val groups = document.conversationGroups
             if (groups.any { it.id.isBlank() || it.name != it.name.trim() || it.name.codePointCount(0, it.name.length) !in 1..20 } ||
+                // v39 起分组带项目字段：说明有长度上限，目录类型只认已知的几种。
+                groups.any { it.instructions.length > ProjectRepository.MAX_INSTRUCTIONS_LENGTH } ||
+                groups.any { group ->
+                    io.github.mangi.eta.data.model.ProjectWorkingDirKind.entries.none { it.wireValue == group.workingDirKind }
+                } ||
                 groups.map { it.id }.distinct().size != groups.size ||
                 groups.map { it.name.lowercase(java.util.Locale.ROOT) }.distinct().size != groups.size) {
                 throw EtaBackupException("备份中的会话分组名称或 ID 无效")

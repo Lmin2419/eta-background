@@ -183,6 +183,8 @@ internal fun AgentChatInputBar(
     onAttachFilePath: (String) -> Unit,
     onRemoveFileReference: (String) -> Unit,
     onCancelMessageEdit: () -> Unit,
+    /** 新对话在项目里时的占位文字（「在「项目名」中提问」）；null 用默认。 */
+    placeholderOverride: String? = null,
     modifier: Modifier = Modifier,
     backgroundCompacting: Boolean = false,
 ) {
@@ -432,6 +434,7 @@ internal fun AgentChatInputBar(
                                     remoteComposer != null && isStreaming -> remoteComposer.workingHint
                                     remoteComposer?.idleHint != null -> remoteComposer.idleHint
                                     isStreaming -> stringResource(R.string.chat_eta_working)
+                                    !placeholderOverride.isNullOrBlank() -> placeholderOverride
                                     else -> stringResource(R.string.eta_input_placeholder)
                                 },
                                 style = inputTextStyle,

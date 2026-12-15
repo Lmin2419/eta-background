@@ -40,4 +40,8 @@ enum class ConversationModeUi {
 data class ConversationGroupUi(
     val id: String, val name: String, val sortOrder: Int,
     val collapsed: Boolean = false, val conversationCount: Int = 0,
+    /** 分组即项目（28.13）：绑定的工作目录（精简显示），没绑为 null。 */
+    val workingDirLabel: String? = null,
+    /** 写了项目说明。 */
+    val hasInstructions: Boolean = false,
 )

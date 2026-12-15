@@ -12,11 +12,12 @@ import org.junit.rules.TemporaryFolder
 class TerminalExecutionContextTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    @Test fun rootChangesDefaultIdentityWithoutMovingTheWorkspace() {
+    @Test fun withoutLinuxEnvironmentBothIdentitiesUseThePrivateWorkspace() {
         val context = TerminalExecutionContext(TerminalEnvironment.DEBIAN, null, "/eta/workspace")
         assertEquals("root", context.identityFor(TerminalEnvironment.ANDROID, true))
         assertEquals("user", context.identityFor(TerminalEnvironment.ANDROID, false))
-        assertEquals("/eta/workspace", context.androidWorkspacePath)
+        assertEquals("/eta/workspace", context.androidWorkspaceFor("root"))
+        assertEquals("/eta/workspace", context.androidWorkspaceFor("user"))
         assertTrue(context.description(true).contains("identity=root"))
         assertTrue(context.description(false).contains("identity=user"))
     }
@@ -29,7 +30,8 @@ class TerminalExecutionContextTest {
             userWorkspacePath = workspace,
         )
 
-        assertEquals(workspace, context.androidWorkspacePath)
+        assertEquals(workspace, context.androidWorkspaceFor("user"))
+        assertEquals(workspace, context.androidWorkspaceFor("root"))
         assertEquals(LinuxExecutionBackend.PROOT, context.linuxBackend)
         assertEquals("user", context.linuxIdentity)
         assertEquals("/workspace", context.linuxWorkspacePath)
@@ -37,7 +39,7 @@ class TerminalExecutionContextTest {
         assertFalse(context.linuxReady)
     }
 
-    @Test fun chrootKeepsTheRootWorkspaceSeparateFromDefaultAndroid() {
+    @Test fun chrootRootShellSharesTheLinuxWorkspace() {
         val workspace = File(temporary.root, "terminal-user/workspace").path
         val context = TerminalExecutionContext(
             linuxEnvironment = TerminalEnvironment.ALPINE,
@@ -45,10 +47,13 @@ class TerminalExecutionContextTest {
             userWorkspacePath = workspace,
         )
 
-        assertEquals(workspace, context.androidWorkspacePath)
         assertEquals(LinuxExecutionBackend.CHROOT, context.linuxBackend)
         assertEquals("root", context.linuxIdentity)
         assertEquals("/data/local/tmp/eta", context.linuxHostWorkspacePath)
+        // Root Shell 与 Linux /workspace 落在同一物理目录；App 身份无权访问，只能用私有工作区。
+        assertEquals("/data/local/tmp/eta", context.androidWorkspaceFor("root"))
+        assertEquals(workspace, context.androidWorkspaceFor("user"))
+        assertEquals("/data/local/tmp/eta", context.androidCwdFor("root"))
     }
 
     @Test fun legacyProotKeepsTheExistingPrivateWorkspace() {
@@ -59,7 +64,7 @@ class TerminalExecutionContextTest {
             userWorkspacePath = workspace,
         )
 
-        assertEquals(workspace, context.androidWorkspacePath)
+        assertEquals(workspace, context.androidWorkspaceFor("user"))
         assertEquals("user", context.linuxIdentity)
         assertEquals(workspace, context.linuxHostWorkspacePath)
     }
@@ -130,5 +135,18 @@ class TerminalExecutionContextTest {
         assertTrue(description.contains("chroot 配置将宿主 \"/storage/emulated/0\""))
         assertTrue(description.contains("\"/data/local/tmp\""))
         assertTrue(description.contains("实际可见性以本次挂载结果为准"))
+    }
+
+    @Test fun chrootDescriptionExplainsTheSharedWorkspaceAndPrivateFallback() {
+        val context = TerminalExecutionContext(
+            linuxEnvironment = TerminalEnvironment.ALPINE,
+            linuxRootfsPath = File(temporary.root, "terminal/alpine/rootfs").path,
+            userWorkspacePath = "/eta/workspace",
+        )
+        val rooted = context.description(rootAvailable = true)
+        assertTrue(rooted.contains("environment=android（工具默认）identity=root，默认 cwd=\"/data/local/tmp/eta\""))
+        // 我们保留谨慎说法：配置映射，挂载成功后才是同一物理文件夹
+        assertTrue(rooted.contains("Linux \"/workspace\" 配置映射到 Android \"/data/local/tmp/eta\"（bind mount；挂载成功后是同一物理文件夹"))
+        assertTrue(context.description(rootAvailable = false).contains("identity=user，默认 cwd=\"/eta/workspace\""))
     }
 }

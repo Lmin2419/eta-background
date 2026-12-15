@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.terminal
 
+import android.content.Context
+import io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
 import java.io.File
 import org.json.JSONObject
 
@@ -9,17 +11,14 @@ internal data class TerminalExecutionContext(
     val linuxRootfsPath: String?,
     val userWorkspacePath: String = TerminalRuntime.userWorkspacePath,
     val sharedMounts: List<SharedFolderMount> = emptyList(),
+    val projectAndroidCwd: String? = null,
+    val projectLinuxCwd: String? = null,
+    /** 所有文件访问权限；null 表示按当前系统授权实时判断，只在换算 PRoot 共享存储路径时读取。 */
+    val publicStorageGranted: Boolean? = null,
 ) {
     init {
         require(linuxEnvironment.isLinux)
     }
-
-    val androidWorkspacePath: String
-        get() = userWorkspacePath
-
-    /** 当前目录；项目工作目录在 28.13 合入前，就是工作区本身。 */
-    val effectiveAndroidCwd: String
-        get() = androidWorkspacePath
 
     val linuxBackend: LinuxExecutionBackend
         get() = LinuxEnvironmentPaths.backendOf(linuxRootfsPath)
@@ -30,11 +29,30 @@ internal data class TerminalExecutionContext(
     val linuxWorkspacePath: String
         get() = TerminalRuntime.LINUX_WORKSPACE_PATH
 
-    val effectiveLinuxCwd: String
-        get() = linuxWorkspacePath
+    /** Linux 中能否看到宿主共享存储：chroot 始终挂载，PRoot 仅在授予所有文件访问权限后挂载。 */
+    val sharedStorageVisible: Boolean
+        get() = linuxBackend == LinuxExecutionBackend.CHROOT || (publicStorageGranted ?: TerminalRuntime.publicStorageGranted)
 
+    val effectiveLinuxCwd: String
+        get() = projectLinuxCwd?.takeIf { it.isNotBlank() } ?: linuxWorkspacePath
+
+    /** Linux /workspace 绑定的宿主物理目录：chroot 为 Root 工作区，PRoot 或未配置 Linux 时为 App 私有工作区。 */
     val linuxHostWorkspacePath: String
-        get() = if (linuxIdentity == "root") TerminalRuntime.ROOT_WORKSPACE_PATH else userWorkspacePath
+        get() = if (linuxBackend == LinuxExecutionBackend.CHROOT && !linuxRootfsPath.isNullOrBlank()) {
+            TerminalRuntime.ROOT_WORKSPACE_PATH
+        } else {
+            userWorkspacePath
+        }
+
+    /**
+     * Android Shell 的默认工作区。Root 身份与 Linux /workspace 共用同一物理目录，
+     * 两个环境始终看到同一份文件；App 身份无权访问 Root 工作区，只能使用私有工作区。
+     */
+    fun androidWorkspaceFor(identity: String): String =
+        if (identity == "root") linuxHostWorkspacePath else userWorkspacePath
+
+    fun androidCwdFor(identity: String): String =
+        projectAndroidCwd?.takeIf { it.isNotBlank() } ?: androidWorkspaceFor(identity)
 
     val linuxReady: Boolean
         get() = LinuxEnvironmentPaths.rootfsReady(linuxRootfsPath)
@@ -58,11 +76,9 @@ internal data class TerminalExecutionContext(
         if (environment.isLinux) linuxIdentity else if (rootAvailable) "root" else "user"
 
     fun description(rootAvailable: Boolean): String = buildString {
-        append("本次运行的命令和文件工具共用默认执行上下文：environment=android，identity=")
-        append(identityFor(TerminalEnvironment.ANDROID, rootAvailable))
-        append("，工作区=")
-        append(JSONObject.quote(androidWorkspacePath))
-        append("。已授权 Root 时直接使用 Root，未确认授权时使用 App 身份。identity=user 可显式选择普通身份；工作目录不因身份变化而移动。\n")
+        val androidIdentity = identityFor(TerminalEnvironment.ANDROID, rootAvailable)
+        val androidCwd = androidCwdFor(androidIdentity)
+        append("本次运行的命令和文件工具共用默认执行上下文。")
         append("environment=linux 使用已选择的 ")
         append(linuxEnvironment.wireName)
         append("，backend=")
@@ -75,28 +91,36 @@ internal data class TerminalExecutionContext(
         append(linuxCommonToolsReady)
         append("，profiles=")
         append(linuxInstalledProfiles.ifEmpty { listOf("none") }.joinToString("/"))
-        append("。Linux 工作区 ")
+        append("，默认 cwd=")
+        append(JSONObject.quote(effectiveLinuxCwd))
+        if (!projectLinuxCwd.isNullOrBlank()) append("（项目目录）")
+        append("。environment=android（工具默认）identity=")
+        append(androidIdentity)
+        append("，默认 cwd=")
+        append(JSONObject.quote(androidCwd))
+        if (!projectAndroidCwd.isNullOrBlank()) append("（项目目录）")
+        append("；已授权 Root 时直接使用 Root，未确认授权时使用 App 身份，identity=user 可显式选择普通身份。\n")
+        append("工作区：Linux ")
         append(JSONObject.quote(linuxWorkspacePath))
-        append(" 配置映射到宿主目录 ")
+        append(" 配置映射到 Android ")
         append(JSONObject.quote(linuxHostWorkspacePath))
-        append("（bind mount 配置；挂载成功后才对应同一物理文件夹，实际是否可用以本次挂载和命令执行结果为准）；")
-        if (linuxHostWorkspacePath == androidWorkspacePath) {
-            append("与默认 Android 工作区配置为同一目录，挂载成功后两边修改直接互通。")
-        } else {
-            append("与默认 Android 工作区不同目录，挂载成功后 Android 侧可通过 ")
-            append(JSONObject.quote(linuxHostWorkspacePath))
-            append(" 访问同一文件夹。")
+        append("（bind mount；挂载成功后是同一物理文件夹，实际是否可用以本次挂载和命令执行结果为准）")
+        if (linuxHostWorkspacePath != userWorkspacePath) {
+            append("，Android 侧需 Root 身份访问；identity=user 的默认目录是 App 私有工作区 ")
+            append(JSONObject.quote(userWorkspacePath))
+            append("，与工作区不互通")
         }
+        append("。")
         if (sharedMounts.isEmpty()) {
-            append("当前未配置额外共享目录（/workspace/mounts 仅在配置并成功挂载后可见）；")
+            append("当前未配置额外共享目录（/workspace/mounts 仅在配置并成功挂载后可见）。")
         } else {
-            append("已配置的额外共享目录（Linux 挂载点 <-> Android 源目录；这是配置映射，挂载成功时底层为同一物理文件夹，但不是本次挂载已验证成功的证明；实际可用性以终端或文件操作结果为准）：")
+            append("已配置的额外共享目录（Linux 挂载点 <-> Android 源目录；这是配置映射，挂载成功时底层为同一物理文件夹，但不是本次挂载已验证成功的证明，实际可用性以终端或文件操作结果为准；Android 侧请使用源目录）：")
             append(
                 sharedMounts.joinToString("，") { mount ->
                     "${JSONObject.quote("${SharedFolderMounts.LINUX_MOUNTS_ROOT}/${mount.name}")} <-> ${JSONObject.quote(mount.sourcePath)}"
                 },
             )
-            append("；")
+            append("。")
         }
         val sdcardLink = "/" + "sdcard"
         if (linuxBackend == LinuxExecutionBackend.CHROOT) {
@@ -109,7 +133,20 @@ internal data class TerminalExecutionContext(
         append("Linux 路径按 Linux 环境解释。")
     }
 
-    private companion object {
-        const val APK_ANALYSIS_PROFILE_ID = "apk_analysis"
+    companion object {
+        private const val APK_ANALYSIS_PROFILE_ID = "apk_analysis"
+
+        fun capture(context: Context): TerminalExecutionContext {
+            val appContext = context.applicationContext
+            val environment = LinuxEnvironmentSettingsRepository.current(appContext).terminalEnvironment
+            return TerminalExecutionContext(
+                linuxEnvironment = environment,
+                linuxRootfsPath = LinuxEnvironmentPaths.rootfsDir(
+                    appContext,
+                    checkNotNull(environment.linuxDistribution),
+                ).absolutePath,
+                sharedMounts = SharedFolderMounts.current(),
+            )
+        }
     }
 }

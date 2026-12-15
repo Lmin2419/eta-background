@@ -46,6 +46,9 @@ internal fun AgentHomeScreen(
     focusInputRequest: String? = null,
     onInputFocusHandled: () -> Unit = {},
     isBranching: Boolean = false,
+    /** 28.13：项目里新开的空白对话，用项目空白页代替默认空白页。 */
+    emptyContent: (@Composable (Modifier) -> Unit)? = null,
+    inputPlaceholderOverride: String? = null,
     modifier: Modifier = Modifier,
     newDraftGeneration: Int = 0,
 ) {
@@ -152,6 +155,8 @@ internal fun AgentHomeScreen(
                         onLoadEarlierMessages = { onAction(AgentHomeAction.LoadEarlierMessages) },
                         onHistoryViewportChanged = { onAction(AgentHomeAction.HistoryViewportChanged(it)) },
                         isDrawerOpen = isDrawerOpen,
+                        emptyContent = emptyContent,
+                        inputPlaceholderOverride = inputPlaceholderOverride,
                         modifier = modifier.graphicsLayer { alpha = contentAlpha.value },
                     )
                 }

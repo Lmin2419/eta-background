@@ -60,6 +60,7 @@ import io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskDetailScreen
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskEditorScreen
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTasksScreen
 import io.github.mangi.eta.core.AndroidAgentLogger
+import io.github.mangi.eta.data.model.Project
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.AppearanceSettingsScreen
 import io.github.mangi.eta.ui.CommonTaskLaunchRequest
@@ -116,6 +117,8 @@ import io.github.mangi.eta.ui.screens.mcp.McpServerDetailScreen
 import io.github.mangi.eta.ui.screens.mcp.McpServersScreen
 import io.github.mangi.eta.ui.screens.memory.AgentMemoryScreen
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
+import io.github.mangi.eta.ui.screens.projects.ProjectEditorSheet
+import io.github.mangi.eta.ui.screens.projects.ProjectEmptyChatState
 import io.github.mangi.eta.ui.screens.settings.AssistantOverlaySettingsScreen
 import io.github.mangi.eta.ui.screens.settings.ConversationTitleSettingsScreen
 import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
@@ -380,6 +383,8 @@ fun AgentAppRoot(
 
     var conversationExportTarget by remember { mutableStateOf<ConversationSummaryUi?>(null) }
     var messageDeleteTarget by remember { mutableStateOf<MessageMutationTarget?>(null) }
+    /** 28.13：正在编辑的项目（分组）。id 为 null 是新建。 */
+    var projectEditor by remember { mutableStateOf<ProjectEditorTarget?>(null) }
     var messageRegenerateTarget by remember { mutableStateOf<MessageMutationTarget?>(null) }
     val conversationExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/markdown"),
@@ -524,6 +529,14 @@ fun AgentAppRoot(
         navigator.push(route)
     }
 
+    /** 从项目进入终端时新会话落在项目目录并复用该项目的会话；无项目入口只清除项目上下文。 */
+    fun openTerminal(project: Project?) {
+        val target = project?.let { TerminalProjectTarget.of(context, it) }
+        appViewModel.terminalStore.focusProject(target)
+        appViewModel.consoleStore.focusProject(target)
+        pushRoute(AppRoute.Terminal)
+    }
+
     fun popRoute() {
         if (!navigator.pop()) {
             // 和首页一样退到后台，不关掉页面：关掉会把界面这层整个收掉，回来要重新加载，后台任务也得重新对账。
@@ -543,7 +556,7 @@ fun AgentAppRoot(
         conversationPaneOpen = false
     }
 
-    fun createConversation(initialInput: String = "") {
+    fun createConversation(initialInput: String = "", projectId: String? = null) {
         returnToSearch = false
         focusNewDraft = false
         hubDictationPending = false
@@ -553,7 +566,7 @@ fun AgentAppRoot(
         tasksPanelOpen = false
         focusManager.clearFocus()
         newDraftGeneration++
-        agentState.createConversation(initialInput)
+        agentState.createConversation(initialInput, projectId)
         navigator.popToHome()
         conversationPaneOpen = false
     }
@@ -707,6 +720,8 @@ fun AgentAppRoot(
             toggleGroup = agentState::toggleConversationGroup,
             reorderGroup = agentState::moveConversationGroup,
             deleteGroup = agentState::deleteConversationGroup,
+            editProject = { id -> projectEditor = ProjectEditorTarget(id) },
+            newConversationInProject = { id -> createConversation(projectId = id) },
         )
     }
 
@@ -899,7 +914,7 @@ fun AgentAppRoot(
             onOpenDesktop = if (desktopConfig?.isComplete == true) ({ pushRoute(AppRoute.DesktopSessions) }) else null,
             desktopRunning = desktopRows.rows.count { it.running && it.listed },
             onOpenDesktopSession = { id -> conversationPaneOpen = false; pushRoute(AppRoute.DesktopChat(id)) },
-            onOpenTerminal = { pushRoute(AppRoute.Terminal) },
+            onOpenTerminal = { openTerminal(agentState.currentConversationProject) },
             onOpenBrowser = { openConversationBrowser() },
             onSelectConversation = { id ->
                 if (id != agentState.conversationPaneState.selectedConversationId) selectConversation(id)
@@ -1095,6 +1110,7 @@ fun AgentAppRoot(
                         io.github.mangi.eta.ui.components.LocalChatFind provides findMessages) {
 
                     val host = androidx.activity.compose.LocalActivity.current as? io.github.mangi.eta.ui.MainActivity
+                    val currentProject = agentState.currentConversationProject
                     val keyboardActions = buildMap {
                         if (selectedId != null && agentState.homeState.roleplay == null && !agentState.homeState.isStreaming)
                             put(android.view.KeyEvent.KEYCODE_F, resources.getString(R.string.find_chat_messages) to { findMessages.open = true })
@@ -1204,6 +1220,19 @@ fun AgentAppRoot(
                         conversationLoadFailed = agentState.conversationLoadFailed,
                         historyLoadState = agentState.historyLoadState,
                         isDrawerOpen = conversationPaneOpen,
+                        emptyContent = currentProject?.let { project ->
+                            { emptyModifier ->
+                                io.github.mangi.eta.ui.screens.projects.ProjectEmptyChatState(
+                                    project = project,
+                                    onEditProject = { projectEditor = ProjectEditorTarget(project.id) },
+                                    onOpenWorkspaceFiles = { pushRoute(AppRoute.Workspace) },
+                                    onOpenTerminal = { openTerminal(project) },
+                                    modifier = emptyModifier,
+                                )
+                            }
+                        },
+                        inputPlaceholderOverride = currentProject?.takeIf { agentState.homeState.messages.isEmpty() }
+                            ?.let { stringResource(R.string.project_hub_input_placeholder, it.name) },
                     )
                     }
                 }
@@ -1807,7 +1836,24 @@ fun AgentAppRoot(
             )
         }
     }
+
+    // 28.13：项目设置（分组即项目）。保存出错时面板不关，错误写在面板里。
+    val editingProject = projectEditor
+    io.github.mangi.eta.ui.screens.projects.ProjectEditorSheet(
+        show = editingProject != null,
+        editingProject = editingProject?.id?.let(agentState::project),
+        onDismiss = { projectEditor = null },
+        onSave = { project, createDir ->
+            val target = projectEditor
+            agentState.saveProject(project, isNew = target?.id == null, createDir = createDir,
+                moveConversationIds = target?.moveIds.orEmpty())
+                .also { if (it == null) projectEditor = null }
+        },
+    )
 }
+
+/** 正在编辑的项目；[id] 为 null 是新建，[moveIds] 是新建后要移进去的对话。 */
+private data class ProjectEditorTarget(val id: String?, val moveIds: Set<String> = emptySet())
 
 private data class MessageMutationTarget(
     val messageId: String,

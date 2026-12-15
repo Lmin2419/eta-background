@@ -31,7 +31,7 @@ import androidx.room.migration.Migration
         ScheduledTaskRunEntity::class,
         SubagentSessionEntity::class,
     ],
-    version = 38,
+    version = 39,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -43,6 +43,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
     abstract fun characterDao(): CharacterDao
     abstract fun scheduledTaskDao(): ScheduledTaskDao
     abstract fun subagentSessionDao(): SubagentSessionDao
+    abstract fun projectDao(): ProjectDao
 
     companion object {
         @Volatile
@@ -96,6 +97,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_35_36,
                     MIGRATION_36_37,
                     MIGRATION_37_38,
+                    MIGRATION_38_39,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -388,6 +390,30 @@ internal abstract class EtaDatabase : RoomDatabase() {
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
                 arrayOf(name),
             ).use { it.moveToFirst() }
+
+        /**
+         * v39（上游 c092c8f0 的 v32「项目」）：我们已有的对话分组就是项目，
+         * 在分组表上补项目说明、工作目录和更新时间，不另建一张项目表，对话仍用 group_id 归属。
+         */
+        internal val MIGRATION_38_39 = Migration(38, 39) { db ->
+            val existing = db.query("PRAGMA table_info(conversation_groups)").use { cursor ->
+                val column = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(column) else null }.toSet()
+            }
+            if ("instructions" !in existing) {
+                db.execSQL("ALTER TABLE conversation_groups ADD COLUMN instructions TEXT NOT NULL DEFAULT ''")
+            }
+            if ("working_dir_kind" !in existing) {
+                db.execSQL("ALTER TABLE conversation_groups ADD COLUMN working_dir_kind TEXT NOT NULL DEFAULT 'none'")
+            }
+            if ("working_dir_path" !in existing) {
+                db.execSQL("ALTER TABLE conversation_groups ADD COLUMN working_dir_path TEXT")
+            }
+            if ("updated_at" !in existing) {
+                db.execSQL("ALTER TABLE conversation_groups ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE conversation_groups SET updated_at = created_at")
+            }
+        }
 
         private fun createTextChunkCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {
             mapOf("runtime_results" to "run_id", "runtime_archive_runs" to "archive_run_id",

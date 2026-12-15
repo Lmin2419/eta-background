@@ -52,10 +52,15 @@ import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
+import io.github.mangi.eta.data.model.Project
+import io.github.mangi.eta.data.model.ProjectWorkingDirKind
+import io.github.mangi.eta.data.model.toProject
+import io.github.mangi.eta.data.model.withProject
 import io.github.mangi.eta.data.model.ProviderSetting
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.agent.runtime.SavingsTurn
 import io.github.mangi.eta.data.model.enabledModel
+import io.github.mangi.eta.data.repository.ProjectRepository
 import io.github.mangi.eta.data.repository.EtaBackupRepository
 import io.github.mangi.eta.data.repository.EtaBackupSummary
 import io.github.mangi.eta.data.repository.ProviderRepository
@@ -176,6 +181,9 @@ internal class AgentAppState(
     private var conversationUpdatedAt: Map<String, Long> = initialConversations.updatedAt
     private var conversationGroups = initialConversations.groups
     private var lastPinTimestamp = initialConversations.conversationsById.values.mapNotNull { it.pinnedAt }.maxOrNull() ?: 0L
+
+    /** 还没发出第一条消息的新对话要放进的项目（在项目里点「新建对话」时）。 */
+    private var draftGroupId by mutableStateOf<String?>(null)
 
     var homeState by mutableStateOf(
         selectedConversationId?.let(conversationsById::get) ?: emptyChatState(defaultReasoningEffort(null))
@@ -447,6 +455,7 @@ internal class AgentAppState(
             conversationTitles = snapshot.titles
             conversationUpdatedAt = snapshot.updatedAt
             conversationGroups = snapshot.groups
+            draftGroupId = null
             conversationPersistence = AgentConversationPersistence(snapshot)
             fileAttachmentOwnerVersion += 1
             currentDraftReasoningCustomized = false
@@ -1155,6 +1164,7 @@ internal class AgentAppState(
     private fun selectConversationInternal(conversationId: String, persistSelection: Boolean) {
         if (homeState.messageEdit != null) cancelMessageEdit()
         val state = conversationsById[conversationId] ?: return
+        draftGroupId = null
         val selectionVersion = ++conversationSelectionVersion
         cancelHistoryPageLoad()
         conversationSelectionJob?.cancel()
@@ -1360,7 +1370,7 @@ internal class AgentAppState(
         }
     }
 
-    fun createConversation(initialInput: String = "") {
+    fun createConversation(initialInput: String = "", projectId: String? = null) {
         conversationSelectionVersion += 1
         cancelHistoryPageLoad()
         conversationSelectionJob?.cancel()
@@ -1371,6 +1381,7 @@ internal class AgentAppState(
         currentDraftReasoningCustomized = false
         selectedConversationId = null
         homeState = emptyChatState(defaultReasoningEffort()).copy(input = initialInput)
+        draftGroupId = projectId?.takeIf { id -> conversationGroups.any { it.id == id } }
         refreshConversationModel()
         conversationPaneState = conversationPaneState.copy(
             selectedConversationId = null,
@@ -1396,6 +1407,66 @@ internal class AgentAppState(
         sendCurrentMessage(prompt)
         return true
     }
+
+    /**
+     * 新建或修改项目（28.13，分组即项目）。名称规则和分组一样；工作目录不合法时返回提示文案，成功返回 null。
+     * 只改内存里的分组列表，和分组的其他改动一起保存，不另外写库。
+     */
+    fun saveProject(
+        project: Project,
+        isNew: Boolean,
+        createDir: Boolean = false,
+        moveConversationIds: Set<String> = emptySet(),
+        openAfterCreate: Boolean = false,
+    ): String? {
+        groupNameError(project.name, project.id.takeUnless { isNew })?.let { return it }
+        if (!isNew && conversationGroups.none { it.id == project.id }) return null
+        val normalized = try {
+            ProjectRepository.normalized(project)
+        } catch (invalid: IllegalArgumentException) {
+            return appContext.getString(
+                when (invalid.message) {
+                    "invalid_android_path" -> R.string.project_error_android_path
+                    "invalid_linux_path" -> R.string.project_error_linux_path
+                    else -> R.string.project_error_workspace_path
+                },
+            )
+        }
+        val now = System.currentTimeMillis()
+        val id = if (isNew) java.util.UUID.randomUUID().toString() else normalized.id
+        conversationGroups = if (isNew) {
+            val row = io.github.mangi.eta.data.db.ConversationGroupEntity(
+                id, normalized.name, (conversationGroups.maxOfOrNull { it.sortOrder } ?: -1) + 1, createdAt = now,
+            )
+            conversationGroups + row.withProject(normalized, now)
+        } else {
+            conversationGroups.map { if (it.id == id) it.withProject(normalized, now) else it }
+        }
+        if (createDir && normalized.workingDirKind != ProjectWorkingDirKind.ANDROID && normalized.hasWorkingDirectory) {
+            scope.launch {
+                try {
+                    ProjectRepository.prepareWorkingDirectory(appContext, normalized)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    AndroidAgentLogger.warn("Create project folder failed: type=${failure.safeLogType()}")
+                }
+            }
+        }
+        if (moveConversationIds.isNotEmpty()) moveConversationsToGroup(moveConversationIds, id) else persistConversationOrganization()
+        if (isNew && openAfterCreate) createConversation(projectId = id)
+        return null
+    }
+
+    /**
+     * 当前对话（或在项目里新开、还没发消息的草稿）所在的项目。给空白页和输入框提示用；
+     * 不在任何分组里时为 null。
+     */
+    val currentConversationProject: Project?
+        get() = (homeState.groupId ?: draftGroupId)?.let(::project)
+
+    /** 项目（分组）读成 [Project]，给编辑面板用。 */
+    fun project(id: String): Project? = conversationGroups.firstOrNull { it.id == id }?.toProject()
 
     fun branchConversation(conversationId: String, messageId: String, draftText: String = homeState.input) {
         if (selectedConversationId != conversationId || branchingConversationId != null || selectedDeleteSave != null || persistencePaused ||
@@ -1425,7 +1496,14 @@ internal class AgentAppState(
                         val persistence = conversationPersistence
                         async(Dispatchers.IO) {
                             previous?.join()
-                            persistence.branch(appContext, conversationId, messageId, branchId, title, now)
+                            persistence.branch(
+                                appContext,
+                                conversationId,
+                                messageId,
+                                branchId,
+                                title,
+                                now,
+                            )
                         }.also { persistenceJob = it }
                     }.await()
                     withContext(Dispatchers.Main.immediate) {
@@ -1893,8 +1971,13 @@ internal class AgentAppState(
             return
         }
 
-        val conversationId = selectedConversationId ?: newConversationId().also {
-            selectedConversationId = it
+        val conversationId = selectedConversationId ?: newConversationId().also { newId ->
+            selectedConversationId = newId
+            // 从项目里新建的对话，第一条消息发出时落进那个项目（分组）。
+            draftGroupId?.takeIf { id -> conversationGroups.any { it.id == id } }?.let { groupId ->
+                homeState = homeState.copy(groupId = groupId)
+            }
+            draftGroupId = null
         }
         dispatchMessageToConversation(
             conversationId = conversationId,
@@ -3435,7 +3518,12 @@ internal class AgentAppState(
         conversationPaneState = conversationPaneState.copy(
             selectedConversationId = selectedConversationId,
             groups = conversationGroups.sortedWith(compareBy({ it.sortOrder }, { it.id })).map {
-                io.github.mangi.eta.ui.model.ConversationGroupUi(it.id, it.name, it.sortOrder, it.collapsed, groupCounts[it.id] ?: 0)
+                val project = it.toProject()
+                io.github.mangi.eta.ui.model.ConversationGroupUi(
+                    it.id, it.name, it.sortOrder, it.collapsed, groupCounts[it.id] ?: 0,
+                    workingDirLabel = project.displayWorkingDirLabel(),
+                    hasInstructions = project.instructions.isNotBlank(),
+                )
             },
             conversations = if (query.isBlank()) {
                 summaries

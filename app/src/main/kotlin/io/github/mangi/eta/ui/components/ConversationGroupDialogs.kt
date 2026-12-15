@@ -47,6 +47,13 @@ internal fun ConversationGroupDialogs(state: ConversationPaneUiState, actions: P
     EtaSheet(group != null, title = group?.name, onDismissRequest = { dialogs.menuId = null }, scrollContent = true) {
         if (group != null) Column {
             val index = groups.indexOf(group)
+            EtaArrowPreference(stringResource(R.string.project_new_chat_desc, group.name), onClick = {
+                actions.newConversationInProject(group.id); dialogs.menuId = null; onMoved()
+            })
+            // 项目设置里也能改名；这里保留「重命名」是给只想改名的人一个快捷入口。
+            EtaArrowPreference(stringResource(R.string.project_edit), summary = group.workingDirLabel, onClick = {
+                actions.editProject(group.id); dialogs.menuId = null
+            })
             EtaArrowPreference(stringResource(R.string.eta_rename_group), onClick = {
                 dialogs.edit = ConversationGroupEdit(group.id, group.name); dialogs.menuId = null
             })

@@ -58,6 +58,10 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query("UPDATE conversations SET group_id = :groupId WHERE id = :conversationId")
     suspend fun updateGroupId(conversationId: String, groupId: String?)
 
+    /** 这条对话所在的项目（分组）；运行时据此找工作目录和项目说明。 */
+    @Query("SELECT group_id FROM conversations WHERE id = :conversationId")
+    suspend fun conversationGroupId(conversationId: String): String?
+
     @Query("SELECT * FROM conversation_groups ORDER BY sort_order ASC, id ASC")
     suspend fun conversationGroups(): List<ConversationGroupEntity>
 

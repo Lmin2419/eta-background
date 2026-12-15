@@ -168,4 +168,10 @@ internal data class ConversationGroupEntity(
     @ColumnInfo(name = "sort_order") @SerialName("sort_order") val sortOrder: Int,
     @ColumnInfo(defaultValue = "0") val collapsed: Boolean = false,
     @ColumnInfo(name = "created_at") @SerialName("created_at") val createdAt: Long,
+    // v39：分组即项目（上游 c092c8f0 的「项目」）。项目说明随对话注入，工作目录让终端和文件工具从那里开始。
+    @ColumnInfo(defaultValue = "''") val instructions: String = "",
+    @ColumnInfo(name = "working_dir_kind", defaultValue = "'none'") @SerialName("working_dir_kind")
+    val workingDirKind: String = "none",
+    @ColumnInfo(name = "working_dir_path") @SerialName("working_dir_path") val workingDirPath: String? = null,
+    @ColumnInfo(name = "updated_at", defaultValue = "0") @SerialName("updated_at") val updatedAt: Long = 0,
 )

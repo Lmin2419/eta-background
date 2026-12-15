@@ -193,6 +193,10 @@ internal fun AgentChatBody(
     /** 输出中也允许往上翻出更早的记录（电脑会话：任务一跑就很久，不能一直锁着历史）。 */
     historyWhileStreaming: Boolean = false,
     isDrawerOpen: Boolean = false,
+    /** 空对话时代替默认首页的内容（28.13：新对话在项目里时显示项目信息）。 */
+    emptyContent: (@Composable (Modifier) -> Unit)? = null,
+    /** 输入框占位文字覆盖（新对话在项目里时）。 */
+    inputPlaceholderOverride: String? = null,
     modifier: Modifier = Modifier,
     isBranching: Boolean = false,
     onBranchMessage: (String) -> Unit = {},
@@ -350,6 +354,8 @@ internal fun AgentChatBody(
             onLoadEarlierMessages = onLoadEarlierMessages,
             onHistoryViewportChanged = onHistoryViewportChanged,
             historyWhileStreaming = historyWhileStreaming,
+            emptyContent = emptyContent,
+            inputPlaceholderOverride = inputPlaceholderOverride,
             modifier = modifier,
         )
     }
@@ -413,6 +419,8 @@ private fun AgentChatScaffold(
     onLoadEarlierMessages: () -> Unit,
     onHistoryViewportChanged: (Boolean) -> Unit,
     historyWhileStreaming: Boolean = false,
+    emptyContent: (@Composable (Modifier) -> Unit)? = null,
+    inputPlaceholderOverride: String? = null,
     modifier: Modifier = Modifier,
     backgroundCompacting: Boolean = false,
 ) {
@@ -487,6 +495,7 @@ private fun AgentChatScaffold(
                 onAttachFilePath = onAttachFilePath,
                 onRemoveFileReference = onRemoveFileReference,
                 onCancelMessageEdit = onCancelMessageEdit,
+                placeholderOverride = inputPlaceholderOverride,
                 backgroundCompacting = backgroundCompacting,
             ) else Spacer(Modifier.height(12.dp).navigationBarsPadding().imePadding())
             }
@@ -505,13 +514,18 @@ private fun AgentChatScaffold(
                 slideOutVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium), easing = EtaTheme.motion.accelerate)) { -it / 12 },
             label = "emptyChat",
         ) {
-            EmptyChatState(
-                showSuggestions = showEmptySuggestions,
-                onSuggestionClick = onSuggestionClick,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = LocalTopBarInset.current, bottom = bottomPadding),
-            )
+            val emptyModifier = Modifier
+                .fillMaxSize()
+                .padding(top = LocalTopBarInset.current, bottom = bottomPadding)
+            if (emptyContent != null) {
+                emptyContent(emptyModifier)
+            } else {
+                EmptyChatState(
+                    showSuggestions = showEmptySuggestions,
+                    onSuggestionClick = onSuggestionClick,
+                    modifier = emptyModifier,
+                )
+            }
         }
         if (hasMessages) {
             AgentConversationMessages(
@@ -1393,6 +1407,7 @@ private fun AgentChatBottomBar(
     onRemoveFileReference: (String) -> Unit,
     onCancelMessageEdit: () -> Unit,
     backgroundCompacting: Boolean = false,
+    placeholderOverride: String? = null,
 ) {
     ChatComposerSurface(showFade = showFade) {
         AgentChatInputBar(
@@ -1430,6 +1445,7 @@ private fun AgentChatBottomBar(
             onAttachFilePath = onAttachFilePath,
             onRemoveFileReference = onRemoveFileReference,
             onCancelMessageEdit = onCancelMessageEdit,
+            placeholderOverride = placeholderOverride,
             modifier = Modifier.fillMaxWidth(),
             backgroundCompacting = backgroundCompacting,
         )

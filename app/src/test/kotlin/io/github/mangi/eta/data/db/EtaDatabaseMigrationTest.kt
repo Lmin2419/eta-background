@@ -7,6 +7,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import io.github.mangi.eta.data.model.ModelSource
+import io.github.mangi.eta.data.model.ProjectWorkingDirKind
+import io.github.mangi.eta.data.model.toProject
 import io.github.mangi.eta.data.model.ProviderAuthModes
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +67,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_28_29,
                 EtaDatabase.MIGRATION_29_30,
                 EtaDatabase.MIGRATION_30_31,
-                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38,
+                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38, EtaDatabase.MIGRATION_38_39,
             )
             .build()
         try {
@@ -128,6 +130,35 @@ class EtaDatabaseMigrationTest {
             assertEquals("off", conversations.first { it.id == "conv-1" }.reasoningEffort)
             assertEquals(null, conversations.first { it.id == "conv-1" }.modelId)
             conversations.forEach { assertEquals(null, it.archivedAt) }
+
+            // v39：分组带项目字段；对话通过 group_id 归属项目；删项目只解绑对话、保留历史。
+            runBlocking(Dispatchers.IO) {
+                val dao = database.conversationDao()
+                dao.insertConversationGroups(
+                    listOf(
+                        ConversationGroupEntity(
+                            id = "proj-1",
+                            name = "Eta 研发",
+                            sortOrder = 0,
+                            createdAt = 10L,
+                            instructions = "遵循仓库规范",
+                            workingDirKind = "workspace",
+                            workingDirPath = "eta",
+                            updatedAt = 20L,
+                        ),
+                    ),
+                )
+                dao.updateGroupId("conv-1", "proj-1")
+                assertEquals("proj-1", dao.conversationGroupId("conv-1"))
+                val project = database.projectDao().projectForConversation("conv-1")?.toProject()
+                assertEquals(ProjectWorkingDirKind.WORKSPACE, project?.workingDirKind)
+                assertEquals("eta", project?.workingDirPath)
+                assertEquals("遵循仓库规范", project?.instructions)
+                dao.deleteConversationGroup("proj-1")
+                assertEquals(null, database.projectDao().projectById("proj-1"))
+                assertEquals(null, dao.conversationGroupId("conv-1"))
+                assertEquals("conv-1", dao.conversation("conv-1")?.id)
+            }
             assertEquals("default", conversations.first { it.id == "conv-enabled" }.reasoningEffort)
             assertEquals(null, runBlocking(Dispatchers.IO) { database.conversationDao().state() })
             assertEquals(listOf("built-in", "manual"), provider.models.map { it.modelId })
@@ -284,7 +315,7 @@ class EtaDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
             .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
                 EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
-                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38).build()
+                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38, EtaDatabase.MIGRATION_38_39).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
             assertEquals(LATEST_DB_VERSION, migrated.version)
@@ -361,6 +392,54 @@ class EtaDatabaseMigrationTest {
             }
             db.query("SELECT COUNT(*) FROM conversation_groups").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         } finally { EtaDatabase.closeForTests(); context.deleteDatabase(name) }
+    }
+
+    @Test
+    fun migration38To39KeepsGroupsAndAddsEmptyProjectFields() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val name = "project-migration-${UUID.randomUUID()}.db"
+        createVersion6Database(context, name)
+        val toV38 = listOf(EtaDatabase.MIGRATION_6_7, EtaDatabase.MIGRATION_7_8,
+            EtaDatabase.MIGRATION_8_9, EtaDatabase.MIGRATION_9_10, EtaDatabase.MIGRATION_10_11,
+            EtaDatabase.MIGRATION_11_12, EtaDatabase.MIGRATION_12_13, EtaDatabase.MIGRATION_13_14,
+            EtaDatabase.MIGRATION_14_15, EtaDatabase.MIGRATION_15_16, EtaDatabase.MIGRATION_16_17,
+            EtaDatabase.MIGRATION_17_18, EtaDatabase.MIGRATION_18_19, EtaDatabase.MIGRATION_19_20,
+            EtaDatabase.MIGRATION_20_21, EtaDatabase.MIGRATION_21_22, EtaDatabase.MIGRATION_22_23,
+            EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
+            EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
+            EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32,
+            EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35,
+            EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(name).callback(object : SupportSQLiteOpenHelper.Callback(38) {
+                override fun onCreate(db: SupportSQLiteDatabase) = error("Must open the existing database")
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    toV38.forEach { it.migrate(db) }
+                }
+            }).build())
+        helper.use {
+            val db = it.writableDatabase
+            db.execSQL("INSERT INTO conversation_groups(id,name,sort_order,collapsed,created_at) VALUES('g1','工作',0,1,500)")
+            db.execSQL("UPDATE conversations SET group_id='g1' WHERE id='conv-1'")
+        }
+        val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
+            .addMigrations(EtaDatabase.MIGRATION_38_39).build()
+        try {
+            assertEquals(LATEST_DB_VERSION, db.openHelper.writableDatabase.version) // Room validates the whole schema.
+            runBlocking(Dispatchers.IO) {
+                val group = db.conversationDao().conversationGroups().single()
+                assertEquals("工作", group.name)
+                assertEquals(true, group.collapsed)
+                assertEquals("", group.instructions)
+                assertEquals("none", group.workingDirKind)
+                assertEquals(null, group.workingDirPath)
+                assertEquals(500L, group.updatedAt)
+                val project = db.projectDao().projectForConversation("conv-1")?.toProject()
+                assertEquals("g1", project?.id)
+                assertEquals(ProjectWorkingDirKind.NONE, project?.workingDirKind)
+                assertEquals(false, project?.hasWorkingDirectory)
+            }
+        } finally { db.close(); context.deleteDatabase(name) }
     }
 
     private fun createVersion6Database(
@@ -490,4 +569,4 @@ class EtaDatabaseMigrationTest {
 }
 
 /** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
-private const val LATEST_DB_VERSION = 38
+private const val LATEST_DB_VERSION = 39

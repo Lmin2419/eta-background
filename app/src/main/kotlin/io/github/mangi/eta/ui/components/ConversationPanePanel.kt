@@ -89,6 +89,10 @@ internal data class PaneManagementActions(
     val toggleGroup: (String) -> Unit = {},
     val reorderGroup: (String, Int) -> Unit = { _, _ -> },
     val deleteGroup: (String) -> Unit = {},
+    /** 28.13：分组即项目。打开项目设置（名称、工作目录、说明）；null 表示新建。 */
+    val editProject: (String?) -> Unit = {},
+    /** 在这个项目里开一个新对话（第一条消息发出后才真正建对话）。 */
+    val newConversationInProject: (String) -> Unit = {},
 )
 internal val LocalPaneManagement = staticCompositionLocalOf { PaneManagementActions() }
 
@@ -232,8 +236,15 @@ internal fun ConversationPanePanel(
                     Row(etaAnimateItem().fillMaxWidth().heightIn(min = 44.dp).semantics { heading(); stateDescription = expandedText }
                         .combinedClickable(onClick = { management.toggleGroup(group.id) }, onLongClick = { groupDialogs.menuId = group.id })
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size), Modifier.weight(1f),
-                            style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.eta_group_count, group.name, section.conversations.size),
+                                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            // 绑了目录的分组就是项目：在组名下面小字标出目录，一眼能分清。
+                            group.workingDirLabel?.let { dir ->
+                                Text(dir, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis)
+                            }
+                        }
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
                         Icon(EtaSymbols.ChevronRight, null,

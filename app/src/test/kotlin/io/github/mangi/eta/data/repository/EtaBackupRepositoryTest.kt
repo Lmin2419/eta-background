@@ -6,6 +6,7 @@ import io.github.mangi.eta.data.db.ConversationEntity
 import io.github.mangi.eta.data.db.ConversationMessageEntity
 import io.github.mangi.eta.data.db.ConversationStateEntity
 import io.github.mangi.eta.data.db.EtaDatabase
+import io.github.mangi.eta.data.db.ConversationGroupEntity
 import io.github.mangi.eta.data.model.ModelSource
 import io.github.mangi.eta.data.model.ProviderAuthModes
 import io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting
@@ -418,5 +419,43 @@ class EtaBackupRepositoryTest {
             assertTrue(failed)
             assertEquals(listOf("original"), dao.conversationEntities().map { it.id })
         }
+    }
+
+    @Test
+    fun backupRoundTripPreservesProjectFieldsOnGroupsAndConversationAssignments() = runBlocking {
+        // 28.13：项目就是分组，项目的说明和工作目录存在分组行上，备份要原样带走。
+        val database = EtaDatabase.get(context)
+        val dao = database.conversationDao()
+        val group = ConversationGroupEntity(
+            id = "group-project",
+            name = "移动端开发",
+            sortOrder = 0,
+            createdAt = 100L,
+            instructions = "偏向 Kotlin 与 Compose",
+            workingDirKind = "workspace",
+            workingDirPath = "mobile-app",
+            updatedAt = 200L,
+        )
+        dao.insertConversationGroups(listOf(group))
+        dao.insertConversations(
+            listOf(
+                ConversationEntity(id = "conv-in-project", title = "重构项目页面", thinkingEnabled = false,
+                    createdAt = 110L, updatedAt = 210L, groupId = group.id),
+                ConversationEntity(id = "conv-standalone", title = "日常问答", thinkingEnabled = false,
+                    createdAt = 120L, updatedAt = 220L),
+            ),
+        )
+        val output = ByteArrayOutputStream()
+        EtaBackupRepository.export(context, output)
+
+        dao.deleteConversationGroup(group.id)
+        dao.deleteConversations()
+        assertTrue(database.projectDao().projects().isEmpty())
+
+        EtaBackupRepository.import(context, ByteArrayInputStream(output.toByteArray()))
+        assertEquals(listOf(group), dao.conversationGroups())
+        assertEquals(group.id, dao.conversationGroupId("conv-in-project"))
+        assertEquals(null, dao.conversationGroupId("conv-standalone"))
+        assertEquals("mobile-app", database.projectDao().projectForConversation("conv-in-project")?.workingDirPath)
     }
 }
