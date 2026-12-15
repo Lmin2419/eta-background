@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121409 · Subagents rebuilt: no roles, queued concurrency, persisted transcripts**
+**3.3.5 · 2026121410 · 76 device and personal-data tools consolidated into 10**
 
-Subagents no longer use preset roles; the main agent states whether a task is read-only or needs the current context, and can name a subagent to follow up later. Subagents cannot use screen tools. Concurrency and step limits are adjustable, extra work queues, and repeated identical calls force a wrap-up. Subagent transcripts are stored in the database and each one can be stopped from the panel. The database moves to version 38.
+Device, settings, calendar, alarm, note and personal-data tools are grouped into 10 domain tools, which shortens requests, lowers cost and makes tool choice easier. Actions inside each tool are narrowed by root, permissions and your switches on the tools page. Apps can only be stopped; freezing still requires you. Results such as SMS, notifications and location are still kept out of the persistent conversation.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121409.apk](https://github.com/Lmin2419/eta-background/actions/runs/49511260366) · [Changelog](etax/README.md#release-2026121409)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121410.apk](https://github.com/Lmin2419/eta-background/actions/runs/49516842086) · [Changelog](etax/README.md#release-2026121410)
 
 ## What this branch adds
 

@@ -70,7 +70,7 @@
 - 子代理只读模式按实际动作拦截改设备、日程、闹钟、便签的调用。
 - 上游这次顺带改的手机 MCP 服务部分，留到 28.14 一起做。
 
-新增 / 改动测试：新增 `AgentConsolidatedToolsTest`（76 个旧工具和 10 个新工具互相对应、参数改名、按条件收窄动作、选错动作的报错）；`AgentDeviceToolCatalogTest`、`AgentModelClientLoopTest`（归并调用按实际动作执行和复核）、`AgentTraceFormatterTest`（运行轨迹按实际动作显示）、`AgentToolRequirementsTest`（旧工具只留执行兼容，不再给模型）、`ToolCatalogUiTest`（工具页关掉的工具从目录里去掉并持久保存）、`AgentSensitiveTranscriptTest`（归并工具按实际动作判断要不要遮挡，看不出动作按最严，不靠调用方标记也能认出并遮挡）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49516842086)（构建自 `0cf9079`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：新增 `AgentConsolidatedToolsTest`（76 个旧工具和 10 个新工具互相对应、参数改名、按条件收窄动作、选错动作的报错）；`AgentDeviceToolCatalogTest`、`AgentModelClientLoopTest`（归并调用按实际动作执行和复核）、`AgentTraceFormatterTest`（运行轨迹按实际动作显示）、`AgentToolRequirementsTest`（旧工具只留执行兼容，不再给模型）、`ToolCatalogUiTest`（工具页关掉的工具从目录里去掉并持久保存）、`AgentSensitiveTranscriptTest`（归并工具按实际动作判断要不要遮挡，看不出动作按最严，不靠调用方标记也能认出并遮挡）。
 
 <a id="release-2026121409"></a>
 
