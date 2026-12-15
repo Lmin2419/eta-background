@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121411 · File diffs and collapsed terminal rows**
+**3.3.5 · 2026121412 · Custom speech models, Doubao 3.0, OpenAI-compatible speech, account voices**
 
-File tool rows now read like "Edit xxx" or "Read xxx" with a small badge for +12 −3, line count or match count; tapping opens a red/green diff preview with a full-diff panel. Terminal rows show the first command and a red "exit N" badge on non-zero exit.
+Every speech recognition and TTS provider accepts a custom model ID, and old settings migrate automatically. Doubao TTS adds seed-tts-3.0 and voice cloning. Both recognition and TTS gain an OpenAI-compatible option for OpenAI, Groq, SiliconFlow or a self-hosted gateway. Gemini and MiniMax can list the voices in your account.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121411.apk](https://github.com/Lmin2419/eta-background/actions/runs/49523112727) · [Changelog](etax/README.md#release-2026121411)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121412.apk](https://github.com/Lmin2419/eta-background/actions/runs/49532011445) · [Changelog](etax/README.md#release-2026121412)
 
 ## What this branch adds
 

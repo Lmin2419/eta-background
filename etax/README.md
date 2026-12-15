@@ -74,7 +74,7 @@
 - 模型、音色、语速都用我们设置页的下拉行；账号音色用我们统一的底部面板，搜索框、分段筛选、勾选行都是现有组件，可点区域按 44pt。
 - 识别测试和保存前，仍先检查绑定的服务还在不在；DeepSeek 播报留空 Key 时，保存时也按「复用模型提供商的 Key」来校验（以前只有识别这样做）。
 
-新增 / 改动测试：新增 `SpeechModelCatalogTest`（预设、能力、旧值迁移、跨代音色联动）、`OpenAiCompatibleSpeechRecognitionTest`、`OpenAiCompatibleSpeechSynthesisTest`、`SpeechAccountVoicesTest`；`SpeechSettingsTest`（旧枚举迁移、自定义模型往返、OpenAI 兼容校验、MiMo 配置）、`SpeechPlaybackTest`（自定义千问非实时模型走分段、两种合成方式读到同样的正文、HTTP 服务含 MiMo 和 OpenAI 兼容）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49532011445)（构建自 `8fc4fa0`）。Linux CI 测试与 Lint、页面巡检、签名构建通过（第一次发起的出包被推送触发的检查挤掉，重新发起，不是代码问题）。新增 / 改动测试：新增 `SpeechModelCatalogTest`（预设、能力、旧值迁移、跨代音色联动）、`OpenAiCompatibleSpeechRecognitionTest`、`OpenAiCompatibleSpeechSynthesisTest`、`SpeechAccountVoicesTest`；`SpeechSettingsTest`（旧枚举迁移、自定义模型往返、OpenAI 兼容校验、MiMo 配置）、`SpeechPlaybackTest`（自定义千问非实时模型走分段、两种合成方式读到同样的正文、HTTP 服务含 MiMo 和 OpenAI 兼容）。
 
 <a id="release-2026121411"></a>
 

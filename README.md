@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026121411 · 文件改动差异、终端折叠行**
+**3.3.5 · 2026121412 · 语音模型可自填、豆包 3.0、OpenAI 兼容语音、账号音色**
 
-AI 读写文件时，对话里那一行直接写「编辑 xxx」「读取 xxx」，右边小徽标显示 +12 −3、行数或命中数，点开是红绿差异预览，可看完整 Diff；终端那一行写出第一条命令，非 0 退出时标红色「退出 N」。
+识别和播报的每家服务都能自己填模型 ID，旧设置自动迁移；豆包播报支持 seed-tts-3.0 和声音复刻；识别和播报各新增「OpenAI 兼容」，可接 OpenAI、Groq、硅基流动或自建网关；Gemini 和 MiniMax 可以拉取账号里的音色。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121411.apk](https://github.com/Lmin2419/eta-background/actions/runs/49523112727) · [更新记录](etax/README.md#release-2026121411)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121412.apk](https://github.com/Lmin2419/eta-background/actions/runs/49532011445) · [更新记录](etax/README.md#release-2026121412)
 
 ## 我们新增与改进的功能
 
