@@ -67,7 +67,7 @@
 
 **内置服务商重新排序**：OpenAI、Anthropic、Gemini、xAI、DeepSeek、阿里百炼、火山方舟、智谱、混元、Kimi、MiniMax、MiMo、阶跃星辰、OpenRouter、硅基流动。已经装过的手机不动你现有的排序，新增的三家排在最后。
 
-新增 / 改动测试：按上游补 `ProviderReasoningTest`（三家在两种接口下的思考字段、不支持的档位报错）、`BuiltinProvidersTest`（新内置项、地址识别）、`GeminiProviderConfigurationTest`（排序）、`ProviderComponentsTest`（每家都有不重复的图标）；新增 `DesktopProviderInferenceTest`（电脑端模型列表认出三家）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49473868606)（构建自 `7081677`）。Linux CI 测试与 Lint、页面巡检、签名构建通过；第一次页面巡检因 CI 机器下载 Gradle 插件失败没跑起来，重跑通过，不是代码问题。新增 / 改动测试：按上游补 `ProviderReasoningTest`（三家在两种接口下的思考字段、不支持的档位报错）、`BuiltinProvidersTest`（新内置项、地址识别）、`GeminiProviderConfigurationTest`（排序）、`ProviderComponentsTest`（每家都有不重复的图标）；新增 `DesktopProviderInferenceTest`（电脑端模型列表认出三家）。
 
 <a id="release-2026121403"></a>
 

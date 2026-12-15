@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121403 · Choose to open a new or the last conversation, and one thinking setting**
+**3.3.5 · 2026121404 · Volcano Ark, Zhipu AI and Tencent Hunyuan built in**
 
-Settings → Conversations & memory now lets you open either a new conversation or the last one at launch (the default is the last one; if Android kills the app in the background, you always come back to the same conversation). The "thinking on by default" switch is folded into "Default thinking depth", which gains an "Off" option; if thinking was off before, it stays off after upgrading. The permissions page adds exact alarms, all-files access and microphone, each opening the matching system setting. Switching between light and dark only recolors the page instead of rebuilding it, so it no longer flashes and half-typed text is kept.
+The provider list adds Volcano Ark (Doubao Seed), Zhipu AI (GLM-5.4 / 5.3) and Tencent Hunyuan (Hunyuan 4). Enter an API key and they work, using the Responses API by default with Chat Completions still available. Thinking levels follow each provider's rules, and an unsupported level is reported instead of silently changed. Custom providers pointing at these official endpoints are recognized too. Fresh installs get a new built-in order; existing installs keep your order and list the three new providers last.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121403.apk](https://github.com/Lmin2419/eta-background/actions/runs/49469365033) · [Changelog](etax/README.md#release-2026121403)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121404.apk](https://github.com/Lmin2419/eta-background/actions/runs/49473868606) · [Changelog](etax/README.md#release-2026121404)
 
 ## What this branch adds
 
