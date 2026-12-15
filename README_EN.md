@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121404 · Volcano Ark, Zhipu AI and Tencent Hunyuan built in**
+**3.3.5 · 2026121405 · Miuix rc06 and build toolchain**
 
-The provider list adds Volcano Ark (Doubao Seed), Zhipu AI (GLM-5.4 / 5.3) and Tencent Hunyuan (Hunyuan 4). Enter an API key and they work, using the Responses API by default with Chat Completions still available. Thinking levels follow each provider's rules, and an unsupported level is reported instead of silently changed. Custom providers pointing at these official endpoints are recognized too. Fresh installs get a new built-in order; existing installs keep your order and list the three new providers last.
+No new features. The Miuix UI library moves to 0.9.5-rc06 and the build toolchain (Gradle, AGP, Kotlin) is upgraded with it. The frosted glass on the top bar, glass buttons, secondary-page bars and popups is rewritten for the new API and should look the same as before. Please check glass, light/dark switching and popup menus on a real device.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121404.apk](https://github.com/Lmin2419/eta-background/actions/runs/49473868606) · [Changelog](etax/README.md#release-2026121404)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121405.apk](https://github.com/Lmin2419/eta-background/actions/runs/49486173210) · [Changelog](etax/README.md#release-2026121405)
 
 ## What this branch adds
 

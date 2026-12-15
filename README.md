@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026121404 · 新增火山方舟、智谱 AI、腾讯混元**
+**3.3.5 · 2026121405 · 界面库 Miuix rc06 与编译工具链**
 
-服务商列表新增火山方舟（豆包 Seed 系列）、智谱 AI（GLM-5.4 / 5.3）、腾讯混元（Hunyuan 4），填 API Key 即用，默认走 Responses 接口，也可改回 Chat Completions；思考档位按各家规则发送，选了不支持的档位直接提示；自定义服务商填这三家的官方地址也能认出来。新装时内置服务商重新排序，已装的不动你的排序，新增三家排在最后。
+不加新功能：界面库 Miuix 升到 0.9.5-rc06，Gradle、AGP、Kotlin 等编译工具一起升级，顶栏、玻璃按钮、二级页顶栏、弹层的毛玻璃按新写法重写，看上去应当和以前一样。主要请在真机上看玻璃效果、深浅色切换和弹出菜单有没有变样。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121404.apk](https://github.com/Lmin2419/eta-background/actions/runs/49473868606) · [更新记录](etax/README.md#release-2026121404)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121405.apk](https://github.com/Lmin2419/eta-background/actions/runs/49486173210) · [更新记录](etax/README.md#release-2026121405)
 
 ## 我们新增与改进的功能
 
