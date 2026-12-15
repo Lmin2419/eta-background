@@ -1146,6 +1146,8 @@ internal class AgentBrowserSession(
         error("unreachable")
     }
 
+    // callOnMain 把 WebView 绘制切到主线程，随后的位图编码留在浏览器执行线程；Lint ThreadConstraint 认不出这种跨线程同步桥接（同上游 91f9cf39）。
+    @SuppressLint("ThreadConstraint")
     private fun captureViewport(view: WebView, preview: Boolean = false): BrowserImage {
         val bitmap = callOnMain {
             layoutOffscreenOnMain(view)
