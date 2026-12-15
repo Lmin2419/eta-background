@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026121408 · 默认协议、回答长度上限、标准 Gemini、设置页精简**
+**3.3.5 · 2026121409 · 子代理重构：不分角色、排队并发、记录落盘**
 
-新装时 DeepSeek、Kimi、MiniMax 默认走 Anthropic Messages，xAI 默认走 OpenAI Responses，已配好的不动；从 models.dev 导入的模型按厂商给的最大输出长度自动封顶；Chat Completions 的思考字段按原样带回；新增标准 Gemini GenerateContent 协议；连接设置去掉 anthropic-version 输入框。数据库升到 37。
+子代理不再分预设角色，主 Agent 派活时说明只读或带前文即可，可以起短名接着问；子代理拿不到屏幕类工具；同时运行数和最大步数可调，多出来的排队，原地兜圈会被强制收尾；子代理记录存进数据库，面板里可单独停掉。数据库升到 38。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121408.apk](https://github.com/Lmin2419/eta-background/actions/runs/49505384571) · [更新记录](etax/README.md#release-2026121408)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121409.apk](https://github.com/Lmin2419/eta-background/actions/runs/49511260366) · [更新记录](etax/README.md#release-2026121409)
 
 ## 我们新增与改进的功能
 

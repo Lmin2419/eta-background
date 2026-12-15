@@ -71,7 +71,7 @@
 
 **数据库升到 38**：新增子代理会话表，删对话时用触发器一起删。上游这是 v36，我们前面已经用到 37，顺延成 38。
 
-新增 / 改动测试：`SubagentTest`（上游的并发排队、步数上限、重复调用熔断、只读拦截、fork、命名与续问、单个停止、落盘与恢复；另加子代理在两种模式下都拿不到屏幕类工具、`common_task` 只给主 Agent）、`Stage9SubagentConfigTest`（旧的带角色设置仍能读、上限超范围会被夹住、fork 用主模型、关掉时回到主模型）、`Stage9SubagentSettingsTest`（默认模型和上限显示与保存、选模型后保存）、`Stage9GroupsBackupTest`、`AgentPromptBuilderTest`、`AgentCommonTaskPromptTest`、`AgentWorkStepsTest`、`LocaleResourcesTest`、`EtaDatabaseMigrationTest`（37→38 迁移和整条迁移链）、`MessageSearchIndexTest`；删掉按角色派发的 `Stage9SubagentDispatchTest`。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49511260366)（构建自 `b19e6b1`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：`SubagentTest`（上游的并发排队、步数上限、重复调用熔断、只读拦截、fork、命名与续问、单个停止、落盘与恢复；另加子代理在两种模式下都拿不到屏幕类工具、`common_task` 只给主 Agent）、`Stage9SubagentConfigTest`（旧的带角色设置仍能读、上限超范围会被夹住、fork 用主模型、关掉时回到主模型）、`Stage9SubagentSettingsTest`（默认模型和上限显示与保存、选模型后保存）、`Stage9GroupsBackupTest`、`AgentPromptBuilderTest`、`AgentCommonTaskPromptTest`、`AgentWorkStepsTest`、`LocaleResourcesTest`、`EtaDatabaseMigrationTest`（37→38 迁移和整条迁移链）、`MessageSearchIndexTest`；删掉按角色派发的 `Stage9SubagentDispatchTest`。
 
 <a id="release-2026121408"></a>
 

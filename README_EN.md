@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121408 · Default protocols, output caps, standard Gemini, leaner settings**
+**3.3.5 · 2026121409 · Subagents rebuilt: no roles, queued concurrency, persisted transcripts**
 
-Fresh installs use Anthropic Messages for DeepSeek, Kimi and MiniMax and OpenAI Responses for xAI; existing configurations are left alone. Models imported from models.dev are capped at the vendor's maximum output length. Chat Completions reasoning fields are replayed in the provider's own format. A standard Gemini GenerateContent protocol is added, and the anthropic-version field is removed from connection settings. The database moves to version 37.
+Subagents no longer use preset roles; the main agent states whether a task is read-only or needs the current context, and can name a subagent to follow up later. Subagents cannot use screen tools. Concurrency and step limits are adjustable, extra work queues, and repeated identical calls force a wrap-up. Subagent transcripts are stored in the database and each one can be stopped from the panel. The database moves to version 38.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121408.apk](https://github.com/Lmin2419/eta-background/actions/runs/49505384571) · [Changelog](etax/README.md#release-2026121408)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121409.apk](https://github.com/Lmin2419/eta-background/actions/runs/49511260366) · [Changelog](etax/README.md#release-2026121409)
 
 ## What this branch adds
 
