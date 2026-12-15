@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026121407 · 对话记录改固定结构、各家协议差异收成一张表**
+**3.3.5 · 2026121408 · 默认协议、回答长度上限、标准 Gemini、设置页精简**
 
-界面基本不变，改的是发请求的底层：对话记录改成固定的几种消息，各家私有记号只在发请求时按白名单生成；同一段对话中途换服务商或换模型时，自动去掉上一家的思考签名，不会因签名对不上被拒；明确只认文字的模型不再收到图片。
+新装时 DeepSeek、Kimi、MiniMax 默认走 Anthropic Messages，xAI 默认走 OpenAI Responses，已配好的不动；从 models.dev 导入的模型按厂商给的最大输出长度自动封顶；Chat Completions 的思考字段按原样带回；新增标准 Gemini GenerateContent 协议；连接设置去掉 anthropic-version 输入框。数据库升到 37。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121407.apk](https://github.com/Lmin2419/eta-background/actions/runs/49500066769) · [更新记录](etax/README.md#release-2026121407)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121408.apk](https://github.com/Lmin2419/eta-background/actions/runs/49505384571) · [更新记录](etax/README.md#release-2026121408)
 
 ## 我们新增与改进的功能
 

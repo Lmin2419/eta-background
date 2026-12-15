@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121407 · Fixed conversation structure, one table for provider differences**
+**3.3.5 · 2026121408 · Default protocols, output caps, standard Gemini, leaner settings**
 
-The UI is essentially unchanged; the request layer is rebuilt. Conversation history now uses a fixed set of message types, and provider-specific markers are generated from an allowlist only when a request is sent. Switching provider or model mid-conversation strips the previous provider's thinking signatures, so requests are no longer rejected for mismatched signatures. Models known to be text-only no longer receive images.
+Fresh installs use Anthropic Messages for DeepSeek, Kimi and MiniMax and OpenAI Responses for xAI; existing configurations are left alone. Models imported from models.dev are capped at the vendor's maximum output length. Chat Completions reasoning fields are replayed in the provider's own format. A standard Gemini GenerateContent protocol is added, and the anthropic-version field is removed from connection settings. The database moves to version 37.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121407.apk](https://github.com/Lmin2419/eta-background/actions/runs/49500066769) · [Changelog](etax/README.md#release-2026121407)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121408.apk](https://github.com/Lmin2419/eta-background/actions/runs/49505384571) · [Changelog](etax/README.md#release-2026121408)
 
 ## What this branch adds
 

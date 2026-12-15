@@ -71,7 +71,7 @@
 
 **数据库升到 37**：模型表加两列（最大输出长度、思考字段名），默认为空，原有数据不动；列已存在时跳过。上游这两列分在 v34、v35 两次迁移里，我们合成一次。
 
-新增 / 改动测试：`GeminiGenerateContentTest`（新协议的请求和流式读取）、`OpenAiChatCompletionsProviderTest`（思考字段回放与换源降级）、`AnthropicMessagesProviderTest`（`max_tokens` 上限、只对官方接口校验签名）、`ProviderReasoningTest`、`ProviderRequestHeadersTest`、`CustomHeaderAndBodyTest`、`BuiltinProvidersTest`（新默认协议、切协议时保留自定义地址）、`CommunityCatalogParserTest`、`CommunityCatalogRepositoryTest`、`RemoteModelFetcherTest`、`AgentRuntimeWireTest`、`ProviderComponentsTest`、`EtaDatabaseMigrationTest`（36→37 迁移和整条迁移链）、`MessageSearchIndexTest`。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49505384571)（构建自 `7c02b76`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：`GeminiGenerateContentTest`（新协议的请求和流式读取）、`OpenAiChatCompletionsProviderTest`（思考字段回放与换源降级）、`AnthropicMessagesProviderTest`（`max_tokens` 上限、只对官方接口校验签名）、`ProviderReasoningTest`、`ProviderRequestHeadersTest`、`CustomHeaderAndBodyTest`、`BuiltinProvidersTest`（新默认协议、切协议时保留自定义地址）、`CommunityCatalogParserTest`、`CommunityCatalogRepositoryTest`、`RemoteModelFetcherTest`、`AgentRuntimeWireTest`、`ProviderComponentsTest`、`EtaDatabaseMigrationTest`（36→37 迁移和整条迁移链）、`MessageSearchIndexTest`。
 
 <a id="release-2026121407"></a>
 
