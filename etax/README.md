@@ -78,7 +78,7 @@
 - 编辑面板、目录浏览、空白页都用我们的底部面板、表单行、分段控件和按钮，可点区域按 44pt；字号走我们的字号档。
 - 发给模型的工作区说明保留我们的谨慎措辞：挂载是配置映射，实际能不能用以本次挂载和命令结果为准。
 
-新增 / 改动测试：`EtaDatabaseMigrationTest`（38→39 保留分组、新字段默认值、项目查询与删除分组后脱离）、`EtaBackupRepositoryTest`（分组上的项目字段随备份往返）、`ProjectRunContextTest`、`TerminalPathMappingTest`、`TerminalExecutionContextTest`、`SharedFolderMountsTest`。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49537412079)（构建自 `0c81a28`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：`EtaDatabaseMigrationTest`（38→39 保留分组、新字段默认值、项目查询与删除分组后脱离）、`EtaBackupRepositoryTest`（分组上的项目字段随备份往返）、`ProjectRunContextTest`、`TerminalPathMappingTest`、`TerminalExecutionContextTest`、`SharedFolderMountsTest`。
 
 <a id="release-2026121412"></a>
 

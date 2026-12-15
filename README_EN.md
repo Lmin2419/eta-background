@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121412 · Custom speech models, Doubao 3.0, OpenAI-compatible speech, account voices**
+**3.3.5 · 2026121413 · Groups become projects with working directories**
 
-Every speech recognition and TTS provider accepts a custom model ID, and old settings migrate automatically. Doubao TTS adds seed-tts-3.0 and voice cloning. Both recognition and TTS gain an OpenAI-compatible option for OpenAI, Groq, SiliconFlow or a self-hosted gateway. Gemini and MiniMax can list the voices in your account.
+Conversation groups become projects: bind a Linux or Android working directory and write project instructions. Conversations in a project start terminal and file tools in that directory and read its AGENTS.md. The empty state offers Files and Terminal shortcuts. Under chroot, the Root terminal and Linux /workspace share one folder. Groups without a directory behave as before. The database moves to version 39.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121412.apk](https://github.com/Lmin2419/eta-background/actions/runs/49532011445) · [Changelog](etax/README.md#release-2026121412)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121413.apk](https://github.com/Lmin2419/eta-background/actions/runs/49537412079) · [Changelog](etax/README.md#release-2026121413)
 
 ## What this branch adds
 

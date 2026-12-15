@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026121412 · 语音模型可自填、豆包 3.0、OpenAI 兼容语音、账号音色**
+**3.3.5 · 2026121413 · 分组变成项目，可绑工作目录，终端跟着项目走**
 
-识别和播报的每家服务都能自己填模型 ID，旧设置自动迁移；豆包播报支持 seed-tts-3.0 和声音复刻；识别和播报各新增「OpenAI 兼容」，可接 OpenAI、Groq、硅基流动或自建网关；Gemini 和 MiniMax 可以拉取账号里的音色。
+对话分组升级成项目：可以绑一个 Linux 或 Android 工作目录、写项目说明，项目里的对话终端和文件工具默认从这个目录开始，并读目录下的 AGENTS.md；空白页有「文件」「终端」入口；chroot 下 Root 终端和 Linux 的 /workspace 是同一个文件夹。没设目录的分组和以前一样。数据库升到 39。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121412.apk](https://github.com/Lmin2419/eta-background/actions/runs/49532011445) · [更新记录](etax/README.md#release-2026121412)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121413.apk](https://github.com/Lmin2419/eta-background/actions/runs/49537412079) · [更新记录](etax/README.md#release-2026121413)
 
 ## 我们新增与改进的功能
 
