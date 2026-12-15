@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121405 · Miuix rc06 and build toolchain**
+**3.3.5 · 2026121406 · Protocol separated from brand, provider ordering, per-model protocol**
 
-No new features. The Miuix UI library moves to 0.9.5-rc06 and the build toolchain (Gradle, AGP, Kotlin) is upgraded with it. The frosted glass on the top bar, glass buttons, secondary-page bars and popups is rewritten for the new API and should look the same as before. Please check glass, light/dark switching and popup menus on a real device.
+Provider details merge the Gemini platform and API mode pickers into a single API protocol; the icon and name now follow the provider, not the protocol, and the effective request URL is shown under Base URL. Adding a provider has one entry point. Providers can be reordered by dragging, and disabled ones are collapsed by default. A single model can use a different protocol or its own Base URL. The database moves to version 36 without touching existing data.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121405.apk](https://github.com/Lmin2419/eta-background/actions/runs/49486173210) · [Changelog](etax/README.md#release-2026121405)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121406.apk](https://github.com/Lmin2419/eta-background/actions/runs/49494811314) · [Changelog](etax/README.md#release-2026121406)
 
 ## What this branch adds
 

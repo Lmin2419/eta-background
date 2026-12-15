@@ -71,7 +71,7 @@
 
 **数据库升到 36**：模型表加两列（协议覆盖、地址覆盖），默认为空，原有数据不动；列已存在时跳过，不会重复加。
 
-新增 / 改动测试：`EtaDatabaseMigrationTest`（35→36 迁移和整条迁移链）、`ProviderUrlsTest`（各协议的请求地址预览）、`CommunityCatalogParserTest`（目录里的协议字段）、`ProviderRepositoryTest`（排序保存）、`RuntimeConfigRepositoryTest`（模型级协议和地址覆盖生效）、`GeminiProviderConfigurationTest`、`ProviderComponentsTest`、`AppRouteSerializationTest`、`PageCrawlTest`（新增服务商页）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49494811314)（构建自 `326fede`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：`EtaDatabaseMigrationTest`（35→36 迁移和整条迁移链）、`ProviderUrlsTest`（各协议的请求地址预览）、`CommunityCatalogParserTest`（目录里的协议字段）、`ProviderRepositoryTest`（排序保存）、`RuntimeConfigRepositoryTest`（模型级协议和地址覆盖生效）、`GeminiProviderConfigurationTest`、`ProviderComponentsTest`、`AppRouteSerializationTest`、`PageCrawlTest`（新增服务商页）。
 
 <a id="release-2026121405"></a>
 
