@@ -67,7 +67,7 @@
 
 **锁屏上不显示任务原文**：系统「锁屏显示敏感内容」默认是允许的，以前只靠锁屏简版（publicVersion）时，默认设置下锁屏仍能看到任务标题和进度原文。现在息屏或锁定期间，通知本身也换成简版：标题「正在执行 / 已完成」，正文只有「3/8」「第 N 步」「需要你确认」或状态词；后台命令只说「点开查看」。一息屏就算锁定（键盘锁可能晚几秒才上锁），解锁后恢复完整内容。
 
-新增 / 改动测试：`AgentChatFinalResultTest` 加三条（停止 / 报错 / 中断 / 空结果是这一轮的结果；先回答一半再报错时按钮在报错提示上；压缩、执行统计、小胶囊、改写失败不抢回答的按钮）；`AgentModelRetryTest` 改测 8 次、2→30 秒封顶；`AgentRuntimeWireTest` 加压缩摘要跨进程往返和 12,000 字截断；`AgentConversationStoreTest` 加压缩摘要保存后重开仍在、失败的压缩没有摘要；新增 `ContextCompactionSheetTest`（新旧两种归档头都能去掉、从上下文按归档号找回摘要、只有完成的压缩能点开）；`Stage81NotificationTest` 加锁屏时通知本身不含任务原文、正文不为空。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49341480972)（构建自 `ebec7d1`）。Linux CI 测试与 Lint、页面巡检、签名构建通过；第一次因 CI 机器下载 Gradle 插件失败没跑起来，重跑通过，不是代码问题。新增 / 改动测试：`AgentChatFinalResultTest` 加三条（停止 / 报错 / 中断 / 空结果是这一轮的结果；先回答一半再报错时按钮在报错提示上；压缩、执行统计、小胶囊、改写失败不抢回答的按钮）；`AgentModelRetryTest` 改测 8 次、2→30 秒封顶；`AgentRuntimeWireTest` 加压缩摘要跨进程往返和 12,000 字截断；`AgentConversationStoreTest` 加压缩摘要保存后重开仍在、失败的压缩没有摘要；新增 `ContextCompactionSheetTest`（新旧两种归档头都能去掉、从上下文按归档号找回摘要、只有完成的压缩能点开）；`Stage81NotificationTest` 加锁屏时通知本身不含任务原文、正文不为空。
 
 <a id="release-2026121401"></a>
 

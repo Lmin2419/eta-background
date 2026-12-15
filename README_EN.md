@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121401 · Following upstream v4.0.1: seven small fixes**
+**3.3.5 · 2026121402 · Retry stopped or failed turns, and open the compaction summary**
 
-Starting a new task right after one ends no longer lets the previous "stop" request shut the background service down. When only background commands are still running, the notification shows the command, opens the terminal when tapped, and offers "View" and "Stop all"; the lock screen hides the command. The key-press tool checks key names first, Bluetooth state reads correctly on Android 17, models without a manually set context window compact automatically using the catalog window, deleting a conversation opens a fresh one next time, and the built-in browser no longer records the page background.
+A turn that was stopped, failed or interrupted now has "Retry" under it, which resends the whole turn. Timeouts, rate limits and overloaded model services are retried up to 8 times instead of 3 (about 2.5 minutes at most; you can still pause or stop while it waits). Tapping "Context compacted · 12 turns ›" in a conversation opens the summary kept after compaction, which you can select and copy. While the screen is off or locked, task notifications show only the state ("Running" / "Done") plus "3/8" or "Needs your confirmation", never the task text.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121401.apk](https://github.com/Lmin2419/eta-background/actions/runs/49208799581) · [Changelog](etax/README.md#release-2026121401)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121402.apk](https://github.com/Lmin2419/eta-background/actions/runs/49341480972) · [Changelog](etax/README.md#release-2026121402)
 
 ## What this branch adds
 
