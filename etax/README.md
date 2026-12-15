@@ -75,7 +75,7 @@
 
 **其他**：提示词里的屏幕操作规范抽成一段，本地对话和 MCP 服务下发给外部 Agent 的说明共用，内容不变。
 
-新增 / 改动测试：上游 `McpServerDispatcherTest`（协议版本、方法、Origin / Host / 令牌、限速、分块请求）、`McpServerToolPolicyTest`、`AgentConsolidatedToolsTest` 的分级投影；我们加 `lanRequestsMustArriveOnLanInterface`（Wi-Fi 网卡放行、移动数据网卡上的 100.64 来源拒绝、不知道落在哪块网卡时拒绝、本机回环不看网卡）；`LocaleResourcesTest` 加对外开放、本地 MCP 服务、外部服务器三语；`AgentRuntimeScreenOnTest` 按上游在每个用例结束时关掉占着的操作权（操作权改成进程级共享后，不关会让后面的用例一直排队）；我们自己的「暂停时撤掉流光」用例正好覆盖服务关掉时清掉暂停。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49542651503)（构建自 `68dadf4`）。Linux CI 测试与 Lint、页面巡检、签名构建通过。第一次跑时 CharacterImportPreviewTest、HubVoiceEntryTest 两个带超时的界面测试在 CI 机器上等超时（本地全量 3617 个测试全过，这两个也不经过本期改动），第二次 CI 机器下载 Gradle 插件失败，第三次全部通过。新增 / 改动测试：上游 `McpServerDispatcherTest`（协议版本、方法、Origin / Host / 令牌、限速、分块请求）、`McpServerToolPolicyTest`、`AgentConsolidatedToolsTest` 的分级投影；我们加 `lanRequestsMustArriveOnLanInterface`（Wi-Fi 网卡放行、移动数据网卡上的 100.64 来源拒绝、不知道落在哪块网卡时拒绝、本机回环不看网卡）；`LocaleResourcesTest` 加对外开放、本地 MCP 服务、外部服务器三语；`AgentRuntimeScreenOnTest` 按上游在每个用例结束时关掉占着的操作权（操作权改成进程级共享后，不关会让后面的用例一直排队）；我们自己的「暂停时撤掉流光」用例正好覆盖服务关掉时清掉暂停。
 
 <a id="release-2026121413"></a>
 

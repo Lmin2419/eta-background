@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121413 · Groups become projects with working directories**
+**3.3.5 · 2026121414 · Local MCP server for AI agents on your computer**
 
-Conversation groups become projects: bind a Linux or Android working directory and write project instructions. Conversations in a project start terminal and file tools in that directory and read its AGENTS.md. The empty state offers Files and Terminal shortcuts. Under chroot, the Root terminal and Linux /workspace share one folder. Groups without a directory behave as before. The database moves to version 39.
+Settings → External tools (MCP) adds a local MCP server, off by default. When enabled it listens on localhost only; LAN access must be turned on separately and rejects connections arriving over mobile data. Every request needs a 256-bit token. Eight exposure tiers are switched individually, and personal data, credentials and system changes require approval in a notification for each call. External agents can only operate the foreground screen.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121413.apk](https://github.com/Lmin2419/eta-background/actions/runs/49537412079) · [Changelog](etax/README.md#release-2026121413)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121414.apk](https://github.com/Lmin2419/eta-background/actions/runs/49542651503) · [Changelog](etax/README.md#release-2026121414)
 
 ## What this branch adds
 

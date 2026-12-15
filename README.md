@@ -6,11 +6,11 @@
 
 ## 最新测试版本
 
-**3.3.5 · 2026121413 · 分组变成项目，可绑工作目录，终端跟着项目走**
+**3.3.5 · 2026121414 · 本地 MCP 服务，让电脑上的 AI 用这台手机的工具**
 
-对话分组升级成项目：可以绑一个 Linux 或 Android 工作目录、写项目说明，项目里的对话终端和文件工具默认从这个目录开始，并读目录下的 AGENTS.md；空白页有「文件」「终端」入口；chroot 下 Root 终端和 Linux 的 /workspace 是同一个文件夹。没设目录的分组和以前一样。数据库升到 39。
+设置 →「外部工具（MCP）」新增「对外开放 · 本地 MCP 服务」，默认关闭；打开后只听本机，局域网要手动打开且拒绝移动数据网卡的连接；每个请求要带 256 位令牌；开放范围分八级各自开关，个人数据、凭据、系统修改每次调用要你在通知里允许；外部 AI 只能操作前台屏幕。
 
-[下载签名 APK：Pangxiaopang-3.3.5-2026121413.apk](https://github.com/Lmin2419/eta-background/actions/runs/49537412079) · [更新记录](etax/README.md#release-2026121413)
+[下载签名 APK：Pangxiaopang-3.3.5-2026121414.apk](https://github.com/Lmin2419/eta-background/actions/runs/49542651503) · [更新记录](etax/README.md#release-2026121414)
 
 ## 我们新增与改进的功能
 
