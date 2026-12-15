@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121410 · 76 device and personal-data tools consolidated into 10**
+**3.3.5 · 2026121411 · File diffs and collapsed terminal rows**
 
-Device, settings, calendar, alarm, note and personal-data tools are grouped into 10 domain tools, which shortens requests, lowers cost and makes tool choice easier. Actions inside each tool are narrowed by root, permissions and your switches on the tools page. Apps can only be stopped; freezing still requires you. Results such as SMS, notifications and location are still kept out of the persistent conversation.
+File tool rows now read like "Edit xxx" or "Read xxx" with a small badge for +12 −3, line count or match count; tapping opens a red/green diff preview with a full-diff panel. Terminal rows show the first command and a red "exit N" badge on non-zero exit.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121410.apk](https://github.com/Lmin2419/eta-background/actions/runs/49516842086) · [Changelog](etax/README.md#release-2026121410)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121411.apk](https://github.com/Lmin2419/eta-background/actions/runs/49523112727) · [Changelog](etax/README.md#release-2026121411)
 
 ## What this branch adds
 

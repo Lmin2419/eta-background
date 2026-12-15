@@ -72,7 +72,7 @@
 - 电脑会话（DSH）里改文件的 `+N −M` 和正在做的待办照旧显示。
 - 子代理里遇到需要遮挡的调用，步骤里照样不写内容。
 
-新增 / 改动测试：新增 `FileActivityPayloadTest`（7 个工具的载荷编码、解码、超长截断、差异计算）、`FileActivityPresentationTest`（标题、副标题、徽标）；`ConversationMarkdownExporterTest`（导出时文件操作写成可读的代码块）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49523112727)（构建自 `c308926`）。Linux CI 测试与 Lint、页面巡检、签名构建通过；第一次 CI 机器下载 Gradle 插件失败没跑起来，重跑通过，不是代码问题。新增 / 改动测试：新增 `FileActivityPayloadTest`（7 个工具的载荷编码、解码、超长截断、差异计算）、`FileActivityPresentationTest`（标题、副标题、徽标）；`ConversationMarkdownExporterTest`（导出时文件操作写成可读的代码块）。
 
 <a id="release-2026121410"></a>
 
