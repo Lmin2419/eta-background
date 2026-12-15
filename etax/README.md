@@ -67,7 +67,7 @@
 
 **切换深浅色不再整页闪**：以前跟随系统时系统切深浅色、或在外观里改深浅色，整个页面会重建、闪一下，正在输入的内容和滚动位置也可能丢。现在主窗口和浏览器窗口自己接住深浅色变化，只换颜色不重建；系统栏颜色在同一帧更新，窗口底色跟着换。和上游不同，我们保留应用级夜间模式：冷启动的启动画面、浏览器、后台服务读到的深浅色仍跟设置一致（要在真机上看切换时还有没有闪）。
 
-新增 / 改动测试：`PrefsDefaultsTest`（「关」是正式档位；没迁移的旧开关关着读作「关」）；`AgentAppStateDefaultReasoningTest` 按上游改成用档位控制，并加旧开关一次性迁移；`SettingsReorganizationTest` 第 1 项换成「默认思考深度」；`AgentRuntimePolicyTest`、`ScheduledTaskScheduleCalculatorTest` 跟着改参数；新增 `StartupConversationPolicyTest`（默认上次对话、冷启动按设置、后台被杀恢复现场、没加载完被杀按设置、设置读写不影响其他项）；`AgentConversationStoreTest` 加启动时三种选法；`Stage5PermissionHealthTest` 加三项权限；新增 `ThemeConfigChangeTest`（两个窗口都接住深浅色变化）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49469365033)（构建自 `b504e1e`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：`PrefsDefaultsTest`（「关」是正式档位；没迁移的旧开关关着读作「关」）；`AgentAppStateDefaultReasoningTest` 按上游改成用档位控制，并加旧开关一次性迁移；`SettingsReorganizationTest` 第 1 项换成「默认思考深度」；`AgentRuntimePolicyTest`、`ScheduledTaskScheduleCalculatorTest` 跟着改参数；新增 `StartupConversationPolicyTest`（默认上次对话、冷启动按设置、后台被杀恢复现场、没加载完被杀按设置、设置读写不影响其他项）；`AgentConversationStoreTest` 加启动时三种选法；`Stage5PermissionHealthTest` 加三项权限；新增 `ThemeConfigChangeTest`（两个窗口都接住深浅色变化）。
 
 <a id="release-2026121402"></a>
 
