@@ -1108,7 +1108,8 @@
   <string name="route_mcp_servers">外部工具（MCP）</string>
   <string name="route_mcp_server_detail">外部工具（MCP）</string>
   <string name="mcp_add_server">添加服务器</string>
-  <string name="mcp_configured_servers">服务器 · %1$d</string>
+  <string name="mcp_group_external_servers">外部服务器</string>
+  <string name="mcp_configured_servers">外部服务器 · %1$d</string>
   <string name="mcp_empty_title">还没有外部工具</string>
   <string name="mcp_empty_summary">点击添加服务器</string>
   <string name="mcp_server_row_summary">已启用 %1$d/%2$d 个工具</string>

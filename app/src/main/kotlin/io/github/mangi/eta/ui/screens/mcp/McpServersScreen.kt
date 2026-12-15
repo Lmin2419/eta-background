@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.screens.mcp
 
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.StatusSuccess
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.mcp.McpServerManager
+import io.github.mangi.eta.agent.mcp.server.EtaMcpServerHost
 import io.github.mangi.eta.agent.mcp.validateMcpEndpoint
 import io.github.mangi.eta.data.model.McpAuthorizationType
 import io.github.mangi.eta.data.model.McpDiscoveryTruncation
@@ -86,8 +89,40 @@ internal fun McpServersScreen(
             }
         },
     ) {
+        item(key = "host") {
+            val hostStatus by EtaMcpServerHost.status.collectAsStateWithLifecycle()
+            EtaPreferenceGroupTitle(stringResource(R.string.mcp_group_local_service))
+            EtaPreferenceGroup {
+                EtaArrowPreference(
+                    title = stringResource(R.string.mcp_host_title),
+                    summary = stringResource(R.string.mcp_host_entry_summary),
+                    endActions = {
+                        Text(
+                            text = if (hostStatus.running) {
+                                stringResource(R.string.mcp_host_status_running)
+                            } else {
+                                stringResource(R.string.status_disabled)
+                            },
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = if (hostStatus.running) {
+                                StatusSuccess
+                            } else {
+                                MiuixTheme.colorScheme.onSurfaceVariantActions
+                            },
+                        )
+                    },
+                    onClick = { onNavigate(AppRoute.McpServerHost) },
+                )
+            }
+        }
         item(key = "servers") {
-            EtaPreferenceGroupTitle(stringResource(R.string.mcp_configured_servers, servers.size))
+            EtaPreferenceGroupTitle(
+                if (servers.isEmpty()) {
+                    stringResource(R.string.mcp_group_external_servers)
+                } else {
+                    stringResource(R.string.mcp_configured_servers, servers.size)
+                },
+            )
             EtaPreferenceGroup {
                 if (servers.isEmpty()) {
                     ListEmptyState(

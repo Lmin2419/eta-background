@@ -85,6 +85,8 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         AgentMemoryRepository.init(this)
         ProviderRepository.init(this)
         McpServerRepository.init(this)
+        // 本地 MCP 服务的设置在启动时读一次（上游 7195bf2a），设置页不再在组合里初始化。
+        io.github.mangi.eta.agent.mcp.server.McpServerHostSettingsRepository.init(this)
         ScheduledTaskRepository.init(this)
         applicationScope.launch {
             runCatching {

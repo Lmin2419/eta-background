@@ -26,12 +26,14 @@ internal data class MainActivityLaunchRequests(
     val speechSettings: Boolean = false,
     val terminal: Boolean = false,
     val commonTask: CommonTaskLaunchRequest? = null,
+    val mcpServerHost: Boolean = false,
 ) {
     fun accept(intent: Intent?): MainActivityLaunchRequests = when (intent?.action) {
         MainActivity.ACTION_NEW_CHAT -> MainActivityLaunchRequests(
             newChat = true, composeReply = intent.getBooleanExtra(MainActivity.EXTRA_COMPOSE_REPLY, false),
         )
         MainActivity.ACTION_OPEN_TERMINAL -> copy(newChat = false, terminal = true, commonTask = null)
+        MainActivity.ACTION_OPEN_MCP_SERVER_HOST -> copy(newChat = false, mcpServerHost = true, commonTask = null)
         MainActivity.ACTION_RUN_COMMON_TASK -> {
             val id = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_ID)?.takeIf { it.length <= 64 }
             val token = intent.nonBlankExtra(MainActivity.EXTRA_COMMON_TASK_TOKEN)?.takeIf { it.length in 32..64 }
@@ -97,6 +99,7 @@ internal data class MainActivityLaunchRequests(
             putString("common_task_id", commonTask?.taskId)
             putString("common_task_token", commonTask?.token)
             putString("common_task_request_id", commonTask?.requestId)
+            putBoolean("mcp_server_host", mcpServerHost)
         })
     }
 
@@ -139,6 +142,7 @@ internal data class MainActivityLaunchRequests(
                 commonTask = if (taskId != null && taskToken != null && taskRequestId != null) {
                     CommonTaskLaunchRequest(taskId, taskToken, taskRequestId)
                 } else null,
+                mcpServerHost = saved.getBoolean("mcp_server_host"),
             )
         }
     }

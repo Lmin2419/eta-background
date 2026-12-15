@@ -8,6 +8,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import androidx.compose.runtime.MutableState
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,6 +23,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class AgentRuntimeScreenOnTest {
+    /** 操作权协调器是进程级的：正常结束的运行不会被服务销毁时取消，需在此关闭，否则后续测试会一直排队等待。 */
+    private val guiRuns = mutableListOf<GuiControlCoordinator.RunControl>()
+
+    @After
+    fun closeGuiRuns() = guiRuns.forEach { it.close() }
+
     @org.junit.Before
     fun initializeSettings() {
         io.github.mangi.eta.data.datastore.SettingsDataStore.init(org.robolectric.RuntimeEnvironment.getApplication())
@@ -265,7 +272,7 @@ class AgentRuntimeScreenOnTest {
             fun visualGlow() = service.field<ComposeView?>("glowView") != null && service.field<Boolean>("glowWindowVisual")
             assertFalse("后台屏幕、查网页、思考时不亮四周流光", visualGlow())
 
-            val control = service.field<GuiControlCoordinator>("guiControl").openRun(run.runId, run.session.controller)
+            val control = service.field<GuiControlCoordinator>("guiControl").openRun(run.runId, run.session.controller).also(guiRuns::add)
             control.withAction { }
             service.invoke("publishExecutionState")
             assertTrue("AI 开始点按你的屏幕时亮流光", visualGlow())
@@ -644,7 +651,7 @@ class AgentRuntimeScreenOnTest {
             val guiRun = service.registerRun("gui-run", ownsGui = false).apply {
                 overlayState = overlayState.copy(status = AgentOverlayStatus.GeneratingAnswer)
             }
-            val guiControl = guiCoordinator.openRun(guiRun.runId, guiRun.session.controller)
+            val guiControl = guiCoordinator.openRun(guiRun.runId, guiRun.session.controller).also(guiRuns::add)
             guiControl.withAction { }
             service.assertTaskStatuses(mapOf(background.runId to background.overlayState.status, guiRun.runId to AgentOverlayStatus.GeneratingAnswer))
             assertEquals(guiRun.runId, guiCoordinator.state.value.ownerRunId)
@@ -763,7 +770,7 @@ class AgentRuntimeScreenOnTest {
         val run = (registry.admit(request) { RuntimeRunRegistry.Run(request, session) } as RuntimeRunRegistry.Admission.Accepted).run
         registry.claimNext(setOf(runId))
         run.prepared(request)
-        if (ownsGui) field<GuiControlCoordinator>("guiControl").openRun(runId, session.controller).withAction { }
+        if (ownsGui) field<GuiControlCoordinator>("guiControl").openRun(runId, session.controller).also(guiRuns::add).withAction { }
         shadowOf(Looper.getMainLooper()).idle()
         return run
     }

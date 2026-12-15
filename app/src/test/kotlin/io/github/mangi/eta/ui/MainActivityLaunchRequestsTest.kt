@@ -114,6 +114,7 @@ class MainActivityLaunchRequestsTest {
             archivedConversation = ArchivedConversationRequest("source", "archive"),
             speechSettings = true,
             terminal = true,
+            mcpServerHost = true,
         )
 
         val restored = MainActivityLaunchRequests.restore(
@@ -141,6 +142,10 @@ class MainActivityLaunchRequestsTest {
         assertEquals(
             MainActivityLaunchRequests(terminal = true),
             restored.accept(Intent(MainActivity.ACTION_OPEN_TERMINAL)),
+        )
+        assertEquals(
+            MainActivityLaunchRequests(mcpServerHost = true),
+            restored.accept(Intent(MainActivity.ACTION_OPEN_MCP_SERVER_HOST)),
         )
         assertEquals(
             MainActivityLaunchRequests(speechSettings = true),

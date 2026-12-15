@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui
 import android.app.UiModeManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import io.github.mangi.eta.agent.mcp.server.EtaMcpServerHost
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
 import io.github.mangi.eta.agent.voice.EtaAssistantOverlayService
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -23,8 +25,10 @@ import io.github.mangi.eta.ui.app.AgentAppRoot
 import io.github.mangi.eta.ui.app.AgentAppTheme
 import io.github.mangi.eta.ui.app.PredictiveBackController
 import io.github.mangi.eta.ui.app.installStartupSplash
+import io.github.mangi.eta.ui.screens.mcp.McpHostTouchGuard
 import java.util.Collections
 import java.util.IdentityHashMap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -114,12 +118,17 @@ class MainActivity : ComponentActivity() {
                         },
                         openSpeechSettings = launchRequests.speechSettings,
                         openTerminal = launchRequests.terminal,
+                        openMcpServerHost = launchRequests.mcpServerHost,
                         onTerminalOpened = {
                             launchRequests = launchRequests.copy(terminal = false)
                             intent?.action = null
                         },
                         onSpeechSettingsOpened = {
                             launchRequests = launchRequests.copy(speechSettings = false)
+                            intent?.action = null
+                        },
+                        onMcpServerHostOpened = {
+                            launchRequests = launchRequests.copy(mcpServerHost = false)
                             intent?.action = null
                         },
                         onAssistantConversationOpened = { opened ->
@@ -143,6 +152,10 @@ class MainActivity : ComponentActivity() {
         isInForeground = true
         AgentRuntimeService.onEtaUiVisibilityChanged()
         io.github.mangi.eta.agent.remote.DesktopBridge.setBackground(false)
+        // 已启用的 Eta MCP 服务在进程重建后于前台恢复；前台服务不能从后台启动
+        lifecycleScope.launch(Dispatchers.IO) {
+            EtaMcpServerHost.applySettings(applicationContext)
+        }
     }
 
     override fun onStop() {
@@ -152,6 +165,9 @@ class MainActivity : ComponentActivity() {
         if (!isInForeground) io.github.mangi.eta.agent.remote.DesktopBridge.setBackground(true)
         super.onStop()
     }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
+        McpHostTouchGuard.blocks(ev) || super.dispatchTouchEvent(ev)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -245,6 +261,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_RUN_COMMON_TASK = "io.github.mangi.eta.action.RUN_COMMON_TASK"
         const val EXTRA_COMMON_TASK_ID = "io.github.mangi.eta.extra.COMMON_TASK_ID"
         const val EXTRA_COMMON_TASK_TOKEN = "io.github.mangi.eta.extra.COMMON_TASK_TOKEN"
+        const val ACTION_OPEN_MCP_SERVER_HOST = "io.github.mangi.eta.action.OPEN_MCP_SERVER_HOST"
         /** 运行浮层的结果卡片回到本体：App 发起的 run 带会话 ID，直接打开该会话。 */
         const val ACTION_NEW_CHAT = "io.github.mangi.eta.action.NEW_CHAT"
         const val ACTION_OPEN_CONVERSATION_ID = "io.github.mangi.eta.action.OPEN_CONVERSATION_ID"
