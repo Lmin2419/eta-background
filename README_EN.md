@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121406 · Protocol separated from brand, provider ordering, per-model protocol**
+**3.3.5 · 2026121407 · Fixed conversation structure, one table for provider differences**
 
-Provider details merge the Gemini platform and API mode pickers into a single API protocol; the icon and name now follow the provider, not the protocol, and the effective request URL is shown under Base URL. Adding a provider has one entry point. Providers can be reordered by dragging, and disabled ones are collapsed by default. A single model can use a different protocol or its own Base URL. The database moves to version 36 without touching existing data.
+The UI is essentially unchanged; the request layer is rebuilt. Conversation history now uses a fixed set of message types, and provider-specific markers are generated from an allowlist only when a request is sent. Switching provider or model mid-conversation strips the previous provider's thinking signatures, so requests are no longer rejected for mismatched signatures. Models known to be text-only no longer receive images.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121406.apk](https://github.com/Lmin2419/eta-background/actions/runs/49494811314) · [Changelog](etax/README.md#release-2026121406)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121407.apk](https://github.com/Lmin2419/eta-background/actions/runs/49500066769) · [Changelog](etax/README.md#release-2026121407)
 
 ## What this branch adds
 

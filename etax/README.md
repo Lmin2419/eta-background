@@ -71,7 +71,7 @@
 
 我们自己加的功能都保留并改写到新结构上：后台整理上下文（后台压缩，以及被压范围变了就丢弃的判断）、交卷前复核、鉴权失败自动重试时的事件上报、「胖小胖」字样的历史记录提示。
 
-新增 / 改动测试：按上游补 `AgentMessageTransformsTest`（图片降级、跨来源剥签名、报错工具结果里的图片），并把模型层全部测试改成新结构（`AgentModelClientLoopTest`、`AgentContextCompactionTest`、`AnthropicMessagesProviderTest`、`OpenAiResponsesProviderTest`、`GeminiInteractionsTest`、`VertexGenerateContentTest` 等）；我们自己的 `AgentBackgroundCompactionTest`、`GuiRoundEffortTest`、`AgentPromptBuilderTest` 同步改写。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49500066769)（构建自 `0e4ddde`）。Linux CI 测试与 Lint、页面巡检、签名构建一次通过。新增 / 改动测试：按上游补 `AgentMessageTransformsTest`（图片降级、跨来源剥签名、报错工具结果里的图片），并把模型层全部测试改成新结构（`AgentModelClientLoopTest`、`AgentContextCompactionTest`、`AnthropicMessagesProviderTest`、`OpenAiResponsesProviderTest`、`GeminiInteractionsTest`、`VertexGenerateContentTest` 等）；我们自己的 `AgentBackgroundCompactionTest`、`GuiRoundEffortTest`、`AgentPromptBuilderTest` 同步改写。
 
 <a id="release-2026121406"></a>
 
