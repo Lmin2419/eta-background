@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121414 · Local MCP server for AI agents on your computer**
+**3.3.5 · 2026121601 · Flip cover screens: the Xiaomi MIX Flip series works when closed**
 
-Settings → External tools (MCP) adds a local MCP server, off by default. When enabled it listens on localhost only; LAN access must be turned on separately and rejects connections arriving over mobile data. Every request needs a 256-bit token. Eight exposure tiers are switched individually, and personal data, credentials and system changes require approval in a notification for each call. External agents can only operate the foreground screen.
+On the Xiaomi MIX Flip cover screen, apps get only a strip about 250dp wide. Windows narrower than 320dp now scale the whole interface to lay out at 320dp, and go back to normal on the inner screen. In short windows, page titles sit in the top bar, dialogs rise from the bottom and always keep their buttons visible, and the message field grows fewer lines. Folding or unfolding no longer rebuilds the screen, so the current page and any half-written text stay put.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121414.apk](https://github.com/Lmin2419/eta-background/actions/runs/49542651503) · [Changelog](etax/README.md#release-2026121414)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121601.apk](https://github.com/Lmin2419/eta-background/actions/runs/49775797679) · [Changelog](etax/README.md#release-2026121601)
 
 ## What this branch adds
 

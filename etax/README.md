@@ -73,7 +73,7 @@
 
 **怎么在外屏打开**：在澎湃 OS 设置里搜「外屏应用」（早期版本在「设置 → 外屏 → 外屏应用」），把胖小胖打开，外屏桌面上就有图标。澎湃 OS 3、4 上不在小米内置外屏名单里的第三方 App 由系统按兼容方式显示在右侧那一条里，App 自己声明不了全屏（小米按包名放行）；系统给 App 的实际窗口大小没有公开资料，要用真机截图核对：窗口真的只有约 250dp 宽时走上面的等比排版，系统已经把手机尺寸的界面整体缩小时排版不变，只用上合盖接着用这几条。
 
-新增 / 改动测试：`CoverScreenSweepTest` 按外屏 App 区 250×380dp 把 51 个页面逐页打开滚到底，有消息的对话页边点边拍（长按菜单、选模型面板），截图存在 `build/reports/cover-screen/`；`CompactWindowTest` 覆盖普通手机不缩放、外屏 809 像素按 320dp 排、极窄窗口最多缩到 0.7 倍、矮窗口输入框行数。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49775797679)（构建自 `05b7279`）。测试与 Lint、页面巡检、签名构建都通过。新增 / 改动测试：`CoverScreenSweepTest` 按外屏 App 区 250×380dp 把 51 个页面逐页打开滚到底，有消息的对话页边点边拍（长按菜单、选模型面板），截图存在 `build/reports/cover-screen/`；`CompactWindowTest` 覆盖普通手机不缩放、外屏 809 像素按 320dp 排、极窄窗口最多缩到 0.7 倍、矮窗口输入框行数；`AgentBrowserActivityTest`、`LiveAssistantGlowTest` 的主进程名断言改为直接比包名（清单 `<application>` 下加了 meta-data 后，Robolectric 给的 `applicationInfo.processName` 是 null，真机上主进程名就是包名）。
 
 <a id="release-2026121414"></a>
 
