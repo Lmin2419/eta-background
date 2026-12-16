@@ -22,7 +22,8 @@ class AgentBrowserActivityTest {
         val component = ComponentName(context, AgentBrowserActivity::class.java)
         val info = context.packageManager.getActivityInfo(component, 0)
         assertFalse(info.exported)
-        assertEquals(context.applicationInfo.processName, info.processName)
+        // 主进程名就是包名。不用 applicationInfo.processName：清单 <application> 下有 meta-data 时 Robolectric 给的是 null。
+        assertEquals(context.packageName, info.processName)
     }
 
     @Test

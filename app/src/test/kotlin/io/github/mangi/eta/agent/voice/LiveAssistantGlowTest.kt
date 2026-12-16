@@ -61,7 +61,8 @@ class LiveAssistantGlowTest {
         fun processOf(service: Class<*>) = context.packageManager
             .getServiceInfo(ComponentName(context, service), 0).processName
         assertEquals(context.packageName + ":voice", processOf(EtaVoiceInteractionService::class.java))
-        assertEquals(context.applicationInfo.processName, processOf(EtaAssistantOverlayService::class.java))
+        // 主进程名就是包名（Robolectric 在 <application> 带 meta-data 时 applicationInfo.processName 为 null）。
+        assertEquals(context.packageName, processOf(EtaAssistantOverlayService::class.java))
     }
 
     @Test fun powerAssistantRepaintsInPlace() = checkOpenWindow(shot = "power") {
