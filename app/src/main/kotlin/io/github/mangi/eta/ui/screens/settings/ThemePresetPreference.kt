@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,7 +69,7 @@ internal fun ThemePresetPreference(
 @Composable
 internal fun ThemePresetGallery(appearance: AppearanceSettings, onSelect: (AppearanceThemePreset) -> Unit) {
     val dark = EtaTheme.colors.isDark
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    val maxHeight = io.github.mangi.eta.ui.layout.rememberWindowHeight() * 0.45f
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth >= 250.dp && LocalDensity.current.fontScale < 1.6f) 2 else 1
         Column(Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()).selectableGroup(),

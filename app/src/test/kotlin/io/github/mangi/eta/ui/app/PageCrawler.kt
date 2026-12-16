@@ -364,6 +364,10 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         val before = snapshot()
         val (effect, after) = perform(key, before) { act(key, node) }
         if (effect.first == Effect.OVERLAY || effect.first == Effect.CHANGED) { fields.measureVisible("点「${title(key)}」后", ::label); hig.measureVisible("点「${title(key)}」后", ::label) }
+        if (effect.first == Effect.OVERLAY) shotDir?.let { dir ->
+            p().advance(40)
+            runCatching { shot(File(dir, "${shotPrefix ?: name}-pop${++popShots}-${title(key).take(12).replace(Regex("[^\\p{L}\\p{N}]"), "")}.png")) }
+        }
         // 弹出了面板 / 对话框 / 菜单：记下里面的控件，主循环结束后逐个点（下拉和开关另有检查）。
         val menuLike = effect.first == Effect.OVERLAY || (effect.first == Effect.CHANGED &&
             !key.endsWith("[DropdownList]") && before.toggles[key] == null)
@@ -466,6 +470,29 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
     }
 
     /** 先滚到底清点控件（记下每个控件第几次滚动后出现），再逐个回到那个位置点一下。 */
+    /** 设了就把每一屏存成 PNG（外屏等小尺寸巡检要看图），文件名 <shotPrefix>-<第几屏>.png。 */
+    var shotDir: File? = null
+    var shotPrefix: String? = null
+    private var popShots = 0
+
+    /** 主窗口加上弹出窗口，按各自在屏幕上的位置叠成一张图。 */
+    fun shot(file: File) {
+        val roots = runCatching { p().roots() }.getOrDefault(emptyList())
+        val main = p().root() as View
+        if (main.width <= 0 || main.height <= 0) return
+        val image = android.graphics.Bitmap.createBitmap(main.width, main.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(image)
+        val origin = IntArray(2).also { main.getLocationOnScreen(it) }
+        for (root in roots) {
+            val v = root.view
+            if (v.width <= 0 || v.height <= 0) continue
+            val at = IntArray(2).also { v.getLocationOnScreen(it) }
+            canvas.save(); canvas.translate((at[0] - origin[0]).toFloat(), (at[1] - origin[1]).toFloat()); v.draw(canvas); canvas.restore()
+        }
+        file.parentFile?.mkdirs()
+        file.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     fun crawl(clicks: Boolean = true, maxSteps: Int = 25) {
         open(); steps = 0
         val stepOf = linkedMapOf<String, Int>()
@@ -475,6 +502,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             record(visible)
             fields.measureVisible("第 ${steps + 1} 屏", ::label)
             hig.measureVisible("第 ${steps + 1} 屏", ::label)
+            shotDir?.let { dir -> runCatching { shot(File(dir, "${shotPrefix ?: name}-${steps + 1}.png")) } }
             // 「保存」没填完时是灰的（不算控件），也要认出这是表单页。
             // 按钮的字在子节点上，用 label 取（含子节点）；灰按钮带 Disabled、不一定有 OnClick。
             if (mainNodes().any { n -> (n.config.getOrNull(SemanticsActions.OnClick) != null ||

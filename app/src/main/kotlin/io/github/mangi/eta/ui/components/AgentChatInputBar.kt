@@ -97,6 +97,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.ReasoningEffort
@@ -196,6 +197,9 @@ internal fun AgentChatInputBar(
     val hapticFeedback = LocalHapticFeedback.current
     val focusRequester = remember { FocusRequester() }
     val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val imeShown = WindowInsets.isImeVisible
+    val inputMaxLines = chatInputMaxLines(io.github.mangi.eta.ui.layout.rememberWindowHeight(), imeShown)
     LaunchedEffect(focusInputRequest, windowFocused) {
         if (focusInputRequest != null && windowFocused) {
             focusRequester.requestFocus()
@@ -464,7 +468,7 @@ internal fun AgentChatInputBar(
                             cursorBrush = SolidColor(EtaTheme.colors.accent),
                             lineLimits = TextFieldLineLimits.MultiLine(
                                 minHeightInLines = 1,
-                                maxHeightInLines = 8,
+                                maxHeightInLines = inputMaxLines,
                             ),
                         )
                     }
@@ -687,6 +691,16 @@ private fun PendingImageStrip(
             }
         }
     }
+}
+
+/**
+ * 输入框最多长到几行。平常 8 行；矮窗口（小折叠外屏约 400dp 高、横屏手机）5 行，键盘弹出时再减到 3 行，
+ * 不然键盘加输入框就把对话全盖住了。
+ */
+internal fun chatInputMaxLines(windowHeight: androidx.compose.ui.unit.Dp, imeVisible: Boolean): Int = when {
+    windowHeight >= 560.dp -> 8
+    imeVisible -> 3
+    else -> 5
 }
 
 /** 思考强度的短名（关、快速、标准、深入）：输入框的「思考 · …」、模型预设的说明共用。 */

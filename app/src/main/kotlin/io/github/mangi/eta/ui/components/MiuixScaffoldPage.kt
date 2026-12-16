@@ -59,7 +59,7 @@ fun MiuixScaffoldPage(
             onBack = onBack,
             modifier = modifier,
             containerColor = containerColor,
-            compact = compactTitle || rememberIsWideScreen(),
+            compact = compactTitle || rememberIsWideScreen() || io.github.mangi.eta.ui.layout.rememberIsShortWindow(),
             listState = listState,
             actions = actions,
             extraNestedScroll = pull?.connection,

@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -156,7 +155,7 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
             Text(stringResource(R.string.command_empty), modifier = Modifier.padding(start = 16.dp, bottom = 12.dp),
                 style = EtaTheme.type.subhead, color = colors.textSecondary)
         } else {
-            val maxHeight = (LocalConfiguration.current.screenHeightDp / 4).coerceIn(96, 220).dp
+            val maxHeight = (io.github.mangi.eta.ui.layout.rememberWindowHeight() / 4).coerceIn(96.dp, 220.dp)
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = 6.dp),
                 state = list, contentPadding = PaddingValues(bottom = 6.dp)) {
                 itemsIndexed(menu.items, key = { _, item -> item.key }) { index, item ->

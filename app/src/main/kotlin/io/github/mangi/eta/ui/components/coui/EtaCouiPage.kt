@@ -156,7 +156,8 @@ internal fun EtaCouiScaffold(
                 },
                 title = title,
                 buttonSize = 44.dp,
-                expandable = !compact && !rememberIsWideScreen(),
+                // 宽屏、矮窗口（小折叠外屏、横屏）不放大标题，标题固定在顶栏一行。
+                expandable = !compact && !rememberIsWideScreen() && !io.github.mangi.eta.ui.layout.rememberIsShortWindow(),
                 progressiveBlur = pageBackdrop != null,
                 backdrop = if (glassActive) pageBackdrop else null,
                 scrollBehavior = behavior,

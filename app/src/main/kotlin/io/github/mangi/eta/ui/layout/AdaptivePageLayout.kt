@@ -45,6 +45,24 @@ fun rememberIsWideScreen(): Boolean {
 internal fun isWideScreen(containerWidthPx: Int, density: androidx.compose.ui.unit.Density): Boolean =
     with(density) { containerWidthPx.toDp() >= WideScreenMinWidth }
 
+/** 低于这个高度的窗口不放大标题（同 iOS 横屏）：小折叠外屏、横屏手机、上下分屏。 */
+private val ShortWindowMaxHeight = 600.dp
+
+/** 窗口高度（按当前界面密度换算；窄窗口等比缩小后，和页面里的 dp 是同一把尺子）。 */
+@Composable
+fun rememberWindowHeight(): Dp {
+    val containerSize = LocalWindowInfo.current.containerSize
+    return with(LocalDensity.current) { containerSize.height.toDp() }
+}
+
+/** 窗口矮（见 [ShortWindowMaxHeight]）：二级页标题直接放在顶栏一行，不占一大块大标题。 */
+@Composable
+fun rememberIsShortWindow(): Boolean {
+    val containerSize = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    return containerSize.height > 0 && with(density) { containerSize.height.toDp() < ShortWindowMaxHeight }
+}
+
 /**
  * 列表本身保持全宽，只把内容限制在居中的最大宽度内，避免宽屏两侧形成滚动死区。
  */

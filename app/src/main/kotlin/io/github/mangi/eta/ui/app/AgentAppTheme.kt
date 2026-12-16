@@ -101,7 +101,8 @@ fun AgentAppTheme(
         footnote1 = type.footnote, footnote2 = type.micro, button = type.callout,
     )) {
         val platformDensity = LocalDensity.current
-        val appDensity = platformDensity
+        val windowWidthPx = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width
+        val appDensity = remember(platformDensity, windowWidthPx) { compactWindowDensity(platformDensity, windowWidthPx) }
         CompositionLocalProvider(
             LocalAppearanceSettings provides appearance,
             // 系统省电模式下真模糊自动降为磨砂底色。
@@ -182,4 +183,21 @@ private fun rememberHighContrast(): Boolean {
         onDispose { manager.removeContrastChangeListener(listener) }
     }
     return state.value
+}
+
+/** 窗口窄于这个宽度时整套界面等比缩小，按这个宽度排版（界面是按 320dp 以上的手机设计的）。 */
+internal const val COMPACT_LAYOUT_MIN_WIDTH_DP = 320f
+private const val COMPACT_LAYOUT_MIN_SCALE = 0.7f
+
+/**
+ * 小折叠外屏（小米 MIX Flip 系列默认只给 App 右侧约 250dp 宽的一条）、分屏的窄窗口：不到 320dp 宽时，
+ * 把密度等比调小，让界面按 320dp 排，和系统「显示大小」调小一档是一回事，只对这个窗口生效；回到正常宽度自动还原。
+ * 字号跟系统字号的倍数不变。最多缩到 0.7 倍，再窄就按比例排不下了，交给各页自己滚动。
+ */
+internal fun compactWindowDensity(platform: Density, windowWidthPx: Int): Density {
+    if (windowWidthPx <= 0) return platform
+    val widthDp = windowWidthPx / platform.density
+    if (widthDp >= COMPACT_LAYOUT_MIN_WIDTH_DP) return platform
+    val scale = (widthDp / COMPACT_LAYOUT_MIN_WIDTH_DP).coerceAtLeast(COMPACT_LAYOUT_MIN_SCALE)
+    return Density(platform.density * scale, platform.fontScale)
 }

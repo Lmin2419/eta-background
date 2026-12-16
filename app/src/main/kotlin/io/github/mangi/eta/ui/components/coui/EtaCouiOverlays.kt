@@ -513,6 +513,9 @@ private fun EtaDialogHeader(
     }
 }
 
+/** 窗口低于这个高度时对话框贴底弹出（居中小框最高只有窗口的 2/3）。 */
+internal val EtaDialogCenteredMinHeight = 560.dp
+
 /**
  * 玻璃对话框：居中小框（手机上也居中、缩放淡入），背后的页面透过液态玻璃；标题、说明、内容，底部按钮行。
  * 内容里的 MiuixDialogActions 会变成底部按钮；没有声明按钮时底部是「关闭」。
@@ -535,12 +538,17 @@ internal fun EtaCouiDialog(
     val locals = currentCompositionLocalContext
     val sink = remember { EtaDialogActionSink() }
     WarnIfNoHost(show, "dialog")
+    // 居中小框最高只到窗口的 2/3。矮窗口（小折叠外屏约 400dp 高、横屏手机）里 2/3 放不下标题、内容和按钮，
+    // 改成贴底弹出，可用到状态栏下面。
+    val tall = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() >= EtaDialogCenteredMinHeight
+    }
     GlassDialog(
         show = show,
         onDismissRequest = { if (dismissible) onDismissRequest() },
         backdrop = etaOverlayBackdrop(),
         modifier = modifier.semantics { title?.let { paneTitle = it } },
-        largeScreen = true,
+        largeScreen = tall,
         insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),
         stroke = if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) GlassDialogDefaults.stroke() else null,
         onDismissFinished = onDismissFinished,
@@ -549,9 +557,10 @@ internal fun EtaCouiDialog(
         CallSiteContent(locals) {
             Column(Modifier.fillMaxWidth()) {
                 CompositionLocalProvider(LocalEtaDialogActionSink provides sink) {
-                    // 内容按列排布；限制最大高度，里面的列表可以自己滚动。
+                    // 内容按列排布；限制最大高度，里面的列表可以自己滚动。按钮行先量、内容分剩下的高度：
+                    // 窗口矮时内容被压短（列表自己滚），按钮不会被挤出框外。
                     Column(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().weight(1f, fill = false)
                             .then(if (maxContentHeight != Dp.Unspecified) Modifier.heightIn(max = maxContentHeight) else Modifier),
                     ) { content() }
                 }

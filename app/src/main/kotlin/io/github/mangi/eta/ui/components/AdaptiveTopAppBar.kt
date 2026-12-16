@@ -33,7 +33,8 @@ fun AdaptiveTopAppBar(
     bottomContent: @Composable () -> Unit = {},
     compact: Boolean = false,
 ) {
-    val pinned = compact || rememberIsWideScreen()
+    // 宽屏和矮窗口（小折叠外屏、横屏）都不放大标题：标题固定在顶栏一行。
+    val pinned = compact || rememberIsWideScreen() || io.github.mangi.eta.ui.layout.rememberIsShortWindow()
     val wasPinned = remember(scrollBehavior) { booleanArrayOf(false) }
     val state = scrollBehavior?.state
     val collapsed by remember(state, pinned) {

@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -76,7 +75,7 @@ internal fun CharacterQrPreference(card: CharacterCard, enabled: Boolean, export
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             if (loading) InfiniteProgressIndicator(size = 24.dp)
             if (image != null) {
-                val limit = minOf(maxWidth, 260.dp, (LocalConfiguration.current.screenHeightDp * 0.34f).dp)
+                val limit = minOf(maxWidth, 260.dp, io.github.mangi.eta.ui.layout.rememberWindowHeight() * 0.34f)
                 val size = with(LocalDensity.current) { CharacterQr.fittedSide(image.width, limit.roundToPx()).toDp() }
                 Image(bitmap = image.asImageBitmap(), contentDescription = stringResource(R.string.role_qr_image, card.name), modifier = Modifier.size(size),
                     filterQuality = FilterQuality.None)

@@ -70,6 +70,11 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round">
 
+        <!-- 小折叠（小米 MIX Flip 系列）合上 / 打开时接着用，不回首页：见 etax/README 2026121601。
+             不声明 miui.supportFlipFullScreen：那样会把左上角摄像头区也交给 App，返回键会落到摄像头下面。 -->
+        <meta-data android:name="android.supports_size_changes" android:value="true" />
+        <meta-data android:name="miui.supportAppContinuity" android:value="true" />
+
         <activity
             android:name=".ui.LauncherShortcutActivity"
             android:exported="true"
@@ -79,7 +84,8 @@
 
         <activity
             android:name=".ui.MainActivity"
-            android:configChanges="uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:resizeableActivity="true"
             android:exported="true"
             android:label="${etaxLabel}"
             android:launchMode="singleTask"
@@ -104,7 +110,8 @@
 
         <activity
             android:name=".ui.screens.browser.AgentBrowserActivity"
-            android:configChanges="uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:resizeableActivity="true"
             android:exported="false"
             android:theme="@style/Theme.Eta"
             android:windowSoftInputMode="adjustResize" />
