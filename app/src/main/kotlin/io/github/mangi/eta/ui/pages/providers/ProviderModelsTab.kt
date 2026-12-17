@@ -967,6 +967,14 @@ private fun ModelEditDialog(
     val modelIdError = if (vertexGemini && modelId.isNotBlank() && !GeminiModelCapabilities.isGemini4(modelId)) {
         stringResource(R.string.provider_i18n_vertex_gemini4_only)
     } else null
+    // 上游 4.0.2（#358）：模型级自定义请求体，同名字段覆盖服务商的。
+    var customBodyJson by remember(model.id, isNew) {
+        mutableStateOf(io.github.mangi.eta.agent.model.CustomBodyFilter.formatJsonObject(model.customBody))
+    }
+    var customBodyExpanded by remember(model.id, isNew) { mutableStateOf(model.customBody.isNotEmpty()) }
+    val customBodyParsed = remember(customBodyJson) {
+        io.github.mangi.eta.agent.model.CustomBodyFilter.parseJsonObject(customBodyJson)
+    }
 
     fun resetAutomaticReasoning() {
         reasoningOverrideActive = false
@@ -998,6 +1006,8 @@ private fun ModelEditDialog(
             .takeIf(String::isNotEmpty)
             ?.toInt(),
         reasoningOverride = reasoningEnabled.takeIf { reasoningOverrideActive },
+        customBody = (customBodyParsed as? io.github.mangi.eta.agent.model.CustomBodyFilter.ParseResult.Valid)
+            ?.entries ?: model.customBody,
         reasoningCapabilitiesOverride = if (reasoningOverrideActive && reasoningEnabled) {
             val canDisable = !nativeGemini && ReasoningEffort.OFF in selectedReasoningEfforts
             (model.effectiveReasoningCapabilities ?: ModelReasoningCapabilities()).copy(
@@ -1199,6 +1209,20 @@ private fun ModelEditDialog(
                         modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                     )
                 }
+                Spacer(modifier = Modifier.height(16.dp))
+                Column(Modifier.fillMaxWidth()) {
+                    ProviderCustomBodyRows(
+                        customBodyJson = customBodyJson,
+                        onCustomBodyJsonChange = { customBodyJson = it },
+                        expanded = customBodyExpanded,
+                        onExpandedChange = { customBodyExpanded = it },
+                        summary = stringResource(R.string.provider_i18n_custom_body_model_summary),
+                        thinkingEnabled = reasoningEnabled,
+                        enabled = !isSaving,
+                        contentInset = 0.dp,
+                        title = stringResource(R.string.provider_i18n_custom_body),
+                    )
+                }
                 (modelIdError ?: baseUrlOverrideError ?: error)?.let { message ->
                     Text(
                         text = message,
@@ -1250,7 +1274,8 @@ private fun ModelEditDialog(
                 modelId.isNotBlank() &&
                 modelIdError == null &&
                 baseUrlOverrideError == null &&
-                contextError == null,
+                contextError == null &&
+                customBodyParsed is io.github.mangi.eta.agent.model.CustomBodyFilter.ParseResult.Valid,
             cancelEnabled = !isSaving,
             onCancel = onDismiss,
             onConfirm = { onSubmit(updated()) },

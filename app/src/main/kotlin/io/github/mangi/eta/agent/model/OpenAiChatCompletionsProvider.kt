@@ -120,7 +120,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
         if (purpose == ProviderRequestPurpose.COMPACTION) {
             return JSONObject().also { request ->
                 mergeExtraBody(request, config.extraBodyJson)
-                RequestBodyMerge.mergeCustomBody(request, config.customBody)
+                RequestBodyMerge.mergeCustomBody(request, CustomBodyFilter.sanitize(config.customBody))
                 COMPACTION_FORBIDDEN_FIELDS.forEach(request::remove)
                 request.put("model", config.model)
                 request.put("stream", true)
@@ -150,7 +150,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
                     request.put("stream_options", JSONObject().put("include_usage", true))
                 }
                 mergeExtraBody(request, config.extraBodyJson)
-                RequestBodyMerge.mergeCustomBody(request, config.customBody)
+                RequestBodyMerge.mergeCustomBody(request, CustomBodyFilter.sanitize(config.customBody))
                 ProviderReasoning.applyOpenAiCompatibleRequest(request, config)
                 sanitizeTemperature(request, compat)
             }

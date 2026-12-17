@@ -63,6 +63,7 @@ import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.StatusError
 import io.github.mangi.eta.ui.components.StatusSuccess
 import io.github.mangi.eta.ui.layout.horizontalCutoutPadding
+import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.navigation.NewProviderType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +81,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 internal fun ModelProviderDetailScreen(
     providerId: String? = null,
     newType: NewProviderType? = null,
+    onNavigate: (AppRoute) -> Unit = {},
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -213,6 +215,7 @@ private fun ProviderConfigTab(
 ) {
     val context = LocalContext.current
     var headersExpanded by rememberSaveable { mutableStateOf(false) }
+    var customBodyExpanded by rememberSaveable { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var testStatus by remember { mutableStateOf<String?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -377,6 +380,14 @@ private fun ProviderConfigTab(
                 expanded = headersExpanded,
                 onExpandedChange = { headersExpanded = it },
                 onHeadersChange = { onDraftChange(draft.copy(headers = it)) },
+            )
+
+            // 上游 4.0.2（#358）：服务商级自定义请求体，递归合并进请求 JSON，核心协议字段由系统管。
+            providerCustomBodyEditor(
+                customBodyJson = draft.customBodyJson,
+                expanded = customBodyExpanded,
+                onExpandedChange = { customBodyExpanded = it },
+                onCustomBodyJsonChange = { onDraftChange(draft.copy(customBodyJson = it)) },
             )
 
             item(key = "preferences_and_prompt") {

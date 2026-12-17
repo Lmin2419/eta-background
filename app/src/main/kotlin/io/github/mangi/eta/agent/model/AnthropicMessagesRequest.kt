@@ -5,10 +5,6 @@ import org.json.JSONObject
 
 internal object AnthropicMessagesRequest {
     private val TOP_LEVEL_COMBINATORS = listOf("oneOf", "anyOf", "allOf")
-    private val COMPACTION_PROTECTED_FIELDS = setOf(
-        "model", "stream", "messages", "input", "instructions", "system",
-        "system_instruction", "tools", "tool_choice",
-    )
 
     fun build(
         config: AgentModelClient.ModelConfig,
@@ -110,11 +106,7 @@ internal object AnthropicMessagesRequest {
 
         // Anthropic 修改 tool_choice 会使整个 messages 缓存失效；压缩主路径保持与对话一致的 tool_choice，
         // 靠指令禁止调用工具并在流中拦截，从而兼顾 tools/system/messages 全链路缓存命中。
-        val customBody = if (purpose == ProviderRequestPurpose.COMPACTION) {
-            config.customBody.filterNot { it.key in COMPACTION_PROTECTED_FIELDS }
-        } else {
-            config.customBody
-        }
+        val customBody = CustomBodyFilter.sanitize(config.customBody)
         return JSONObject()
             .put("model", config.model)
             .put("max_tokens", compat.defaultMaxTokens)
