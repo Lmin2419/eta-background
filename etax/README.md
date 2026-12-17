@@ -65,7 +65,7 @@
 
 **数据库升到 40 版**：模型表加一列存你填的最大输出长度，旧数据原样保留。
 
-新增 / 改动测试：随上游带入自定义请求体（保留字段、思考参数、Anthropic 与 Chat Completions 请求）、输出上限（Chat Completions、Responses、Gemini）和远端刷新保留覆写的用例；新增 `migration39To40KeepsCatalogOutputLimitAndAddsEmptyOverride`（目录值原样、覆写为空）；模型、数据库、备份相关 542 个测试通过。
+新增 / 改动测试：随上游带入自定义请求体（保留字段、思考参数、Anthropic 与 Chat Completions 请求）、输出上限（Chat Completions、Responses、Gemini）和远端刷新保留覆写的用例；新增 `migration39To40KeepsCatalogOutputLimitAndAddsEmptyOverride`（目录值原样、覆写为空）；模型、数据库、备份相关 537 个测试通过。
 
 <a id="release-2026121703"></a>
 
