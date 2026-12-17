@@ -14,6 +14,7 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -67,7 +68,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_28_29,
                 EtaDatabase.MIGRATION_29_30,
                 EtaDatabase.MIGRATION_30_31,
-                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38, EtaDatabase.MIGRATION_38_39,
+                EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38, EtaDatabase.MIGRATION_38_39, EtaDatabase.MIGRATION_39_40,
             )
             .build()
         try {
@@ -163,6 +164,7 @@ class EtaDatabaseMigrationTest {
             assertEquals(null, runBlocking(Dispatchers.IO) { database.conversationDao().state() })
             assertEquals(listOf("built-in", "manual"), provider.models.map { it.modelId })
             assertEquals(listOf<Int?>(null, null), provider.models.map { it.maxOutputTokens })
+            assertEquals(listOf<Int?>(null, null), provider.models.map { it.maxOutputTokensOverride })
             assertEquals(listOf<String?>(null, null), provider.models.map { it.reasoningField })
             assertEquals(false, provider.hostedWebSearchEnabled)
             assertEquals(ProviderAuthModes.API_KEY, provider.authMode)
@@ -300,7 +302,7 @@ class EtaDatabaseMigrationTest {
             }
             return tables.associateWith { table ->
                 db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("deleted_at", "archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json", "savings_model", "savings_default", "then_task_id", "api_protocol_override", "base_url_override", "max_output_tokens", "reasoning_field") }
+                    val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("deleted_at", "archived_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json", "savings_model", "savings_default", "then_task_id", "api_protocol_override", "base_url_override", "max_output_tokens", "max_output_tokens_override", "reasoning_field") }
                     buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
                 }
             }
@@ -315,7 +317,7 @@ class EtaDatabaseMigrationTest {
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
             .addMigrations(EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
                 EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
-                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38, EtaDatabase.MIGRATION_38_39).build()
+                EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32, EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35, EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38, EtaDatabase.MIGRATION_38_39, EtaDatabase.MIGRATION_39_40).build()
         try {
             val migrated = db.openHelper.writableDatabase // Room validates the entire current schema.
             assertEquals(LATEST_DB_VERSION, migrated.version)
@@ -360,7 +362,7 @@ class EtaDatabaseMigrationTest {
                 buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
             }
             return tables.associateWith { table -> db.query("SELECT * FROM $table ORDER BY rowid").use { cursor ->
-                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("deleted_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json", "savings_model", "savings_default", "then_task_id", "api_protocol_override", "base_url_override", "max_output_tokens", "reasoning_field") }
+                val columns = cursor.columnNames.indices.filter { cursor.columnNames[it] !in setOf("deleted_at", "pinned_at", "group_id", "step_count", "llm_ms", "tool_ms", "ttft_ms", "ttft_steps", "decode_ms", "decode_tokens", "cache_write_tokens", "compaction_archive_id", "vertex_project", "vertex_location", "sources_json", "savings_model", "savings_default", "then_task_id", "api_protocol_override", "base_url_override", "max_output_tokens", "max_output_tokens_override", "reasoning_field") }
                 buildList { while (cursor.moveToNext()) add(columns.map { if (cursor.isNull(it)) null else cursor.getString(it) }) }
             } }
         }
@@ -395,6 +397,50 @@ class EtaDatabaseMigrationTest {
     }
 
     @Test
+    fun migration39To40KeepsCatalogOutputLimitAndAddsEmptyOverride() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val name = "output-limit-migration-${UUID.randomUUID()}.db"
+        createVersion6Database(context, name)
+        val toV39 = listOf(EtaDatabase.MIGRATION_6_7, EtaDatabase.MIGRATION_7_8,
+            EtaDatabase.MIGRATION_8_9, EtaDatabase.MIGRATION_9_10, EtaDatabase.MIGRATION_10_11,
+            EtaDatabase.MIGRATION_11_12, EtaDatabase.MIGRATION_12_13, EtaDatabase.MIGRATION_13_14,
+            EtaDatabase.MIGRATION_14_15, EtaDatabase.MIGRATION_15_16, EtaDatabase.MIGRATION_16_17,
+            EtaDatabase.MIGRATION_17_18, EtaDatabase.MIGRATION_18_19, EtaDatabase.MIGRATION_19_20,
+            EtaDatabase.MIGRATION_20_21, EtaDatabase.MIGRATION_21_22, EtaDatabase.MIGRATION_22_23,
+            EtaDatabase.MIGRATION_23_24, EtaDatabase.MIGRATION_24_25, EtaDatabase.MIGRATION_25_26,
+            EtaDatabase.MIGRATION_26_27, EtaDatabase.MIGRATION_27_28, EtaDatabase.MIGRATION_28_29,
+            EtaDatabase.MIGRATION_29_30, EtaDatabase.MIGRATION_30_31, EtaDatabase.MIGRATION_31_32,
+            EtaDatabase.MIGRATION_32_33, EtaDatabase.MIGRATION_33_34, EtaDatabase.MIGRATION_34_35,
+            EtaDatabase.MIGRATION_35_36, EtaDatabase.MIGRATION_36_37, EtaDatabase.MIGRATION_37_38,
+            EtaDatabase.MIGRATION_38_39)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context)
+            .name(name).callback(object : SupportSQLiteOpenHelper.Callback(39) {
+                override fun onCreate(db: SupportSQLiteDatabase) = error("Must open the existing database")
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                    toV39.forEach { it.migrate(db) }
+                }
+            }).build())
+        helper.use {
+            // 目录给的输出上限在 v39 已有；升级后应原样保留，用户覆写列为空。
+            it.writableDatabase.execSQL("UPDATE provider_models SET max_output_tokens = 8192")
+        }
+        val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
+            .addMigrations(EtaDatabase.MIGRATION_39_40).build()
+        try {
+            assertEquals(LATEST_DB_VERSION, db.openHelper.writableDatabase.version) // Room validates the whole schema.
+            runBlocking(Dispatchers.IO) {
+                val models = db.providerDao().providerById("provider-1")!!.toDomain().models
+                assertTrue(models.isNotEmpty())
+                models.forEach { model ->
+                    assertEquals(8192, model.maxOutputTokens)
+                    assertEquals(null, model.maxOutputTokensOverride)
+                    assertEquals(8192, model.effectiveMaxOutputTokens)
+                }
+            }
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    @Test
     fun migration38To39KeepsGroupsAndAddsEmptyProjectFields() {
         val context = RuntimeEnvironment.getApplication() as Context
         val name = "project-migration-${UUID.randomUUID()}.db"
@@ -423,7 +469,7 @@ class EtaDatabaseMigrationTest {
             db.execSQL("UPDATE conversations SET group_id='g1' WHERE id='conv-1'")
         }
         val db = Room.databaseBuilder(context, EtaDatabase::class.java, name)
-            .addMigrations(EtaDatabase.MIGRATION_38_39).build()
+            .addMigrations(EtaDatabase.MIGRATION_38_39, EtaDatabase.MIGRATION_39_40).build()
         try {
             assertEquals(LATEST_DB_VERSION, db.openHelper.writableDatabase.version) // Room validates the whole schema.
             runBlocking(Dispatchers.IO) {
@@ -569,4 +615,4 @@ class EtaDatabaseMigrationTest {
 }
 
 /** 跟随 [EtaDatabase] 的 `version`；合入新的迁移时一起改。 */
-private const val LATEST_DB_VERSION = 39
+private const val LATEST_DB_VERSION = 40

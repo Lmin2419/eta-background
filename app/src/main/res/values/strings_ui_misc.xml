@@ -143,6 +143,9 @@
   <string name="provider_i18n_custom_body_err_not_object">Custom request body must be a JSON object ({...})</string>
   <string name="provider_i18n_custom_body_err_blank_key">Custom request body contains an empty field name</string>
   <string name="provider_i18n_custom_body_err_protected_key">Field \"%1$s\" is managed by the system and cannot be customized</string>
+  <string name="provider_i18n_max_output_tokens_label">Max output tokens (optional)</string>
+  <string name="provider_i18n_max_output_tokens_invalid">Max output tokens must be a positive whole number</string>
+  <string name="provider_i18n_max_output_tokens_fallback">Leave blank to use the catalog default (%1$s tokens)</string>
   <string name="provider_i18n_gemini_platform">Platform</string>
   <string name="provider_i18n_gemini_vertex_summary">Standard Vertex AI endpoint (Gemini 4)</string>
   <string name="provider_i18n_gemini_ai_studio_summary">Native Interactions API (AI Studio API Key)</string>

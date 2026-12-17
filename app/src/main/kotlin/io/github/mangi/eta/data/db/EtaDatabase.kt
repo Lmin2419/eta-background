@@ -31,7 +31,7 @@ import androidx.room.migration.Migration
         ScheduledTaskRunEntity::class,
         SubagentSessionEntity::class,
     ],
-    version = 39,
+    version = 40,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -98,6 +98,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                     MIGRATION_36_37,
                     MIGRATION_37_38,
                     MIGRATION_38_39,
+                    MIGRATION_39_40,
                 )
                 .addCallback(object : Callback() {
                     override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -412,6 +413,20 @@ internal abstract class EtaDatabase : RoomDatabase() {
             if ("updated_at" !in existing) {
                 db.execSQL("ALTER TABLE conversation_groups ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("UPDATE conversation_groups SET updated_at = created_at")
+            }
+        }
+
+        /**
+         * v40（上游 b6308e2c 的 v37）：模型可覆写最大输出长度。目录给的 max_output_tokens 不动，
+         * 用户填的存在新列里，留空回落目录默认；远端刷新模型列表时保留用户填的值。
+         */
+        internal val MIGRATION_39_40 = Migration(39, 40) { db ->
+            val existing = db.query("PRAGMA table_info(provider_models)").use { cursor ->
+                val column = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(column) else null }.toSet()
+            }
+            if ("max_output_tokens_override" !in existing) {
+                db.execSQL("ALTER TABLE provider_models ADD COLUMN max_output_tokens_override INTEGER")
             }
         }
 

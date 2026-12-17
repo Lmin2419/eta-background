@@ -949,6 +949,14 @@ private fun ModelEditDialog(
         )
     }
     val contextError = contextWindowInputError(contextWindowOverrideText)
+    // 上游 4.0.2（b6308e2c）：最大输出长度可覆写；留空回落目录默认，和目录值相同就不存覆写。
+    var maxOutputText by remember(model.id, isNew) {
+        mutableStateOf(model.effectiveMaxOutputTokens?.toString().orEmpty())
+    }
+    val maxOutputValue = maxOutputText.trim().takeIf(String::isNotEmpty)?.toIntOrNull()
+    val maxOutputError = if (maxOutputText.isNotBlank() && (maxOutputValue == null || maxOutputValue <= 0)) {
+        stringResource(R.string.provider_i18n_max_output_tokens_invalid)
+    } else null
     var baseUrlOverride by remember(model.id, isNew) { mutableStateOf(model.normalizedBaseUrlOverride.orEmpty()) }
     val trimmedBaseUrlOverride = baseUrlOverride.trim()
     val showBaseUrlOverride = protocolOverride != null || trimmedBaseUrlOverride.isNotEmpty()
@@ -1005,6 +1013,7 @@ private fun ModelEditDialog(
         contextWindowOverride = contextWindowOverrideText.trim()
             .takeIf(String::isNotEmpty)
             ?.toInt(),
+        maxOutputTokensOverride = maxOutputValue?.takeUnless { it == model.maxOutputTokens },
         reasoningOverride = reasoningEnabled.takeIf { reasoningOverrideActive },
         customBody = (customBodyParsed as? io.github.mangi.eta.agent.model.CustomBodyFilter.ParseResult.Valid)
             ?.entries ?: model.customBody,
@@ -1093,6 +1102,31 @@ private fun ModelEditDialog(
                     },
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                TextField(
+                    value = maxOutputText,
+                    onValueChange = { value -> maxOutputText = value.filter(Char::isDigit) },
+                    label = stringResource(R.string.provider_i18n_max_output_tokens_label),
+                    singleLine = true,
+                    enabled = !isSaving,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                val catalogMaxOutput = model.maxOutputTokens
+                val maxOutputHint = maxOutputError ?: if (maxOutputText.isBlank() && catalogMaxOutput != null) {
+                    stringResource(R.string.provider_i18n_max_output_tokens_fallback, formatCompactTokenCount(catalogMaxOutput))
+                } else null
+                maxOutputHint?.let { hint ->
+                    Text(
+                        text = hint,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = if (maxOutputError != null) StatusError else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.height(16.dp))
                 // 弹窗内不再套卡片：卡片与弹窗同色看不出边界，内边距只会让这一段错开左缘。
                 Row(
@@ -1275,6 +1309,7 @@ private fun ModelEditDialog(
                 modelIdError == null &&
                 baseUrlOverrideError == null &&
                 contextError == null &&
+                maxOutputError == null &&
                 customBodyParsed is io.github.mangi.eta.agent.model.CustomBodyFilter.ParseResult.Valid,
             cancelEnabled = !isSaving,
             onCancel = onDismiss,

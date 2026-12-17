@@ -139,6 +139,9 @@
   <string name="provider_i18n_custom_body_err_not_object">自訂請求本文必須是 JSON 物件（{...}）</string>
   <string name="provider_i18n_custom_body_err_blank_key">自訂請求本文包含空欄位名稱</string>
   <string name="provider_i18n_custom_body_err_protected_key">欄位「%1$s」由系統管理，不能自訂</string>
+  <string name="provider_i18n_max_output_tokens_label">最大輸出長度（tokens，可不填）</string>
+  <string name="provider_i18n_max_output_tokens_invalid">最大輸出長度要填正整數</string>
+  <string name="provider_i18n_max_output_tokens_fallback">不填就用目錄給的預設值（%1$s tokens）</string>
   <string name="provider_i18n_gemini_platform">接入平台</string>
   <string name="provider_i18n_gemini_vertex_summary">標準 Vertex AI 接入（Gemini 4）</string>
   <string name="provider_i18n_gemini_ai_studio_summary">原生 Interactions API（AI Studio API Key）</string>

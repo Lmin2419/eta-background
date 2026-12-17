@@ -374,7 +374,7 @@ internal object RuntimeConfigRepository {
             model = model.modelId.trim(),
             modelDisplayName = model.displayName.trim(),
             contextWindow = model.effectiveContextWindow,
-            maxOutputTokens = model.maxOutputTokens,
+            maxOutputTokens = model.effectiveMaxOutputTokens,
             supportsImageInput = !model.isKnownTextOnly,
             supportsTemperature = model.supportsTemperature,
             reasoningReplayField = model.normalizedReasoningField,

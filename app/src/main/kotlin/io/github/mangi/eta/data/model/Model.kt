@@ -14,6 +14,7 @@ data class Model(
     val contextWindow: Int? = null,
     val contextWindowOverride: Int? = null,
     val maxOutputTokens: Int? = null,
+    val maxOutputTokensOverride: Int? = null,
     val inputModalities: List<String> = listOf(TEXT_MODALITY),
     val outputModalities: List<String> = listOf(TEXT_MODALITY),
     val attachment: Boolean? = null,
@@ -35,6 +36,9 @@ data class Model(
     /** 上游 c60694e6：用户手填的优先，没填就用模型目录里的窗口（以前只认手填，自动压缩没有阈值可比）。 */
     val effectiveContextWindow: Int?
         get() = contextWindowOverride ?: contextWindow
+
+    val effectiveMaxOutputTokens: Int?
+        get() = maxOutputTokensOverride ?: maxOutputTokens
 
     val effectiveReasoning: Boolean?
         get() = reasoningOverride ?: reasoning
