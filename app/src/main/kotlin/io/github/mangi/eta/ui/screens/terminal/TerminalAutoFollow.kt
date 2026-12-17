@@ -276,12 +276,18 @@ internal fun TerminalScrollToBottomButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 时长走 EtaMotion 令牌（减少动效时统一放慢、不弹）。
+    val motion = EtaTheme.motion
     val alpha = transition.animateFloat(
-        transitionSpec = { if (targetState) tween(160) else tween(100) },
+        transitionSpec = {
+            if (targetState) tween(motion.short, easing = motion.standard) else tween(motion.micro, easing = motion.accelerate)
+        },
         label = "terminalScrollToBottomAlpha",
     ) { visible -> if (visible) 1f else 0f }
     val scale = transition.animateFloat(
-        transitionSpec = { if (targetState) tween(180) else tween(120) },
+        transitionSpec = {
+            if (targetState) tween(motion.short, easing = motion.emphasizedDecelerate) else tween(motion.micro, easing = motion.accelerate)
+        },
         label = "terminalScrollToBottomScale",
     ) { visible -> if (visible) 1f else 0.84f }
 
