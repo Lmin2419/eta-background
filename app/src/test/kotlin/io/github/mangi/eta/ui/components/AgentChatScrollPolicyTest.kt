@@ -120,6 +120,28 @@ class AgentChatScrollPolicyTest {
     }
 
     @Test
+    fun loadingEarlierHistoryDoesNotReanchorToTheBottom() {
+        // 上游 72a08c84：往上加载更早记录时列表前插内容，即使一时测到「在底部」也不自动重新贴底。
+        assertFalse(
+            resolveKeepBottomAnchored(
+                current = false,
+                isUserDragging = false,
+                isAtBottom = true,
+                suppressAutoReanchor = true,
+            )
+        )
+        // 用户自己拖到底仍然算贴底。
+        assertTrue(
+            resolveKeepBottomAnchored(
+                current = false,
+                isUserDragging = true,
+                isAtBottom = true,
+                suppressAutoReanchor = true,
+            )
+        )
+    }
+
+    @Test
     fun growingTailOnlyScrollsByTheOverflowDistance() {
         assertEquals(
             BottomFollowDecision(scrollByPx = 24),

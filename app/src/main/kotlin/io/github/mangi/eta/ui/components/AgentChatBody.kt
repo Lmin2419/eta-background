@@ -100,10 +100,12 @@ import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.AgentModelPickerUiState
+import io.github.mangi.eta.ui.model.LiveTurnUsageUi
 import io.github.mangi.eta.ui.model.MessageEditUiState
 import io.github.mangi.eta.ui.model.PendingFileReferenceUi
 import io.github.mangi.eta.ui.model.PendingImageUi
 import io.github.mangi.eta.ui.model.QueuedMessageUi
+import io.github.mangi.eta.ui.model.SessionStatsPrefixState
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
@@ -187,6 +189,8 @@ internal fun AgentChatBody(
     onOpenBrowser: () -> Unit,
     hasEarlierMessages: Boolean = false,
     messageStartIndex: Int = 0,
+    earlierStatsPrefix: SessionStatsPrefixState = SessionStatsPrefixState.Empty,
+    liveTurnUsage: LiveTurnUsageUi? = null,
     historyLoadState: ConversationHistoryLoadState = ConversationHistoryLoadState.Idle,
     onLoadEarlierMessages: () -> Unit = {},
     onHistoryViewportChanged: (Boolean) -> Unit = {},
@@ -209,8 +213,13 @@ internal fun AgentChatBody(
     val isKeyboardVisible = imeBottomPx > 0
     val browserSnapshot = LocalAgentBrowserSession.current?.snapshots?.collectAsState()?.value
         ?: BrowserSessionSnapshot()
-    val contextUsage = remember(messages, modelPickerState.selectedModel) {
-        latestContextUsage(messages, modelPickerState.selectedModel)
+    val contextUsage = remember(messages, earlierStatsPrefix, liveTurnUsage, modelPickerState.selectedModel) {
+        latestContextUsage(
+            messages = messages,
+            selectedModel = modelPickerState.selectedModel,
+            earlierStatsPrefix = earlierStatsPrefix,
+            liveTurnUsage = liveTurnUsage,
+        )
     }
 
     val visibleMessages = remember(messages, messageEdit?.targetMessageId, messageEdit?.preserveFollowingMessages) {
@@ -731,12 +740,15 @@ internal fun AgentConversationMessages(
         isAtBottom,
         keepBottomAnchored,
         pinnedKey,
+        historyLoadState,
     ) {
         if (!isListMeasured || pinnedKey != null) return@LaunchedEffect
         val next = resolveKeepBottomAnchored(
             current = keepBottomAnchored,
             isUserDragging = isUserDragging,
             isAtBottom = isAtBottom,
+            // 往上加载更早记录期间列表会前插内容，此时不自动重新贴底，避免把读者拽回底部。
+            suppressAutoReanchor = historyLoadState == ConversationHistoryLoadState.Loading,
         )
         if (next != keepBottomAnchored) {
             onBottomAnchorChanged(next)
@@ -779,7 +791,8 @@ internal fun AgentConversationMessages(
         hasEarlier = hasEarlierOnPage,
         loadState = historyLoadState,
         enabled = historyPagingEnabled(pageStreaming, historyWhileStreaming, editTargetMessageId != null),
-        canReleasePages = !isTailRendering && !isBottomSettling,
+        // 输出中可以往上翻更早的记录（只前插不可变的旧前缀），但不自动释放旧页，免得打断阅读或和尾部写入抢。
+        canReleasePages = !pageStreaming && !isTailRendering && !isBottomSettling,
         keepBottomAnchored = keepBottomAnchored,
         onBottomAnchorChanged = onBottomAnchorChanged,
         onLoadEarlier = onLoadEarlierMessages,
@@ -1462,8 +1475,10 @@ internal fun resolveKeepBottomAnchored(
     current: Boolean,
     isUserDragging: Boolean,
     isAtBottom: Boolean,
+    suppressAutoReanchor: Boolean = false,
 ): Boolean = when {
     isUserDragging -> isAtBottom
+    suppressAutoReanchor -> current
     isAtBottom -> true
     else -> current
 }
@@ -1488,8 +1503,8 @@ private fun EmptyChatState(showSuggestions: Boolean, onSuggestionClick: (String)
 }
 
 /**
- * 往上翻时能不能取更早的记录：编辑消息时不取；输出中默认不取（手机对话流式时避免列表跳动），
- * 电脑会话例外——它的任务一跑就很久，输出中也要能翻出更早的记录。
+ * 往上翻时能不能取更早的记录：编辑消息时不取。输出中能不能取由调用方决定：
+ * 手机对话（上游 72a08c84 起只前插不可变旧前缀，不碰流式尾部）和电脑会话都允许。
  */
 internal fun historyPagingEnabled(isStreaming: Boolean, whileStreaming: Boolean, editing: Boolean): Boolean =
     (!isStreaming || whileStreaming) && !editing
