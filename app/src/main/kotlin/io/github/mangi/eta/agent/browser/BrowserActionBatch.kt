@@ -8,10 +8,15 @@ import org.json.JSONObject
 internal object BrowserActionBatch {
     const val MAX_STEPS = 8
     val singleActions = setOf(
-        "navigate", "get_readable", "get_text", "find_elements", "click", "type", "scroll",
-        "screenshot", "get_page_info", "go_back", "go_forward", "reload", "wait_for_selector", "get_responses",
+        "navigate", "snapshot", "get_readable", "get_text", "find_elements", "click", "fill", "type",
+        "select_option", "set_checked", "press_key", "scroll", "swipe", "screenshot", "get_page_info",
+        "go_back", "go_forward", "reload", "wait_for", "wait_for_selector", "handle_dialog",
+        "set_viewport_mode", "get_responses",
     )
-    val inputActions = setOf("click", "type", "scroll", "go_back", "go_forward", "reload", "navigate")
+    val inputActions = setOf(
+        "click", "fill", "type", "select_option", "set_checked", "press_key", "scroll", "swipe",
+        "go_back", "go_forward", "reload", "navigate", "handle_dialog", "set_viewport_mode",
+    )
 
     fun parse(args: JSONObject): List<JSONObject> {
         val actions = args.optJSONArray("actions") ?: throw JSONException("batch 需要 actions 数组")
@@ -21,12 +26,12 @@ internal object BrowserActionBatch {
             val name = step.optString("action")
             if (name !in singleActions) throw JSONException("actions[$index].action 无效，不支持嵌套 batch")
             if (name == "navigate" && step.optString("url").isBlank()) throw JSONException("navigate 缺少 url")
-            if (name == "type" && step.opt("text") !is String) throw JSONException("type 缺少 text")
-            if (name in setOf("click", "type")) {
-                val selector = step.optString("selector").isNotBlank()
+            if (name in setOf("type", "fill") && step.opt("text") !is String) throw JSONException("$name 缺少 text")
+            if (name in setOf("click", "type", "fill")) {
+                val selector = step.optString("selector").isNotBlank() || step.optString("ref").isNotBlank()
                 val x = step.opt("coordinate_x") as? Number
                 val y = step.opt("coordinate_y") as? Number
-                if (!selector && (x == null || y == null)) throw JSONException("$name 需要 selector 或整数坐标")
+                if (!selector && (x == null || y == null)) throw JSONException("$name 需要 ref、selector 或整数坐标")
                 listOf("coordinate_x", "coordinate_y").forEach { key ->
                     if (step.has(key)) {
                         val coordinate = (step.opt(key) as? Number)?.toDouble()

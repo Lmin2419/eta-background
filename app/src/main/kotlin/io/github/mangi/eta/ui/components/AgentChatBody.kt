@@ -1,5 +1,12 @@
 package io.github.mangi.eta.ui.components
 
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.width
+import io.github.mangi.eta.agent.browser.AgentBrowserSession
+import io.github.mangi.eta.ui.screens.browser.BrowserCompanionPane
+import io.github.mangi.eta.ui.screens.browser.ChatBrowserDockStage
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.mutableFloatStateOf
@@ -211,8 +218,59 @@ internal fun AgentChatBody(
     val density = LocalDensity.current
     val imeBottomPx = WindowInsets.ime.getBottom(density)
     val isKeyboardVisible = imeBottomPx > 0
-    val browserSnapshot = LocalAgentBrowserSession.current?.snapshots?.collectAsState()?.value
+    val browserSession = LocalAgentBrowserSession.current
+    val browserSnapshot = browserSession?.snapshots?.collectAsState()?.value
         ?: BrowserSessionSnapshot()
+    // 宽屏（≥840dp）在聊天右侧放伴随浏览器；手机由输入框上方的浏览舞台承接。
+    val windowWidthDp = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+    val isCompanionSupported = windowWidthDp >= BrowserCompanionMinWindowWidth
+    var companionDismissed by rememberSaveable(browserSession.hashCode()) { mutableStateOf(false) }
+    var companionHadStreaming by remember(browserSession) { mutableStateOf(isStreaming) }
+    var companionActiveInTurn by remember(browserSession) { mutableStateOf(browserSnapshot.isAgentActive) }
+    LaunchedEffect(isStreaming) {
+        if (isStreaming) {
+            companionActiveInTurn = browserSnapshot.isAgentActive || browserSnapshot.needsUserAttention
+        }
+    }
+    LaunchedEffect(browserSnapshot.isAgentActive, browserSnapshot.needsUserAttention) {
+        if (browserSnapshot.isAgentActive || browserSnapshot.needsUserAttention) {
+            companionActiveInTurn = true
+            companionDismissed = false
+        }
+    }
+    LaunchedEffect(
+        isCompanionSupported,
+        isStreaming,
+        browserSnapshot.available,
+        browserSnapshot.isUserControlling,
+        browserSnapshot.needsUserAttention,
+    ) {
+        if (!isCompanionSupported || browserSession == null) return@LaunchedEffect
+        if (isStreaming) {
+            companionHadStreaming = true
+            return@LaunchedEffect
+        }
+        if (!companionHadStreaming || !browserSnapshot.available) return@LaunchedEffect
+        if (browserSnapshot.isUserControlling || browserSnapshot.needsUserAttention) {
+            browserSession.setIdlePaused(false)
+            companionHadStreaming = false
+            return@LaunchedEffect
+        }
+        // 本轮结束后稍停再收起伴随栏，随后暂停页面渲染，空闲一段时间再释放页面。
+        if (companionActiveInTurn) delay(1_100L)
+        companionDismissed = true
+        companionHadStreaming = false
+        companionActiveInTurn = false
+        delay(280L)
+        browserSession.setIdlePaused(true)
+        delay(90_000L)
+        browserSession.releaseIdlePageAsync()
+    }
+    val showCompanionPane = isCompanionSupported &&
+        browserSession != null &&
+        browserSnapshot.available &&
+        !companionDismissed &&
+        (companionActiveInTurn || browserSnapshot.isAgentActive || browserSnapshot.isUserControlling || browserSnapshot.needsUserAttention)
     val contextUsage = remember(messages, earlierStatsPrefix, liveTurnUsage, modelPickerState.selectedModel) {
         latestContextUsage(
             messages = messages,
@@ -294,6 +352,7 @@ internal fun AgentChatBody(
         LocalRecheckAction provides recheck, LocalTurnSegments provides segmentsOf, LocalMessageSelection provides selection) {
     SpeechPlaybackHost {
         SpeechAutoReadAloud(messages = messages, isStreaming = isStreaming)
+        Row(modifier = modifier.fillMaxSize()) {
         AgentChatScaffold(
             visibleMessages = visibleMessages,
             hasMessages = visibleMessages.isNotEmpty() || hasEarlierMessages,
@@ -355,7 +414,17 @@ internal fun AgentChatBody(
             onSelectReplyCandidate = onSelectReplyCandidate,
             onSuggestionClick = { prompt -> draftRequest.value = ChatDraftRequest(prompt, (draftRequest.value?.sequence ?: 0L) + 1L) },
             onRunTraceClick = onRunTraceClick,
-            onOpenBrowser = onOpenBrowser,
+            onOpenBrowser = {
+                if (isCompanionSupported && browserSession != null && browserSnapshot.available && companionDismissed) {
+                    companionDismissed = false
+                } else {
+                    onOpenBrowser()
+                }
+            },
+            browserSession = browserSession,
+            browserSnapshot = browserSnapshot,
+            isKeyboardVisible = isKeyboardVisible,
+            suppressedByCompanionPane = showCompanionPane,
             currentBrowserMessageId = currentBrowserMessageId,
             hasEarlierMessages = hasEarlierMessages,
             messageStartIndex = messageStartIndex,
@@ -365,8 +434,34 @@ internal fun AgentChatBody(
             historyWhileStreaming = historyWhileStreaming,
             emptyContent = emptyContent,
             inputPlaceholderOverride = inputPlaceholderOverride,
-            modifier = modifier,
+            modifier = Modifier.weight(1f),
         )
+        if (isCompanionSupported && browserSession != null) {
+            val uiMotion = EtaTheme.motion
+            AnimatedVisibility(
+                visible = showCompanionPane,
+                enter = fadeIn(tween(uiMotion.short)) +
+                    expandHorizontally(animationSpec = uiMotion.follow(), expandFrom = Alignment.End),
+                exit = fadeOut(tween(uiMotion.exitDuration(uiMotion.short))) +
+                    shrinkHorizontally(animationSpec = uiMotion.follow(), shrinkTowards = Alignment.End),
+            ) {
+                BrowserCompanionPane(
+                    session = browserSession,
+                    snapshot = browserSnapshot,
+                    topInset = 0.dp,
+                    onOpenFullBrowser = onOpenBrowser,
+                    onDismiss = {
+                        browserSession.setInlineUserControl(false)
+                        companionDismissed = true
+                        if (!isStreaming && !browserSnapshot.isAgentActive) {
+                            browserSession.releaseIdlePageAsync()
+                        }
+                    },
+                    modifier = Modifier.width((windowWidthDp * 0.44f).coerceIn(380.dp, 540.dp)),
+                )
+            }
+        }
+        }
     }
 }
 }
@@ -421,6 +516,10 @@ private fun AgentChatScaffold(
     onSuggestionClick: (String) -> Unit,
     onRunTraceClick: () -> Unit,
     onOpenBrowser: () -> Unit,
+    browserSession: AgentBrowserSession? = null,
+    browserSnapshot: BrowserSessionSnapshot = BrowserSessionSnapshot(),
+    isKeyboardVisible: Boolean = false,
+    suppressedByCompanionPane: Boolean = false,
     currentBrowserMessageId: String?,
     hasEarlierMessages: Boolean,
     messageStartIndex: Int,
@@ -506,6 +605,12 @@ private fun AgentChatScaffold(
                 onCancelMessageEdit = onCancelMessageEdit,
                 placeholderOverride = inputPlaceholderOverride,
                 backgroundCompacting = backgroundCompacting,
+                browserSession = browserSession,
+                browserSnapshot = browserSnapshot,
+                isStreamingReplyText = isStreaming && visibleMessages.lastOrNull() is AgentMessageUi,
+                isKeyboardVisible = isKeyboardVisible,
+                suppressedByCompanionPane = suppressedByCompanionPane,
+                onOpenBrowser = onOpenBrowser,
             ) else Spacer(Modifier.height(12.dp).navigationBarsPadding().imePadding())
             }
             }
@@ -1421,7 +1526,35 @@ private fun AgentChatBottomBar(
     onCancelMessageEdit: () -> Unit,
     backgroundCompacting: Boolean = false,
     placeholderOverride: String? = null,
+    browserSession: AgentBrowserSession? = null,
+    browserSnapshot: BrowserSessionSnapshot = BrowserSessionSnapshot(),
+    isStreamingReplyText: Boolean = false,
+    isKeyboardVisible: Boolean = false,
+    suppressedByCompanionPane: Boolean = false,
+    onOpenBrowser: () -> Unit = {},
 ) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    if (browserSession != null) {
+        // 浏览舞台悬浮在输入胶囊上方，和输入框同宽；本轮没用浏览器时完全不占位。
+        ChatBrowserDockStage(
+            session = browserSession,
+            snapshot = browserSnapshot,
+            isStreaming = isStreaming,
+            isStreamingReplyText = isStreamingReplyText,
+            isKeyboardVisible = isKeyboardVisible,
+            hasInputDeckConflict = queuedMessages.isNotEmpty() ||
+                pendingImages.isNotEmpty() ||
+                pendingFileReferences.isNotEmpty() ||
+                messageEdit != null,
+            suppressedByCompanionPane = suppressedByCompanionPane,
+            glassBackdrop = LocalEtaGlassBackdrop.current,
+            onOpenFullBrowser = onOpenBrowser,
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+        )
+    }
     ChatComposerSurface(showFade = showFade) {
         AgentChatInputBar(
             input = input,
@@ -1463,7 +1596,11 @@ private fun AgentChatBottomBar(
             backgroundCompacting = backgroundCompacting,
         )
     }
+    }
 }
+
+/** 窗口宽度达到这个值时，浏览器以右侧伴随栏出现（与上游宽屏停靠阈值一致）。 */
+internal val BrowserCompanionMinWindowWidth = 840.dp
 
 private const val BOTTOM_FOLLOW_RESPONSE_SECONDS = 0.085f
 private const val BOTTOM_FOLLOW_MAX_FRAME_SECONDS = 0.05f

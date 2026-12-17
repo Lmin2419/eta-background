@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.browser.BrowserSessionSnapshot
+import io.github.mangi.eta.agent.browser.BrowserViewportMode
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -66,6 +67,7 @@ internal fun BrowserAddressBar(
     onBack: () -> Unit,
     onForward: () -> Unit,
     onRefreshOrStop: () -> Unit,
+    onToggleViewportMode: () -> Unit,
     onOpenExternal: () -> Unit,
     onClosePage: () -> Unit,
     onClearData: () -> Unit,
@@ -155,6 +157,18 @@ internal fun BrowserAddressBar(
         }
         BrowserOverflowMenu(
             items = listOf(
+                BrowserMenuItem(
+                    text = stringResource(
+                        if (snapshot.viewportMode == BrowserViewportMode.DESKTOP) {
+                            R.string.browser_stage_mobile_mode
+                        } else {
+                            R.string.browser_stage_desktop_mode
+                        },
+                    ),
+                    enabled = !actionPending,
+                    icon = if (snapshot.viewportMode == BrowserViewportMode.DESKTOP) EtaSymbols.Smartphone else EtaSymbols.Computer,
+                    onClick = onToggleViewportMode,
+                ),
                 BrowserMenuItem(
                     text = stringResource(R.string.browser_open_external),
                     enabled = snapshot.url.startsWith("http://") || snapshot.url.startsWith("https://"),

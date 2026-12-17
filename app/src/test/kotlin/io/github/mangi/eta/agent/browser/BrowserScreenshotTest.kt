@@ -66,12 +66,13 @@ class BrowserScreenshotTest {
         AgentBrowserSession::class.java.getDeclaredField("activeOperationEpoch").apply { isAccessible = true }.setLong(session, 1L)
         val state = AgentBrowserSession::class.java.getDeclaredField("documentState").apply { isAccessible = true }.get(session) as BrowserDocumentState
         state.markDomReady(state.generation)
-        val capture = AgentBrowserSession::class.java.getDeclaredMethod("captureReadyViewport", WebView::class.java).apply { isAccessible = true }
+        val capture = AgentBrowserSession::class.java.getDeclaredMethod("captureReadyViewportBitmap", WebView::class.java).apply { isAccessible = true }
         try {
-            val result = capture.invoke(session, view) as BrowserImage
+            val result = capture.invoke(session, view) as android.graphics.Bitmap
             assertEquals(2, draws)
             assertEquals(100, result.width)
             assertEquals(false, state.visualReady)
+            result.recycle()
         } finally { view.destroy() }
     }
 
