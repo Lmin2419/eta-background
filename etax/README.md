@@ -77,7 +77,7 @@
 
 **更新电脑插件**：插件是链接安装的，在电脑上进到仓库目录执行 `git pull`，然后重启 DSH。桌面版从托盘完全退出再打开；只用网页版的，重启 `dsh web`。执行 `curl http://127.0.0.1:7788/v1/health`，应看到 `"version":"1.0.1"` 和 `"dsh":{"version":"0.2.1-rc.2",…}`。手机不更新也能用新插件，但要新手机版才会把旧式提醒用不了的按钮藏起来。
 
-新增 / 改动测试：`Stage81NotificationTest` 加锁屏版按钮、进度和锁定时公开显示；`AgentExecutionServiceTest` 加暂停、排队时撤掉重发，以及手机有暂停任务时电脑胶囊让开；`DesktopLinkNotificationTest` 加电脑同步的锁屏版；`DesktopScreensRenderTest` 加旧式提醒的详情、新建、修改截图。插件单元测试 76 个全过（新增 0.2.1 的提醒、工作区、搜索、账本 4 个）。在真实的 DSH 0.2.1-rc.2 上探测 47 项手机操作，41 项成功。其余 6 项是 0.2.1 本身不支持（立即执行、暂停、不选会话新建、已读、重试）或测试部署关掉了（会话搜索）。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/50019998362)（构建自 `0c62704`）。测试与 Lint、页面巡检、签名构建都通过。新增 / 改动测试：`Stage81NotificationTest` 加锁屏版按钮、进度和锁定时公开显示；`AgentExecutionServiceTest` 加暂停、排队时撤掉重发，以及手机有暂停任务时电脑胶囊让开；`DesktopLinkNotificationTest` 加电脑同步的锁屏版；`DesktopScreensRenderTest` 加旧式提醒的详情、新建、修改截图。插件单元测试 76 个全过（新增 0.2.1 的提醒、工作区、搜索、账本 4 个）。在真实的 DSH 0.2.1-rc.2 上探测 47 项手机操作，41 项成功。其余 6 项是 0.2.1 本身不支持（立即执行、暂停、不选会话新建、已读、重试）或测试部署关掉了（会话搜索）。
 
 <a id="release-2026121707"></a>
 

@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121707 · Browser engine 2.0: see the web page right in the chat**
+**3.3.5 · 2026121708 · Live updates no longer overlap, cover-screen lock buttons are labelled, desktop plugin works with DSH 0.2.1**
 
-When Pangxiaopang uses the browser, a live view of the page and the current action appears above the message field. You can take over and hand it back, and wide tablets show it as a side pane. Pages load in desktop layout by default. Elements get short numbers before they are clicked, embedded sign-in and payment frames can be used, and new actions cover dropdowns, checkboxes, keys, swipes, waits and page dialogs. Pages can no longer jump to other apps. Our batch steps, step time limits and screenshot readiness checks are kept. This completes the upstream 4.0.2 merge.
+When a phone task is paused, queued, or another live update is already showing, the desktop "N running" chip no longer asks for the Super Island, so it can't overlap "Thinking". Closing a flip phone now counts as locking, so the cover-screen lock card shows labelled buttons and progress, and desktop sync has its own lock-screen version. Desktop plugin 1.0.1 supports DSH 0.2.1-rc.2: workspace browsing, file search and the per-turn ledger work, scheduled tasks are treated as reminders sent into an existing conversation, and the phone hides the buttons 0.2.1 can't support and says why.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121707.apk](https://github.com/Lmin2419/eta-background/actions/runs/49987104229) · [Changelog](etax/README.md#release-2026121707)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121708.apk](https://github.com/Lmin2419/eta-background/actions/runs/50019998362) · [Changelog](etax/README.md#release-2026121708)
 
 ## What this branch adds
 
