@@ -80,7 +80,7 @@
 
 **没跟的部分**：上游打开伴随窗格时会把左侧会话栏收起；我们的会话栏是常驻的，改成上面那条按聊天区宽度判断。
 
-新增 / 改动测试：随上游带入 `BrowserEngine20Test`（短 ref、遮挡、标注、跨源框架、视口切换）、`BrowserDockStageTest`（舞台三态与收起规则）；`BrowserScreenshotTest` 的首帧空白重试改测新的取图入口；浏览器、工具目录、提示词、轨迹、动效和字号规范相关测试全部通过。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49987104229)（构建自 `de36807`）。测试与 Lint、页面巡检、签名构建都通过。新增 / 改动测试：随上游带入 `BrowserEngine20Test`（短 ref、遮挡、标注、跨源框架、视口切换）、`BrowserDockStageTest`（舞台三态与收起规则）；`BrowserScreenshotTest` 的首帧空白重试改测新的取图入口；浏览器、工具目录、提示词、轨迹、动效和字号规范相关测试全部通过。
 
 <a id="release-2026121706"></a>
 

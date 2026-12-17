@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121706 · Upstream 4.0.2 batches 1–5 and the top-edge glow**
+**3.3.5 · 2026121707 · Browser engine 2.0: see the web page right in the chat**
 
-Brings in the upstream 4.0.2 fixes, two-step tool lookup and remote OAuth sign-in for MCP, custom request bodies for providers and models, per-model output limits, whole-conversation usage stats with scrolling back during output, and screen-control haptics and effects that fire with the action plus better nested scrolling. The running glow can now be a full border or a strip along the top edge of the screen.
+When Pangxiaopang uses the browser, a live view of the page and the current action appears above the message field. You can take over and hand it back, and wide tablets show it as a side pane. Pages load in desktop layout by default. Elements get short numbers before they are clicked, embedded sign-in and payment frames can be used, and new actions cover dropdowns, checkboxes, keys, swipes, waits and page dialogs. Pages can no longer jump to other apps. Our batch steps, step time limits and screenshot readiness checks are kept. This completes the upstream 4.0.2 merge.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121706.apk](https://github.com/Lmin2419/eta-background/actions/runs/49981159294) · [Changelog](etax/README.md#release-2026121706)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121707.apk](https://github.com/Lmin2419/eta-background/actions/runs/49987104229) · [Changelog](etax/README.md#release-2026121707)
 
 ## What this branch adds
 
