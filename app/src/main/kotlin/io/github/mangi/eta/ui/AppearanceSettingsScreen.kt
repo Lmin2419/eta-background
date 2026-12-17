@@ -49,6 +49,12 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     summary = stringResource(R.string.appearance_runtime_glow_summary),
                     onCheckedChange = { enabled -> update { it.copy(runtimeGlowEnabled = enabled) } })
                 EtaPreferenceDivider(hasLeading = false)
+                // 2026121702：流光亮在屏幕四周，还是只在最上沿一道光条。
+                EtaOverlayDropdownPreference(title = stringResource(R.string.appearance_runtime_glow_shape),
+                    items = listOf(stringResource(R.string.appearance_runtime_glow_shape_edge), stringResource(R.string.appearance_runtime_glow_shape_top)),
+                    selectedIndex = appearance.runtimeGlowShape.ordinal, enabled = appearance.runtimeGlowEnabled,
+                    onSelectedIndexChange = { n -> update { it.copy(runtimeGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.entries[n]) } })
+                EtaPreferenceDivider(hasLeading = false)
                 EtaSwitchPreference(title = stringResource(R.string.appearance_swipe_dismiss), checked = appearance.swipeDismissEnabled,
                     onCheckedChange = { enabled -> update { it.copy(swipeDismissEnabled = enabled) } })
                 EtaPreferenceDivider(hasLeading = false)

@@ -1487,7 +1487,10 @@
   <string name="chat_queue_images_only">[%1$d images]</string>
   <string name="chat_queue_files_only">[%1$d files]</string>
   <string name="appearance_runtime_glow">Running Edge Light</string>
-  <string name="appearance_runtime_glow_summary">While Pangxiaopang operates your screen, a thin light runs around the edges. Background work shows in Live Updates instead.</string>
+  <string name="appearance_runtime_glow_summary">While Pangxiaopang operates your screen, a thin light glows along the screen edge. Background work shows in Live Updates instead.</string>
+  <string name="appearance_runtime_glow_shape">Light Style</string>
+  <string name="appearance_runtime_glow_shape_edge">Full Border</string>
+  <string name="appearance_runtime_glow_shape_top">Top Strip</string>
     <string name="background_task_preparing">Preparing task</string>
     <string name="background_task_waiting_gui">Waiting for foreground control</string>
     <string name="background_preview_paused">You\'re in control</string>

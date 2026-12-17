@@ -28,6 +28,7 @@ class AppearanceSettingsRepositoryTest {
             runtimeGlowEnabled = false,
             runtimeGlowIntensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.STANDARD,
             runtimeGlowStyle = io.github.mangi.eta.data.model.AppearanceGlowStyle.FULL,
+            runtimeGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.TOP_BAR,
             taskCompletionAlertsEnabled = false,
             accentColor = AppearanceAccentColor.CUSTOM,
             customAccentArgb = 0xFF8E44AD,

@@ -135,6 +135,8 @@ internal fun AgentOverlayGlow(
     intensity: io.github.mangi.eta.data.model.AppearanceGlowIntensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT,
     /** 窗口出现时先跑一遍「开始」流光。 */
     startSweep: Boolean = false,
+    /** 亮在屏幕四周，还是只在最上沿一道光条（2026121702）。 */
+    shape: io.github.mangi.eta.data.model.AppearanceGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE,
 ) {
     val phase = state.phase
     if (phase != AgentOverlayPhase.RUNNING && phase != AgentOverlayPhase.PAUSED) return
@@ -148,7 +150,18 @@ internal fun AgentOverlayGlow(
         if (sweep.value < 1f) sweep.animateTo(1f, tween(AmbientGlowPolicy.START_SWEEP_MS, easing = LinearEasing))
     }
     val reveal by animateFloatAsState(if (shown) 1f else 0f, tween(motion.long, easing = motion.emphasizedDecelerate), label = "edge_reveal")
-    val rotation = if (running && !motion.reduceMotion) {
+    val topBar = shape == io.github.mangi.eta.data.model.AppearanceGlowShape.TOP_BAR
+    // 顶部光条：亮光从正中往两侧流，一次 2.4 秒；减弱动效时停住。
+    val flow = if (running && topBar && !motion.reduceMotion) {
+        val transition = rememberInfiniteTransition(label = "top_bar_light")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(TopBarGeometry.FLOW_MS, easing = LinearEasing), RepeatMode.Restart),
+            label = "top_bar_flow",
+        )
+    } else null
+    val rotation = if (running && !topBar && !motion.reduceMotion) {
         val transition = rememberInfiniteTransition(label = "edge_light")
         transition.animateFloat(
             initialValue = 0f,
@@ -169,6 +182,17 @@ internal fun AgentOverlayGlow(
             val settle = reveal * (0.25f + 0.75f * sweep.value)
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
+                if (topBar) {
+                    // 顶部光条没有绕圈的开场：随窗口淡入，亮光从正中冒出来往两侧流。
+                    if (running) {
+                        native.drawTopBar(edge, size.width, corners.radius, colors, flow?.value ?: TopBarGeometry.STILL_PHASE,
+                            intensity, density, reveal)
+                    } else {
+                        native.drawTopBar(edge, size.width, corners.radius, colors, 0f, intensity, density, reveal,
+                            pausedColor = pausedAccent.toArgb())
+                    }
+                    return@drawIntoCanvas
+                }
                 native.drawStartSweep(edge, size.width, sweep.value, colors, intensity, density)
                 if (running) {
                     val (halo, line) = strokePaints(edgeShader(colors, size.width, size.height, angle), 0, intensity, density, settle)
@@ -188,12 +212,13 @@ internal fun AgentOverlayGlow(
 }
 
 /**
- * 结束提示：任务都结束后，屏幕四周细光亮起再暗下去一次，然后调用 [onFinished] 收起窗口。
+ * 结束提示：任务都结束后，屏幕四周细光（或顶部光条）亮起再暗下去一次，然后调用 [onFinished] 收起窗口。
  */
 @Composable
 internal fun AgentOverlayEndPulse(
     corners: ScreenCornerRadii,
     intensity: io.github.mangi.eta.data.model.AppearanceGlowIntensity,
+    shape: io.github.mangi.eta.data.model.AppearanceGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE,
     onFinished: () -> Unit,
 ) {
     val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
@@ -208,7 +233,16 @@ internal fun AgentOverlayEndPulse(
         modifier = Modifier.fillMaxSize().drawBehind {
             val edge = screenEdgePath(size.width, size.height, corners, density)
             drawIntoCanvas { canvas ->
-                canvas.nativeCanvas.drawEndPulse(edge, size.width, size.height, progress.value, colors, intensity, density)
+                val value = progress.value
+                if (shape == io.github.mangi.eta.data.model.AppearanceGlowShape.TOP_BAR) {
+                    // 顶部光条的结束提示：光条亮一下再暗下去，亮光顺势流到两端。
+                    if (value > 0f && value < 1f) {
+                        canvas.nativeCanvas.drawTopBar(edge, size.width, corners.radius, colors, value, intensity, density,
+                            kotlin.math.sin(value * Math.PI).toFloat())
+                    }
+                } else {
+                    canvas.nativeCanvas.drawEndPulse(edge, size.width, size.height, value, colors, intensity, density)
+                }
             }
         }
     )

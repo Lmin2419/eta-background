@@ -119,6 +119,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private var windowManager: WindowManager? = null
     private var glowView: ComposeView? = null
     private var runtimeGlowEnabled = true
+    /** 流光亮在屏幕四周还是顶部光条（2026121702）。 */
+    private var runtimeGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE
     // 当前光效窗口是真的在画流光（而不是只为保持亮屏的 1×1 空窗口）。
     private var glowWindowVisual = false
     private var endPulseParams: WindowManager.LayoutParams? = null
@@ -205,8 +207,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         serviceScope.launch {
             AppearanceSettingsRepository.settingsFlow().collect { appearance ->
                 taskCompletionAlertsEnabled = appearance.taskCompletionAlertsEnabled
-                if (runtimeGlowEnabled != appearance.runtimeGlowEnabled) {
+                if (runtimeGlowEnabled != appearance.runtimeGlowEnabled || runtimeGlowShape != appearance.runtimeGlowShape) {
                     runtimeGlowEnabled = appearance.runtimeGlowEnabled
+                    runtimeGlowShape = appearance.runtimeGlowShape
                     glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
                     glowView = null
                     glowParams = null
@@ -1466,7 +1469,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing.value = true
                         onDispose { io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing.value = false }
                     }
-                    AgentOverlayGlow(state = ambientState.value, corners = corners, startSweep = true)
+                    AgentOverlayGlow(state = ambientState.value, corners = corners, startSweep = true, shape = runtimeGlowShape)
                 }
             }
             val glowLp = glowLayoutParams().apply {
@@ -1827,7 +1830,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val corners = screenCornerRadii()
         val intensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT
         val view = createOverlayComposeView {
-            AgentOverlayEndPulse(corners, intensity) { mainHandler.post { removeEndPulse() } }
+            AgentOverlayEndPulse(corners, intensity, runtimeGlowShape) { mainHandler.post { removeEndPulse() } }
         }
         val params = glowLayoutParams()
         runCatching { wm.addView(view, params) }

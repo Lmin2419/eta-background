@@ -23,6 +23,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.data.model.AppearanceGlowIntensity
+import io.github.mangi.eta.data.model.AppearanceGlowShape
 import io.github.mangi.eta.data.model.AppearanceGlowPalette
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.data.model.AppearanceSettings
@@ -83,8 +84,16 @@ class LiveAssistantGlowTest {
         AgentOverlayEndPulse(ScreenCornerRadii(24f, 24f, 24f, 24f), AppearanceGlowIntensity.STANDARD) {}
     }
 
-    private fun checkOverlay(shot: String, radius: Float, startSweep: Boolean) = checkOpenWindow(shot = shot) {
-        AgentOverlayGlow(AgentOverlayState(), ScreenCornerRadii(radius, radius, radius, radius), startSweep = startSweep)
+    // 2026121702：顶部光条（亮光从正中往两侧流）也要原地重画，不重组、不重建窗口。
+    @Test fun topBarRepaintsInPlace() = checkOverlay("top-bar", 50f, true, AppearanceGlowShape.TOP_BAR)
+    @Test fun squareScreenTopBarRepaintsInPlace() = checkOverlay("square-top-bar", 0f, false, AppearanceGlowShape.TOP_BAR)
+
+    @Test fun topBarCompletionFlashRepaintsDuringTheSamePulse() = checkOpenWindow(shot = "top-bar-completion", initialFrames = 9, finalFrames = 1) {
+        AgentOverlayEndPulse(ScreenCornerRadii(24f, 24f, 24f, 24f), AppearanceGlowIntensity.STANDARD, AppearanceGlowShape.TOP_BAR) {}
+    }
+
+    private fun checkOverlay(shot: String, radius: Float, startSweep: Boolean, shape: AppearanceGlowShape = AppearanceGlowShape.EDGE) = checkOpenWindow(shot = shot) {
+        AgentOverlayGlow(AgentOverlayState(), ScreenCornerRadii(radius, radius, radius, radius), startSweep = startSweep, shape = shape)
     }
 
     private fun checkOpenWindow(shot: String, initialFrames: Int = 90, finalFrames: Int = 5, content: @Composable () -> Unit) {

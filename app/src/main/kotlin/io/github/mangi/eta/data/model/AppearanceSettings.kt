@@ -25,6 +25,8 @@ data class AppearanceSettings(
     val runtimeGlowStyle: AppearanceGlowStyle = AppearanceGlowStyle.SMART,
     /** 「智能」流光在后台干活时的提示：摄像头外圈小光圈，或屏幕最上沿的流动光条（2026111624）。 */
     val runtimeGlowBackgroundMark: AppearanceGlowMark = AppearanceGlowMark.CAMERA,
+    /** 运行流光的样子：屏幕四周一圈，或只在屏幕最上沿一道流动光条（2026121702 加回）。 */
+    val runtimeGlowShape: AppearanceGlowShape = AppearanceGlowShape.EDGE,
     /** 摄像头小光圈的微调（dp）：左右、上下偏移，宽、高（0 = 按开孔自动）。 */
     val cameraRingOffsetXDp: Float = 0f,
     val cameraRingOffsetYDp: Float = 0f,
@@ -91,6 +93,26 @@ enum class AppearanceGlowMark(val persistedValue: String) {
     companion object {
         fun fromPersistedValue(value: String?): AppearanceGlowMark =
             entries.firstOrNull { it.persistedValue == value } ?: CAMERA
+    }
+}
+
+/**
+ * 运行流光的样子（2026121702）。都只在 AI 拿着屏幕操作权时亮（2026121102 起的规矩不变），区别只是亮在哪里。
+ */
+@Serializable
+enum class AppearanceGlowShape(val persistedValue: String) {
+    /** 屏幕四周一圈细光，接管时两道光从顶边正中分头跑一圈。 */
+    EDGE("edge"),
+    /** 只在屏幕最上沿一道光条，两端顺着屏幕圆角淡出，亮光从正中往两侧流；不挡状态栏下面的内容。 */
+    TOP_BAR("top_bar");
+
+    companion object {
+        /**
+         * 没存过时：2026121102 之前在「智能流光」里选过顶部光条（[AppearanceGlowMark.TOP_BAR]）的，沿用顶部光条。
+         */
+        fun fromPersistedValue(value: String?, legacyMark: String? = null): AppearanceGlowShape =
+            entries.firstOrNull { it.persistedValue == value }
+                ?: if (legacyMark == AppearanceGlowMark.TOP_BAR.persistedValue) TOP_BAR else EDGE
     }
 }
 

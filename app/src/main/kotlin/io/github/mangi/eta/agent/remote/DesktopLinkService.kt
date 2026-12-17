@@ -121,6 +121,11 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             }.collect { (wanted, look, phone) ->
 
                 val show = wanted && look.runtimeGlowEnabled && !phone
+                if (look.runtimeGlowShape != glowShape) {
+                    // 换了流光样式：亮着的话换一个窗口重画。
+                    glowShape = look.runtimeGlowShape
+                    if (visible) { updateGlow(false); updateGlow(true) }
+                }
                 if (show != visible) {
                     // 任务跑完（不是被手机流光顶掉、也不是关了开关）时亮一下「结束」提示。
                     if (!show && !wanted && !phone && look.runtimeGlowEnabled && glowView != null) showEndPulse()
@@ -257,6 +262,9 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     // ---- 流光 --------------------------------------------------------------
 
+    /** 流光样式跟外观设置走（2026121702）。 */
+    @Volatile private var glowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.EDGE
+
     private fun updateGlow(show: Boolean) {
         val context = AgentAccessibilityService.current() ?: this
         val wm = context.getSystemService(WindowManager::class.java) ?: return
@@ -269,7 +277,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val accessibility = AgentAccessibilityService.current() != null
         if (!accessibility && !Settings.canDrawOverlays(this)) return
         val view = overlayView(context) {
-            AgentOverlayGlow(state = AgentOverlayState.Initial, corners = cornerRadii(context), startSweep = true)
+            AgentOverlayGlow(state = AgentOverlayState.Initial, corners = cornerRadii(context), startSweep = true, shape = glowShape)
         }
 
         rotationWatcher.start()
@@ -326,7 +334,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val corners = cornerRadii(context)
         val intensity = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT
         val view = overlayView(context) {
-            io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse(corners, intensity) { scope.launch { removeEndPulse() } }
+            io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse(corners, intensity, glowShape) { scope.launch { removeEndPulse() } }
         }
         val params = glowParams(wm, accessibility)
         runCatching { wm.addView(view, params) }.onSuccess { endPulseView = view; endPulseParams = params }
