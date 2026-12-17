@@ -270,9 +270,10 @@ internal class RootShellDeviceController(
         if (AgentAccessibilityService.current() == null && !rootAvailable()) return accessibilityUnavailable()
         validatePoint(x, y)
         AgentAccessibilityService.current()?.let { service ->
+            val settleAnchor = service.currentUiActivitySequence()
             val result = service.gestureTap(x.toFloat(), y.toFloat())
             if (result.ok) {
-                waitForUiSettle("tap")
+                waitForUiSettle("tap", service, settleAnchor)
                 return nodeActionJson("tap", result)
             }
             if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
@@ -288,9 +289,10 @@ internal class RootShellDeviceController(
         validatePoint(x, y)
         val duration = durationMs.coerceIn(300, 3_000)
         AgentAccessibilityService.current()?.let { service ->
+            val settleAnchor = service.currentUiActivitySequence()
             val result = service.gestureTap(x.toFloat(), y.toFloat(), duration.toLong())
             if (result.ok) {
-                waitForUiSettle("long_press")
+                waitForUiSettle("long_press", service, settleAnchor)
                 return nodeActionJson("long_press", result.copy(method = "GESTURE_LONG_PRESS"))
             }
             if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
@@ -307,6 +309,7 @@ internal class RootShellDeviceController(
         validatePoint(x2, y2)
         val duration = durationMs.coerceIn(100, 2_000)
         AgentAccessibilityService.current()?.let { service ->
+            val settleAnchor = service.currentUiActivitySequence()
             val result = service.gestureSwipe(
                 x1.toFloat(),
                 y1.toFloat(),
@@ -315,7 +318,7 @@ internal class RootShellDeviceController(
                 duration.toLong(),
             )
             if (result.ok) {
-                waitForUiSettle("swipe")
+                waitForUiSettle("swipe", service, settleAnchor)
                 return nodeActionJson("swipe", result)
             }
             if (!GestureFallbackPolicy.mayFallbackToRoot(result.code)) {
@@ -326,7 +329,11 @@ internal class RootShellDeviceController(
         return inputCommand("input swipe $x1 $y1 $x2 $y2 $duration", "swipe")
     }
 
-    fun scroll(direction: String, amount: String = ""): String {
+    fun scroll(
+        direction: String,
+        amount: String = "",
+        onScrollDispatch: ((AgentAccessibilityService.ScrollVisualHint) -> Unit)? = null,
+    ): String {
         val parsed = ScrollDirection.parse(direction)
             ?: return scrollErrorJson(
                 "scroll",
@@ -337,7 +344,7 @@ internal class RootShellDeviceController(
         val parsedAmount = ScrollAmount.parse(amount)
             ?: return scrollErrorJson("scroll", parsed, "INVALID_ARGUMENT", "amount 仅支持 small/page")
         AgentAccessibilityService.current()?.let { service ->
-            return scrollActionJson("scroll", service.scrollCurrent(parsed, parsedAmount))
+            return scrollActionJson("scroll", service.scrollCurrent(parsed, parsedAmount, onScrollDispatch = onScrollDispatch))
         }
         if (!rootAvailable()) return accessibilityUnavailable()
         val beforeNodes = dumpUiNodes(120)
@@ -355,6 +362,7 @@ internal class RootShellDeviceController(
             maxNodes = 120,
             targetIndex = null,
             amount = parsedAmount,
+            onScrollDispatch = onScrollDispatch,
         )
     }
 
@@ -364,9 +372,10 @@ internal class RootShellDeviceController(
             return errorJson("TEXT_TOO_LONG", "input_text 最多支持 $MAX_INPUT_TEXT_CHARS 个字符")
         }
         AgentAccessibilityService.current()?.let { service ->
+            val settleAnchor = service.currentUiActivitySequence()
             val result = service.inputTextFocused(text)
             if (result.ok) {
-                waitForUiSettle("input_text")
+                waitForUiSettle("input_text", service, settleAnchor)
                 return nodeActionJson("input_text", service.verifySettledText(result))
             }
             return nodeActionJson("input_text", result)
@@ -389,9 +398,10 @@ internal class RootShellDeviceController(
             val snapshot = observation?.accessibilitySnapshot
             val verificationSnapshot = snapshot ?: service.captureNodeSnapshot(120)
             val verificationIndex = index ?: verificationSnapshot?.nodes?.firstOrNull { it.focused && it.editable }?.index
+            val settleAnchor = service.currentUiActivitySequence()
             val result = service.setTextNode(snapshot, index, text)
             if (result.ok) {
-                waitForUiSettle("replace_text")
+                waitForUiSettle("replace_text", service, settleAnchor)
                 return nodeActionJson("replace_text", service.verifySettledText(verificationSnapshot, verificationIndex, text, result))
             }
             return nodeActionJson("replace_text", result)
@@ -405,14 +415,20 @@ internal class RootShellDeviceController(
             json.put("tool", "clear_text").toString()
         }
 
-    fun tapElement(observation: ElementObservation, index: Int): String {
+    /** [onDispatch] 在点按真正派发时回调，给动效和震动用（上游 43df5196）。 */
+    fun tapElement(
+        observation: ElementObservation,
+        index: Int,
+        onDispatch: ((Rect) -> Unit)? = null,
+    ): String {
         val snapshot = observation.accessibilitySnapshot
         if (snapshot != null) {
             val service = AgentAccessibilityService.current()
                 ?: return errorJson("ACCESSIBILITY_UNAVAILABLE", "无障碍服务已断开，请重新观察屏幕")
-            val result = service.clickNode(snapshot, index)
+            val settleAnchor = service.currentUiActivitySequence()
+            val result = service.clickNode(snapshot, index, onDispatch = onDispatch)
             if (result.ok) {
-                waitForUiSettle("tap")
+                waitForUiSettle("tap", service, settleAnchor)
                 return nodeActionJson("tap_element", result)
             }
             return nodeActionJson("tap_element", result)
@@ -421,6 +437,7 @@ internal class RootShellDeviceController(
         val resolved = resolveUiAutomatorNode(observation, index)
             ?: return errorJson("STALE_NODE", "无法在当前界面唯一确认目标节点，请重新观察屏幕")
         val node = resolved.node
+        onDispatch?.invoke(node.bounds)
         return tap(node.centerX, node.centerY).rewriteTool("tap_element")
     }
 
@@ -428,14 +445,16 @@ internal class RootShellDeviceController(
         observation: ElementObservation,
         index: Int,
         durationMs: Int,
+        onDispatch: ((bounds: Rect, visualHoldMs: Int) -> Unit)? = null,
     ): String {
         val snapshot = observation.accessibilitySnapshot
         if (snapshot != null) {
             val service = AgentAccessibilityService.current()
                 ?: return errorJson("ACCESSIBILITY_UNAVAILABLE", "无障碍服务已断开，请重新观察屏幕")
-            val result = service.longClickNode(snapshot, index, durationMs.toLong())
+            val settleAnchor = service.currentUiActivitySequence()
+            val result = service.longClickNode(snapshot, index, durationMs.toLong(), onDispatch = onDispatch)
             if (result.ok) {
-                waitForUiSettle("long_press")
+                waitForUiSettle("long_press", service, settleAnchor)
                 return nodeActionJson("long_press_element", result)
             }
             return nodeActionJson("long_press_element", result)
@@ -444,7 +463,9 @@ internal class RootShellDeviceController(
         val resolved = resolveUiAutomatorNode(observation, index)
             ?: return errorJson("STALE_NODE", "无法在当前界面唯一确认目标节点，请重新观察屏幕")
         val node = resolved.node
-        return longPress(node.centerX, node.centerY, durationMs).rewriteTool("long_press_element")
+        val clampedDuration = durationMs.coerceIn(300, 3_000)
+        onDispatch?.invoke(node.bounds, clampedDuration)
+        return longPress(node.centerX, node.centerY, clampedDuration).rewriteTool("long_press_element")
     }
 
     fun scrollElement(
@@ -452,6 +473,7 @@ internal class RootShellDeviceController(
         index: Int,
         direction: String,
         amount: String = "",
+        onScrollDispatch: ((AgentAccessibilityService.ScrollVisualHint) -> Unit)? = null,
     ): String {
         val parsed = ScrollDirection.parse(direction)
             ?: return scrollErrorJson(
@@ -473,7 +495,7 @@ internal class RootShellDeviceController(
                 )
             return scrollActionJson(
                 tool = "scroll_element",
-                result = service.scrollNode(snapshot, index, parsed, parsedAmount),
+                result = service.scrollNode(snapshot, index, parsed, parsedAmount, onScrollDispatch = onScrollDispatch),
             )
         }
         if (!rootAvailable()) return rootRequired()
@@ -501,6 +523,7 @@ internal class RootShellDeviceController(
             maxNodes = observation.maxNodes,
             targetIndex = index,
             amount = parsedAmount,
+            onScrollDispatch = onScrollDispatch,
         )
     }
 
@@ -512,9 +535,10 @@ internal class RootShellDeviceController(
         AgentAccessibilityService.current()?.let { service ->
             when (normalized) {
                 "BACK", "HOME", "RECENTS", "NOTIFICATIONS", "QUICK_SETTINGS" -> {
+                    val settleAnchor = service.currentUiActivitySequence()
                     val actionResult = service.globalActionResult(normalized)
                     if (actionResult.ok) {
-                        waitForUiSettle("press_key")
+                        waitForUiSettle("press_key", service, settleAnchor)
                         return okJson("press_key", "accessibility").let {
                             JSONObject(it).put("button", normalized).toString()
                         }
@@ -527,9 +551,10 @@ internal class RootShellDeviceController(
                     if (!rootAvailable()) return nodeActionJson("press_key", actionResult)
                 }
                 "ENTER" -> {
+                    val settleAnchor = service.currentUiActivitySequence()
                     val result = service.imeEnter()
                     if (result.ok) {
-                        waitForUiSettle("press_key")
+                        waitForUiSettle("press_key", service, settleAnchor)
                         return nodeActionJson("press_key", result).let {
                             JSONObject(it).put("button", normalized).toString()
                         }
@@ -714,9 +739,10 @@ internal class RootShellDeviceController(
             return errorJson("TEXT_TOO_LONG", "paste_text 最多支持 $MAX_CLIPBOARD_TEXT_CHARS 个字符")
         }
         AgentAccessibilityService.current()?.let { service ->
+            val settleAnchor = service.currentUiActivitySequence()
             val result = service.pasteText(text)
             if (result.ok) {
-                waitForUiSettle("input_text")
+                waitForUiSettle("input_text", service, settleAnchor)
                 return nodeActionJson("paste_text", service.verifySettledText(result))
             }
             return nodeActionJson("paste_text", result)
@@ -735,9 +761,10 @@ internal class RootShellDeviceController(
             else -> return errorJson("INVALID_ARGUMENT", "panel 仅支持 notifications/quick_settings")
         }
         AgentAccessibilityService.current()?.let { service ->
+            val settleAnchor = service.currentUiActivitySequence()
             val actionResult = service.globalActionResult(accessibilityAction)
             if (actionResult.ok) {
-                waitForUiSettle("press_key")
+                waitForUiSettle("press_key", service, settleAnchor)
                 return okJson("open_system_panel", "accessibility").let {
                     JSONObject(it).put("panel", normalized).toString()
                 }
@@ -970,6 +997,7 @@ internal class RootShellDeviceController(
             .put("raw", focused?.rawLine?.take(240).orEmpty())
             .put("component", focused?.component.orEmpty())
             .put("package", focused?.packageName.orEmpty())
+            .put("user_id", focused?.userId ?: JSONObject.NULL)
     }
 
     private fun screenSize(): Pair<Int, Int> {
@@ -998,6 +1026,7 @@ internal class RootShellDeviceController(
         maxNodes: Int,
         targetIndex: Int?,
         amount: ScrollAmount = ScrollAmount.PAGE,
+        onScrollDispatch: ((AgentAccessibilityService.ScrollVisualHint) -> Unit)? = null,
     ): String {
         val startedAt = SystemClock.elapsedRealtime()
         val gesture = direction.gestureWithin(bounds, amount)
@@ -1007,6 +1036,16 @@ internal class RootShellDeviceController(
                 "INVALID_NODE_BOUNDS",
                 "滚动区域过小或不在屏幕内",
             )
+        onScrollDispatch?.invoke(
+            AgentAccessibilityService.ScrollVisualHint(
+                startX = gesture.start.x,
+                startY = gesture.start.y,
+                endX = gesture.end.x,
+                endY = gesture.end.y,
+                durationMs = 300,
+                isNodeAction = false,
+            ),
+        )
         val result = runSuText(
             "input swipe ${gesture.start.x} ${gesture.start.y} " +
                 "${gesture.end.x} ${gesture.end.y} 300",
@@ -1150,11 +1189,13 @@ internal class RootShellDeviceController(
 
     private fun inputCommand(command: String, tool: String): String {
         if (!rootAvailable()) return rootRequired()
+        val service = AgentAccessibilityService.current()
+        val settleAnchor = service?.currentUiActivitySequence()
         val result = runSuText(command, timeoutSeconds = 8)
         if (result.output == "ROOT_REQUIRED" && result.exitCode == -1) return rootRequired()
         return when (ShellActionOutcomePolicy.classify(result.exitCode)) {
             ShellActionOutcomePolicy.Outcome.SUCCEEDED -> {
-                waitForUiSettle(tool)
+                waitForUiSettle(tool, service, settleAnchor)
                 JSONObject()
                     .put("ok", true)
                     .put("tool", tool)
@@ -1169,7 +1210,19 @@ internal class RootShellDeviceController(
         }
     }
 
-    private fun waitForUiSettle(tool: String) {
+    /**
+     * 动作后等界面稳定：连着无障碍服务时按「事件静默」收敛，简单切换更快返回、
+     * 复杂转场等到变化停下（有上限）；没有无障碍时才退回固定等待（上游 43df5196）。
+     */
+    private fun waitForUiSettle(
+        tool: String,
+        accessibility: AgentAccessibilityService? = null,
+        settleAnchor: Long? = null,
+    ) {
+        if (accessibility != null && settleAnchor != null) {
+            accessibility.awaitUiSettle(settleAnchor, tool)
+            return
+        }
         val delayMs = when (tool) {
             "tap", "long_press", "press_key" -> 350L
             "swipe" -> 650L

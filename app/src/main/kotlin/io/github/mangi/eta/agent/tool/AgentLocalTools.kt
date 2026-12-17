@@ -85,6 +85,8 @@ internal class AgentLocalTools(
     private val deviceSensitiveActionToolsEnabled: () -> Boolean = {
         Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS)
     },
+    /** 当前模型能不能看图；纯文本模型不自动附截图（上游 43df5196）。 */
+    private val supportsImageInput: () -> Boolean = { true },
     private val memoryToolsEnabled: () -> Boolean = {
         runBlocking { AgentMemoryRepository.isEnabled() }
     },
@@ -322,7 +324,13 @@ internal class AgentLocalTools(
                 "long_press" -> afterAction(toolCall.name, args) { longPress(args) }
                 "long_press_element" -> afterAction(toolCall.name, args) { longPressElement(args) }
                 "swipe" -> afterAction(toolCall.name, args) { swipe(args) }
-                "scroll" -> afterAction(toolCall.name, args) { deviceController.scroll(args.optString("direction"), args.optString("amount")) }
+                "scroll" -> afterAction(toolCall.name, args) {
+                    deviceController.scroll(
+                        direction = args.optString("direction"),
+                        amount = args.optString("amount"),
+                        onScrollDispatch = ::showScrollFeedback,
+                    )
+                }
                 "scroll_element" -> afterAction(toolCall.name, args) { scrollElement(args) }
                 "type_text" -> afterAction(toolCall.name, args) { typeText(args) }
                 "set_clipboard" -> textResult(setClipboard(args))
@@ -559,7 +567,7 @@ internal class AgentLocalTools(
             )
         // 程序自己决定要不要截图（11 号方案）：树里几乎读不出内容（网页、Flutter、游戏这类）时，
         // 这一次就顺带截图，不再让模型先看空树、再自己要一次带图的观察。
-        if (!options.includeScreenshot && options.includeUiTree && observation.image == null) {
+        if (!options.includeScreenshot && options.includeUiTree && observation.image == null && supportsImageInput()) {
             val elements = observation.elementObservation
             val content = runCatching { JSONObject(observation.content) }.getOrNull()
             if (content?.optBoolean("ok") == true && elements != null && sparseTree(elements, content)) {
@@ -734,14 +742,13 @@ internal class AgentLocalTools(
         if (node == null) {
             return errorResult("INVALID_NODE_INDEX", "观察快照中不存在节点 index=$index")
         }
-        val result = clearOverlay(ScreenPoint(node.centerX, node.centerY)) {
-            deviceController.tapElement(observation, index)
+        // 上游 43df5196：震动和涟漪在点按真正派发的那一刻出，不再等动作和界面稳定之后。
+        return clearOverlay(ScreenPoint(node.centerX, node.centerY)) {
+            deviceController.tapElement(observation, index) { bounds ->
+                AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.TAP)
+                showTap(bounds.centerX(), bounds.centerY())
+            }
         }
-        if (result.isOkJson()) {
-            AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.TAP)
-            showTap(node.centerX, node.centerY)
-        }
-        return result
     }
 
     private fun longPressElement(args: JSONObject): String {
@@ -752,14 +759,12 @@ internal class AgentLocalTools(
         if (node == null) {
             return errorResult("INVALID_NODE_INDEX", "观察快照中不存在节点 index=$index")
         }
-        val result = clearOverlay(ScreenPoint(node.centerX, node.centerY)) {
-            deviceController.longPressElement(observation, index, durationMs)
+        return clearOverlay(ScreenPoint(node.centerX, node.centerY)) {
+            deviceController.longPressElement(observation, index, durationMs) { bounds, visualHoldMs ->
+                AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.LONG_PRESS)
+                showLongPress(bounds.centerX(), bounds.centerY(), visualHoldMs)
+            }
         }
-        if (result.isOkJson()) {
-            AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.LONG_PRESS)
-            showLongPress(node.centerX, node.centerY, durationMs)
-        }
-        return result
     }
 
     private fun longPress(args: JSONObject): String {
@@ -768,7 +773,7 @@ internal class AgentLocalTools(
             y = args.getInt("y"),
             coordinateSpace = args.optString("coordinate_space")
         )
-        val durationMs = args.optInt("duration_ms", 800)
+        val durationMs = args.optInt("duration_ms", 800).coerceIn(300, 3_000)
         return clearOverlay(point) {
             guardedCoordinateInput {
                 AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.LONG_PRESS)
@@ -795,7 +800,7 @@ internal class AgentLocalTools(
             y = args.getInt("y2"),
             coordinateSpace = args.optString("coordinate_space")
         )
-        val durationMs = args.optInt("duration_ms", 500)
+        val durationMs = args.optInt("duration_ms", 500).coerceIn(100, 2_000)
         return clearOverlay(start, end) {
             guardedCoordinateInput {
                 AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.SWIPE)
@@ -807,12 +812,29 @@ internal class AgentLocalTools(
 
     private fun scrollElement(args: JSONObject): String {
         val observation = requireElementObservation(args) ?: return observationError(args)
-        return deviceController.scrollElement(
-            observation = observation,
-            index = args.optInt("index", -1),
-            direction = args.optString("direction"),
-            amount = args.optString("amount"),
-        )
+        val index = args.optInt("index", -1)
+        val direction = args.optString("direction")
+        val execute: () -> String = {
+            deviceController.scrollElement(
+                observation = observation,
+                index = index,
+                direction = direction,
+                amount = args.optString("amount"),
+                onScrollDispatch = ::showScrollFeedback,
+            )
+        }
+        val node = observation.nodes.firstOrNull { it.index == index } ?: return execute()
+        // 滚动轨迹经过状态胶囊时让它让开：按容器沿滚动方向的两端算。
+        val horizontal = direction.trim().lowercase(Locale.ROOT).let { it == "left" || it == "right" }
+        val sweepStart = if (horizontal) ScreenPoint(node.bounds.left, node.centerY) else ScreenPoint(node.centerX, node.bounds.top)
+        val sweepEnd = if (horizontal) ScreenPoint(node.bounds.right, node.centerY) else ScreenPoint(node.centerX, node.bounds.bottom)
+        return clearOverlay(sweepStart, sweepEnd, gesture = execute)
+    }
+
+    /** 滚动派发那一刻出震动和轨迹（上游 43df5196）。 */
+    private fun showScrollFeedback(hint: io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.ScrollVisualHint) {
+        AgentHapticFeedback.perform(context, AgentHapticFeedback.Type.SWIPE)
+        GestureIndicator.showScroll(context, hint.startX, hint.startY, hint.endX, hint.endY, hint.durationMs, hint.isNodeAction)
     }
 
     /**
@@ -1137,8 +1159,6 @@ internal class AgentLocalTools(
     private fun String.normalized(): String =
         trim().lowercase(Locale.ROOT)
 
-    private fun String.isOkJson(): Boolean =
-        runCatching { JSONObject(this).optBoolean("ok", false) }.getOrDefault(false)
 
     private fun JSONObject.optNullableInt(name: String): Int? =
         if (has(name) && !isNull(name)) optInt(name) else null

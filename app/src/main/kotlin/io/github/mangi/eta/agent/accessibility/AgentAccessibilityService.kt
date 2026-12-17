@@ -92,6 +92,8 @@ class AgentAccessibilityService : AccessibilityService() {
         ThreadPoolExecutor.DiscardOldestPolicy(),
     )
     private val windowContentGenerations = mutableMapOf<Int, Long>()
+    // 上游 43df5196：动作后按「无障碍事件静默」收敛，不再固定盲等。
+    private val uiSettleGate = UiSettleGate()
     private val serviceToken = SERVICE_TOKENS.incrementAndGet()
 
     override fun onServiceConnected() {
@@ -125,16 +127,20 @@ class AgentAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOWS_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 pruneWindowContentGenerations()
+                uiSettleGate.recordActivity()
                 signalWindowChanged()
             }
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 bumpWindowContentGeneration(event.windowId)
+                uiSettleGate.recordActivity()
                 observeScrollEvent(event)
             }
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
-            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED ->
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
                 bumpWindowContentGeneration(event.windowId)
+                uiSettleGate.recordActivity()
+            }
         }
     }
 
@@ -320,6 +326,14 @@ class AgentAccessibilityService : AccessibilityService() {
         return false
     }
 
+    internal fun currentUiActivitySequence(): Long = uiSettleGate.currentSequence()
+
+    /** 动作后等界面静默再返回；主线程上不等。返回实际等待的毫秒数。 */
+    internal fun awaitUiSettle(sinceSequence: Long, tool: String): Long {
+        if (Looper.myLooper() == Looper.getMainLooper()) return 0L
+        return uiSettleGate.awaitSettled(sinceSequence, UiSettleProfile.forTool(tool))
+    }
+
     private fun signalWindowChanged() {
         windowChangeLock.lock()
         try {
@@ -438,6 +452,8 @@ class AgentAccessibilityService : AccessibilityService() {
         windowId: Int,
         targetIdentity: ScrollTargetIdentity,
         timeoutMillis: Long,
+        allowDescendantMatch: Boolean = false,
+        axis: ScrollAxis? = null,
     ): ScrollSignal? {
         val deadline = SystemClock.elapsedRealtime() + timeoutMillis
         scrollEventLock.lock()
@@ -447,7 +463,11 @@ class AgentAccessibilityService : AccessibilityService() {
                     candidate.sequence > afterSequence &&
                         candidate.windowId == windowId &&
                         candidate.packageName == packageName &&
-                        candidate.matchesTarget(targetIdentity)
+                        candidate.matchesTarget(
+                            target = targetIdentity,
+                            allowDescendantMatch = allowDescendantMatch,
+                            axis = axis,
+                        )
                 }
                 if (
                     signal != null
@@ -468,7 +488,15 @@ class AgentAccessibilityService : AccessibilityService() {
         }
     }
 
-    fun clickNode(snapshot: NodeSnapshot, index: Int): NodeActionResult =
+    /**
+     * [onDispatch] 在动作真正派发的那一刻回调（上游 43df5196），动效和震动跟着走，
+     * 不再等动作结束才出。
+     */
+    fun clickNode(
+        snapshot: NodeSnapshot,
+        index: Int,
+        onDispatch: ((Rect) -> Unit)? = null,
+    ): NodeActionResult =
         withValidatedIndexedNode(snapshot, index) { indexed ->
             val node = indexed.node
             val actionable = indexed.clickTarget?.resolveFor(node)
@@ -478,6 +506,9 @@ class AgentAccessibilityService : AccessibilityService() {
                     "节点的可点击目标已经变化，请重新观察屏幕",
                 )
             } else if (actionable != null) {
+                val targetBounds = clippedNodeBounds(node).takeUnless(Rect::isEmpty)
+                    ?: clippedNodeBounds(actionable)
+                if (!targetBounds.isEmpty) onDispatch?.invoke(targetBounds)
                 when (performNodeAction(actionable, AccessibilityNodeInfo.ACTION_CLICK)) {
                     ActionDispatch.ACCEPTED -> NodeActionResult.success(method = "ACTION_CLICK")
                     ActionDispatch.REJECTED ->
@@ -488,7 +519,10 @@ class AgentAccessibilityService : AccessibilityService() {
                 val bounds = clippedNodeBounds(node)
                 if (bounds.isEmpty) {
                     NodeActionResult.failure("INVALID_NODE_BOUNDS", "目标节点没有可点击区域")
-                } else gestureTap(bounds.centerX().toFloat(), bounds.centerY().toFloat())
+                } else {
+                    onDispatch?.invoke(bounds)
+                    gestureTap(bounds.centerX().toFloat(), bounds.centerY().toFloat())
+                }
             }
         }
 
@@ -496,6 +530,7 @@ class AgentAccessibilityService : AccessibilityService() {
         snapshot: NodeSnapshot,
         index: Int,
         durationMs: Long,
+        onDispatch: ((bounds: Rect, visualHoldMs: Int) -> Unit)? = null,
     ): NodeActionResult = withValidatedIndexedNode(snapshot, index) { indexed ->
         val node = indexed.node
         val actionable = indexed.longClickTarget?.resolveFor(node)
@@ -505,6 +540,9 @@ class AgentAccessibilityService : AccessibilityService() {
                 "节点的可长按目标已经变化，请重新观察屏幕",
             )
         } else if (actionable != null) {
+            val targetBounds = clippedNodeBounds(node).takeUnless(Rect::isEmpty)
+                ?: clippedNodeBounds(actionable)
+            if (!targetBounds.isEmpty) onDispatch?.invoke(targetBounds, NODE_LONG_PRESS_VISUAL_MS)
             when (performNodeAction(actionable, AccessibilityNodeInfo.ACTION_LONG_CLICK)) {
                 ActionDispatch.ACCEPTED -> NodeActionResult.success(method = "ACTION_LONG_CLICK")
                 ActionDispatch.REJECTED ->
@@ -516,10 +554,12 @@ class AgentAccessibilityService : AccessibilityService() {
             if (bounds.isEmpty) {
                 NodeActionResult.failure("INVALID_NODE_BOUNDS", "目标节点没有可长按区域")
             } else {
+                val clampedMs = durationMs.coerceIn(300L, 3_000L)
+                onDispatch?.invoke(bounds, clampedMs.toInt())
                 gestureTap(
                     bounds.centerX().toFloat(),
                     bounds.centerY().toFloat(),
-                    durationMs = durationMs.coerceIn(300L, 3_000L),
+                    durationMs = clampedMs,
                 ).let { result ->
                     if (result.ok) result.copy(method = "GESTURE_LONG_PRESS") else result
                 }
@@ -527,13 +567,24 @@ class AgentAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** 滚动派发那一刻的动效轨迹（上游 43df5196）：节点翻页取容器中段，手势兜底取真实起止点。 */
+    internal data class ScrollVisualHint(
+        val startX: Int,
+        val startY: Int,
+        val endX: Int,
+        val endY: Int,
+        val durationMs: Int,
+        val isNodeAction: Boolean,
+    )
+
     internal fun scrollNode(
         snapshot: NodeSnapshot,
         index: Int,
         direction: ScrollDirection,
         amount: ScrollAmount = ScrollAmount.PAGE,
+        onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
     ): ScrollActionResult {
-        val validation = runOnMainSync { validateNode(snapshot, index) }
+        val validation = runOnMainSync { validateNode(snapshot, index, forScrollContainer = true) }
             ?: return ScrollActionResult.failure(
                 direction = direction,
                 code = "SERVICE_TIMEOUT",
@@ -564,10 +615,14 @@ class AgentAccessibilityService : AccessibilityService() {
             message = "指定节点及其父节点不可滚动",
             targetIndex = index,
         )
-        return executeScroll(scrollable, direction, targetIndex = index, amount = amount)
+        return executeScroll(scrollable, direction, targetIndex = index, amount = amount, onScrollDispatch = onScrollDispatch)
     }
 
-    internal fun scrollCurrent(direction: ScrollDirection, amount: ScrollAmount = ScrollAmount.PAGE): ScrollActionResult {
+    internal fun scrollCurrent(
+        direction: ScrollDirection,
+        amount: ScrollAmount = ScrollAmount.PAGE,
+        onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
+    ): ScrollActionResult {
         val target = runOnMainSync {
             rootInActiveWindow?.let { root -> findBestScrollableNode(root, direction) }
         } ?: return ScrollActionResult.failure(
@@ -575,7 +630,7 @@ class AgentAccessibilityService : AccessibilityService() {
             code = "NO_ACTIVE_WINDOW",
             message = "当前活动窗口不可访问",
         )
-        return executeScroll(target, direction, targetIndex = null, amount = amount)
+        return executeScroll(target, direction, targetIndex = null, amount = amount, onScrollDispatch = onScrollDispatch)
     }
 
     private fun executeScroll(
@@ -583,6 +638,7 @@ class AgentAccessibilityService : AccessibilityService() {
         direction: ScrollDirection,
         targetIndex: Int?,
         amount: ScrollAmount,
+        onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
     ): ScrollActionResult = scrollActionLock.withLock {
         val startedAt = SystemClock.elapsedRealtime()
         val refreshed = runOnMainSync { target.refresh() } == true
@@ -626,6 +682,22 @@ class AgentAccessibilityService : AccessibilityService() {
                 )
             }
             var accepted = nodeDispatch == ActionDispatch.ACCEPTED
+            if (accepted && onScrollDispatch != null) {
+                val bounds = clippedNodeBounds(target)
+                direction.gestureWithin(bounds, ScrollAmount.PAGE)?.let { visualGesture ->
+                    // 节点动作翻页取容器中段略收拢的轨迹，直观又不贴到屏幕上下边。
+                    onScrollDispatch(
+                        ScrollVisualHint(
+                            startX = (visualGesture.start.x * 0.85f + visualGesture.end.x * 0.15f).toInt(),
+                            startY = (visualGesture.start.y * 0.85f + visualGesture.end.y * 0.15f).toInt(),
+                            endX = (visualGesture.start.x * 0.15f + visualGesture.end.x * 0.85f).toInt(),
+                            endY = (visualGesture.start.y * 0.15f + visualGesture.end.y * 0.85f).toInt(),
+                            durationMs = NODE_SCROLL_VISUAL_MS,
+                            isNodeAction = true,
+                        ),
+                    )
+                }
+            }
 
             if (!accepted) {
                 val boundaryBeforeGesture = runOnMainSync {
@@ -648,6 +720,16 @@ class AgentAccessibilityService : AccessibilityService() {
                         targetIndex = targetIndex,
                     )
                 methodName = "GESTURE_SWIPE"
+                onScrollDispatch?.invoke(
+                    ScrollVisualHint(
+                        startX = gesture.start.x,
+                        startY = gesture.start.y,
+                        endX = gesture.end.x,
+                        endY = gesture.end.y,
+                        durationMs = SCROLL_GESTURE_DURATION_MS.toInt(),
+                        isNodeAction = false,
+                    ),
+                )
                 val gestureResult = gestureSwipe(
                     gesture.start.x.toFloat(),
                     gesture.start.y.toFloat(),
@@ -695,6 +777,9 @@ class AgentAccessibilityService : AccessibilityService() {
                 windowId = windowId,
                 targetIdentity = targetIdentity,
                 timeoutMillis = SCROLL_VERIFY_TIMEOUT_MS,
+                // 手势滑外层容器时，真正发滚动事件的常是里面的 RecyclerView。
+                allowDescendantMatch = methodName == "GESTURE_SWIPE",
+                axis = direction.axis,
             )
             val afterAnchors = runOnMainSync {
                 if (target.refresh()) scrollContentAnchors(target) else emptyList()
@@ -1470,11 +1555,17 @@ class AgentAccessibilityService : AccessibilityService() {
         }
 
         visit(root, 0)
-        return candidates.maxWithOrNull(
-            compareBy<ScrollCandidate> { it.area }
-                .thenBy { it.supportRank }
-                .thenBy { -it.depth },
-        )?.node ?: root
+        // 上游 43df5196：面积够大的候选里优先明确支持该方向的，免得略大的外层壳抢走里面真正的列表。
+        val bestIndex = ScrollAxisContract.selectBestCandidateIndex(
+            candidates.map { candidate ->
+                ScrollAxisContract.CandidateMetric(
+                    area = candidate.area,
+                    supportRank = candidate.supportRank,
+                    depth = candidate.depth,
+                )
+            },
+        )
+        return bestIndex?.let { candidates[it].node } ?: root
     }
 
     private fun AccessibilityNodeInfo.directionSupportRank(direction: ScrollDirection): Int {
@@ -1504,10 +1595,20 @@ class AgentAccessibilityService : AccessibilityService() {
         val actions = supportedActionIds()
         val hasVertical = VERTICAL_DIRECTION_ACTION_IDS.any(actions::contains)
         val hasHorizontal = HORIZONTAL_DIRECTION_ACTION_IDS.any(actions::contains)
-        return ScrollAxisContract.exposesOnlyOppositeAxis(
+        if (
+            ScrollAxisContract.exposesOnlyOppositeAxis(
+                requestedAxis = direction.axis,
+                hasVerticalActions = hasVertical,
+                hasHorizontalActions = hasHorizontal,
+            )
+        ) {
+            return true
+        }
+        val hasMatchingAxis = if (direction.axis == ScrollAxis.VERTICAL) hasVertical else hasHorizontal
+        return ScrollAxisContract.isOppositeAxisContainerClass(
             requestedAxis = direction.axis,
-            hasVerticalActions = hasVertical,
-            hasHorizontalActions = hasHorizontal,
+            className = className?.toString().orEmpty(),
+            hasMatchingAxisActions = hasMatchingAxis,
         )
     }
 
@@ -1729,7 +1830,11 @@ class AgentAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun validateNode(snapshot: NodeSnapshot, index: Int): NodeValidation {
+    private fun validateNode(
+        snapshot: NodeSnapshot,
+        index: Int,
+        forScrollContainer: Boolean = false,
+    ): NodeValidation {
         if (snapshot.serviceToken != serviceToken) {
             return NodeValidation.Invalid(
                 NodeActionResult.failure("SERVICE_RECONNECTED", "无障碍服务已重连，请重新观察屏幕"),
@@ -1749,7 +1854,11 @@ class AgentAccessibilityService : AccessibilityService() {
                 NodeActionResult.failure("STALE_WINDOW", "活动窗口已经变化，请重新观察屏幕"),
             )
         }
+        // 视频、直播、弹幕页会一直刷新内容；滚动容器只要节点还能 refresh、身份没变、
+        // 滚动目标还在就行，免得在截断快照下误报 STALE_CONTENT（上游 43df5196）。
+        val allowDynamicScrollContainer = forScrollContainer && indexed.scrollTarget != null
         if (
+            !allowDynamicScrollContainer &&
             windowContentGeneration(snapshot.windowId) != snapshot.contentGeneration &&
             !snapshot.hasUnambiguousIdentity(indexed)
         ) {
@@ -2452,14 +2561,32 @@ class AgentAccessibilityService : AccessibilityService() {
             },
         )
 
-        fun matchesTarget(target: ScrollTargetIdentity): Boolean {
-            if (target.uniqueId.isNotBlank() && sourceUniqueId.isNotBlank()) {
-                return target.uniqueId == sourceUniqueId
+        fun matchesTarget(
+            target: ScrollTargetIdentity,
+            allowDescendantMatch: Boolean = false,
+            axis: ScrollAxis? = null,
+        ): Boolean {
+            val exact = when {
+                target.uniqueId.isNotBlank() && sourceUniqueId.isNotBlank() ->
+                    target.uniqueId == sourceUniqueId
+                target.viewId.isNotBlank() && sourceViewId.isNotBlank() ->
+                    target.viewId == sourceViewId && target.className == sourceClassName
+                else ->
+                    target.className == sourceClassName && target.bounds == sourceBounds
             }
-            if (target.viewId.isNotBlank() && sourceViewId.isNotBlank()) {
-                return target.viewId == sourceViewId && target.className == sourceClassName
-            }
-            return target.className == sourceClassName && target.bounds == sourceBounds
+            if (exact) return true
+            if (!allowDescendantMatch) return false
+            if (axis != null && (axisDelta(axis) ?: 0) == 0) return false
+            return ScrollAxisContract.matchesNestedScrollBounds(
+                sourceLeft = sourceBounds.left,
+                sourceTop = sourceBounds.top,
+                sourceRight = sourceBounds.right,
+                sourceBottom = sourceBounds.bottom,
+                targetLeft = target.bounds.left,
+                targetTop = target.bounds.top,
+                targetRight = target.bounds.right,
+                targetBottom = target.bounds.bottom,
+            )
         }
     }
 
@@ -2490,6 +2617,8 @@ class AgentAccessibilityService : AccessibilityService() {
         private const val MAX_SCROLL_SEARCH_NODES = 512
         private const val SCROLL_ANCHOR_NODE_LIMIT = 48
         private const val SCROLL_GESTURE_DURATION_MS = 300L
+        private const val NODE_LONG_PRESS_VISUAL_MS = 240
+        private const val NODE_SCROLL_VISUAL_MS = 340
         private const val SCROLL_VERIFY_TIMEOUT_MS = 520L
         private const val GESTURE_CALLBACK_GRACE_MS = 1_500L
         private const val MAIN_SYNC_TIMEOUT_SECONDS = 3L
