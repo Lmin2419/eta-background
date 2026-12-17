@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121708 · Live updates no longer overlap, cover-screen lock buttons are labelled, desktop plugin works with DSH 0.2.1**
+**3.3.5 · 2026121801 · Renamed to PANG: a two-paw icon and a serif home greeting**
 
-When a phone task is paused, queued, or another live update is already showing, the desktop "N running" chip no longer asks for the Super Island, so it can't overlap "Thinking". Closing a flip phone now counts as locking, so the cover-screen lock card shows labelled buttons and progress, and desktop sync has its own lock-screen version. Desktop plugin 1.0.1 supports DSH 0.2.1-rc.2: workspace browsing, file search and the per-turn ledger work, scheduled tasks are treated as reminders sent into an existing conversation, and the phone hides the buttons 0.2.1 can't support and says why.
+The app is now called PANG instead of 胖小胖, across all three languages, notifications, permission text and prompts. The package name is unchanged, so it installs over the old build and existing compaction summaries and character cards keep working. The launcher icon, status-bar icon, splash animation and home mark are now two paw prints walking up-right, landing one after the other at launch. The home greeting and the PANG title in the sidebar use a subset of Source Han Serif (PangSerif, SIL OFL 1.1). This is the first phase of redesign plan 30.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121708.apk](https://github.com/Lmin2419/eta-background/actions/runs/50019998362) · [Changelog](etax/README.md#release-2026121708)
+[Download the signed APK: PANG-3.3.5-2026121801.apk](https://github.com/Lmin2419/eta-background/actions/runs/50088613007) · [Changelog](etax/README.md#release-2026121801)
 
 ## What this branch adds
 
