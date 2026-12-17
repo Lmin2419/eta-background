@@ -46,6 +46,16 @@ class McpOAuthScreensTest {
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text }
     }
 
+    /** 详情页的授权状态在 IO 线程读完凭据后才稳定；慢机器（CI）上先多走几帧再断言。 */
+    private fun Stage3TestPanel.awaitText(text: String): Boolean {
+        repeat(120) {
+            if (hasText(text)) return true
+            Thread.sleep(10)
+            advance()
+        }
+        return hasText(text)
+    }
+
     private fun Stage3TestPanel.clickText(text: String) = click(
         nodes().last { node ->
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == text } ||
@@ -57,9 +67,9 @@ class McpOAuthScreensTest {
     fun detailScreenShowsAuthorizationRows() {
         val server = seedOAuthServer()
         val shot = DeviceModeScreens.capture("mcp-oauth-detail", deviceMode = false, act = { panel ->
-            assertTrue(panel.hasText(app.getString(R.string.mcp_auth_method)))
-            assertTrue(panel.hasText(app.getString(R.string.mcp_auth_mode_oauth)))
-            assertTrue(panel.hasText(app.getString(R.string.mcp_oauth_status_unauthorized)))
+            assertTrue(panel.awaitText(app.getString(R.string.mcp_auth_method)))
+            assertTrue(panel.awaitText(app.getString(R.string.mcp_auth_mode_oauth)))
+            assertTrue(panel.awaitText(app.getString(R.string.mcp_oauth_status_unauthorized)))
             assertTrue(panel.hasText(app.getString(R.string.mcp_oauth_action_authorize)))
             assertTrue(panel.hasText(app.getString(R.string.mcp_oauth_advanced_options)))
             // 还没授权时不该出现「清除授权」。
@@ -74,8 +84,8 @@ class McpOAuthScreensTest {
     fun listMarksServersThatStillNeedAuthorization() {
         seedOAuthServer()
         val shot = DeviceModeScreens.capture("mcp-oauth-list", deviceMode = false, act = { panel ->
-            assertTrue(panel.hasText("团队知识库"))
-            assertTrue(panel.hasText(app.getString(R.string.mcp_server_row_summary_reauth)))
+            assertTrue(panel.awaitText("团队知识库"))
+            assertTrue(panel.awaitText(app.getString(R.string.mcp_server_row_summary_reauth)))
         }) {
             DeviceModeScreens.SettingsProviders { McpServersScreen(onNavigate = {}, onBack = {}) }
         }
