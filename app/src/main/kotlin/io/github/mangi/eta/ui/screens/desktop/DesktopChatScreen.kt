@@ -435,11 +435,12 @@ internal fun DesktopChatScreen(
                 DesktopCommandSuggestions(matches) { command -> setInput("/${command.name} ") }
             }
             AnimatedVisibility(
-                visible = state.running && !readOnly,
+                visible = (state.running || state.subagentsRunning > 0) && !readOnly,
                 enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(tween(EtaTheme.motion.medium, easing = EtaTheme.motion.emphasizedDecelerate)),
                 exit = fadeOut(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.short))) + shrinkVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium))),
             ) {
-                DesktopRunStrip(runningForMs, onStop = { run { DesktopBridge.cancel(sessionId) } }, onDetails = { showSettings = true })
+                DesktopRunStrip(runningForMs, onStop = { run { DesktopBridge.cancel(sessionId) } }, onDetails = { showSettings = true },
+                    subagentsOnly = if (state.running) 0 else state.subagentsRunning, onSubagents = { openSubagents() })
             }
             if (!isChild) DesktopModeStrip(
                 plan = DesktopSessionControls.planTarget(state.plan),
@@ -509,7 +510,7 @@ internal fun DesktopChatScreen(
                             icon = EtaSymbols.Hub, onClick = { menu = false; openSubagents() })
                     }
                 }
-                if (isChild) Box(Modifier.padding(horizontal = 12.dp)) { DesktopRunningDot(state.running) }
+                if (isChild) Box(Modifier.padding(horizontal = 12.dp)) { DesktopRunningDot(state.running || state.subagentsRunning > 0) }
         },
     ) {
             if (connection !is DesktopBridgeClient.State.Connected) {

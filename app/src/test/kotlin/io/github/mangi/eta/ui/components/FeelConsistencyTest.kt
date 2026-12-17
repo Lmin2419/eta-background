@@ -28,7 +28,7 @@ class FeelConsistencyTest {
     /** 可以滚的整页列表都挂了回弹 + 到底触感（第 5 节规则 4）。小框里的短列表不在表里。 */
     @Test fun fullPageListsBounceAndBuzzAtTheEnd() {
         val pages = listOf(
-            "ui/app/hub/MeHubTab.kt", "ui/app/hub/SettingsSearch.kt", "ui/app/hub/JournalHome.kt",
+            "ui/app/hub/PangHome.kt", "ui/app/hub/ProjectsHubTab.kt", "ui/app/hub/PangDrawer.kt", "ui/app/hub/SettingsSearch.kt", "ui/app/hub/JournalHome.kt",
             "ui/app/hub/FocusHome.kt", "ui/app/hub/TaskBoardHome.kt", "ui/components/ConversationPanePanel.kt",
             "ui/components/HomeEmptyState.kt", "ui/screens/tasks/CommonTasksScreen.kt",
         )

@@ -84,7 +84,13 @@ internal object EtaCouiSupport {
      * 打开 [shaders] 也编译不了（AGSL 的 `layout(color)`），所以只在真机上用；本机测试里退回普通圆角、普通按钮。
      */
     val liquidControls: Boolean
-        get() = shaders && android.os.Build.FINGERPRINT != "robolectric"
+        get() = shaders && android.os.Build.FINGERPRINT != "robolectric" && !GlassRetired
+
+    /**
+     * 30 号第 5 节：玻璃退役（2026121802 起）。液态玻璃控件和真实模糊都关掉，真机和本机测试画同一套实色组件；
+     * 代码先留着，确认不回头后再删。
+     */
+    const val GlassRetired = true
 }
 
 /**

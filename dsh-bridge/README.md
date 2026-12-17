@@ -13,6 +13,7 @@ PANG ──wss──▶ 服务器 nginx(:8443, TLS) ──▶ frps ══隧道�
 - **已读同步（0.9.0，DSH 0.2.3）**：未读标记和桌面侧栏是同一份，手机上打开就算看过，也能手动标未读。
 - **桌面工作台（1.0.0，DSH 0.2.3）**：在手机上管电脑的定时任务（新建、改、暂停、立即执行、删除、看投递记录），看 Agent Team 看板并开关团队，浏览和预览会话工作区里的文件，看上下文由系统提示、工具、消息各占多少，看每一轮的耗时和 token 账本。
 - **DSH 0.2.1 兼容（1.0.1）**：在 DSH 0.2.1-rc.2 上实测。工作区文件改由插件自己找会话的工作区根目录，搜索改用 `@` 文件索引；定时任务按 0.2.1 的「会话提醒」处理——只能投到已有会话，可以新建、改、删、看投递记录，没有「立即执行」和「暂停」（手机上相应按钮会藏起来）；每轮耗时账本改用旧的分页接口，打开会话后可看。Agent Team、已读同步、推荐卡在 0.2.1 上没有，手机上不显示入口。
+- **子代理还在跑就算运行中（1.1.0）**：会话这一轮已经结束、派出去的子代理还在后台干活时，电脑上一直在转圈，手机以前却显示「已停」。现在插件把还在跑的子代理数随状态一起推给手机（孙代理也算），手机列表、会话页、电脑任务通知都按运行中显示，也不提前弹「已完成」；子代理全部停下、会话把结果收完才算做完。会话自己空着时手机照样能发消息。
 
 协议细节见 [PROTOCOL.md](PROTOCOL.md)。
 
@@ -37,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File eta-background\deploy\desktop\install-p
 
 也可以手动安装：桌面版 → 侧栏「插件」→「安装第三方插件」→ 填 `dsh-bridge` 目录的绝对路径。
 
-验证：`curl http://127.0.0.1:7788/v1/health`（Windows PowerShell 里写 `curl.exe`）应返回 `{"ok":true,"protocol":1,"version":"1.0.1","runtime":"desktop","dsh":{"version":"…","api":[…]},"tunnel":{"state":"connected",…}}`。`tunnel` 是插件管理的 frpc 通道状态（`connected` 已连上服务器、`starting`、`error`、`absent` 表示这台电脑没配置 frpc）。`dsh.api` 列出这个 DSH 版本提供的会话接口；插件同时支持 DSH 0.2.1、0.2.2 和 0.2.3，缺少的接口自动换用替代接口。`runtime` 为 `node` 说明回应来自另外启动的 `dsh` 进程，而不是桌面版。
+验证：`curl http://127.0.0.1:7788/v1/health`（Windows PowerShell 里写 `curl.exe`）应返回 `{"ok":true,"protocol":1,"version":"1.1.0","runtime":"desktop","dsh":{"version":"…","api":[…]},"tunnel":{"state":"connected",…}}`。`tunnel` 是插件管理的 frpc 通道状态（`connected` 已连上服务器、`starting`、`error`、`absent` 表示这台电脑没配置 frpc）。`dsh.api` 列出这个 DSH 版本提供的会话接口；插件同时支持 DSH 0.2.1、0.2.2 和 0.2.3，缺少的接口自动换用替代接口。`runtime` 为 `node` 说明回应来自另外启动的 `dsh` 进程，而不是桌面版。
 
 ### 总开关
 

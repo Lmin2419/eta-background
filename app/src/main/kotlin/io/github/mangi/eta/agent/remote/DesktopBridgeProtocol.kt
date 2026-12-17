@@ -302,6 +302,7 @@ internal object DesktopBridgeProtocol {
             workspaceId = json.string("workspaceId"),
             pinned = json.bool("pinned") == true,
             archived = json.bool("archived") == true,
+            subagentsRunning = json.int("subagentsRunning") ?: 0,
         )
     }
 
@@ -375,6 +376,7 @@ internal object DesktopBridgeProtocol {
             message = json.string("message"),
             text = json.string("text").orEmpty(),
             time = json.long("time") ?: System.currentTimeMillis(),
+            subagentsRunning = json.int("subagentsRunning") ?: 0,
         )
     }
 
@@ -828,7 +830,12 @@ internal data class DesktopSessionRow(
     val workspaceId: String?,
     val pinned: Boolean,
     val archived: Boolean = false,
-)
+    /** 还在干活的直属子代理数（插件 1.1.0 起）：父会话这一轮已结束、子代理在后台跑时不为 0。 */
+    val subagentsRunning: Int = 0,
+) {
+    /** 会话自己在跑，或者还有子代理在跑：列表转圈、电脑任务计数、完成提醒都按它算（和电脑上一致）。 */
+    val busy: Boolean get() = running || subagentsRunning > 0
+}
 
 /** 插件自报的信息：版本、运行在桌面版（desktop）还是独立 dsh 进程（node）。 */
 /** 电脑共享的一条已读记录（插件 0.9.0 + DSH 0.2.3 起，和桌面侧栏的未读标记是同一份）。 */
@@ -899,6 +906,8 @@ internal data class DesktopTurnEvent(
     val message: String?,
     val text: String,
     val time: Long,
+    /** 这一轮结束时还在后台跑的子代理数：不为 0 时任务还没完，手机不提示「已完成」。 */
+    val subagentsRunning: Int = 0,
 )
 
 internal data class DesktopWorkspace(val id: String, val title: String, val path: String)

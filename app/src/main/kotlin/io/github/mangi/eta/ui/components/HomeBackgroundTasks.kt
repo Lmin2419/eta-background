@@ -65,7 +65,7 @@ internal fun io.github.mangi.eta.agent.runtime.TaskNotificationState.opensPrevie
 internal fun desktopRunningSessions(state: io.github.mangi.eta.agent.remote.DesktopSessionsState, connected: Boolean):
     List<io.github.mangi.eta.agent.remote.DesktopSessionRow> =
     if (!connected || !state.loaded || state.cached) emptyList()
-    else state.rows.filter { it.running && !it.subagent && it.parentId == null && !it.archived }
+    else state.rows.filter { it.busy && !it.subagent && it.parentId == null && !it.archived }
 
 /**
  * 胶囊里列哪些：别的对话里没跑完的本机任务，加上正在电脑上跑的会话。正在看的对话（[currentConversationId]）
@@ -212,6 +212,8 @@ internal fun UnseenDot(level: UnseenLevel, modifier: Modifier = Modifier) {
 internal fun desktopDoneNotice(turn: io.github.mangi.eta.agent.remote.DesktopTurnEvent,
     rows: List<io.github.mangi.eta.agent.remote.DesktopSessionRow>): DoneNoticeItem? {
     if (turn.reason == "aborted" || turn.reason == "cancelled") return null
+    // 子代理还在后台跑：父会话这一轮结束不等于做完。
+    if (turn.reason == "completed" && turn.subagentsRunning > 0) return null
     val row = rows.firstOrNull { it.id == turn.sessionId }
     if (row != null && (row.subagent || row.parentId != null)) return null
     return DoneNoticeItem("desktop:${turn.sessionId}:${turn.turn}", row?.title?.takeIf(String::isNotBlank) ?: "",

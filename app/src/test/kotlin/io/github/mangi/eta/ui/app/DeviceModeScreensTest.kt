@@ -95,7 +95,8 @@ class DeviceModeScreensTest {
 
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
-    fun dataBackupPasswordPrompt() = variants("backup-password", deviceMode = false) {
+    // 30 号：压暗 20%、输入框浅灰，整张图墨迹少，阈值放低。
+    fun dataBackupPasswordPrompt() = variants("backup-password", deviceMode = false, minInk = 100) {
         DeviceModeScreens.SettingsProviders {
             io.github.mangi.eta.ui.screens.backup.BackupDialog(exporting = true, encrypted = true, onCancel = {}, onConfirm = {})
         }

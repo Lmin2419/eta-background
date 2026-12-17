@@ -22,6 +22,8 @@ internal data class DesktopSessionState(
     /** live 已结束并提交为该 seq 的 assistant 条目，但条目还没到：先保留临时行避免闪烁。 */
     val pendingCommitSeq: Long? = null,
     val running: Boolean = false,
+    /** 还在干活的直属子代理数（插件 1.1.0 起）。`running` 只管会话自己，输入框和停止按钮跟它走。 */
+    val subagentsRunning: Int = 0,
     val loaded: Boolean = false,
     val loadingOlder: Boolean = false,
     /** 上一次往上取更早的记录失败了（显示「加载失败」，点了重试）。 */
@@ -148,6 +150,7 @@ internal data class DesktopSessionState(
         // 手机离开期间任务结束、错过了 status 推送时，不能沿用旧的「运行中」。
         val nowRunning = live != null || (push.bool("running") ?: lastTurnRunning(merged) ?: running)
         return copy(
+            subagentsRunning = push.int("subagentsRunning") ?: 0,
             items = merged,
             cursor = push.long("cursor") ?: merged.lastOrNull()?.seq ?: -1,
             hasMore = if (resumed) hasMore else push.bool("hasMore") == true,
@@ -270,7 +273,7 @@ internal data class DesktopSessionState(
             "live" -> applyLive(push)
             "projection" -> applyProjection(push, now)
             "jobs" -> copy(jobs = DesktopBridgeProtocol.parseJobs(push["jobs"]))
-            "status" -> copy(running = push.bool("running") == true).let {
+            "status" -> copy(running = push.bool("running") == true, subagentsRunning = push.int("subagentsRunning") ?: 0).let {
                 if (!it.running) it.copy(live = null, pendingCommitSeq = null, handoff = emptyList()) else it
             }
             "follow-error" -> copy(error = (push["error"] as? JsonObject)?.string("message") ?: AppStrings.get(R.string.desktop_err_follow_failed, "订阅失败"))

@@ -452,7 +452,8 @@ internal object SettingsDataStore {
             themeMode = AppearanceThemeMode.fromPersistedValue(this[APPEARANCE_THEME_MODE]),
             monetEnabled = this[APPEARANCE_MONET_ENABLED] ?: false,
             paletteStyle = AppearancePaletteStyle.fromPersistedValue(this[APPEARANCE_PALETTE_STYLE]),
-            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.fromKey(this[APPEARANCE_THEME_PRESET]),
+            // 30 号第 1 节：四套主题收成一套（2026121802）。以前选过留白、看板、手记的，一律按经典显示；存的值不动。
+            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC,
             accentColor = AppearanceAccentColor.fromPersistedValue(this[APPEARANCE_ACCENT_COLOR]),
             customAccentArgb = this[APPEARANCE_CUSTOM_ACCENT] ?: 0xFF3482FF,
             glowPalette = io.github.mangi.eta.data.model.AppearanceGlowPalette.fromPersistedValue(this[APPEARANCE_GLOW_PALETTE]),

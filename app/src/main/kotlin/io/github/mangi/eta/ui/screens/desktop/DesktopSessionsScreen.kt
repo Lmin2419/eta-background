@@ -438,7 +438,7 @@ internal fun DesktopSessionsContent(
                 DesktopGroupHeader(
                     title = stringResource(R.string.desktop_recent),
                     count = null,
-                    running = recent.count { it.running },
+                    running = recent.count { it.busy },
                     attention = recent.count { it.id in needsYou },
                     expanded = open,
                     onToggle = { onToggleGroup(RECENT_GROUP) },
@@ -461,7 +461,7 @@ internal fun DesktopSessionsContent(
                 DesktopGroupHeader(
                     title = group.workspace?.title ?: stringResource(R.string.desktop_other_sessions),
                     count = group.rows.size,
-                    running = group.rows.count { it.running },
+                    running = group.rows.count { it.busy },
                     attention = group.rows.count { it.id in needsYou },
                     expanded = open,
                     onToggle = { onToggleGroup(group.key) },
@@ -607,7 +607,7 @@ private fun DesktopSessionLine(
     }
     val status = when {
         needsYou -> TaskVisualStatus.Attention
-        row.running -> TaskVisualStatus.Running
+        row.busy -> TaskVisualStatus.Running
         else -> null
     }
     val statusText = status?.label()
@@ -768,7 +768,7 @@ internal fun recentSessions(
 ): List<DesktopSessionRow> = rows
     .sortedWith(
         compareByDescending<DesktopSessionRow> { it.id in needsYou }
-            .thenByDescending { it.running }
+            .thenByDescending { it.busy }
             .thenByDescending { maxOf(it.updatedAt, touched[it.id] ?: 0L) },
     )
     .take(limit)

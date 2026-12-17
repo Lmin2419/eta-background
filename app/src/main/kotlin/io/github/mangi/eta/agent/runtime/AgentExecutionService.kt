@@ -117,6 +117,10 @@ internal class AgentExecutionService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // 排队中的刷新属于上一个服务实例：它被系统回收时那条延时刷新可能根本没跑，标记却留着，
+        // 新服务的刷新就永远排不上（卡片撤了、前台那条却不跟着变）。新服务从干净状态开始。
+        mainHandler.removeCallbacks(refresh)
+        refreshPending = false
         leases.attachOwner(owner)
         ensureChannel(this)
         lockScreenRedacted = !getSystemService(PowerManager::class.java).isInteractive || isKeyguardLocked()
@@ -161,6 +165,16 @@ internal class AgentExecutionService : Service() {
         if (!foregroundActive || foregroundId != id || task == null || posted[id] != task) {
             val card = notification(this, task, id)
             val oldId = foregroundId
+            if (foregroundActive && oldId == id && endsLive(id, card)) {
+                // 2026121802：前台这条自己从实况（上岛）变成已完成、暂停或排队时，以前是原地更新，澎湃 OS 不收
+                // 被原地改回的岛，旧的「思考中」一直挂着；手机这边已经没有任务，电脑任务的「N 个运行中」胶囊就挂上去，
+                // 两条叠在一起，锁屏通知也不显示了。先脱离前台、撤掉，再用同一个编号重新进前台（一个任务仍然只有一条通知）。
+                stopForeground(STOP_FOREGROUND_DETACH)
+                foregroundActive = false
+                getSystemService(NotificationManager::class.java).cancel(id)
+                posted.remove(id)
+                liveReposts++
+            }
             if (foregroundActive && oldId != id) {
                 // Detach first so Android cannot cancel the old card during ownership transfer.
                 stopForeground(STOP_FOREGROUND_DETACH)
@@ -171,6 +185,7 @@ internal class AgentExecutionService : Service() {
             } else startForeground(id, card)
             foregroundActive = true
             foregroundId = id
+            markLive(id, card)
             if (task != null) posted[id] = task
             if (task != null) checkLiveUpdate(this, task, id)
             // Refresh the detached card in place with its final state.
@@ -179,8 +194,9 @@ internal class AgentExecutionService : Service() {
                 val oldOwner = cards.values.firstOrNull { notificationIds[it.runId] == oldId }
                 // 没有卡片认领的旧编号直接撤掉；认领它的卡片已经完成而旧通知还是实况（流体云）时也先撤掉，
                 // 由下面的 publishCards 重新发一条普通的「已完成」（见 [mustRepostFresh]）。
-                if (oldId != 0 && (oldOwner == null || mustRepostFresh(oldPosted, oldOwner))) {
+                if (oldId != 0 && (oldOwner == null || mustRepostFresh(oldPosted, oldOwner) || oldId in liveIds)) {
                     getSystemService(NotificationManager::class.java).cancel(oldId)
+                    if (liveIds.remove(oldId) && oldOwner != null) liveReposts++
                 }
             }
         }
@@ -276,8 +292,9 @@ internal class AgentExecutionService : Service() {
                 // 认领它的卡片已完成、但前台这条还是实况（流体云）时也撤掉，随后 publishCards 重新发「已完成」：
                 // ColorOS 不会收起被原地改回普通的实况通知，旧的「生成回答中」会一直挂着，要手动点停止。
                 val owner = cards.values.firstOrNull { notificationIds[it.runId] == foregroundId }
-                val keep = owner?.completed == true && !mustRepostFresh(posted[foregroundId], owner)
+                val keep = owner?.completed == true && !mustRepostFresh(posted[foregroundId], owner) && foregroundId !in liveIds
                 stopForeground(if (keep) STOP_FOREGROUND_DETACH else STOP_FOREGROUND_REMOVE)
+                if (!keep) liveIds.remove(foregroundId)
                 posted.remove(foregroundId)
             }
             publishCards(this, completedOnly = true)
@@ -376,6 +393,19 @@ internal class AgentExecutionService : Service() {
          * 电脑任务的实况通知看 [phoneLiveOwner]：手机有任务在岛上时它让开。
          */
         private var liveOwner: String? = null
+        /**
+         * 现在以实况（请求上岛）发出去的通知编号。2026121802：要不要「先撤再发」以前看 [posted] 里上一次的卡片状态，
+         * 但换岛主时 [refreshLiveOwner] 会先把新旧两张卡从 [posted] 里删掉（为了强制重发），上一次是实况这件事就丢了，
+         * 结果还是原地改回，澎湃 OS 留着旧的「思考中」岛。改成单独记发出去的通知本身是不是实况。
+         */
+        private val liveIds = mutableSetOf<Int>()
+        /** 因为实况结束而撤掉重发的次数（测试用）。 */
+        @Volatile internal var liveReposts = 0
+
+        private fun isLive(notification: Notification) = notification.extras.getBoolean("android.requestPromotedOngoing", false)
+        /** 这个编号上次发的是实况、这次不是：要先撤掉再发。 */
+        private fun endsLive(id: Int, next: Notification) = id in liveIds && !isLive(next)
+        private fun markLive(id: Int, sent: Notification) { if (isLive(sent)) liveIds.add(id) else liveIds.remove(id) }
         private val mutableLiveOwner = MutableStateFlow<String?>(null)
         internal val phoneLiveOwner: StateFlow<String?> = mutableLiveOwner.asStateFlow()
         private val mutablePhoneTaskOpen = MutableStateFlow(false)
@@ -490,6 +520,7 @@ internal class AgentExecutionService : Service() {
             if (notificationId != 0 && notificationId !in notificationIds.values &&
                 (service == null || !service.foregroundActive || service.foregroundId != notificationId)) {
                 context.getSystemService(NotificationManager::class.java).cancel(notificationId)
+                liveIds.remove(notificationId)
                 posted.remove(notificationId)
             }
         }
@@ -515,6 +546,7 @@ internal class AgentExecutionService : Service() {
             publishTaskSnapshots()
             notificationIds.remove(runId)?.let { id ->
                 context.getSystemService(NotificationManager::class.java).cancel(id)
+                liveIds.remove(id)
                 posted.remove(id)
                 if (tombstone) {
                     tombstones[runId] = id
@@ -634,8 +666,13 @@ internal class AgentExecutionService : Service() {
             cards.values.forEach { task ->
                 val id = idFor(task.runId)
                 if (id != exceptId && (!completedOnly || task.completed) && posted[id] != task) {
-                    if (mustRepostFresh(posted[id], task)) manager.cancel(id)
-                    manager.notify(id, notification(context, task, id))
+                    val card = notification(context, task, id)
+                    if (mustRepostFresh(posted[id], task) || endsLive(id, card)) {
+                        manager.cancel(id)
+                        if (id in liveIds) liveReposts++
+                    }
+                    manager.notify(id, card)
+                    markLive(id, card)
                     posted[id] = task
                     checkLiveUpdate(context, task, id)
                 }

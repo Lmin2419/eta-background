@@ -59,7 +59,8 @@ internal class DesktopReminders(private val context: Context, private val scope:
         // 停在 PANG 首页时，首页顶部已经弹出「已完成 · 查看」提示条（HomeDoneNotice），不再重复发通知。
         if (io.github.mangi.eta.agent.runtime.ForegroundConversation.homeVisible) return
         when (turn.reason) {
-            "completed" -> if (prefs.remindCompleted) post(
+            // 这一轮结束了，但子代理还在后台跑：任务没做完，等它们交回结果、父会话再跑完一轮时才提醒。
+            "completed" -> if (prefs.remindCompleted && turn.subagentsRunning == 0) post(
                 id = notificationId("turn", turn.sessionId),
                 sessionId = turn.sessionId,
                 title = context.getString(R.string.desktop_remind_done, titleOf(turn.sessionId)),

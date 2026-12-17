@@ -1749,6 +1749,10 @@
     <string name="desktop_reasoning_effort">Reasoning effort</string>
     <string name="desktop_models">Model</string>
     <string name="desktop_subagents">Subagents</string>
+    <plurals name="desktop_subagents_working">
+        <item quantity="one">%d subagent still running</item>
+        <item quantity="other">%d subagents still running</item>
+    </plurals>
     <string name="desktop_subagents_empty">No subagents in this session yet</string>
     <string name="desktop_subagent_running">Running</string>
     <string name="desktop_subagent_done">Finished</string>
@@ -2384,12 +2388,24 @@
   <string name="hub_tab_skills">Skills</string>
   <string name="hub_tab_memory">Memory</string>
   <string name="hub_tab_images">Images</string>
+  <string name="hub_tab_projects">Projects</string>
+  <string name="sidebar_open">Open sidebar</string>
+  <string name="sidebar_close">Close sidebar</string>
+  <string name="sidebar_view_all">View all</string>
+  <string name="sidebar_more">More</string>
+  <string name="sidebar_pinned">Pinned</string>
+  <string name="sidebar_pin_to_bar">Pin to bottom bar</string>
+  <string name="sidebar_pinned_to_bar">%1$s is now in the bottom bar</string>
+  <string name="projects_empty_title">No projects yet</string>
+  <string name="projects_empty_hint">Put related chats in one project so they share its instructions and folder.</string>
+  <string name="projects_show_all">Show all %1$d</string>
+  <string name="projects_more_actions">More for %1$s</string>
   <string name="hub_bar_title">Bottom Bar</string>
-  <string name="hub_bar_summary">Chats and Me stay put; pick the two in the middle. You can also long-press the bottom bar to get here.</string>
+  <string name="hub_bar_summary">Chats stays first; pick the other three. You can also long-press the bottom bar to get here.</string>
   <string name="hub_bar_slot">Slot %1$d</string>
   <string name="hub_bar_none">Hide</string>
   <string name="hub_bar_reset">Reset</string>
-  <string name="hub_bar_only_fixed">Only Chats and Me</string>
+  <string name="hub_bar_only_fixed">Only Chats</string>
   <string name="onboarding_title">Getting Started</string>
   <string name="onboarding_intro">Five steps to get PANG working. Skip any you don\'t need — you can come back from Me any time.</string>
   <string name="onboarding_step_model_title">Choose a Model and Add Its Key</string>

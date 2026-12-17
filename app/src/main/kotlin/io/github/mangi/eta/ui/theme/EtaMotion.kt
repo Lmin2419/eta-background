@@ -32,9 +32,33 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     /** 跟手：位置、尺寸。 */
     fun <T> follow(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
         if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = FollowDamping, stiffness = FollowStiffness)
-    /** 弹出：按钮、对勾、爪印这类小东西冒出来。 */
-    fun <T> pop(): androidx.compose.animation.core.FiniteAnimationSpec<T> =
-        if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = PopDamping, stiffness = PopStiffness)
+    /** 弹出：按钮、对勾、爪印这类小东西冒出来（30 号第 6 节 `pop`：0.6 / 800，回弹约 10%）。 */
+    fun <T> pop(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(PopDamping, PopStiffness)
+
+    // ---- 30 号第 6 节：平稳（大块的东西，不回弹） ----
+    /** 整页平移、标签换页，约 200ms。 */
+    fun <T> calmFast(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, CalmFastStiffness)
+    /** 菜单和弹出层长出、提示出现，约 240ms 到 90%、400ms 收尾。 */
+    fun <T> calm(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, CalmStiffness)
+    /** 底部面板、侧栏松手吸附，约 400ms。 */
+    fun <T> settle(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, SettleStiffness)
+    /** 发送变形、面板和菜单互变，约 370ms，终点不到 1% 回弹。 */
+    fun <T> morph(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(MorphDamping, MorphStiffness)
+
+    // ---- 30 号第 6 节：弹性（小东西、跟手的东西） ----
+    /** 底栏胶囊前沿：约 150ms 到位，回弹约 3%。 */
+    fun <T> lively(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(LivelyDamping, LivelyStiffness)
+    /** 底栏胶囊后沿：比前沿晚 [livelyTrailLag] 才动，不回弹。 */
+    fun <T> livelyTrail(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, LivelyTrailStiffness)
+    /** 后沿比前沿晚动的时间（毫秒）。 */
+    val livelyTrailLag: Long get() = if (reduceMotion) 0L else 70L
+    /** 按下缩到 [PressScale]。 */
+    fun <T> pressDown(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, PressDownStiffness)
+    /** 松手弹回。 */
+    fun <T> pressRelease(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(PressReleaseDamping, PressReleaseStiffness)
+
+    private fun <T> springOrSnap(damping: Float, stiffness: Float): androidx.compose.animation.core.FiniteAnimationSpec<T> =
+        if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(damping, stiffness)
     /** 整页推入和返回。 */
     val page: Int get() = duration(350)
     val alertEnter get() = duration(250)
@@ -57,8 +81,23 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         val Default = EtaMotion()
         const val FollowDamping = 0.86f
         const val FollowStiffness = 420f
-        const val PopDamping = 0.62f
-        const val PopStiffness = 520f
+        const val PopDamping = 0.6f
+        const val PopStiffness = 800f
+        const val CalmFastStiffness = 700f
+        const val CalmStiffness = 550f
+        const val SettleStiffness = 380f
+        const val MorphDamping = 0.95f
+        const val MorphStiffness = 500f
+        const val LivelyDamping = 0.75f
+        const val LivelyStiffness = 1000f
+        const val LivelyTrailStiffness = 500f
+        const val PressDownStiffness = 1500f
+        const val PressReleaseDamping = 0.55f
+        const val PressReleaseStiffness = 700f
+        /** 按下时缩到的比例。 */
+        const val PressScale = 0.95f
+        /** 面板、侧栏、长按菜单背后的压暗：20% 黑。 */
+        const val ScrimAlpha = 0.20f
         private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
         private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
         private val Accelerate = CubicBezierEasing(0.3f, 0f, 1f, 1f)

@@ -139,6 +139,27 @@ class DesktopSessionStateTest {
         assertTrue(busy.running)
     }
 
+    /** 插件 1.1.0：父会话这一轮结束、子代理还在后台跑。会话自己算空闲（能发消息），但仍在运行。 */
+    @Test
+    fun subagentsAtWorkKeepTheParentBusyWithoutBlockingTheComposer() {
+        val parent = DesktopSessionState("s").reduce(snapshot)
+            .reduce(json("""{"t":"status","sessionId":"s","running":false,"subagentsRunning":2}"""))
+        assertFalse(parent.running)
+        assertEquals(2, parent.subagentsRunning)
+        // 子代理都停了：没有 subagentsRunning 就是 0。
+        assertEquals(0, parent.reduce(json("""{"t":"status","sessionId":"s","running":false}""")).subagentsRunning)
+        // 首屏也带上计数；旧插件没有时是 0。
+        val opened = DesktopSessionState("s").reduce(json("""{"t":"snapshot","sessionId":"s","cursor":0,"running":false,"subagentsRunning":1,"items":[],"queue":[]}"""))
+        assertEquals(1, opened.subagentsRunning)
+        assertEquals(0, DesktopSessionState("s").reduce(json("""{"t":"snapshot","sessionId":"s","cursor":0,"running":false,"items":[],"queue":[]}""")).subagentsRunning)
+        // 列表行：子代理在跑也算忙（列表转圈、电脑任务计数）。
+        val row = DesktopBridgeProtocol.parseSessionRow(json("""{"id":"s","updatedAt":1,"running":false,"subagentsRunning":1}"""))!!
+        assertFalse(row.running)
+        assertTrue(row.busy)
+        assertFalse(DesktopBridgeProtocol.parseSessionRow(json("""{"id":"s","updatedAt":1,"running":false}"""))!!.busy)
+        assertEquals(3, DesktopBridgeProtocol.parseTurn(json("""{"t":"turn","sessionId":"s","turn":1,"reason":"completed","subagentsRunning":3}"""))!!.subagentsRunning)
+    }
+
     @Test
     fun olderPluginsFallBackToTheLastTurnBoundaryInTheSnapshot() {
         // 0.6.x 的首屏没有 running：续订补来的 turn_end 说明这一轮已经结束。

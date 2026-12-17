@@ -32,6 +32,8 @@ class HigPageGalleryTest {
         for (route in routes) {
             val name = "page-" + route.javaClass.simpleName
             val loading = app.getString(io.github.mangi.eta.R.string.conversation_loading)
+            // 详情页先显示「正在读取…」再填内容：等它读完再截，否则截到的是空页。
+            val stillLoading = setOf(loading, app.getString(io.github.mangi.eta.R.string.character_detail_loading))
             val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20)
             val shot = DeviceModeScreens.capture(name, deviceMode = false, act = { panel ->
                 fun destinationVisible(): Boolean {
@@ -44,7 +46,7 @@ class HigPageGalleryTest {
                     return nodes.any { node ->
                         node.boundsInRoot.width > 0f && node.config.getOrNull(SemanticsProperties.Heading) != null
                     } && nodes.none { node ->
-                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == loading }
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text in stillLoading }
                     }
                 }
                 while (!destinationVisible() && System.nanoTime() < deadline) {
@@ -54,7 +56,10 @@ class HigPageGalleryTest {
                 assertTrue("$name remained on its launch placeholder", destinationVisible())
             }) { AgentAppRoot(initialRoute = route) }
             assertEquals(name, PixelCopy.SUCCESS, shot.result)
-            assertTrue("$name did not render content", shot.ink > 40)
+            // 空的搜索页只有标题（截图检查区上面）和浅灰提示字，墨迹算不到；标题已在上面按「有标题」查过。
+            // 终端的空状态只有一行深色标签和灰色说明（2026121802 的新配色灰字更浅），门槛放低；它的标题已在上面查过。
+            val minInk = if (route == AppRoute.Terminal) 20 else 40
+            if (route !is AppRoute.SettingsSearch) assertTrue("$name did not render content (ink=${shot.ink})", shot.ink > minInk)
             shot.bitmap.recycle()
         }
     }

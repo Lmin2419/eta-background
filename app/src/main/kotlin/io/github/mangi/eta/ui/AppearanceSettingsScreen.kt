@@ -12,8 +12,6 @@ import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.*
 import io.github.mangi.eta.ui.screens.settings.*
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Slider
 
 @Composable
 internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
@@ -24,8 +22,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         item(key = "appearance_color_title") { EtaPreferenceGroupTitle(stringResource(R.string.appearance_group_color)) }
         item(key = "appearance_color_card") {
             EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) {
-                ThemePresetPreference(appearance, ::update)
-                EtaPreferenceDivider(hasLeading = false)
+                // 30 号第 1 节：四套主题收成一套（2026121802），只留「配色」换强调色。
                 AccentSchemeRow(appearance, ::update)
                 EtaPreferenceDivider(hasLeading = false)
                 GlowPaletteRow(appearance, ::update)
@@ -34,17 +31,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         item(key = "appearance_interface_title") { EtaPreferenceGroupTitle(stringResource(R.string.appearance_group_interface)) }
         item(key = "appearance_interface_card") {
             EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) {
-                val strengths = AppearanceGlassStrength.entries
-                val labels = listOf(stringResource(R.string.appearance_glass_clear), stringResource(R.string.appearance_glass_standard), stringResource(R.string.appearance_glass_frosted))
-                var position by remember(appearance.glassStrength) { mutableFloatStateOf(appearance.glassStrength.ordinal.toFloat()) }
-                EtaPreference(title = stringResource(R.string.appearance_glass), summary = labels[position.roundToInt().coerceIn(labels.indices)],
-                    bottomAction = {
-                        Slider(value = position, onValueChange = { position = it }, valueRange = 0f..2f,
-                            keyPoints = listOf(0f, 1f, 2f), showKeyPoints = true,
-                            onValueChangeFinished = { update { it.copy(glassStrength = strengths[position.roundToInt().coerceIn(strengths.indices)], blurEnabled = true) } },
-                            modifier = Modifier.fillMaxWidth())
-                    })
-                EtaPreferenceDivider(hasLeading = false)
+                // 玻璃强度一行随玻璃退役拿掉（30 号第 5 节）。
                 EtaSwitchPreference(title = stringResource(R.string.appearance_runtime_glow), checked = appearance.runtimeGlowEnabled,
                     summary = stringResource(R.string.appearance_runtime_glow_summary),
                     onCheckedChange = { enabled -> update { it.copy(runtimeGlowEnabled = enabled) } })

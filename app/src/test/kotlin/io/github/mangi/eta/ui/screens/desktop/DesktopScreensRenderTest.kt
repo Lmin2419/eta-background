@@ -22,6 +22,7 @@ import io.github.mangi.eta.ui.model.UserMessageUi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import io.github.mangi.eta.data.datastore.SettingsDataStore
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import androidx.compose.runtime.remember
@@ -487,6 +488,32 @@ class DesktopScreensRenderTest {
     @Test fun chatLight() = renderChat("desktop-chat-light", dark = false)
 
     @Test fun chatDark() = renderChat("desktop-chat-dark", dark = true)
+
+    /** 插件 1.1.0：会话自己这一轮结束、子代理还在后台跑。运行条照样亮着，写几个子代理在跑，按钮换成「查看」。 */
+    @Test fun runStripWaitsForSubagents() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        var stopped = 0
+        var opened = 0
+        val panel = Stage3TestPanel(controller.get()) {
+            DesktopRunStrip(null, onStop = { stopped++ }, onDetails = {}, subagentsOnly = 2, onSubagents = { opened++ })
+        }
+        try {
+            panel.advance(20)
+            val res = controller.get().resources
+            val texts = panel.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+            assertTrue(texts.toString(), res.getQuantityString(io.github.mangi.eta.R.plurals.desktop_subagents_working, 2, 2) in texts)
+            assertTrue(texts.toString(), res.getString(io.github.mangi.eta.R.string.action_stop) !in texts)
+            val view = res.getString(io.github.mangi.eta.R.string.task_notice_view)
+            panel.click(panel.nodes().last { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == view } })
+            panel.advance(5)
+            assertEquals(1, opened)
+            assertEquals(0, stopped)
+            panel.capture("desktop-run-strip-subagents")
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+        }
+    }
 
     // —— 21 号 D12：定时任务、团队看板、上下文占用、耗时统计、文件 ——
 

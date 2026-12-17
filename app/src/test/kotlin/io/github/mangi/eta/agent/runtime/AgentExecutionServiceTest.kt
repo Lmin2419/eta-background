@@ -119,9 +119,12 @@ class AgentExecutionServiceTest {
             // 同一时间只有一张卡上灵动岛（先开始的那个）；电脑任务看到手机占着岛就让开。
             assertEquals(1, liveIds.size)
             assertEquals(runId, AgentExecutionService.phoneLiveOwner.value)
+            val reposts = AgentExecutionService.liveReposts
             AgentExecutionService.completeTask(context, running.copy(status = AgentOverlayStatus.ResultReady, streamPreview = "好了"))
             AgentExecutionService.release("run:$runId")
             shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+            // 2026121802：上岛的那张变成已完成时先撤掉再发（不原地改回）。
+            assertTrue(AgentExecutionService.liveReposts > reposts)
             val active = manager.activeNotifications
             val done = active.filter { it.notification.flags and Notification.FLAG_ONGOING_EVENT == 0 }
             assertEquals(1, done.size)
@@ -257,6 +260,52 @@ class AgentExecutionServiceTest {
             controller.destroy()
         }
     }
+    /**
+     * 2026121802：只有一个任务时它的卡片就是前台那条。任务结束、但还有别的事占着服务（不空闲）时，
+     * 前台这条要撤掉再发，不能原地从实况改成「已完成」——澎湃 OS 会留着旧的「思考中」岛，电脑胶囊再挂上去就叠在一起。
+     */
+    @Test
+    @Config(sdk = [36])
+    fun foregroundLiveCardIsRepostedWhenItCompletes() {
+        val context = RuntimeEnvironment.getApplication()
+        val runId = "test:fg-complete"
+        val keep = "test:fg-keep"
+        assertTrue(AgentExecutionService.acquire(context, keep) {})
+        assertTrue(AgentExecutionService.acquire(context, "run:$runId") {})
+        val running = TaskNotificationState(runId = runId, conversationId = "c-fg", title = "整理照片",
+            status = AgentOverlayStatus.Reasoning, step = 2)
+        AgentExecutionService.updateTasks(context, listOf(running))
+        shadowOf(Looper.getMainLooper()).idle()
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        try {
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val liveId = manager.activeNotifications.single { it.notification.extras.getBoolean("android.requestPromotedOngoing") }.id
+            assertEquals(liveId, shadowOf(controller.get()).lastForegroundNotificationId)
+            assertTrue(AgentExecutionService.phoneTaskOpen.value)
+            val before = AgentExecutionService.liveReposts
+            AgentExecutionService.completeTask(context, running.copy(status = AgentOverlayStatus.ResultReady, streamPreview = "好了"))
+            AgentExecutionService.release("run:$runId")
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+            assertEquals("前台那条要撤掉重发一次", before + 1, AgentExecutionService.liveReposts)
+            val card = manager.activeNotifications.single { it.id == liveId }.notification
+            assertFalse(card.extras.getBoolean("android.requestPromotedOngoing"))
+            assertEquals(0, card.flags and Notification.FLAG_ONGOING_EVENT)
+            assertFalse(AgentExecutionService.phoneTaskOpen.value)
+            // 再刷新一次不会重复撤掉重发。
+            controller.startCommand(0, 3)
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+            assertEquals(before + 1, AgentExecutionService.liveReposts)
+        } finally {
+            AgentExecutionService.updateTasks(context, emptyList())
+            AgentExecutionService.release("run:$runId")
+            AgentExecutionService.release(keep)
+            dismissCompleted(context, runId)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.destroy()
+        }
+    }
+
     /** 2026121708：手机任务暂停时不占岛，但电脑任务的胶囊仍要让开（[AgentExecutionService.phoneTaskOpen]）。 */
     @Test
     @Config(sdk = [36])

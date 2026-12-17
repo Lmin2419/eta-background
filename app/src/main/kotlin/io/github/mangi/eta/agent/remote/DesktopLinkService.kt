@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
@@ -99,7 +100,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         scope.launch {
             combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state,
                 io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner,
-                io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen) { state, sessions, prefs, phoneLive, phoneOpen ->
+                phoneTaskOpenWithGrace()) { state, sessions, prefs, phoneLive, phoneOpen ->
                 // 手机上有任务占着灵动岛时，电脑任务不再另发一条实况（小米超级岛会两条都摆出来）；
                 // 电脑任务照样在常驻通知里显示「电脑上 N 个任务运行中」。
                 // 2026121708：手机任务暂停、排队时也让开，系统里还挂着别的实况通知时也让开——
@@ -187,7 +188,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     private fun summarize(state: DesktopBridgeClient.State, sessions: DesktopSessionsState, prefs: DesktopLinkPrefs): LinkSummary {
         val running = sessions.rows
-            .filter { it.running && !it.subagent && it.parentId == null && !it.archived }
+            .filter { it.busy && !it.subagent && it.parentId == null && !it.archived }
             .map { it.title?.takeIf(String::isNotBlank) ?: getString(R.string.desktop_untitled) }
         val phase = when (state) {
             is DesktopBridgeClient.State.Connected -> Phase.Connected
@@ -208,6 +209,22 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             glow = prefs.glow && active,
             detail = detail,
         )
+    }
+
+    /**
+     * 手机上有没结束的任务；结束后再多算 [PHONE_GRACE_MS]。澎湃 OS 收起手机任务的岛要一点时间，
+     * 电脑任务的「N 个运行中」胶囊马上挂上去会和还没收起的「思考中」叠在一起（2026121802）。
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun phoneTaskOpenWithGrace(): kotlinx.coroutines.flow.Flow<Boolean> {
+        var seenOpen = false
+        return io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen.transformLatest { open ->
+            if (open) { seenOpen = true; emit(true) }
+            else {
+                if (seenOpen) { emit(true); kotlinx.coroutines.delay(PHONE_GRACE_MS) }
+                emit(false)
+            }
+        }
     }
 
     /** 系统里还有本 App 别的实况通知（手机任务卡）在显示：以系统实际状态为准，防止内存里的记录和系统对不上。 */
@@ -389,6 +406,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         const val CHANNEL_REMINDERS_SILENT = "desktop_reminders_silent"
         private const val ONGOING_ID = 0x0D5B0001
         private const val LIVE_ID = 0x0D5B0002
+        /** 手机任务结束后，电脑任务的实况再等这么久才挂出来（见 [phoneTaskOpenWithGrace]）。 */
+        internal const val PHONE_GRACE_MS = 8_000L
         private const val ACTION_DISABLE = "io.github.mangi.eta.desktop.DISABLE"
         private const val REQUEST_OPEN_LIST = 7100
         private const val REQUEST_DISABLE = 7101

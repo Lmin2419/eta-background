@@ -1501,3 +1501,81 @@ test('DSH 0.2.1: the per-turn ledger pages through page() up to the followed ses
     await handle.close()
   }
 })
+
+/** Session headers for a parent `s1`, its subagent `c1`, and `c1`'s own subagent `c2`. */
+function lineage(id) {
+  if (id === 'c1') return { header: { origin: 'subagent', parentSession: 's1' } }
+  if (id === 'c2') return { header: { origin: 'subagent', parentSession: 'c1' } }
+  return { header: {} }
+}
+
+test('a parent whose turn ended keeps announcing its subagents at work until they stop', async () => {
+  const { bridge, handle, url } = await setup({ sessionOf: lineage })
+  const c = await connect(url)
+  await c.call('hello')
+  bridge.onStatus('s1', true)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 's1'), { t: 'status', sessionId: 's1', running: true })
+  bridge.onStatus('c1', true)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'c1'), { t: 'status', sessionId: 'c1', running: true })
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 's1'), { t: 'status', sessionId: 's1', running: true, subagentsRunning: 1 })
+  // The parent's own turn ends while the child works in the background.
+  bridge.onSessionEvent({ id: 's1', header: {} }, { type: 'turn/end', time: 9, data: { turn: 1, reason: { kind: 'completed' } } })
+  const turn = await c.next(m => m.t === 'turn')
+  assert.equal(turn.subagentsRunning, 1)
+  bridge.onStatus('s1', false)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 's1'), { t: 'status', sessionId: 's1', running: false, subagentsRunning: 1 })
+  // A grandchild keeps the whole branch at work; the parent's count stays one child.
+  bridge.onStatus('c2', true)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'c1' && m.subagentsRunning === 1), { t: 'status', sessionId: 'c1', running: true, subagentsRunning: 1 })
+  bridge.onStatus('c1', false)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'c1'), { t: 'status', sessionId: 'c1', running: false, subagentsRunning: 1 })
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(c.messages.some(m => m.t === 'status' && m.sessionId === 's1'), false)
+  // The grandchild is disposed: the branch is idle and the parent is announced done.
+  bridge.onSessionRemoved('c2')
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'c1'), { t: 'status', sessionId: 'c1', running: false })
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 's1'), { t: 'status', sessionId: 's1', running: false })
+  // The next turn end carries no count.
+  bridge.onSessionEvent({ id: 's1', header: {} }, { type: 'turn/end', time: 10, data: { turn: 2, reason: { kind: 'completed' } } })
+  assert.equal('subagentsRunning' in await c.next(m => m.t === 'turn'), false)
+  c.ws.close()
+  await handle.close()
+})
+
+test('the session list and the opening snapshot count subagents at work', async () => {
+  const { fake, bridge, handle, url } = await setup({ sessionOf: lineage })
+  fake.controller.list = async () => ({ items: [
+    { sessionId: 's1', updatedAt: 5, running: false, blank: false, agentAvailable: true, projections: { values: { title: 'One' } } },
+    { sessionId: 'c1', updatedAt: 6, running: true, blank: false, agentAvailable: true, parentSessionId: 's1', origin: 'subagent', projections: { values: {} } },
+  ] })
+  const c = await connect(url)
+  const list = await c.call('sessions.list')
+  assert.equal(list.sessions.find(row => row.id === 's1').subagentsRunning, 1)
+  assert.equal('subagentsRunning' in list.sessions.find(row => row.id === 'c1'), false)
+  assert.equal(bridge.subagentsRunning('s1'), 1)
+  // Learning of the running child from the list also tells phones following the parent.
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 's1'), { t: 'status', sessionId: 's1', running: false, subagentsRunning: 1 })
+  // The child went idle and its status event was lost: the snapshot's fresh read corrects it.
+  fake.controller.state = async () => ({ cursor: 1, active: true, running: false, queue: [], pendingInput: [] })
+  await c.call('sessions.follow', { sessionId: 's1' })
+  fake.follow.push({ type: 'snapshot', header: {}, cursor: 1, hasMore: false, records: [],
+    projections: { asOfSeq: 1, values: { subagentCatalog: [{ id: 'c1', mode: 'continuable', createdAt: 3 }, { id: 'x', mode: 'external', createdAt: 4 }] } } })
+  const idle = await c.next(m => m.t === 'snapshot')
+  assert.equal('subagentsRunning' in idle, false)
+  assert.equal(bridge.subagentsRunning('s1'), 0)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 's1'), { t: 'status', sessionId: 's1', running: false })
+  // A bridge that never saw the child start finds it running in the parent's catalog.
+  fake.controller.state = async ({ sessionId }) => ({ cursor: 1, active: true, running: sessionId === 'c1', queue: [], pendingInput: [] })
+  await c.call('sessions.follow', { sessionId: 's1' })
+  fake.follow.push({ type: 'snapshot', header: {}, cursor: 1, hasMore: false, records: [],
+    projections: { asOfSeq: 1, values: { subagentCatalog: [{ id: 'c1', mode: 'continuable', createdAt: 3 }] } } })
+  assert.equal((await c.next(m => m.t === 'snapshot')).subagentsRunning, 1)
+  // A failed read is not taken as the child going idle.
+  fake.controller.state = async () => { throw new Error('gone') }
+  await c.call('sessions.follow', { sessionId: 's1' })
+  fake.follow.push({ type: 'snapshot', header: {}, cursor: 1, hasMore: false, records: [],
+    projections: { asOfSeq: 1, values: { subagentCatalog: [{ id: 'c1', mode: 'continuable', createdAt: 3 }] } } })
+  assert.equal((await c.next(m => m.t === 'snapshot')).subagentsRunning, 1)
+  c.ws.close()
+  await handle.close()
+})

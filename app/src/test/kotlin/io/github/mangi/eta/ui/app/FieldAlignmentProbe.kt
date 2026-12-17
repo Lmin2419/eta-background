@@ -239,7 +239,9 @@ internal class FieldAlignmentProbe(private val panel: () -> Stage3TestPanel) {
             if (inkIn != null) inkIn.getPixels(rowI, 0, w, l, y, w, 1)
             for (i in 0 until w) {
                 val d = dist(rowA[i], rowB[i])
-                if (d > 40 && (ground == null || dist(rowI[i], ground) > 40)) { weight[y - t][i] = d; column[i]++ }
+                // 和底色差 70 以上才算字：30 号的浅灰框（#F0EFEC、玻璃 #E9E9E9）和白底只差 50–66，
+                // 框在两张图里挪了一点时，白边不能当成字（字和框底至少差 250）。
+                if (d > 40 && (ground == null || dist(rowI[i], ground) > 70)) { weight[y - t][i] = d; column[i]++ }
             }
         }
         // 输入框高度变了时，上下居中的尾部按钮也会跟着挪一点，两张图在按钮边上也不一样：

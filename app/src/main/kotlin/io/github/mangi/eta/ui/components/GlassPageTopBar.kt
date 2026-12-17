@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -101,7 +103,8 @@ internal fun GlassPageTopBar(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center,
                             ) {
-                                Text(title, style = EtaTheme.type.rowTitle.copy(fontWeight = FontWeight.SemiBold, lineHeight = EtaTypography.subhead.lineHeight),
+                                Text(title, Modifier.semantics { heading() },
+                                    style = EtaTheme.type.rowTitle.copy(fontWeight = FontWeight.SemiBold, lineHeight = EtaTypography.subhead.lineHeight),
                                     color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (!subtitle.isNullOrBlank()) Text(subtitle,
                                     style = EtaTheme.type.caption.copy(fontWeight = FontWeight.Normal, lineHeight = EtaTypography.micro.lineHeight),

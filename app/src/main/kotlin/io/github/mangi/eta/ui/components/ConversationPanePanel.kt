@@ -566,27 +566,19 @@ private fun PaneBottomDock(
 internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, glass: Boolean = true,
     tint: Color? = null, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
     val iconTint = tint ?: EtaTheme.colors.textPrimary
-    if (glass) {
-        // 对话页顶部：上游 COUI 的流体液态玻璃圆钮（边缘折光、内发光、按压回弹）。
-        io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
-            modifier = Modifier.requiredSize(44.dp),
-            shape = EtaTheme.shapes.radiusFull,
-            capsule = false,
-            contentDescription = description,
-            onClick = onClick,
-        ) { Icon(icon, null, Modifier.size(iconSize), tint = iconTint) }
-        return
-    }
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    // 对话页顶部是玻璃（模糊背后的消息）；侧栏里本身已在玻璃上，按钮用实色白圆，不叠玻璃。
-    Box(Modifier.requiredSize(44.dp).etaPressScale(press, pressedScale = 0.92f)
-        .then(if (glass) Modifier.etaGlass(EtaTheme.shapes.radiusFull, elevation = io.github.mangi.eta.ui.theme.EtaElevation.E1, interactionSource = press)
-            // 扁平：实色白圆 + 一条细边，不加投影（2026121001 起）。
-            else Modifier.background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull)
-                .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusFull))
-        .clip(EtaTheme.shapes.radiusFull).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
+    // 30 号第 3、5 节：圆钮 40dp 浅灰实色（触控区 48dp），按下缩到 0.95 再弹回；玻璃退役。
+    // [glass] 沿用旧名：true 是放在内容底（白）上的浅灰圆，false 是放在灰底或面板上的白圆加细边。
+    Box(Modifier.requiredSize(48.dp)
+        .clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(iconSize), tint = iconTint)
+        Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = io.github.mangi.eta.ui.theme.EtaMotion.PressScale)
+            .then(if (glass) Modifier.background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusFull)
+                else Modifier.background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull)
+                    .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusFull)),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(iconSize.coerceAtMost(22.dp)), tint = iconTint)
+        }
     }
 }
 

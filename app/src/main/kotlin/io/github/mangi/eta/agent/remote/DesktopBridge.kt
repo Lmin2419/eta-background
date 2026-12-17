@@ -347,6 +347,7 @@ internal object DesktopBridge {
      */
     private fun settleStaleRunning(runningBefore: Set<String>, rows: List<DesktopSessionRow>) {
         for (row in rows) {
+            states[row.id]?.update { state -> if (state.subagentsRunning == row.subagentsRunning) state else state.copy(subagentsRunning = row.subagentsRunning) }
             if (row.running || row.id !in runningBefore) continue
             states[row.id]?.update { state ->
                 if (!state.running || state.live != null) state
@@ -922,14 +923,17 @@ internal object DesktopBridge {
             "follow-end" -> sessionId?.takeIf { followed.containsKey(it) }?.let { id -> scope.launch { delay(500); sendFollow(id) } }
             "status" -> {
                 val running = push.bool("running") == true
+                val subagents = push.int("subagentsRunning") ?: 0
+                // 父会话这一轮结束、子代理还在后台跑：不算做完（插件 1.1.0），和电脑上一样继续转圈。
+                val busy = running || subagents > 0
                 // 电脑共享已读记录时以它为准（「reading」推送），这里不再自己猜。
                 if (sessionId != null && !readingLive) {
-                    val wasRunning = _sessions.value.rows.firstOrNull { it.id == sessionId }?.running == true
-                    if (running) _unread.update { it - sessionId }
-                    else if (wasRunning && !(isFollowing(sessionId) && !background)) _unread.update { it + sessionId }
+                    val wasBusy = _sessions.value.rows.firstOrNull { it.id == sessionId }?.busy == true
+                    if (busy) _unread.update { it - sessionId }
+                    else if (wasBusy && !(isFollowing(sessionId) && !background)) _unread.update { it + sessionId }
                 }
                 sessionId?.let { id -> states[id]?.update { it.reduce(push) } }
-                updateRow(sessionId) { it.copy(running = running) }
+                updateRow(sessionId) { it.copy(running = running, subagentsRunning = subagents) }
                 sessionId?.let { id -> _touched.update { it + (id to System.currentTimeMillis()) } }
                 healIfUnknown(sessionId)
             }

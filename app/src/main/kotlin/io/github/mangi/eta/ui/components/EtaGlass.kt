@@ -138,8 +138,10 @@ internal fun Modifier.etaGlass(
             colors = BlurColors(blendColors = listOf(BlendColorEntry(base.copy(alpha = alpha)))),
         )
     } else {
-        m.background(base.copy(alpha = if (EtaTheme.colors.increasedContrast) 1f else solidAlpha), shape)
+        // 30 号第 5 节：玻璃退役（2026121802）。没有真实模糊时是实色面，不再半透明。
+        m.background(base, shape)
     }
+    val solid = !(layer != null && blurOn)
     // 按下时整块玻璃微微提亮（液态玻璃被「按亮」的感觉），配合调用方的按压回弹。
     val pressed = interactionSource?.let { src ->
         val down by src.collectIsPressedAsState()
@@ -147,6 +149,17 @@ internal fun Modifier.etaGlass(
             androidx.compose.animation.core.tween(if (down) EtaTheme.motion.micro else EtaTheme.motion.medium), label = "glassPress")
     }
     val dark = EtaTheme.colors.isDark
+    if (solid) {
+        // 实色面：只留一条极淡的细线和按下时的压暗，没有上沿反光。
+        val press = EtaTheme.colors.pressed
+        return@composed m.drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawBehind {
+                val p = pressed?.value ?: 0f
+                if (p > 0f) drawOutline(outline, press.copy(alpha = press.alpha * p))
+            }
+        }.border(0.5.dp, hairline, shape)
+    }
     m.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         onDrawBehind {

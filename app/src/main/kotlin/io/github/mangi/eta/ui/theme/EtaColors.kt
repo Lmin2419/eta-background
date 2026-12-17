@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 
-/** Source of truth: etax/design/01-design-language.md §2. */
+/** Source of truth: etax/design/30-pang-redesign.md §5（2026121802 起）。 */
 @Immutable
 data class EtaColors(
     val isDark: Boolean,
@@ -38,6 +38,11 @@ data class EtaColors(
     /** 图形填充（发送键、运行圈、上下文圆环、爪印）；上面不放文字。 */
     val brand: Color = accent,
     val onBrand: Color = onAccent,
+    /** 30 号第 5 节：主按钮（发送、新对话、确认）是黑底白字；深色模式反过来。不跟主题色走。 */
+    val primaryButton: Color = textPrimary,
+    val onPrimaryButton: Color = canvas,
+    /** 你发的消息气泡：浅蓝灰（深色 #2C333D），上面是主文字色。 */
+    val userBubble: Color = surfaceSunken,
 ) {
     val groupedPageBackground: Color get() = groupedCanvas
     val switchOn: Color get() = if (isDark) Color(0xFF30D158) else Color(0xFF34C759)
@@ -71,10 +76,10 @@ data class EtaColors(
     fun tileBackground(@Suppress("UNUSED_PARAMETER") color: Color): Color = surfaceSunken
 
     /**
-     * 苹果三级填充色（tertiarySystemFill：#767680 12%，深色 24%）。搜索框和分段控件轨道用它：
-     * 半透明，叠在白卡和分组浅灰底上都看得出形状。surfaceSunken 与分组底同为 #F2F2F7，放在分组底上会消失。
+     * 搜索框和分段控件轨道的填充：主文字色 6%（深色 12%），半透明，叠在白底和外框暖灰底上都看得出形状。
+     * surfaceSunken（#F0EFEC）和外框底（#F3F2EF）太近，放在外框底上会消失，所以这里不用它。
      */
-    val controlFill: Color get() = if (isDark) Color(0x3D767680) else Color(0x1F767680)
+    val controlFill: Color get() = if (isDark) Color(0x1FF2F1EE) else Color(0x0F1A1A19)
 
     /**
      * 图标只保留三种颜色：焦糖（默认）、绿色（与「正常/完成」相关）、石板灰（系统/次要）。
@@ -108,35 +113,39 @@ object EtaAurora {
 
 fun lightEtaColors() = EtaColors(
     isDark = false,
-    canvas = Color.White, groupedCanvas = Color(0xFFF2F2F7), surface = Color.White,
-    surfaceRaised = Color.White, surfaceSunken = Color(0xFFF2F2F7),
-    outline = Color(0xFFE5E5E5), outlineStrong = Color(0xFFD2D2D2),
-    textPrimary = Color(0xFF1A1A1A), textSecondary = Color(0xFF55534F), textTertiary = Color(0xFF63615E),
-    // 三级字 #63615E：在分组底上的搜索框（#767680 12% 叠 #F2F2F7 ≈ #E2E2E9）里占位字对比 4.8（原 #6B6966 只有 4.2）。
-    scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.Black.copy(alpha = 0.06f),
-    // 主色是 Claude 式珊瑚色（文字可读的深一档）；「柔和主色」改为中性灰，选中行、Tonal 按钮不再泛橘。
+    // 30 号第 5 节：内容底纯白，外框底（设置组外、分组页）暖灰 #F3F2EF，填充（胶囊、选中行、圆钮底）#F0EFEC。
+    canvas = Color.White, groupedCanvas = Color(0xFFF3F2EF), surface = Color.White,
+    surfaceRaised = Color.White, surfaceSunken = Color(0xFFF0EFEC),
+    outline = Color(0xFFE9E8E4), outlineStrong = Color(0xFFD6D4CF),
+    textPrimary = Color(0xFF1A1A19), textSecondary = Color(0xFF6B6A66), textTertiary = Color(0xFF6E6C67),
+    // 弱文字 #6E6C67：设计稿的 #A3A29D 在填充底上只有约 2.4，看不清；那个值只给禁用态（textQuiet）。
+    scrim = Color.Black.copy(alpha = 0.20f), pressed = Color.Black.copy(alpha = 0.06f),
+    // 主色（主题色，可在「配色」里换）：文字可读的深珊瑚；「柔和主色」是中性填充，选中行不泛橘。
     accent = Color(0xFFAD4F2C), onAccent = Color.White,
-    accentSoft = Color(0xFFEEEEEE), onAccentSoft = Color(0xFF1A1A1A),
+    accentSoft = Color(0xFFF0EFEC), onAccentSoft = Color(0xFF1A1A19),
     // "Needs you" is violet so it never reads as the caramel accent.
     attention = Color(0xFF6D46DB), attentionSoft = Color(0xFFEFEAFF),
     success = Color(0xFF1E8E4E), successSoft = Color(0xFFE3F5EA),
     danger = Color(0xFFC62F2F), dangerSoft = Color(0xFFFDE8E8),
-    textQuiet = Color(0xFF9E9B96), brand = Color(0xFFD97757), onBrand = Color.White,
+    textQuiet = Color(0xFFA3A29D), brand = Color(0xFFD97757), onBrand = Color.White,
+    primaryButton = Color(0xFF1A1A19), onPrimaryButton = Color.White, userBubble = Color(0xFFE8EEF6),
 )
 
 fun darkEtaColors() = EtaColors(
     isDark = true,
-    canvas = Color.Black, groupedCanvas = Color.Black, surface = Color(0xFF1C1C1E),
-    surfaceRaised = Color(0xFF2C2C2E), surfaceSunken = Color(0xFF2C2C2E),
-    outline = Color(0xFF38383A), outlineStrong = Color(0xFF48484A),
-    textPrimary = Color(0xFFF0EFED), textSecondary = Color(0xFFBDBBB7), textTertiary = Color(0xFFACAAA6),
-    scrim = Color.Black.copy(alpha = 0.56f), pressed = Color.White.copy(alpha = 0.08f),
+    // 深色单独调过，不是浅色反过来：内容底 #1F1E1D，外框底更深 #161615，填充 #2B2A28。
+    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF1F1E1D),
+    surfaceRaised = Color(0xFF2B2A28), surfaceSunken = Color(0xFF2B2A28),
+    outline = Color(0xFF34332F), outlineStrong = Color(0xFF46443F),
+    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFA6A49F), textTertiary = Color(0xFF9A9893),
+    scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),
-    accentSoft = Color(0xFF303030), onAccentSoft = Color(0xFFF0EFED),
+    accentSoft = Color(0xFF2B2A28), onAccentSoft = Color(0xFFF2F1EE),
     attention = Color(0xFFB8A2FF), attentionSoft = Color(0xFF2A2342),
     success = Color(0xFF5CD08A), successSoft = Color(0xFF13301F),
     danger = Color(0xFFFF7A7A), dangerSoft = Color(0xFF3A1717),
     textQuiet = Color(0xFF6F6D6A), brand = Color(0xFFE38D6F), onBrand = Color(0xFF2A1208),
+    primaryButton = Color(0xFFF2F1EE), onPrimaryButton = Color(0xFF1A1A19), userBubble = Color(0xFF2C333D),
 )
 
 /** 主题色的种子：自定义时用自己挑的颜色。 */

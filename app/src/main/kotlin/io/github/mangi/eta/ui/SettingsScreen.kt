@@ -109,12 +109,14 @@ internal fun SettingsScreen(
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
     permissionHealthState: PermissionHealthUiState = PermissionHealthUiState(emptyList()),
+    /** 30 号：「我」页取消后搬来的默认模型卡和几行入口，放在搜索框下面；搜索时不显示。 */
+    home: Map<String, @Composable () -> Unit> = emptyMap(),
 ) {
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val field = mapOf<String, @Composable () -> Unit>("settings-search" to {
         io.github.mangi.eta.ui.components.EtaSearchField(query, { query = it }, stringResource(R.string.hig_settings_search),
             Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-    })
+    }) + (if (query.isBlank()) home else emptyMap())
     androidx.activity.compose.BackHandler(query.isNotBlank()) { query = "" }
     SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
         searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field)
@@ -793,12 +795,6 @@ internal fun SettingsPageContent(
                             )
                         },
                         onClick = { onNavigate(AppRoute.AppearanceSettings) },
-                    )
-                }
-                put(R.string.appearance_preset_title) {
-                    ThemePresetPreference(appearance,
-                        update = { transform -> coroutineScope.launch { AppearanceSettingsRepository.update(transform) } },
-                        startAction = { EtaPreferenceIcon(EtaSymbols.DashboardCustomize, tint = EtaPreferenceColors.Pink) },
                     )
                 }
                 put(R.string.speech_settings_title) { title ->

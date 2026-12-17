@@ -72,6 +72,10 @@ internal class ChatHubActions(
     val onSendPrompt: (String) -> Unit = {},
     val commonTasks: List<CommonTask> = emptyList(),
     val onRunCommonTask: (CommonTask) -> Unit = {},
+    /** 30 号首页左上 ≡：打开侧栏。 */
+    val onOpenDrawer: () -> Unit = {},
+    /** 30 号首页右上搜索：全局搜索（对话、设置、技能）。 */
+    val onSearch: () -> Unit = {},
 )
 
 /**
@@ -79,40 +83,43 @@ internal class ChatHubActions(
  * （原侧栏的列表，长按菜单、多选、归档、分组都还在）。
  */
 @Composable
-internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+internal fun ChatHubTab(state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
+    manage: androidx.compose.runtime.MutableState<Boolean>? = null) {
     val preset = LocalAppearanceSettings.current.themePreset
     val layouts = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    layouts.SaveableStateProvider(preset.key) { ChatHubPage(preset, state, modelLabel, actions) }
+    val own = rememberSaveable { mutableStateOf(false) }
+    layouts.SaveableStateProvider(preset.key) { ChatHubPage(preset, state, modelLabel, actions, manage ?: own) }
 }
-
-private enum class ChatHubLevel { Home, Manage }
 
 /**
  * 19 号方案：主题首页只有两层——首页（各主题自己的布局）和「全部对话」（经典的完整列表，带搜索、分组、多选）。
  * 以前中间还有一层各主题自己的「浏览对话」页，找对话有五条路，现在合成一条。
  */
 @Composable
-private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions) {
+private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUiState, modelLabel: String?, actions: ChatHubActions,
+    manage: androidx.compose.runtime.MutableState<Boolean>) {
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
-    var level by rememberSaveable { mutableStateOf(ChatHubLevel.Home) }
+    // 第二层「全部对话」开没开：30 号起侧栏「查看全部」也要能打开它，所以状态放在外面（[manage]）。
+    var managing by manage
     var selectedDay by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toEpochDay()) }
     val pages = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    fun back() { level = ChatHubLevel.Home }
+    fun back() { managing = false }
     // 20 号方案 20.1：「全部对话」是第二层，和二级页同一套推入，返回手势能预览首页。
     val backState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
     androidx.navigationevent.compose.NavigationBackHandler(backState,
-        isBackEnabled = level != ChatHubLevel.Home && !io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered.current,
+        isBackEnabled = managing && !io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered.current,
         onBackCompleted = ::back)
     io.github.mangi.eta.ui.navigation.EtaLevelHost(
-        deep = level == ChatHubLevel.Manage,
+        deep = managing,
         backState = backState,
         topColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas,
         base = {
-            pages.SaveableStateProvider(ChatHubLevel.Home.name) {
+            pages.SaveableStateProvider("Home") {
                 if (preset == AppearanceThemePreset.CLASSIC) {
-                    ConversationManager(state, modelLabel, actions, bottom, null, { level = ChatHubLevel.Manage })
+                    // 30 号首页：脚印 + 问候 + 输入卡；对话列表在侧栏和「全部对话」里。
+                    PangHome(modelLabel, actions)
                 } else Box(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
-                    val all = { level = ChatHubLevel.Manage }
+                    val all = { managing = true }
                     // 20 号方案 L2：三套主题首页长按对话，弹和「全部对话」同一个菜单。
                     ThemeConversationMenuHost(state, actions) {
                         when (preset) {
@@ -126,7 +133,7 @@ private fun ChatHubPage(preset: AppearanceThemePreset, state: ConversationPaneUi
             }
         },
     ) {
-        pages.SaveableStateProvider(ChatHubLevel.Manage.name) { ConversationManager(state, modelLabel, actions, bottom, ::back) }
+        pages.SaveableStateProvider("Manage") { ConversationManager(state, modelLabel, actions, bottom, ::back) }
     }
 }
 
@@ -195,8 +202,8 @@ private fun ComposeCard(modelLabel: String?, actions: ChatHubActions) {
                 .background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 4.dp),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.accent), contentAlignment = Alignment.Center) {
-                Icon(EtaSymbols.Send, null, Modifier.size(20.dp), tint = EtaTheme.colors.onAccent)
+            Box(Modifier.size(34.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.primaryButton), contentAlignment = Alignment.Center) {
+                Icon(EtaSymbols.ArrowUpward, null, Modifier.size(20.dp), tint = EtaTheme.colors.onPrimaryButton)
             }
         }
     }
@@ -204,7 +211,7 @@ private fun ComposeCard(modelLabel: String?, actions: ChatHubActions) {
 
 /** 正在后台跑的任务压成一行；点「查看」去「任务」标签。没有任务时不占位置。 */
 @Composable
-private fun RunningStrip(onOpenTasks: () -> Unit) {
+internal fun RunningStrip(onOpenTasks: () -> Unit) {
     val snapshots by AgentExecutionService.taskSnapshots.collectAsState()
     val running = remember(snapshots) { snapshots.filter { !it.completed } }
     val first = running.firstOrNull() ?: return

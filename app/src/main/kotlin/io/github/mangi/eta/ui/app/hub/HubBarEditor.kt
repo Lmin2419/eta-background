@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,7 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
-/** 「我」里「底部导航」一行的说明：中间两格的名字，都不显示时说明只剩「对话」「我」。 */
+/** 设置里「底部导航」一行的说明：后三格的名字，都不显示时说明只剩「对话」。 */
 @Composable
 internal fun hubBarSummary(slots: List<HubTab?>): String {
     val names = slots.filterNotNull().map { hubTabLabel(it) }
@@ -47,8 +48,8 @@ internal fun hubBarSummary(slots: List<HubTab?>): String {
 }
 
 /**
- * 17.0「底部导航」设置：居中小框，上面实时预览，下面两格各选一项（或不显示）。
- * 「完成」保存 [onSave] 选好的两格；「恢复默认」传 null（回到按是否配对电脑决定的默认值）；点框外不保存。
+ * 「底部导航」设置：上面实时预览，下面三格各选一项（或不显示）。30 号起第一格固定「对话」，后三格默认「项目 · 电脑 · 任务」。
+ * 「完成」保存 [onSave] 选好的三格；「恢复默认」传 null；点框外不保存。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -71,7 +72,7 @@ internal fun HubBarEditorDialog(
             // 每格一行，点开弹出菜单选页面（iOS 表单里的弹出式选择），不再用一排胶囊。
             val options = HubBar.choices + listOf<HubTab?>(null)
             val labels = options.map { choice -> choice?.let { hubTabLabel(it) } ?: stringResource(R.string.hub_bar_none) }
-            for (index in 0..1) {
+            for (index in 0 until HubBar.SLOTS) {
                 io.github.mangi.eta.ui.components.EtaDropdownPreference(
                     title = stringResource(R.string.hub_bar_slot, index + 2),
                     items = labels.map { top.yukonga.miuix.kmp.basic.DropdownItem(text = it) },
@@ -97,10 +98,10 @@ private fun BarPreview(tabs: List<HubTab>, slots: List<HubTab?>) {
     ) {
         tabs.forEach { tab ->
             val custom = tab in slots
-            val color = if (custom) EtaTheme.colors.accent else EtaTheme.colors.textSecondary
+            val color = if (custom) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                    .then(if (custom) Modifier.background(EtaTheme.colors.accent.copy(alpha = 0.12f)) else Modifier)
+                    .then(if (custom) Modifier.background(EtaTheme.colors.canvas) else Modifier)
                     .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -122,7 +123,8 @@ internal fun HubTitledPage(title: String, content: @Composable () -> Unit) {
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottom = if (WindowInsets.isImeVisible) 0.dp else reserve + nav
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(bottom = bottom)) {
-        Text(title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        Text(title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
+            .semantics { heading() },
             style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }

@@ -17,6 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -89,7 +91,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
         Row(Modifier.fillMaxWidth().padding(horizontal = if (hubPage != null) 20.dp else 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
             if (hubPage == null) MiuixBackButton(onClick = onBack)
-            Text(stringResource(R.string.eta_tasks), Modifier.weight(1f), style = EtaTheme.type.largeTitle)
+            Text(stringResource(R.string.eta_tasks), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle)
             if (tab == 2) CommonTaskCreateAction(store) { createRequests++ }
             EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
                 Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))

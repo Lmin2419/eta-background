@@ -56,19 +56,20 @@ internal fun ComposerActionButton(
     val supportsHold = action == ComposerAction.Queue || action == ComposerAction.Microphone
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
-    // 发送键是一屏里唯一的珊瑚橘（brand）；停止是黑底白方块；排队中性灰；没有内容时是灰底淡箭头。
+    // 30 号第 5 节：发送键和停止都是主按钮色（浅色黑底白字，深色反过来）；排队中性灰；没有内容时是灰底淡箭头。
+    // 珊瑚橘只留给脚印和品牌字。
     val background by animateColorAsState(when {
         plain -> androidx.compose.ui.graphics.Color.Transparent
-        action == ComposerAction.Send -> colors.brand
+        action == ComposerAction.Send -> colors.primaryButton
         action == ComposerAction.Queue -> colors.accentSoft
-        action == ComposerAction.Stop -> colors.textPrimary
+        action == ComposerAction.Stop -> colors.primaryButton
         else -> colors.surfaceSunken
     }, tween(motion.short), label = "composerActionColor")
     val foreground = when {
         plain -> colors.textSecondary
-        action == ComposerAction.Send -> colors.onBrand
+        action == ComposerAction.Send -> colors.onPrimaryButton
         action == ComposerAction.Queue -> colors.onAccentSoft
-        action == ComposerAction.Stop -> colors.canvas
+        action == ComposerAction.Stop -> colors.onPrimaryButton
         else -> colors.textQuiet
     }
     val flash = remember { Animatable(0f) }

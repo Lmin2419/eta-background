@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,8 +38,11 @@ import top.yukonga.miuix.kmp.basic.Text
  * 取代原来挤在顶部的统计行与藏在长按里的打断。
  */
 @Composable
-internal fun DesktopRunStrip(runningForMs: Long?, onStop: () -> Unit, onDetails: () -> Unit) {
+internal fun DesktopRunStrip(runningForMs: Long?, onStop: () -> Unit, onDetails: () -> Unit,
+    subagentsOnly: Int = 0, onSubagents: () -> Unit = onDetails) {
     val res = LocalResources.current
+    // 会话自己这一轮已结束、子代理还在后台跑（插件 1.1.0）：仍是运行中，点「查看」看子代理；没有可停的这一轮。
+    val waiting = subagentsOnly > 0
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -46,21 +50,23 @@ internal fun DesktopRunStrip(runningForMs: Long?, onStop: () -> Unit, onDetails:
             .padding(bottom = 6.dp)
             .background(EtaTheme.colors.runningSoft, EtaTheme.shapes.radiusFull)
             .clip(EtaTheme.shapes.radiusFull)
-            .clickable(onClick = onDetails)
+            .clickable(onClick = if (waiting) onSubagents else onDetails)
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         StatusRing(TaskVisualStatus.Running, size = 14.dp, contentDescription = null)
         Text(
-            text = runningForMs?.let { res.getString(R.string.desktop_running_for, formatDuration(res, it)) }
-                ?: stringResource(R.string.desktop_running),
+            text = if (waiting) pluralStringResource(R.plurals.desktop_subagents_working, subagentsOnly, subagentsOnly)
+                else runningForMs?.let { res.getString(R.string.desktop_running_for, formatDuration(res, it)) }
+                    ?: stringResource(R.string.desktop_running),
             style = EtaTheme.type.caption,
             color = EtaTheme.colors.onAccentSoft,
             maxLines = 1,
             modifier = Modifier.weight(1f),
         )
-        EtaButton(text = stringResource(R.string.action_stop), onClick = onStop, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
+        if (waiting) EtaButton(text = stringResource(R.string.task_notice_view), onClick = onSubagents, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
+        else EtaButton(text = stringResource(R.string.action_stop), onClick = onStop, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
     }
 }
 

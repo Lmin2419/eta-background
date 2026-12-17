@@ -331,20 +331,19 @@ fun AgentAppRoot(
     // 16 号方案：主页（对话、任务、电脑、我四个标签）。没打开对话时显示；打开对话是全屏对话页，返回回到主页。
     val hubPrefs = remember {
         context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE).also { prefs ->
-            // 2026120401：「任务」不再默认占底栏，旧的存值里有它的一次性拿掉（之后用户再加回来照存的来）。
+            // 30 号（2026121802）：底栏改成「对话」+ 三格，旧版两格的存值作废，一律从新默认（项目 · 电脑 · 任务）开始。
             val bar = io.github.mangi.eta.ui.app.hub.HubBar
-            if (!prefs.getBoolean(bar.TASKS_MOVED_KEY, false)) {
-                val moved = bar.dropTasksOnce(prefs.getString(bar.PREF_KEY, null))
-                prefs.edit().apply { if (moved == null) remove(bar.PREF_KEY) else putString(bar.PREF_KEY, moved) }
-                    .putBoolean(bar.TASKS_MOVED_KEY, true).apply()
-            }
+            if (prefs.contains(bar.LEGACY_PREF_KEY)) prefs.edit().remove(bar.LEGACY_PREF_KEY).apply()
         }
     }
     var hubTab by rememberSaveable { mutableStateOf(io.github.mangi.eta.ui.app.hub.HubTab.Chat) }
-    // 17.0 底部导航：中间两格（没改过时按是否配对电脑给默认值）。
+    // 30 号底栏：「对话」固定，后三格可换（默认项目 · 电脑 · 任务）。
     var hubBarStored by remember { mutableStateOf(hubPrefs.getString(io.github.mangi.eta.ui.app.hub.HubBar.PREF_KEY, null)) }
     var hubBarEditing by rememberSaveable { mutableStateOf(false) }
-    val hubBarSlots = io.github.mangi.eta.ui.app.hub.HubBar.decode(hubBarStored, desktopConfig?.isComplete == true)
+    // 30 号侧栏：主页左上 ≡ 或在「对话」页向右滑拉出；「查看全部」打开「对话」标签的第二层「全部对话」。
+    var hubDrawerOpen by rememberSaveable { mutableStateOf(false) }
+    val hubManage = rememberSaveable { mutableStateOf(false) }
+    val hubBarSlots = io.github.mangi.eta.ui.app.hub.HubBar.decode(hubBarStored)
     val hubBarTabs = io.github.mangi.eta.ui.app.hub.HubBar.tabs(hubBarSlots)
     fun saveHubBar(slots: List<io.github.mangi.eta.ui.app.hub.HubTab?>?) {
         val value = slots?.let(io.github.mangi.eta.ui.app.hub.HubBar::encode)
@@ -758,7 +757,7 @@ fun AgentAppRoot(
                 if (io.github.mangi.eta.ui.app.hub.HubTab.Desktop in hubBarTabs) hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Desktop
                 else pushRoute(AppRoute.DesktopSessions)
             }) else null,
-            desktopRunning = desktopRows.rows.count { it.running && it.listed },
+            desktopRunning = desktopRows.rows.count { it.busy && it.listed },
             onOpenDesktopSession = { id -> pushRoute(AppRoute.DesktopChat(id)) },
         )
         val modelLabel = agentState.modelPickerState.selectedModel?.let { model ->
@@ -772,54 +771,109 @@ fun AgentAppRoot(
         ) {
             // 底部换掉了当前标签：回到「对话」。
             LaunchedEffect(hubBarTabs) { if (hubTab !in hubBarTabs) hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat }
-            io.github.mangi.eta.ui.app.hub.HubBarEditorDialog(hubBarEditing, hubBarSlots, ::saveHubBar) { hubBarEditing = false }
             val backToChat = { hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat }
+            // 首页右上和侧栏底部的搜索：全局搜索（对话标题、常用任务、技能、设置一起搜）。
+            val openSearch: () -> Unit = {
+                hubDrawerOpen = false
+                searchState.removeState("results")
+                returnToSearch = false
+                pushRoute(AppRoute.SettingsSearch)
+            }
+            val chatActions = io.github.mangi.eta.ui.app.hub.ChatHubActions(
+                    onCompose = ::createConversation,
+                    onSendPrompt = { prompt ->
+                        createConversation(prompt)
+                        requestExecutionNotifications()
+                        agentState.sendCurrentMessage(prompt)
+                    },
+                    commonTasks = commonTasks.tasks,
+                    onRunCommonTask = ::runHomeTask,
+                    onVoice = {
+                        createConversation()
+                        hubDictationPending = true
+                    },
+                    onOpenTasks = ::openTasks,
+                    onSearchChange = { query -> agentState.updateSearchQuery(query) },
+                    onConversationSelected = { id -> hubDrawerOpen = false; selectConversation(id) },
+                    onConversationRename = { conversationRenameTarget = it },
+                    onConversationExport = { conversation ->
+                        conversationExportTarget = conversation
+                        conversationExportLauncher.launch(ConversationMarkdownExporter.defaultFileName(
+                            conversation.title.ifBlank { conversation.preview },
+                            resources.getString(R.string.conversation_export_default_name)))
+                    },
+                    onConversationDelete = { agentState.deleteConversation(it.id) },
+                    onOpenSettings = { pushRoute(AppRoute.Settings) },
+                    onOpenModelProviders = { pushRoute(AppRoute.ModelProviders) },
+                    onOpenTools = { pushRoute(AppRoute.Tools) },
+                    onOpenSkills = { pushRoute(AppRoute.Skills) },
+                    onOpenCharacters = { pushRoute(AppRoute.Characters) },
+                    onOpenPermissions = { pushRoute(AppRoute.Permissions) },
+                    onOpenDrawer = { hubDrawerOpen = true },
+                    onSearch = openSearch,
+                )
+            // 侧栏「更多」：在底栏上的直接换到那个标签，不在的打开整页。
+            fun openTabOr(tab: io.github.mangi.eta.ui.app.hub.HubTab, fallback: () -> Unit) {
+                hubDrawerOpen = false
+                if (tab in hubBarTabs) hubTab = tab else fallback()
+            }
+            val entry = { icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tab: io.github.mangi.eta.ui.app.hub.HubTab?, open: () -> Unit ->
+                io.github.mangi.eta.ui.app.hub.PangSidebarEntry(icon, label, tab, open)
+            }
+            val sym = io.github.mangi.eta.ui.components.EtaSymbols
+            val sidebarEntries = buildList {
+                if (io.github.mangi.eta.ui.app.hub.HubTab.Projects !in hubBarTabs) add(entry(sym.Folder, stringResource(R.string.hub_tab_projects), io.github.mangi.eta.ui.app.hub.HubTab.Projects) {
+                    hubDrawerOpen = false; hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat; hubManage.value = true })
+                if (io.github.mangi.eta.ui.app.hub.HubTab.Desktop !in hubBarTabs) add(entry(sym.Computer, stringResource(R.string.hub_tab_desktop), io.github.mangi.eta.ui.app.hub.HubTab.Desktop) {
+                    openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Desktop) { pushRoute(AppRoute.DesktopSessions) } })
+                if (io.github.mangi.eta.ui.app.hub.HubTab.Tasks !in hubBarTabs) add(entry(sym.TaskAlt, stringResource(R.string.hub_tab_tasks), io.github.mangi.eta.ui.app.hub.HubTab.Tasks) {
+                    hubDrawerOpen = false; openTasks() })
+                add(entry(sym.Image, stringResource(R.string.hub_tab_images), io.github.mangi.eta.ui.app.hub.HubTab.Images) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Images) { pushRoute(AppRoute.ImageGenGallery) } })
+                add(entry(sym.Schedule, stringResource(R.string.hub_tab_scheduled), io.github.mangi.eta.ui.app.hub.HubTab.Scheduled) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Scheduled) { pushRoute(AppRoute.ScheduledTasks) } })
+                add(entry(sym.MenuBook, stringResource(R.string.hub_tab_skills), io.github.mangi.eta.ui.app.hub.HubTab.Skills) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Skills) { pushRoute(AppRoute.Skills) } })
+                add(entry(sym.Neurology, stringResource(R.string.hub_tab_memory), io.github.mangi.eta.ui.app.hub.HubTab.Memory) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Memory) { pushRoute(AppRoute.Memory) } })
+                add(entry(sym.Contacts, stringResource(R.string.hub_tab_characters), io.github.mangi.eta.ui.app.hub.HubTab.Characters) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Characters) { pushRoute(AppRoute.Characters) } })
+                add(entry(sym.Terminal, stringResource(R.string.hub_tab_terminal), io.github.mangi.eta.ui.app.hub.HubTab.Terminal) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Terminal) { pushRoute(AppRoute.Terminal) } })
+                add(entry(sym.Language, stringResource(R.string.eta_browser), null) { hubDrawerOpen = false; openConversationBrowser() })
+                add(entry(sym.Link, stringResource(R.string.hub_me_mcp), null) { hubDrawerOpen = false; pushRoute(AppRoute.McpServers) })
+                add(entry(sym.Memory, stringResource(R.string.hub_me_models), null) { hubDrawerOpen = false; pushRoute(AppRoute.ModelProviders) })
+            }
+            val pinnedNotice = R.string.sidebar_pinned_to_bar
+            val sidebar = io.github.mangi.eta.ui.app.hub.PangSidebarActions(
+                onClose = { hubDrawerOpen = false },
+                onViewAll = { hubDrawerOpen = false; hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat; hubManage.value = true },
+                onNewChat = { hubDrawerOpen = false; createConversation() },
+                onSearch = openSearch,
+                onSettings = { hubDrawerOpen = false; pushRoute(AppRoute.Settings) },
+                entries = sidebarEntries,
+                onPin = { tab ->
+                    saveHubBar(io.github.mangi.eta.ui.app.hub.HubBar.pin(hubBarSlots, tab))
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context.applicationContext,
+                        resources.getString(pinnedNotice, resources.getString(when (tab) {
+                            io.github.mangi.eta.ui.app.hub.HubTab.Images -> R.string.hub_tab_images; io.github.mangi.eta.ui.app.hub.HubTab.Scheduled -> R.string.hub_tab_scheduled
+                            io.github.mangi.eta.ui.app.hub.HubTab.Skills -> R.string.hub_tab_skills; io.github.mangi.eta.ui.app.hub.HubTab.Memory -> R.string.hub_tab_memory
+                            io.github.mangi.eta.ui.app.hub.HubTab.Characters -> R.string.hub_tab_characters; io.github.mangi.eta.ui.app.hub.HubTab.Terminal -> R.string.hub_tab_terminal
+                            io.github.mangi.eta.ui.app.hub.HubTab.Desktop -> R.string.hub_tab_desktop; io.github.mangi.eta.ui.app.hub.HubTab.Tasks -> R.string.hub_tab_tasks
+                            io.github.mangi.eta.ui.app.hub.HubTab.Projects -> R.string.hub_tab_projects; io.github.mangi.eta.ui.app.hub.HubTab.Chat -> R.string.hub_tab_chat
+                        })), android.widget.Toast.LENGTH_SHORT)
+                },
+            )
+            io.github.mangi.eta.ui.app.hub.PangDrawer(
+                open = hubDrawerOpen, onOpenChange = { hubDrawerOpen = it },
+                gestureEnabled = hubTab == io.github.mangi.eta.ui.app.hub.HubTab.Chat && !hubManage.value,
+                drawer = { io.github.mangi.eta.ui.app.hub.PangSidebar(agentState.conversationPaneState, chatActions, sidebar) },
+            ) {
             io.github.mangi.eta.ui.app.hub.MainHub(
                 tab = hubTab.takeIf { it in hubBarTabs } ?: io.github.mangi.eta.ui.app.hub.HubTab.Chat, onTab = { hubTab = it },
                 badges = io.github.mangi.eta.ui.app.hub.HubBadges(tasks = taskCount, desktop = desktopApprovals.size + desktopQuestions.size),
                 tabs = hubBarTabs,
                 onEditBar = { hubBarEditing = true },
-                onSearch = {
-                    searchState.removeState("results")
-                    returnToSearch = false
-                    pushRoute(AppRoute.SettingsSearch)
-                },
             ) { tab ->
                 when (tab) {
                     io.github.mangi.eta.ui.app.hub.HubTab.Chat -> io.github.mangi.eta.ui.app.hub.ChatHubTab(
-                        agentState.conversationPaneState, modelLabel,
-                        io.github.mangi.eta.ui.app.hub.ChatHubActions(
-                            onCompose = ::createConversation,
-                            onSendPrompt = { prompt ->
-                                createConversation(prompt)
-                                requestExecutionNotifications()
-                                agentState.sendCurrentMessage(prompt)
-                            },
-                            commonTasks = commonTasks.tasks,
-                            onRunCommonTask = ::runHomeTask,
-                            onVoice = {
-                                createConversation()
-                                hubDictationPending = true
-                            },
-                            onOpenTasks = ::openTasks,
-                            onSearchChange = { query -> agentState.updateSearchQuery(query) },
-                            onConversationSelected = ::selectConversation,
-                            onConversationRename = { conversationRenameTarget = it },
-                            onConversationExport = { conversation ->
-                                conversationExportTarget = conversation
-                                conversationExportLauncher.launch(ConversationMarkdownExporter.defaultFileName(
-                                    conversation.title.ifBlank { conversation.preview },
-                                    resources.getString(R.string.conversation_export_default_name)))
-                            },
-                            onConversationDelete = { agentState.deleteConversation(it.id) },
-                            onOpenSettings = { pushRoute(AppRoute.Settings) },
-                            onOpenModelProviders = { pushRoute(AppRoute.ModelProviders) },
-                            onOpenTools = { pushRoute(AppRoute.Tools) },
-                            onOpenSkills = { pushRoute(AppRoute.Skills) },
-                            onOpenCharacters = { pushRoute(AppRoute.Characters) },
-                            onOpenPermissions = { pushRoute(AppRoute.Permissions) },
-                        ),
-                    )
+                        agentState.conversationPaneState, modelLabel, chatActions, manage = hubManage)
+                    io.github.mangi.eta.ui.app.hub.HubTab.Projects -> io.github.mangi.eta.ui.app.hub.ProjectsHubTab(
+                        agentState.conversationPaneState, chatActions.onConversationSelected)
                     io.github.mangi.eta.ui.app.hub.HubTab.Tasks -> TasksScreen(commonTasks, { hubTab = io.github.mangi.eta.ui.app.hub.HubTab.Chat },
                         ::runHomeTask, ::selectConversation,
                         visible = showHub && hubTab == io.github.mangi.eta.ui.app.hub.HubTab.Tasks && navigator.current() == AppRoute.Home,
@@ -857,49 +911,8 @@ fun AgentAppRoot(
                         AgentMemoryScreen(state = memory.memoryState, onAction = { action -> onMemoryAction(action, backToChat) })
                     }
                     io.github.mangi.eta.ui.app.hub.HubTab.Images -> ImageGenGalleryScreen(onBack = backToChat)
-                    io.github.mangi.eta.ui.app.hub.HubTab.Me -> {
-                        val today = java.time.LocalDate.now()
-                        val zone = java.time.ZoneId.systemDefault()
-                        val startOfDay = today.atStartOfDay(zone).toInstant().toEpochMilli()
-                        io.github.mangi.eta.ui.app.hub.MeHubTab(
-                            io.github.mangi.eta.ui.app.hub.MeHubState(
-                                modelLabel = modelLabel,
-                                conversationsToday = agentState.conversationPaneState.conversations.count { it.updatedAtMillis >= startOfDay },
-                                tasksRunning = taskCount,
-                                desktopToday = desktopRows.rows.count { it.updatedAt >= startOfDay },
-                                permissions = permissionHealth.permissionHealthState,
-                                barSummary = io.github.mangi.eta.ui.app.hub.hubBarSummary(hubBarSlots),
-                                models = agentState.defaultModelPickerState,
-                            ).let { me ->
-                                // 「我」页显示真正的默认模型（新对话、系统助手、定时任务用的），不是当前对话的模型。
-                                agentState.defaultModelPickerState.selectedModel?.let { m ->
-                                    me.copy(modelLabel = m.displayName.ifBlank { m.id })
-                                } ?: me
-                            },
-                            io.github.mangi.eta.ui.app.hub.MeHubActions(
-                                onModels = { pushRoute(AppRoute.ModelProviders) },
-                                onCharacters = { pushRoute(AppRoute.Characters) },
-                                onSkills = { pushRoute(AppRoute.Skills) },
-                                onMcp = { pushRoute(AppRoute.McpServers) },
-                                onMemory = { pushRoute(AppRoute.Memory) },
-                                onImages = { pushRoute(AppRoute.ImageGenGallery) },
-                                onTerminal = { pushRoute(AppRoute.Terminal) },
-                                onBrowser = { openConversationBrowser() },
-                                onNavigate = { route -> pushRoute(route) },
-                                onSettingsSearch = {
-                                    searchState.removeState("results")
-                                    returnToSearch = false
-                                    pushRoute(AppRoute.SettingsSearch)
-                                },
-                                onEditBar = { hubBarEditing = true },
-                                onOnboarding = { pushRoute(AppRoute.Onboarding) },
-                                onUsage = { pushRoute(AppRoute.Usage) },
-                                onTasks = { openTasks() },
-                                onPickDefaultModel = { id -> agentState.selectDefaultModel(id) },
-                            ),
-                        )
-                    }
                 }
+            }
             }
         }
     }
@@ -922,7 +935,7 @@ fun AgentAppRoot(
             onNewConversation = { createConversation() },
             onOpenCommonTasks = ::openTasks,
             onOpenDesktop = if (desktopConfig?.isComplete == true) ({ pushRoute(AppRoute.DesktopSessions) }) else null,
-            desktopRunning = desktopRows.rows.count { it.running && it.listed },
+            desktopRunning = desktopRows.rows.count { it.busy && it.listed },
             onOpenDesktopSession = { id -> conversationPaneOpen = false; pushRoute(AppRoute.DesktopChat(id)) },
             onOpenTerminal = { openTerminal(agentState.currentConversationProject) },
             onOpenBrowser = { openConversationBrowser() },
@@ -1609,11 +1622,34 @@ fun AgentAppRoot(
             }
             entry<AppRoute.Settings>(swipeDismiss = swipeDismiss) {
                 LaunchedEffect(Unit) { permissionHealth.refreshPermissionHealth() }
+                val today = java.time.LocalDate.now()
+                val startOfDay = today.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                // 30 号：设置首页最上面是默认模型（新对话、系统助手、定时任务用的），不是当前对话的模型。
+                val defaultModel = agentState.defaultModelPickerState.selectedModel
+                val homeState = io.github.mangi.eta.ui.app.hub.SettingsHomeState(
+                    modelLabel = defaultModel?.let { m -> m.displayName.ifBlank { m.id } },
+                    conversationsToday = agentState.conversationPaneState.conversations.count { it.updatedAtMillis >= startOfDay },
+                    tasksRunning = taskCount,
+                    desktopToday = desktopRows.rows.count { it.updatedAt >= startOfDay },
+                    permissions = permissionHealth.permissionHealthState,
+                    barSummary = io.github.mangi.eta.ui.app.hub.hubBarSummary(hubBarSlots),
+                    models = agentState.defaultModelPickerState,
+                )
+                val homeActions = io.github.mangi.eta.ui.app.hub.SettingsHomeActions(
+                    onModels = { pushRoute(AppRoute.ModelProviders) },
+                    onPickDefaultModel = { id -> agentState.selectDefaultModel(id) },
+                    onTasks = { openTasks() },
+                    onUsage = { pushRoute(AppRoute.Usage) },
+                    onPermissions = { pushRoute(AppRoute.Permissions) },
+                    onEditBar = { hubBarEditing = true },
+                    onOnboarding = { pushRoute(AppRoute.Onboarding) },
+                )
                 SettingsScreen(
                     context = context,
                     onNavigate = { route -> pushRoute(route) },
                     onBack = ::popRoute,
                     permissionHealthState = permissionHealth.permissionHealthState,
+                    home = io.github.mangi.eta.ui.app.hub.settingsHomeHeader(homeState, homeActions),
                 )
             }
             entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
@@ -1869,6 +1905,8 @@ fun AgentAppRoot(
                 .also { if (it == null) projectEditor = null }
         },
     )
+    // 「底部导航」设置：长按底栏、或设置首页的「底部导航」一行打开（30 号起「我」页取消）。
+    io.github.mangi.eta.ui.app.hub.HubBarEditorDialog(hubBarEditing, hubBarSlots, ::saveHubBar) { hubBarEditing = false }
 }
 
 /** 正在编辑的项目；[id] 为 null 是新建，[moveIds] 是新建后要移进去的对话。 */

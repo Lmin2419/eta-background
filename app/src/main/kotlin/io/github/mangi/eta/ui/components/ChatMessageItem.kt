@@ -455,7 +455,8 @@ private fun UserMessageBubble(
                     }
                     // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
                     focus -> Modifier.background(EtaTheme.colors.accentSoft, shape)
-                    else -> Modifier.background(EtaTheme.colors.surfaceSunken, shape)
+                    // 30 号第 3 节：你发的消息放在浅蓝灰气泡里（深色 #2C333D），和不加气泡的回答一眼分开。
+                    else -> Modifier.background(EtaTheme.colors.userBubble, shape)
                 })
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },

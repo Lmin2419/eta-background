@@ -104,7 +104,8 @@ internal fun Modifier.etaPressScale(interactionSource: InteractionSource, enable
     val down = pressed && enabled && !motion.reduceMotion
     val scale by animateFloatAsState(
         if (down) pressedScale else 1f,
-        if (down) tween(motion.micro, easing = motion.standard) else motion.pop(),
+        // 30 号第 6 节 press：按下 spring(1, 1500) 缩，松手 spring(0.55, 700) 弹回。
+        if (down) motion.pressDown() else motion.pressRelease(),
         label = "pressScale",
     )
     graphicsLayer { scaleX = scale; scaleY = scale }

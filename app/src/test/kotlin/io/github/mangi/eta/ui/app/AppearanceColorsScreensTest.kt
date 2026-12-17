@@ -110,51 +110,22 @@ class AppearanceColorsScreensTest {
         }
     }
 
+    /** 30 号：外观页没有「界面主题」和玻璃强度了，强调色还在（浅色、200% 字号各截一张）。 */
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
-    fun galleryCanSelectAndPersistATheme() = withAppearance(AppearanceSettings()) {
-        fun open(panel: io.github.mangi.eta.ui.components.Stage3TestPanel, title: String) {
-            val end = System.nanoTime() + 5_000_000_000L
-            while (System.nanoTime() < end) {
-                val node = panel.nodes().firstOrNull {
-                    it.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == title } == true
-                }
-                if (node != null) { panel.click(node); panel.advance(30); return }
-                panel.advance(2)
-            }
-            error("Missing theme control: $title")
-        }
-        for ((name, scale) in listOf("theme-gallery" to 1f, "theme-gallery-font200" to 2f)) {
-            val shot = DeviceModeScreens.capture(name, fontScale = scale, deviceMode = false, act = {
-                open(it, "界面主题")
-                val headings = it.nodes().filter { node ->
-                    node.config.contains(SemanticsProperties.Heading) &&
-                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "界面主题" }
-                }
-                assertEquals(1, headings.size)
-                assertTrue(it.nodes().any { node -> node.config.getOrNull(SemanticsProperties.PaneTitle) == "界面主题" })
-                assertTrue(it.nodes().any { node -> node.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton })
+    fun appearanceKeepsAccentButDropsThemesAndGlass() = withAppearance(AppearanceSettings()) {
+        for ((name, scale) in listOf("appearance-30" to 1f, "appearance-30-font200" to 2f)) {
+            val shot = DeviceModeScreens.capture(name, fontScale = scale, deviceMode = false, act = { panel ->
+                panel.advance(30)
+                val texts = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
+                assertTrue("界面主题还在：$texts", texts.none { it == "界面主题" })
+                assertTrue("玻璃强度还在：$texts", texts.none { "玻璃" in it })
+                assertTrue("强调色色块不见了", panel.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton
+                })
             }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
         }
-        DeviceModeScreens.capture("theme-applied", deviceMode = false, act = {
-            open(it, "界面主题")
-            open(it, "看板")
-            // Wait for the settings page to reflect the DataStore write before destroying its activity.
-            fun showsBoardSummary() = it.nodes().any { node ->
-                node.config.getOrNull(SemanticsProperties.Text)?.any { text -> text.text == "看板" } == true &&
-                    generateSequence(node) { ancestor -> ancestor.parent }.none { ancestor ->
-                        ancestor.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton
-                    }
-            }
-            val deadline = System.nanoTime() + 5_000_000_000L
-            while (!showsBoardSummary() && System.nanoTime() < deadline) {
-                it.advance(2)
-                Thread.sleep(15)
-            }
-            assertTrue("The settings page should show the saved board layout", showsBoardSummary())
-        }) { DeviceModeScreens.SettingsProviders { AppearanceSettingsScreen(onBack = {}) } }
-        assertEquals(io.github.mangi.eta.data.model.AppearanceThemePreset.TIDE, runBlocking { AppearanceSettingsRepository.settings() }.themePreset)
     }
 
     @Test fun caramelDefault() = shot("colors-caramel-light", AppearanceSettings(themeMode = AppearanceThemeMode.LIGHT))

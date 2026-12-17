@@ -66,6 +66,9 @@ class HomeBackgroundItemsTest {
         assertTrue(desktopDoneNotice(turn("a", "error"), rows)!!.failed)
         assertNull("stopped by the user", desktopDoneNotice(turn("a", "aborted"), rows))
         assertNull("subagents report inside their parent", desktopDoneNotice(turn("sub", "completed"), rows))
+        // 插件 1.1.0：这一轮结束时子代理还在后台跑，任务没做完，不提示「已完成」；失败照常提示。
+        assertNull(desktopDoneNotice(turn("a", "completed").copy(subagentsRunning = 2), rows))
+        assertTrue(desktopDoneNotice(turn("a", "error").copy(subagentsRunning = 2), rows)!!.failed)
     }
 
     @Test fun tappingTheDoneNoticeOpensItsTarget() {

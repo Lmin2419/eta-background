@@ -113,7 +113,12 @@ class AdaptiveConversationRootTest {
             controller.get().onBackPressedDispatcher.onBackPressed()
             panel.advance(25)
             waitFor("hub") { editors().isEmpty() }
+            // 30 号：窄屏首页不再列对话，点左上 ≡ 从侧栏里选。
+            val menuLabel = app.getString(R.string.sidebar_open)
+            panel.click(panel.nodes().first { menuLabel in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            panel.advance(20)
             select(titles.getValue("b"), "第二份草稿")
+            panel.advance(30)
             assertNull(row(titles.getValue("a")))
             width = 840.dp
             panel.advance(25)

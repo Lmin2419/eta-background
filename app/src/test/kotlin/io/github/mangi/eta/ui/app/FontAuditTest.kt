@@ -14,9 +14,9 @@ import io.github.mangi.eta.ui.app.hub.ChatHubTab
 import io.github.mangi.eta.ui.app.hub.HubBadges
 import io.github.mangi.eta.ui.app.hub.HubTab
 import io.github.mangi.eta.ui.app.hub.MainHub
-import io.github.mangi.eta.ui.app.hub.MeHubActions
-import io.github.mangi.eta.ui.app.hub.MeHubState
-import io.github.mangi.eta.ui.app.hub.MeHubTab
+import io.github.mangi.eta.ui.app.hub.PangSidebar
+import io.github.mangi.eta.ui.app.hub.PangSidebarActions
+import io.github.mangi.eta.ui.app.hub.ProjectsHubTab
 import io.github.mangi.eta.ui.components.Stage3TestPanel
 import io.github.mangi.eta.ui.model.AgentChatUiState
 import io.github.mangi.eta.ui.model.AgentMessageUi
@@ -57,7 +57,6 @@ class FontAuditTest {
         row("w1", "季度复盘提纲", "", 2 * 3600_000, "work"),
     ), null, "", listOf(io.github.mangi.eta.ui.model.ConversationGroupUi("work", "工作", 0, conversationCount = 1)))
     private val chatActions = ChatHubActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-    private val meActions = MeHubActions({}, {}, {}, {}, {}, {}, {}, {}, {})
     private val chat = AgentChatUiState(messages = listOf(UserMessageUi("u1", "帮我整理本周的工作进展"),
         AgentMessageUi("a1", "好的，本周三个项目的进展如下：\n\n1. **手机端改版**：设置页换上新的骨架。\n2. **电脑同步**：会话列表自动刷新。")),
         input = "", isStreaming = false, thinkingEnabled = false)
@@ -91,9 +90,7 @@ class FontAuditTest {
     private fun Hub(tab: HubTab) {
         MainHub(tab, {}, HubBadges(tasks = 2)) { current ->
             if (current == HubTab.Chat) ChatHubTab(pane, "示例模型 · 深度思考", chatActions)
-            else DeviceModeScreens.SettingsProviders(LocalAppearanceSettings.current) {
-                MeHubTab(MeHubState("示例模型 · 深度思考", 3, 2, 5, permissions = PermissionHealthUiState(emptyList())), meActions)
-            }
+            else ProjectsHubTab(pane) {}
         }
     }
 
@@ -116,11 +113,12 @@ class FontAuditTest {
         val all = mutableListOf<Entry>()
         for (preset in AppearanceThemePreset.entries) {
             all += audit("home-" + preset.key, preset) { Hub(HubTab.Chat) }
-            all += audit("me-" + preset.key, preset) { Hub(HubTab.Me) }
             all += audit("chat-" + preset.key, preset) {
                 AgentHomeScreen(chat, AgentModelPickerUiState(), conversationKey = "c", onAction = {})
             }
         }
+        all += audit("projects") { Hub(HubTab.Projects) }
+        all += audit("sidebar") { PangSidebar(pane, chatActions, PangSidebarActions({}, {}, {}, {}, {}, emptyList())) }
         all += audit("settings") { DeviceModeScreens.Settings() }
         all += audit("appearance") { DeviceModeScreens.Appearance() }
         all += audit("new-chat") { DeviceModeScreens.Home(emptyList(), title = null) }
@@ -136,9 +134,9 @@ class FontAuditTest {
 internal object FontRules {
     fun check(all: List<FontAuditTest.Entry>) {
         fun sizes(page: String, text: String) = all.filter { it.page == page && it.text == text && it.top > 0 }.map { it.size }.toSet()
-        val homes = all.map { it.page }.filter { it.startsWith("home-") }.distinct()
+        // 30 号：「经典」首页换成脚印问候 + 输入卡，对话列表搬进侧栏；其余主题的旧首页仍按旧规则查。
+        val homes = all.map { it.page }.filter { it.startsWith("home-") && it != "home-classic" }.distinct() + "sidebar"
         val chats = all.map { it.page }.filter { it.startsWith("chat-") }.distinct()
-        val mes = all.map { it.page }.filter { it.startsWith("me-") }.distinct()
         val problems = mutableListOf<String>()
         // 对话列表的行标题：17（和设置行一样）。
         for (page in homes) sizes(page, "整理本周工作进展").let { if (it != setOf(17f)) problems += "$page 行标题 $it" }
@@ -150,11 +148,9 @@ internal object FontRules {
             val answer = all.filter { it.page == page && it.text.startsWith("好的，本周三个项目") }.map { it.size }.toSet()
             if (user != answer || user.isEmpty()) problems += "$page 你发的 $user / 回答 $answer"
         }
-        // 「我」的页面标题：34（手记显示「设置目录」，也是 34）。
-        for (page in mes) {
-            val title = sizes(page, "我") + sizes(page, "设置目录")
-            if (34f !in title) problems += "$page 页面标题 $title"
-        }
+        // 30 号：项目页标题 22（和 Claude 式的一级页标题一样，不再用 34 大标题）；项目卡名 17。
+        sizes("projects", "项目").let { if (it != setOf(22f)) problems += "projects 页面标题 $it" }
+        sizes("projects", "工作").let { if (it != setOf(17f)) problems += "projects 项目名 $it" }
         // 二级页面（设置、外观）的大标题和一级页面一样：34 Bold。
         for ((page, title) in listOf("settings" to "设置", "appearance" to "外观与主题")) {
             val large = all.filter { it.page == page && it.text == title && it.size == 34f }.map { it.weight }.toSet()

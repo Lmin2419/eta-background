@@ -1749,6 +1749,9 @@
     <string name="desktop_reasoning_effort">推理强度</string>
     <string name="desktop_models">模型</string>
     <string name="desktop_subagents">子代理</string>
+    <plurals name="desktop_subagents_working">
+        <item quantity="other">%d 个子代理还在运行</item>
+    </plurals>
     <string name="desktop_subagents_empty">这个会话还没有子代理</string>
     <string name="desktop_subagent_running">运行中</string>
     <string name="desktop_subagent_done">已完成</string>
@@ -2362,12 +2365,24 @@
   <string name="hub_tab_skills">技能</string>
   <string name="hub_tab_memory">记忆</string>
   <string name="hub_tab_images">生图</string>
+  <string name="hub_tab_projects">项目</string>
+  <string name="sidebar_open">打开侧栏</string>
+  <string name="sidebar_close">收起侧栏</string>
+  <string name="sidebar_view_all">查看全部</string>
+  <string name="sidebar_more">更多</string>
+  <string name="sidebar_pinned">置顶</string>
+  <string name="sidebar_pin_to_bar">固定到底栏</string>
+  <string name="sidebar_pinned_to_bar">「%1$s」已放到底栏</string>
+  <string name="projects_empty_title">还没有项目</string>
+  <string name="projects_empty_hint">把相关的对话放进一个项目，它们共用项目说明和文件夹。</string>
+  <string name="projects_show_all">全部 %1$d 个</string>
+  <string name="projects_more_actions">%1$s 的更多操作</string>
   <string name="hub_bar_title">底部导航</string>
-  <string name="hub_bar_summary">「对话」「我」固定，中间两格可以换。长按底部导航也能打开这里。</string>
+  <string name="hub_bar_summary">「对话」固定在第一格，后面三格可以换。长按底栏也能打开这里。</string>
   <string name="hub_bar_slot">第 %1$d 格</string>
   <string name="hub_bar_none">不显示</string>
   <string name="hub_bar_reset">恢复默认</string>
-  <string name="hub_bar_only_fixed">只有「对话」和「我」</string>
+  <string name="hub_bar_only_fixed">只有「对话」</string>
   <string name="onboarding_title">上手引导</string>
   <string name="onboarding_intro">五步把 PANG 用起来。用不到的可以跳过，之后在「我」里随时回来。</string>
   <string name="onboarding_step_model_title">选模型、填密钥</string>

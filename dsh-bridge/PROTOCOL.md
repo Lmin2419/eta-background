@@ -222,3 +222,15 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 - `hello.features` 增加 `schedule-reminders`：DSH 0.2.1 的定时任务是绑在会话上的「提醒」。这时 `schedule.create` 只接受 `target:{kind:"session", sessionId}`（否则 `unsupported`），`schedule.run` 和 `schedule.edit` 里的 `active`、`target` 都是 `unsupported`；已经结束的提醒 `status:"ended"`，改它时 `refused`。`Schedule.target` 固定是 `{kind:"session", sessionId}`，没有 `updatedAt`。
 - `browse`：DSH 0.2.1 的工作区文件服务没有 `scopeOf`，插件按会话头里的 `cwd`（没有时用沙箱根目录）自己确定工作区；`workspace.search` 没有搜索服务时改用 `@` 文件索引（按名字排序的整个工作区，不带 `size`）。
 - `ledger`：DSH 没有 `events` 时改用 `page`，读到这个手机正在跟随的会话最新一条事件为止；没跟随时 `unavailable`。
+
+## 1.1.0 增补（子代理还在跑）
+
+DSH 的后台子代理不挡父会话：父会话派出子代理后这一轮就结束，Agent 变成空闲，子代理在后台继续跑，跑完把结果作为一条消息交回父会话，父会话再跑一轮。电脑上这段时间子代理目录一直在转，手机只看父会话自己的 `running` 就会以为做完了。
+
+- `status` 推送多一个 `subagentsRunning`：这个会话还在干活的直属子代理数（子代理自己在跑，或者它的子代理在跑）。为 0 时不带这个字段。`running` 仍只表示会话自己的 Agent，手机的输入框和停止按钮跟它走；列表转圈、未读、提醒按 `running || subagentsRunning > 0` 算。
+- 子代理开始、停下、被 DSH 收掉（`session-removed`）时，插件也给它的父会话（以及更上层）重发一条 `status`，带上新的计数。
+- `snapshot` 多 `subagentsRunning`：打开会话时按子代理目录逐个读一次状态，插件晚于子代理启动、或者某条状态推送丢了，都以这次读到的为准；读失败不当作已停。
+- `SessionRow` 多 `subagentsRunning`（`sessions.list` 按列表里各子代理会话的状态算，同样纠正插件自己的记录）。
+- `turn` 推送多 `subagentsRunning`：这一轮结束时还有子代理在跑，任务没做完，手机不弹「已完成」。
+- `sessions.subagents` 里，自己空闲但下面还有子代理在跑的子代理也算 `running:true`，并带 `subagentsRunning`。
+- `hello.features` 增加 `subagents-running`。

@@ -32,6 +32,16 @@ class EtaContrastTest {
         }
     }
 
+    @Test fun primaryButtonAndUserBubbleStayReadable() {
+        for (dark in listOf(false, true)) {
+            val p = AppearanceThemePreset.CLASSIC.colors(dark)
+            assertTrue("onPrimaryButton dark=$dark", contrast(p.onPrimaryButton, p.primaryButton) >= 4.5f)
+            assertTrue("bubble text dark=$dark", contrast(p.textPrimary, p.userBubble) >= 4.5f)
+            // 主按钮要在内容底和外框底上都看得出形状。
+            for (bg in listOf(p.canvas, p.groupedCanvas)) assertTrue("button on $bg", contrast(p.primaryButton, bg) >= 3f)
+        }
+    }
+
     @Test fun brandFillKeepsItsGlyphVisible() {
         for (preset in AppearanceThemePreset.entries) for (dark in listOf(false, true)) {
             val p = preset.colors(dark)

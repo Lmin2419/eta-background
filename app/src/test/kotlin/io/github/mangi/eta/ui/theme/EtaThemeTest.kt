@@ -91,14 +91,16 @@ class EtaThemeTest {
 
     @Test fun groupedCanvasAndSwitchTrackThePresetAndAppearance() {
         val grouped = mapOf(
-            AppearanceThemePreset.CLASSIC to Color(0xFFF2F2F7),
+            AppearanceThemePreset.CLASSIC to Color(0xFFF3F2EF),
             AppearanceThemePreset.CELADON to Color(0xFFEEF4F0),
             AppearanceThemePreset.TIDE to Color(0xFFEEF2F8),
             AppearanceThemePreset.MULBERRY to Color(0xFFF5EEF3),
         )
         for ((preset, expected) in grouped) {
             assertEquals(expected, preset.colors(false).groupedPageBackground)
-            assertEquals(preset.colors(true).canvas, preset.colors(true).groupedPageBackground)
+            // 30 号第 5 节：经典深色的外框底（#161615）比内容底（#1F1E1D）深一档；旧的三套主题仍是同一个底。
+            if (preset == AppearanceThemePreset.CLASSIC) assertEquals(Color(0xFF161615), preset.colors(true).groupedPageBackground)
+            else assertEquals(preset.colors(true).canvas, preset.colors(true).groupedPageBackground)
             assertEquals(Color(0xFF34C759), preset.colors(false).switchOn)
             assertEquals(Color(0xFF30D158), preset.colors(true).switchOn)
         }
@@ -108,7 +110,13 @@ class EtaThemeTest {
         assertEquals(Color.White, lightEtaColors().canvas)
         assertEquals(Color(0xFFD97757), lightEtaColors().brand)
         assertEquals(Color(0xFFAD4F2C), lightEtaColors().accent)
-        assertEquals(Color(0xFF000000), darkEtaColors().canvas)
+        assertEquals(Color(0xFF1F1E1D), darkEtaColors().canvas)
+        // 主按钮黑底白字（深色反过来），你的消息是浅蓝灰气泡。
+        assertEquals(Color(0xFF1A1A19), lightEtaColors().primaryButton)
+        assertEquals(Color.White, lightEtaColors().onPrimaryButton)
+        assertEquals(Color(0xFFF2F1EE), darkEtaColors().primaryButton)
+        assertEquals(Color(0xFFE8EEF6), lightEtaColors().userBubble)
+        assertEquals(Color(0xFF2C333D), darkEtaColors().userBubble)
         assertEquals(Color(0xFFE38D6F), darkEtaColors().accent)
         listOf(lightEtaColors(), darkEtaColors()).forEach { palette ->
             val bridged = palette.toMiuixColors(lightColorScheme())

@@ -49,6 +49,8 @@ const FOLLOW_WINDOW = { maxMessages: 200, turnWindow: { minMessages: 30, minTurn
 const OLDER_WINDOW = { maxMessages: 200, turnWindow: { minMessages: 40, minTurns: 2 } }
 const APPROVAL_OUTCOMES = new Set(['allowed-once', 'rejected', 'cancelled'])
 const MAX_SUBAGENTS = 60
+// Subagents can delegate again; a lineage walk stops after this many levels.
+const MAX_LINEAGE = 16
 const TURN_TEXT_LIMIT = 600
 const HEARTBEAT_MIN_MS = 10_000
 const HEARTBEAT_MAX_MS = 120_000
@@ -128,6 +130,15 @@ export class Bridge {
     this.followers = new Map()
     /** Last running state announced per Session, so a settle check only speaks up on a change. @type {Map<string, boolean>} */
     this.announced = new Map()
+    /** Parent Session of each subagent child seen running. @type {Map<string, string>} */
+    this.parentOf = new Map()
+    /**
+     * Per parent Session, the direct subagent children still at work (their own Agent or one
+     * of their own children running). A parent whose turn ended while children work in the
+     * background is idle to DSH but not done: the desktop keeps their spinners turning.
+     * @type {Map<string, Set<string>>}
+     */
+    this.busyChildren = new Map()
     /** Pending settle checks after a turn end. @type {Set<ReturnType<typeof setTimeout>>} */
     this.settleTimers = new Set()
     /** Host reading records (DSH sessionStatus), shared with the desktop's unread marks. @type {Map<string, any>} */
@@ -328,18 +339,28 @@ export class Bridge {
    * @param {string} sessionId @param {AbortSignal} signal
    */
   async isRunning(sessionId, signal) {
+    return (await this.readRunning(sessionId, signal)) === true
+  }
+
+  /**
+   * Like {@link isRunning}, but `undefined` when the state could not be read, so a failed
+   * read never counts as a Session going idle.
+   * @param {string} sessionId @param {AbortSignal} signal
+   * @returns {Promise<boolean | undefined>}
+   */
+  async readRunning(sessionId, signal) {
     const controller = this.host.controller
     if (typeof controller.state === 'function') {
       try {
         return (await controller.state({ sessionId }, signal))?.running === true
       } catch {
-        return false
+        return undefined
       }
     }
     try {
       return this.host.agentOf?.(sessionId)?.status === 'running'
     } catch {
-      return false
+      return undefined
     }
   }
 
@@ -383,8 +404,124 @@ export class Bridge {
 
   /** @param {string} sessionId @param {boolean} running */
   onStatus(sessionId, running) {
-    this.announced.set(String(sessionId), running === true)
-    if (this.clients.size > 0) this.broadcast({ t: 'status', sessionId: String(sessionId), running: running === true })
+    const id = String(sessionId)
+    // Read the lineage while the child is alive: a disposed child's header may be gone.
+    this.parentIdOf(id)
+    this.announced.set(id, running === true)
+    if (this.clients.size > 0) this.broadcast(this.statusFrame(id))
+    this.propagate(id)
+  }
+
+  /**
+   * The parent Session of a subagent child, remembered once seen.
+   * @param {string} sessionId
+   * @returns {string | undefined}
+   */
+  parentIdOf(sessionId) {
+    const known = this.parentOf.get(sessionId)
+    if (known !== undefined) return known
+    try {
+      const header = this.host.sessionOf?.(sessionId)?.header
+      if (header?.origin !== 'subagent' || header.parentSession == null) return undefined
+      const parent = String(header.parentSession)
+      if (parent === sessionId) return undefined
+      this.parentOf.set(sessionId, parent)
+      return parent
+    } catch {
+      return undefined
+    }
+  }
+
+  /** How many direct subagent children of a Session are at work. @param {string} sessionId */
+  subagentsRunning(sessionId) {
+    return this.busyChildren.get(sessionId)?.size ?? 0
+  }
+
+  /** Whether a Session or a subagent below it is running. @param {string} sessionId */
+  busy(sessionId) {
+    return this.announced.get(sessionId) === true || this.subagentsRunning(sessionId) > 0
+  }
+
+  /**
+   * One Session's status push. `running` stays the Session's own Agent (the phone's
+   * composer and stop button follow it); `subagentsRunning` counts children still at work.
+   * @param {string} sessionId
+   */
+  statusFrame(sessionId) {
+    const subagents = this.subagentsRunning(sessionId)
+    return { t: 'status', sessionId, running: this.announced.get(sessionId) === true, ...(subagents > 0 ? { subagentsRunning: subagents } : {}) }
+  }
+
+  /**
+   * A child's own state changed: carry it into its parent's count of children at work,
+   * and further up while a whole branch starts or stops. A parent whose count changed is
+   * announced again with its own `running` unchanged.
+   * @param {string} childId
+   */
+  propagate(childId) {
+    let child = childId
+    for (let depth = 0; depth < MAX_LINEAGE; depth++) {
+      const parent = this.parentIdOf(child)
+      if (parent === undefined) return
+      const wasBusy = this.busy(parent)
+      const working = this.busyChildren.get(parent) ?? new Set()
+      const before = working.size
+      if (this.busy(child)) working.add(child)
+      else working.delete(child)
+      if (working.size > 0) this.busyChildren.set(parent, working)
+      else this.busyChildren.delete(parent)
+      if (working.size === before) return
+      if (this.clients.size > 0 && !this.disposed) this.broadcast(this.statusFrame(parent))
+      if (wasBusy === this.busy(parent)) return
+      child = parent
+    }
+  }
+
+  /**
+   * Children of one Session at work right now. Each child in the parent's subagent catalog
+   * is read fresh and the bridge's own record is corrected both ways: a bridge started after
+   * the children did never saw them start, and a lost idle event must not keep a parent
+   * spinning forever.
+   * @param {string} sessionId
+   * @param {unknown} catalog - the parent's `subagentCatalog` projection, when at hand
+   * @param {AbortSignal} signal
+   */
+  async countRunningSubagents(sessionId, catalog, signal) {
+    const entries = Array.isArray(catalog) ? catalog.slice(0, MAX_SUBAGENTS) : []
+    const reads = await Promise.all(entries.map(async (entry) => {
+      if (entry === null || typeof entry !== 'object' || entry.id == null || entry.mode === 'external') return null
+      const id = String(entry.id)
+      if (id === sessionId) return null
+      return { id, running: await this.readRunning(id, signal) }
+    }))
+    for (const read of reads) {
+      if (read === null) continue
+      if (!this.parentOf.has(read.id)) this.parentOf.set(read.id, sessionId)
+      if (read.running === undefined || this.announced.get(read.id) === read.running) continue
+      this.announced.set(read.id, read.running)
+      this.propagate(read.id)
+    }
+    return this.subagentsRunning(sessionId)
+  }
+
+  /**
+   * Session list rows: DSH lists subagent children with their parent and their own running
+   * state. The bridge's record follows the list (both ways, as in
+   * {@link countRunningSubagents}), and each parent row says how many children are at work.
+   * @param {Array<{ id: string, running: boolean, parentId?: string, subagentsRunning?: number }>} rows
+   */
+  markRunningSubagents(rows) {
+    for (const row of rows) {
+      if (row.parentId === undefined || row.parentId === row.id) continue
+      if (!this.parentOf.has(row.id)) this.parentOf.set(row.id, row.parentId)
+      if (this.announced.get(row.id) === row.running) continue
+      this.announced.set(row.id, row.running)
+      this.propagate(row.id)
+    }
+    for (const row of rows) {
+      const working = this.subagentsRunning(row.id)
+      if (working > 0) row.subagentsRunning = working
+    }
   }
 
   /**
@@ -403,7 +540,8 @@ export class Bridge {
       if (running || this.disposed) return
       if (this.announced.get(sessionId) === false) return
       this.announced.set(sessionId, false)
-      this.broadcast({ t: 'status', sessionId, running: false })
+      this.broadcast(this.statusFrame(sessionId))
+      this.propagate(sessionId)
     }, STATUS_SETTLE_MS)
     timer.unref?.()
     this.settleTimers.add(timer)
@@ -416,8 +554,14 @@ export class Bridge {
    */
   onSessionRemoved(sessionId) {
     const id = String(sessionId)
+    this.parentIdOf(id)
     this.announced.delete(id)
+    this.busyChildren.delete(id)
     this.lastText.delete(id)
+    // A finished child leaves its parent's count of children at work.
+    this.propagate(id)
+    this.parentOf.delete(id)
+    for (const [child, parent] of this.parentOf) if (parent === id) this.parentOf.delete(child)
     if (this.clients.size === 0) return
     this.broadcast({ t: 'status', sessionId: id, running: false })
     this.broadcast({ t: 'session-removed', sessionId: id })
@@ -465,9 +609,13 @@ export class Bridge {
     if (this.clients.size === 0) return
     const end = translateEvent(event)
     if (end === null || end.k !== 'turn_end') return
+    // A turn that left subagents working in the background is not the end of the task:
+    // the parent takes their results in a later turn. The phone holds its "done" reminder.
+    const subagents = this.subagentsRunning(sessionId)
     this.broadcast({
       t: 'turn',
       sessionId,
+      ...(subagents > 0 ? { subagentsRunning: subagents } : {}),
       turn: end.turn,
       reason: end.reason,
       ...(typeof end.message === 'string' ? { message: clip(end.message, TURN_TEXT_LIMIT).text } : {}),
@@ -752,7 +900,7 @@ class Client {
           approvals: this.bridge.pendingApprovals(),
           questions: this.bridge.pendingQuestions(),
           features: ['archive', 'pin', 'questions', 'turns', 'heartbeat', 'titles', 'workspaces', 'queue-by-request', 'image-preview', 'files', 'tunnel',
-            ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry', 'snapshot-running', 'session-removed', 'workflow-run',
+            ...(typeof controller.fork === 'function' ? ['fork'] : []), 'retry', 'snapshot-running', 'subagents-running', 'session-removed', 'workflow-run',
             ...(typeof this.host.fileReferences?.list === 'function' ? ['file-references'] : []),
             ...(this.host.commands === undefined ? [] : ['commands']),
             'tool-meta', 'tool-result',
@@ -982,6 +1130,7 @@ class Client {
       else if (pinned.has(id)) row.pinned = true
       sessions.push(row)
     }
+    this.bridge.markRunningSubagents(sessions)
     const workspaces = registry === undefined ? [] : registry.list().map(workspace => ({
       id: String(workspace.id),
       title: workspace.title,
@@ -1784,16 +1933,33 @@ class Client {
       if (row.mode === 'external') return row
       const [projections, running] = await Promise.all([
         controller.projections({ sessionId: id }, signal).catch(() => null),
-        this.bridge.isRunning(id, signal),
+        this.bridge.readRunning(id, signal),
       ])
       const values = projections?.values ?? {}
       if (typeof values.title === 'string') row.title = values.title
       if (values.tokenUsage) row.usage = values.tokenUsage
       if (values.subagentTiming) row.timing = values.subagentTiming
-      row.running = running
-      return row
+      row.running = running === true
+      return { row, running }
     }))
-    return { children, more: catalog.length > MAX_SUBAGENTS }
+    // Fresh reads also correct the bridge's record of children at work (see countRunningSubagents);
+    // a child whose own children still work counts as running, as on the desktop.
+    const rows = children.map((child) => {
+      if (!('row' in child)) return child
+      const { row, running } = child
+      if (!this.bridge.parentOf.has(row.id)) this.bridge.parentOf.set(row.id, sessionId)
+      if (running !== undefined && this.bridge.announced.get(row.id) !== running) {
+        this.bridge.announced.set(row.id, running)
+        this.bridge.propagate(row.id)
+      }
+      const below = this.bridge.subagentsRunning(row.id)
+      if (below > 0) {
+        row.running = true
+        row.subagentsRunning = below
+      }
+      return row
+    })
+    return { children: rows, more: catalog.length > MAX_SUBAGENTS }
   }
 
   /** @param {string} sessionId @param {number | undefined} afterSeq */
@@ -1899,9 +2065,13 @@ class Follow {
         case 'snapshot': {
           // The opening snapshot states whether the Session is running now, so a phone that
           // missed the status change while it was away does not keep showing a finished task as running.
-          const running = await this.client.bridge.isRunning(this.sessionId, this.signal)
+          const bridge = this.client.bridge
+          const [running, subagents] = await Promise.all([
+            bridge.isRunning(this.sessionId, this.signal),
+            bridge.countRunningSubagents(this.sessionId, frame.projections?.values?.subagentCatalog, this.signal).catch(() => bridge.subagentsRunning(this.sessionId)),
+          ])
           if (this.stopped) return
-          this.onSnapshot(frame, afterSeq, running)
+          this.onSnapshot(frame, afterSeq, running, subagents)
           break
         }
         case 'event': {
@@ -1920,8 +2090,8 @@ class Follow {
     if (!this.stopped) this.send({ t: 'follow-end', sessionId: this.sessionId })
   }
 
-  /** @param {any} frame @param {number | undefined} afterSeq @param {boolean} running */
-  onSnapshot(frame, afterSeq, running = false) {
+  /** @param {any} frame @param {number | undefined} afterSeq @param {boolean} running @param {number} subagents */
+  onSnapshot(frame, afterSeq, running = false, subagents = 0) {
     const records = Array.isArray(frame.records) ? frame.records : []
     let items = translateRecords(records)
     let resumed = false
@@ -1962,6 +2132,7 @@ class Follow {
       live,
       // An attempt still streaming means the Agent is running, whatever the state read said a moment earlier.
       running: running || live !== null,
+      ...(subagents > 0 ? { subagentsRunning: subagents } : {}),
     })
     const held = this.heldProjections ?? []
     this.heldProjections = null

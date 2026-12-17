@@ -173,13 +173,13 @@ class SettingsSearchTest {
                 panel.tap("返回搜索")
                 val field = panel.nodes().single { it.config.contains(SemanticsActions.SetText) }
                 assertEquals("主题", field.config[SemanticsProperties.EditableText].text)
-                assertTrue("界面主题" in panel.texts())
+                assertTrue("外观与主题" in panel.texts())
                 // This row is only available with a connected or previously connected framework.
                 panel.type(app.getString(R.string.ui_long_press_the_power_button_1958d0))
                 assertTrue(app.getString(R.string.hub_settings_search_empty) in panel.texts())
                 panel.type("")
                 assertFalse(app.getString(R.string.hub_settings_search_empty) in panel.texts())
-                assertFalse("界面主题" in panel.texts())
+                assertFalse("外观与主题" in panel.texts())
             }) {
                 DeviceModeScreens.SettingsProviders {
                     val holder = rememberSaveableStateHolder()
@@ -200,8 +200,8 @@ class SettingsSearchTest {
         DeviceModeScreens.capture("settings-search-position", fontScale = 2f, deviceMode = false, act = { panel ->
             panel.type("通用")
             val scroll = panel.nodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
-            // General contains language, layout, haptics and backup.
-            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(4))
+            // General contains language, haptics and backup（30 号起没有「界面主题」）。
+            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(3))
             panel.advance(24)
             fun backupTop() = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "数据备份" } == true
@@ -218,7 +218,7 @@ class SettingsSearchTest {
             assertEquals("Selected result within viewport",
                 before - listBefore.top, backupTop() - listNode().boundsInRoot.top, 2f)
             panel.type("主题")
-            assertTrue("界面主题" in panel.texts())
+            assertTrue("外观与主题" in panel.texts())
         }) {
             DeviceModeScreens.SettingsProviders {
                 val holder = rememberSaveableStateHolder()
@@ -229,37 +229,19 @@ class SettingsSearchTest {
         }
     }
 
-    @Test fun searchOpensTheThemePickerAndAppliesTheChoice() {
-        val before = runBlocking { AppearanceSettingsRepository.settings() }
-        try {
-            DeviceModeScreens.capture("settings-search-picker", deviceMode = false, act = { panel ->
-                panel.type("留白")
-                panel.tap("界面主题")
-                panel.tap("看板")
-                // 等页面显示已保存的「看板」（选择框外的那一行）再结束：截图结束会关掉页面和它的协程，
-                // 写入还没落盘就被取消，CI 上偶发读不到。
-                fun savedBoard() = panel.nodes().any { node ->
-                    node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "看板" } == true &&
-                        generateSequence(node) { it.parent }.none { ancestor ->
-                            ancestor.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.RadioButton
-                        }
-                }
-                // 等到就退出；时限按墙钟算，全量测试并行时机器忙，10 秒不够（2026120402 CI、0403 本机全量各一次）。
-                val deadline = System.nanoTime() + 30_000_000_000L
-                while (!savedBoard() && System.nanoTime() < deadline) {
-                    panel.advance(2)
-                    Thread.sleep(15)
-                }
-                assertTrue("The search page should show the saved board layout", savedBoard())
-            }) {
-                DeviceModeScreens.SettingsProviders { SettingsSearchScreen({ error("Unexpected route: $it") }, {}) }
+    // 30 号：四套主题收成一套，设置里不再有「界面主题」，搜不到它。
+    @Test fun retiredThemePickerIsNotSearchable() {
+        DeviceModeScreens.capture("settings-search-no-theme", deviceMode = false, act = { panel ->
+            fun rows(label: String) = panel.nodes().filter { node ->
+                !node.config.contains(SemanticsActions.SetText) &&
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { label in it.text }
             }
-            assertEquals(AppearanceThemePreset.TIDE, awaitOffMain { AppearanceSettingsRepository.settings() }.themePreset)
-        } finally {
-            // 还原给后面的测试用。CI 机器忙时这次写入偶尔 30 秒内排不上（2026120302、03 两次），超时只记一行，
-            // 不让清理步骤的超时盖住上面真正的检查结果。
-            runCatching { awaitOffMain { AppearanceSettingsRepository.update(before) } }
-                .onFailure { System.err.println("SettingsSearchTest: restoring appearance did not settle: ${it.message}") }
+            panel.type("留白")
+            assertTrue(rows("界面主题").isEmpty())
+            panel.type("玻璃")
+            assertTrue(rows("玻璃强度").isEmpty())
+        }) {
+            DeviceModeScreens.SettingsProviders { SettingsSearchScreen({ error("Unexpected route: $it") }, {}) }
         }
     }
 
@@ -296,7 +278,8 @@ class SettingsSearchTest {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}) }
             }
             assertEquals(PixelCopy.SUCCESS, shot.result)
-            assertTrue("Blank $name", shot.ink > 300)
+            // 30 号浅色更浅、「通用」少了一行，墨迹阈值放低。
+            assertTrue("Blank $name: ${shot.ink}", shot.ink > 150)
         }
     }
     @Test fun fourthExpandedResultRemainsVisibleAfterReturning() {

@@ -225,7 +225,7 @@ internal fun rememberPaneWorkspaceActions(
                 .sortedByDescending { it.updatedAt }.take(8).map { row ->
                     io.github.mangi.eta.ui.components.PaneDesktopSession(row.id, row.title.orEmpty(), row.updatedAt, unread = row.id in desktopUnread, status = when {
                         row.id in needsYou -> io.github.mangi.eta.ui.model.TaskVisualStatus.Attention
-                        row.running -> io.github.mangi.eta.ui.model.TaskVisualStatus.Running
+                        row.busy -> io.github.mangi.eta.ui.model.TaskVisualStatus.Running
                         else -> null
                     })
                 }

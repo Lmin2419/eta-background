@@ -1,0 +1,263 @@
+package io.github.mangi.eta.ui.app.hub
+
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.etaPageScroll
+import io.github.mangi.eta.ui.components.CircleIconButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.components.etaPressScale
+import io.github.mangi.eta.ui.model.ConversationPaneUiState
+import io.github.mangi.eta.ui.model.ConversationSummaryUi
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered
+import io.github.mangi.eta.ui.theme.EtaMotion
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+
+/** 侧栏宽度：屏宽的 84%，最宽 340dp（和以前的对话侧栏一样）。 */
+private val DrawerMaxWidth = 340.dp
+private const val DrawerWidthFraction = 0.84f
+/** 松手时手指速度超过这个（px/s）就按方向开或关，不看拉到哪。 */
+private const val FlingVelocity = 800f
+/** 侧栏「最近」里最多列几条，更多的去「查看全部」。 */
+private const val RecentRows = 8
+
+/**
+ * 30 号第 3 节的侧栏容器：从左边拉出、正文被推开并压暗 20%（跟手；松手按速度和位置吸附，吸附用 `settle`）。
+ * [gestureEnabled] 时在正文上向右滑就能拉出（只在「对话」标签上开，别的页可能有横滑的东西）；打开后在任何地方向左滑、
+ * 点压暗的正文或按返回都会收起。
+ */
+@Composable
+internal fun PangDrawer(
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    gestureEnabled: Boolean,
+    drawer: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val motion = EtaTheme.motion
+    val scope = rememberCoroutineScope()
+    val currentOpen by rememberUpdatedState(open)
+    val change by rememberUpdatedState(onOpenChange)
+    val closeLabel = stringResource(R.string.sidebar_close)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = minOf(maxWidth * DrawerWidthFraction, DrawerMaxWidth)
+        val widthPx = with(LocalDensity.current) { width.toPx() }
+        var progress by remember { mutableFloatStateOf(if (open) 1f else 0f) }
+        var settling by remember { mutableStateOf<Job?>(null) }
+        fun settle(target: Float, velocity: Float = 0f) {
+            settling?.cancel()
+            settling = scope.launch {
+                animate(progress, target, velocity / widthPx, motion.settle()) { value, _ -> progress = value }
+            }
+        }
+        LaunchedEffect(open) { settle(if (open) 1f else 0f) }
+        val dragState = rememberDraggableState { delta -> progress = (progress + delta / widthPx).coerceIn(0f, 1f) }
+        Box(Modifier.fillMaxSize().draggable(dragState, Orientation.Horizontal, enabled = gestureEnabled || open || progress > 0f,
+            onDragStarted = { settling?.cancel() },
+            onDragStopped = { velocity ->
+                val target = when {
+                    velocity > FlingVelocity -> true
+                    velocity < -FlingVelocity -> false
+                    else -> progress > 0.5f
+                }
+                settle(if (target) 1f else 0f, velocity)
+                if (target != currentOpen) change(target)
+            })) {
+            Box(Modifier.fillMaxSize().graphicsLayer { translationX = widthPx * progress }) {
+                content()
+                if (progress > 0f) Box(Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = EtaMotion.ScrimAlpha * progress))
+                    .pointerInput(Unit) { detectTapGestures { change(false) } }
+                    .semantics { contentDescription = closeLabel; role = Role.Button; onClick { change(false); true } })
+            }
+            if (progress > 0f || open) Box(Modifier.width(width).fillMaxHeight()
+                .graphicsLayer { translationX = -widthPx * (1f - progress) }
+                .background(EtaTheme.colors.canvas).testTag("pang-sidebar")
+                .semantics { paneTitle = "PANG" }) { drawer() }
+        }
+    }
+    val backState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
+    androidx.navigationevent.compose.NavigationBackHandler(backState,
+        isBackEnabled = open && !LocalEtaLevelCovered.current, onBackCompleted = { onOpenChange(false) })
+}
+
+/** 侧栏「更多」里的一行；[tab] 不为空时可以长按固定到底栏。 */
+internal class PangSidebarEntry(val icon: ImageVector, val label: String, val tab: HubTab?, val onClick: () -> Unit)
+
+internal class PangSidebarActions(
+    val onClose: () -> Unit,
+    val onViewAll: () -> Unit,
+    val onNewChat: () -> Unit,
+    val onSearch: () -> Unit,
+    val onSettings: () -> Unit,
+    val entries: List<PangSidebarEntry>,
+    val onPin: ((HubTab) -> Unit)? = null,
+)
+
+/**
+ * 侧栏内容（30 号第 3 节）：顶部宋体「PANG」和收起钮；中间置顶、最近对话（长按是和「全部对话」同一个菜单）、
+ * 「查看全部 ›」；「更多」里是作品、定时、技能这些不在底栏的页面；最下面一行是 ⚙ 设置、搜索胶囊、黑色 ✎ 新对话。
+ */
+@Composable
+internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, side: PangSidebarActions) {
+    val visible = remember(state.conversations) {
+        state.conversations.filter { it.archivedAt == null }.sortedByDescending { it.updatedAtMillis }
+    }
+    val pinned = remember(visible) { visible.filter { it.isPinned } }
+    val recent = remember(visible) { visible.filterNot { it.isPinned }.take(RecentRows) }
+    ThemeConversationMenuHost(state, chat) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("PANG", Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.brandTitle, color = EtaTheme.colors.textPrimary)
+                CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.sidebar_close), side.onClose)
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().etaPageScroll(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                if (pinned.isNotEmpty()) {
+                    item(key = "pinned-title") { SidebarSection(stringResource(R.string.sidebar_pinned)) }
+                    items(pinned, key = { "pinned:" + it.id }) { SidebarConversation(it, chat.onConversationSelected) }
+                }
+                item(key = "recent-title") {
+                    SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
+                }
+                items(recent, key = { "recent:" + it.id }) { SidebarConversation(it, chat.onConversationSelected) }
+                item(key = "more-title") { SidebarSection(stringResource(R.string.sidebar_more)) }
+                items(side.entries, key = { "more:" + it.label }) { entry -> SidebarEntryRow(entry, side.onPin) }
+                item(key = "end") { Spacer(Modifier.height(8.dp)) }
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                CircleIconButton(EtaSymbols.Settings, stringResource(R.string.route_settings), side.onSettings)
+                val searchLabel = stringResource(R.string.hub_settings_search)
+                Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken)
+                    .clickable(role = Role.Button, onClickLabel = searchLabel, onClick = side.onSearch).padding(horizontal = 14.dp)
+                    .testTag("sidebar-search"),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(EtaSymbols.Search, null, Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
+                    Text(searchLabel, style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, maxLines = 1)
+                }
+                PrimaryCircleButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session), side.onNewChat)
+            }
+        }
+    }
+}
+
+/** 黑色圆钮（浅色模式黑底白图标，深色反过来）：新对话、确认。 */
+@Composable
+internal fun PrimaryCircleButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(Modifier.requiredSize(48.dp).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
+        .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
+        Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = EtaMotion.PressScale).clip(RoundedCornerShape(50))
+            .background(EtaTheme.colors.primaryButton), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(20.dp), tint = EtaTheme.colors.onPrimaryButton)
+        }
+    }
+}
+
+@Composable
+private fun SidebarSection(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        if (action != null && onAction != null) {
+            Row(Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onAction).heightIn(min = 40.dp)
+                .padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(action, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
+    val longPress = LocalThemeConversationLongPress.current
+    val moreLabel = stringResource(R.string.action_more)
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(50))
+        .themeConversationClick(item, onOpen, longPress, moreLabel).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (item.isActiveRun) {
+            StatusRing(TaskVisualStatus.Running, size = 14.dp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(item.title.ifBlank { item.preview }, Modifier.weight(1f), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SidebarEntryRow(entry: PangSidebarEntry, onPin: ((HubTab) -> Unit)?) {
+    val pinLabel = stringResource(R.string.sidebar_pin_to_bar)
+    val pin = entry.tab?.let { tab -> onPin?.let { { it(tab) } } }
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(50))
+        .then(if (pin != null) Modifier.combinedClickable(role = Role.Button, onLongClickLabel = pinLabel, onLongClick = pin, onClick = entry.onClick)
+            else Modifier.clickable(role = Role.Button, onClick = entry.onClick))
+        .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(entry.icon, null, Modifier.size(20.dp), tint = EtaTheme.colors.textPrimary)
+        Spacer(Modifier.width(12.dp))
+        Text(entry.label, Modifier.weight(1f), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+    }
+}

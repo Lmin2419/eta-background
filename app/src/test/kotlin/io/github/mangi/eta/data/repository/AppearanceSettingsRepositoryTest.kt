@@ -32,7 +32,8 @@ class AppearanceSettingsRepositoryTest {
             taskCompletionAlertsEnabled = false,
             accentColor = AppearanceAccentColor.CUSTOM,
             customAccentArgb = 0xFF8E44AD,
-            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY,
+            // 四套主题已收成一套：只有经典能存回来（见 retiredPresetsReadBackAsClassic）。
+            themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC,
             glowPalette = io.github.mangi.eta.data.model.AppearanceGlowPalette.OCEAN,
             interfaceScale = 0.9f,
         )
@@ -54,6 +55,17 @@ class AppearanceSettingsRepositoryTest {
             assertEquals(false, after.memoryEnabled)
         } finally {
             SettingsDataStore.updateSettings { before }
+        }
+    }
+
+    @Test
+    fun retiredPresetsReadBackAsClassic() = runBlocking {
+        val before = AppearanceSettingsRepository.settings()
+        try {
+            AppearanceSettingsRepository.update { it.copy(themePreset = io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) }
+            assertEquals(io.github.mangi.eta.data.model.AppearanceThemePreset.CLASSIC, AppearanceSettingsRepository.settings().themePreset)
+        } finally {
+            AppearanceSettingsRepository.update(before)
         }
     }
 
