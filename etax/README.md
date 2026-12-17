@@ -99,7 +99,7 @@
 
 **纯文本模型不自动截图**：节点树太稀时我们会自动带一张截图（11 号方案），现在只在当前模型能看图时才带，纯文本模型省掉这一步。观察结果里多记一项前台窗口属于哪个用户（分身、工作资料）。
 
-新增 / 改动测试：随上游带入 `UiSettleGateTest`（静默收敛、上限、只认动作后的新事件）、`ScrollAxisContractTest`（候选排序、反向容器、嵌套滚动归属）、`FocusedWindowParserTest`（用户号）、`GestureMotionSpecTest`（时长夹取、滑动运动曲线）；无障碍、设备控制、本地工具相关 141 个测试通过。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/49981159294)（构建自 `a036a92`）。测试与 Lint、页面巡检、签名构建都通过。新增 / 改动测试：随上游带入 `UiSettleGateTest`（静默收敛、上限、只认动作后的新事件）、`ScrollAxisContractTest`（候选排序、反向容器、嵌套滚动归属）、`FocusedWindowParserTest`（用户号）、`GestureMotionSpecTest`（时长夹取、滑动运动曲线）；无障碍、设备控制、本地工具相关 141 个测试通过。
 
 <a id="release-2026121705"></a>
 

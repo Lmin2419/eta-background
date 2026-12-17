@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121601 · Flip cover screens: the Xiaomi MIX Flip series works when closed**
+**3.3.5 · 2026121706 · Upstream 4.0.2 batches 1–5 and the top-edge glow**
 
-On the Xiaomi MIX Flip cover screen, apps get only a strip about 250dp wide. Windows narrower than 320dp now scale the whole interface to lay out at 320dp, and go back to normal on the inner screen. In short windows, page titles sit in the top bar, dialogs rise from the bottom and always keep their buttons visible, and the message field grows fewer lines. Folding or unfolding no longer rebuilds the screen, so the current page and any half-written text stay put.
+Brings in the upstream 4.0.2 fixes, two-step tool lookup and remote OAuth sign-in for MCP, custom request bodies for providers and models, per-model output limits, whole-conversation usage stats with scrolling back during output, and screen-control haptics and effects that fire with the action plus better nested scrolling. The running glow can now be a full border or a strip along the top edge of the screen.
 
-[Download the signed APK: Pangxiaopang-3.3.5-2026121601.apk](https://github.com/Lmin2419/eta-background/actions/runs/49775797679) · [Changelog](etax/README.md#release-2026121601)
+[Download the signed APK: Pangxiaopang-3.3.5-2026121706.apk](https://github.com/Lmin2419/eta-background/actions/runs/49981159294) · [Changelog](etax/README.md#release-2026121706)
 
 ## What this branch adds
 
