@@ -166,7 +166,7 @@ internal fun ProviderConnectionFields(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
+                keyboardOptions = io.github.mangi.eta.ui.components.secretKeyboardOptions()
             )
             if (draft.protocol.isVertexAi) {
                 ProviderFieldDivider()

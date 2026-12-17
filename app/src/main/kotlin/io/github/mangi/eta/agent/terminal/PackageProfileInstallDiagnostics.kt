@@ -22,6 +22,8 @@ internal object PackageProfileInstallDiagnostics {
     fun code(step: PackageProfileInstallStep, result: InstallerCommandResult): String {
         if (result.timedOut || result.exitCode == -2) return "INSTALL_TIMEOUT"
         if (result.exitCode == -1) return "INSTALL_LAUNCH_UNAVAILABLE"
+        // 上游 d9102fcb：chroot / proot 启动前置或挂载失败（退出码 125、127 加受控标记）不是包管理器的错。
+        if (LinuxLaunchDiagnostics.classifyLaunchFailure(result.exitCode, result.output) == LinuxLaunchDiagnostics.LaunchFailureKind.MOUNT_SETUP) return "LINUX_LAUNCH_FAILED"
         val evidence = result.output.lowercase(Locale.ROOT)
         return when {
             "eta_linux_busybox_missing" in evidence -> "LINUX_BUSYBOX_MISSING"

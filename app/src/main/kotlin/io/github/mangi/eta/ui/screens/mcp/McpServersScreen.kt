@@ -193,7 +193,7 @@ internal fun McpServersScreen(
                     singleLine = true,
                     enabled = !working,
                     visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                    keyboardOptions = io.github.mangi.eta.ui.components.secretKeyboardOptions(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 error?.let {
@@ -441,7 +441,7 @@ internal fun McpServerDetailScreen(
                 label = stringResource(R.string.mcp_bearer_token),
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                keyboardOptions = io.github.mangi.eta.ui.components.secretKeyboardOptions(),
                 modifier = Modifier.fillMaxWidth(),
             )
             MiuixDialogActions(

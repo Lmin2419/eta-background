@@ -270,10 +270,12 @@ internal class LinuxPackageProfileInstaller(
             }
             result.also {
                 val code = if (result.exitCode == 0 && !result.timedOut) "OK" else PackageProfileInstallDiagnostics.code(step, result)
+                val launchFailure = if (result.exitCode == 0) null else LinuxLaunchDiagnostics.extractFailureTag(result.exitCode, result.output)
                 AndroidAgentLogger.info(
                     "Package profile distribution=${distribution.wireName} profile=${profile.id} step=$step " +
                         "code=$code exitCode=${result.exitCode} timedOut=${result.timedOut} " +
-                        "elapsedMs=${result.elapsedMs} outputTruncated=${result.outputTruncated}",
+                        "elapsedMs=${result.elapsedMs} outputTruncated=${result.outputTruncated}" +
+                        (launchFailure?.let { " failure=$it" }.orEmpty()),
                 )
             }
         }?.let { return@withContext it }

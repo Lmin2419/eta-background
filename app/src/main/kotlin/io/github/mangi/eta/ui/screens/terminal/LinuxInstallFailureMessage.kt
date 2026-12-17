@@ -32,7 +32,7 @@ internal fun linuxInstallFailureMessage(
         "APT_REPAIR_FAILED" -> R.string.linux_install_reason_apt
         "INSTALL_DEPENDENCY_UNAVAILABLE", "PYTHON_DEPENDENCY_MISSING", "NATIVE_LIBRARY_MISSING" -> R.string.linux_install_reason_dependency
         "INSTALL_PLATFORM_UNSUPPORTED", "UNSUPPORTED_DISTRIBUTION" -> R.string.linux_install_reason_platform
-        "INSTALL_LAUNCH_UNAVAILABLE", "LINUX_ENVIRONMENT_NOT_READY", "LINUX_BUSYBOX_MISSING" -> R.string.linux_install_reason_environment
+        "INSTALL_LAUNCH_UNAVAILABLE", "LINUX_ENVIRONMENT_NOT_READY", "LINUX_BUSYBOX_MISSING", "LINUX_LAUNCH_FAILED" -> R.string.linux_install_reason_environment
         "INSTALL_PERMISSION_DENIED", "INSTALL_READ_ONLY", "INSTALL_MARKER_FAILED" -> R.string.linux_install_reason_write
         else -> R.string.linux_install_reason_unknown
     })

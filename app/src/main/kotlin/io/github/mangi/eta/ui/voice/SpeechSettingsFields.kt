@@ -136,7 +136,9 @@ internal fun SpeechField(
         } else {
             null
         },
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Text, imeAction = if (singleLine) androidx.compose.ui.text.input.ImeAction.Next else androidx.compose.ui.text.input.ImeAction.Default)
+        keyboardOptions = (if (singleLine) androidx.compose.ui.text.input.ImeAction.Next else androidx.compose.ui.text.input.ImeAction.Default).let { action ->
+            if (secret) io.github.mangi.eta.ui.components.secretKeyboardOptions(action) else androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = action)
+        }
     )
 }
 
