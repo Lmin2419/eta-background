@@ -28,7 +28,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.mcp.McpHttpStatusException
+import io.github.mangi.eta.agent.mcp.McpOAuthClient
+import io.github.mangi.eta.agent.mcp.McpOAuthClientOverrides
+import io.github.mangi.eta.agent.mcp.McpOAuthManager
 import io.github.mangi.eta.agent.mcp.McpRunSnapshot
+import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
+import io.github.mangi.eta.agent.runtime.AgentRunController
+import io.github.mangi.eta.data.model.McpOAuthCredential
+import androidx.compose.runtime.LaunchedEffect
 import io.github.mangi.eta.agent.mcp.McpServerManager
 import io.github.mangi.eta.agent.mcp.server.EtaMcpServerHost
 import io.github.mangi.eta.agent.mcp.validateMcpEndpoint
@@ -79,6 +87,45 @@ internal fun McpServersScreen(
     var token by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var addAuthMode by remember { mutableStateOf(McpAuthorizationType.NONE) }
+    var oauthClientId by remember { mutableStateOf("") }
+    var oauthClientSecret by remember { mutableStateOf("") }
+    var oauthScope by remember { mutableStateOf("") }
+    var showAddOAuthAdvanced by remember { mutableStateOf(false) }
+    var pendingAuthUrl by remember { mutableStateOf<String?>(null) }
+    var authController by remember { mutableStateOf<AgentRunController?>(null) }
+    // 列表里标出还没完成 OAuth 授权的服务器（凭据在 Keystore，要在后台读）。
+    var oauthAuthorizedByServerId by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    LaunchedEffect(servers) {
+        val oauthServers = servers.filter { it.authorizationType == McpAuthorizationType.OAUTH }
+        oauthAuthorizedByServerId = if (oauthServers.isEmpty()) {
+            emptyMap()
+        } else {
+            withContext(Dispatchers.IO) {
+                oauthServers.associate { server ->
+                    server.id to (McpServerRepository.oauthCredential(server.id)?.isAuthorized == true)
+                }
+            }
+        }
+    }
+    val cancelAddAuth: () -> Unit = {
+        authController?.cancel()
+        authController = null
+        pendingAuthUrl = null
+        working = false
+    }
+    val resetAddForm: () -> Unit = {
+        name = ""
+        url = ""
+        token = ""
+        oauthClientId = ""
+        oauthClientSecret = ""
+        oauthScope = ""
+        addAuthMode = McpAuthorizationType.NONE
+        showAddOAuthAdvanced = false
+        pendingAuthUrl = null
+        error = null
+    }
 
     MiuixScaffoldPage(
         title = stringResource(R.string.route_mcp_servers),
@@ -144,11 +191,15 @@ internal fun McpServersScreen(
                         if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         EtaArrowPreference(
                             title = server.name,
-                            summary = stringResource(
-                                R.string.mcp_server_row_summary,
-                                server.activeTools.size,
-                                server.tools.size,
-                            ),
+                            summary = if (oauthAuthorizedByServerId[server.id] == false) {
+                                stringResource(R.string.mcp_server_row_summary_reauth)
+                            } else {
+                                stringResource(
+                                    R.string.mcp_server_row_summary,
+                                    server.activeTools.size,
+                                    server.tools.size,
+                                )
+                            },
                             onClick = { onNavigate(AppRoute.McpServerDetail(server.id)) },
                         )
                     }
@@ -198,16 +249,56 @@ internal fun McpServersScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                TextField(
-                    value = token,
-                    onValueChange = { token = it },
-                    label = stringResource(R.string.mcp_bearer_optional),
-                    singleLine = true,
+                McpAuthModeSelector(
+                    selectedMode = addAuthMode,
                     enabled = !working,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = io.github.mangi.eta.ui.components.secretKeyboardOptions(),
-                    modifier = Modifier.fillMaxWidth(),
+                    onSelect = { mode ->
+                        addAuthMode = mode
+                        error = null
+                    },
                 )
+                when (addAuthMode) {
+                    McpAuthorizationType.BEARER -> TextField(
+                        value = token,
+                        onValueChange = { token = it },
+                        label = stringResource(R.string.mcp_bearer_token),
+                        singleLine = true,
+                        enabled = !working,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = io.github.mangi.eta.ui.components.secretKeyboardOptions(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    McpAuthorizationType.OAUTH -> {
+                        Text(
+                            text = stringResource(
+                                when {
+                                    working && pendingAuthUrl != null -> R.string.mcp_oauth_waiting_browser
+                                    working -> R.string.mcp_oauth_discovering
+                                    else -> R.string.mcp_oauth_add_hint
+                                },
+                            ),
+                            style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
+                            color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary,
+                        )
+                        EtaArrowPreference(
+                            title = stringResource(R.string.mcp_oauth_advanced_options),
+                            summary = stringResource(R.string.mcp_oauth_advanced_summary),
+                            enabled = !working,
+                            onClick = { showAddOAuthAdvanced = !showAddOAuthAdvanced },
+                        )
+                        if (showAddOAuthAdvanced) {
+                            McpOAuthOverrideInputs(
+                                clientId = oauthClientId,
+                                onClientIdChange = { oauthClientId = it },
+                                clientSecret = oauthClientSecret,
+                                onClientSecretChange = { oauthClientSecret = it },
+                                scope = oauthScope,
+                                onScopeChange = { oauthScope = it },
+                                enabled = !working,
+                            )
+                        }
+                    }
+                }
                 error?.let {
                     Text(
                         text = it,
@@ -216,18 +307,31 @@ internal fun McpServersScreen(
                     )
                 }
             }
+            val activeAuthUrl = pendingAuthUrl
             MiuixDialogActions(
                 modifier = Modifier.padding(top = 16.dp),
-                confirmText = if (working) {
-                    stringResource(R.string.mcp_connecting)
-                } else {
-                    stringResource(R.string.mcp_add_server)
+                confirmText = when {
+                    working && activeAuthUrl != null -> stringResource(R.string.mcp_oauth_open_browser)
+                    working -> stringResource(R.string.mcp_connecting)
+                    addAuthMode == McpAuthorizationType.OAUTH -> stringResource(R.string.mcp_oauth_authorize_and_add)
+                    else -> stringResource(R.string.mcp_add_server)
                 },
-                confirmEnabled = !working,
-                onCancel = { showAdd = false },
-                onConfirm = {
+                confirmEnabled = !working || activeAuthUrl != null,
+                onCancel = { if (working) cancelAddAuth() else showAdd = false },
+                onConfirm = onConfirm@{
+                    if (working) {
+                        if (activeAuthUrl != null) error = openMcpOAuthBrowser(context, activeAuthUrl)
+                        return@onConfirm
+                    }
                     val normalizedName = name.trim()
                     val normalizedUrl = url.trim()
+                    val selectedAuthMode = addAuthMode
+                    val bearer = token
+                    val overrides = McpOAuthClientOverrides(
+                        clientId = oauthClientId,
+                        clientSecret = oauthClientSecret,
+                        scope = oauthScope,
+                    )
                     error = when {
                         normalizedName.isBlank() -> resources.getString(R.string.mcp_name_required)
                         else -> runCatching { validateMcpEndpoint(normalizedUrl) }
@@ -235,37 +339,77 @@ internal fun McpServersScreen(
                     }
                     if (error == null) scope.launch {
                         working = true
+                        pendingAuthUrl = null
+                        val controller = AgentRunController()
+                        authController = controller
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
-                                val draft = McpServerSetting(
-                                    id = "",
-                                    name = normalizedName,
-                                    url = normalizedUrl,
-                                    protocolMode = McpProtocolMode.AUTO,
-                                    authorizationType = if (token.isBlank()) {
-                                        McpAuthorizationType.NONE
-                                    } else {
+                                if (selectedAuthMode == McpAuthorizationType.OAUTH) {
+                                    val credential = McpOAuthManager.authorize(
+                                        serverUrl = normalizedUrl,
+                                        overrides = overrides,
+                                        controller = controller,
+                                    ) { authUrl ->
+                                        scope.launch {
+                                            if (!controller.isCancelled) {
+                                                pendingAuthUrl = authUrl
+                                                openMcpOAuthBrowser(context, authUrl)?.let { error = it }
+                                            }
+                                        }
+                                    }
+                                    controller.throwIfCancelled()
+                                    val draft = McpServerSetting(
+                                        id = "",
+                                        name = normalizedName,
+                                        url = normalizedUrl,
+                                        protocolMode = McpProtocolMode.AUTO,
+                                        authorizationType = McpAuthorizationType.OAUTH,
+                                    )
+                                    val discovered = McpServerManager.discover(draft, credential.accessToken)
+                                    McpServerRepository.add(discovered, oauthCredential = credential)
+                                } else {
+                                    val effectiveMode = if (selectedAuthMode == McpAuthorizationType.BEARER && bearer.isNotBlank()) {
                                         McpAuthorizationType.BEARER
-                                    },
-                                )
-                                val discovered = McpServerManager.discover(draft, token)
-                                McpServerRepository.add(discovered, token)
+                                    } else {
+                                        McpAuthorizationType.NONE
+                                    }
+                                    val draft = McpServerSetting(
+                                        id = "",
+                                        name = normalizedName,
+                                        url = normalizedUrl,
+                                        protocolMode = McpProtocolMode.AUTO,
+                                        authorizationType = effectiveMode,
+                                    )
+                                    val effectiveToken = if (effectiveMode == McpAuthorizationType.BEARER) bearer else ""
+                                    val discovered = McpServerManager.discover(draft, effectiveToken.ifEmpty { null })
+                                    McpServerRepository.add(discovered, bearerToken = effectiveToken)
+                                }
                             }
                         }
+                        if (authController === controller) authController = null
                         working = false
+                        pendingAuthUrl = null
                         result.onSuccess {
                             showAdd = false
-                            name = ""
-                            url = ""
-                            token = ""
-                            error = null
+                            resetAddForm()
                             io.github.mangi.eta.ui.components.EtaToastCenter.show(
                                 context,
                                 resources.getString(R.string.mcp_server_added, it.tools.size),
                                 Toast.LENGTH_SHORT,
                             )
-                        }.onFailure {
-                            error = it.message ?: resources.getString(R.string.mcp_connection_failed)
+                        }.onFailure { failure ->
+                            if (failure is AgentRunCancelledException) return@onFailure
+                            // 上游：没选认证方式但服务器回 401 并带 OAuth 质询时，自动切到浏览器授权。
+                            val requiresOAuth = selectedAuthMode == McpAuthorizationType.NONE &&
+                                failure is McpHttpStatusException &&
+                                failure.code == 401 &&
+                                failure.wwwAuthenticate?.let { McpOAuthClient.parseBearerChallenge(it.lines()) } != null
+                            if (requiresOAuth) {
+                                addAuthMode = McpAuthorizationType.OAUTH
+                                error = resources.getString(R.string.mcp_oauth_detected_hint)
+                            } else {
+                                error = failure.message ?: resources.getString(R.string.mcp_connection_failed)
+                            }
                         }
                     }
                 },
@@ -289,6 +433,154 @@ internal fun McpServerDetailScreen(
     var showDelete by remember { mutableStateOf(false) }
     var showToken by remember { mutableStateOf(false) }
     var token by remember { mutableStateOf("") }
+    // 上游 4.0.2：远程 MCP 的 OAuth 授权状态。
+    var authorizing by remember { mutableStateOf(false) }
+    var pendingAuthUrl by remember { mutableStateOf<String?>(null) }
+    var oauthStatusError by remember { mutableStateOf<String?>(null) }
+    var oauthCredential by remember(serverId) { mutableStateOf<McpOAuthCredential?>(null) }
+    var oauthRefreshTick by remember { mutableStateOf(0) }
+    var authController by remember { mutableStateOf<AgentRunController?>(null) }
+    var showOAuthOptions by remember { mutableStateOf(false) }
+    var oauthClientId by remember { mutableStateOf("") }
+    var oauthClientSecret by remember { mutableStateOf("") }
+    var oauthScope by remember { mutableStateOf("") }
+    LaunchedEffect(server?.id, server?.authorizationType, oauthRefreshTick) {
+        val current = server
+        oauthCredential = if (current != null && current.authorizationType == McpAuthorizationType.OAUTH) {
+            withContext(Dispatchers.IO) { McpServerRepository.oauthCredential(current.id) }
+        } else {
+            null
+        }
+    }
+
+    val cancelOAuth: () -> Unit = {
+        authController?.cancel()
+        authController = null
+        pendingAuthUrl = null
+        authorizing = false
+    }
+
+    val onAuthorizeOAuth: () -> Unit = {
+        val current = server
+        if (current != null && !working && !authorizing) {
+            scope.launch {
+                authorizing = true
+                pendingAuthUrl = null
+                oauthStatusError = null
+                val controller = AgentRunController()
+                authController = controller
+                val overrides = McpOAuthClientOverrides(
+                    clientId = oauthCredential?.customClientId.orEmpty(),
+                    clientSecret = oauthCredential?.customClientSecret.orEmpty(),
+                    scope = oauthCredential?.customScope.orEmpty(),
+                )
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val credential = McpOAuthManager.authorize(
+                            serverUrl = current.url,
+                            overrides = overrides,
+                            controller = controller,
+                        ) { authUrl ->
+                            scope.launch {
+                                if (!controller.isCancelled) {
+                                    pendingAuthUrl = authUrl
+                                    openMcpOAuthBrowser(context, authUrl)?.let { oauthStatusError = it }
+                                }
+                            }
+                        }
+                        controller.throwIfCancelled()
+                        val discovered = McpServerManager.discover(
+                            current.copy(authorizationType = McpAuthorizationType.OAUTH),
+                            credential.accessToken,
+                        )
+                        McpServerRepository.update(discovered, oauthCredential = credential)
+                        discovered to credential
+                    }
+                }
+                if (authController === controller) authController = null
+                authorizing = false
+                pendingAuthUrl = null
+                result.onSuccess { (discovered, credential) ->
+                    oauthCredential = credential
+                    oauthStatusError = null
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                        context,
+                        resources.getString(R.string.mcp_oauth_authorized_toast, discovered.tools.size),
+                        Toast.LENGTH_SHORT,
+                    )
+                }.onFailure { failure ->
+                    if (failure !is AgentRunCancelledException) {
+                        oauthStatusError = failure.message ?: resources.getString(R.string.mcp_connection_failed)
+                    }
+                }
+            }
+        }
+    }
+
+    val onClearOAuth: () -> Unit = {
+        val current = server
+        if (current != null && !working && !authorizing) {
+            scope.launch {
+                working = true
+                val existing = oauthCredential
+                // 清除只丢令牌，手填的 Client ID / Scope 留着，下次授权还能用。
+                val kept = existing?.withoutTokens(needsReauth = false)
+                    ?.takeIf { it.customClientId.isNotBlank() || it.customScope.isNotBlank() }
+                withContext(Dispatchers.IO) {
+                    if (kept != null) {
+                        McpServerRepository.saveOAuthCredential(current.id, kept)
+                    } else {
+                        McpServerRepository.clearOAuthCredential(current.id)
+                    }
+                    McpOAuthManager.revokeBestEffort(existing)
+                }
+                oauthCredential = kept
+                oauthStatusError = null
+                working = false
+                io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    context,
+                    resources.getString(R.string.mcp_oauth_cleared_toast),
+                    Toast.LENGTH_SHORT,
+                )
+            }
+        }
+    }
+
+    val onSwitchAuthMode: (String) -> Unit = { targetMode ->
+        val current = server
+        if (current != null && targetMode != current.authorizationType && !working && !authorizing) {
+            when (targetMode) {
+                McpAuthorizationType.BEARER -> {
+                    token = ""
+                    showToken = true
+                }
+                McpAuthorizationType.NONE -> scope.launch {
+                    val oldOAuth = oauthCredential
+                    withContext(Dispatchers.IO) {
+                        McpServerRepository.update(current.copy(authorizationType = McpAuthorizationType.NONE))
+                        McpOAuthManager.revokeBestEffort(oldOAuth)
+                    }
+                    oauthCredential = null
+                    oauthStatusError = null
+                }
+                McpAuthorizationType.OAUTH -> scope.launch {
+                    withContext(Dispatchers.IO) {
+                        McpServerRepository.update(current.copy(authorizationType = McpAuthorizationType.OAUTH))
+                    }
+                    oauthStatusError = null
+                    oauthRefreshTick++
+                }
+            }
+        }
+    }
+
+    val openOAuthOptions: () -> Unit = {
+        val current = oauthCredential
+        oauthClientId = current?.customClientId.orEmpty()
+        oauthClientSecret = current?.customClientSecret.orEmpty()
+        oauthScope = current?.customScope.orEmpty()
+        showOAuthOptions = true
+    }
 
     val refreshTools: () -> Unit = {
                     scope.launch {
@@ -297,6 +589,7 @@ internal fun McpServerDetailScreen(
                             runCatching { McpServerManager.refresh(serverId) }
                         }
                         working = false
+                        oauthRefreshTick++
                         io.github.mangi.eta.ui.components.EtaToastCenter.show(
                             context,
                             result.fold(
@@ -343,17 +636,50 @@ internal fun McpServerDetailScreen(
                 )
 
                 EtaPreferenceDivider(hasLeading = false)
-                EtaArrowPreference(
-                    title = stringResource(R.string.mcp_update_token),
-                    summary = stringResource(
-                        if (server.authorizationType == McpAuthorizationType.BEARER) {
-                            R.string.mcp_token_configured
-                        } else {
-                            R.string.mcp_no_authentication
-                        }
-                    ),
-                    onClick = { showToken = true },
+                io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference(
+                    title = stringResource(R.string.mcp_auth_method),
+                    items = mcpAuthModeLabels(),
+                    selectedIndex = McpAuthModes.indexOf(server.authorizationType).coerceAtLeast(0),
+                    enabled = !working && !authorizing,
+                    onSelectedIndexChange = { index -> McpAuthModes.getOrNull(index)?.let(onSwitchAuthMode) },
                 )
+                when (server.authorizationType) {
+                    McpAuthorizationType.BEARER -> {
+                        EtaPreferenceDivider(hasLeading = false)
+                        EtaArrowPreference(
+                            title = stringResource(R.string.mcp_bearer_token),
+                            summary = stringResource(R.string.mcp_token_configured),
+                            onClick = {
+                                token = ""
+                                showToken = true
+                            },
+                        )
+                    }
+                    McpAuthorizationType.OAUTH -> {
+                        EtaPreferenceDivider(hasLeading = false)
+                        McpOAuthAccountRows(
+                            credential = oauthCredential,
+                            authorizing = authorizing,
+                            pendingAuthUrl = pendingAuthUrl,
+                            statusError = oauthStatusError,
+                            enabled = !working,
+                            onAuthorize = onAuthorizeOAuth,
+                            onClear = onClearOAuth,
+                            onOpenBrowser = {
+                                pendingAuthUrl?.let { oauthStatusError = openMcpOAuthBrowser(context, it) }
+                            },
+                            onCancel = cancelOAuth,
+                        )
+                        EtaPreferenceDivider(hasLeading = false)
+                        EtaArrowPreference(
+                            title = stringResource(R.string.mcp_oauth_advanced_options),
+                            summary = oauthCredential?.customClientId?.takeIf(String::isNotBlank)
+                                ?: stringResource(R.string.mcp_oauth_advanced_summary),
+                            enabled = !working && !authorizing,
+                            onClick = openOAuthOptions,
+                        )
+                    }
+                }
             }
         }
         // 上游：工具目录超过上限被截断时明说原因（以前静默只导入前 128 个）。
@@ -468,17 +794,20 @@ internal fun McpServerDetailScreen(
                 onCancel = { showToken = false },
                 onConfirm = {
                     server?.let { current ->
+                        val newToken = token
+                        val oldOAuth = oauthCredential
                         scope.launch(Dispatchers.IO) {
                             McpServerRepository.update(
                                 current.copy(
-                                    authorizationType = if (token.isBlank()) {
+                                    authorizationType = if (newToken.isBlank()) {
                                         McpAuthorizationType.NONE
                                     } else {
                                         McpAuthorizationType.BEARER
                                     },
                                 ),
-                                bearerToken = token,
+                                bearerToken = newToken,
                             )
+                            McpOAuthManager.revokeBestEffort(oldOAuth)
                         }
                         token = ""
                         showToken = false
@@ -499,12 +828,54 @@ internal fun McpServerDetailScreen(
             destructive = true,
             onCancel = { showDelete = false },
             onConfirm = {
+                val oldOAuth = oauthCredential
+                cancelOAuth()
                 scope.launch {
-                    withContext(Dispatchers.IO) { McpServerRepository.delete(serverId) }
+                    withContext(Dispatchers.IO) {
+                        McpServerRepository.delete(serverId)
+                        McpOAuthManager.revokeBestEffort(oldOAuth)
+                    }
                     onBack()
                 }
             },
         )
+    }
+
+    io.github.mangi.eta.ui.components.EtaSheet(
+        show = showOAuthOptions,
+        title = stringResource(R.string.mcp_oauth_advanced_options),
+        summary = stringResource(R.string.mcp_oauth_advanced_summary),
+        onDismissRequest = { showOAuthOptions = false }, scrollContent = true
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            McpOAuthOverrideInputs(
+                clientId = oauthClientId,
+                onClientIdChange = { oauthClientId = it },
+                clientSecret = oauthClientSecret,
+                onClientSecretChange = { oauthClientSecret = it },
+                scope = oauthScope,
+                onScopeChange = { oauthScope = it },
+                enabled = true,
+            )
+            MiuixDialogActions(
+                confirmText = stringResource(R.string.action_save),
+                onCancel = { showOAuthOptions = false },
+                onConfirm = {
+                    server?.let { current ->
+                        val updated = (oauthCredential ?: McpOAuthCredential()).copy(
+                            customClientId = oauthClientId.trim(),
+                            customClientSecret = oauthClientSecret.trim(),
+                            customScope = oauthScope.trim(),
+                        )
+                        scope.launch {
+                            withContext(Dispatchers.IO) { McpServerRepository.saveOAuthCredential(current.id, updated) }
+                            oauthCredential = updated
+                            showOAuthOptions = false
+                        }
+                    }
+                },
+            )
+        }
     }
 }
 
