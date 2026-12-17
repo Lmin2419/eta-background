@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.mcp.McpRunSnapshot
 import io.github.mangi.eta.agent.mcp.McpServerManager
 import io.github.mangi.eta.agent.mcp.server.EtaMcpServerHost
 import io.github.mangi.eta.agent.mcp.validateMcpEndpoint
@@ -43,6 +44,7 @@ import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDefaults
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaButton
@@ -70,6 +72,7 @@ internal fun McpServersScreen(
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val servers by McpServerRepository.serversFlow().collectAsState(initial = emptyList())
+    val activeRunTools = servers.filter { it.enabled }.sumOf { it.activeTools.size }
     var showAdd by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
@@ -150,6 +153,15 @@ internal fun McpServersScreen(
                         )
                     }
                 }
+            }
+            if (activeRunTools > McpRunSnapshot.DIRECT_TOOL_LIMIT) {
+                EtaPreferenceGroupFooter(
+                    text = stringResource(
+                        R.string.mcp_catalog_mode_hint,
+                        activeRunTools,
+                        McpRunSnapshot.DIRECT_TOOL_LIMIT,
+                    ),
+                )
             }
         }
     }
@@ -390,6 +402,13 @@ internal fun McpServerDetailScreen(
                         )
                     }
                 }
+            }
+            // 上游 4.0.2：所有已启用服务的工具加起来超过 64 个时，模型改用目录检索。
+            val activeRunTools = servers.filter { it.enabled }.sumOf { it.activeTools.size }
+            if (activeRunTools > McpRunSnapshot.DIRECT_TOOL_LIMIT) {
+                EtaPreferenceGroupFooter(
+                    stringResource(R.string.mcp_catalog_mode_hint, activeRunTools, McpRunSnapshot.DIRECT_TOOL_LIMIT),
+                )
             }
         }
         item(key = "delete") {

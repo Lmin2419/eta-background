@@ -1129,6 +1129,7 @@
   <string name="mcp_tools_truncated_page_limit">服务端分页超过 64 页上限，剩余工具未导入。</string>
   <string name="mcp_tools_truncated_size_limit">工具目录序列化体积超过安全上限，剩余工具未导入。</string>
   <string name="mcp_tools_truncated_cursor_loop">服务端返回了重复的分页游标，已停止继续拉取。</string>
+  <string name="mcp_catalog_mode_hint">已启用 %1$d 个 MCP 工具，超过 %2$d 个。对话时模型会先按名字查找再调用，所有已启用的工具都能用。</string>
   <string name="mcp_refresh_failed">无法刷新工具列表</string>
   <string name="mcp_refresh_tools">刷新工具</string>
   <string name="mcp_server_missing">该外部工具已不存在</string>

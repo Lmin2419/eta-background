@@ -1117,6 +1117,7 @@
   <string name="mcp_tools_truncated_page_limit">伺服器分頁超過 64 頁上限，剩餘工具未匯入。</string>
   <string name="mcp_tools_truncated_size_limit">工具目錄序列化體積超過安全上限，剩餘工具未匯入。</string>
   <string name="mcp_tools_truncated_cursor_loop">伺服器傳回了重複的分頁游標，已停止繼續拉取。</string>
+  <string name="mcp_catalog_mode_hint">已啟用 %1$d 個 MCP 工具，超過 %2$d 個。對話時模型會先按名稱查找再呼叫，所有已啟用的工具都能用。</string>
   <string name="mcp_refresh_failed">無法重新整理工具清單</string>
   <string name="mcp_refresh_tools">重新整理工具</string>
   <string name="mcp_server_missing">此外部工具已不存在</string>

@@ -84,6 +84,17 @@ internal fun EtaPreferenceGroupTitle(text: String, modifier: Modifier = Modifier
     )
 }
 
+/** 分组下的脚注：和组标题同一套字号、颜色与左右缩进，用来说明这一组的整体状态。 */
+@Composable
+internal fun EtaPreferenceGroupFooter(text: String, modifier: Modifier = Modifier, inset: androidx.compose.ui.unit.Dp = 32.dp) {
+    Text(
+        text = text,
+        style = EtaTheme.type.footnote,
+        color = EtaTheme.colors.textSecondary,
+        modifier = modifier.padding(start = inset, end = inset, top = 6.dp, bottom = 12.dp),
+    )
+}
+
 @Composable
 @Suppress("UNUSED_PARAMETER")
 internal fun EtaPreferenceIcon(
