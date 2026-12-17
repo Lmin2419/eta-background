@@ -1375,3 +1375,129 @@ test('without the desk services their ops are unavailable', async () => {
   await handle.close()
 })
 
+
+test('DSH 0.2.1: Session-bound reminders are listed, created into a session, edited, deleted and read back', async () => {
+  const record = { id: 'r1', kind: 'daily', title: 'Morning', prompt: 'Report', time: '09:00:00.000', timeZone: 'UTC', scheduledAt: '2026-12-18T09:00:00.000Z' }
+  const calls = []
+  const schedule = {
+    async catalog() {
+      return [{ ...record, sessionId: 's1', status: 'active' },
+        { id: 'r2', kind: 'after', title: 'Once', prompt: 'p', afterSeconds: 60, scheduledAt: '2026-12-01T00:00:00.000Z', sessionId: 's1', status: 'inactive' }]
+    },
+    async create(sessionId, request) {
+      calls.push(['create', sessionId, request])
+      if (request.title === 'bad') throw Object.assign(new Error('every_seconds must be at least 60'), { code: 'frequency_too_high' })
+      return { ...record, id: 'r3', title: request.title }
+    },
+    async history(request) { calls.push(['history', request]); return { id: request.id, records: [], earlierRecordsPruned: false } },
+    async delete(request) { calls.push(['delete', request]); return { id: request.id, deleted: true } },
+    async update(request) {
+      calls.push(['update', request])
+      return { id: request.id, updated: true, record: { ...request.expected, title: request.title ?? request.expected.title } }
+    },
+  }
+  const { handle, url } = await setup({ schedule })
+  const c = await connect(url)
+  try {
+    const hello = await c.call('hello')
+    assert.ok(hello.features.includes('schedule'))
+    assert.ok(hello.features.includes('schedule-reminders'))
+    const list = await c.call('schedule.list')
+    assert.deepEqual(list.items[0].target, { kind: 'session', sessionId: 's1' })
+    assert.equal(list.items[0].status, 'active')
+    assert.equal(list.items[1].status, 'ended')
+
+    // A reminder goes into an existing session; the timing is the old flat selector.
+    const created = await c.call('schedule.create', { title: 'Standup', prompt: 'Notes', timing: { kind: 'every', everySeconds: 3600 }, target: { kind: 'session', sessionId: 's1' } })
+    assert.equal(created.item.id, 'r3')
+    assert.deepEqual(created.item.target, { kind: 'session', sessionId: 's1' })
+    assert.deepEqual(calls.at(-1), ['create', 's1', { title: 'Standup', prompt: 'Notes', every_seconds: 3600 }])
+    await assert.rejects(c.call('schedule.create', { title: 'x', prompt: 'p', timing: { kind: 'every', everySeconds: 3600 } }), (error) => error.code === 'unsupported')
+    await assert.rejects(c.call('schedule.create', { title: 'x', prompt: 'p', timing: { kind: 'every', everySeconds: 3600 }, target: { kind: 'new_once' } }), (error) => error.code === 'unsupported')
+    await assert.rejects(c.call('schedule.create', { title: 'bad', prompt: 'p', timing: { kind: 'every', everySeconds: 3600 }, target: { kind: 'session', sessionId: 's1' } }), (error) => error.code === 'invalid')
+
+    // An edit names the session and the whole record it read.
+    const edited = await c.call('schedule.edit', { scheduleId: 'r1', patch: { title: 'Daily', timing: { kind: 'daily', time: '10:00', timeZone: 'UTC' } } })
+    assert.equal(edited.item.title, 'Daily')
+    assert.deepEqual(calls.at(-1), ['update', { sessionId: 's1', id: 'r1', expected: record, title: 'Daily', change: { kind: 'daily', daily: { time: '10:00:00', time_zone: 'UTC' } } }])
+    await assert.rejects(c.call('schedule.edit', { scheduleId: 'r1', patch: { active: false } }), (error) => error.code === 'unsupported')
+    await assert.rejects(c.call('schedule.edit', { scheduleId: 'r2', patch: { title: 'x' } }), (error) => error.code === 'refused')
+    await assert.rejects(c.call('schedule.edit', { scheduleId: 'gone', patch: { title: 'x' } }), (error) => error.code === 'not-found')
+    await assert.rejects(c.call('schedule.run', { scheduleId: 'r1' }), (error) => error.code === 'unsupported')
+
+    await c.call('schedule.history', { scheduleId: 'r1' })
+    assert.deepEqual(calls.at(-1), ['history', { id: 'r1', limit: 30, sessionId: 's1' }])
+    assert.deepEqual(await c.call('schedule.delete', { scheduleId: 'r1' }), { deleted: true })
+    assert.deepEqual(calls.at(-1), ['delete', { sessionId: 's1', id: 'r1' }])
+  } finally {
+    c.ws.close()
+    await handle.close()
+  }
+})
+
+test('DSH 0.2.1: workspace files resolve the session root in the plugin and search through the @ index', async () => {
+  const agent = { id: 'agent-s1' }
+  const workspaceFiles = {
+    async list(target, path) {
+      assert.deepEqual(target, { sessionId: 's1', workspaceRoot: '/repo' })
+      return { path, truncated: false, entries: [{ name: 'a.js', type: 'file', size: 1 }] }
+    },
+  }
+  const fileReferences = {
+    async list(target, query) {
+      assert.equal(target, agent)
+      assert.equal(query, 'a.js')
+      return [{ path: 'src/a.js', kind: 'file' }, { path: 'src/', kind: 'directory' }, { path: '../x.js', kind: 'file' }, { path: 'weird', kind: 'symlink' }]
+    },
+  }
+  const workspaceScopeOf = async (sessionId) => sessionId === 's1' ? { sessionId, workspaceRoot: '/repo' } : undefined
+  const { fake, handle, url } = await setup({ workspaceFiles, fileReferences, workspaceScopeOf })
+  fake.controller.resolveAgent = async id => id === 's1' ? { agent } : { error: { code: 'not-found' } }
+  const c = await connect(url)
+  try {
+    assert.ok((await c.call('hello')).features.includes('browse'))
+    assert.equal((await c.call('workspace.list', { sessionId: 's1', path: '' })).entries[0].name, 'a.js')
+    await assert.rejects(c.call('workspace.list', { sessionId: 'nope' }), (error) => error.code === 'not-found')
+    assert.deepEqual(await c.call('workspace.search', { sessionId: 's1', query: '/a.js' }),
+      { matches: [{ path: 'src/a.js', type: 'file' }, { path: 'src', type: 'directory' }], truncated: false })
+    assert.deepEqual(await c.call('workspace.search', { sessionId: 's1', query: '../etc' }), { matches: [], truncated: false })
+  } finally {
+    c.ws.close()
+    await handle.close()
+  }
+})
+
+test('DSH 0.2.1: without a scope lookup the workspace is not offered', async () => {
+  const { handle, url } = await setup({ workspaceFiles: { async list() { return { entries: [] } } } })
+  const c = await connect(url)
+  try {
+    assert.ok(!(await c.call('hello')).features.includes('browse'))
+    await assert.rejects(c.call('workspace.list', { sessionId: 's1' }), (error) => error.code === 'unavailable')
+  } finally {
+    c.ws.close()
+    await handle.close()
+  }
+})
+
+test('DSH 0.2.1: the per-turn ledger pages through page() up to the followed session\'s latest event', async () => {
+  const { fake, handle, url } = await setup({ legacy: true })
+  const c = await connect(url)
+  try {
+    assert.ok((await c.call('hello')).features.includes('ledger'))
+    await assert.rejects(c.call('stats.turns', { sessionId: 's1' }), (error) => error.code === 'unavailable')
+    await c.call('sessions.follow', { sessionId: 's1' })
+    fake.follow.push({ type: 'snapshot', header: {}, cursor: 42, hasMore: false, records: [], projections: { asOfSeq: 42, values: {} } })
+    await c.next(m => m.t === 'snapshot')
+    await c.call('stats.turns', { sessionId: 's1' })
+    const newest = fake.calls.filter(call => call[0] === 'page').at(-1)[1]
+    assert.equal(newest.throughSeq, 42)
+    assert.equal(newest.beforeSeq, undefined)
+    await c.call('stats.turns', { sessionId: 's1', beforeSeq: 10 })
+    const older = fake.calls.filter(call => call[0] === 'page').at(-1)[1]
+    assert.equal(older.throughSeq, 42)
+    assert.equal(older.beforeSeq, 10)
+  } finally {
+    c.ws.close()
+    await handle.close()
+  }
+})

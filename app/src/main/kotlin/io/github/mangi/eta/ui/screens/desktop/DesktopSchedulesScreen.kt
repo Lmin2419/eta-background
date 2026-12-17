@@ -84,6 +84,8 @@ internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) 
     val changes by DesktopBridge.scheduleChanges.collectAsState()
     val connected = connection is DesktopBridgeClient.State.Connected
     val supported = server?.supports("schedule") == true
+    // DSH 0.2.1：定时任务是绑在会话上的提醒，没有立即执行、暂停，也不能投到新会话（插件 1.0.1）。
+    val reminders = server?.supports("schedule-reminders") == true
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<DesktopScheduleList?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -126,10 +128,12 @@ internal fun DesktopSchedulesScreen(onBack: () -> Unit, onOpenSession: (String) 
                 onDismiss = { openId = null },
                 onEdit = { openId = null; editing = open },
                 onOpenSession = { id -> openId = null; onOpenSession(id) },
+                reminders = reminders,
             )
             if (creating || editing != null) DesktopScheduleEditor(
                 schedule = editing,
                 onDismiss = { creating = false; editing = null },
+                reminders = reminders,
             )
         },
     ) {
@@ -231,6 +235,7 @@ internal fun DesktopScheduleDetail(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onOpenSession: (String) -> Unit,
+    reminders: Boolean = false,
 ) {
     val res = LocalResources.current
     val context = LocalContext.current
@@ -286,7 +291,8 @@ internal fun DesktopScheduleDetail(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // 旧版 DSH 的提醒不能立即执行、不能暂停：整行不显示，说明放在底下。
+            if (!reminders) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EtaButton(stringResource(R.string.desktop_schedule_run_now), {
                     act(R.string.desktop_schedule_run_started) { DesktopBridge.runSchedule(schedule.id) }
                 }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small, enabled = !busy && !schedule.running && !schedule.ended, modifier = Modifier.weight(1f))
@@ -299,11 +305,14 @@ internal fun DesktopScheduleDetail(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EtaButton(stringResource(R.string.desktop_schedule_history), { history = true }, kind = EtaButtonKind.Ghost,
                     size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
-                EtaButton(stringResource(R.string.desktop_schedule_edit), onEdit, kind = EtaButtonKind.Ghost,
+                // 已经结束的提醒改不了（DSH 0.2.1 会拒绝）。
+                if (!(reminders && schedule.ended)) EtaButton(stringResource(R.string.desktop_schedule_edit), onEdit, kind = EtaButtonKind.Ghost,
                     size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
                 EtaButton(stringResource(R.string.action_delete), { confirmDelete = true }, kind = EtaButtonKind.Ghost,
                     size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
             }
+            if (reminders) Text(stringResource(R.string.desktop_schedule_reminders_note), style = EtaTheme.type.caption,
+                color = EtaTheme.colors.textTertiary)
         }
     }
     if (confirmDelete) {
@@ -387,13 +396,14 @@ private fun DesktopScheduleHistoryDialog(
 /** 新建（[schedule] 为空）或修改一个定时任务。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> Unit) {
+internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> Unit, reminders: Boolean = false) {
     val res = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val zone = remember { ZoneId.systemDefault() }
     val original = remember(schedule?.id) {
-        if (schedule == null) DesktopScheduleDraft.blank(zone, Instant.now()) else DesktopScheduleDraft.of(schedule, zone, Instant.now())
+        if (schedule == null) DesktopScheduleDraft.blank(zone, Instant.now()).let { if (reminders) it.copy(targetKind = "session") else it }
+        else DesktopScheduleDraft.of(schedule, zone, Instant.now())
     }
     var draft by remember(schedule?.id) { mutableStateOf(original) }
     var busy by remember { mutableStateOf(false) }
@@ -490,15 +500,20 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
             }
 
             EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_where), Modifier.padding(top = 4.dp), inset = 16.dp)
-            val targets = listOf(
+            // DSH 0.2.1 的提醒只能发到已有会话，建好后也不能换会话。
+            val targets = if (reminders) listOf("session" to R.string.desktop_schedule_target_session) else listOf(
                     "new_once" to R.string.desktop_schedule_target_new_once,
                     "new" to R.string.desktop_schedule_target_new,
                     "session" to R.string.desktop_schedule_target_session,
                 )
-            EtaOverlayDropdownPreference(title = stringResource(R.string.desktop_schedule_where),
+            if (!reminders) EtaOverlayDropdownPreference(title = stringResource(R.string.desktop_schedule_where),
                 items = targets.map { stringResource(it.second) }, selectedIndex = targets.indexOfFirst { it.first == draft.targetKind },
                 onSelectedIndexChange = { draft = draft.copy(targetKind = targets[it].first) })
-            if (draft.targetKind == "session") {
+            if (reminders && schedule != null) {
+                Text(listOfNotNull(schedule.target.sessionId?.let { id -> DesktopBridge.sessions.value.rows.firstOrNull { it.id == id }?.title?.takeIf(String::isNotBlank) },
+                    stringResource(R.string.desktop_schedule_reminders_fixed)).joinToString(" · "),
+                    style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
+            } else if (draft.targetKind == "session") {
                 if (pickable.isEmpty()) {
                     Text(stringResource(R.string.desktop_schedule_no_sessions), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
                 } else EtaListGroup(modifier = Modifier.fillMaxWidth()) {
@@ -522,6 +537,8 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
                     }
                 }
             }
+            if (reminders) Text(stringResource(R.string.desktop_schedule_reminders_note), style = EtaTheme.type.caption,
+                color = EtaTheme.colors.textTertiary)
             problem?.let { Text(it, style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText) }
             MiuixDialogActions(
                 confirmText = stringResource(R.string.action_save),

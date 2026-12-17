@@ -765,9 +765,11 @@ class Client {
             ...(this.host.commands === undefined ? [] : ['plan']),
             ...(typeof this.host.sessionStatus?.mark === 'function' ? ['reading'] : []),
             ...(typeof this.host.schedule?.catalog === 'function' ? ['schedule'] : []),
+            // DSH 0.2.1: reminders bound to one Session (no run-now, pause or new-Session target).
+            ...(legacySchedule(this.host.schedule) ? ['schedule-reminders'] : []),
             ...(typeof this.host.agentTeams?.setEnabled === 'function' ? ['team'] : []),
-            ...(typeof this.host.workspaceFiles?.list === 'function' ? ['browse'] : []),
-            ...(typeof controller.events === 'function' ? ['ledger'] : []),
+            ...(this.canBrowse() ? ['browse'] : []),
+            ...(typeof controller.events === 'function' || typeof controller.page === 'function' ? ['ledger'] : []),
             'context-breakdown'],
           tunnel: this.host.tunnel?.() ?? null,
           reading: this.bridge.readingItems(),
@@ -1389,6 +1391,7 @@ class Client {
 
   /** Every Host task, active first, as the desktop Automation page lists them. */
   async scheduleList() {
+    // DSH 0.2.1 lists `{ ...record, sessionId, status: 'active' | 'inactive' }`; scheduleItem reads both shapes.
     const entries = await this.scheduleService().catalog()
     const items = (Array.isArray(entries) ? entries : []).slice(0, MAX_SCHEDULES).map(scheduleItem)
     let newSessionIntervalSeconds
@@ -1400,6 +1403,12 @@ class Client {
   async scheduleHistory(id, before) {
     const schedule = this.scheduleService()
     const request = { id, limit: 30, ...(typeof before === 'string' && before.length > 0 ? { before } : {}) }
+    // DSH 0.2.1 addresses a reminder by its Session too.
+    if (legacySchedule(schedule)) {
+      const entry = await this.legacyEntry(id)
+      if (entry === undefined) throw new BridgeError('not-found', 'the task no longer exists')
+      request.sessionId = entry.sessionId
+    }
     const result = typeof schedule.remoteHistory === 'function' ? await schedule.remoteHistory(request) : await schedule.history(request)
     if (result?.code === 'schedule_not_found') throw new BridgeError('not-found', 'the task no longer exists')
     if (result?.code === 'delivery_cursor_not_found') return { records: [], pruned: false }
@@ -1412,6 +1421,7 @@ class Client {
 
   /** @param {string} id */
   async scheduleRun(id) {
+    if (legacySchedule(this.host.schedule)) throw new BridgeError('unsupported', 'this DSH cannot run a reminder now; update DSH to 0.2.2 or later')
     const result = await scheduleCall(() => this.scheduleService().run({ id }, this.opSignal()))
     return scheduleOutcome(result)
   }
@@ -1424,6 +1434,7 @@ class Client {
     const parsed = scheduleTiming(m.timing)
     if ('error' in parsed) throw new BridgeError('invalid', parsed.error)
     const target = scheduleTarget(m.target)
+    if (legacySchedule(schedule)) return this.legacyCreate(schedule, { title, prompt, timing: parsed.timing, target })
     const request = { title, prompt, timing: parsed.timing, ...(target === undefined ? {} : { target }) }
     const create = typeof schedule.remoteCreate === 'function' ? schedule.remoteCreate.bind(schedule) : (/** @type {any} */ r, /** @type {AbortSignal} */ s) => schedule.create(r, undefined, s)
     const entry = await scheduleCall(() => create(request, this.opSignal()))
@@ -1449,12 +1460,65 @@ class Client {
     const target = scheduleTarget(input.target)
     if (target !== undefined) patch.target = target
     if (Object.keys(patch).length === 0) throw new BridgeError('bad-request', 'nothing to change')
+    if (legacySchedule(this.host.schedule)) return this.legacyUpdate(id, patch)
     return this.editSchedule({ id, action: 'update', patch, ...expected(m.expectedUpdatedAt) })
   }
 
   /** @param {string} id @param {unknown} expectedUpdatedAt */
   async scheduleDelete(id, expectedUpdatedAt) {
+    if (legacySchedule(this.host.schedule)) return this.legacyDelete(id)
     return this.editSchedule({ id, action: 'delete', ...expected(expectedUpdatedAt) })
+  }
+
+  // DSH 0.2.1 reminders: each belongs to the Session it was made in and is addressed through it.
+
+  /** The catalog row of one reminder, or undefined. @param {string} id */
+  async legacyEntry(id) {
+    const entries = await this.scheduleService().catalog()
+    return (Array.isArray(entries) ? entries : []).find(entry => entry?.id === id)
+  }
+
+  /** @param {any} schedule @param {{ title: string, prompt: string, timing: any, target: any }} input */
+  async legacyCreate(schedule, { title, prompt, timing, target }) {
+    if (target?.kind !== 'session' || typeof target.sessionId !== 'string') {
+      throw new BridgeError('unsupported', 'this DSH delivers a reminder only into an existing session; pick one')
+    }
+    const { kind: _kind, ...selector } = timing
+    const record = await scheduleCall(() => schedule.create(target.sessionId, { title, prompt, ...selector }, this.opSignal()))
+    return { item: scheduleItem({ ...record, sessionId: target.sessionId, status: 'active' }) }
+  }
+
+  /** @param {string} id @param {any} patch */
+  async legacyUpdate(id, patch) {
+    if (patch.active !== undefined) throw new BridgeError('unsupported', 'this DSH cannot pause a reminder; delete it instead')
+    if (patch.target !== undefined) throw new BridgeError('unsupported', 'this DSH cannot move a reminder to another session')
+    if (patch.timing?.kind === 'after') throw new BridgeError('unsupported', 'this DSH cannot change a reminder to a delay')
+    const entry = await this.legacyEntry(id)
+    if (entry === undefined) throw new BridgeError('not-found', 'the task no longer exists')
+    if (entry.status !== 'active') throw new BridgeError('refused', 'the reminder has ended')
+    const { sessionId, status: _status, lastDelivery: _last, ...record } = entry
+    const request = {
+      sessionId, id, expected: record,
+      ...(patch.title !== undefined ? { title: patch.title } : {}),
+      ...(patch.prompt !== undefined ? { prompt: patch.prompt } : {}),
+      ...(patch.timing !== undefined ? { change: patch.timing } : {}),
+    }
+    const result = await scheduleCall(() => this.scheduleService().update(request, this.opSignal()))
+    if (result?.code === 'schedule_ended') throw new BridgeError('refused', 'the reminder has ended')
+    if (typeof result?.code === 'string' && result.code !== 'schedule_not_found' && result.code !== 'schedule_conflict') {
+      throw new BridgeError('invalid', String(result.message ?? result.code))
+    }
+    if (result?.code !== undefined) return scheduleOutcome(result)
+    return { item: scheduleItem({ ...(result?.record ?? record), sessionId, status: 'active' }) }
+  }
+
+  /** @param {string} id */
+  async legacyDelete(id) {
+    const entry = await this.legacyEntry(id)
+    if (entry === undefined) throw new BridgeError('not-found', 'the task no longer exists')
+    const result = await scheduleCall(() => this.scheduleService().delete({ sessionId: entry.sessionId, id }, this.opSignal()))
+    if (result?.code === 'schedule_not_found') throw new BridgeError('not-found', 'the task no longer exists')
+    return { deleted: true }
   }
 
   /** @param {any} request */
@@ -1490,9 +1554,16 @@ class Client {
    */
   async ledger(m) {
     const controller = this.host.controller
-    if (typeof controller.events !== 'function') throw new BridgeError('unavailable', 'this DSH cannot page Session events')
     const request = { address: addressOf(m), ...LEDGER_WINDOW, ...(typeof m.beforeSeq === 'number' ? { beforeSeq: m.beforeSeq } : {}) }
-    const page = await controller.events(request, this.opSignal())
+    let page
+    if (typeof controller.events === 'function') page = await controller.events(request, this.opSignal())
+    else if (typeof controller.page === 'function') {
+      // DSH 0.2.1 pages with `page`, which needs a log cut no later than the end of the log:
+      // the followed Session's latest event.
+      const cursor = this.follows.get(requireString(m.sessionId, 'sessionId'))?.cursor
+      if (typeof cursor !== 'number' || cursor < 0) throw new BridgeError('unavailable', 'open the session first')
+      page = await controller.page({ ...request, throughSeq: cursor }, this.opSignal())
+    } else throw new BridgeError('unavailable', 'this DSH cannot page Session events')
     const records = Array.isArray(page?.records) ? page.records : []
     const turns = foldTurns(records)
     // A page that begins inside a turn leaves that turn out, so the next page ends where the
@@ -1508,8 +1579,11 @@ class Client {
   /** @param {string} sessionId */
   async workspaceScope(sessionId) {
     const files = this.host.workspaceFiles
-    if (typeof files?.list !== 'function') throw new BridgeError('unavailable', 'workspace files are not available in this DSH profile')
-    const scope = await files.scopeOf(sessionId, this.opSignal())
+    if (!this.canBrowse()) throw new BridgeError('unavailable', 'workspace files are not available in this DSH profile')
+    // DSH 0.2.1 has no `scopeOf`; the plugin resolves the Session's workspace root itself.
+    const scope = typeof files.scopeOf === 'function'
+      ? await files.scopeOf(sessionId, this.opSignal())
+      : await this.host.workspaceScopeOf(sessionId)
     if (scope === undefined || scope === null) throw new BridgeError('not-found', `session ${sessionId} has no workspace`)
     return { files, scope }
   }
@@ -1553,12 +1627,42 @@ class Client {
   /** @param {string} sessionId @param {string} query */
   async searchWorkspace(sessionId, query) {
     const { files, scope } = await this.workspaceScope(sessionId)
+    if (typeof files.search !== 'function') return this.searchByReferences(sessionId, query)
     const result = await fileCall(() => files.search(scope, { query, excludedPaths: [], includeHidden: false, respectGitignore: true }, this.opSignal()))
     const matches = Array.isArray(result?.matches) ? result.matches : []
     return {
       matches: matches.slice(0, MAX_SEARCH_MATCHES).map(match => ({ path: String(match.path ?? ''), type: match.type === 'directory' ? 'directory' : match.type === 'file' ? 'file' : 'other' })),
       truncated: result?.truncated === true || result?.incomplete === true || matches.length > MAX_SEARCH_MATCHES,
     }
+  }
+
+  /** Whether the phone can browse a Session's workspace with this DSH. */
+  canBrowse() {
+    const files = this.host.workspaceFiles
+    return typeof files?.list === 'function' && (typeof files.scopeOf === 'function' || typeof this.host.workspaceScopeOf === 'function')
+  }
+
+  /**
+   * DSH 0.2.1 has no workspace search; its `@` file index ranks the whole workspace by name.
+   * @param {string} sessionId @param {string} query
+   */
+  async searchByReferences(sessionId, query) {
+    const references = this.host.fileReferences
+    if (typeof references?.list !== 'function') throw new BridgeError('unsupported', 'this DSH cannot search the workspace')
+    const needle = query.trim().replace(/^\/+/u, '')
+    if (workspacePath(needle) === undefined) return { matches: [], truncated: false }
+    const agent = await this.agentFor(sessionId)
+    const found = await references.list(agent, needle, this.opSignal())
+    const matches = []
+    let more = false
+    for (const row of Array.isArray(found) ? found : []) {
+      if (row?.kind !== 'file' && row?.kind !== 'directory') continue
+      const path = workspacePath(typeof row.path === 'string' ? row.path.replace(/\/+$/u, '') : undefined)
+      if (path === undefined || path === '') continue
+      if (matches.length === MAX_SEARCH_MATCHES) { more = true; break }
+      matches.push({ path, type: row.kind })
+    }
+    return { matches, truncated: more }
   }
 
   /** Agent presets a new Session can start with. */
@@ -2157,6 +2261,19 @@ function firstRecordSeq(records) {
   return null
 }
 
+/** DSH 0.2.1 Schedule input failures (`ScheduleInputError.code`). */
+const LEGACY_INPUT_CODES = new Set(['invalid_prompt', 'invalid_selector', 'invalid_rule', 'invalid_time_zone', 'not_future', 'time_out_of_range', 'frequency_too_high'])
+
+/**
+ * DSH 0.2.1 keeps the Session-bound reminder API (`create(sessionId, …)`, `update`, `delete`);
+ * 0.2.2 replaced it with Host tasks (`remoteCreate`, `edit`, `run`).
+ * @param {any} schedule
+ */
+export function legacySchedule(schedule) {
+  return typeof schedule?.catalog === 'function' && typeof schedule.remoteCreate !== 'function' &&
+    typeof schedule.edit !== 'function' && typeof schedule.update === 'function'
+}
+
 /** `expectedUpdatedAt` the phone read, so an edit of a task changed meanwhile is refused. @param {unknown} value */
 function expected(value) {
   return typeof value === 'string' && value.length > 0 ? { expectedUpdatedAt: value } : {}
@@ -2171,7 +2288,8 @@ async function scheduleCall(call) {
     return await call()
   } catch (error) {
     const code = String(error?.code ?? '')
-    if (code.includes('input-invalid')) throw new BridgeError('invalid', error instanceof Error ? error.message : String(error))
+    if (code.includes('input-invalid') || LEGACY_INPUT_CODES.has(code)) throw new BridgeError('invalid', error instanceof Error ? error.message : String(error))
+    if (code === 'subagent_session') throw new BridgeError('refused', 'reminders cannot be delivered into a subagent session')
     if (code.includes('target-archived')) throw new BridgeError('archived', 'the destination session is archived')
     throw error
   }

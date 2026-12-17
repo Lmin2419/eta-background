@@ -85,6 +85,8 @@
     <string name="desktop_schedule_unit_days">天</string>
     <string name="desktop_schedule_keep_timing">保持原来的时间（%1$s）；要改的话在上面选一种。</string>
     <string name="desktop_schedule_no_sessions">没有可选的会话。</string>
+    <string name="desktop_schedule_reminders_note">电脑上的 DSH 是 0.2.1：定时任务是发到某个已有会话里的提醒，不能暂停，也不能立即执行。要这些功能请把 DSH 升到 0.2.2 或更新。</string>
+    <string name="desktop_schedule_reminders_fixed">提醒一直发到建立它的那个会话，不能改。</string>
     <string name="desktop_schedule_problem_title">起个名字吧。</string>
     <string name="desktop_schedule_problem_prompt">写上要发送的内容。</string>
     <string name="desktop_schedule_problem_time">时间按「时:分」填，例如 09:30。</string>

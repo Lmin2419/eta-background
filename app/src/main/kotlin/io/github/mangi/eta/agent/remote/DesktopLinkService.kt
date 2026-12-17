@@ -98,10 +98,14 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         reminders = DesktopReminders(this, scope).also { it.start() }
         scope.launch {
             combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state,
-                io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner) { state, sessions, prefs, phoneLive ->
+                io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner,
+                io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneTaskOpen) { state, sessions, prefs, phoneLive, phoneOpen ->
                 // 手机上有任务占着灵动岛时，电脑任务不再另发一条实况（小米超级岛会两条都摆出来）；
                 // 电脑任务照样在常驻通知里显示「电脑上 N 个任务运行中」。
-                summarize(state, sessions, prefs).let { if (phoneLive != null) it.copy(fluidCloud = false) else it }
+                // 2026121708：手机任务暂停、排队时也让开，系统里还挂着别的实况通知时也让开——
+                // 澎湃 OS 上「思考中」的岛和「N 个运行中」胶囊叠在一起，锁屏通知也跟着不显示。
+                val yield = phoneLive != null || phoneOpen || otherLiveShowing()
+                summarize(state, sessions, prefs).let { if (yield) it.copy(fluidCloud = false) else it }
             }.distinctUntilChanged().collect { summary ->
                 // 常驻通知本身从不提升为流体云；流体云是单独一条只在运行时存在的通知，
                 // 运行结束直接取消它。同一条通知从「提升」改回普通时，ColorOS 不一定收起胶囊，
@@ -206,6 +210,18 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         )
     }
 
+    /** 系统里还有本 App 别的实况通知（手机任务卡）在显示：以系统实际状态为准，防止内存里的记录和系统对不上。 */
+    private fun otherLiveShowing(): Boolean {
+        if (Build.VERSION.SDK_INT < 36) return false
+        return runCatching {
+            notificationManager().activeNotifications.any { active ->
+                active.id != LIVE_ID && active.id != ONGOING_ID &&
+                    (active.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0 ||
+                        active.notification.extras.getBoolean("android.requestPromotedOngoing", false))
+            }
+        }.getOrDefault(false)
+    }
+
     /** 电脑上有任务在跑时的流体云 / 实时活动通知（Android 16 起系统提升为胶囊）。 */
     private fun buildLive(summary: LinkSummary): Notification {
         val builder = privateNotification(this, CHANNEL_ONGOING, R.string.desktop_link_subtext)
@@ -222,6 +238,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 .setShortCriticalText(getString(R.string.desktop_link_short, summary.running.size))
             builder.extras.putBoolean("android.requestPromotedOngoing", true)
         }
+        builder.setPublicVersion(publicFace(this, getString(R.string.desktop_link_running, summary.running.size),
+            CHANNEL_ONGOING, summary.running.size, null).build())
         return builder.build()
     }
 
@@ -238,6 +256,10 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             else -> getString(R.string.desktop_link_idle_text)
         }
         val channel = if (summary.lowPriority && !summary.fluidCloud) CHANNEL_ONGOING_LOW else CHANNEL_ONGOING
+        // 断开要先解锁：锁屏上别人按不了。
+        val disable = Notification.Action.Builder(null, getString(R.string.desktop_link_disable),
+            PendingIntent.getService(this, REQUEST_DISABLE, Intent(this, DesktopLinkService::class.java).setAction(ACTION_DISABLE),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).setAuthenticationRequired(true).build()
         val builder = privateNotification(this, channel, R.string.desktop_link_subtext)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -248,15 +270,15 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             .setCategory(Notification.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(DesktopLinkNav.openIntent(this, null, REQUEST_OPEN_LIST))
-            .addAction(Notification.Action.Builder(null, getString(R.string.desktop_link_disable),
-                PendingIntent.getService(this, REQUEST_DISABLE, Intent(this, DesktopLinkService::class.java).setAction(ACTION_DISABLE),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+            .addAction(disable)
         if (summary.fluidCloud && Build.VERSION.SDK_INT >= 36) {
             // 流体云 / 实时活动：系统把带进度样式、请求提升的常驻通知显示成胶囊。
             builder.setStyle(Notification.ProgressStyle().setProgressIndeterminate(true))
                 .setShortCriticalText(getString(R.string.desktop_link_short, summary.running.size))
             builder.extras.putBoolean("android.requestPromotedOngoing", true)
         }
+        // 锁屏版标题只有连接状态和任务个数（正文版的标题本来就不含会话内容）。
+        builder.setPublicVersion(publicFace(this, title, channel, if (summary.fluidCloud) summary.running.size else 0, disable).build())
         return builder.build()
     }
 
@@ -370,6 +392,25 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         private const val ACTION_DISABLE = "io.github.mangi.eta.desktop.DISABLE"
         private const val REQUEST_OPEN_LIST = 7100
         private const val REQUEST_DISABLE = 7101
+
+        /**
+         * 锁屏版：只写连接状态和在跑几个任务，不写会话标题；按钮和正文版一样（按钮文字不含会话内容），
+         * 免得小米外屏锁屏把正文版的按钮文字抹掉、只剩空白小方块（2026121708）。
+         */
+        internal fun publicFace(context: Context, title: String, channel: String, running: Int, action: Notification.Action?): Notification.Builder =
+            Notification.Builder(context, channel)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(title)
+                .setContentText(context.getString(R.string.hig_unlock_to_view))
+                .setContentIntent(DesktopLinkNav.openIntent(context, null, REQUEST_OPEN_LIST))
+                .setOngoing(true)
+                .apply {
+                    action?.let(::addAction)
+                    if (running > 0 && Build.VERSION.SDK_INT >= 36) {
+                        setStyle(Notification.ProgressStyle().setProgressIndeterminate(true))
+                        setShortCriticalText(context.getString(R.string.desktop_link_short, running))
+                    }
+                }
 
         /** 电脑同步的通知类别，与胖小胖本机任务的类别分开，可在系统设置里单独管理。 */
         fun ensureChannels(context: Context) {

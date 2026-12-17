@@ -216,3 +216,9 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 - 快照和投影多了：`breakdown:{system, tools, messages} | null`（当前上下文里系统提示、工具定义、消息各占多少 token），`team:{enabled, tasks:[{id, subject, description, status:"pending"|"in_progress"|"completed", owner?, blockedBy:[id], ready}], failure?} | null`（Agent Team 看板，已删除的任务不发，最多 256 个）。
 - 文件操作只在会话自己的工作区里：路径里有 `..` 或 NUL 时 `bad-request`；文件不存在 `not-found`，不是文件夹或越出工作区 `refused`。
 - `hello.features` 增加 `schedule`（有定时任务服务时）、`team`、`browse`（有工作区文件服务时）、`ledger`（能翻会话日志时）、`context-breakdown`。
+
+## 1.0.1 增补（DSH 0.2.1 兼容）
+
+- `hello.features` 增加 `schedule-reminders`：DSH 0.2.1 的定时任务是绑在会话上的「提醒」。这时 `schedule.create` 只接受 `target:{kind:"session", sessionId}`（否则 `unsupported`），`schedule.run` 和 `schedule.edit` 里的 `active`、`target` 都是 `unsupported`；已经结束的提醒 `status:"ended"`，改它时 `refused`。`Schedule.target` 固定是 `{kind:"session", sessionId}`，没有 `updatedAt`。
+- `browse`：DSH 0.2.1 的工作区文件服务没有 `scopeOf`，插件按会话头里的 `cwd`（没有时用沙箱根目录）自己确定工作区；`workspace.search` 没有搜索服务时改用 `@` 文件索引（按名字排序的整个工作区，不带 `size`）。
+- `ledger`：DSH 没有 `events` 时改用 `page`，读到这个手机正在跟随的会话最新一条事件为止；没跟随时 `unavailable`。

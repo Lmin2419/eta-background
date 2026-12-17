@@ -91,6 +91,29 @@ internal class AgentExecutionService : Service() {
         }
     }
 
+    /**
+     * 小米 MIX Flip 这类小折叠合上时，内屏熄灭、外屏亮起锁屏，但系统不一定发「息屏」广播，
+     * 卡片还是完整内容，外屏锁屏就只能拿公开版拼按钮（按钮文字被抹掉）。显示器一有变化就看一眼
+     * 是否已锁定，键盘锁可能晚一点上锁，所以隔一会儿再看一次。这里只负责「变成锁定」，解锁仍以 USER_PRESENT 为准。
+     */
+    private val lockCheck = Runnable {
+        if (isKeyguardLocked() || !getSystemService(PowerManager::class.java).isInteractive) updateLockScreenRedaction(true)
+    }
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = scheduleLockCheck()
+        override fun onDisplayRemoved(displayId: Int) = scheduleLockCheck()
+        override fun onDisplayChanged(displayId: Int) = scheduleLockCheck()
+    }
+    private val lateLockCheck = Runnable { lockCheck.run() }
+
+    private fun scheduleLockCheck() {
+        if (lockScreenRedacted) return
+        mainHandler.removeCallbacks(lockCheck)
+        mainHandler.removeCallbacks(lateLockCheck)
+        mainHandler.postDelayed(lockCheck, 300)
+        mainHandler.postDelayed(lateLockCheck, 1_500)
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -105,6 +128,7 @@ internal class AgentExecutionService : Service() {
                     addAction(Intent.ACTION_USER_PRESENT)
                 }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
         }
+        runCatching { getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, mainHandler) }
         ensureForeground()
     }
 
@@ -187,6 +211,9 @@ internal class AgentExecutionService : Service() {
         val current = instance === this
         if (current) instance = null
         runCatching { unregisterReceiver(lockStateReceiver) }
+        runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener) }
+        mainHandler.removeCallbacks(lockCheck)
+        mainHandler.removeCallbacks(lateLockCheck)
         replyConnections.values.toList().forEach { it.close() }
         stopQueue.close(leases.drainOwner(owner))
         // A run acquired after stopSelf belongs to the next service, just like its surviving lease.
@@ -351,9 +378,16 @@ internal class AgentExecutionService : Service() {
         private var liveOwner: String? = null
         private val mutableLiveOwner = MutableStateFlow<String?>(null)
         internal val phoneLiveOwner: StateFlow<String?> = mutableLiveOwner.asStateFlow()
+        private val mutablePhoneTaskOpen = MutableStateFlow(false)
+        /**
+         * 手机上还有没结束的任务（含暂停、排队）。电脑任务的实况也要给它让开：暂停的卡片在澎湃 OS 上
+         * 可能还留着旧的「思考中」岛，电脑任务的「N 个运行中」胶囊再挂上去会叠在一起（2026121708）。
+         */
+        internal val phoneTaskOpen: StateFlow<Boolean> = mutablePhoneTaskOpen.asStateFlow()
 
         /** 按当前卡片重新确定上岛的任务；变了就让新旧两张卡都重发一次。 */
         private fun refreshLiveOwner() {
+            mutablePhoneTaskOpen.value = cards.values.any { !it.completed }
             val owner = liveOwner?.takeIf { cards[it]?.let(::wasLive) == true }
                 ?: cards.values.firstOrNull { wasLive(it) }?.runId
             if (owner == liveOwner) return
@@ -443,9 +477,11 @@ internal class AgentExecutionService : Service() {
          * ColorOS 不会收起被原地改回普通的实况通知，流体云和通知栏里会一直留着旧的「运行中」，
          * 只有手动点「停止」才消失（2026111620 修过一次，后来为了让「已完成」落回同一条通知改回了原地更新）。
          * 编号不变，所以一个任务仍然只有一条通知。
+         * 2026121708：暂停、回到排队也一样（澎湃 OS 上旧的「思考中」岛会留着，电脑任务的胶囊再挂上去就叠在一起）。
+         * 前台服务自己那条撤不掉，只能原地更新；它由 [postForegroundNotification] 换前台编号时处理。
          */
         internal fun mustRepostFresh(previous: TaskNotificationState?, next: TaskNotificationState): Boolean =
-            next.completed && wasLive(previous)
+            wasLive(previous) && !wasLive(next)
 
         /** 通知上点了暂停 / 停止，但运行时已经没有这个任务：收掉它的卡片和那条通知。 */
         private fun retireStaleCard(context: Context, runId: String, notificationId: Int) {
@@ -700,29 +736,35 @@ internal class AgentExecutionService : Service() {
                 if (redacted) context.getString(R.string.execution_bg_cmd_open_hint)
                 else backgroundCommandSummary(commandLabels).ifBlank { context.getString(R.string.execution_bg_cmd_open_hint) }
             } else label
+            val contentIntent = when {
+                commandsOnly -> terminalIntent(context)
+                completed && !task.conversationId.isNullOrBlank() -> conversationIntent(context, task.conversationId)
+                task?.targetPackage.isNullOrBlank() -> destination(context, task, id)
+                else -> TaskPreviewActivity.pendingIntent(context, task, id)
+            }
             val builder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
                 // 正文始终非空：只有标题的卡片在部分系统的实况通知模板里图标会压住按钮（上游 f1227440）。
                 .setContentTitle(if (redacted && publicTitle != null) publicTitle else fullTitle)
                 .setContentText(if (redacted && task != null) publicText ?: label else fullText)
-                .setContentIntent(when {
-                    commandsOnly -> terminalIntent(context)
-                    completed && !task.conversationId.isNullOrBlank() -> conversationIntent(context, task.conversationId)
-                    task?.targetPackage.isNullOrBlank() -> destination(context, task, id)
-                    else -> TaskPreviewActivity.pendingIntent(context, task, id)
-                })
+                .setContentIntent(contentIntent)
                 // Keep the continue action available, including after an unsuccessful App handoff.
                 .setOngoing(!completed).setAutoCancel(completed && task.targetPackage.isNullOrBlank()).setOnlyAlertOnce(!alert)
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                // 锁定时正文本身已经是锁屏简版，直接公开显示：小米外屏锁屏会拿公开版的文字配上正文的按钮，
+                // 按钮文字被当成隐私抹掉，只剩三个空白小方块（2026121708）。
+                .setVisibility(if (redacted) Notification.VISIBILITY_PUBLIC else Notification.VISIBILITY_PRIVATE)
             if (!task?.targetPackage.isNullOrBlank()) builder.setLargeIcon(taskPhoneIcon(context))
             // 17.2：锁屏上只显示「正在执行 · 第 N 步」，不显示任务标题和内容（正文仍是 VISIBILITY_PRIVATE）。
-            builder.setPublicVersion(Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
+            // 公开版带上同样的按钮和进度（按钮文字不含任务内容），锁屏用公开版的系统上按钮也有字。
+            val publicBuilder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
                 .setContentTitle(publicTitle ?: context.getString(R.string.task_public_running))
                 .apply { publicText?.let(::setContentText) }
-                .build())
+                .setContentIntent(contentIntent)
+                .setOngoing(!completed)
+            val actions = mutableListOf<Notification.Action>()
             completionLabel?.let(builder::setSubText)
             if (completed) {
                 val dismissed = Intent(context, TaskNotificationDismissReceiver::class.java).setAction(ACTION_DISMISS_COMPLETED)
@@ -734,32 +776,32 @@ internal class AgentExecutionService : Service() {
             if (task != null && !completed) {
                 // 「打开会话」始终回到胖小胖的会话页；后台虚拟屏预览仍可点通知正文打开。
                 val openConversation = !task.conversationId.isNullOrBlank()
-                builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
+                actions.add(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
                     context.getString(if (openConversation) R.string.overlay_open_conversation else R.string.task_notice_view),
                     when {
                         openConversation -> conversationIntent(context, task.conversationId)
                         task.targetPackage.isNullOrBlank() -> destination(context, task, id)
                         else -> TaskPreviewActivity.pendingIntent(context, task, id)
                     }).build())
-                builder.addAction(runAction(context, task.runId, id,
+                actions.add(runAction(context, task.runId, id,
                     if (task.paused) ACTION_RESUME_RUN else ACTION_PAUSE_RUN,
                     if (task.paused) R.string.overlay_resume else R.string.overlay_pause,
                     if (task.paused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause))
-                builder.addAction(runAction(context, task.runId, id, ACTION_STOP_RUN, R.string.overlay_stop_task, R.drawable.ic_assistant_stop))
+                actions.add(runAction(context, task.runId, id, ACTION_STOP_RUN, R.string.overlay_stop_task, R.drawable.ic_assistant_stop))
             } else if (completed) {
                 if (pendingConfirm != null) {
                     // 通知最多显示三个按钮：允许、不要、继续指令（点正文仍是打开会话）。允许要先解锁。
-                    builder.addAction(fixedReplyAction(context, task, id, R.string.confirm_allow,
+                    actions.add(fixedReplyAction(context, task, id, R.string.confirm_allow,
                         context.getString(R.string.confirm_reply_allow), requireUnlock = true))
-                    builder.addAction(fixedReplyAction(context, task, id, R.string.confirm_deny,
+                    actions.add(fixedReplyAction(context, task, id, R.string.confirm_deny,
                         context.getString(R.string.confirm_reply_deny), requireUnlock = false))
                 }
                 if (!task.conversationId.isNullOrBlank() && pendingConfirm == null) {
-                    builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
+                    actions.add(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
                         context.getString(R.string.overlay_open_conversation), conversationIntent(context, task.conversationId)).build())
                 }
                 if (!task.targetPackage.isNullOrBlank() && pendingConfirm == null) {
-                    builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_view),
+                    actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_view),
                         context.getString(R.string.background_open_app), destination(context, task, id)).build())
                 }
                 if (!task.conversationId.isNullOrBlank()) {
@@ -769,7 +811,7 @@ internal class AgentExecutionService : Service() {
                         .putExtra(EXTRA_NOTIFICATION_ID, id)
                     val reply = PendingIntent.getForegroundService(context, 0, replyIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-                    builder.addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
+                    actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
                         context.getString(R.string.background_continue_instruction), reply)
                         .addRemoteInput(RemoteInput.Builder(REPLY_TEXT).setLabel(context.getString(R.string.background_continue_instruction)).build())
                         .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY).setAllowGeneratedReplies(false)
@@ -779,17 +821,23 @@ internal class AgentExecutionService : Service() {
                 val stop = PendingIntent.getService(context, 1, Intent(context, AgentExecutionService::class.java).setAction(ACTION_STOP),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                 if (commandsOnly) {
-                    builder.addAction(Notification.Action.Builder(null, context.getString(R.string.task_notice_view), terminalIntent(context)).build())
+                    actions.add(Notification.Action.Builder(null, context.getString(R.string.task_notice_view), terminalIntent(context)).build())
                 }
-                builder.addAction(Notification.Action.Builder(null, context.getString(R.string.execution_stop), stop).build())
+                actions.add(Notification.Action.Builder(null, context.getString(R.string.execution_stop), stop).build())
             }
+            actions.forEach { builder.addAction(it); publicBuilder.addAction(it) }
             if (task != null && usesSystemTaskSurface()) {
-                builder.setStyle(Notification.ProgressStyle().setProgressIndeterminate(progressing)
-                    .setProgressSegments(listOf(Notification.ProgressStyle.Segment(task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1))))
-                    .setProgress(if (completed) task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1) else task.plan?.current ?: task.step?.coerceAtLeast(0) ?: 0))
-                    .setShortCriticalText(planShortText(task, completed) ?: shortText(context, task.status, completed))
+                val total = task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1)
+                val current = if (completed) total else task.plan?.current ?: task.step?.coerceAtLeast(0) ?: 0
+                val short = planShortText(task, completed) ?: shortText(context, task.status, completed)
+                // 样式对象只能挂在一个 Builder 上，正文和公开版各建一个。
+                fun progress() = Notification.ProgressStyle().setProgressIndeterminate(progressing)
+                    .setProgressSegments(listOf(Notification.ProgressStyle.Segment(total))).setProgress(current)
+                builder.setStyle(progress()).setShortCriticalText(short)
+                publicBuilder.setStyle(progress()).setShortCriticalText(short)
                 if (progressing && task.runId == liveOwner) builder.extras.putBoolean("android.requestPromotedOngoing", true)
             }
+            builder.setPublicVersion(publicBuilder.build())
             return builder.build()
         }
 

@@ -42,14 +42,16 @@ export function scheduleItem(entry) {
     if (str(entry?.[key]) !== undefined) rule[key] = entry[key]
   }
   if (Array.isArray(entry?.weekdays)) rule.weekdays = entry.weekdays.filter(day => Number.isInteger(day))
-  const target = entry?.target ?? {}
+  // DSH 0.2.1 reminders have no target: they always go back to the Session they were made in.
+  const target = entry?.target ?? (str(entry?.sessionId) ? { kind: 'session', sessionId: entry.sessionId } : {})
   const last = entry?.lastDelivery
   return {
     id: String(entry?.id ?? ''),
     title: clip(String(entry?.title ?? ''), 200).text,
     prompt: clip(String(entry?.prompt ?? ''), 4000).text,
     kind: String(entry?.kind ?? ''),
-    status: entry?.status === 'paused' || entry?.status === 'ended' ? entry.status : 'active',
+    // DSH 0.2.1 marks a spent one-shot reminder 'inactive'.
+    status: entry?.status === 'paused' || entry?.status === 'ended' ? entry.status : entry?.status === 'inactive' ? 'ended' : 'active',
     scheduledAt: str(entry?.scheduledAt) ?? null,
     ...(str(entry?.createdAt) ? { createdAt: entry.createdAt } : {}),
     ...(str(entry?.updatedAt) ? { updatedAt: entry.updatedAt } : {}),

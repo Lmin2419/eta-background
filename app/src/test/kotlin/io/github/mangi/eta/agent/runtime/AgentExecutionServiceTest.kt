@@ -191,6 +191,10 @@ class AgentExecutionServiceTest {
         assertFalse(AgentExecutionService.mustRepostFresh(done, done.copy(streamPreview = "x")))
         assertFalse(AgentExecutionService.mustRepostFresh(null, done))
         assertFalse(AgentExecutionService.mustRepostFresh(running, running.copy(step = 3)))
+        // 2026121708：暂停、回到排队也撤掉重发（澎湃 OS 不收起原地改回普通的「思考中」岛）。
+        assertTrue(AgentExecutionService.mustRepostFresh(running, running.copy(paused = true)))
+        assertTrue(AgentExecutionService.mustRepostFresh(running, running.copy(status = AgentOverlayStatus.Queued)))
+        assertFalse(AgentExecutionService.mustRepostFresh(running.copy(paused = true), running.copy(paused = true, step = 2)))
     }
 
     /** 上游 0e8657e6：只剩后台命令时，通知写几个命令、各是什么，点开直达终端；还有别的任务时退回通用文案。 */
@@ -251,6 +255,28 @@ class AgentExecutionServiceTest {
             )
         } finally {
             controller.destroy()
+        }
+    }
+    /** 2026121708：手机任务暂停时不占岛，但电脑任务的胶囊仍要让开（[AgentExecutionService.phoneTaskOpen]）。 */
+    @Test
+    @Config(sdk = [36])
+    fun pausedPhoneTaskStillKeepsTheDesktopChipAway() {
+        val context = RuntimeEnvironment.getApplication()
+        val runId = "test:paused-open"
+        assertTrue(AgentExecutionService.acquire(context, "run:$runId") {})
+        try {
+            AgentExecutionService.updateTasks(context, listOf(TaskNotificationState(runId = runId, conversationId = "c-p",
+                title = "暂停的任务", status = AgentOverlayStatus.Paused, paused = true)))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(null, AgentExecutionService.phoneLiveOwner.value)
+            assertTrue(AgentExecutionService.phoneTaskOpen.value)
+            AgentExecutionService.updateTasks(context, emptyList())
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(AgentExecutionService.phoneTaskOpen.value)
+        } finally {
+            AgentExecutionService.updateTasks(context, emptyList())
+            AgentExecutionService.release("run:$runId")
+            shadowOf(Looper.getMainLooper()).idle()
         }
     }
 }

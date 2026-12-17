@@ -85,6 +85,16 @@ export function apply(ctx, config = {}) {
       const sessions = typeof ctx.get === 'function' ? ctx.get('sessions') : ctx.sessions
       return sessions?.get?.(sessionId)
     },
+    // DSH 0.2.1's workspaceFiles has no `scopeOf`: resolve the Session's workspace root the way its
+    // own wire lookup does (live header, then the stored header, then the sandbox root).
+    workspaceScopeOf: async (sessionId) => {
+      const get = (name) => typeof ctx.get === 'function' ? ctx.get(name) : ctx[name]
+      const live = get('sessions')?.get?.(sessionId)?.header
+      const stored = live === undefined ? await get('sessionPersistence')?.stat?.(sessionId) : undefined
+      const header = live ?? stored?.header
+      if (header === undefined) return undefined
+      return { sessionId, workspaceRoot: header.cwd ?? get('sandboxPolicy')?.workspaceRoot }
+    },
     dshVersion: detectDshVersion(),
     logger,
     version: VERSION,

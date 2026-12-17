@@ -534,6 +534,19 @@ class DesktopScreensRenderTest {
         if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {})
     }
 
+    /** 2026121708：DSH 0.2.1 的会话提醒——详情里没有「立即执行」「暂停」，新建只能选已有会话。 */
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskReminderDetailLight() = renderSheet("desk-reminder-detail-light") { show ->
+        if (show) DesktopScheduleDetail(deskSchedules[0], sessionTitle = { "整理 CI 缓存" }, onDismiss = {}, onEdit = {}, onOpenSession = {}, reminders = true)
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskReminderEditorLight() = renderSheet("desk-reminder-editor-light") { show ->
+        if (show) DesktopScheduleEditor(null, onDismiss = {}, reminders = true)
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskReminderEditExistingLight() = renderSheet("desk-reminder-edit-existing-light") { show ->
+        if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {}, reminders = true)
+    }
+
     @androidx.compose.runtime.Composable
     private fun deskPreview(show: Boolean, initial: DesktopDeskPart, state: io.github.mangi.eta.agent.remote.DesktopSessionState) {
         val selected = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }

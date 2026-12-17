@@ -88,6 +88,8 @@
     <string name="desktop_schedule_unit_days">days</string>
     <string name="desktop_schedule_keep_timing">Keeps its current schedule (%1$s). Pick a kind above to change it.</string>
     <string name="desktop_schedule_no_sessions">No conversations to pick from.</string>
+    <string name="desktop_schedule_reminders_note">Your computer runs DSH 0.2.1, where a scheduled task is a reminder sent into one existing conversation. It can\'t be paused or run now; update DSH to 0.2.2 or later for that.</string>
+    <string name="desktop_schedule_reminders_fixed">The reminder keeps going to the conversation it was made in.</string>
     <string name="desktop_schedule_problem_title">Give it a name.</string>
     <string name="desktop_schedule_problem_prompt">Write what to send.</string>
     <string name="desktop_schedule_problem_time">Enter the time as HH:mm, for example 09:30.</string>
