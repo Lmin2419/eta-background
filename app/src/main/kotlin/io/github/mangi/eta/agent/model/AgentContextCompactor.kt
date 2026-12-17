@@ -128,7 +128,7 @@ internal class AgentContextCompactor(
         val covered = safe.sumOf { it.compactedUserTurns + if (it.role == "user") 1 else 0 }
 
         val archiveHeader = buildString {
-            append("[胖小胖上下文摘要 · 归档 ").append(archiveId)
+            append("[PANG 上下文摘要 · 归档 ").append(archiveId)
             if (covered > 0) {
                 append(" · 覆盖第 1–").append(covered).append(" 轮用户对话")
                 if (previousCovered > 0 && covered > previousCovered) {
@@ -207,8 +207,8 @@ internal class AgentContextCompactor(
     companion object {
         private val ARCHIVE_ID_REGEX = Regex("^fold-(\\d+)$")
 
-        /** 归档头的开头；改名前写进历史的是「Eta」，两种都认。 */
-        private val ARCHIVE_HEADER_PREFIXES = listOf("[胖小胖上下文摘要", "[Eta 上下文摘要")
+        /** 归档头的开头；旧历史里写的是「胖小胖」或「Eta」（两次改名前），三种都认。 */
+        private val ARCHIVE_HEADER_PREFIXES = listOf("[PANG 上下文摘要", "[胖小胖上下文摘要", "[Eta 上下文摘要")
 
         fun isArchiveSummaryContent(content: String): Boolean =
             ARCHIVE_HEADER_PREFIXES.any { content.trimStart().startsWith(it) }

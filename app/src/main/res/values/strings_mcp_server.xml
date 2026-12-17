@@ -5,7 +5,7 @@
     <string name="mcp_host_entry_summary">Expose phone tools to external AI agents</string>
     <string name="mcp_host_status_running">Running</string>
     <string name="mcp_host_enable">Enable server</string>
-    <string name="mcp_host_status_foreground_rejected">Could not start: Android rejected the foreground service. Open Pangxiaopang and try again.</string>
+    <string name="mcp_host_status_foreground_rejected">Could not start: Android rejected the foreground service. Open PANG and try again.</string>
     <string name="mcp_host_status_bind_failed">Could not start: unable to listen on a port</string>
     <string name="mcp_host_group_connection">Connection</string>
     <string name="mcp_host_token">Access token</string>

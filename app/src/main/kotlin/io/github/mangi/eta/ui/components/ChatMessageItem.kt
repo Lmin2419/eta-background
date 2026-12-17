@@ -245,7 +245,7 @@ private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBit
  */
 @Composable
 fun AITypingIndicator(modifier: Modifier = Modifier) {
-    // 等首个字时用胖小胖猫头的「思考」呼吸，取代三个跳动的点。
+    // 等首个字时用 PANG 猫头的「思考」呼吸，取代三个跳动的点。
     EtaThinkingMark(modifier.padding(vertical = 2.dp), size = 20.dp)
 }
 

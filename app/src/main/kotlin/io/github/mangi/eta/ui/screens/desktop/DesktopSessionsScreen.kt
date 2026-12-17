@@ -584,7 +584,7 @@ private fun DesktopGroupHeader(
 }
 
 /**
- * 会话行，与胖小胖侧栏同一套样式：单行标题、右侧相对时间；状态圈只在「需要你」「运行中」时出现，
+ * 会话行，与 PANG 侧栏同一套样式：单行标题、右侧相对时间；状态圈只在「需要你」「运行中」时出现，
  * 已完成未读用一个小圆点。点按打开，长按出操作面板。
  */
 @OptIn(ExperimentalFoundationApi::class)

@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar mark: the same paw print. Single colour; the system paints the alpha channel. -->
+<!-- Status-bar mark: the two PANG paw prints, filling the 22dp live area. Single colour; the system paints the alpha channel. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <group android:scaleX="0.07317" android:scaleY="0.07317" android:translateX="-6.732" android:translateY="-7.793">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M256,268 C306,268 350,302 367,344 C381,380 364,414 334,414 C316,414 306,406 290,406 C276,406 268,414 256,414 C244,414 236,406 222,406 C206,406 196,414 178,414 C148,414 131,380 145,344 C162,302 206,268 256,268 Z M192.77,217.35 A37,45 -20 1,1 123.23,242.65 A37,45 -20 1,1 192.77,217.35 Z M254.72,167.49 A37,45 -7 1,1 181.28,176.51 A37,45 -7 1,1 254.72,167.49 Z M330.72,176.51 A37,45 7 1,1 257.28,167.49 A37,45 7 1,1 330.72,176.51 Z M388.77,242.65 A37,45 20 1,1 319.23,217.35 A37,45 20 1,1 388.77,242.65 Z" />
+    <group android:scaleX="0.06704" android:scaleY="0.06704" android:translateX="-5.021" android:translateY="-4.620">
+        <group android:pivotX="256" android:pivotY="290" android:rotation="22" android:scaleX="0.64" android:scaleY="0.64" android:translateX="-66" android:translateY="28">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M256,268 C306,268 350,302 367,344 C381,380 364,414 334,414 C316,414 306,406 290,406 C276,406 268,414 256,414 C244,414 236,406 222,406 C206,406 196,414 178,414 C148,414 131,380 145,344 C162,302 206,268 256,268 Z M192.77,217.35 A37,45 -20 1,1 123.23,242.65 A37,45 -20 1,1 192.77,217.35 Z M254.72,167.49 A37,45 -7 1,1 181.28,176.51 A37,45 -7 1,1 254.72,167.49 Z M330.72,176.51 A37,45 7 1,1 257.28,167.49 A37,45 7 1,1 330.72,176.51 Z M388.77,242.65 A37,45 20 1,1 319.23,217.35 A37,45 20 1,1 388.77,242.65 Z" />
+        </group>
+        <group android:pivotX="256" android:pivotY="290" android:rotation="22" android:scaleX="0.56" android:scaleY="0.56" android:translateX="66" android:translateY="-112">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M256,268 C306,268 350,302 367,344 C381,380 364,414 334,414 C316,414 306,406 290,406 C276,406 268,414 256,414 C244,414 236,406 222,406 C206,406 196,414 178,414 C148,414 131,380 145,344 C162,302 206,268 256,268 Z M192.77,217.35 A37,45 -20 1,1 123.23,242.65 A37,45 -20 1,1 192.77,217.35 Z M254.72,167.49 A37,45 -7 1,1 181.28,176.51 A37,45 -7 1,1 254.72,167.49 Z M330.72,176.51 A37,45 7 1,1 257.28,167.49 A37,45 7 1,1 330.72,176.51 Z M388.77,242.65 A37,45 20 1,1 319.23,217.35 A37,45 20 1,1 388.77,242.65 Z" />
+        </group>
     </group>
 </vector>

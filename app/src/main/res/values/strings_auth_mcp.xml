@@ -21,8 +21,8 @@
     <string name="auth_err_codex_account_missing">Codex credentials are missing workspace info. Please sign in again.</string>
     <string name="auth_err_key_unavailable">Credential encryption key is unavailable. Sign out and sign in again.</string>
     <string name="auth_err_storage_failed">Could not read or write sign-in credentials. Sign out and sign in again.</string>
-    <string name="auth_callback_success_html">Authorization received. Return to 胖小胖 to finish signing in.</string>
-    <string name="auth_callback_failed_html">Authorization incomplete. Return to 胖小胖 and retry.</string>
+    <string name="auth_callback_success_html">Authorization received. Return to PANG to finish signing in.</string>
+    <string name="auth_callback_failed_html">Authorization incomplete. Return to PANG and retry.</string>
     <string name="auth_err_login_timeout">Sign-in timed out. Please retry.</string>
     <string name="auth_err_callback_unavailable">Could not receive sign-in callback. Please retry.</string>
     <string name="auth_err_callback_invalid">Invalid sign-in callback.</string>

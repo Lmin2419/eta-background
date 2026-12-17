@@ -66,7 +66,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 
 /**
- * AI 生图设置（胖小胖样式）。逻辑全在上游 fe3b0a25 的 [ImageGenSettingsStore]，这里只换界面：
+ * AI 生图设置（PANG 样式）。逻辑全在上游 fe3b0a25 的 [ImageGenSettingsStore]，这里只换界面：
  * 开关、渠道 / 凭据来源 / 模型预设、连接参数（各渠道专属字段）、默认比例与清晰度、试画、画廊。
  */
 @Composable

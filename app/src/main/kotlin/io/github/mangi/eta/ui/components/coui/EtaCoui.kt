@@ -42,7 +42,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /*
  * 15 号方案第 1 期：浮在内容上的液态玻璃控件换成 Miuix 玻璃（glassPanel：折射、边缘高光、阴影，
  * 与 GlassIconButton 同一材质）。原来 thirdparty/coui 的流体材质、聚光和轮廓光退役。
- * 没有采样源、设备不支持或本机测试时退回胖小胖自己的玻璃底色（[etaGlass]）。
+ * 没有采样源、设备不支持或本机测试时退回 PANG 自己的玻璃底色（[etaGlass]）。
  */
 
 /** 当前页面供浮动液态玻璃采样的 COUI 背景源（页面正文节点挂 couiBackdrop 后提供）。 */

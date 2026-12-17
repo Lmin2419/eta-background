@@ -455,7 +455,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                                     is AgentRuntimeImageTransfer.ImageTransferException ->
                                         throwable.message ?: "Agent Runtime 无法读取图片"
                                     is RuntimeConfigUnavailableException ->
-                                        "请先在胖小胖中配置可用的模型"
+                                        "请先在 PANG 中配置可用的模型"
                                     else -> "Agent Runtime 无法准备请求"
                                 },
                             )
@@ -1245,7 +1245,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun handleEtaUiVisibilityChanged() {
         if (destroyed) return
-        // 「前台」档：你正看着胖小胖时，用后台虚拟屏的对话也常亮；离开界面就恢复按系统息屏。
+        // 「前台」档：你正看着 PANG 时，用后台虚拟屏的对话也常亮；离开界面就恢复按系统息屏。
         updateKeepScreenOn()
         val run = displayedRun ?: return
         val suppress = AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(

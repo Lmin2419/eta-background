@@ -1,9 +1,9 @@
-# dsh-bridge：把电脑上的 DeepSeek Harness 同步到胖小胖
+# dsh-bridge：把电脑上的 DeepSeek Harness 同步到 PANG
 
-`dsh-bridge` 是一个 DeepSeek Harness（DSH）插件。它运行在电脑上的 DSH 进程里，直接调用 DSH 自己的会话服务，然后在 `127.0.0.1:7788` 上提供一条 WebSocket 连接。手机上的胖小胖通过你的公网服务器（frp 中转）连到这里。
+`dsh-bridge` 是一个 DeepSeek Harness（DSH）插件。它运行在电脑上的 DSH 进程里，直接调用 DSH 自己的会话服务，然后在 `127.0.0.1:7788` 上提供一条 WebSocket 连接。手机上的 PANG 通过你的公网服务器（frp 中转）连到这里。
 
 ```
-胖小胖 ──wss──▶ 服务器 nginx(:8443, TLS) ──▶ frps ══隧道══ frpc ──▶ 127.0.0.1:7788 dsh-bridge（DSH 进程内）
+PANG ──wss──▶ 服务器 nginx(:8443, TLS) ──▶ frps ══隧道══ frpc ──▶ 127.0.0.1:7788 dsh-bridge（DSH 进程内）
 ```
 
 - **会话由桌面执行**：Agent、模型、工具、MCP、Skills 都跑在电脑上，手机只负责查看和发送指令，能力和桌面完全一致。

@@ -64,9 +64,9 @@ internal fun HomeEmptyState(showSuggestions: Boolean, onFillDraft: (String) -> U
                         Text(character.characterName, style = EtaTheme.type.display, modifier = Modifier.padding(top = 16.dp))
                         Text(stringResource(R.string.chat_character_story_start), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
                     } else {
-                        // 爪印先落下、脚趾依次冒出；问候和副标题随后由下往上浮现。
-                        EtaPawArrival(size = 52.dp)
-                        Text(stringResource(greeting), style = EtaTheme.type.display, color = EtaTheme.colors.textPrimary,
+                        // 两个脚印先后落下（掌心先落、脚趾依次冒出）；问候和副标题随后由下往上浮现。
+                        EtaPawArrival(size = 60.dp)
+                        Text(stringResource(greeting), style = EtaTheme.type.greeting, color = EtaTheme.colors.textPrimary,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 12.dp).graphicsLayer {
                                 alpha = arrival.value; translationY = (1f - arrival.value) * 8.dp.toPx()
                             })

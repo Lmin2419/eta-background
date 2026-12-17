@@ -1,5 +1,5 @@
 // dsh-bridge: DeepSeek Harness plugin that mirrors desktop Sessions to the
-// 胖小胖 Android app over one authenticated WebSocket.
+// PANG Android app over one authenticated WebSocket.
 
 import { startTunnel } from './lib/tunnel.js'
 import { randomBytes } from 'node:crypto'

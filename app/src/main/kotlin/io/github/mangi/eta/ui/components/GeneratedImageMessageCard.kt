@@ -97,7 +97,7 @@ internal fun GeneratedImageMessageCard(
     modifier: Modifier = Modifier,
 ) {
     val payload = remember(message.command) { GeneratedImageActivityPayload.decode(message.command) }
-    // 胖小胖只有一套 COUI 风格界面，卡片按 COUI 配色画。
+    // PANG 只有一套 COUI 风格界面，卡片按 COUI 配色画。
     val isCoui = true
     val horizontalPad = if (assistantOverlay) 14.dp else 20.dp
 

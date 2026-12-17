@@ -40,7 +40,7 @@ class AgentSystemNotificationTest {
             assertEquals(TaskPreviewActivity::class.java.name, shadowOf(card.contentIntent).savedIntent.component?.className)
             assertEquals(listOf(R.string.overlay_open_conversation, R.string.overlay_pause, R.string.overlay_stop_task).map(service::getString),
                 card.actions.map { it.title.toString() })
-            // 「打开会话」按钮即使有后台屏也回到胖小胖的会话，而不是虚拟屏。
+            // 「打开会话」按钮即使有后台屏也回到 PANG 的会话，而不是虚拟屏。
             val open = card.actions[0]
             open.actionIntent.send()
             val intent = shadowOf(service.application).nextStartedActivity

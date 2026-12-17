@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 胖小胖 ⇄ DeepSeek Harness 中转服务器一键部署（Ubuntu 20.04+，root 运行）。
+# PANG ⇄ DeepSeek Harness 中转服务器一键部署（Ubuntu 20.04+，root 运行）。
 #
 #   sudo bash setup.sh            # 首次部署；再次运行只会刷新配置并重新打印配对信息
 #   sudo bash setup.sh --rotate   # 重新生成全部 token 与证书（手机和电脑需重新配对）
@@ -226,7 +226,7 @@ cat <<EOF
       powershell -ExecutionPolicy Bypass -File eta-background\\deploy\\desktop\\setup-frpc.ps1 '${DESKTOP_CODE}'
     然后重启 dsh web。
 
- ③ 手机：胖小胖 → 设置 → 电脑 → 齿轮 → 粘贴配对码（或扫下方二维码后复制）：
+ ③ 手机：PANG → 设置 → 电脑 → 齿轮 → 粘贴配对码（或扫下方二维码后复制）：
     ${PHONE_CODE}
 
  证书指纹（App 会核对）：${PIN}

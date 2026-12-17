@@ -45,7 +45,7 @@ class AgentRuntimeOverlayThemeTest {
         val probe: @Composable () -> Unit = {
             colors = EtaTheme.colors
             surface = MiuixTheme.colorScheme.surface
-            Text("胖小胖")
+            Text("PANG")
         }
         // Exercise the real service host without an app theme surrounding it.
         val factory = AgentRuntimeService::class.java.getDeclaredMethod("createOverlayComposeView", Function2::class.java)

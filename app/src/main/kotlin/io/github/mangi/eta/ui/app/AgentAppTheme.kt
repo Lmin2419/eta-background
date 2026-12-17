@@ -111,7 +111,7 @@ fun AgentAppTheme(
             LocalPlatformDensity provides platformDensity,
             LocalDensity provides appDensity,
         ) {
-            // 15 号方案：COUI 主题与 thirdparty/coui 的轮廓光已退役，界面只用 Miuix 主题和胖小胖自己的配色。
+            // 15 号方案：COUI 主题与 thirdparty/coui 的轮廓光已退役，界面只用 Miuix 主题和 PANG 自己的配色。
             CompositionLocalProvider(
                 // Miuix 0.9.5 的圆角遮罩要着色器；本机测试里关掉（见 EtaCouiSupport.liquidControls）。
                 top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls,

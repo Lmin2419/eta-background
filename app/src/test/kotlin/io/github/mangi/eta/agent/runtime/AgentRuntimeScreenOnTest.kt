@@ -139,7 +139,7 @@ class AgentRuntimeScreenOnTest {
             assertNull(service.field<ComposeView?>("capsuleView"))
             assertNull(service.field<ComposeView?>("glowView"))
             assertEquals(listOf("eta-ui-background"), AgentRuntimeService.tasks.value.map { it.runId })
-            // 14.1「前台」档：你正看着胖小胖、对话还在跑时常亮（App 窗口只在对话流式输出时套用）。
+            // 14.1「前台」档：你正看着 PANG、对话还在跑时常亮（App 窗口只在对话流式输出时套用）。
             assertTrue(AgentRuntimeService.keepScreenOn.value)
         } finally {
             foreground.setBoolean(null, previous)

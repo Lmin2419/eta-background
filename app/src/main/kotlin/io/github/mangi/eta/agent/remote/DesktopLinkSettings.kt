@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 internal enum class DesktopReminderScope { Watched, All }
 
 /**
- * 电脑同步在手机上的偏好，和胖小胖本机任务的通知、流光设置完全分开。
+ * 电脑同步在手机上的偏好，和 PANG 本机任务的通知、流光设置完全分开。
  *
  * 常驻通知默认静默、低优先级，不显示流光和流体云：电脑上的任务可能一直在跑，
  * 不应该像本机任务那样持续占据屏幕。每一项都可以在「设置 → 电脑」里打开。
@@ -21,7 +21,7 @@ internal data class DesktopLinkPrefs(
     val enabled: Boolean = true,
     /** 常驻通知低优先级（折叠显示，不弹出）。 */
     val ongoingLowPriority: Boolean = true,
-    /** 电脑有任务运行时显示胖小胖的屏幕流光。 */
+    /** 电脑有任务运行时显示 PANG 的屏幕流光。 */
     val glow: Boolean = false,
     /** 电脑有任务运行时把常驻通知提升为流体云 / 实时活动。 */
     val fluidCloud: Boolean = false,

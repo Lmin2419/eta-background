@@ -128,7 +128,7 @@ data class ScheduledTaskCapabilities(
     val mcpTools: Boolean = true,
     val guiTools: Boolean = false,
     /**
-     * 胖小胖：开着界面操作时，界面操作一律放到后台虚拟屏（需要 Root 和引擎），不占用你的前台屏幕；
+     * PANG：开着界面操作时，界面操作一律放到后台虚拟屏（需要 Root 和引擎），不占用你的前台屏幕；
      * 锁屏、熄屏时也能照常执行。关掉则按普通任务处理（锁屏时改发提醒）。
      */
     val backgroundScreen: Boolean = true,

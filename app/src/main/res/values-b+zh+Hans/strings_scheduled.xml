@@ -2,7 +2,7 @@
 <resources>
     <!-- 列表页与健康检查 -->
     <string name="scheduled_section_quick_start">快速开始</string>
-    <string name="scheduled_empty_hint">定时任务会在后台静默运行，只在有需要你关注的结果时通知；你也可以直接在聊天中对胖小胖说「每天晚上十点帮我总结今天的重要通知」。</string>
+    <string name="scheduled_empty_hint">定时任务会在后台静默运行，只在有需要你关注的结果时通知；你也可以直接在聊天中对 PANG 说「每天晚上十点帮我总结今天的重要通知」。</string>
     <string name="scheduled_section_all_tasks">全部任务 · %1$d/%2$d 已开启</string>
     <string name="scheduled_unnamed_task">未命名任务</string>
     <string name="scheduled_meta_next_run">下次 %1$s</string>
@@ -77,7 +77,7 @@
     <string name="scheduled_cap_terminal_title">终端、文件与 Linux</string>
     <string name="scheduled_cap_terminal_summary">运行 Android/Linux 命令与工作区文件读写</string>
     <string name="scheduled_cap_mcp_title">MCP 远程工具</string>
-    <string name="scheduled_cap_mcp_summary">调用已在胖小胖中启用的 MCP 服务器工具</string>
+    <string name="scheduled_cap_mcp_summary">调用已在 PANG 中启用的 MCP 服务器工具</string>
     <string name="scheduled_cap_gui_title">应用界面操作（GUI）</string>
     <string name="scheduled_cap_gui_summary">默认关闭；支持后台虚拟屏的设备优先静默运行，否则锁屏时发提醒待解锁</string>
 
@@ -86,7 +86,7 @@
     <string name="scheduled_editor_name_label">任务名称</string>
     <string name="scheduled_editor_name_placeholder">例如：每日晚间简报</string>
     <string name="scheduled_editor_name_label_with_example">任务名称（如：每日晚间简报）</string>
-    <string name="scheduled_editor_prompt_label">要胖小胖做什么</string>
+    <string name="scheduled_editor_prompt_label">要 PANG 做什么</string>
     <string name="scheduled_editor_prompt_placeholder">用自然语言描述目标、数据来源和期望输出格式</string>
     <string name="scheduled_editor_section_schedule">运行时间</string>
     <string name="scheduled_editor_trigger_time">触发时间</string>

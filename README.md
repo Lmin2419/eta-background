@@ -1,8 +1,8 @@
-# 胖小胖（Eta 后台版）
+# PANG（Eta 后台版）
 
 [简体中文](README.md) · [English](README_EN.md) · [版本记录与源码导航](etax/README.md) · [构建说明](.github/RELEASING.md)
 
-**胖小胖（原「Eta 后台版」）是 [Eta](https://github.com/Mangi-11/Eta) 的衍生分支，基于上游 v3.3.5，并选择性合入上游 3.4.x 的新功能。原作者为 [蛮吉（Mangi-11）](https://github.com/Mangi-11)。** 2026-11-06 起 App 显示名改为「胖小胖」，图标是一枚珊瑚橘猫爪印。 本仓库维护后台虚拟屏、多任务与通知交互等扩展，非上游官方发行版。内部工程名沿用 `Etax`，安装包名为 `io.github.mangi.etax`，可与官方 Eta 共存。
+**PANG（曾用名「胖小胖」「Eta 后台版」）是 [Eta](https://github.com/Mangi-11/Eta) 的衍生分支，基于上游 v3.3.5，并选择性合入上游 3.4.x 的新功能。原作者为 [蛮吉（Mangi-11）](https://github.com/Mangi-11)。** 2026-12-17 起 App 显示名改为「PANG」（之前叫「胖小胖」），图标是两个朝右上走的珊瑚橘爪印。 本仓库维护后台虚拟屏、多任务与通知交互等扩展，非上游官方发行版。内部工程名沿用 `Etax`，安装包名为 `io.github.mangi.etax`，可与官方 Eta 共存。
 
 ## 最新测试版本
 

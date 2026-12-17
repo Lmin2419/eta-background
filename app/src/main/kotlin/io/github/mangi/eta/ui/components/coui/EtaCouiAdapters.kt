@@ -15,7 +15,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 /*
  * 14 号方案 14.4a：COUI 组件库迁移的适配层。
  *
- * 胖小胖的界面外壳建在旧库 io.github.itoseo:coui 上。迁移到 io.github.suqi8.coui.kmp 2.1.0 时，
+ * PANG 的界面外壳建在旧库 io.github.itoseo:coui 上。迁移到 io.github.suqi8.coui.kmp 2.1.0 时，
  * 先让 coui 包以外的页面只通过这里的名字使用「菜单锚点」「采样源」等能力，之后逐段把这里的实现换成新库，
  * 页面代码不用再动。
  */
@@ -108,7 +108,7 @@ internal data class EtaCouiPageColors(
 
 @Composable
 internal fun etaCouiPageColors(dark: Boolean): EtaCouiPageColors {
-    // 15 号方案：直接用胖小胖自己的配色（COUI 配色已退役）。
+    // 15 号方案：直接用 PANG 自己的配色（COUI 配色已退役）。
     @Suppress("UNUSED_VARIABLE") val unused = dark
     val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
     return EtaCouiPageColors(accent = colors.accent, title = colors.textPrimary, summary = colors.textSecondary)

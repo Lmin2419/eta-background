@@ -55,7 +55,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 定时任务详情（胖小胖样式）：排期与开关、立即试跑 / 停止、指令与配置、任务小记事本、运行时间线、删除。
+ * 定时任务详情（PANG 样式）：排期与开关、立即试跑 / 停止、指令与配置、任务小记事本、运行时间线、删除。
  * 时间线点开会把这次运行导入对话并切过去；正在跑的会实时挂到主聊天。
  */
 @Composable

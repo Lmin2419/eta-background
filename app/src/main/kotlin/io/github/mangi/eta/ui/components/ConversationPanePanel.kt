@@ -175,7 +175,7 @@ internal fun ConversationPanePanel(
             } else Column {
                 // 与上游侧栏一致：左上大标题，右上「新建会话」；搜索、权限、设置在底部的玻璃栏里。
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.app_name), Modifier.weight(1f), style = EtaTheme.type.largeTitle, color = EtaTheme.colors.textPrimary)
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f), style = EtaTheme.type.brandTitle, color = EtaTheme.colors.textPrimary)
                     CircleIconButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session), glass = false, iconSize = GlassIconSize, onClick = workspace.onNew)
                 }
             }

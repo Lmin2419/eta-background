@@ -1420,7 +1420,7 @@ private fun PowerAssistantTarget.displayName(context: Context): String =
     when (this) {
         PowerAssistantTarget.OEM -> context.getString(R.string.power_assistant_system_default)
         PowerAssistantTarget.GEMINI -> "Gemini"
-        PowerAssistantTarget.ETA -> "胖小胖"
+        PowerAssistantTarget.ETA -> "PANG"
     }
 
 private fun isAgentAccessibilityEnabled(context: Context): Boolean {

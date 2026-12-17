@@ -54,7 +54,7 @@ internal object SubagentToolGuard {
         addAll(ScheduledTaskToolCatalog.manageNames)
         addAll(ScheduledTaskToolCatalog.selfRunNames)
         addAll(ImageGenToolCatalog.names)
-        // 胖小胖：常用任务库只由主任务维护。
+        // PANG：常用任务库只由主任务维护。
         add("common_task")
     }
 
@@ -88,7 +88,7 @@ internal object SubagentToolGuard {
             normalized in AgentUnifiedOperationCatalog.names ||
             AgentToolRequirements.requiresGuiControl(normalized) || normalized in LEGACY_GUI_MUTATION_TOOLS
         ) {
-            // 胖小胖：看屏、点按只走主任务的后台屏（每个任务一块屏，见 BackgroundScreenTools）。
+            // PANG：看屏、点按只走主任务的后台屏（每个任务一块屏，见 BackgroundScreenTools）。
             // 子智能体不论只读与否都不开界面租约，免得和主任务抢同一块屏。
             return ToolExecutionDecision.Reject(
                 code = GUI_UNAVAILABLE,

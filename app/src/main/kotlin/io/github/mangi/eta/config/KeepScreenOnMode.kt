@@ -10,7 +10,7 @@ internal enum class KeepScreenOnMode(val wireValue: String) {
     /** 从不因为任务而常亮。 */
     OFF("off"),
 
-    /** 正在主屏上操作手机、普通对话、或你正看着胖小胖界面时常亮；后台虚拟屏和定时任务不常亮。 */
+    /** 正在主屏上操作手机、普通对话、或你正看着 PANG 界面时常亮；后台虚拟屏和定时任务不常亮。 */
     FOREGROUND("foreground"),
 
     /** 任何任务执行时都常亮（上游语义）。 */

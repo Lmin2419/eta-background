@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="execution_channel">任务运行</string>
-    <string name="execution_title">胖小胖正在运行</string>
+    <string name="execution_title">PANG 正在运行</string>
     <plurals name="execution_summary">
-        <item quantity="other">%1$d 项任务正在运行，可返回胖小胖查看进度</item>
+        <item quantity="other">%1$d 项任务正在运行，可返回 PANG 查看进度</item>
     </plurals>
     <plurals name="execution_bg_cmd_running">
         <item quantity="other">%1$d 个后台命令在运行</item>

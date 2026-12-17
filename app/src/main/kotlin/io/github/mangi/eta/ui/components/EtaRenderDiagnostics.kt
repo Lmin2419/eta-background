@@ -140,7 +140,7 @@ internal fun RenderDiagnosticsOverlay(blurEnabled: Boolean, modifier: Modifier =
             .background(Color.Black.copy(alpha = 0.62f), EtaTheme.shapes.radiusFull)
             .clickable {
                 val report = buildString {
-                    appendLine("胖小胖 渲染诊断")
+                    appendLine("PANG 渲染诊断")
                     appendLine("设备：${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
                     appendLine("刷新率：${refreshHz.toInt()}Hz · 模糊：${if (blurEnabled) "开" else "关"} · COUI 着色器：${EtaCouiSupport.shaders}")
                     appendLine("最近 2 秒：${stats.frames} 帧 · 超时 ${stats.late} · 平均 ${"%.1f".format(stats.avgMs)}ms · 最长 ${"%.1f".format(stats.maxMs)}ms" +

@@ -32,7 +32,7 @@ class BrandPolishRenderingTest {
             val panel = Stage3TestPanel(owner.get(), dark = dark) {
                 Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("胖小胖 · ${if (dark) "深色" else "浅色"}", style = EtaTheme.type.title2, color = EtaTheme.colors.textPrimary)
+                    Text("PANG · ${if (dark) "深色" else "浅色"}", style = EtaTheme.type.title2, color = EtaTheme.colors.textPrimary)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         EtaBrandMark(Modifier.size(48.dp))
                         EtaBrandMark(Modifier.size(24.dp))

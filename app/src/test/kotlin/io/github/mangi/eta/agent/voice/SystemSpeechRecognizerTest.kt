@@ -71,7 +71,7 @@ class SystemSpeechRecognizerTest {
     private val bind = "android.permission.BIND_SPEECH_RECOGNITION_SERVICE"
 
     @Test fun preinstalledVendorServiceWithoutBindPermissionIsSelected() {
-        // 小布、小爱这类预装服务多数不声明绑定权限；胖小胖当默认助手时默认识别服务又指向自己。
+        // 小布、小爱这类预装服务多数不声明绑定权限；PANG 当默认助手时默认识别服务又指向自己。
         assertEquals(
             ComponentName("com.vendor.speech", "AsrService"),
             SystemSpeechRecognizer.selectExternalService(

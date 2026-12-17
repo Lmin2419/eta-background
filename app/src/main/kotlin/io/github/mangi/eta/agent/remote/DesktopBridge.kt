@@ -370,7 +370,7 @@ internal object DesktopBridge {
     }
 
     /**
-     * 发送一条消息。[interrupt] 对应胖小胖的“打断并发送”：先停掉当前轮次再排队，
+     * 发送一条消息。[interrupt] 对应 PANG 的“打断并发送”：先停掉当前轮次再排队，
      * 桌面会在停稳后立刻开始新一轮。
      */
     suspend fun prompt(

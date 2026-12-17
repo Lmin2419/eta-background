@@ -35,7 +35,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /*
- * 胖小胖的爪印，与桌面图标同一套几何（etax/design/brand/pangxiaopang-icon.svg）：
+ * PANG 的爪印，与桌面图标同一套几何（etax/design/brand/pangxiaopang-icon.svg）：
  * 掌心肉垫 + 四颗脚趾，设计坐标 320×320（原点在 96,96）。这里用 Canvas 画，
  * 让每颗脚趾能单独动——「思考中」依次按下、首页依次冒出、下拉刷新随手指逐颗出现。
  * 动画值只在绘制阶段读取，不触发重组。
@@ -62,27 +62,55 @@ private fun DrawScope.drawPaw(pose: PawPose) {
     // 爪印的视觉中心比几何中心略低，往上提一点让它在圆框里居中。
     translate(left = (size.width - PawBox * s) / 2f, top = (size.height - PawBox * s) / 2f - 14f * s) {
         scale(s, s, pivot = Offset.Zero) {
-            translate(-PawOrigin, -PawOrigin) {
-                // 扁平：整只爪印一个纯色，不画渐变和高光（2026121001 起，和桌面图标一致）。
-                val fill = EtaArtworkColors.Paw
-                val pad = pose.padAppear().coerceIn(0f, 1.2f)
-                if (pad > 0.01f) {
-                    val maxPress = (0..3).maxOf { pose.press(it) }
-                    val squash = 1f - 0.04f * maxPress
-                    scale(pad * (2f - squash), pad * squash, pivot = Offset(256f, 414f)) {
-                        drawPath(PadPath, fill)
-                    }
+            translate(-PawOrigin, -PawOrigin) { drawPawShape(pose) }
+        }
+    }
+}
+
+/** 一只爪印，画在设计坐标里（掌心底边中点 256,414）。 */
+private fun DrawScope.drawPawShape(pose: PawPose) {
+    // 扁平：整只爪印一个纯色，不画渐变和高光（2026121001 起，和桌面图标一致）。
+    val fill = EtaArtworkColors.Paw
+    val pad = pose.padAppear().coerceIn(0f, 1.2f)
+    if (pad > 0.01f) {
+        val maxPress = (0..3).maxOf { pose.press(it) }
+        val squash = 1f - 0.04f * maxPress
+        scale(pad * (2f - squash), pad * squash, pivot = Offset(256f, 414f)) {
+            drawPath(PadPath, fill)
+        }
+    }
+    Toes.forEachIndexed { i, (cx, cy, deg) ->
+        val a = pose.appear(i).coerceIn(0f, 1.25f)
+        if (a <= 0.01f) return@forEachIndexed
+        val p = pose.press(i).coerceIn(0f, 1f)
+        translate(top = 12f * p) {
+            scale(a * (1f - 0.1f * p), pivot = Offset(cx, cy)) {
+                rotate(deg, pivot = Offset(cx, cy)) {
+                    drawOval(fill, topLeft = Offset(cx - 37f, cy - 45f), size = Size(74f, 90f))
                 }
-                Toes.forEachIndexed { i, (cx, cy, deg) ->
-                    val a = pose.appear(i).coerceIn(0f, 1.25f)
-                    if (a <= 0.01f) return@forEachIndexed
-                    val p = pose.press(i).coerceIn(0f, 1f)
-                    translate(top = 12f * p) {
-                        scale(a * (1f - 0.1f * p), pivot = Offset(cx, cy)) {
-                            rotate(deg, pivot = Offset(cx, cy)) {
-                                drawOval(fill, topLeft = Offset(cx - 37f, cy - 45f), size = Size(74f, 90f))
-                            }
-                        }
+            }
+        }
+    }
+}
+
+/*
+ * 两个脚印（2026121801 起的品牌标记）：和桌面图标同一组参数（etax/design/brand/pang-glyph.svg）。
+ * 每只以 (256,290) 为中心缩放、转 22°，再移到 (x,y)；整组外框 99.5..408.3 × 83.8..412，中心 (253.9,247.9)。
+ */
+private data class PawPlacement(val x: Float, val y: Float, val scale: Float)
+private val TwoPaws = listOf(PawPlacement(190f, 318f, 0.64f), PawPlacement(322f, 178f, 0.56f))
+private const val TwoPawsRotation = 22f
+private val TwoPawsCenter = Offset(253.9f, 247.9f)
+private const val TwoPawsExtent = 328.2f
+
+private fun DrawScope.drawTwoPaws(near: PawPose, far: PawPose) {
+    val s = size.minDimension / TwoPawsExtent
+    translate(left = size.width / 2f - TwoPawsCenter.x * s, top = size.height / 2f - TwoPawsCenter.y * s) {
+        scale(s, s, pivot = Offset.Zero) {
+            TwoPaws.zip(listOf(near, far)).forEach { (at, pose) ->
+                translate(left = at.x - 256f, top = at.y - 290f) {
+                    rotate(TwoPawsRotation, pivot = Offset(256f, 290f)) {
+                        scale(at.scale, at.scale, pivot = Offset(256f, 290f)) { drawPawShape(pose) }
                     }
                 }
             }
@@ -113,22 +141,29 @@ internal fun EtaThinkingMark(modifier: Modifier = Modifier, size: Dp = 18.dp) {
     EtaPaw(pose, modifier.size(size))
 }
 
-/** 首页爪印：掌心先落下，四颗脚趾依次带一点回弹地冒出来。减少动画时直接显示。 */
+/**
+ * 首页的两个脚印：左下那只先落（掌心先落，四颗脚趾依次带一点回弹地冒出来），右上那只跟上，
+ * 和启动画面同一个节奏。减少动画时直接显示。
+ */
 @Composable
-internal fun EtaPawArrival(modifier: Modifier = Modifier, size: Dp = 52.dp) {
+internal fun EtaPawArrival(modifier: Modifier = Modifier, size: Dp = 60.dp) {
     val motion = EtaTheme.motion
     val start = if (motion.reduceMotion) 1f else 0f
-    val pad = remember { Animatable(start) }
-    val toes = remember { List(4) { Animatable(start) } }
+    val pads = remember { List(2) { Animatable(start) } }
+    val toes = remember { List(2) { List(4) { Animatable(start) } } }
     LaunchedEffect(Unit) {
         if (motion.reduceMotion) return@LaunchedEffect
-        launch { pad.animateTo(1f, motion.pop()) }
-        delay(120)
-        toes.forEachIndexed { i, toe ->
-            launch { delay(i * 70L); toe.animateTo(1f, motion.pop()) }
+        pads.forEachIndexed { paw, pad ->
+            launch {
+                delay(paw * 330L)
+                launch { pad.animateTo(1f, motion.pop()) }
+                delay(110)
+                toes[paw].forEachIndexed { i, toe -> launch { delay(i * 45L); toe.animateTo(1f, motion.pop()) } }
+            }
         }
     }
-    val pose = remember { PawPose(appear = { toes[it].value }, padAppear = { pad.value }) }
+    val near = remember { PawPose(appear = { toes[0][it].value }, padAppear = { pads[0].value }) }
+    val far = remember { PawPose(appear = { toes[1][it].value }, padAppear = { pads[1].value }) }
     val name = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.app_name)
-    EtaPaw(pose, modifier.size(size).semantics { contentDescription = name })
+    Canvas(modifier.size(size).semantics { contentDescription = name }) { drawTwoPaws(near, far) }
 }

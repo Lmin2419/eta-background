@@ -62,7 +62,7 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 /** Miuix 大标题内缩 26，苹果对齐卡片边 16：差 10。见 [EtaCouiScaffold] 的顶栏。 */
 private val TopBarTitleShift = 10.dp
 
-/** 历史接口：COUI 主题会改按压效果、滚动回弹和选字颜色，页面内容要换回胖小胖的。换成 Miuix 后不再需要，保留名字。 */
+/** 历史接口：COUI 主题会改按压效果、滚动回弹和选字颜色，页面内容要换回 PANG 的。换成 Miuix 后不再需要，保留名字。 */
 internal class EtaContentLocals
 
 @Composable

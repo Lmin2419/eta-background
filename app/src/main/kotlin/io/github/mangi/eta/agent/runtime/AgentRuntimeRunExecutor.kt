@@ -454,7 +454,7 @@ internal class AgentRuntimeRunExecutor(
                 },
                 capabilitiesProvider = { AgentToolCapabilities.capture(appContext) },
                 scopedToolsFactory = { _, _, resourceScope ->
-                    // 胖小胖：子智能体不开界面租约，界面类调用由 SubagentToolGuard 在执行前拒绝。
+                    // PANG：子智能体不开界面租约，界面类调用由 SubagentToolGuard 在执行前拒绝。
                     val childLocalTools = createLocalTools(
                         targetBrowserRunId = resourceScope.browserRunId,
                         targetBrowserSessionProvider = resourceScope::acquireIsolatedBrowserSession,

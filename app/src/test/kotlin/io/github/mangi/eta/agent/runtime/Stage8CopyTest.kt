@@ -22,13 +22,14 @@ class Stage8CopyTest {
         return app.createConfigurationContext(Configuration(app.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) })
     }
 
-    @Test fun s10_7_settingsUseTheInstalledAppNameWithoutAnOldEditionOrChineseSpaces() {
+    // 2026121801 起名字是拉丁字母 PANG：和 App 里其他英文词（DSH、Root）一样，与汉字之间留一个空格。
+    @Test fun s10_7_settingsUseTheInstalledAppNameWithoutAnOldEditionAndSpacedLikeOtherLatinWords() {
         for (language in listOf("zh-CN", "zh-TW", "en")) {
             val c = context(language)
             for (id in listOf(R.string.overlay_settings_choose_app, R.string.overlay_settings_unavailable, R.string.execution_title)) {
                 val value = c.getString(id)
-                assertFalse(value, Regex("胖小胖\\s+(后台|後台|Background)").containsMatchIn(value))
-                if (language.startsWith("zh")) assertFalse(value, Regex("[\\p{IsHan}] +胖小胖|胖小胖 +[\\p{IsHan}]").containsMatchIn(value))
+                assertFalse(value, Regex("PANG\\s+(后台|後台|Background)").containsMatchIn(value))
+                if (language.startsWith("zh")) assertFalse(value, Regex("[\\p{IsHan}]PANG|PANG[\\p{IsHan}]|[\\p{IsHan}] {2,}PANG|PANG {2,}[\\p{IsHan}]").containsMatchIn(value))
             }
         }
     }

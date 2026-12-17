@@ -37,9 +37,9 @@ class MessageSelectionTest {
     )
 
     @Test fun plainTextFollowsConversationOrderWithSpeakerPrefixes() {
-        val text = selectionPlainText(messages, setOf("a2", "u1", "t1", "a1"), "我", "胖小胖")
-        assertEquals("我：第一个问题\n\n胖小胖：第一个回答\n\n胖小胖：第二个回答", text)
-        assertEquals("", selectionPlainText(messages, emptySet(), "我", "胖小胖"))
+        val text = selectionPlainText(messages, setOf("a2", "u1", "t1", "a1"), "我", "PANG")
+        assertEquals("我：第一个问题\n\nPANG：第一个回答\n\nPANG：第二个回答", text)
+        assertEquals("", selectionPlainText(messages, emptySet(), "我", "PANG"))
         // 角色对话用角色名。
         assertEquals("我：第二个问题", selectionPlainText(messages, setOf("u2"), "我", "小橘"))
     }

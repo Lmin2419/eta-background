@@ -23,7 +23,7 @@ internal object ProviderRequestHeaders {
         val profile = ProviderConnectionProfile.forAuthMode(authMode)
         if (profile != null) {
             require(customHeaders.none { isSubscriptionManagedHeader(it.name) }) {
-                "订阅连接的认证、Cookie 与路由请求头由胖小胖管理，不能自定义覆盖"
+                "订阅连接的认证、Cookie 与路由请求头由 PANG 管理，不能自定义覆盖"
             }
         }
         builder.set("User-Agent", "Eta")

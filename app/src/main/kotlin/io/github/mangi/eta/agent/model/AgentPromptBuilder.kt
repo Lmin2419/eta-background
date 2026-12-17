@@ -105,7 +105,7 @@ internal object AgentPromptBuilder {
         )
         if (config.terminalTools) {
             add(AgentMessage.system(
-                "胖小胖内置文件与终端工具，共用本次运行身份与工作区。" +
+                "PANG 内置文件与终端工具，共用本次运行身份与工作区。" +
                     "terminal 只需 command，结束即回收，不要用 & 起后台进程；action=open/session_id 复用 Shell；回复后还要继续的命令用 terminal_job，跨任务服务用 terminal_daemon。" +
                     "environment=android 操作 Android 宿主系统与设备（pm/am/dumpsys/settings/logcat）；" +
                     "environment=linux 使用设置中选定的完整 Linux 发行版，凡涉及代码开发、git 拉取/提交/diff、脚本、数据处理、编译、APK 逆向分析，终端与文件工具都显式传 environment=\"linux\"。" +

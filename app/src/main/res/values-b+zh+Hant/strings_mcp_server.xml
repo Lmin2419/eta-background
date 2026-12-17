@@ -5,7 +5,7 @@
     <string name="mcp_host_entry_summary">向外部 AI Agent 開放這台手機的工具</string>
     <string name="mcp_host_status_running">執行中</string>
     <string name="mcp_host_enable">啟用服務</string>
-    <string name="mcp_host_status_foreground_rejected">啟動失敗：系統拒絕了前景服務，請回到胖小胖介面裡重試</string>
+    <string name="mcp_host_status_foreground_rejected">啟動失敗：系統拒絕了前景服務，請回到 PANG 介面裡重試</string>
     <string name="mcp_host_status_bind_failed">啟動失敗：無法監聽連接埠</string>
     <string name="mcp_host_group_connection">連線</string>
     <string name="mcp_host_token">存取權杖</string>

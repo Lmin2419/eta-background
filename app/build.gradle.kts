@@ -40,13 +40,13 @@ android {
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        // etax: 独立包名，可与官方 Eta 共存；显示名统一为「胖小胖」
+        // etax: 独立包名，可与官方 Eta 共存；显示名统一为「PANG」（2026-12-17 起，原名胖小胖）
         applicationId = "io.github.mangi.etax"
-        manifestPlaceholders["etaxLabel"] = "胖小胖"
+        manifestPlaceholders["etaxLabel"] = "PANG"
         minSdk = 33
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026121708
+        versionCode = 2026121801
         versionName = "3.3.5"
 
         ndk {
@@ -179,7 +179,7 @@ androidComponents {
     onVariants { variant ->
         // Keep manifest metadata; downloads use the base product version and increasing code.
         variant.outputs.forEach { output ->
-            output.outputFileName.set(output.versionCode.map { "Pangxiaopang-$apkVersionName-$it.apk" })
+            output.outputFileName.set(output.versionCode.map { "PANG-$apkVersionName-$it.apk" })
         }
     }
 }

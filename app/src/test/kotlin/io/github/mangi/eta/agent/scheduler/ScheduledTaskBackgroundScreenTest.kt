@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** 胖小胖：定时任务的界面操作走后台虚拟屏（上游没有的组合）。 */
+/** PANG：定时任务的界面操作走后台虚拟屏（上游没有的组合）。 */
 @RunWith(RobolectricTestRunner::class)
 class ScheduledTaskBackgroundScreenTest {
     private fun context(caps: ScheduledTaskCapabilities) = ScheduledTaskRunContext(

@@ -23,7 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 电脑会话的提醒：一轮完成、需要审批、Agent 提问、出错。
  *
  * 只提醒 [DesktopLinkPrefs.reminds] 的会话（默认是在手机上发过消息的），正在手机上看的会话不提醒。
- * 用自己的通知类别，和胖小胖本机任务的完成横幅互不影响。
+ * 用自己的通知类别，和 PANG 本机任务的完成横幅互不影响。
  */
 internal class DesktopReminders(private val context: Context, private val scope: CoroutineScope) {
     private val jobs = ArrayList<Job>()
@@ -56,7 +56,7 @@ internal class DesktopReminders(private val context: Context, private val scope:
 
     private fun onTurn(turn: DesktopTurnEvent) {
         if (!wants(turn.sessionId)) return
-        // 停在胖小胖首页时，首页顶部已经弹出「已完成 · 查看」提示条（HomeDoneNotice），不再重复发通知。
+        // 停在 PANG 首页时，首页顶部已经弹出「已完成 · 查看」提示条（HomeDoneNotice），不再重复发通知。
         if (io.github.mangi.eta.agent.runtime.ForegroundConversation.homeVisible) return
         when (turn.reason) {
             "completed" -> if (prefs.remindCompleted) post(

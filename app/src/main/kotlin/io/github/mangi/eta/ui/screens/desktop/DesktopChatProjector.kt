@@ -28,7 +28,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** 把桌面会话镜像投影为胖小胖现有聊天界面使用的消息模型，界面组件因此原样复用。 */
+/** 把桌面会话镜像投影为 PANG 现有聊天界面使用的消息模型，界面组件因此原样复用。 */
 internal object DesktopChatProjector {
     private val lenientJson = Json { isLenient = true }
 

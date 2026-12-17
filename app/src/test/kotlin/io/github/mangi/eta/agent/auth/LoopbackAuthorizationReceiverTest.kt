@@ -36,7 +36,7 @@ class LoopbackAuthorizationReceiverTest {
                     assertEquals(200, connection.responseCode)
                     val bytes = connection.inputStream.use { it.readBytes() }
                     assertEquals(bytes.size, connection.contentLength)
-                    assertTrue(bytes.toString(Charsets.UTF_8).contains("<title>胖小胖</title>"))
+                    assertTrue(bytes.toString(Charsets.UTF_8).contains("<title>PANG</title>"))
                 } finally { connection.disconnect() }
                 assertEquals("test", future.get(3, TimeUnit.SECONDS))
                 assertThrows(java.io.IOException::class.java) {

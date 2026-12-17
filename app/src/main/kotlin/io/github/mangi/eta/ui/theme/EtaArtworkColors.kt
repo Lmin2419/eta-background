@@ -14,7 +14,7 @@ internal object EtaArtworkColors {
         Color(0xFF3C8262),
     )
 
-    /** 胖小胖爪印的珊瑚橘（扁平纯色，和桌面图标、ic_eta_mark 同色）。 */
+    /** PANG 爪印的珊瑚橘（扁平纯色，和桌面图标、ic_eta_mark 同色）。 */
     val Paw = Color(0xFFD97757)
 
     val CaramelSwatch = Color(0xFFD97757)

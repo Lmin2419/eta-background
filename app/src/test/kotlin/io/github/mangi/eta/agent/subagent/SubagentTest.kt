@@ -107,7 +107,7 @@ class SubagentTest {
             )
         }
 
-        // 胖小胖：界面操作只走主任务的后台屏，子智能体不论只读与否都拦下（含我们的常用任务库写入）。
+        // PANG：界面操作只走主任务的后台屏，子智能体不论只读与否都拦下（含我们的常用任务库写入）。
         for (readonly in listOf(false, true)) {
             for (guiTool in listOf("observe_screen", "tap_element", "launch_app", "swipe", "release_gui", "screen_open", "present_to_user")) {
                 val reject = SubagentToolGuard.evaluate(guiTool, "{}", readonly) as ToolExecutionDecision.Reject

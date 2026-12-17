@@ -420,7 +420,7 @@ internal object SpeechModelCatalog {
             supportsModelSelection = true,
             supportsOpenAiLanguage = true,
         )
-        // 胖小胖：系统语音识别、借用已配置模型服务的语音不走这份目录，也没有模型可选。
+        // PANG：系统语音识别、借用已配置模型服务的语音不走这份目录，也没有模型可选。
         AsrProvider.SYSTEM, AsrProvider.BOUND -> AsrCapabilities(
             streaming = false,
             supportsModelSelection = false,

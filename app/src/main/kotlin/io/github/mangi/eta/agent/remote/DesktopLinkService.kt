@@ -55,7 +55,7 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  * 电脑同步的常驻连接：开关打开且已配对时运行，进程在后台也保持与电脑的连接，
  * 让提醒、审批和「打开即见」不用等重连。
  *
- * 和胖小胖本机任务完全分开：独立的通知类别，默认静默、低优先级，不显示流光和流体云
+ * 和 PANG 本机任务完全分开：独立的通知类别，默认静默、低优先级，不显示流光和流体云
  * （电脑上的任务可能一直在跑），这些都在「设置 → 电脑」里单独打开。
  */
 internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistryOwner {
@@ -412,7 +412,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                     }
                 }
 
-        /** 电脑同步的通知类别，与胖小胖本机任务的类别分开，可在系统设置里单独管理。 */
+        /** 电脑同步的通知类别，与 PANG 本机任务的类别分开，可在系统设置里单独管理。 */
         fun ensureChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
             val group = context.getString(R.string.desktop_link_channel_group)

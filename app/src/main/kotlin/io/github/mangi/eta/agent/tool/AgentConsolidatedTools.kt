@@ -257,7 +257,7 @@ internal object AgentConsolidatedTools {
             ),
             "package_name" to setOf("notification_history", "active_notifications"),
             "max_age_hours" to setOf("notification_history"),
-            // 胖小胖：通知历史支持固定时间段和游标翻页。
+            // PANG：通知历史支持固定时间段和游标翻页。
             "cursor" to setOf("notification_history"),
             "match" to setOf("media", "files"),
             "start_time" to setOf(

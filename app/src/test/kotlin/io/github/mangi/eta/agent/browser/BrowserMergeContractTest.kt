@@ -42,7 +42,7 @@ class BrowserMergeContractTest {
                 "actions",
                 JSONArray()
                     .put(JSONObject().put("action", "snapshot"))
-                    .put(JSONObject().put("action", "fill").put("ref", "e3").put("snapshot_id", "s1").put("text", "胖小胖"))
+                    .put(JSONObject().put("action", "fill").put("ref", "e3").put("snapshot_id", "s1").put("text", "PANG"))
                     .put(JSONObject().put("action", "click").put("ref", "f1:e2").put("snapshot_id", "s1"))
                     .put(JSONObject().put("action", "wait_for").put("text", "完成"))
                     .put(JSONObject().put("action", "set_viewport_mode").put("mode", "mobile")),

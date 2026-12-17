@@ -608,7 +608,7 @@ internal object ScheduledTaskRunner {
 
     /**
      * 仅当设备处于锁屏状态，且这个任务不能走后台虚拟屏时，避免后台强闯物理主屏。
-     * 胖小胖的后台虚拟屏靠 Root 引擎，主屏锁着也能操作，所以任务开着「后台虚拟屏」且有 Root 时照常执行。
+     * PANG 的后台虚拟屏靠 Root 引擎，主屏锁着也能操作，所以任务开着「后台虚拟屏」且有 Root 时照常执行。
      */
     private fun shouldDeferLockedGuiTask(context: Context, task: ScheduledTask): Boolean {
         val keyguard = context.getSystemService(KeyguardManager::class.java)

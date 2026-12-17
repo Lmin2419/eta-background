@@ -59,7 +59,7 @@ import top.yukonga.miuix.kmp.basic.Text
 private const val GALLERY_COLUMNS = 3
 
 /**
- * 已生成图片画廊（胖小胖样式）：三列方格，点开全屏看大图（大图里可保存、分享），长按删一张，右上角清空全部。
+ * 已生成图片画廊（PANG 样式）：三列方格，点开全屏看大图（大图里可保存、分享），长按删一张，右上角清空全部。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

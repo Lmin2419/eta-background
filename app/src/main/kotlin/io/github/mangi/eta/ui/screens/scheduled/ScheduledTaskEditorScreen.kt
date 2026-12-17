@@ -81,7 +81,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 
 /**
- * 新建 / 编辑定时任务（胖小胖样式）。上游 a4169ba0 的编辑页逻辑原样保留，界面换成我们的分组卡片；
+ * 新建 / 编辑定时任务（PANG 样式）。上游 a4169ba0 的编辑页逻辑原样保留，界面换成我们的分组卡片；
  * 另加「界面操作走后台虚拟屏」：开着时界面操作放到后台虚拟屏，锁屏也能执行。
  */
 @OptIn(ExperimentalLayoutApi::class)

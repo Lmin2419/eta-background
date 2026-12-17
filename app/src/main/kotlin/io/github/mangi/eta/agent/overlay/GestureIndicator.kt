@@ -1058,7 +1058,7 @@ private class GestureFallbackCanvasView(
         return (a shl 24) or (color and 0x00FFFFFF)
     }
 
-    // 胖小胖沿用原来的手势蓝，不跟系统取色（小米等机型的系统强调色可能是橙、绿，和流光不搭）。
+    // PANG 沿用原来的手势蓝，不跟系统取色（小米等机型的系统强调色可能是橙、绿，和流光不搭）。
     @Suppress("UNUSED_PARAMETER")
     private fun resolveFallbackAccentColor(context: Context): Int = 0xFF2879FB.toInt()
 }

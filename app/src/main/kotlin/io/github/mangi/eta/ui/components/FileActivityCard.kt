@@ -407,7 +407,7 @@ internal fun FileActivitySheet(
     title: String,
     onDismiss: () -> Unit,
 ) {
-    // 胖小胖：用统一的 EtaSheet（标题栏、✕、半屏 / 全屏切换都和其他面板一致）。
+    // PANG：用统一的 EtaSheet（标题栏、✕、半屏 / 全屏切换都和其他面板一致）。
     EtaSheet(
         show = show,
         title = title,
@@ -1138,7 +1138,7 @@ private fun highlightQueryText(
 private const val LONG_LINE_FOOTER_THRESHOLD = 46
 private const val MAX_GREP_HIGHLIGHTS_PER_LINE = 16
 
-/** 胖小胖：上游按 Miuix 配色写，这里映射到我们的颜色规范，卡片其余代码不用改。 */
+/** PANG：上游按 Miuix 配色写，这里映射到我们的颜色规范，卡片其余代码不用改。 */
 private data class FileActivityColors(
     val onSurface: Color,
     val onSurfaceSecondary: Color,
@@ -1167,7 +1167,7 @@ private fun fileActivityColors(): FileActivityColors {
     )
 }
 
-/** 胖小胖：面板里的切换胶囊（自动换行）。上游的 ChoiceChip 来自我们没合的界面重构，这里按我们的颜色写一个；可点区域 44pt。 */
+/** PANG：面板里的切换胶囊（自动换行）。上游的 ChoiceChip 来自我们没合的界面重构，这里按我们的颜色写一个；可点区域 44pt。 */
 @Composable
 private fun FileActivityChoicePill(
     text: String,

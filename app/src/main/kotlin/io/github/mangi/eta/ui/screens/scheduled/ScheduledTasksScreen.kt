@@ -54,7 +54,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 定时任务列表（胖小胖样式）：上游 a4169ba0 的双风格页面换成我们的 Miuix 骨架 + Eta 分组卡片。
+ * 定时任务列表（PANG 样式）：上游 a4169ba0 的双风格页面换成我们的 Miuix 骨架 + Eta 分组卡片。
  * 顶部一条系统权限提醒（电池无限制、精确闹钟、通知），中间是全部任务，底部是快速开始模板。
  */
 /** 定时任务列表的数据（任务、正在跑的、健康检查、当前时间）和开关操作；整页和「任务」标签的「定时」分页共用。 */

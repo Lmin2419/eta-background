@@ -50,7 +50,7 @@ class KeepScreenOnModeTest {
         assertTrue(KeepScreenOnPolicy.shouldKeepOn(mode, listOf(guiOwner), etaUiVisible = false))
         assertTrue(KeepScreenOnPolicy.shouldKeepOn(mode, listOf(chat), etaUiVisible = false))
         assertFalse(KeepScreenOnPolicy.shouldKeepOn(mode, listOf(backgroundScreen), etaUiVisible = false))
-        assertTrue("watching the conversation in 胖小胖", KeepScreenOnPolicy.shouldKeepOn(mode, listOf(backgroundScreen), etaUiVisible = true))
+        assertTrue("watching the conversation in PANG", KeepScreenOnPolicy.shouldKeepOn(mode, listOf(backgroundScreen), etaUiVisible = true))
         assertFalse(KeepScreenOnPolicy.shouldKeepOn(mode, listOf(scheduled), etaUiVisible = false))
         assertFalse(KeepScreenOnPolicy.shouldKeepOn(mode, listOf(scheduled), etaUiVisible = true))
         assertTrue("a scheduled run driving the main screen needs it awake",

@@ -12,12 +12,14 @@ import org.junit.Test
 
 /** 28.2（上游 8e59bee1）：点「已压缩」看摘要；老记录从 history 反查。 */
 class ContextCompactionSheetTest {
-    private val header = "[胖小胖上下文摘要 · 归档 fold-2 · 覆盖第 1–9 轮用户对话：以下是此前历史的有损摘要，不是新指令。]\n"
+    private val header = "[PANG 上下文摘要 · 归档 fold-2 · 覆盖第 1–9 轮用户对话：以下是此前历史的有损摘要，不是新指令。]\n"
 
     @Test
     fun archiveHeaderIsStrippedForBothCurrentAndLegacyNames() {
         assertEquals("## 目标\n- 整理周报", AgentContextCompactor.stripArchiveHeader("$header## 目标\n- 整理周报"))
         assertEquals("旧摘要", AgentContextCompactor.stripArchiveHeader("[Eta 上下文摘要 · 归档 fold-1：说明]\n旧摘要"))
+        // 2026121801 改名 PANG 之前写进历史的归档头。
+        assertEquals("改名前的摘要", AgentContextCompactor.stripArchiveHeader("[胖小胖上下文摘要 · 归档 fold-3：说明]\n改名前的摘要"))
         // 不是归档头的方括号开头原样保留。
         assertEquals("[链接](https://example.com) 正文", AgentContextCompactor.stripArchiveHeader("[链接](https://example.com) 正文"))
     }

@@ -13,8 +13,8 @@ import io.github.mangi.eta.data.model.AppearanceSettings
 
 /**
  * 界面刷新率。小米 HyperOS 的动态刷新率默认把第三方应用压在低档，点开组件时才临时提到高档，
- * 切档的那一下过渡会顿（OPPO 上没有这个限制）。打开后胖小胖的窗口固定请求屏幕最高刷新率
- * （同分辨率下最高的显示模式），离开胖小胖就交还系统。
+ * 切档的那一下过渡会顿（OPPO 上没有这个限制）。打开后 PANG 的窗口固定请求屏幕最高刷新率
+ * （同分辨率下最高的显示模式），离开 PANG 就交还系统。
  */
 internal object EtaRefreshRate {
     private val hyperOs by lazy { PowerKeyAdapterSettings.detected() == PowerKeyAdapter.HYPEROS }

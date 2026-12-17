@@ -3,7 +3,7 @@ package io.github.mangi.eta.assistant
 /**
  * HyperOS（小米、红米、POCO）的长按电源键：小米不看 AOSP 的 `power_button_long_press`，而是看系统设置
  * `long_press_power_key`（「快捷手势 › 长按电源键」）。默认是 `launch_voice_assistant`（唤醒小爱），
- * 改成 `launch_google_search` 时系统呼出**当前的默认数字助理**——胖小胖由 [NativeAssistantSetup] 设为默认助理。
+ * 改成 `launch_google_search` 时系统呼出**当前的默认数字助理**——PANG 由 [NativeAssistantSetup] 设为默认助理。
  * 只改这一项，改前备份原值，恢复时原样写回。
  */
 internal object HyperPowerContract {

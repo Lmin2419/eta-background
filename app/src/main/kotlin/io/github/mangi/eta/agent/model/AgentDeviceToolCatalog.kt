@@ -328,7 +328,7 @@ internal object AgentDeviceToolCatalog {
         JSONObject().put("type", "boolean").put("description", description)
 
     private fun userId(): JSONObject =
-        integer("Android 用户编号，默认胖小胖所属用户；其他用户或工作资料返回 USER_SCOPE_UNSUPPORTED", 0, Int.MAX_VALUE)
+        integer("Android 用户编号，默认 PANG 所属用户；其他用户或工作资料返回 USER_SCOPE_UNSUPPORTED", 0, Int.MAX_VALUE)
 
     private fun integer(description: String, minimum: Int, maximum: Int): JSONObject =
         JSONObject()

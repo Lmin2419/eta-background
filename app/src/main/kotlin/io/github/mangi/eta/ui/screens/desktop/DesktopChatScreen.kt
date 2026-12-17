@@ -87,7 +87,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.UUID
 
 /**
- * 电脑端会话：消息流、输入栏、队列条与模型选择全部复用胖小胖原有聊天组件，
+ * 电脑端会话：消息流、输入栏、队列条与模型选择全部复用 PANG 原有聊天组件，
  * 只是动作改为发给桌面 DSH 执行。
  */
 @Composable

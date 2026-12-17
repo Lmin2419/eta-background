@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 胖小胖按自己的样式重写的上游页面（定时任务、AI 生图）能在浅色 / 深色下正常画出来，
+ * PANG 按自己的样式重写的上游页面（定时任务、AI 生图）能在浅色 / 深色下正常画出来，
  * 编辑页点「触发时间」弹出的 COUI 2.1.0 时间滚轮也能画出来。截图在 build/reports/eta-stage3/。
  */
 @RunWith(RobolectricTestRunner::class)

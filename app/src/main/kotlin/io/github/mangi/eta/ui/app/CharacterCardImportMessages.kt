@@ -6,8 +6,8 @@ import io.github.mangi.eta.core.AppStrings
 /** 导入只公开受控分类，文件内容与底层异常文本不进入界面。 */
 internal fun characterCardImportMessage(code: String?): String? = when (code) {
     "CARD_QR_MISSING" -> AppStrings.get(R.string.role_qr_missing, "未找到可识别的二维码，请选择清晰的原图。")
-    "CARD_QR_FOREIGN" -> AppStrings.get(R.string.role_qr_foreign, "这个二维码不是胖小胖角色卡。")
-    "CARD_LINK_INVALID" -> AppStrings.get(R.string.role_link_invalid, "请输入完整的胖小胖角色链接。")
+    "CARD_QR_FOREIGN" -> AppStrings.get(R.string.role_qr_foreign, "这个二维码不是 PANG 角色卡。")
+    "CARD_LINK_INVALID" -> AppStrings.get(R.string.role_link_invalid, "请输入完整的 PANG 角色链接。")
     "CARD_LINK_TOO_LARGE" -> AppStrings.get(R.string.role_link_large, "角色卡太大，请使用文件分享。")
     "CARD_V3_INVALID" -> AppStrings.get(
         R.string.character_import_error_v3_invalid,
