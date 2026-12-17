@@ -510,7 +510,7 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
                 items = targets.map { stringResource(it.second) }, selectedIndex = targets.indexOfFirst { it.first == draft.targetKind },
                 onSelectedIndexChange = { draft = draft.copy(targetKind = targets[it].first) })
             if (reminders && schedule != null) {
-                Text(listOfNotNull(schedule.target.sessionId?.let { id -> DesktopBridge.sessions.value.rows.firstOrNull { it.id == id }?.title?.takeIf(String::isNotBlank) },
+                Text(listOfNotNull(schedule.target.sessionId?.let { id -> sessions.rows.firstOrNull { it.id == id }?.title?.takeIf(String::isNotBlank) },
                     stringResource(R.string.desktop_schedule_reminders_fixed)).joinToString(" · "),
                     style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
             } else if (draft.targetKind == "session") {
