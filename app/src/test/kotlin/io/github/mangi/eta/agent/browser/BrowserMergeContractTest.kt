@@ -1,6 +1,9 @@
 package io.github.mangi.eta.agent.browser
 
+import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.model.AgentBrowserToolCatalog
+import io.github.mangi.eta.ui.components.browserCompanionPaneWidth
+import io.github.mangi.eta.ui.components.isBrowserCompanionSupported
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -77,5 +80,18 @@ class BrowserMergeContractTest {
             assertTrue(script.contains("' >>> '"))
             assertFalse(script.contains("document.querySelector(SEL)"))
         }
+    }
+
+    @Test
+    fun companionPaneUsesChatAreaWidthSoTheDockedConversationListDoesNotSqueezeChat() {
+        // 900dp 窗口：左侧 320dp 会话栏常驻，聊天区只有 580dp，改用输入框上方的浏览舞台。
+        assertFalse(isBrowserCompanionSupported(900.dp - 320.dp))
+        assertFalse(isBrowserCompanionSupported(380.dp))
+        // 1280dp 横屏平板：聊天区 960dp，放伴随栏后聊天仍至少 460dp。
+        val chatArea = 1280.dp - 320.dp
+        assertTrue(isBrowserCompanionSupported(chatArea))
+        assertTrue(chatArea - browserCompanionPaneWidth(chatArea) >= 460.dp)
+        assertEquals(380.dp, browserCompanionPaneWidth(840.dp))
+        assertEquals(540.dp, browserCompanionPaneWidth(2000.dp))
     }
 }

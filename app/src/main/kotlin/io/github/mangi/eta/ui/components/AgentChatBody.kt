@@ -26,6 +26,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -221,9 +222,11 @@ internal fun AgentChatBody(
     val browserSession = LocalAgentBrowserSession.current
     val browserSnapshot = browserSession?.snapshots?.collectAsState()?.value
         ?: BrowserSessionSnapshot()
-    // 宽屏（≥840dp）在聊天右侧放伴随浏览器；手机由输入框上方的浏览舞台承接。
+    // 聊天区本身够宽（≥840dp）才在右侧放伴随浏览器；手机由输入框上方的浏览舞台承接。
+    // 按聊天区宽度而不是窗口宽度判断：宽屏左侧常驻 320dp 会话栏，840–1160dp 的窗口里再放伴随栏会把聊天挤得太窄。
     val windowWidthDp = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
-    val isCompanionSupported = windowWidthDp >= BrowserCompanionMinWindowWidth
+    var chatAreaWidthDp by remember { mutableStateOf(windowWidthDp) }
+    val isCompanionSupported = isBrowserCompanionSupported(chatAreaWidthDp)
     var companionDismissed by rememberSaveable(browserSession.hashCode()) { mutableStateOf(false) }
     var companionHadStreaming by remember(browserSession) { mutableStateOf(isStreaming) }
     var companionActiveInTurn by remember(browserSession) { mutableStateOf(browserSnapshot.isAgentActive) }
@@ -352,7 +355,9 @@ internal fun AgentChatBody(
         LocalRecheckAction provides recheck, LocalTurnSegments provides segmentsOf, LocalMessageSelection provides selection) {
     SpeechPlaybackHost {
         SpeechAutoReadAloud(messages = messages, isStreaming = isStreaming)
-        Row(modifier = modifier.fillMaxSize()) {
+        Row(modifier = modifier.fillMaxSize().onSizeChanged { size ->
+            chatAreaWidthDp = with(density) { size.width.toDp() }
+        }) {
         AgentChatScaffold(
             visibleMessages = visibleMessages,
             hasMessages = visibleMessages.isNotEmpty() || hasEarlierMessages,
@@ -457,7 +462,7 @@ internal fun AgentChatBody(
                             browserSession.releaseIdlePageAsync()
                         }
                     },
-                    modifier = Modifier.width((windowWidthDp * 0.44f).coerceIn(380.dp, 540.dp)),
+                    modifier = Modifier.width(browserCompanionPaneWidth(chatAreaWidthDp)),
                 )
             }
         }
@@ -1601,6 +1606,12 @@ private fun AgentChatBottomBar(
 
 /** 窗口宽度达到这个值时，浏览器以右侧伴随栏出现（与上游宽屏停靠阈值一致）。 */
 internal val BrowserCompanionMinWindowWidth = 840.dp
+
+/** 聊天区（不含左侧常驻会话栏）够宽时才放伴随浏览器。 */
+internal fun isBrowserCompanionSupported(chatAreaWidth: Dp): Boolean = chatAreaWidth >= BrowserCompanionMinWindowWidth
+
+/** 伴随栏取聊天区的 44%，限制在 380–540dp，聊天至少留 460dp。 */
+internal fun browserCompanionPaneWidth(chatAreaWidth: Dp): Dp = (chatAreaWidth * 0.44f).coerceIn(380.dp, 540.dp)
 
 private const val BOTTOM_FOLLOW_RESPONSE_SECONDS = 0.085f
 private const val BOTTOM_FOLLOW_MAX_FRAME_SECONDS = 0.05f
