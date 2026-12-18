@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121801 · Renamed to PANG: a two-paw icon and a serif home greeting**
+**3.3.5 · 2026121802 · First cut of the new UI: home composer, sidebar and an icon-only tab bar**
 
-The app is now called PANG instead of 胖小胖, across all three languages, notifications, permission text and prompts. The package name is unchanged, so it installs over the old build and existing compaction summaries and character cards keep working. The launcher icon, status-bar icon, splash animation and home mark are now two paw prints walking up-right, landing one after the other at launch. The home greeting and the PANG title in the sidebar use a subset of Source Han Serif (PangSerif, SIL OFL 1.1). This is the first phase of redesign plan 30.
+Follows redesign plan 30: the home screen is two paw prints, a serif greeting and a composer card; the menu button slides out a sidebar with pinned and recent chats, more destinations, settings and a new-chat button. The tab bar is Chats plus three slots (Projects, Computer and Tasks by default), icon-only, and you can hold and slide across it to switch. The Me tab is gone: the default-model card and related rows moved to the top of Settings, and a new Projects page lists each project. Primary buttons are now black, your messages sit in a light blue-grey bubble, dark mode is a warm near-black, the four themes collapsed into one (accent colour kept), and frosted glass is retired. Also fixed: on HyperOS a finished phone task left its old island behind and overlapped the computer chip, which stopped lock-screen alerts; and a computer session whose subagents are still working now stays running on the phone (computer plugin 1.1.0).
 
-[Download the signed APK: PANG-3.3.5-2026121801.apk](https://github.com/Lmin2419/eta-background/actions/runs/50088613007) · [Changelog](etax/README.md#release-2026121801)
+[Download the signed APK: PANG-3.3.5-2026121802.apk](https://github.com/Lmin2419/eta-background/actions/runs/50213976929) · [Changelog](etax/README.md#release-2026121802)
 
 ## What this branch adds
 
