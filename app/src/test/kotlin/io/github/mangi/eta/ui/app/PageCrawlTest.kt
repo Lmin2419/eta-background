@@ -64,7 +64,11 @@ class PageCrawlTest {
 
     @Test fun home() = run("home", AppRoute.Home)
 
-    @Test fun meTab() = crawlAll("me", listOf(PageCrawler(AppRoute.Home, skip, prepare = { it.tapControl("我[Tab]") })))
+    /** 侧栏（2026121802 起取代「我」页）：置顶、最近、「更多」里的各个入口，底部设置、搜索、新对话。 */
+    @Test fun sidebar() {
+        seedConversations()
+        crawlAll("sidebar", listOf(PageCrawler(AppRoute.Home, skip, prepare = { it.tapControl("打开侧栏[Button]") })))
+    }
 
     /** 有消息的对话：消息长按菜单（复制、选择文字、删除、重新生成…）和顶栏菜单。 */
     @Test fun chatConversation() {
@@ -72,10 +76,13 @@ class PageCrawlTest {
         crawlAll("chat", listOf(PageCrawler(AppRoute.Home, skip, conversationId = "crawl-a")))
     }
 
-    /** 全部对话：每行点开、长按菜单（重命名、置顶、分组、删除…）、最近删除。 */
+    /** 全部对话（从侧栏「最近 · 查看全部」进）：每行点开、长按菜单（重命名、置顶、分组、删除…）、最近删除。 */
     @Test fun conversationPane() {
         seedConversations()
-        crawlAll("pane", listOf(PageCrawler(AppRoute.Home, skip, prepare = { it.tapControl("全部对话[Button]") })))
+        crawlAll("pane", listOf(PageCrawler(AppRoute.Home, skip, prepare = {
+            it.tapControl("打开侧栏[Button]")
+            it.tapControl("查看全部[Button]")
+        })))
     }
 
     private fun seedConversations() {

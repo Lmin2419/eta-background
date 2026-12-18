@@ -102,7 +102,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         drainStarted()
     }
 
-    /** 点一下主窗口里名字是 [key] 的控件（给 [prepare] 用，比如先切到「我」标签）。 */
+    /** 点一下主窗口里名字是 [key] 的控件（给 [prepare] 用，比如先打开侧栏）。 */
     fun tapControl(key: String) {
         val node = visibleControls().firstOrNull { it.first == key }?.second ?: error("没有控件 $key：" + keys())
         act(key, node)
