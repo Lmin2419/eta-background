@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121802 · First cut of the new UI: home composer, sidebar and an icon-only tab bar**
+**3.3.5 · 2026121803 · Desktop sessions: branches no longer spin their ancestors**
 
-Follows redesign plan 30: the home screen is two paw prints, a serif greeting and a composer card; the menu button slides out a sidebar with pinned and recent chats, more destinations, settings and a new-chat button. The tab bar is Chats plus three slots (Projects, Computer and Tasks by default), icon-only, and you can hold and slide across it to switch. The Me tab is gone: the default-model card and related rows moved to the top of Settings, and a new Projects page lists each project. Primary buttons are now black, your messages sit in a light blue-grey bubble, dark mode is a warm near-black, the four themes collapsed into one (accent colour kept), and frosted glass is retired. Also fixed: on HyperOS a finished phone task left its old island behind and overlapped the computer chip, which stopped lock-screen alerts; and a computer session whose subagents are still working now stays running on the phone (computer plugin 1.1.0).
+A branched desktop session (the desktop's Branch action) that was running, especially with background subagents, used to make every session it was branched from show as running, and the phone hid branched sessions as if they were subagents. Only real subagents now count toward a parent's "still running"; branches are sessions of their own and are listed, shown as running and notified on their own. Update the desktop plugin to 1.1.1.
 
-[Download the signed APK: PANG-3.3.5-2026121802.apk](https://github.com/Lmin2419/eta-background/actions/runs/50213976929) · [Changelog](etax/README.md#release-2026121802)
+[Download the signed APK: PANG-3.3.5-2026121803.apk](https://github.com/Lmin2419/eta-background/actions/runs/50233833431) · [Changelog](etax/README.md#release-2026121803)
 
 ## What this branch adds
 
