@@ -234,3 +234,7 @@ DSH 的后台子代理不挡父会话：父会话派出子代理后这一轮就�
 - `turn` 推送多 `subagentsRunning`：这一轮结束时还有子代理在跑，任务没做完，手机不弹「已完成」。
 - `sessions.subagents` 里，自己空闲但下面还有子代理在跑的子代理也算 `running:true`，并带 `subagentsRunning`。
 - `hello.features` 增加 `subagents-running`。
+
+## 1.1.1 修正（分支不是子代理）
+
+`SessionRow.parentId` 有两种来源：子代理（同时带 `subagent:true`）和电脑上「分支」出来的会话（`sessions.fork`，只带 `parentId`，指向分出它的会话）。1.1.0 的 `sessions.list` 把带 `parentId` 的行都当成子代理算进上级的 `subagentsRunning`，分支在跑时它上游的会话一路都被推成运行中。1.1.1 起只有 `subagent:true` 的行参与计数；分支是独立会话，手机照常列出（2026121803 起）。

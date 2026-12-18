@@ -188,7 +188,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     private fun summarize(state: DesktopBridgeClient.State, sessions: DesktopSessionsState, prefs: DesktopLinkPrefs): LinkSummary {
         val running = sessions.rows
-            .filter { it.busy && !it.subagent && it.parentId == null && !it.archived }
+            .filter { it.busy && !it.subagent && !it.archived }
             .map { it.title?.takeIf(String::isNotBlank) ?: getString(R.string.desktop_untitled) }
         val phase = when (state) {
             is DesktopBridgeClient.State.Connected -> Phase.Connected

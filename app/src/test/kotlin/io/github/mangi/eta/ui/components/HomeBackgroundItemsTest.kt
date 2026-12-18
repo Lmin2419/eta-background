@@ -39,9 +39,10 @@ class HomeBackgroundItemsTest {
     }
 
     @Test fun runningDesktopSessionsAreShownOnlyWhileConnectedAndFresh() {
+        // d 是从 a「分支」出来的会话：带着来源 parentId，但不是子代理，照常算运行中（2026121803）。
         val state = DesktopSessionsState(rows = listOf(row("a"), row("b", running = false), row("c", subagent = true),
-            row("d", parent = "a"), row("e", archived = true)), loaded = true)
-        assertEquals(listOf("a"), desktopRunningSessions(state, connected = true).map { it.id })
+            row("d", parent = "a"), row("e", archived = true), row("f", subagent = true, parent = "a")), loaded = true)
+        assertEquals(listOf("a", "d"), desktopRunningSessions(state, connected = true).map { it.id })
         assertTrue("offline: no stale running sessions", desktopRunningSessions(state, connected = false).isEmpty())
         assertTrue("cached list is not trusted", desktopRunningSessions(state.copy(cached = true), connected = true).isEmpty())
     }
@@ -60,12 +61,13 @@ class HomeBackgroundItemsTest {
     }
 
     @Test fun desktopTurnsBecomeDoneOrFailedNotices() {
-        val rows = listOf(row("a"), row("sub", subagent = true))
+        val rows = listOf(row("a"), row("sub", subagent = true, parent = "a"), row("branch", parent = "a"))
         val done = desktopDoneNotice(turn("a", "completed"), rows)!!
         assertTrue(done.desktop); assertFalse(done.failed); assertEquals("a", done.target); assertEquals("电脑会话 a", done.title)
         assertTrue(desktopDoneNotice(turn("a", "error"), rows)!!.failed)
         assertNull("stopped by the user", desktopDoneNotice(turn("a", "aborted"), rows))
         assertNull("subagents report inside their parent", desktopDoneNotice(turn("sub", "completed"), rows))
+        assertEquals("a branch is a conversation of its own", "branch", desktopDoneNotice(turn("branch", "completed"), rows)!!.target)
         // 插件 1.1.0：这一轮结束时子代理还在后台跑，任务没做完，不提示「已完成」；失败照常提示。
         assertNull(desktopDoneNotice(turn("a", "completed").copy(subagentsRunning = 2), rows))
         assertTrue(desktopDoneNotice(turn("a", "error").copy(subagentsRunning = 2), rows)!!.failed)

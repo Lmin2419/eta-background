@@ -134,7 +134,7 @@ internal fun DesktopDiagnostics() {
     val sessions by DesktopBridge.sessions.collectAsState()
     val info = server ?: return
     val rows = sessions.rows
-    val visible = rows.count { !it.blank && !it.archived && !it.subagent && it.parentId == null }
+    val visible = rows.count { !it.blank && !it.archived && !it.subagent }
     val runtime = when (info.runtime) {
         "desktop" -> stringResource(R.string.desktop_runtime_desktop)
         "node" -> stringResource(R.string.desktop_runtime_node)

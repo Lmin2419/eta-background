@@ -1542,6 +1542,51 @@ test('a parent whose turn ended keeps announcing its subagents at work until the
   await handle.close()
 })
 
+/** A branch chain `b0` → `b1` → `b2` (desktop 分支) and `b2`'s own subagent `k2`. */
+function branches(id) {
+  if (id === 'b1') return { header: { parentSession: 'b0' } }
+  if (id === 'b2') return { header: { parentSession: 'b1' } }
+  if (id === 'k2') return { header: { origin: 'subagent', parentSession: 'b2' } }
+  return { header: {} }
+}
+
+test('a branch at work does not keep the Sessions it was branched from busy', async () => {
+  const { fake, bridge, handle, url } = await setup({ sessionOf: branches })
+  const row = (sessionId, running, extra = {}) =>
+    ({ sessionId, updatedAt: 5, running, blank: false, agentAvailable: true, projections: { values: { title: sessionId } }, ...extra })
+  fake.controller.list = async () => ({ items: [
+    row('b0', false),
+    row('b1', false, { parentSessionId: 'b0' }),
+    row('b2', true, { parentSessionId: 'b1' }),
+    row('k2', true, { parentSessionId: 'b2', origin: 'subagent' }),
+  ] })
+  const c = await connect(url)
+  await c.call('hello')
+  const list = await c.call('sessions.list')
+  const byId = id => list.sessions.find(r => r.id === id)
+  // Branches keep their source as `parentId` but are not subagents; only the subagent counts.
+  assert.equal(byId('b1').parentId, 'b0')
+  assert.equal('subagent' in byId('b1'), false)
+  assert.equal(byId('b2').subagentsRunning, 1)
+  assert.equal('subagentsRunning' in byId('b1'), false)
+  assert.equal('subagentsRunning' in byId('b0'), false)
+  assert.equal(bridge.busy('b1'), false)
+  assert.equal(bridge.busy('b0'), false)
+  // Live status: the branch and its subagent run, then the branch's turn ends.
+  bridge.onStatus('b2', true)
+  bridge.onStatus('k2', true)
+  bridge.onStatus('b2', false)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'b2' && m.running === false),
+    { t: 'status', sessionId: 'b2', running: false, subagentsRunning: 1 })
+  bridge.onStatus('k2', false)
+  assert.deepEqual(await c.next(m => m.t === 'status' && m.sessionId === 'b2' && !('subagentsRunning' in m)),
+    { t: 'status', sessionId: 'b2', running: false })
+  await new Promise(resolve => setTimeout(resolve, 50))
+  assert.equal(c.messages.some(m => m.t === 'status' && (m.sessionId === 'b0' || m.sessionId === 'b1')), false)
+  c.ws.close()
+  await handle.close()
+})
+
 test('the session list and the opening snapshot count subagents at work', async () => {
   const { fake, bridge, handle, url } = await setup({ sessionOf: lineage })
   fake.controller.list = async () => ({ items: [

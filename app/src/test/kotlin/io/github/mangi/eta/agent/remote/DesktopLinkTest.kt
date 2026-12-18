@@ -25,6 +25,12 @@ class DesktopLinkTest {
         assertFalse(row("b", blank = true).listed)
         assertFalse(row("c", archived = true).listed)
         assertFalse(row("d", subagent = true).listed)
+        // 电脑上「分支」出来的会话带着来源会话的 parentId，不是子代理，照常列出（2026121803）。
+        val branch = DesktopBridgeProtocol.parseSessionRow(json("""{"id":"b","title":"t (2)","updatedAt":3,"running":true,"blank":false,"live":true,"parentId":"a"}"""))!!
+        assertEquals("a", branch.parentId)
+        assertTrue(branch.listed)
+        val child = DesktopBridgeProtocol.parseSessionRow(json("""{"id":"c","title":null,"updatedAt":3,"running":true,"blank":false,"live":true,"parentId":"a","subagent":true}"""))!!
+        assertFalse(child.listed)
         val parsed = DesktopBridgeProtocol.parseSessionRow(json("""{"id":"x","title":"t","updatedAt":3,"running":false,"blank":false,"live":false,"archived":true}"""))
         assertEquals(true, parsed?.archived)
     }

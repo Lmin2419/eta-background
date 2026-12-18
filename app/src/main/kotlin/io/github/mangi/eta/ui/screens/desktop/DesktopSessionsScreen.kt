@@ -404,7 +404,7 @@ internal fun DesktopSessionsContent(
 
         val trimmed = query.trim()
         if (trimmed.isNotEmpty()) {
-            val matches = (listed + sessions.rows.filter { it.archived && !it.blank && !it.subagent && it.parentId == null })
+            val matches = (listed + sessions.rows.filter { it.archived && !it.blank && !it.subagent })
                 .filter { row -> row.title.orEmpty().contains(trimmed, ignoreCase = true) || row.id in contentHits }
                 .sortedByDescending { it.updatedAt }
             if (matches.isEmpty()) {
@@ -484,7 +484,7 @@ internal fun DesktopSessionsContent(
                 sessionRows(group.key, group.rows)
             }
         }
-        val archived = sessions.rows.filter { it.archived && !it.blank && !it.subagent && it.parentId == null }
+        val archived = sessions.rows.filter { it.archived && !it.blank && !it.subagent }
             .sortedByDescending { it.updatedAt }
         if (archived.isNotEmpty()) {
             item(key = "h-archived", contentType = "header") {
@@ -504,7 +504,8 @@ internal fun DesktopSessionsContent(
 }
 
 /** 主列表显示的会话：不含子代理、桌面预建的空白「新对话」和已归档会话（与桌面侧栏一致）。 */
-internal val DesktopSessionRow.listed: Boolean get() = !subagent && parentId == null && !blank && !archived
+// 分支出来的会话（电脑上的「分支」）也带着来源会话的 parentId，但它是独立的会话，照常列出；只有子代理不列。
+internal val DesktopSessionRow.listed: Boolean get() = !subagent && !blank && !archived
 
 /** 给 ui.app 用的同一判断（扩展属性在别的包里不便直接引用）。 */
 internal object DesktopListing {

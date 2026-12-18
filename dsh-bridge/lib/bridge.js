@@ -508,11 +508,13 @@ export class Bridge {
    * Session list rows: DSH lists subagent children with their parent and their own running
    * state. The bridge's record follows the list (both ways, as in
    * {@link countRunningSubagents}), and each parent row says how many children are at work.
-   * @param {Array<{ id: string, running: boolean, parentId?: string, subagentsRunning?: number }>} rows
+   * A branch (`sessions.fork`, the desktop's 分支) also names the Session it came from, but
+   * it is a conversation of its own: its work never keeps the Sessions above it busy.
+   * @param {Array<{ id: string, running: boolean, parentId?: string, subagent?: boolean, subagentsRunning?: number }>} rows
    */
   markRunningSubagents(rows) {
     for (const row of rows) {
-      if (row.parentId === undefined || row.parentId === row.id) continue
+      if (row.subagent !== true || row.parentId === undefined || row.parentId === row.id) continue
       if (!this.parentOf.has(row.id)) this.parentOf.set(row.id, row.parentId)
       if (this.announced.get(row.id) === row.running) continue
       this.announced.set(row.id, row.running)
