@@ -37,6 +37,17 @@ import java.time.LocalTime
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
+/** 首页和新对话页的问候，按钟点换。测试里把钟点固定住，截图和「不是空白」的墨迹量才不随 CI 跑的时刻变。 */
+internal object EtaGreeting {
+    @Volatile var fixedHour: Int? = null
+    fun now(): Int = when (fixedHour ?: LocalTime.now().hour) {
+        in 5..11 -> R.string.eta_good_morning
+        in 12..17 -> R.string.eta_good_afternoon
+        in 18..23 -> R.string.eta_good_evening
+        else -> R.string.eta_good_late
+    }
+}
+
 @Composable
 internal fun HomeEmptyState(showSuggestions: Boolean, onFillDraft: (String) -> Unit, modifier: Modifier = Modifier,
     onContentBottom: (Float) -> Unit = {}) {
@@ -45,7 +56,7 @@ internal fun HomeEmptyState(showSuggestions: Boolean, onFillDraft: (String) -> U
     val motion = EtaTheme.motion
     val arrival = remember { Animatable(0f) }
     LaunchedEffect(motion.reduceMotion) { arrival.animateTo(1f, tween(motion.long, easing = motion.emphasizedDecelerate)) }
-    val greeting = when (LocalTime.now().hour) { in 5..11 -> R.string.eta_good_morning; in 12..17 -> R.string.eta_good_afternoon; in 18..23 -> R.string.eta_good_evening; else -> R.string.eta_good_late }
+    val greeting = EtaGreeting.now()
     // 09 第四期 4.1：有在跑的任务或最近的对话时，新对话页是「工作台」——问候缩成一行，下面「正在进行」「接着做」。
     val running = if (character == null) rememberBackgroundItems(shortcuts.conversationId) else emptyList()
     val workbench = character == null && (running.isNotEmpty() || shortcuts.recent.isNotEmpty())

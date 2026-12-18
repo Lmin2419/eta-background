@@ -114,6 +114,8 @@ internal object DeviceModeScreens {
         SettingsDataStore.init(context)
         Prefs.initLocal(context)
         ProviderRepository.init(context)
+        // 问候按钟点换，凌晨的「Still up?」最短；固定在晚上，截图和墨迹量不随 CI 跑的时刻变。
+        io.github.mangi.eta.ui.components.EtaGreeting.fixedHour = 20
     }
 
     @Composable

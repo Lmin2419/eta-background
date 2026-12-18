@@ -112,7 +112,7 @@
 9. 澎湃 OS：手机任务正在「思考中」时，电脑上也开一个任务；等手机任务做完，超级岛应先收起「思考中」，约 8 秒后状态栏才出现电脑的「N 个运行中」，两条不同时在；锁屏后任务通知照常出现。
 10. 电脑上让一个会话派后台子代理：会话这一轮结束后，手机上这个会话应一直转圈，会话页底部写「N 个子代理还在运行 · 查看」；子代理都停下、会话收完结果后才显示做完并提醒。
 
-[签名 APK 与截图]（出包后填）。新增 / 改动测试：`MainHubScreensTest` 重写，查底栏默认四格只有图标、每格触控不小于 48dp、按住滑动换标签、底部导航三格的存取规则（旧值、坏值、重复、固定到底栏）、首页 ≡ / 搜索 / ＋ / 麦克风各走各的、输入卡发送、侧栏各项点击、点压暗处收起、项目页、设置首页的默认模型卡；`EtaThemeTest`、`EtaContrastTest` 查新颜色和主按钮、气泡的对比度；`AppearanceSettingsRepositoryTest` 查旧主题读出来是「经典」；`FontAuditTest` 改查项目页和侧栏的字号；`AgentExecutionServiceTest` 加「前台那条实况卡片变成已完成时撤掉重发一次、再刷新不重复」；`DesktopSessionStateTest`、`HomeBackgroundItemsTest`、`DesktopScreensRenderTest` 加子代理还在跑时的状态、列表、提醒和运行条；`HigPageGalleryTest` 逐页巡检时发现首页问候、任务页、底部导航页和终端等二级页标题没有读屏「标题」标记，已补上，并改成等角色详情读完再截图；`PageCrawlTest` 的「我」页一项改成巡检侧栏（25 个控件），全部对话改从侧栏「查看全部」进。插件单元测试 78 个全过（新增子代理计数 2 个：父会话本轮结束后子代理与孙代理的计数、列表和首屏按实际状态纠正）。
+[签名 APK 与截图]（出包后填）。新增 / 改动测试：`MainHubScreensTest` 重写，查底栏默认四格只有图标、每格触控不小于 48dp、按住滑动换标签、底部导航三格的存取规则（旧值、坏值、重复、固定到底栏）、首页 ≡ / 搜索 / ＋ / 麦克风各走各的、输入卡发送、侧栏各项点击、点压暗处收起、项目页、设置首页的默认模型卡；`EtaThemeTest`、`EtaContrastTest` 查新颜色和主按钮、气泡的对比度；`AppearanceSettingsRepositoryTest` 查旧主题读出来是「经典」；`FontAuditTest` 改查项目页和侧栏的字号；`AgentExecutionServiceTest` 加「前台那条实况卡片变成已完成时撤掉重发一次、再刷新不重复」；`DesktopSessionStateTest`、`HomeBackgroundItemsTest`、`DesktopScreensRenderTest` 加子代理还在跑时的状态、列表、提醒和运行条；`HigPageGalleryTest` 逐页巡检时发现首页问候、任务页、底部导航页和终端等二级页标题没有读屏「标题」标记，已补上，并改成等角色详情读完再截图；`PageCrawlTest` 的「我」页一项改成巡检侧栏（25 个控件），全部对话改从侧栏「查看全部」进；问候按钟点换，凌晨 CI 上英文「Still up?」最短，新对话页截图的墨迹量掉到门槛以下，测试里改成固定钟点（首页和新对话页共用一处问候判断）。插件单元测试 78 个全过（新增子代理计数 2 个：父会话本轮结束后子代理与孙代理的计数、列表和首屏按实际状态纠正）。
 
 <a id="release-2026121801"></a>
 

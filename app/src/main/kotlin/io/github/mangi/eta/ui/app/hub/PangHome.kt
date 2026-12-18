@@ -64,7 +64,6 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.etaElevation
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import java.time.LocalTime
 
 /**
  * 30 号第 3、4 节的首页（「对话」标签）：顶栏左 ≡（打开侧栏）、右搜索；中间两个脚印踩出来 + 宋体问候；
@@ -80,12 +79,7 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
     val motion = EtaTheme.motion
     val arrival = remember { Animatable(0f) }
     LaunchedEffect(motion.reduceMotion) { arrival.animateTo(1f, tween(motion.long, easing = motion.emphasizedDecelerate)) }
-    val greeting = when (LocalTime.now().hour) {
-        in 5..11 -> R.string.eta_good_morning
-        in 12..17 -> R.string.eta_good_afternoon
-        in 18..23 -> R.string.eta_good_evening
-        else -> R.string.eta_good_late
-    }
+    val greeting = io.github.mangi.eta.ui.components.EtaGreeting.now()
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).statusBarsPadding()
         .padding(bottom = if (ime) 0.dp else bottom + nav).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
