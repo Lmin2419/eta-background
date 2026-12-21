@@ -191,6 +191,9 @@ dependencies {
     implementation(libs.tink.android)
     implementation(libs.zxing.core)
     implementation(libs.jsoup)
+    // 31.1 Shizuku 降级通道：没有 Root 时用 ADB shell 身份补齐权限（不能跑后台引擎）。
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation(libs.commons.compress)
     implementation(libs.xz)
     compileOnly(libs.libxposed.api)

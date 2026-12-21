@@ -68,6 +68,13 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         applicationScope.launch { runCatching { crashLog.collectExits(this@EtaApp) } }
         TerminalRuntime.initialize(this)
         RootAccess.initialize(this)
+        // 31.1 Shizuku 降级通道：开着时看一眼 Shizuku 状态；无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
+        if (io.github.mangi.eta.agent.device.ShizukuAccess.enabled()) applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
+                io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)
+            }
+        }
         applicationScope.launch {
             // 上游 0e8657e6：先等 Root 探测结果。和探测抢跑会把查不到状态的 root 命令当成还在跑。
             RootAccess.awaitOrRetryIfPreviouslyGranted(this@EtaApp)

@@ -44,8 +44,13 @@
 
     <uses-permission android:name="${applicationId}.permission.CONTROL_ACCESSIBILITY_PROTECTION" />
 
+    <!-- 31.1 Shizuku 降级通道：用 shell 身份授予后，App 自己就能在无障碍被系统关掉时重新打开。 -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
     <queries>
         <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="moe.shizuku.privileged.api" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -278,6 +283,15 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- 31.1：Shizuku 把它的 binder 交给这个 provider；只有设置里打开降级通道才会去用。 -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <provider
             android:name=".agent.accessibility.AgentAccessibilityHealthProvider"

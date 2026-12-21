@@ -41,6 +41,8 @@ sealed interface AgentHomeAction {
 sealed interface PermissionHealthAction {
     data class OpenItemAction(val itemId: String) : PermissionHealthAction
     data object NavigateBack : PermissionHealthAction
+    /** 权限在页面外被改过（31.1 Shizuku 一键补齐），重新读一遍。 */
+    data object Refresh : PermissionHealthAction
 }
 
 sealed interface AgentToolsAction {

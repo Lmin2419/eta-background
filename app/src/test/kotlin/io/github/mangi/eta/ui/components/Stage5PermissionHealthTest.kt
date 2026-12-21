@@ -261,6 +261,62 @@ class Stage5PermissionHealthTest {
         return found
     }
 
+    /** 31.1：没有 Root 时有 Shizuku 降级通道卡片；打开开关后按状态给下一步（这里没装 Shizuku → 下载）。有 Root 时不出现。 */
+    @Test
+    fun shizukuCard_onlyWithoutRoot_andShowsNextStepWhenOn() {
+        io.github.mangi.eta.config.Prefs.initLocal(activity)
+        io.github.mangi.eta.config.Prefs.setShizukuChannelEnabled(false)
+        val probe = EngineReadinessProbe { false }
+        val owner = activity
+        var state by mutableStateOf(allIdsState(setOf("root")))
+        panel = Stage3TestPanel(activity) {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalEngineReadinessProbe provides probe) {
+                PermissionHealthScreen(state, onAction = { actions.add(it) })
+            }
+        }
+        val p = panel!!
+        try {
+            p.advance(30)
+            val title = activity.getString(R.string.shizuku_channel_title)
+            assertNotNull(scrollToText(p, title))
+            assertNull("开关关着时不给下一步", findNode(activity.getString(R.string.shizuku_action_download), p))
+            val switch = p.nodes().firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(title) == true ||
+                    node.config.getOrNull(SemanticsProperties.ToggleableState) != null && node.boundsInRoot.center.y in
+                        (findNode(title, p)!!.boundsInRoot.top - 40f)..(findNode(title, p)!!.boundsInRoot.bottom + 40f)
+            } ?: error("no switch")
+            p.tapFinger(switch.boundsInRoot.center.x, switch.boundsInRoot.center.y)
+            p.advance(10)
+            assertTrue(io.github.mangi.eta.config.Prefs.shizukuChannelEnabled())
+            io.github.mangi.eta.agent.device.ShizukuAccess.refresh(activity)
+            p.advance(10)
+            assertEquals(io.github.mangi.eta.agent.device.ShizukuStatus.NOT_INSTALLED, io.github.mangi.eta.agent.device.ShizukuAccess.status.value)
+            assertNotNull(scrollToText(p, activity.getString(R.string.shizuku_action_download)))
+            p.capture("permissions-shizuku-card")
+
+            state = allIdsState(emptySet())
+            p.advance(10)
+            assertNull("有 Root 时用不着降级通道", findNode(title, p))
+        } finally {
+            io.github.mangi.eta.agent.device.ShizukuAccess.setEnabled(activity, false)
+        }
+    }
+
+    @Test
+    fun shizukuGrantSummary_namesWhatFailed() {
+        val r = activity.resources
+        val results = listOf(
+            io.github.mangi.eta.agent.device.ShizukuGrants.Result("overlay", true),
+            io.github.mangi.eta.agent.device.ShizukuGrants.Result("notification_policy", false, "SecurityException"),
+            io.github.mangi.eta.agent.device.ShizukuGrants.Result("exact_alarm", false),
+        )
+        val text = io.github.mangi.eta.ui.screens.permissions.grantSummary(r, results)
+        assertTrue(text, text.startsWith(r.getString(R.string.shizuku_grant_done, 1)))
+        assertTrue(text, text.contains(r.getString(R.string.shizuku_step_notification_policy)))
+        assertTrue(text, text.contains(r.getString(R.string.shizuku_step_exact_alarm)))
+        assertEquals(r.getString(R.string.shizuku_grant_not_ready), io.github.mangi.eta.ui.screens.permissions.grantSummary(r, emptyList()))
+    }
+
     private class ControllableProbe : EngineReadinessProbe {
         var calls = 0
         val pending = mutableListOf<CompletableDeferred<Boolean>>()
