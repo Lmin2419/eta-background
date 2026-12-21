@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 31.1d 免 Root 背景螢幕（實驗） -->
+  <string name="shell_engine_title">免 Root 背景螢幕</string>
+  <string name="shell_engine_badge">實驗</string>
+  <string name="shell_engine_summary">經無線偵錯執行背景引擎，沒有 Root 也能讓 AI 在看不見的虛擬螢幕裡操作。開啟期間無線偵錯會保持開啟；重新啟動手機、或無線偵錯和 USB 偵錯都關掉後，引擎會停止，需要再啟動一次。</string>
+  <string name="shell_engine_fallback">不開這項時，AI 在主螢幕上操作（無障礙），任務照樣在背景繼續。</string>
+  <string name="shell_engine_need_pair">先完成上面的無線偵錯配對。</string>
+  <string name="eta_engine_shell_stopped_summary">背景引擎沒有在執行。點「啟動引擎」經無線偵錯啟動它（免 Root），大約需要十幾秒。</string>
+</resources>

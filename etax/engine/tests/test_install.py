@@ -11,7 +11,7 @@ FILES = 'vdrive.dex vdrive.version vd.sh install_vdrive.sh check_pair.sh'.split(
 OLD_TOKEN, NEW_TOKEN = 'a' * 64, 'b' * 64
 
 class InstallerTest(unittest.TestCase):
-    def setup_install(self, root, shell, mode='success', legacy=False):
+    def setup_install(self, root, shell, mode='success', legacy=False, uid=0):
         live, stage = root / 'live', root / 'stage'
         live.mkdir(); stage.mkdir()
         android = root / 'app_process'; android.write_text('#!/bin/sh\n'); android.chmod(0o700)
@@ -38,7 +38,7 @@ echo "start:$(cat "$D/vdrive.dex")" >> "$D/trace"
 ''')
         installer = (ENGINE / 'install_vdrive.sh').read_text().replace('/data/local/tmp/eta', str(live)).replace('/system/bin/app_process', str(android))
         script = root / 'install.sh'; script.write_text(installer)
-        return live, stage, shell + [str(script), str(stage)], environment(root, shell)
+        return live, stage, shell + [str(script), str(stage)], environment(root, shell, uid)
 
     def test_transaction_and_legacy_rollback_in_every_android_shell(self):
         for name, shell in shells():
@@ -61,6 +61,21 @@ echo "start:$(cat "$D/vdrive.dex")" >> "$D/trace"
                         self.assertFalse(list(live.glob('.install.*')))
                         lock = subprocess.run(['sh', '-c', 'flock -n 0 < "$1"', 'check', str(live / 'engine.lock')], env=env)
                         self.assertEqual(0, lock.returncode)
+
+    def test_shell_uid_may_install_but_app_uid_may_not(self):
+        # 31.1d: PANG's wireless debugging runs the installer as shell (2000).
+        for name, shell in shells():
+            for uid, allowed in ((2000, True), (10123, False), (1000, False)):
+                with self.subTest(shell=name, uid=uid), tempfile.TemporaryDirectory() as temp:
+                    live, _, command, env = self.setup_install(pathlib.Path(temp), shell, uid=uid)
+                    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=20)
+                    if allowed:
+                        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                        self.assertEqual('new-vdrive.dex', (live / 'vdrive.dex').read_text())
+                    else:
+                        self.assertEqual(97, result.returncode, result.stdout + result.stderr)
+                        self.assertIn('ETA_NO_ROOT', result.stdout)
+                        self.assertEqual('old-vdrive.dex', (live / 'vdrive.dex').read_text())
 
     def test_parallel_installer_cannot_enter_transaction(self):
         for name, shell in shells():

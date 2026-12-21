@@ -6,9 +6,9 @@ import java.net.*;
 import java.io.*;
 import java.util.*;
 
-/** Root transport. Mutable display/input/capture state lives in independent workers. */
+/** Root (or, since e55, shell via PANG's wireless debugging) transport. Mutable display/input/capture state lives in independent workers. */
 public final class VDrive {
-    static final String BUILD = "20261210-e54-touch-cancel-flag";
+    static final String BUILD = "20261221-e55-shell-identity";
     static java.util.function.BooleanSupplier health = () -> true;
     static volatile boolean systemInvalid;
     // Installed only by the resident process entrypoint, never by embedded tests.
@@ -101,12 +101,26 @@ public final class VDrive {
         }
         Looper.prepareMainLooper();
         Class<?> at = Class.forName("android.app.ActivityThread");
-        java.lang.reflect.Method systemMain = at.getDeclaredMethod("systemMain");
-        systemMain.setAccessible(true);
-        Object activityThread = systemMain.invoke(null);
+        Object activityThread;
+        try {
+            java.lang.reflect.Method systemMain = at.getDeclaredMethod("systemMain");
+            systemMain.setAccessible(true);
+            activityThread = systemMain.invoke(null);
+        } catch (Throwable error) {
+            // 31.1d：shell 身份下 systemMain 若不可用，按 scrcpy 的做法只建一个 ActivityThread 取系统 Context。
+            if (!ShellContext.isShell()) throw error;
+            System.err.println("systemMain unavailable as shell, using a bare ActivityThread: " + error);
+            java.lang.reflect.Constructor<?> constructor = at.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            activityThread = constructor.newInstance();
+            java.lang.reflect.Field current = at.getDeclaredField("sCurrentActivityThread");
+            current.setAccessible(true);
+            current.set(null, activityThread);
+        }
         java.lang.reflect.Method getContext = at.getDeclaredMethod("getSystemContext");
         getContext.setAccessible(true);
-        context = (Context) getContext.invoke(activityThread);
+        // Root 下就是系统 Context；shell 下包一层，让 DisplayManager 等按 com.android.shell 核对包名。
+        context = ShellContext.wrapIfShell((Context) getContext.invoke(activityThread));
         pid = android.os.Process.myPid();
         shutdown = new EngineShutdown();
         health = new SystemServiceHealth();
@@ -125,7 +139,7 @@ public final class VDrive {
             }
             if (arg.equals("--no-mcp")) mcpPort = 0;
         }
-        log("build " + BUILD);
+        log("build " + BUILD + (ShellContext.isShell() ? " (shell identity)" : ""));
         Thread reaper = new Thread(() -> {
             while (true) {
                 try { Thread.sleep(10000); } catch (InterruptedException e) { return; }

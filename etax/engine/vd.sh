@@ -36,7 +36,9 @@ is_engine_pid() {
   while read -r field real effective rest; do
     if [ "$field" = 'Uid:' ]; then owner=$real:$effective; break; fi
   done < "$directory/status"
-  [ "$owner" = '0:0' ] || return 1
+  # Root, or shell when deployed over PANG's wireless debugging (31.1d). Neither can
+  # be impersonated by an app UID.
+  case "$owner" in 0:0|2000:2000) ;; *) return 1 ;; esac
   command=$(tr '\000' '\n' < "$directory/cmdline" 2>/dev/null) || return 1
   # Do not mistake a shell/diagnostic command mentioning the engine for the engine.
   first=$(printf '%s\n' "$command" | head -1)

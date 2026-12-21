@@ -60,10 +60,15 @@ internal const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
 
 /**
  * 权限页的「免 Root 一键授权」（31.1c）：主路是 PANG 内置的无线调试（配对一次，之后一键补齐），
- * 下面收着备选的 Shizuku 开关。只在没有 Root 时出现。
+ * 下面是「免 Root 后台屏（实验，31.1d）」开关和备选的 Shizuku 开关。只在没有 Root 时出现。
  */
 @Composable
-internal fun NoRootGrantCard(onGranted: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NoRootGrantCard(
+    onGranted: () -> Unit,
+    modifier: Modifier = Modifier,
+    shellEngine: Boolean = false,
+    onShellEngineChange: (Boolean) -> Unit = {},
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val adb by WirelessAdb.state.collectAsState()
@@ -159,9 +164,28 @@ internal fun NoRootGrantCard(onGranted: () -> Unit, modifier: Modifier = Modifie
                 }
             }
 
+            ShellEngineSection(paired = adb.paired, checked = shellEngine, onChange = onShellEngineChange)
             ShizukuFallback(onGranted)
         }
     }
+}
+
+/** 31.1d：没有 Root 时经内置无线调试以 shell 身份跑后台引擎（实验）。要先配对。 */
+@Composable
+private fun ShellEngineSection(paired: Boolean, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val title = stringResource(R.string.shell_engine_title)
+    top.yukonga.miuix.kmp.basic.HorizontalDivider(thickness = 0.33.dp, color = EtaTheme.colors.outline)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, Modifier.weight(1f, fill = false), style = EtaTheme.type.body)
+                StatusChip(stringResource(R.string.shell_engine_badge), good = false)
+            }
+            Text(stringResource(R.string.shell_engine_summary), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        }
+        EtaSwitch(checked = checked && paired, label = title, enabled = paired, onCheckedChange = onChange)
+    }
+    Note(stringResource(if (!paired) R.string.shell_engine_need_pair else R.string.shell_engine_fallback))
 }
 
 private val WORKING_PHASES = setOf(WirelessAdb.Phase.PAIRING, WirelessAdb.Phase.CONNECTING)

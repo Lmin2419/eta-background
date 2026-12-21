@@ -2,7 +2,9 @@
 # One transaction: validate -> stop/verify -> atomic replace -> start/verify -> rollback.
 set -eu
 [ -x /system/bin/app_process ] || { echo 'Android environment required'; exit 1; }
-[ "$(id -u)" = 0 ] || { echo ETA_NO_ROOT; exit 97; }
+# Root, or shell (uid 2000) when PANG deploys over its built-in wireless debugging
+# (31.1d). App UIDs never qualify.
+case "$(id -u)" in 0|2000) ;; *) echo ETA_NO_ROOT; exit 97 ;; esac
 umask 077
 D=/data/local/tmp/eta
 SOURCE=${1:-}

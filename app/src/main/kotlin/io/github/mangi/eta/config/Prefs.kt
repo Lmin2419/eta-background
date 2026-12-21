@@ -57,6 +57,8 @@ internal object Prefs {
         /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
         const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
         const val BUILTIN_ADB_PAIRED = "builtin_adb_paired"
+        /** 免 Root 后台屏（31.1d，实验）：没有 Root 时经内置无线调试以 shell 身份跑后台引擎。 */
+        const val SHELL_ENGINE_ENABLED = "shell_engine_enabled"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_DISABLED_TOOLS_JSON = "agent_disabled_tools_json"
 
@@ -205,6 +207,14 @@ internal object Prefs {
     fun setBuiltinAdbPaired(paired: Boolean, preferences: SharedPreferences? = localAgent): Boolean {
         val target = preferences ?: return false
         return runCatching { target.edit().putBoolean(Keys.BUILTIN_ADB_PAIRED, paired).commit() }.getOrDefault(false)
+    }
+
+    fun shellEngineEnabled(preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.getBoolean(Keys.SHELL_ENGINE_ENABLED, false) }.getOrNull() ?: false
+
+    fun setShellEngineEnabled(enabled: Boolean, preferences: SharedPreferences? = localAgent): Boolean {
+        val target = preferences ?: return false
+        return runCatching { target.edit().putBoolean(Keys.SHELL_ENGINE_ENABLED, enabled).commit() }.getOrDefault(false)
     }
 
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)

@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.eta.shadow.ShadowTools
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.adb.EngineAdbDeploy
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.model.PermissionStatusUi
 import kotlinx.coroutines.CancellationException
@@ -39,7 +40,7 @@ internal val LocalEngineReadinessProbe = staticCompositionLocalOf<EngineReadines
 
 internal enum class EngineStartResult { Ready, Starting, Failed }
 
-/** 用户在权限健康页点「启动引擎」：用 Root 部署并启动后台引擎，最多等 15 秒。失败时带上可读原因。 */
+/** 用户在权限健康页点「启动引擎」：用 Root（或免 Root 实验模式的内置无线调试）部署并启动后台引擎，最多等 15 秒。失败时带上可读原因。 */
 internal fun interface EngineStarter { suspend fun start(context: Context): Pair<EngineStartResult, String?> }
 internal val LocalEngineStarter = staticCompositionLocalOf<EngineStarter> {
     EngineStarter { context ->
@@ -55,16 +56,21 @@ internal val LocalEngineStarter = staticCompositionLocalOf<EngineStarter> {
 
 /** Check once on entry/resume or explicit refresh. Retained/stopped pages do not poll. */
 @Composable
-internal fun rememberEngineReadiness(state: PermissionHealthUiState, refresh: Int = 0): Boolean? {
+internal fun rememberEngineReadiness(
+    state: PermissionHealthUiState,
+    refresh: Int = 0,
+    shellEngine: Boolean = EngineAdbDeploy.enabled(),
+): Boolean? {
     val context = LocalContext.current.applicationContext
     val rootStatus = state.items.firstOrNull { it.id == "root" }?.status
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     val probe = LocalEngineReadinessProbe.current
-    val ready by produceState<Boolean?>(null, rootStatus, resumed, refresh, probe) {
+    val ready by produceState<Boolean?>(null, rootStatus, resumed, refresh, probe, shellEngine) {
         value = null
         if (rootStatus == null) return@produceState
-        if (rootStatus != PermissionStatusUi.Available) { value = false; return@produceState }
+        // 31.1d：免 Root 后台屏（实验）打开时，没有 Root 也去看引擎（只读探测，不部署、不请求 Root）。
+        if (rootStatus != PermissionStatusUi.Available && !shellEngine) { value = false; return@produceState }
         if (!resumed) return@produceState
         value = try { probe.read(context) }
             catch (cancelled: CancellationException) { throw cancelled }

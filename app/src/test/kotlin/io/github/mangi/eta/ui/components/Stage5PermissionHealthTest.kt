@@ -336,6 +336,67 @@ class Stage5PermissionHealthTest {
         }
     }
 
+    /** 31.1d：免 Root 后台屏（实验）。没配对时开关灰着；配对后打开就启动一次引擎，引擎那一行不再让你去开 Root。 */
+    @Test
+    fun shellEngineSwitch_needsPairing_thenStartsTheEngineWithoutRoot() {
+        io.github.mangi.eta.config.Prefs.initLocal(activity)
+        io.github.mangi.eta.config.Prefs.setShellEngineEnabled(false)
+        io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(false)
+        io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
+        android.provider.Settings.Global.putInt(activity.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+        var probes = 0
+        val probe = EngineReadinessProbe { probes++; false }
+        var starts = 0
+        val starter = EngineStarter { starts++; EngineStartResult.Starting to null }
+        val owner = activity
+        val state by mutableStateOf(allIdsState(setOf("root")))
+        panel = Stage3TestPanel(activity) {
+            CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalEngineReadinessProbe provides probe,
+                LocalEngineStarter provides starter) {
+                PermissionHealthScreen(state, onAction = { actions.add(it) })
+            }
+        }
+        val p = panel!!
+        try {
+            p.advance(30)
+            val title = activity.getString(R.string.shell_engine_title)
+            assertNotNull(scrollToText(p, title))
+            assertNotNull(findNode(activity.getString(R.string.shell_engine_need_pair), p))
+            fun shellSwitch() = p.nodes().firstOrNull { node ->
+                node.config.getOrNull(SemanticsProperties.ToggleableState) != null &&
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.contains(title) } == true
+            } ?: error("no shell engine switch")
+            p.tapFinger(shellSwitch().boundsInRoot.center.x, shellSwitch().boundsInRoot.center.y)
+            p.advance(10)
+            assertFalse("没配对时打不开", io.github.mangi.eta.config.Prefs.shellEngineEnabled())
+            assertEquals(0, starts)
+
+            io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(true)
+            io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
+            p.advance(10)
+            assertNotNull(findNode(activity.getString(R.string.shell_engine_fallback), p))
+            p.tapFinger(shellSwitch().boundsInRoot.center.x, shellSwitch().boundsInRoot.center.y)
+            p.advance(30)
+            assertTrue(io.github.mangi.eta.config.Prefs.shellEngineEnabled())
+            assertEquals("打开就启动一次", 1, starts)
+            assertTrue("没有 Root 也去看引擎", probes > 0)
+            p.capture("permissions-shell-engine")
+
+            // 引擎那一行：给「启动引擎」，说明走无线调试，不再带你去开 Root。
+            assertNotNull(scrollToText(p, activity.getString(R.string.eta_engine_shell_stopped_summary)))
+            assertNull(findNode(activity.getString(R.string.eta_engine_open_root), p))
+            val start = scrollToText(p, activity.getString(R.string.eta_engine_start)) ?: error("no start button")
+            p.tapFinger(start.boundsInRoot.center.x, start.boundsInRoot.center.y)
+            p.advance(30)
+            assertEquals(2, starts)
+            assertTrue(actions.filterIsInstance<PermissionHealthAction.OpenItemAction>().none { it.itemId == "root" })
+        } finally {
+            io.github.mangi.eta.config.Prefs.setShellEngineEnabled(false)
+            io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(false)
+            io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
+        }
+    }
+
     @Test
     fun wirelessAdbProblems_allHaveText() {
         val r = activity.resources

@@ -148,8 +148,14 @@ internal object WirelessAdb {
      * 连上本机 adbd，用同一条连接跑完 [block]（一次配置只找一次端口、握一次手）。规则同 [grantAll]：
      * 无线调试关着且有 WRITE_SECURE_SETTINGS 时临时打开、用完关回去。没配对过直接返回 NOT_PAIRED。
      * [block] 抛出的非 ADB 异常照常往外抛。在后台线程跑。
+     * [keepWirelessOn]：临时打开的无线调试用完不关（31.1d 免 Root 后台屏：引擎是 adbd 的子进程，
+     * USB 调试也关着时关掉无线调试会让系统停掉 adbd，连带停掉引擎）。
      */
-    suspend fun <T> withShell(context: Context, block: (AdbGrantRunner.ShellSession) -> T): AdbGrantRunner.Opened<T> =
+    suspend fun <T> withShell(
+        context: Context,
+        keepWirelessOn: Boolean = false,
+        block: (AdbGrantRunner.ShellSession) -> T,
+    ): AdbGrantRunner.Opened<T> =
         withContext(Dispatchers.IO) {
             lock.withLock {
                 val app = context.applicationContext
@@ -159,7 +165,7 @@ internal object WirelessAdb {
                     findPort = { timeout -> AdbMdns.find(app, AdbMdns.CONNECT, timeout) },
                     open = { port -> AdbShellSession(AdbConnection.connect(LOOPBACK, port, key)) },
                     wirelessSwitch = WirelessDebuggingSwitch.from(app),
-                ).use(block)
+                ).use(keepWirelessOn, block)
                 if (outcome is AdbGrantRunner.Opened.Failed) {
                     AndroidAgentLogger.warn("Wireless ADB session failed: ${outcome.problem} ${outcome.detail}")
                     if (outcome.problem == Problem.NOT_PAIRED) {
@@ -240,8 +246,8 @@ internal class AdbGrantRunner(
             is Opened.Failed -> Outcome.Failed(opened.problem, opened.detail)
         }
 
-    /** 找端口（必要时临时开无线调试）→ 连上 → 跑 [block] → 关连接、把无线调试关回去。 */
-    suspend fun <T> use(block: (ShellSession) -> T): Opened<T> {
+    /** 找端口（必要时临时开无线调试）→ 连上 → 跑 [block] → 关连接、把无线调试关回去（[keepWirelessOn] 时不关）。 */
+    suspend fun <T> use(keepWirelessOn: Boolean = false, block: (ShellSession) -> T): Opened<T> {
         var turnedOn = false
         try {
             var port = findPort(QUICK_LOOK_MS)
@@ -269,7 +275,7 @@ internal class AdbGrantRunner(
             }
             return Opened.Failed(problem, e.message.orEmpty())
         } finally {
-            if (turnedOn) wirelessSwitch?.set(false)
+            if (turnedOn && !keepWirelessOn) wirelessSwitch?.set(false)
         }
     }
 

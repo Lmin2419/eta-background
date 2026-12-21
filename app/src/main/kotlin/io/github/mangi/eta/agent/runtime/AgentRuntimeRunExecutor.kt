@@ -325,7 +325,8 @@ internal class AgentRuntimeRunExecutor(
                 controller = runController,
                 backend = backgroundScreen,
                 readScreenshot = executor::readBackgroundScreenshot,
-                rootAvailable = executor::isRootAvailable,
+                // 31.1d：免 Root 后台屏（实验）打开时，后台屏的引擎经内置无线调试以 shell 身份部署。
+                rootAvailable = { executor.isRootAvailable() || io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.enabled() },
                 mainDisplayLocked = { !TaskPreviewRegistry.mainDisplayAvailable(appContext) },
             )
             evidenceScreen = taskScreen

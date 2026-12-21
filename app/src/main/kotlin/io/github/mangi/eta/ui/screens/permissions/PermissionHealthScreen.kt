@@ -20,8 +20,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (PermissionHealthAction) -> Unit, modifier: Modifier = Modifier) {
     var refreshEngine by remember { mutableIntStateOf(0) }
-    val engineReady = rememberEngineReadiness(state, refreshEngine)
     val rootReady = state.items.firstOrNull { it.id == "root" }?.status == PermissionStatusUi.Available
+    // 31.1d：免 Root 后台屏（实验）——开关打开且配对过时，没有 Root 也能启动引擎。
+    val adb by io.github.mangi.eta.agent.device.adb.WirelessAdb.state.collectAsState()
+    var shellSwitch by remember { mutableStateOf(io.github.mangi.eta.config.Prefs.shellEngineEnabled()) }
+    val shellEngine = !rootReady && shellSwitch && adb.paired
+    val engineReady = rememberEngineReadiness(state, refreshEngine, shellEngine)
     // 引擎没就绪时按钮要真的做事：没有 Root 先去开 Root；有 Root 就直接用 Root 启动引擎，并告诉你结果。
     var startingEngine by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -31,32 +35,34 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     val engine = PermissionHealthItemUi("engine", stringResource(R.string.eta_ready_engine),
         stringResource(when {
             engineReady == true -> R.string.eta_engine_ready_summary
+            shellEngine -> R.string.eta_engine_shell_stopped_summary
             !rootReady -> R.string.eta_engine_need_root_summary
             else -> R.string.eta_engine_stopped_summary
         }),
         if (engineReady == true) PermissionStatusUi.Available else PermissionStatusUi.Missing,
-        stringResource(if (!rootReady) R.string.eta_engine_open_root else R.string.eta_engine_start))
+        stringResource(if (!rootReady && !shellEngine) R.string.eta_engine_open_root else R.string.eta_engine_start))
+    fun startEngine() {
+        if (startingEngine) return
+        startingEngine = true
+        scope.launch {
+            val (result, hint) = try { starter.start(context) }
+                catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (error: Exception) { EngineStartResult.Failed to error.message }
+            startingEngine = false
+            refreshEngine++
+            val message = when (result) {
+                EngineStartResult.Ready -> resources.getString(R.string.eta_engine_started_toast)
+                EngineStartResult.Starting -> resources.getString(R.string.eta_engine_still_starting_toast)
+                EngineStartResult.Failed -> resources.getString(R.string.eta_engine_start_failed_toast, hint.orEmpty().take(200))
+            }
+            EtaToastCenter.show(context, message, android.widget.Toast.LENGTH_LONG)
+        }
+    }
     fun onEngine() {
         when {
             engineReady == true -> refreshEngine++
-            !rootReady -> onAction(PermissionHealthAction.OpenItemAction("root"))
-            startingEngine -> Unit
-            else -> {
-                startingEngine = true
-                scope.launch {
-                    val (result, hint) = try { starter.start(context) }
-                        catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-                        catch (error: Exception) { EngineStartResult.Failed to error.message }
-                    startingEngine = false
-                    refreshEngine++
-                    val message = when (result) {
-                        EngineStartResult.Ready -> resources.getString(R.string.eta_engine_started_toast)
-                        EngineStartResult.Starting -> resources.getString(R.string.eta_engine_still_starting_toast)
-                        EngineStartResult.Failed -> resources.getString(R.string.eta_engine_start_failed_toast, hint.orEmpty().take(200))
-                    }
-                    EtaToastCenter.show(context, message, android.widget.Toast.LENGTH_LONG)
-                }
-            }
+            !rootReady && !shellEngine -> onAction(PermissionHealthAction.OpenItemAction("root"))
+            else -> startEngine()
         }
     }
     // Stable priority sorting retains all original permission IDs and action routing.
@@ -66,7 +72,21 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
         item(key = "readiness") { PermissionHealthCard(state, null, engineReady = engineReady) }
         // 31.1c：没有 Root 时的「免 Root 一键授权」（内置无线调试，Shizuku 备选），补齐权限后重新读一遍各项状态。
-        if (!rootReady) item(key = "no_root_grant") { NoRootGrantCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
+        if (!rootReady) item(key = "no_root_grant") {
+            NoRootGrantCard(
+                onGranted = { onAction(PermissionHealthAction.Refresh) },
+                shellEngine = shellSwitch,
+                onShellEngineChange = { next ->
+                    if (io.github.mangi.eta.config.Prefs.setShellEngineEnabled(next)) {
+                        shellSwitch = next
+                        // 打开就顺手启动一次，结果用提示告诉用户；关掉不停引擎（下次重启手机自然停）。
+                        if (next) startEngine() else refreshEngine++
+                    } else {
+                        EtaToastCenter.show(context, R.string.settings_write_failed, android.widget.Toast.LENGTH_SHORT)
+                    }
+                },
+            )
+        }
         items(rows, key = { it.id }) { item ->
             val engineRow = item.id == "engine"
             PermissionItemCard(item, checking = engineRow && (engineReady == null || startingEngine),

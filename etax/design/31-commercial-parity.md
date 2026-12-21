@@ -141,8 +141,8 @@
   - 配对过且有 `WRITE_SECURE_SETTINGS` 时，无线调试关着也能补：临时写 `adb_wifi_enabled=1`，补完写回 0（`AdbGrantRunner`，只关自己打开的）。无障碍自愈从「开着 Shizuku」放宽到「开着 Shizuku 或内置配对过」。
   - 卡片先查拦路项：开发者选项、Wi‑Fi、安卓 17 的本地网络权限、通知；失败原因逐个有文案和下一步按钮。
   - 验证：JVM 测试里自己写了扮演手机的配对服务和连接端口；本地和官方 adb 1.0.41 对拍通过（`AdbHostInteropTest`，设 `PANG_ADB_INTEROP` 才跑）；两端换成 Conscrypt / BoringSSL 再走一遍（`AdbOverConscryptTest`）。真机还没验过，发版说明里列了真机清单。
-- **31.1d 免 Root 后台屏（调查结论，2026-12-21，待做）**：后台隐身屏引擎（`VDrive`）有机会不用 Root、改用内置无线调试的 shell 身份（uid 2000）跑——这是没有 Root 的三星上最缺的一块。
-  - **为什么可行**：引擎要的几样 shell 都有权限——建虚拟屏（`ADD_TRUSTED_DISPLAY`、`ADD_ALWAYS_UNLOCKED_DISPLAY`，scrcpy 3 的「新建屏幕」就是 shell 身份建的）、注入触摸和按键（`INJECT_EVENTS`）、查和挪任务（`MANAGE_ACTIVITY_TASKS`）、截屏、`am start --display`、`am force-stop`、`cmd notification`。引擎用 `setsid nohup` 起，断开 ADB、关掉无线调试后进程还在（Shizuku 服务端也是这样），重启手机后要再起一次（配对过、有写安全设置时 PANG 可以临时打开无线调试自己起）。
+- **31.1d 免 Root 后台屏（2026122104 做成实验开关，默认关；真机未验）**：后台隐身屏引擎（`VDrive`）有机会不用 Root、改用内置无线调试的 shell 身份（uid 2000）跑——这是没有 Root 的三星上最缺的一块。
+  - **为什么可行**：引擎要的几样 shell 都有权限——建虚拟屏（`ADD_TRUSTED_DISPLAY`、`ADD_ALWAYS_UNLOCKED_DISPLAY`，scrcpy 3 的「新建屏幕」就是 shell 身份建的）、注入触摸和按键（`INJECT_EVENTS`）、查和挪任务（`MANAGE_ACTIVITY_TASKS`）、截屏、`am start --display`、`am force-stop`、`cmd notification`。引擎用 `setsid nohup` 起，断开 ADB 连接后进程还在；但它仍在 adbd 的进程组里，**adbd 被停掉（无线调试和 USB 调试都关掉）时会被系统一起停掉**（Shizuku 服务端也是这样），所以部署时 PANG 打开的无线调试不关回去。重启手机后要再起一次（配对过、有写安全设置时 PANG 可以临时打开无线调试自己起）。
   - **要改的地方**：
     1. 部署通道：现在用 `su` 跑 `install_vdrive.sh`，从 App 私有目录拷文件；shell 读不到 App 私有目录，改成通过 ADB 连接把文件从 stdin 写到 `/data/local/tmp/eta/`（`AdbConnection` 要加 shell v2 的 stdin）。令牌也走 stdin，不进命令行。
     2. 脚本身份检查：`install_vdrive.sh` / `vd.sh` 写死了 uid 0（`is_engine_pid` 只认 `0:0`），改成「认脚本自己的 uid」（root 跑认 0，shell 跑认 2000）；App 不可能以 2000 身份跑，冒充不了。
@@ -150,6 +150,13 @@
     4. 降级：给别的 App 调 `oom_score_adj`（`ProcessProtection`）只有 Root 能做，shell 下跳过；引擎自己的 `oom_score_adj` 只能调高不能调低，被系统清理的概率比 Root 版高。
     5. App 侧：后台屏的入口现在按「有没有 Root」判断，要改成「Root 或 shell 引擎在跑」；没 Root 时权限页 / 后台执行页给「用无线调试启动后台屏（实验）」开关，默认关。
   - **风险**：本地没有安卓真机和模拟器，引擎在 shell 身份下各个系统服务认不认，只能在用户的 Fold7 上试；三星 One UI 对受信任虚拟屏可能另有限制。所以做成**实验开关**，启动时逐项自检（建屏、注入、启动 App 到虚拟屏）并把卡在哪一步写进本地诊断，用户反馈后再迭代。
+  - **已做（2026122104）**：
+    - 脚本：`install_vdrive.sh` 接受 uid 0 或 2000；`vd.sh` 的 `is_engine_pid` 认 `0:0` 或 `2000:2000`，App 的 uid 一律不认（`tests/test_install.py`、`tests/test_process_identity.py` 有用例）。
+    - 引擎：`ShellContext.java` 在 shell 身份下包一层上下文，包名报 `com.android.shell`，`DisplayManager`、剪贴板用它构造；`systemMain()` 在 shell 下不可用时退回只建一个 `ActivityThread`（scrcpy 的做法）。启动应用照旧先 `startActivity`、被拒退回 `am start --display`；`ProcessProtection` 和调低 `oom_score_adj` 失败只记日志。引擎版本 `20261221-e55-shell-identity`。
+    - 部署：`agent/device/adb/EngineAdbDeploy.kt`。`/data/local/tmp/eta` 归 root（以前用 Root 部署过）时整个挪成 `eta.root-old`（shell 删不掉，也不删）；文件经 ADB 标准输入写进 `/data/local/tmp/eta-incoming`（700，文件 600），`sha256sum` 逐个核对，再跑同一份 `install_vdrive.sh`，跑完删暂存目录。令牌只走标准输入，不进命令行。
+    - 路由：`Engine.doEnsure` 里「开关打开 + 配对过 + 这次没拿到 Root」走 ADB，其余照旧走 `su`；失败原因 `ADB_*`、`ADB_TRANSFER_FAILED`、`ROOT_OWNED`、`NOT_SHELL` 有中文提示，都写明「重启或关掉调试后会停」和「可以改回主屏操作」。部署结果记进引擎日志（`engine_route=shell`）。
+    - App：权限页「免 Root 一键授权」卡里加「免 Root 后台屏（实验）」开关（要先配对），打开就启动一次引擎并提示结果；引擎那一行在开关打开时显示「启动引擎」而不是「去开启 Root」；任务的后台启动（含锁屏时改在后台屏打开）在开关打开时不再要求 Root。
+    - 没开开关、或引擎起不来时：AI 在主屏上用无障碍操作，任务跑在前台服务里，照样在后台继续——这是现有路径，不受影响。
 
 ### G. 信息架构 & 设置：页面太多，再收一收 〔P2〕
 

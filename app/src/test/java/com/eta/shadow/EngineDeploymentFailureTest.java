@@ -17,4 +17,14 @@ public class EngineDeploymentFailureTest {
         assertNull(Engine.deploymentFailure("flock: Bad file descriptor", null));
         assertEquals("NO_ROOT", Engine.deploymentFailure("ETA_NO_ROOT", null));
     }
+    @Test public void shellDeploymentCodesAreRecognizedAndExplained() {
+        for (String code : new String[]{"ADB_TRANSFER_FAILED", "ROOT_OWNED", "NOT_SHELL"}) {
+            assertEquals(code, Engine.deploymentFailure("ETA_ENGINE_ERROR=" + code, null));
+            assertTrue(code, Engine.hintFor(code).length() > 10);
+        }
+        assertTrue(Engine.hintFor("ADB_NOT_PAIRED").contains("重新配对"));
+        assertTrue(Engine.hintFor("ADB_WIRELESS_DEBUGGING_OFF").contains("无线调试"));
+        // 免 Root 模式的提示都要说清楚：重启或关掉调试后引擎会停，以及可以改回主屏操作。
+        assertTrue(Engine.hintFor("ADB_TIMEOUT").contains("主屏"));
+    }
 }

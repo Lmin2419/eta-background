@@ -2263,7 +2263,7 @@
   <string name="shizuku_step_exact_alarm">Exact alarms</string>
   <string name="shizuku_step_keep_permissions">Keep permissions when unused</string>
   <string name="wireless_adb_title">One-tap setup without root</string>
-  <string name="wireless_adb_summary">Uses the phone\'s built-in Wireless debugging to turn on accessibility, overlay, notifications, background running and other buried settings in one go. No extra app needed. It isn\'t root and can\'t start the background engine. Microphone, location and calendar still go through the usual system prompts</string>
+  <string name="wireless_adb_summary">Uses the phone\'s built-in Wireless debugging to turn on accessibility, overlay, notifications, background running and other buried settings in one go. No extra app needed. It isn\'t root; to run the background engine with it, turn on Background Screen Without Root below. Microphone, location and calendar still go through the usual system prompts</string>
   <string name="wireless_adb_status_unpaired">Not paired</string>
   <string name="wireless_adb_status_paired">Paired</string>
   <string name="wireless_adb_status_working">Working</string>

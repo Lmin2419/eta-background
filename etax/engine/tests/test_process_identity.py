@@ -46,6 +46,15 @@ class ProcessIdentityTest(unittest.TestCase):
             (14, 'other', ['unrelated'], 0),
         ]))
 
+    def test_shell_owned_engine_is_recognized_but_app_uids_never_are(self):
+        # 31.1d: deployed over PANG's wireless debugging the engine runs as shell (2000).
+        self.assertEqual({'15', '16'}, self.discover([
+            (15, 'eta-vdrive-8733', ['eta-vdrive-8733'], 2000),
+            (16, 'VDrive', ['app_process', '/system/bin', 'VDrive', '--tcp=8733'], 2000),
+            (17, 'eta-vdrive-8733', ['eta-vdrive-8733'], 10123),
+            (18, 'eta-vdrive-8733', ['eta-vdrive-8733'], 1000),
+        ]))
+
     def test_rewritten_legacy_argv_requires_listening_socket_ownership(self):
         self.assertEqual({'20'}, self.discover([
             (20, 'VDrive', ['VDrive'], 0), (21, 'VDrive', ['VDrive'], 0),

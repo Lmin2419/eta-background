@@ -76,7 +76,9 @@ public final class Engine {
             String r = lastReason;
             // worker 已结束且是终态失败：不用再等
             if (!WORKER_BUSY.get()
-                    && ("NO_ROOT".equals(r) || "NOT_BUNDLED".equals(r) || "NO_CONTEXT".equals(r))) {
+                    && ("NO_ROOT".equals(r) || "NOT_BUNDLED".equals(r) || "NO_CONTEXT".equals(r)
+                        || "ADB_NOT_PAIRED".equals(r) || "ADB_WIRELESS_DEBUGGING_OFF".equals(r)
+                        || "ROOT_OWNED".equals(r) || "NOT_SHELL".equals(r))) {
                 return FAILED;
             }
             try { Thread.sleep(300); } catch (InterruptedException e) { break; }
@@ -122,6 +124,7 @@ public final class Engine {
                     + "请确认手机已 root，并在 Magisk/KernelSU 里允许 io.github.mangi.etax 使用 root，然后重试。"
                     + "（刚重启过的话临时 root 已失效，需要先重新获取 root。）";
         }
+        if (r != null && (r.startsWith("ADB_") || "ROOT_OWNED".equals(r) || "NOT_SHELL".equals(r))) return shellHint(r);
         if ("STAGE_FAILED".equals(r)) return "无法暂存 APK 内的引擎文件，请检查应用存储空间并导出诊断。";
         if ("SU_IO_FAILED".equals(r)) return "引擎部署通道中断，尚不能确定 Root 是否可用，请导出诊断后重试。";
         if ("DEPLOY_BUSY".equals(r)) return "另一次后台引擎部署尚未结束，请稍后重试。";
@@ -139,6 +142,20 @@ public final class Engine {
                     + "不要重复发送可能已执行的点击或消息。可在设置中导出诊断查看恢复结果。";
         }
         return ShadowSettings.engineFixHint();
+    }
+
+    /** 免 Root 后台屏（实验）走内置无线调试时的提示。 */
+    static String shellHint(String r) {
+        String tail = "免 Root 后台屏依赖无线调试：重启手机后要重新启动一次；无线调试和 USB 调试都关掉时引擎会被系统停掉。"
+                + "也可以先关掉「免 Root 后台屏」，AI 改在主屏上操作（无障碍），任务照样在后台继续。";
+        if ("ADB_NOT_PAIRED".equals(r)) return "内置无线调试的配对已失效，请在「权限」页重新配对后再试。" + tail;
+        if ("ADB_WIRELESS_DEBUGGING_OFF".equals(r) || "ADB_PORT_NOT_FOUND".equals(r)) {
+            return "没连上无线调试：请连上 Wi-Fi，并在开发者选项里打开「无线调试」后重试。" + tail;
+        }
+        if ("ADB_TIMEOUT".equals(r)) return "无线调试响应超时，请稍后重试。" + tail;
+        if ("ADB_TRANSFER_FAILED".equals(r)) return "引擎文件没能完整写进 /data/local/tmp，请检查存储空间后重试，或导出诊断。";
+        if ("ROOT_OWNED".equals(r)) return "以前用 Root 部署的引擎目录还在，shell 身份改不了它。请在有 Root 时先启动一次引擎，或导出诊断。";
+        return "经无线调试部署引擎没有成功，请导出诊断查看原因。" + tail;
     }
 
     // ------------------------------------------------------------- worker
@@ -178,7 +195,8 @@ public final class Engine {
             return;
         }
         ShadowSettings.markEngineReady(false);
-        runSu(buildScript(stage.getAbsolutePath()));
+        if (io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.preferred()) deployOverAdb(ctx, stage);
+        else runSu(buildScript(stage.getAbsolutePath()));
         boolean ready = isReady(ctx, 2000);
         ShadowSettings.markEngineReady(ready);
         if (ready) lastReason = null;
@@ -325,11 +343,31 @@ public final class Engine {
         }
     }
 
+    /** 31.1d 免 Root 后台屏（实验）：经内置无线调试以 shell 身份部署，安装脚本和 Root 是同一份。 */
+    private static void deployOverAdb(Context ctx, File stage) {
+        String[] names = new String[PAYLOAD.length + 1];
+        for (int i = 0; i < PAYLOAD.length; i++) names[i] = PAYLOAD[i][1];
+        names[PAYLOAD.length] = "engine.token";
+        EngineJournal.record(ctx, "engine_route", "shell");
+        try {
+            io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.Result result =
+                    io.github.mangi.eta.agent.device.adb.EngineAdbDeploy.deployBlocking(ctx, stage, names);
+            if (result.problem != null) { lastReason = result.problem; return; }
+            if (result.exitCode == 0) return;
+            String failure = null;
+            for (String line : result.output.split("\n")) failure = deploymentFailure(line.trim(), failure);
+            lastReason = failure == null ? "INSTALL_FAILED" : failure;
+        } catch (Throwable error) {
+            lastReason = "ADB_FAILED";
+            android.util.Log.w(TAG, "engine shell deployment: " + error.getClass().getSimpleName());
+        }
+    }
+
     static String deploymentFailure(String line, String previous) {
         if ("ETA_NO_ROOT".equals(line)) return "NO_ROOT";
         if (previous != null || !line.startsWith("ETA_ENGINE_ERROR=")) return previous;
         String code = line.substring("ETA_ENGINE_ERROR=".length());
-        return code.matches("DEPLOY_BUSY|PORT_BUSY|PORT_CHECK_FAILED|PORT_CHECK_INTERRUPTED|CONTROL_PAYLOAD_MISSING|TOKEN_MISSING|TOKEN_INVALID|TOKEN_UNREADABLE|STOP_FAILED|START_FAILED|ROLLBACK_FAILED") ? code : previous;
+        return code.matches("DEPLOY_BUSY|PORT_BUSY|PORT_CHECK_FAILED|PORT_CHECK_INTERRUPTED|CONTROL_PAYLOAD_MISSING|TOKEN_MISSING|TOKEN_INVALID|TOKEN_UNREADABLE|STOP_FAILED|START_FAILED|ROLLBACK_FAILED|ADB_TRANSFER_FAILED|ROOT_OWNED|NOT_SHELL") ? code : previous;
     }
 
     private static void drain(Process p, AtomicReference<String> failure) {

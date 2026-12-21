@@ -249,7 +249,7 @@ internal class TaskScreenSession(
 
     private fun backgroundLaunch(args: JSONObject): AgentModelClient.ToolResult {
         controller.throwIfCancelled()
-        if (!rootAvailable()) return error("ROOT_REQUIRED", "后台启动需要 Root 授权；本次没有改走主屏", "launch_app")
+        if (!rootAvailable()) return error("ROOT_REQUIRED", "后台启动需要 Root 授权，或在权限页打开免 Root 后台屏（实验）；本次没有改走主屏", "launch_app")
         val packageName = args.optString("package_name").trim()
         if (packageName.isBlank()) {
             return error(

@@ -2145,7 +2145,7 @@
   <string name="shizuku_step_exact_alarm">精確鬧鐘</string>
   <string name="shizuku_step_keep_permissions">不用時不收回權限</string>
   <string name="wireless_adb_title">免 Root 一鍵授權</string>
-  <string name="wireless_adb_summary">用手機內建的「無線偵錯」，一次補齊無障礙、懸浮窗、通知、背景執行等要跳好幾層設定的權限。不用裝別的 App；它不是 Root，不能啟動背景引擎。麥克風、位置、日曆仍由你在系統彈窗裡點</string>
+  <string name="wireless_adb_summary">用手機內建的「無線偵錯」，一次補齊無障礙、懸浮窗、通知、背景執行等要跳好幾層設定的權限。不用裝別的 App；它不是 Root；想用它跑背景引擎，打開下面的「免 Root 背景螢幕（實驗）」。麥克風、位置、日曆仍由你在系統彈窗裡點</string>
   <string name="wireless_adb_status_unpaired">未配對</string>
   <string name="wireless_adb_status_paired">已配對</string>
   <string name="wireless_adb_status_working">進行中</string>

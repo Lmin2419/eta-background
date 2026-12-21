@@ -67,6 +67,19 @@ class AdbGrantRunnerTest {
     }
 
     @Test
+    fun engineDeploymentLeavesWirelessDebuggingOnSoAdbdKeepsTheEngineAlive() = runBlocking {
+        val switch = Switch(on = false)
+        val opened = AdbGrantRunner(
+            findPort = { if (switch.on) 40001 else null },
+            open = { Session(mutableListOf()) },
+            wirelessSwitch = switch,
+        ).use(keepWirelessOn = true) { "deployed" }
+        assertEquals(AdbGrantRunner.Opened.Ok("deployed"), opened)
+        assertEquals(listOf(true), switch.writes)
+        assertTrue(switch.on)
+    }
+
+    @Test
     fun revokedPairingIsReportedAndTheSwitchIsStillRestored() = runBlocking {
         val switch = Switch(on = false)
         val outcome = AdbGrantRunner(

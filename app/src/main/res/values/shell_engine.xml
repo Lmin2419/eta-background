@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 31.1d background screen without root (experimental) -->
+  <string name="shell_engine_title">Background Screen Without Root</string>
+  <string name="shell_engine_badge">Experimental</string>
+  <string name="shell_engine_summary">Runs the background engine through Wireless debugging, so AI can work in a hidden virtual screen without root. Wireless debugging stays on while this is on. Restarting the phone, or turning off both Wireless debugging and USB debugging, stops the engine until you start it again.</string>
+  <string name="shell_engine_fallback">With this off, AI works on the main screen through accessibility, and the task still keeps running in the background.</string>
+  <string name="shell_engine_need_pair">Pair Wireless debugging above first.</string>
+  <string name="eta_engine_shell_stopped_summary">The background engine isn\'t running. Tap Start engine to start it through Wireless debugging (without root); it takes about ten seconds.</string>
+</resources>
