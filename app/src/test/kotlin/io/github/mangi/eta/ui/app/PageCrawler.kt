@@ -20,6 +20,7 @@ import io.github.mangi.eta.ui.components.dragFinger
 import io.github.mangi.eta.ui.components.tapFinger
 import io.github.mangi.eta.ui.navigation.AppRoute
 import java.io.File
+import kotlin.math.abs
 import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
@@ -89,10 +90,11 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20)
         fun ready() = p().nodes().none { n -> texts(n).any { it == loading } }
         // 冷启动是「首页 + 目标页」两层，目标页滑进来之前两层都在树里：等控件清单连续几次不变再开始。
+        // 每次多等一点真实时间：CI 机器慢，详情页从仓库读数据（后台线程）时清单可能几帧不变但还没读完（2026122106 CI）。
         var last = emptyList<String>()
         var stable = 0
-        while (System.nanoTime() < deadline && stable < 5) {
-            p().advance(6); Thread.sleep(5)
+        while (System.nanoTime() < deadline && stable < 6) {
+            p().advance(6); Thread.sleep(20)
             val now = visibleControls().map { it.first }
             stable = if (ready() && now == last) stable + 1 else 0
             last = now
@@ -446,7 +448,9 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         val pick = options.lastOrNull() ?: return effect.first to "菜单里没有可换的选项"
         val chosen = pick.first.substringBefore(" / ").substringBefore("[")
         val t = title(key)
-        fun row() = visibleControls().firstOrNull { title(it.first) == t }?.second
+        // 一页里可能有两行同名（外观 › 运行提示：手机任务、电脑任务各一行「屏幕流光」）：按点之前这一行的位置认行。
+        val top = node.boundsInRoot.top
+        fun row() = visibleControls().filter { title(it.first) == t }.minByOrNull { abs(it.second.boundsInRoot.top - top) }?.second
         fun shows() = row()?.let { r -> subtreeTexts(r).any { it == chosen } } == true
         pick.second.config[SemanticsActions.OnClick].action!!.invoke()
         settle(::shows)

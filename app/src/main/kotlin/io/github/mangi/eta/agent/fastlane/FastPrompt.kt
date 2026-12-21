@@ -20,6 +20,8 @@ internal object FastPrompt {
     /**
      * [names]：和 [labels] 对齐，每个候选的名字（文字、描述、并进来的文字），给不用模型的对照用；
      * [intent]：清理过的这一步意图（只在 [Condition.WITH_INTENT] 下有）；[positioned]：用上了元素位置。
+     * 第 0d 期给对照加的：[actionable] 能不能操作（和 [labels] 对齐）；[aliases] 输入框、搜索框这类叫法；
+     * [switchOf] 开关借来的名字 → 开关的编号。
      */
     data class Built(
         val rest: String,
@@ -29,6 +31,9 @@ internal object FastPrompt {
         val names: List<List<String>> = emptyList(),
         val intent: String = "",
         val positioned: Boolean = false,
+        val actionable: List<Boolean> = emptyList(),
+        val aliases: List<List<String>> = emptyList(),
+        val switchOf: Map<String, String> = emptyMap(),
     )
 
     const val BACK = "01"
@@ -97,38 +102,73 @@ internal object FastPrompt {
             }
             else -> { expected = null; skip = Skip.NOT_COVERED }
         }
-        val names = List(FIRST_ELEMENT - 1) { emptyList<String>() } + rows.map { it.names }
-        return Built(rest, labels, expected, skip, names, intent, table.positioned)
+        val fixed = List(FIRST_ELEMENT - 1) { emptyList<String>() }
+        val names = fixed + rows.map { it.names }
+        val switchOf = buildMap {
+            rows.forEachIndexed { offset, row -> row.switchFor?.let { putIfAbsent(it, label(FIRST_ELEMENT + offset)) } }
+        }
+        return Built(rest, labels, expected, skip, names, intent, table.positioned,
+            actionable = List(FIRST_ELEMENT - 1) { true } + rows.map { it.actionable },
+            aliases = fixed + rows.map { it.aliases }, switchOf = switchOf)
     }
 
     fun label(number: Int): String = number.toString().padStart(2, '0')
 
     /**
-     * 不用模型的对照：在这一步的意图里找最后提到的候选名字（至少两个字），说到返回、往下滑、往上滑也算。
-     * 意图里通常先列看到了什么、最后说要点什么，所以取最后提到的。没提到任何候选时为 null。
+     * 不用模型的对照：在这一步的意图里找要点的那个候选（名字至少两个字），说到返回、往下滑、往上滑也算。没提到任何候选时为 null。
+     * - 有动词「点」时，取它后面最先提到的（「点显示与亮度」）；名字里的「点」（地点、起点）和时间（七点半）不算动词；
+     * - 「点」后面没提到名字（「点它右边的开关」），取全句最后提到的——意图里通常先说看到了什么、最后说要点什么；
+     * - 同名时能操作的优先（标题和同名的那一行）；
+     * - 说到「开关」（不是「不要点开关」）时，名字借给了同一行开关的，改成点那个开关（第 0d 期）；输入框、搜索框也能用叫法对上；
+ * - 「点错」「点了」「点过」说的是做过的事，不算这一步的动词。
      */
     fun textMatch(built: Built): String? {
         val intent = built.intent
         if (intent.isEmpty()) return null
-        var best: String? = null
-        var bestEnd = -1
-        var bestLength = 0
-        fun consider(label: String, name: String) {
+        class Hit(val label: String, val start: Int, val length: Int, val actionable: Boolean) {
+            val end get() = start + length
+        }
+        val hits = mutableListOf<Hit>()
+        fun collect(label: String, name: String, actionable: Boolean) {
             val word = name.trim()
             if (word.length < 2) return
-            val at = intent.lastIndexOf(word)
-            if (at < 0) return
-            val end = at + word.length
-            if (end > bestEnd || (end == bestEnd && word.length > bestLength)) {
-                best = label
-                bestEnd = end
-                bestLength = word.length
+            var at = intent.indexOf(word)
+            while (at >= 0) {
+                hits += Hit(label, at, word.length, actionable)
+                at = intent.indexOf(word, at + 1)
             }
         }
-        KEY_WORDS.forEach { (label, words) -> words.forEach { consider(label, it) } }
-        built.labels.forEachIndexed { position, label -> built.names.getOrNull(position).orEmpty().forEach { consider(label, it) } }
-        return best
+        KEY_WORDS.forEach { (label, words) -> words.forEach { collect(label, it, true) } }
+        built.labels.forEachIndexed { position, label ->
+            val actionable = built.actionable.getOrElse(position) { true }
+            (built.names.getOrNull(position).orEmpty() + built.aliases.getOrNull(position).orEmpty()).forEach { collect(label, it, actionable) }
+        }
+        if (hits.isEmpty()) return null
+        val verb = intent.indices.lastOrNull { at ->
+            intent[at] == '点' && hits.none { at >= it.start && at < it.end } &&
+                intent.getOrNull(at - 1)?.let { it in NOT_A_VERB_BEFORE || it.isDigit() } != true &&
+                intent.getOrNull(at + 1)?.let { it in DONE_AFTER } != true
+        }
+        val afterVerb = verb?.let { v -> hits.filter { it.start > v } }.orEmpty()
+        val chosen = if (afterVerb.isNotEmpty()) {
+            afterVerb.minWith(compareBy<Hit>({ it.start }, { -it.length }, { if (it.actionable) 0 else 1 }))
+        } else {
+            hits.maxWith(compareBy<Hit>({ it.end }, { it.length }, { if (it.actionable) 1 else 0 }))
+        }
+        // 「不要点开关」「别碰开关」不算。
+        val wantsSwitch = Regex("开关").findAll(intent).any { m -> intent.substring((m.range.first - 3).coerceAtLeast(0), m.range.first).none { it in "不别勿" } }
+        if (wantsSwitch) {
+            val position = built.labels.indexOf(chosen.label)
+            built.names.getOrNull(position).orEmpty().firstNotNullOfOrNull { built.switchOf[it] }?.let { return it }
+        }
+        return chosen.label
     }
+
+    /** 这些字后面的「点」不是「点一下」：地点、起点、终点、重点、一点、这点、焦点、亮点、特点、观点、景点、节点，以及七点半这类时间。 */
+    private const val NOT_A_VERB_BEFORE = "地起终重一这那焦亮缺特观景节优零二三四五六七八九十两几"
+    /** 「点错」「点了」「点过」说的是已经做过的事，不是这一步要点什么。 */
+    private const val DONE_AFTER = "错了过"
+
 
     private val KEY_WORDS = listOf(
         BACK to listOf("返回上一页", "返回", "后退"),
@@ -136,8 +176,14 @@ internal object FastPrompt {
         SCROLL_UP to listOf("往上滑", "向上滑", "上滑", "往上翻", "向上滚动", "往上滚"),
     )
 
-    /** 一个候选元素：显示的一行和它的名字。 */
-    private class Row(val line: String, val names: List<String>)
+    /** 一个候选元素：显示的一行和它的名字；[switchFor] 是没名字的开关借来的名字。 */
+    private class Row(
+        val line: String,
+        val names: List<String>,
+        val actionable: Boolean = true,
+        val aliases: List<String> = emptyList(),
+        val switchFor: String? = null,
+    )
 
     /** [offsetOf]：录制里的原编号 → 在 [rows] 里的位置（并进行里的文字指向那一行）。 */
     private class Table(val rows: List<Row>, val offsetOf: Map<Int, Int>, val positioned: Boolean)
@@ -150,7 +196,9 @@ internal object FastPrompt {
 
     private class Item(val index: Int, val text: String, val desc: String, val id: String, val className: String,
                        val flags: String, val box: Box?) {
-        val ownNames: List<String> get() = listOf(text, desc).filter { it.isNotEmpty() }.distinct()
+        val editable: Boolean get() = 'e' in flags
+        /** 输入框里的字是内容不是名字（第 0d 期）：只算描述。 */
+        val ownNames: List<String> get() = (if (editable) listOf(desc) else listOf(text, desc)).filter { it.isNotEmpty() }.distinct()
         val actionable: Boolean get() = flags.any { it in "cse" }
     }
 
@@ -196,29 +244,76 @@ internal object FastPrompt {
             if (item in owner) continue
             if (rows.size >= MAX_ELEMENTS) break
             val inner = folded[item].orEmpty().flatMap { it.ownNames }.distinct()
-            val line = describe(item, inner) ?: continue
+            val beside = if (item.actionable && item.ownNames.isEmpty() && inner.isEmpty()) besideName(item, items) else null
+            val line = describe(item, inner, beside) ?: continue
             rowOffset[item] = rows.size
             offsetOf.putIfAbsent(item.index, rows.size)
-            rows += Row(line, (item.ownNames + inner).distinct())
+            val names = (item.ownNames + inner).distinct()
+            rows += Row(line, names, item.actionable, aliasesOf(item, names), switchFor = beside?.takeIf { kindOf(item) in TOGGLE_KINDS })
         }
         owner.forEach { (item, row) -> rowOffset[row]?.let { offsetOf.putIfAbsent(item.index, it) } }
         return Table(rows, offsetOf, owner.isNotEmpty() || boxes.isNotEmpty())
     }
 
-    /** 一行：文字（描述）[标志]；自己没文字的行用并进来的文字；没有文字、描述、可操作标志的容器跳过。 */
-    private fun describe(item: Item, inner: List<String>): String? {
-        val name = when {
+    /**
+     * 一行：文字（描述）[标志]；自己没文字的行用并进来的文字；没有文字、描述、可操作标志的容器跳过。
+     * 第 0d 期：输入框写成「输入框：里面的字」，免得和同名的结果行混；自己、行里都没名字的开关、勾选框借同一行左边那段文字，
+     * 写成「开关（蓝牙）」（[beside]），不然表里只有一串分不清的「Switch」。
+     */
+    private fun describe(item: Item, inner: List<String>, beside: String? = null): String? {
+        var name = when {
+            item.editable -> item.text.takeIf { it.isNotEmpty() }
             item.text.isNotEmpty() && item.desc.isNotEmpty() && item.desc != item.text -> "${item.text}（${item.desc}）"
             item.text.isNotEmpty() -> item.text
             item.desc.isNotEmpty() -> item.desc
             inner.isNotEmpty() -> inner.take(FOLD_SHOWN).joinToString(" · ")
+            beside != null -> "${kindOf(item)}（$beside）"
             else -> item.id.takeIf { it.isNotBlank() }?.let { "#$it" }
+        }
+        if (item.editable) {
+            val label = item.desc.takeIf { it.isNotEmpty() && it != item.text }
+            name = listOfNotNull(label, name).joinToString("：").let { if (it.isEmpty()) "输入框" else "输入框：$it" }
         }
         if (name == null && !item.actionable) return null
         return buildString {
             append(name ?: item.className.ifBlank { "?" })
             if (item.flags.isNotEmpty()) append(" [").append(item.flags).append(']')
         }
+    }
+
+    /**
+     * 意图里对输入框、搜索框的叫法：能输入的都叫输入框，字、描述或 id 里带「搜索」的还叫搜索框；
+     * 不能输入但名字以「搜索」开头的（「搜索地点、公交、地铁」这类点了才弹出输入页的假搜索框）叫搜索框。
+     */
+    private fun aliasesOf(item: Item, names: List<String>): List<String> = when {
+        item.editable -> INPUT_ALIASES +
+            if (listOf(item.text, item.desc, item.id).any { "搜索" in it || "search" in it.lowercase() }) SEARCH_ALIASES else emptyList()
+        item.actionable && names.any { it.startsWith("搜索") && it.length > 2 } -> SEARCH_ALIASES
+        else -> emptyList()
+    }
+
+    private val SEARCH_ALIASES = listOf("搜索框", "搜索栏")
+    private val INPUT_ALIASES = listOf("输入框", "输入栏", "文本框")
+
+    private fun kindOf(item: Item): String = when {
+        SWITCH_CLASSES.any { item.className.endsWith(it) } -> "开关"
+        item.className.endsWith("CheckBox") -> "勾选框"
+        item.className.endsWith("RadioButton") -> "单选项"
+        else -> item.className.ifBlank { "?" }
+    }
+
+    private val SWITCH_CLASSES = listOf("Switch", "SwitchCompat", "SwitchMaterial", "ToggleButton")
+    private val TOGGLE_KINDS = setOf("开关", "勾选框")
+
+    /** 和 [item] 在同一行、在它左边、离它最近的那段文字（开关旁边的标题）。没有位置时为 null。 */
+    private fun besideName(item: Item, items: List<Item>): String? {
+        val box = item.box ?: return null
+        val middle = (box.top + box.bottom) / 2
+        return items.asSequence()
+            .filter { it !== item && it.ownNames.isNotEmpty() && it.box != null && !it.actionable }
+            .filter { it.box!!.top <= middle && middle <= it.box.bottom && it.box.right <= box.left + 8 }
+            .maxByOrNull { it.box!!.right }
+            ?.ownNames?.first()
     }
 
     /** 录制里的「tap_element 3 「显示与亮度」」写成「点「显示与亮度」」：小模型看不到原编号，也不需要工具名。 */

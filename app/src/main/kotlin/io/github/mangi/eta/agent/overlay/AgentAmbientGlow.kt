@@ -240,7 +240,7 @@ private fun topCenterDistance(measure: PathMeasure, width: Float): Float {
 }
 
 /** 取闭合路径上 [from, to] 一段，跨过起点时分两段拼起来。 */
-private fun segmentOf(measure: PathMeasure, length: Float, from: Float, to: Float): android.graphics.Path {
+internal fun segmentOf(measure: PathMeasure, length: Float, from: Float, to: Float): android.graphics.Path {
     val out = android.graphics.Path()
     fun wrap(d: Float) = ((d % length) + length) % length
     val a = wrap(from)

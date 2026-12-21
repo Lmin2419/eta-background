@@ -65,7 +65,7 @@ class FastReplayTest {
     @Test fun foldsTextIntoTheClickableRowAroundIt() {
         val viaText = FastPrompt.build(step(tap(2), nodes = *rows), FastPrompt.Condition.WITH_INTENT)
         assertTrue(viaText.positioned)
-        assertTrue(viaText.rest, "04 设置\n05 显示与亮度 [c]\n06 蓝牙 [c]\n07 TextView [cu]\n" in viaText.rest)
+        assertTrue(viaText.rest, "04 设置\n05 显示与亮度 [c]\n06 蓝牙 [c]\n07 TextView（蓝牙） [cu]\n" in viaText.rest)
         // 点行里的文字和点这一行算同一个；开关自己是一行。
         assertEquals("05", viaText.expected)
         assertEquals("05", FastPrompt.build(step(tap(1), nodes = *rows), FastPrompt.Condition.WITH_INTENT).expected)
@@ -80,6 +80,24 @@ class FastReplayTest {
         assertEquals("06", built.expected)
     }
 
+    /** 第 0d 期：输入框里的字不当名字，和同名的结果行分得开；没名字的开关借同一行左边的标题。 */
+    @Test fun inputBoxesAndBareSwitchesAreNamedForTheSmallModel() {
+        val screen = arrayOf(
+            boxed(1, "北京南站", "ce", "[130,160][880,300]").put("c", "EditText"),
+            boxed(2, "", "c", "[0,340][1080,530]"),
+            boxed(3, "北京南站", "", "[60,370][800,440]"),
+            boxed(4, "火车站", "", "[60,445][900,500]"),
+            boxed(5, "", "c", "[0,560][860,760]"),
+            boxed(6, "蓝牙", "", "[60,590][800,660]"),
+            boxed(7, "", "ck", "[880,600][1040,720]").put("c", "Switch"),
+        )
+        val built = FastPrompt.build(step(tap(3), "联想结果里点「北京南站」这一行", *screen), FastPrompt.Condition.WITH_INTENT)
+        assertTrue(built.rest, "04 输入框：北京南站 [ce]\n05 北京南站 · 火车站 [c]\n06 蓝牙 [c]\n07 开关（蓝牙） [ck]\n" in built.rest)
+        assertEquals("05", built.expected)
+        // 意图里说的「北京南站」只对得上结果行，不会落到输入框上。
+        assertEquals("05", FastPrompt.textMatch(built))
+    }
+
     @Test fun textMatchPicksTheLastNamedCandidate() {
         fun match(action: JSONObject, intent: String) =
             FastPrompt.textMatch(FastPrompt.build(step(action, intent, *rows), FastPrompt.Condition.WITH_INTENT))
@@ -88,6 +106,45 @@ class FastReplayTest {
         assertEquals("02", match(JSONObject().put("tool", "scroll").put("direction", "down"), "没看到，往下滑找找"))
         assertNull(match(tap(2), "看一下"))
         assertNull(FastPrompt.textMatch(FastPrompt.build(step(tap(2), nodes = *rows), FastPrompt.Condition.TASK_ONLY)))
+    }
+
+    /** 第 0d 期：「点」后面的宾语优先、同名时能操作的优先、说到开关就点开关、输入框按叫法对上、七点半的「点」不是动词。 */
+    @Test fun textMatchFollowsTheVerbAndKnowsSwitchesAndInputBoxes() {
+        val screen = arrayOf(
+            boxed(1, "勿扰", "", "[170,140][700,220]"),
+            boxed(2, "", "c", "[0,280][1080,480]"),
+            boxed(3, "勿扰", "", "[60,310][800,380]"),
+            boxed(4, "", "cu", "[880,320][1040,440]").put("c", "Switch"),
+            boxed(5, "", "c", "[0,500][1080,700]"),
+            boxed(6, "上午 7:30", "", "[60,530][800,600]"),
+            boxed(7, "", "ck", "[880,540][1040,660]").put("c", "Switch"),
+            boxed(8, "", "ce", "[40,2200][900,2320]").put("c", "EditText"),
+            boxed(9, "搜索地点、公交", "c", "[40,160][880,300]"),
+            boxed(10, "目的地", "c", "[40,760][880,900]"),
+        )
+        fun match(intent: String) = FastPrompt.textMatch(FastPrompt.build(step(tap(2), intent, *screen), FastPrompt.Condition.WITH_INTENT))
+        val lines = FastPrompt.build(step(tap(2), "x", *screen), FastPrompt.Condition.WITH_INTENT).rest.lines()
+        fun labelOf(part: String) = lines.first { part in it }.take(2)
+        val title = lines.first { it.endsWith(" 勿扰") }.take(2)
+        val row = labelOf("勿扰 [c]")
+        val dndSwitch = labelOf("开关（勿扰）")
+        val alarmSwitch = labelOf("开关（上午 7:30）")
+        val input = labelOf("输入框 [ce]")
+        val search = labelOf("搜索地点、公交")
+        assertTrue(lines.toString(), title != row)
+        // 标题和那一行同名：点能操作的那一行。
+        assertEquals(row, match("勿扰现在是关的，点「勿扰」这一行打开。"))
+        // 说到开关：改点同一行的开关；「点」后面没名字时取最后提到的那个。
+        assertEquals(dndSwitch, match("点勿扰这一行右边的开关把它打开"))
+        assertEquals(alarmSwitch, match("闹钟列表里「上午 7:30」开着，点它右边的开关关掉。"))
+        // 输入框、搜索框按叫法对上；「点」后面最先提到的是宾语，不是句尾的「目的地」。
+        assertEquals(input, match("进入聊天了，点底部的输入框准备打字。"))
+        assertEquals(search, match("首页，点顶部的搜索框输入目的地。"))
+        // 「七点半」的「点」不是动词：仍按最后提到的选。
+        assertEquals(row, match("七点半之前先把勿扰打开"))
+        // 「不要点开关」不改成开关；「刚才点错进了…」说的是做过的事。
+        assertEquals(row, match("点「勿扰」这一行的文字，不要点开关。"))
+        assertEquals(FastPrompt.BACK, match("刚才点错进了「目的地」，勿扰在上一页，先返回上一页。"))
     }
 
     @Test fun mapsBackAndScrollAndSkipsTheRest() {

@@ -184,7 +184,14 @@ internal fun EtaVoicePanel(
     val scrimProgress = remember { Animatable(0f) }
     val contentVisible = recognitionEnabled != null && (recognitionEnabled || entranceComplete)
     val contentReady by rememberUpdatedState(onContentReady)
-    val textEntryOffsetPx = with(density) { if (!motion.reduceMotion && recognitionEnabled == false) 16.dp.toPx() else 0f }
+    // 面板从底部的光里升上来（2026122107）：语音 24dp、打字 16dp；减弱动效时不移动。
+    val textEntryOffsetPx = with(density) {
+        when {
+            motion.reduceMotion -> 0f
+            recognitionEnabled == false -> 16.dp.toPx()
+            else -> 24.dp.toPx()
+        }
+    }
     val exitProgress = remember { Animatable(1f) }
     val exitFinished by rememberUpdatedState(onExitFinished)
     val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
@@ -225,7 +232,16 @@ internal fun EtaVoicePanel(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = exitProgress.value }
-            .drawBehind { drawRect(colors.scrim.copy(alpha = colors.scrim.alpha * scrimProgress.value)) },
+            .drawBehind {
+                // 蒙层上淡下浓（2026122107）：整屏一样的灰盖在浅色页面上显得脏，上面留得更亮，面板那里最暗。
+                val scrim = colors.scrim
+                val alpha = scrim.alpha * scrimProgress.value
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to scrim.copy(alpha = alpha * 0.4f),
+                    0.55f to scrim.copy(alpha = alpha * 0.75f),
+                    1f to scrim.copy(alpha = alpha),
+                ))
+            },
     ) {
         Box(
             modifier = Modifier
