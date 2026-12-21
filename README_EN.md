@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122102 · One-tap permissions without root or Shizuku: built-in wireless debugging pairing**
+**3.3.5 · 2026122103 · Steadier: safe mode after repeated launch crashes, reasons for interrupted tasks, local startup times; power-key wake without Root**
 
-The Permissions page now pairs with Android's wireless debugging by itself: enter the 6-digit pairing code once in a notification, then grant accessibility, overlay, notifications, background running and similar settings in one tap, even with wireless debugging off (PANG turns it on briefly and back off). The key stays on the phone and PANG only connects to 127.0.0.1. This is shell access, not root, so it can't run the background engine; Shizuku remains as a fallback.
+If PANG crashes right after opening twice in a row, it opens in safe mode next time and only resumes background work when you choose Open normally; a crash last time is mentioned once. When Android stops a background task, the Task interrupted note now says why (low memory, background cleanup, swiped away and so on). Local Diagnostics adds recent startup times, with cold starts split into three phases and a median after three. Everything stays on the phone. Power-key wake can now be set up with Root or the built-in wireless debugging, and its settings panel was redone as status, three steps and one button.
 
-[Download the signed APK: PANG-3.3.5-2026122102.apk](https://github.com/Lmin2419/eta-background/actions/runs/50836940883) · [Changelog](etax/README.md#release-2026122102)
+[Download the signed APK: PANG-3.3.5-2026122103.apk](https://github.com/Lmin2419/eta-background/actions/runs/50852817484) · [Changelog](etax/README.md#release-2026122103)
 
 ## What this branch adds
 
