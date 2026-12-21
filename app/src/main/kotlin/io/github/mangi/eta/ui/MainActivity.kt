@@ -17,6 +17,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.mangi.eta.agent.mcp.server.EtaMcpServerHost
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
+import io.github.mangi.eta.agent.runtime.StartupGuard
+import io.github.mangi.eta.agent.runtime.StartupTrace
 import io.github.mangi.eta.agent.voice.EtaAssistantOverlayService
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.data.model.AppearanceThemeMode
@@ -49,15 +51,26 @@ class MainActivity : ComponentActivity() {
     }
 
     private var launchRequests by mutableStateOf(MainActivityLaunchRequests())
+    private var safeMode by mutableStateOf(StartupGuard.safeMode)
     private var appliedPredictiveBackEnabled = true
     private var latestResolvedDarkMode: Boolean? = null
 
+    /** 31.2 安全页上点「照常打开」：接上后台恢复和本地 MCP 服务，进主界面。 */
+    private fun leaveSafeMode() {
+        StartupGuard.leaveSafeMode()
+        StartupGuard.markAllSeen()
+        (application as? io.github.mangi.eta.EtaApp)?.startBackgroundRecovery()
+        lifecycleScope.launch(Dispatchers.IO) { EtaMcpServerHost.applySettings(applicationContext) }
+        safeMode = false
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        StartupTrace.activityCreated()
         com.eta.shadow.ShadowNotice.handleHandoverIntent(intent) // etax: 通知点击 → 移回主屏
         AndroidAgentLogger.info("Agent UI created: task=$taskId restored=${savedInstanceState != null}")
         var contentReady = false
-        installStartupSplash { contentReady }
+        installStartupSplash(isContentReady = { contentReady }, onFirstFrame = { StartupTrace.firstFrame(this) })
         enableEdgeToEdge()
         if (savedInstanceState == null) io.github.mangi.eta.agent.remote.DesktopLinkNav.accept(intent)
         launchRequests = MainActivityLaunchRequests.restore(savedInstanceState, intent)
@@ -78,6 +91,12 @@ class MainActivity : ComponentActivity() {
                     applyInterfaceScale = true,
                     onResolvedDarkModeChange = ::updateSystemBars,
                 ) {
+                    // 31.2：刚打开就连着崩了几次，先停在安全页，用户点「照常打开」再进主界面。
+                    if (safeMode) {
+                        SafeModeScreen(crashes = StartupGuard.earlyCrashes, onContinue = ::leaveSafeMode,
+                            onLeave = { moveTaskToBack(true) })
+                        return@AgentAppTheme
+                    }
                     AgentAppRoot(
                         requestedCommonTask = launchRequests.commonTask,
                         onCommonTaskConsumed = { requestId ->
@@ -152,8 +171,8 @@ class MainActivity : ComponentActivity() {
         isInForeground = true
         AgentRuntimeService.onEtaUiVisibilityChanged()
         io.github.mangi.eta.agent.remote.DesktopBridge.setBackground(false)
-        // 已启用的 Eta MCP 服务在进程重建后于前台恢复；前台服务不能从后台启动
-        lifecycleScope.launch(Dispatchers.IO) {
+        // 已启用的 Eta MCP 服务在进程重建后于前台恢复；前台服务不能从后台启动。安全模式下等「照常打开」再恢复。
+        if (!StartupGuard.safeMode) lifecycleScope.launch(Dispatchers.IO) {
             EtaMcpServerHost.applySettings(applicationContext)
         }
     }

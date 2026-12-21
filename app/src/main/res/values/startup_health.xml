@@ -1,0 +1,32 @@
+<resources>
+    <!-- 31.2 safe mode: crashed right after opening several times in a row -->
+    <string name="safe_mode_title">Safe mode</string>
+    <plurals name="safe_mode_summary">
+        <item quantity="one">PANG closed unexpectedly right after opening %1$d time. It stopped here this time and did not resume background work.</item>
+        <item quantity="other">PANG closed unexpectedly right after opening %1$d times in a row. It stopped here this time and did not resume background work.</item>
+    </plurals>
+    <string name="safe_mode_paused">Terminal background jobs, desktop sync, missed scheduled tasks and the local MCP service are paused. Open normally to go to the main screen and resume them. If PANG still won\'t open, check Local Diagnostics first.</string>
+    <string name="safe_mode_continue">Open normally</string>
+    <string name="safe_mode_diagnostics">View Local Diagnostics</string>
+    <string name="safe_mode_privacy">Crash records stay on this phone and are never uploaded. If you need help, use Export Runtime Diagnostics on the Local Diagnostics page and send the file yourself.</string>
+    <!-- 31.2 last unexpected exit -->
+    <string name="crash_notice_last_exit">PANG closed unexpectedly last time. The record is saved on this phone.</string>
+    <string name="crash_notice_view">View</string>
+    <string name="local_crashes_uptime">%1$s s after start · version %2$d</string>
+    <!-- 31.2 startup time -->
+    <string name="startup_section_title">Recent startup times</string>
+    <string name="startup_empty">Nothing recorded yet. Open PANG from the home screen and check again.</string>
+    <string name="startup_median">Median of recent cold starts: %1$s s</string>
+    <string name="startup_cold">Cold start %1$s s</string>
+    <string name="startup_warm">Screen reopened %1$s s</string>
+    <string name="startup_detail_cold">Process up %1$d ms · waiting for main screen %2$d ms · first frame %3$d ms</string>
+    <string name="startup_detail_warm">First frame %1$d ms</string>
+    <string name="startup_slow_steps">Slowest startup steps: %1$s</string>
+    <!-- 31.2 why a task was interrupted (process exit reason recorded by Android) -->
+    <string name="interrupted_reason_low_memory">Reason: the phone was low on memory and Android closed PANG.</string>
+    <string name="interrupted_reason_system">Reason: Android closed PANG in the background (battery saving or background cleanup). Setting PANG\'s battery usage to Unrestricted in system settings helps.</string>
+    <string name="interrupted_reason_user">Reason: PANG was stopped by hand (swiped away from recents or force stopped).</string>
+    <string name="interrupted_reason_crash">Reason: PANG closed unexpectedly. See Local Diagnostics.</string>
+    <string name="interrupted_reason_anr">Reason: PANG stopped responding and Android closed it.</string>
+    <string name="interrupted_reason_restart">Reason: PANG was updated or its permissions changed, so Android restarted it.</string>
+</resources>

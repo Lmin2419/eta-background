@@ -1,0 +1,31 @@
+<resources>
+    <!-- 31.2 安全模式：刚打开就连着崩了几次 -->
+    <string name="safe_mode_title">安全模式</string>
+    <plurals name="safe_mode_summary">
+        <item quantity="other">PANG 最近连着 %1$d 次刚打开不久就意外退出了。这次先停在这里，没有自动恢复后台的东西。</item>
+    </plurals>
+    <string name="safe_mode_paused">终端后台任务、电脑同步、定时任务补跑、本地 MCP 服务都先停着。点「照常打开」会进主界面并把它们接上；如果还是打不开，可以先看本地诊断。</string>
+    <string name="safe_mode_continue">照常打开</string>
+    <string name="safe_mode_diagnostics">查看本地诊断</string>
+    <string name="safe_mode_privacy">崩溃记录只存在这台手机上，不会上传。需要求助时，可以在「本地诊断」页「导出运行诊断」，再自己发给开发者。</string>
+    <!-- 31.2 上次意外退出 -->
+    <string name="crash_notice_last_exit">PANG 上次意外退出了，记录已存在本机</string>
+    <string name="crash_notice_view">查看</string>
+    <string name="local_crashes_uptime">启动后 %1$s 秒 · 版本 %2$d</string>
+    <!-- 31.2 启动耗时 -->
+    <string name="startup_section_title">最近启动耗时</string>
+    <string name="startup_empty">还没有记录。下次从桌面打开 PANG 后再来看。</string>
+    <string name="startup_median">最近冷启动的中位数：%1$s 秒</string>
+    <string name="startup_cold">冷启动 %1$s 秒</string>
+    <string name="startup_warm">界面重开 %1$s 秒</string>
+    <string name="startup_detail_cold">进程起来 %1$d 毫秒 · 等主界面 %2$d 毫秒 · 画出第一帧 %3$d 毫秒</string>
+    <string name="startup_detail_warm">画出第一帧 %1$d 毫秒</string>
+    <string name="startup_slow_steps">初始化里较慢的几步：%1$s</string>
+    <!-- 31.2 任务中断的原因（系统记录的进程退出原因） -->
+    <string name="interrupted_reason_low_memory">原因：手机内存紧张，系统把 PANG 关掉了。</string>
+    <string name="interrupted_reason_system">原因：系统在后台把 PANG 关掉了（省电或清理后台）。在系统设置里把 PANG 的电池用量设为「不受限制」，能少被关。</string>
+    <string name="interrupted_reason_user">原因：PANG 被手动结束了（从最近任务划掉或强行停止）。</string>
+    <string name="interrupted_reason_crash">原因：PANG 意外退出了，记录在「本地诊断」里。</string>
+    <string name="interrupted_reason_anr">原因：PANG 卡住没响应，被系统结束了。</string>
+    <string name="interrupted_reason_restart">原因：PANG 更新了，或者权限有变化，系统重启了 PANG。</string>
+</resources>

@@ -589,6 +589,12 @@ internal class AgentAppState(
 
             val acknowledgeAfterSave = mutableListOf<String>()
             val removeAfterSave = mutableListOf<String>()
+            // 31.2：被中断的任务查一下系统记的退出原因（内存不足、后台被关、手动划掉…），写进中断提示。
+            val exitReasons = plan.interrupted.associate { checkpoint ->
+                checkpoint.runId to runCatching {
+                    io.github.mangi.eta.agent.runtime.ProcessExitReasons.forInterruptedRun(appContext, checkpoint.updatedAt)
+                }.getOrNull()
+            }
             val changed = withContext(Dispatchers.Main) {
                 var stateChanged = false
                 plan.completed.forEach { recoveryPlan ->
@@ -630,6 +636,7 @@ internal class AgentAppState(
                     stateChanged = restoreCheckpointTrace(
                         checkpoint = checkpoint,
                         interrupted = true,
+                        exitReason = exitReasons[checkpoint.runId],
                     ) || stateChanged
                 }
                 orphanRewrites.forEach { (conversationId, runId) ->
@@ -687,6 +694,7 @@ internal class AgentAppState(
     private fun restoreCheckpointTrace(
         checkpoint: AgentRunCheckpointStore.Checkpoint,
         interrupted: Boolean,
+        exitReason: String? = null,
     ): Boolean {
         val runId = checkpoint.runId
         if (runId.isBlank()) return false
@@ -725,6 +733,7 @@ internal class AgentAppState(
                     runId = runId,
                     messages = interruptedTools,
                     pendingUsage = pendingInterruptedUsage,
+                    reason = exitReason,
                 )
             } else {
                 runMessageProjector.finalizeRun(runId, finalizedText)

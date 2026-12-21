@@ -55,6 +55,7 @@ import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.device.DeviceLocationProvider
 import io.github.mangi.eta.agent.device.RootAccess
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
+import io.github.mangi.eta.agent.runtime.StartupGuard
 import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskDetailScreen
 import io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskEditorScreen
@@ -550,6 +551,21 @@ fun AgentAppRoot(
         if (!navigator.pop()) {
             // 和首页一样退到后台，不关掉页面：关掉会把界面这层整个收掉，回来要重新加载，后台任务也得重新对账。
             (context as? Activity)?.moveTaskToBack(true)
+        }
+    }
+
+    // 31.2：PANG 上次意外退出（崩溃或卡死，不含内存不足被关）时提示一次，点「查看」打开本地诊断。
+    val lastExitText = stringResource(R.string.crash_notice_last_exit)
+    val lastExitAction = stringResource(R.string.crash_notice_view)
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.withTimeoutOrNull(5_000) { StartupGuard.exitsCollected.await() }
+        val crash = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { StartupGuard.unseenCrash(io.github.mangi.eta.agent.runtime.LocalCrashLog(appContext).records()) }
+                .getOrNull()
+        } ?: return@LaunchedEffect
+        StartupGuard.markSeen(crash.time)
+        io.github.mangi.eta.ui.components.EtaToastCenter.showAction(lastExitText, lastExitAction) {
+            pushRoute(AppRoute.LocalDiagnostics)
         }
     }
 

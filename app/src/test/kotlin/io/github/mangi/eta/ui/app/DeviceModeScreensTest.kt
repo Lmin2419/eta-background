@@ -108,7 +108,21 @@ class DeviceModeScreensTest {
         io.github.mangi.eta.ui.LocalDiagnosticsContent(
             records = listOf(io.github.mangi.eta.agent.runtime.CrashRecord(1700000000000L, ":voice", "anr")),
             failed = false, onBack = {}, onRefresh = {}, onClear = {},
+            // 31.2：最近启动耗时（三条冷启动出中位数，一条界面重开）。
+            startups = listOf(
+                io.github.mangi.eta.agent.runtime.StartupRecord(1700000400000L, "cold", 840, 120, 160, 560, 2026122201,
+                    listOf("prefs" to 24L, "root" to 9L)),
+                io.github.mangi.eta.agent.runtime.StartupRecord(1700000300000L, "warm", 310, 0, 0, 310, 2026122201),
+                io.github.mangi.eta.agent.runtime.StartupRecord(1700000200000L, "cold", 1020, 140, 180, 700, 2026122201),
+                io.github.mangi.eta.agent.runtime.StartupRecord(1700000100000L, "cold", 910, 130, 170, 610, 2026122201),
+            ),
         )
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun safeMode() = variants("safe-mode", deviceMode = false) {
+        io.github.mangi.eta.ui.SafeModeContent(crashes = 2, onContinue = {}, onShowDiagnostics = {}, onLeave = {})
     }
 
     @Test

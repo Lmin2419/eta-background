@@ -1,5 +1,5 @@
 <resources>
-    <string name="local_crashes_title">當機與無回應記錄</string>
+    <string name="local_crashes_title">本機診斷</string>
     <string name="local_crashes_clear">清除當機記錄</string>
     <string name="local_crashes_confirm">清除這部裝置上的所有當機記錄？</string>
     <string name="local_crashes_unavailable">無法讀取記錄，點此重試</string>

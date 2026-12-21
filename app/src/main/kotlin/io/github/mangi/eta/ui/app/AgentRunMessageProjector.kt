@@ -1058,6 +1058,8 @@ internal class AgentRunMessageProjector(
             runId: String,
             messages: List<AgentChatMessageUi>,
             pendingUsage: TokenUsageUi?,
+            /** 31.2：系统记下的退出原因代号（[io.github.mangi.eta.agent.runtime.ProcessExitReasons]），显示时再翻译。 */
+            reason: String? = null,
         ): List<AgentChatMessageUi> {
             val noticeId = "interrupted-$runId"
             val settled = pendingUsage?.takeUnless { it.isEmpty }
@@ -1080,8 +1082,8 @@ internal class AgentRunMessageProjector(
             }
             return if (existingIndex >= 0) {
                 base.mapIndexed { index, message ->
-                    if (index == existingIndex && message is SystemNoticeMessageUi && settled != null) {
-                        message.copy(usage = settled)
+                    if (index == existingIndex && message is SystemNoticeMessageUi && (settled != null || reason != null)) {
+                        message.copy(usage = settled ?: message.usage, detail = message.detail ?: reason)
                     } else {
                         message
                     }
@@ -1090,6 +1092,7 @@ internal class AgentRunMessageProjector(
                 base + SystemNoticeMessageUi(
                     id = noticeId,
                     code = SystemNoticeCode.Interrupted,
+                    detail = reason,
                     usage = settled,
                 )
             }

@@ -358,7 +358,11 @@ internal fun ChatMessageItem(
                         )
                         message.detail?.takeIf(String::isNotBlank)?.let { detail ->
                             append("\n\n")
-                            append(detail)
+                            // 31.2：中断提示的 detail 存的是退出原因代号，按当前语言显示。
+                            val reason = if (message.code == SystemNoticeCode.Interrupted) {
+                                io.github.mangi.eta.agent.runtime.ProcessExitReasons.text(detail)
+                            } else null
+                            append(if (reason != null) stringResource(reason) else detail)
                         }
                     },
                     renderMarkdown = false,

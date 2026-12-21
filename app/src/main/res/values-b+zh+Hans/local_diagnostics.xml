@@ -1,5 +1,5 @@
 <resources>
-    <string name="local_crashes_title">崩溃与卡死记录</string>
+    <string name="local_crashes_title">本地诊断</string>
     <string name="local_crashes_clear">清除崩溃记录</string>
     <string name="local_crashes_confirm">清除这台设备上的全部崩溃记录？</string>
     <string name="local_crashes_unavailable">无法读取记录，点此重试</string>

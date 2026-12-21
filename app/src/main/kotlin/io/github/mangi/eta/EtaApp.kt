@@ -10,6 +10,8 @@ import android.os.Looper
 import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
 import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.runtime.StartupGuard
+import io.github.mangi.eta.agent.runtime.StartupTrace
 import io.github.mangi.eta.agent.terminal.TerminalRuntime
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
@@ -53,21 +55,67 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
 
     override fun onCreate() {
         super.onCreate()
+        val processName = Application.getProcessName()
+        val mainProcess = AppProcessPolicy.shouldInitializeFullRuntime(processName, packageName)
         val crashLog = io.github.mangi.eta.agent.runtime.LocalCrashLog(this)
         Thread.getDefaultUncaughtExceptionHandler()?.let { previous ->
-            Thread.setDefaultUncaughtExceptionHandler(crashLog.fatalHandler(Application.getProcessName(), previous))
+            val record = crashLog.fatalHandler(processName, previous)
+            Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+                // 31.2：主进程刚启动就崩的次数（同步写盘），连着两次下回先进安全页。
+                if (mainProcess) runCatching { StartupGuard.recordFatal() }
+                record.uncaughtException(thread, error)
+            }
         }
-        io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
-        io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
-        io.github.mangi.eta.agent.fastlane.FastStepStore.init(this)
-        AppStrings.init(this)
-        Prefs.initLocal(this)
-        if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
+        // 31.2：读这一次要不要进安全模式（主进程才看）。要赶在其它初始化之前，安全模式下后台恢复整段不跑。
+        val safeMode = mainProcess && StartupTrace.step("guard") { StartupGuard.begin(this) }
+        StartupTrace.step("safety") {
+            io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
+            io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
+            io.github.mangi.eta.agent.fastlane.FastStepStore.init(this)
+            AppStrings.init(this)
+        }
+        StartupTrace.step("prefs") { Prefs.initLocal(this) }
+        if (!mainProcess) {
             return
         }
-        applicationScope.launch { runCatching { crashLog.collectExits(this@EtaApp) } }
-        TerminalRuntime.initialize(this)
-        RootAccess.initialize(this)
+        applicationScope.launch {
+            runCatching { crashLog.collectExits(this@EtaApp) }
+            StartupGuard.markExitsCollected()
+        }
+        StartupTrace.step("terminal") { TerminalRuntime.initialize(this) }
+        StartupTrace.step("root") { RootAccess.initialize(this) }
+        StartupTrace.step("settings") { SettingsDataStore.init(this) }
+        // 31.2：主界面第一帧要等外观设置读出来；这里先在后台读一遍，主界面创建时多半已经在内存里了。
+        applicationScope.launch { runCatching { SettingsDataStore.settings() } }
+        // 「预测返回」开关已删（23 号第 12.2 节，跟系统）：以前关过的也恢复成系统默认，不然没有入口再打开。
+        PredictiveBackController.apply(applicationInfo, true)
+        wallpaperAccent.value = EtaGlow.systemAccent(this)
+        applicationScope.launch {
+            EtaGlow.observe(AppearanceSettingsRepository.settingsFlow(), wallpaperAccent)
+        }
+        applicationScope.launch { io.github.mangi.eta.ui.LauncherChatShortcuts.observe(this@EtaApp) }
+        applicationScope.launch { io.github.mangi.eta.ui.widget.ChatWidgetUpdates.observe(this@EtaApp) }
+        StartupTrace.step("repositories") {
+            AgentMemoryRepository.init(this)
+            ProviderRepository.init(this)
+            McpServerRepository.init(this)
+            // 本地 MCP 服务的设置在启动时读一次（上游 7195bf2a），设置页不再在组合里初始化。
+            io.github.mangi.eta.agent.mcp.server.McpServerHostSettingsRepository.init(this)
+            ScheduledTaskRepository.init(this)
+        }
+        StartupTrace.step("xposed") { XposedServiceHelper.registerListener(this) }
+        if (!safeMode) startBackgroundRecovery()
+        StartupTrace.applicationCreated()
+    }
+
+    private val backgroundRecoveryStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * 进程起来后自动接上的后台工作：无障碍自愈、终端后台任务、定时任务对账和任务链补跑、电脑同步、
+     * 语音上传重试、Linux 环境和技能索引预热。31.2：安全模式下先不跑，用户在安全页点「照常打开」后再跑。
+     */
+    internal fun startBackgroundRecovery() {
+        if (!backgroundRecoveryStarted.compareAndSet(false, true)) return
         // 31.1 免 Root 通道（内置无线调试配对过，或开着 Shizuku）：无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
         val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
         if (shizukuOn || io.github.mangi.eta.config.Prefs.builtinAdbPaired()) applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -81,21 +129,6 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             RootAccess.awaitOrRetryIfPreviouslyGranted(this@EtaApp)
             TerminalRuntime.backgroundJobs(this@EtaApp).resume()
         }
-        SettingsDataStore.init(this)
-        // 「预测返回」开关已删（23 号第 12.2 节，跟系统）：以前关过的也恢复成系统默认，不然没有入口再打开。
-        PredictiveBackController.apply(applicationInfo, true)
-        wallpaperAccent.value = EtaGlow.systemAccent(this)
-        applicationScope.launch {
-            EtaGlow.observe(AppearanceSettingsRepository.settingsFlow(), wallpaperAccent)
-        }
-        applicationScope.launch { io.github.mangi.eta.ui.LauncherChatShortcuts.observe(this@EtaApp) }
-        applicationScope.launch { io.github.mangi.eta.ui.widget.ChatWidgetUpdates.observe(this@EtaApp) }
-        AgentMemoryRepository.init(this)
-        ProviderRepository.init(this)
-        McpServerRepository.init(this)
-        // 本地 MCP 服务的设置在启动时读一次（上游 7195bf2a），设置页不再在组合里初始化。
-        io.github.mangi.eta.agent.mcp.server.McpServerHostSettingsRepository.init(this)
-        ScheduledTaskRepository.init(this)
         applicationScope.launch {
             runCatching {
                 ScheduledTaskRepository.reconcileAfterRestartOrClockChange(
@@ -112,7 +145,6 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
                 )
             }
         }
-        XposedServiceHelper.registerListener(this)
         // 电脑同步打开且已配对时恢复常驻连接（独立于 PANG 本机任务）。
         applicationScope.launch { io.github.mangi.eta.agent.remote.DesktopLinkController.sync(this@EtaApp) }
         applicationScope.launch {

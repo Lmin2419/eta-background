@@ -21,9 +21,13 @@ internal data class CrashRecord(
     val kind: String,
     val error: String = "",
     val frames: List<String> = emptyList(),
+    /** 31.2：进程起来多久崩的（毫秒）；系统导入的记录没有，是 -1。 */
+    val uptimeMs: Long = -1,
+    /** 31.2：崩在哪个版本；老记录和系统导入的记录没有，是 0。 */
+    val versionCode: Long = 0,
 ) {
     fun json(): JSONObject = JSONObject().put("time", time).put("process", process).put("kind", kind)
-        .put("error", error).put("frames", JSONArray(frames))
+        .put("error", error).put("frames", JSONArray(frames)).put("uptimeMs", uptimeMs).put("versionCode", versionCode)
 }
 
 internal class LocalCrashLog(context: Context) {
@@ -68,8 +72,10 @@ internal class LocalCrashLog(context: Context) {
                     is IOException -> "IOException"
                     else -> "Throwable"
                 }
-                append(listOf(CrashRecord(System.currentTimeMillis(), processLabel(process), "java", type, frames)),
-                    fatal = true)
+                val uptime = (android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis())
+                    .coerceAtLeast(0)
+                append(listOf(CrashRecord(System.currentTimeMillis(), processLabel(process), "java", type, frames,
+                    uptime, io.github.mangi.eta.BuildConfig.VERSION_CODE.toLong())), fatal = true)
             } catch (_: Throwable) {
                 // Recording is best effort on a dying process.
             } finally {
@@ -123,7 +129,8 @@ internal class LocalCrashLog(context: Context) {
             val row = rows.getJSONObject(i)
             val frames = row.getJSONArray("frames")
             CrashRecord(row.getLong("time"), row.getString("process"), row.getString("kind"),
-                row.getString("error"), List(frames.length()) { frames.getString(it) })
+                row.getString("error"), List(frames.length()) { frames.getString(it) },
+                row.optLong("uptimeMs", -1), row.optLong("versionCode", 0))
         })
     }
 

@@ -1,0 +1,31 @@
+<resources>
+    <!-- 31.2 安全模式：剛開啟就連著當機了幾次 -->
+    <string name="safe_mode_title">安全模式</string>
+    <plurals name="safe_mode_summary">
+        <item quantity="other">PANG 最近連著 %1$d 次剛開啟不久就意外結束了。這次先停在這裡，沒有自動恢復背景的東西。</item>
+    </plurals>
+    <string name="safe_mode_paused">終端機背景工作、電腦同步、排程任務補跑、本機 MCP 服務都先停著。點「照常開啟」會進主畫面並把它們接上；如果還是打不開，可以先看本機診斷。</string>
+    <string name="safe_mode_continue">照常開啟</string>
+    <string name="safe_mode_diagnostics">查看本機診斷</string>
+    <string name="safe_mode_privacy">當機記錄只存在這支手機上，不會上傳。需要求助時，可以在「本機診斷」頁「匯出執行診斷」，再自己傳給開發者。</string>
+    <!-- 31.2 上次意外結束 -->
+    <string name="crash_notice_last_exit">PANG 上次意外結束了，記錄已存在本機</string>
+    <string name="crash_notice_view">查看</string>
+    <string name="local_crashes_uptime">啟動後 %1$s 秒 · 版本 %2$d</string>
+    <!-- 31.2 啟動耗時 -->
+    <string name="startup_section_title">最近啟動耗時</string>
+    <string name="startup_empty">還沒有記錄。下次從桌面開啟 PANG 後再來看。</string>
+    <string name="startup_median">最近冷啟動的中位數：%1$s 秒</string>
+    <string name="startup_cold">冷啟動 %1$s 秒</string>
+    <string name="startup_warm">畫面重開 %1$s 秒</string>
+    <string name="startup_detail_cold">程序起來 %1$d 毫秒 · 等主畫面 %2$d 毫秒 · 畫出第一格 %3$d 毫秒</string>
+    <string name="startup_detail_warm">畫出第一格 %1$d 毫秒</string>
+    <string name="startup_slow_steps">初始化裡較慢的幾步：%1$s</string>
+    <!-- 31.2 任務中斷的原因（系統記錄的程序結束原因） -->
+    <string name="interrupted_reason_low_memory">原因：手機記憶體吃緊，系統把 PANG 關掉了。</string>
+    <string name="interrupted_reason_system">原因：系統在背景把 PANG 關掉了（省電或清理背景）。在系統設定裡把 PANG 的電池用量設為「不受限制」，能少被關。</string>
+    <string name="interrupted_reason_user">原因：PANG 被手動結束了（從最近使用的應用程式滑掉或強制停止）。</string>
+    <string name="interrupted_reason_crash">原因：PANG 意外結束了，記錄在「本機診斷」裡。</string>
+    <string name="interrupted_reason_anr">原因：PANG 卡住沒回應，被系統結束了。</string>
+    <string name="interrupted_reason_restart">原因：PANG 更新了，或者權限有變化，系統重新啟動了 PANG。</string>
+</resources>

@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.CrashRecord
 import io.github.mangi.eta.agent.runtime.LocalCrashLog
+import io.github.mangi.eta.agent.runtime.StartupLog
+import io.github.mangi.eta.agent.runtime.StartupRecord
 import io.github.mangi.eta.ui.components.*
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +25,9 @@ import java.util.Date
 internal fun LocalDiagnosticsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val log = remember(context) { LocalCrashLog(context.applicationContext) }
+    val startupLog = remember(context) { StartupLog(context.applicationContext) }
     var records by remember { mutableStateOf<List<CrashRecord>?>(null) }
+    var startups by remember { mutableStateOf<List<StartupRecord>>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
@@ -31,8 +35,9 @@ internal fun LocalDiagnosticsScreen(onBack: () -> Unit) {
         failed = false
         withContext(Dispatchers.IO) { runCatching { log.records() } }
             .onSuccess { records = it }.onFailure { failed = true }
+        startups = withContext(Dispatchers.IO) { runCatching { startupLog.records() }.getOrDefault(emptyList()) }
     }
-    LocalDiagnosticsContent(records, failed, onBack, onRefresh = { refresh++ }, onClear = {
+    LocalDiagnosticsContent(records, failed, onBack, startups = startups, onRefresh = { refresh++ }, onClear = {
         scope.launch {
             withContext(Dispatchers.IO) { runCatching { log.clear() } }
                 .onSuccess { records = emptyList(); refresh++ }.onFailure { failed = true }
@@ -42,7 +47,8 @@ internal fun LocalDiagnosticsScreen(onBack: () -> Unit) {
 
 @Composable
 internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolean, onBack: () -> Unit,
-                                    onRefresh: () -> Unit, onClear: () -> Unit) {
+                                    onRefresh: () -> Unit, onClear: () -> Unit,
+                                    startups: List<StartupRecord> = emptyList()) {
     var confirm by remember { mutableStateOf(false) }
     var detail by remember(records) { mutableStateOf<CrashRecord?>(null) }
     val dateFormat = remember { DateFormat.getDateTimeInstance() }
@@ -65,6 +71,7 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
                     enabled = failed || !records.isNullOrEmpty(), onClick = { confirm = true })
             }
         }
+        item(key = "startups") { StartupTimes(startups, dateFormat) }
         if (failed || records.isNullOrEmpty()) {
             item {
                 val label = when {
@@ -88,7 +95,10 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
                     summary = dateFormat.format(Date(record.time)) + " · " + record.process,
                     onClick = { detail = if (detail == record) null else record })
                 if (detail == record) {
-                    val lines = listOf(record.error).filter(String::isNotEmpty) + record.frames
+                    // 31.2：崩在启动后几秒、哪个版本（老记录和系统导入的记录没有）。
+                    val timing = if (record.uptimeMs >= 0 && record.versionCode > 0)
+                        stringResource(R.string.local_crashes_uptime, seconds(record.uptimeMs), record.versionCode) else ""
+                    val lines = listOf(timing, record.error).filter(String::isNotEmpty) + record.frames
                     Text(text = if (lines.isEmpty()) stringResource(R.string.local_crashes_system) else lines.joinToString("\n"),
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                         style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
@@ -97,6 +107,35 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
         }
     }
 }
+
+/** 31.2：最近几次启动的耗时（冷启动看中位数），只在本机。 */
+@Composable
+private fun StartupTimes(startups: List<StartupRecord>, dateFormat: DateFormat) {
+    EtaListGroup(title = stringResource(R.string.startup_section_title)) {
+        if (startups.isEmpty()) {
+            EtaPreference(title = stringResource(R.string.startup_empty))
+            return@EtaListGroup
+        }
+        StartupLog.coldMedian(startups)?.let { median ->
+            EtaPreference(title = stringResource(R.string.startup_median, seconds(median)))
+        }
+        startups.take(5).forEach { record ->
+            val title = if (record.kind == StartupRecord.COLD) stringResource(R.string.startup_cold, seconds(record.totalMs))
+            else stringResource(R.string.startup_warm, seconds(record.totalMs))
+            val parts = buildList {
+                add(dateFormat.format(Date(record.time)))
+                add(if (record.kind == StartupRecord.COLD) {
+                    stringResource(R.string.startup_detail_cold, record.processMs.toInt(), record.activityMs.toInt(), record.frameMs.toInt())
+                } else stringResource(R.string.startup_detail_warm, record.frameMs.toInt()))
+                if (record.slowSteps.isNotEmpty()) add(stringResource(R.string.startup_slow_steps,
+                    record.slowSteps.joinToString(", ") { (step, ms) -> "$step $ms ms" }))
+            }
+            EtaPreference(title = title, summary = parts.joinToString("\n"))
+        }
+    }
+}
+
+private fun seconds(ms: Long): String = String.format(java.util.Locale.getDefault(), "%.2f", ms / 1000.0)
 
 /** 崩溃记录的稳定 key：时间、进程、种类，撞上了再加序号。 */
 internal fun crashRecordKeys(records: List<io.github.mangi.eta.agent.runtime.CrashRecord>): List<Pair<String, io.github.mangi.eta.agent.runtime.CrashRecord>> {

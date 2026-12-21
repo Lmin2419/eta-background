@@ -42,6 +42,8 @@ internal object ConversationMarkdownExporter {
         val noticeInterrupted: String,
         val noticeContextCompaction: String = "上下文压缩",
         val noticeRunPerformance: String = "执行统计",
+        /** 31.2：中断提示里的退出原因代号 → 文字。 */
+        val interruptedReasons: Map<String, String> = emptyMap(),
     ) {
         fun toolStatus(status: ToolActivityStatusUi): String = when (status) {
             ToolActivityStatusUi.Running -> toolStatusRunning
@@ -107,6 +109,7 @@ internal object ConversationMarkdownExporter {
             noticeRuntimeFailed = notice(SystemNoticeCode.RuntimeFailed),
             noticeInterrupted = notice(SystemNoticeCode.Interrupted),
             noticeRunPerformance = notice(SystemNoticeCode.RunPerformance),
+            interruptedReasons = io.github.mangi.eta.agent.runtime.ProcessExitReasons.labels(context),
         )
     }
 
@@ -171,7 +174,7 @@ internal object ConversationMarkdownExporter {
                 RunPerformanceSummary.fromJson(detail)?.let { summary ->
                     add(summary.details(labels.noticeRunPerformance.any { it.code in 0x4e00..0x9fff }))
                 }
-            } else detail?.takeIf { it.isNotBlank() }?.let(::add)
+            } else detail?.takeIf { it.isNotBlank() }?.let { labels.interruptedReasons[it] ?: it }?.let(::add)
         }.toBlockquote()
 
         else -> null

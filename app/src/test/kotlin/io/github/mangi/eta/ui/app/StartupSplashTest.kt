@@ -22,19 +22,27 @@ class StartupSplashTest {
             val activity = controller.get()
             var ready = false
             var checks = 0
-            activity.installStartupSplash {
+            var frames = 0
+            activity.installStartupSplash(onFirstFrame = { frames++ }) {
                 checks++
                 ready
             }
             val observer = activity.findViewById<View>(android.R.id.content).viewTreeObserver
 
             assertTrue(observer.dispatchOnPreDraw())
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            assertEquals(0, frames)
             ready = true
             assertFalse(observer.dispatchOnPreDraw())
+            // 31.2 启动计时：放行的那一帧画完后记一次「第一帧」，之后不再记。
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            assertEquals(1, frames)
 
             ready = false
             assertFalse(observer.dispatchOnPreDraw())
             assertEquals(2, checks)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            assertEquals(1, frames)
         } finally {
             controller.destroy()
         }
