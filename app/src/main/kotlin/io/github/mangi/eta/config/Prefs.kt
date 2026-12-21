@@ -52,6 +52,10 @@ internal object Prefs {
         /** 常亮三档，值见 [KeepScreenOnMode.wireValue]。 */
         const val AGENT_KEEP_SCREEN_ON_MODE = "agent_keep_screen_on_mode"
         const val BG_SCREEN_MAIN_WAKE = "bg_screen_main_wake"
+        /** 后台任务进度显示在哪（31.1），值见 [TaskProgressSurface.wireValue]。 */
+        const val TASK_PROGRESS_SURFACE = "task_progress_surface"
+        /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
+        const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_DISABLED_TOOLS_JSON = "agent_disabled_tools_json"
 
@@ -175,6 +179,22 @@ internal object Prefs {
     fun setBgScreenMainWake(mode: BgScreenMainWake, preferences: SharedPreferences? = localAgent): Boolean {
         val target = preferences ?: return false
         return runCatching { target.edit().putString(Keys.BG_SCREEN_MAIN_WAKE, mode.wireValue).commit() }.getOrDefault(false)
+    }
+
+    fun taskProgressSurface(preferences: SharedPreferences? = localAgent ?: remote): TaskProgressSurface =
+        TaskProgressSurface.fromWireValue(runCatching { preferences?.getString(Keys.TASK_PROGRESS_SURFACE, null) }.getOrNull())
+
+    fun setTaskProgressSurface(mode: TaskProgressSurface, preferences: SharedPreferences? = localAgent): Boolean {
+        val target = preferences ?: return false
+        return runCatching { target.edit().putString(Keys.TASK_PROGRESS_SURFACE, mode.wireValue).commit() }.getOrDefault(false)
+    }
+
+    fun shizukuChannelEnabled(preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.getBoolean(Keys.SHIZUKU_CHANNEL_ENABLED, false) }.getOrNull() ?: false
+
+    fun setShizukuChannelEnabled(enabled: Boolean, preferences: SharedPreferences? = localAgent): Boolean {
+        val target = preferences ?: return false
+        return runCatching { target.edit().putBoolean(Keys.SHIZUKU_CHANNEL_ENABLED, enabled).commit() }.getOrDefault(false)
     }
 
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)

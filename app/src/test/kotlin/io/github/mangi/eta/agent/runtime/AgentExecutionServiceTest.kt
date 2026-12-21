@@ -55,6 +55,44 @@ class AgentExecutionServiceTest {
         }
     }
 
+    /** 31.1：悬浮胶囊显示进度时，任务通知不申请实况，系统岛和胶囊不会同时出现；胶囊画不出来时照旧申请。 */
+    @Test
+    @Config(sdk = [36])
+    fun capsuleChoiceStopsAskingForLiveUpdates() {
+        val context = RuntimeEnvironment.getApplication()
+        io.github.mangi.eta.config.Prefs.initLocal(context)
+        val prefs = io.github.mangi.eta.config.Prefs.localAgentPreferences()
+        val leaseId = "test:capsule-surface"
+        val manager = context.getSystemService(NotificationManager::class.java)
+        fun requested() = manager.activeNotifications.any { it.notification.extras.getBoolean("android.requestPromotedOngoing") }
+        assertTrue(io.github.mangi.eta.config.Prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.CAPSULE, prefs))
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        assertTrue(AgentExecutionService.acquire(context, leaseId) {})
+        val controller = Robolectric.buildService(AgentExecutionService::class.java).create()
+        try {
+            AgentExecutionService.updateTasks(context, listOf(TaskNotificationState(
+                runId = "test:capsule", conversationId = null, title = "test", status = AgentOverlayStatus.Reasoning,
+            )))
+            shadowOf(Looper.getMainLooper()).idle()
+            val foreground = requireNotNull(shadowOf(controller.get()).lastForegroundNotification)
+            assertFalse(foreground.extras.getBoolean("android.requestPromotedOngoing"))
+            assertFalse(requested())
+
+            // 没有悬浮窗权限、无障碍也没开：胶囊画不出来，交还给系统。
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+            AgentExecutionService.onProgressSurfaceChanged(context)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(requireNotNull(shadowOf(controller.get()).lastForegroundNotification).extras.getBoolean("android.requestPromotedOngoing"))
+        } finally {
+            io.github.mangi.eta.config.Prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.AUTO, prefs)
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+            AgentExecutionService.updateTasks(context, emptyList())
+            AgentExecutionService.release(leaseId)
+            shadowOf(Looper.getMainLooper()).idle()
+            controller.destroy()
+        }
+    }
+
     /** 结束时的竞态：任务列表先把卡片去掉，「完成」随后才到——不能留下一张停在「生成回答中」的卡片。 */
     @Test
     @Config(sdk = [36])

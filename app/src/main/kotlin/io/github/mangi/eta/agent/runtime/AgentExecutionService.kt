@@ -475,11 +475,28 @@ internal class AgentExecutionService : Service() {
             val app = context.applicationContext
             mainHandler.postDelayed({
                 runCatching {
+                    noteDeclinedPromotion(app, id)
                     val info = liveUpdateState(app, id) ?: "id=$id not_active"
                     RuntimeDiagnostics.record("live_update", info)
                     io.github.mangi.eta.core.AndroidAgentLogger.info("Live update check: $info")
                 }
             }, 1_000L)
+        }
+
+        /**
+         * 二次确认（31.1）：申请了实况、系统也说允许、通知本身合格，一秒后却没被提升，说明这台手机不收，
+         * 「自动」档改用胶囊。只看确定的「不收」，读不到的情况不算。
+         */
+        private fun noteDeclinedPromotion(context: Context, id: Int) {
+            if (Build.VERSION.SDK_INT < 36 || promotionDeclined) return
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val n = manager.activeNotifications.firstOrNull { it.id == id }?.notification ?: return
+            if (!n.extras.getBoolean("android.requestPromotedOngoing", false)) return
+            if (runCatching { manager.canPostPromotedNotifications() }.getOrNull() != true) return
+            if (runCatching { n.hasPromotableCharacteristics() }.getOrNull() != true) return
+            if (n.flags and Notification.FLAG_PROMOTED_ONGOING != 0) return
+            promotionDeclined = true
+            RuntimeDiagnostics.record("live_update", "id=$id declined_by_system capsule_fallback")
         }
 
         /** 当前这条通知的实况状态（诊断用）；通知已不在时返回 null。 */
@@ -693,6 +710,33 @@ internal class AgentExecutionService : Service() {
             return runCatching { manager.canPostPromotedNotifications() }.getOrDefault(true)
         }
 
+        /**
+         * 发出去的实况被系统拒收：申请了、系统也说允许，可是一秒后回看没被提升（[checkLiveUpdate]）。
+         * 「自动」档从这以后改用悬浮胶囊，直到 App 重启（31.1）。
+         */
+        @Volatile internal var promotionDeclined = false
+
+        /** 胶囊画得出来：无障碍开着（用无障碍浮层，不要悬浮窗权限），或者给了悬浮窗权限。 */
+        internal fun capsuleDrawable(context: Context): Boolean =
+            io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.current() != null ||
+                android.provider.Settings.canDrawOverlays(context)
+
+        /**
+         * 这会儿任务进度由悬浮胶囊显示（31.1）：按「运行进度显示在」的档位要胶囊，而且胶囊画得出来。
+         * 是的话任务通知不申请实况，免得胶囊和系统岛同时出现；画不出来时照旧交给系统。
+         */
+        internal fun capsuleOwnsTaskSurface(context: Context): Boolean =
+            io.github.mangi.eta.config.Prefs.taskProgressSurface()
+                .wantsCapsule(liveUpdatesAvailable(context) && !promotionDeclined, Build.MANUFACTURER) &&
+                capsuleDrawable(context)
+
+        /** 「运行进度显示在」换了档：所有卡片按新档位重发，申请实况的那张撤掉或补上。 */
+        internal fun onProgressSurfaceChanged(context: Context) = onMain {
+            posted.clear()
+            val service = instance
+            if (service?.foregroundActive == true) service.refreshNotification() else publishCards(context)
+        }
+
         /** 本机测试（Robolectric）不模拟实况通知权限，固定读成「没有」；测试里用它指定。 */
         @androidx.annotation.VisibleForTesting
         @Volatile internal var promotionAllowedForTest: Boolean? = null
@@ -872,7 +916,10 @@ internal class AgentExecutionService : Service() {
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(total))).setProgress(current)
                 builder.setStyle(progress()).setShortCriticalText(short)
                 publicBuilder.setStyle(progress()).setShortCriticalText(short)
-                if (progressing && task.runId == liveOwner) builder.extras.putBoolean("android.requestPromotedOngoing", true)
+                // 31.1：悬浮胶囊在显示进度时不申请实况，两处不会同时出现。
+                if (progressing && task.runId == liveOwner && !capsuleOwnsTaskSurface(context)) {
+                    builder.extras.putBoolean("android.requestPromotedOngoing", true)
+                }
             }
             builder.setPublicVersion(publicBuilder.build())
             return builder.build()

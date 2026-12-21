@@ -377,6 +377,38 @@ class AgentRuntimeScreenOnTest {
         }
     }
 
+    /** 31.1：选「悬浮胶囊」时有实况也画胶囊；选「系统实况通知」时没有实况也不画。 */
+    @Test
+    @Config(sdk = [37])
+    fun progressSurfaceChoiceDecidesTheCapsule() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        io.github.mangi.eta.config.Prefs.initLocal(app)
+        val prefs = io.github.mangi.eta.config.Prefs.localAgentPreferences()
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        AgentExecutionService.promotionAllowedForTest = true
+        val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = serviceController.get()
+            service.registerRun("surface-choice", ownsGui = false)
+            service.invoke("publishExecutionState")
+            org.junit.Assert.assertNull("自动档、有实况：交给系统", service.field<ComposeView?>("capsuleView"))
+            assertTrue(io.github.mangi.eta.config.Prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.CAPSULE, prefs))
+            shadowOf(Looper.getMainLooper()).idle()
+            org.junit.Assert.assertNotNull("选了胶囊：有实况也画", service.field<ComposeView?>("capsuleView"))
+            assertTrue(AgentExecutionService.capsuleOwnsTaskSurface(service))
+            assertTrue(io.github.mangi.eta.config.Prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.SYSTEM, prefs))
+            AgentExecutionService.promotionAllowedForTest = false
+            shadowOf(Looper.getMainLooper()).idle()
+            org.junit.Assert.assertNull("只用系统：没有实况也不画", service.field<ComposeView?>("capsuleView"))
+            assertFalse(AgentExecutionService.capsuleOwnsTaskSurface(service))
+        } finally {
+            io.github.mangi.eta.config.Prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.AUTO, prefs)
+            AgentExecutionService.promotionAllowedForTest = null
+            serviceController.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
     @Test
     fun backgroundCapsuleSwitchesAndControlsOnlySelectedTaskWithoutKeepingScreenOn() {
         val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()

@@ -199,6 +199,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED || key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_MODE) {
                     mainHandler.post(::updateKeepScreenOn)
                 }
+                if (key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
+                    if (destroyed) return@post
+                    publishExecutionState()
+                    AgentExecutionService.onProgressSurfaceChanged(this)
+                }
             }
             localPrefsListener = listener
             prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -1491,7 +1496,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
         // System Live Updates own the task surface. The edge glow remains an independent window.
         // Without promotion (older Android, or Live Updates turned off for the app) the capsule is the fallback.
-        if (AgentExecutionService.liveUpdatesAvailable(this)) {
+        // 31.1：「运行进度显示在」可以选总是用胶囊、只用系统；自动档在三星、系统拒收实况时也用胶囊。
+        if (!AgentExecutionService.capsuleOwnsTaskSurface(this)) {
             capsuleView?.let { runCatching { wm.removeView(it) } }
             capsuleView = null
             capsuleParams = null

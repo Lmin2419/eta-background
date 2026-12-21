@@ -2220,6 +2220,14 @@
   <string name="bg_screen_main_wake_never_summary">The task stops and tells you; turn the screen on and retry</string>
   <string name="bg_screen_main_wake_scheduled_summary">Scheduled tasks may turn the screen on while they run; it turns off by itself afterwards</string>
   <string name="bg_screen_main_wake_always_summary">Any task may turn the screen on while it runs; it turns off by itself afterwards</string>
+  <string name="task_progress_surface_title">Task Progress</string>
+  <string name="task_progress_surface_auto">Automatic</string>
+  <string name="task_progress_surface_capsule">Floating capsule</string>
+  <string name="task_progress_surface_system">System live updates</string>
+  <string name="task_progress_surface_auto_summary">Uses the system\'s live update (island, fluid cloud) when it shows; uses a floating capsule on Samsung or when the system hides it</string>
+  <string name="task_progress_surface_capsule_summary">A small capsule at the top of the screen shows progress; tap it to pause, add a note or stop. On the lock screen, check the notification</string>
+  <string name="task_progress_surface_system_summary">Only the system\'s live update, no capsule. If the system doesn\'t show live updates, progress stays in the notification shade</string>
+  <string name="task_progress_surface_needs_overlay">Turn on the accessibility service or allow display over other apps so the capsule can appear</string>
   <string name="chat_image_remote_failed">Couldn\'t load this image from the computer. Check the connection and try again.</string>
   <string name="desktop_error_fork_unavailable">Nothing to branch from here yet. Wait for a turn to finish, then try again.</string>
   <string name="desktop_error_not_retryable">There is no failed turn to retry, or a new message is already waiting.</string>

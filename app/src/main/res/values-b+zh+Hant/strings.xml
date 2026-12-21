@@ -2102,6 +2102,14 @@
   <string name="bg_screen_main_wake_never_summary">任務會停下來告訴你，亮屏後再試</string>
   <string name="bg_screen_main_wake_scheduled_summary">排程任務會在執行時點亮螢幕，結束後依系統設定自行熄屏</string>
   <string name="bg_screen_main_wake_always_summary">任何任務都會在執行時點亮螢幕，結束後依系統設定自行熄屏</string>
+  <string name="task_progress_surface_title">執行進度顯示在</string>
+  <string name="task_progress_surface_auto">自動</string>
+  <string name="task_progress_surface_capsule">懸浮膠囊</string>
+  <string name="task_progress_surface_system">系統實況通知</string>
+  <string name="task_progress_surface_auto_summary">系統能顯示實況（超級島、流體雲）就用系統的；三星或系統不顯示時用懸浮膠囊</string>
+  <string name="task_progress_surface_capsule_summary">螢幕頂部一顆小膠囊顯示進度，點開能暫停、補充、停止；鎖定畫面時看通知</string>
+  <string name="task_progress_surface_system_summary">只用系統實況通知，不畫膠囊；系統不顯示實況時，進度只在通知欄裡</string>
+  <string name="task_progress_surface_needs_overlay">要先開啟無障礙服務或懸浮窗權限，膠囊才畫得出來</string>
   <string name="chat_image_remote_failed">沒能從電腦取回這張圖片，檢查連線後再試。</string>
   <string name="desktop_error_fork_unavailable">這裡還沒有可以分支的內容，等這一輪結束後再試。</string>
   <string name="desktop_error_not_retryable">沒有可以重試的出錯輪次，或者已經有新訊息在等著。</string>

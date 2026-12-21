@@ -2206,6 +2206,14 @@
   <string name="bg_screen_main_wake_never_summary">任务会停下来告诉你，亮屏后再试</string>
   <string name="bg_screen_main_wake_scheduled_summary">定时任务会在执行时点亮屏幕，结束后按系统设置自己熄屏</string>
   <string name="bg_screen_main_wake_always_summary">任何任务都会在执行时点亮屏幕，结束后按系统设置自己熄屏</string>
+  <string name="task_progress_surface_title">运行进度显示在</string>
+  <string name="task_progress_surface_auto">自动</string>
+  <string name="task_progress_surface_capsule">悬浮胶囊</string>
+  <string name="task_progress_surface_system">系统实况通知</string>
+  <string name="task_progress_surface_auto_summary">系统能显示实况（超级岛、流体云）就用系统的；三星或系统不显示时用悬浮胶囊</string>
+  <string name="task_progress_surface_capsule_summary">屏幕顶部一颗小胶囊显示进度，点开能暂停、补充、停止；锁屏时看通知</string>
+  <string name="task_progress_surface_system_summary">只用系统实况通知，不画胶囊；系统不显示实况时，进度只在通知栏里</string>
+  <string name="task_progress_surface_needs_overlay">要先打开无障碍服务或悬浮窗权限，胶囊才画得出来</string>
   <string name="chat_image_remote_failed">没能从电脑取回这张图片，检查连接后再试。</string>
   <string name="desktop_error_fork_unavailable">这里还没有可以分支的内容，等这一轮结束后再试。</string>
   <string name="desktop_error_not_retryable">没有可以重试的出错轮次，或者已经有新消息在等着。</string>
