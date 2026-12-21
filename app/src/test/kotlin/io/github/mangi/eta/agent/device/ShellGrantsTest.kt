@@ -6,21 +6,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 31.1 Shizuku 降级通道：拼出来的命令、一步失败不拖累别的步骤、不碰隐私权限。 */
-class ShizukuGrantsTest {
+class ShellGrantsTest {
     private val a11y = "io.github.mangi.etax/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService"
     private val listener = "io.github.mangi.etax/io.github.mangi.eta.agent.device.AgentNotificationHistoryService"
 
-    private fun steps(enabled: String? = null) = ShizukuGrants.steps("io.github.mangi.etax", a11y, listener, enabled)
+    private fun steps(enabled: String? = null) = ShellGrants.steps("io.github.mangi.etax", a11y, listener, enabled)
 
     @Test
     fun accessibilityIsAppendedNotOverwritten() {
         val other = "com.other/.Service"
         val command = steps(other).single { it.id == "accessibility" }.commands.first()
         assertEquals("settings put secure enabled_accessibility_services '$other:$a11y'", command)
-        assertEquals("$other:$a11y", ShizukuGrants.appendService("$other:$a11y", a11y))
-        assertEquals(a11y, ShizukuGrants.appendService(null, a11y))
-        assertEquals(a11y, ShizukuGrants.appendService("null", a11y))
-        assertEquals(a11y, ShizukuGrants.appendService("", a11y))
+        assertEquals("$other:$a11y", ShellGrants.appendService("$other:$a11y", a11y))
+        assertEquals(a11y, ShellGrants.appendService(null, a11y))
+        assertEquals(a11y, ShellGrants.appendService("null", a11y))
+        assertEquals(a11y, ShellGrants.appendService("", a11y))
     }
 
     @Test
@@ -39,13 +39,13 @@ class ShizukuGrantsTest {
     @Test
     fun oneFailedStepDoesNotStopTheOthers() {
         val ran = mutableListOf<String>()
-        val results = ShizukuGrants.run(steps()) { command ->
+        val results = ShellGrants.run(steps()) { command ->
             ran += command
             when {
-                "allow_dnd" in command -> ShizukuGrants.ShellOutput(255, stderr = "java.lang.SecurityException: nope\n at x")
-                "MANAGE_EXTERNAL_STORAGE" in command -> ShizukuGrants.ShellOutput(0, stdout = "Error: Unknown operation")
+                "allow_dnd" in command -> ShellGrants.ShellOutput(255, stderr = "java.lang.SecurityException: nope\n at x")
+                "MANAGE_EXTERNAL_STORAGE" in command -> ShellGrants.ShellOutput(0, stdout = "Error: Unknown operation")
                 "RUN_ANY_IN_BACKGROUND" in command -> throw IllegalStateException("binder died")
-                else -> ShizukuGrants.ShellOutput(0)
+                else -> ShellGrants.ShellOutput(0)
             }
         }
         assertEquals(steps().size, results.size)
@@ -58,6 +58,6 @@ class ShizukuGrantsTest {
 
     @Test
     fun quotingSurvivesSingleQuotes() {
-        assertEquals("'a'\\''b'", ShizukuGrants.quote("a'b"))
+        assertEquals("'a'\\''b'", ShellGrants.quote("a'b"))
     }
 }

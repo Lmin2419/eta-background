@@ -65,8 +65,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
         onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
         item(key = "readiness") { PermissionHealthCard(state, null, engineReady = engineReady) }
-        // 31.1：没有 Root 时的降级通道，补齐权限后重新读一遍各项状态。
-        if (!rootReady) item(key = "shizuku") { ShizukuChannelCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
+        // 31.1c：没有 Root 时的「免 Root 一键授权」（内置无线调试，Shizuku 备选），补齐权限后重新读一遍各项状态。
+        if (!rootReady) item(key = "no_root_grant") { NoRootGrantCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
         items(rows, key = { it.id }) { item ->
             val engineRow = item.id == "engine"
             PermissionItemCard(item, checking = engineRow && (engineReady == null || startingEngine),

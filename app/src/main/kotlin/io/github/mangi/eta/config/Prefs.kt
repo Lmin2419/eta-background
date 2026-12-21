@@ -56,6 +56,7 @@ internal object Prefs {
         const val TASK_PROGRESS_SURFACE = "task_progress_surface"
         /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
         const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
+        const val BUILTIN_ADB_PAIRED = "builtin_adb_paired"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_DISABLED_TOOLS_JSON = "agent_disabled_tools_json"
 
@@ -195,6 +196,15 @@ internal object Prefs {
     fun setShizukuChannelEnabled(enabled: Boolean, preferences: SharedPreferences? = localAgent): Boolean {
         val target = preferences ?: return false
         return runCatching { target.edit().putBoolean(Keys.SHIZUKU_CHANNEL_ENABLED, enabled).commit() }.getOrDefault(false)
+    }
+
+    /** 内置无线调试配对过（31.1c）：之后补权限不用再输配对码；手机上撤销配对后连接会失败，届时清掉。 */
+    fun builtinAdbPaired(preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.getBoolean(Keys.BUILTIN_ADB_PAIRED, false) }.getOrNull() ?: false
+
+    fun setBuiltinAdbPaired(paired: Boolean, preferences: SharedPreferences? = localAgent): Boolean {
+        val target = preferences ?: return false
+        return runCatching { target.edit().putBoolean(Keys.BUILTIN_ADB_PAIRED, paired).commit() }.getOrDefault(false)
     }
 
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)

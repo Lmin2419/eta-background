@@ -244,6 +244,15 @@
             </intent-filter>
         </receiver>
         <service
+            android:name=".agent.device.adb.WirelessAdbService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started one-time wireless debugging pairing with this same phone, to grant this app's own settings permissions" />
+        </service>
+
+        <service
             android:name=".agent.runtime.AgentExecutionService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

@@ -199,6 +199,8 @@ class Stage5PermissionHealthTest {
         actions.clear()
         state = allIdsState(emptySet())
         p.advance(30)
+        // 有 Root 时免 Root 卡片收起，列表变短；先回到顶部再往下找。
+        scrollToTop(p)
         val start = scrollToText(p, activity.getString(R.string.eta_engine_start)) ?: error("no start button")
         assertNotNull(findNode(activity.getString(R.string.eta_engine_stopped_summary), p))
         p.tapFinger(start.boundsInRoot.center.x, start.boundsInRoot.center.y)
@@ -231,6 +233,14 @@ class Stage5PermissionHealthTest {
             texts?.any { it.text == text } == true && node.boundsInRoot.height > 0f && node.boundsInRoot.center.y in 150f..1700f
         }
 
+    private fun scrollToTop(panel: Stage3TestPanel) {
+        repeat(8) {
+            panel.dragFinger(810f, 700f, 810f, 1500f, 30)
+            panel.advance(1)
+        }
+        panel.advance(180)
+    }
+
     private fun scrollToText(panel: Stage3TestPanel, text: String): SemanticsNode? {
         repeat(20) {
             if (findNode(text, panel) != null) {
@@ -261,11 +271,17 @@ class Stage5PermissionHealthTest {
         return found
     }
 
-    /** 31.1：没有 Root 时有 Shizuku 降级通道卡片；打开开关后按状态给下一步（这里没装 Shizuku → 下载）。有 Root 时不出现。 */
+    /**
+     * 31.1c：没有 Root 时有「免 Root 一键授权」卡片。主路是内置无线调试：没配对时给步骤；开发者选项没开时先教怎么开；
+     * 配对过就给「一键补齐」。下面收着 Shizuku 备选，打开开关后按 Shizuku 的状态给下一步。有 Root 时整张卡不出现。
+     */
     @Test
-    fun shizukuCard_onlyWithoutRoot_andShowsNextStepWhenOn() {
+    fun noRootCard_onlyWithoutRoot_guidesPairingAndKeepsShizukuAsFallback() {
         io.github.mangi.eta.config.Prefs.initLocal(activity)
         io.github.mangi.eta.config.Prefs.setShizukuChannelEnabled(false)
+        io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(false)
+        io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
+        android.provider.Settings.Global.putInt(activity.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0)
         val probe = EngineReadinessProbe { false }
         val owner = activity
         var state by mutableStateOf(allIdsState(setOf("root")))
@@ -277,13 +293,29 @@ class Stage5PermissionHealthTest {
         val p = panel!!
         try {
             p.advance(30)
-            val title = activity.getString(R.string.shizuku_channel_title)
+            val title = activity.getString(R.string.wireless_adb_title)
             assertNotNull(scrollToText(p, title))
+            assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_unpaired), p))
+            // 开发者选项没开：先教怎么开，不给「开始配对」。
+            assertNotNull(scrollToText(p, activity.getString(R.string.wireless_adb_action_fix_dev)))
+            assertNull(findNode(activity.getString(R.string.wireless_adb_action_pair), p))
+            p.capture("permissions-no-root-card")
+
+            // 配对过：给「一键补齐」和「重新配对」。
+            io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(true)
+            io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
+            android.provider.Settings.Global.putInt(activity.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
+            p.advance(10)
+            assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_paired), p))
+
+            // Shizuku 备选：开关关着时不给下一步，打开后没装 → 下载。
+            val fallback = activity.getString(R.string.wireless_adb_fallback_title)
+            assertNotNull(scrollToText(p, fallback))
             assertNull("开关关着时不给下一步", findNode(activity.getString(R.string.shizuku_action_download), p))
             val switch = p.nodes().firstOrNull { node ->
-                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(title) == true ||
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(fallback) == true ||
                     node.config.getOrNull(SemanticsProperties.ToggleableState) != null && node.boundsInRoot.center.y in
-                        (findNode(title, p)!!.boundsInRoot.top - 40f)..(findNode(title, p)!!.boundsInRoot.bottom + 40f)
+                        (findNode(fallback, p)!!.boundsInRoot.top - 40f)..(findNode(fallback, p)!!.boundsInRoot.bottom + 40f)
             } ?: error("no switch")
             p.tapFinger(switch.boundsInRoot.center.x, switch.boundsInRoot.center.y)
             p.advance(10)
@@ -292,13 +324,23 @@ class Stage5PermissionHealthTest {
             p.advance(10)
             assertEquals(io.github.mangi.eta.agent.device.ShizukuStatus.NOT_INSTALLED, io.github.mangi.eta.agent.device.ShizukuAccess.status.value)
             assertNotNull(scrollToText(p, activity.getString(R.string.shizuku_action_download)))
-            p.capture("permissions-shizuku-card")
+            p.capture("permissions-no-root-card-shizuku")
 
             state = allIdsState(emptySet())
             p.advance(10)
-            assertNull("有 Root 时用不着降级通道", findNode(title, p))
+            assertNull("有 Root 时用不着免 Root 通道", findNode(title, p))
         } finally {
             io.github.mangi.eta.agent.device.ShizukuAccess.setEnabled(activity, false)
+            io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(false)
+            io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
+        }
+    }
+
+    @Test
+    fun wirelessAdbProblems_allHaveText() {
+        val r = activity.resources
+        io.github.mangi.eta.agent.device.adb.WirelessAdb.Problem.entries.forEach { problem ->
+            assertTrue(problem.name, io.github.mangi.eta.ui.screens.permissions.wirelessAdbProblemText(r, problem).isNotBlank())
         }
     }
 
@@ -306,9 +348,9 @@ class Stage5PermissionHealthTest {
     fun shizukuGrantSummary_namesWhatFailed() {
         val r = activity.resources
         val results = listOf(
-            io.github.mangi.eta.agent.device.ShizukuGrants.Result("overlay", true),
-            io.github.mangi.eta.agent.device.ShizukuGrants.Result("notification_policy", false, "SecurityException"),
-            io.github.mangi.eta.agent.device.ShizukuGrants.Result("exact_alarm", false),
+            io.github.mangi.eta.agent.device.ShellGrants.Result("overlay", true),
+            io.github.mangi.eta.agent.device.ShellGrants.Result("notification_policy", false, "SecurityException"),
+            io.github.mangi.eta.agent.device.ShellGrants.Result("exact_alarm", false),
         )
         val text = io.github.mangi.eta.ui.screens.permissions.grantSummary(r, results)
         assertTrue(text, text.startsWith(r.getString(R.string.shizuku_grant_done, 1)))

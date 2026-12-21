@@ -1,15 +1,16 @@
 package io.github.mangi.eta.agent.device
 
 /**
- * Shizuku 降级通道一键补齐的权限（31 号方案 31.1，2026122101）。
+ * 免 Root 一键补齐的权限（31 号方案 31.1）。两条通道共用：内置无线调试（`adb/WirelessAdb`，2026122102 起默认）
+ * 和备选的 Shizuku（[ShizukuAccess]）。
  *
- * Shizuku 是 ADB shell 身份（uid 2000），不是 Root：能改系统设置、给自己授予 shell 能授予的权限，
- * 不能跑后台虚拟屏引擎（引擎要 uid 0）。手机重启后 Shizuku 要重新启动，但这里补齐的设置大多会留着。
+ * 两条都是 ADB shell 身份（uid 2000），不是 Root：能改系统设置、给自己授予 shell 能授予的权限，
+ * 不能跑后台虚拟屏引擎（引擎要 uid 0）。这里补齐的设置手机重启后都还在。
  *
  * 只补「要跳好几层系统设置」的那几项；麦克风、位置、日历这类隐私权限不碰，照旧由你在系统弹窗里点。
- * 这里只拼命令，不执行；执行见 [ShizukuAccess.grantAll]，测试用假的执行器。
+ * 这里只拼命令，不执行；执行见 `WirelessAdb.grantAll` 和 [ShizukuAccess.grantAll]，测试用假的执行器。
  */
-internal object ShizukuGrants {
+internal object ShellGrants {
     /** 一步：编号（界面按它取名字）和要跑的 shell 命令。 */
     internal data class Step(val id: String, val commands: List<String>)
 

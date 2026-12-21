@@ -82,9 +82,9 @@ internal object ShizukuAccess {
     }.getOrDefault(false)
 
     /** 一键补齐。只在 [ShizukuStatus.READY] 时跑；在后台线程调用（每条命令最多等 15 秒）。 */
-    fun grantAll(context: Context): List<ShizukuGrants.Result> {
+    fun grantAll(context: Context): List<ShellGrants.Result> {
         if (refresh(context) != ShizukuStatus.READY) return emptyList()
-        val steps = ShizukuGrants.steps(
+        val steps = ShellGrants.steps(
             packageName = context.packageName,
             accessibilityComponent = accessibilityComponent(context),
             notificationListener = ComponentName(context, AgentNotificationHistoryService::class.java).flattenToString(),
@@ -92,22 +92,23 @@ internal object ShizukuAccess {
                 Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             }.getOrNull(),
         )
-        val results = ShizukuGrants.run(steps, ::runShell)
+        val results = ShellGrants.run(steps, ::runShell)
         AndroidAgentLogger.info("Shizuku grants: " + results.joinToString { "${it.id}=${if (it.ok) "ok" else "fail"}" })
         return results
     }
 
     /**
-     * 自愈（31.1）：拿到过 WRITE_SECURE_SETTINGS（Shizuku 授予过一次就一直有，重启也在）、开着降级通道、
-     * 无障碍却被系统关掉了（三星省电、更新后常见），就自己写回去。不要 Shizuku 在跑。
+     * 自愈（31.1）：拿到过 WRITE_SECURE_SETTINGS（一键补齐授予过一次就一直有，重启也在）、用着免 Root 通道
+     * （内置无线调试配对过，或开着 Shizuku）、无障碍却被系统关掉了（三星省电、更新后常见），就自己写回去。
+     * 不需要无线调试或 Shizuku 正开着。
      */
     fun healAccessibility(context: Context): Boolean {
-        if (!enabled()) return false
+        if (!enabled() && !Prefs.builtinAdbPaired()) return false
         if (context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) return false
         val resolver = context.contentResolver
         val current = runCatching { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull()
         val component = accessibilityComponent(context)
-        val next = ShizukuGrants.appendService(current, component)
+        val next = ShellGrants.appendService(current, component)
         if (next == current?.trim() && Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1) return false
         return runCatching {
             Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, next)
@@ -161,8 +162,8 @@ internal object ShizukuAccess {
      * 经 Shizuku 用 shell 身份跑一条命令。Shizuku 13 的 API 把 `newProcess` 设成了私有，
      * 这里直接用它公开的 AIDL 接口（同一个服务端方法），不走反射。
      */
-    private fun runShell(command: String): ShizukuGrants.ShellOutput {
-        val binder = Shizuku.getBinder() ?: return ShizukuGrants.ShellOutput(-1, stderr = "no binder")
+    private fun runShell(command: String): ShellGrants.ShellOutput {
+        val binder = Shizuku.getBinder() ?: return ShellGrants.ShellOutput(-1, stderr = "no binder")
         val service = moe.shizuku.server.IShizukuService.Stub.asInterface(binder)
         val process = service.newProcess(arrayOf("sh", "-c", command), null, null)
         runCatching { process.outputStream?.close() }
@@ -173,7 +174,7 @@ internal object ShizukuAccess {
         out.join(2_000)
         err.join(2_000)
         val code = if (exited) runCatching { process.exitValue() }.getOrDefault(-1) else -1
-        return ShizukuGrants.ShellOutput(code, out.text, if (exited) err.text else err.text.ifBlank { "timeout" })
+        return ShellGrants.ShellOutput(code, out.text, if (exited) err.text else err.text.ifBlank { "timeout" })
     }
 
     private class StreamReader(private val fd: ParcelFileDescriptor?) : Thread("shizuku-shell") {

@@ -68,11 +68,12 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         applicationScope.launch { runCatching { crashLog.collectExits(this@EtaApp) } }
         TerminalRuntime.initialize(this)
         RootAccess.initialize(this)
-        // 31.1 Shizuku 降级通道：开着时看一眼 Shizuku 状态；无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
-        if (io.github.mangi.eta.agent.device.ShizukuAccess.enabled()) applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        // 31.1 免 Root 通道（内置无线调试配对过，或开着 Shizuku）：无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
+        val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
+        if (shizukuOn || io.github.mangi.eta.config.Prefs.builtinAdbPaired()) applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
-                io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)
+                if (shizukuOn) io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)
             }
         }
         applicationScope.launch {
