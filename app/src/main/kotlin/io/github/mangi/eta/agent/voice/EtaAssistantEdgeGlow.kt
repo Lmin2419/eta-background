@@ -2,7 +2,6 @@ package io.github.mangi.eta.agent.voice
 
 import android.graphics.ComposeShader
 import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PathMeasure
 import android.graphics.PorterDuff
@@ -50,8 +49,11 @@ import kotlin.math.sin
  * 1. 电源键那一点先亮起一小粒光；
  * 2. 两道光从那里沿屏幕边缘分头走：往下的一道绕过右下角、沿底边走到正中，往上的一道走一小段就淡掉；
  * 3. 光到底边后，屏幕下半圈留一道柔和的边光，底部铺一层很淡的同色光托住面板，听写时慢慢呼吸。
- * 颜色取流光配色（EtaGlow）的浅、中、主三档，不用最深那档（叠在浅色页面上发灰）；每一帧现取，换配色当场重画。
+ * 颜色取流光配色（EtaGlow）的浅、中、主三档，不用最深那档（叠在浅色页面上发灰）；换配色当场重画。
  * 减弱动效时直接画第 3 步的静止样子。横屏不走电源键那段，只有第 3 步。
+ *
+ * 第 3 步的边光带模糊描边，每帧现画很贵（CI 上把语音入口的测试从 1.5 秒拖到 45 秒超时）：
+ * 按尺寸和配色画一次进位图（只画下半屏那一条），之后每帧只按呼吸改透明度贴上去。
  */
 
 /** 电源键在屏幕右边缘的高度（从上往下的比例）。 */
@@ -112,6 +114,8 @@ internal fun EtaAssistantEdgeGlow(
     val view = LocalView.current
     val cornerRadius = remember(view) { screenCornerRadius(view) }
     val geometry = remember { arrayOfNulls<WakeGeometry>(1) }
+    val restCache = remember { RestGlowCache() }
+    androidx.compose.runtime.DisposableEffect(restCache) { onDispose { restCache.release() } }
     Canvas(modifier.fillMaxSize()) {
         val alpha = (opacity.value * strength).coerceIn(0f, 1f)
         if (alpha <= 0f) return@Canvas
@@ -137,7 +141,7 @@ internal fun EtaAssistantEdgeGlow(
         }
         drawIntoCanvas { canvas ->
             val native = canvas.nativeCanvas
-            if (settle > 0f) native.drawRestGlow(geo, stops, seconds, alpha * settle * breath, density)
+            if (settle > 0f) restCache.draw(native, geo, stops, alpha * settle * breath, density)
             if (wakeEntry && seconds < FLOW_START_SECONDS + FLOW_SECONDS) native.drawFlows(geo, stops, seconds, alpha, density)
         }
     }
@@ -201,11 +205,46 @@ private class WakeGeometry(val width: Float, val height: Float, val radius: Floa
     }
 }
 
-/** 横向：两侧主色、正中最浅（亮在面板正下方）；随时间左右缓慢漂一点。 */
-private fun horizontalColors(geo: WakeGeometry, stops: GlowStops, seconds: Float): Shader {
+/** 横向：两侧主色、正中最浅（亮在面板正下方）。 */
+private fun horizontalColors(geo: WakeGeometry, stops: GlowStops): Shader {
     val colors = intArrayOf(stops.main.toArgb(), stops.mid.toArgb(), stops.light.toArgb(), stops.mid.toArgb(), stops.main.toArgb())
-    return LinearGradient(0f, 0f, geo.width, 0f, colors, null, Shader.TileMode.MIRROR).apply {
-        setLocalMatrix(Matrix().apply { setTranslate(sin(seconds * 0.55f) * geo.width * 0.08f, 0f) })
+    return LinearGradient(0f, 0f, geo.width, 0f, colors, null, Shader.TileMode.CLAMP)
+}
+
+/**
+ * 第 3 步画好的位图：屏幕下半那一条（从常驻边光起点往上留出模糊的余量到底边）。
+ * 尺寸、圆角、配色变了才重画；离开时回收。
+ */
+private class RestGlowCache {
+    private var bitmap: android.graphics.Bitmap? = null
+    private var key: List<Any>? = null
+    private var top = 0f
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    fun draw(canvas: android.graphics.Canvas, geo: WakeGeometry, stops: GlowStops, alpha: Float, density: Float) {
+        if (alpha <= 0f) return
+        val wanted = listOf(geo.width, geo.height, geo.radius, stops.light.toArgb(), stops.mid.toArgb(), stops.main.toArgb())
+        if (bitmap == null || key != wanted) {
+            release()
+            val margin = AppearanceGlowIntensity.STANDARD.haloWidthDp * 3f * density
+            top = (geo.height * REST_TOP_RATIO - margin).coerceAtLeast(0f)
+            val w = geo.width.toInt().coerceAtLeast(1)
+            val h = (geo.height - top).toInt().coerceAtLeast(1)
+            bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888).also { target ->
+                val offscreen = android.graphics.Canvas(target)
+                offscreen.translate(0f, -top)
+                offscreen.drawRestGlow(geo, stops, 1f, density)
+            }
+            key = wanted
+        }
+        paint.alpha = (alpha * 255).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(bitmap!!, 0f, top, paint)
+    }
+
+    fun release() {
+        bitmap?.recycle()
+        bitmap = null
+        key = null
     }
 }
 
@@ -217,16 +256,16 @@ private fun verticalFade(top: Float, full: Float, peak: Float = 1f): Shader = Li
 )
 
 /** 第 3 步：下半圈边光 + 底部一层淡光。 */
-private fun android.graphics.Canvas.drawRestGlow(geo: WakeGeometry, stops: GlowStops, seconds: Float, alpha: Float, density: Float) {
+private fun android.graphics.Canvas.drawRestGlow(geo: WakeGeometry, stops: GlowStops, alpha: Float, density: Float) {
     if (alpha <= 0f) return
-    val edgeShader = ComposeShader(horizontalColors(geo, stops, seconds),
+    val edgeShader = ComposeShader(horizontalColors(geo, stops),
         verticalFade(geo.height * REST_TOP_RATIO, geo.height * REST_FULL_RATIO), PorterDuff.Mode.DST_IN)
     val (halo, line) = strokePaints(edgeShader, 0, AppearanceGlowIntensity.STANDARD, density, alpha)
     drawPath(geo.rest, halo)
     drawPath(geo.rest, line)
     val band = BAND_HEIGHT_DP * density
     val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = ComposeShader(horizontalColors(geo, stops, seconds),
+        shader = ComposeShader(horizontalColors(geo, stops),
             verticalFade(geo.height - band, geo.height, BAND_ALPHA), PorterDuff.Mode.DST_IN)
         this.alpha = (alpha * 255).toInt().coerceIn(0, 255)
     }
