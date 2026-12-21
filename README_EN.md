@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122101 · Task progress in a floating capsule; Shizuku fallback without root**
+**3.3.5 · 2026122102 · One-tap permissions without root or Shizuku: built-in wireless debugging pairing**
 
-Samsung's Now Bar doesn't show third-party live updates, so background tasks were invisible. A new Task Progress setting offers Automatic, Floating capsule or System live updates; Automatic uses the capsule on Samsung or wherever the system hides live updates, and the two never show at once. The Permissions page adds an opt-in Shizuku fallback that grants accessibility, overlay, notifications, background running and similar settings in one tap without root, leaving privacy permissions alone; it is not root and can't run the background engine.
+The Permissions page now pairs with Android's wireless debugging by itself: enter the 6-digit pairing code once in a notification, then grant accessibility, overlay, notifications, background running and similar settings in one tap, even with wireless debugging off (PANG turns it on briefly and back off). The key stays on the phone and PANG only connects to 127.0.0.1. This is shell access, not root, so it can't run the background engine; Shizuku remains as a fallback.
 
-[Download the signed APK: PANG-3.3.5-2026122101.apk](https://github.com/Lmin2419/eta-background/actions/runs/50796167174) · [Changelog](etax/README.md#release-2026122101)
+[Download the signed APK: PANG-3.3.5-2026122102.apk](https://github.com/Lmin2419/eta-background/actions/runs/50836940883) · [Changelog](etax/README.md#release-2026122102)
 
 ## What this branch adds
 

@@ -75,7 +75,7 @@
 3. 再配一次时故意输错码：提示配对码不对；重新点「使用配对码配对设备」，用新码能配上。
 4. 在系统设置里手动关掉 PANG 的无障碍，划掉 PANG 重新打开：无障碍自己回来了。
 
-新增 / 改动测试：`Spake2Test`（edwards25519 和 RFC 8032 向量一致、M / N 从 BoringSSL 的种子串复算、两端同码同钥异码不同、坏点拒收）；`AdbPairingClientTest`（和扮演手机的配对服务走完整流程、输错码报「配对码不对」、端口关了报连不上、HKDF 对 RFC 5869、公钥按 adb 格式编码）；`AdbConnectionTest`（STLS 后跑命令、stdout / stderr 分开、拿退出码、拆包拼包、没配对的钥匙报「没配对」）；`AdbOverConscryptTest`（两端都换成手机上用的 Conscrypt / BoringSSL 再走一遍配对和连接）；`AdbGrantRunnerTest`（无线调试关着时临时打开、成功失败都关回去，没配对、没开、找不到端口各报各的）；`AdbHostInteropTest`（本地设 `PANG_ADB_INTEROP` 时和官方 adb 对拍：官方 `adb pair` 能和我们扮演的手机配上，`adb connect` 后 `adb shell` 拿到输出和退出码，公钥编码和 `adb keygen` 一致；CI 里跳过）；`Stage5PermissionHealthTest` 的卡片测试改成新卡片（没 Root 才出现、没开开发者选项先教怎么开、配对过显示已配对、Shizuku 备选开关照旧给下一步），以及每种失败原因都有文案。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/50836940883)（构建自 `a086782`）。测试与 Lint、页面巡检、签名构建都通过。新增 / 改动测试：`Spake2Test`（edwards25519 和 RFC 8032 向量一致、M / N 从 BoringSSL 的种子串复算、两端同码同钥异码不同、坏点拒收）；`AdbPairingClientTest`（和扮演手机的配对服务走完整流程、输错码报「配对码不对」、端口关了报连不上、HKDF 对 RFC 5869、公钥按 adb 格式编码）；`AdbConnectionTest`（STLS 后跑命令、stdout / stderr 分开、拿退出码、拆包拼包、没配对的钥匙报「没配对」）；`AdbOverConscryptTest`（两端都换成手机上用的 Conscrypt / BoringSSL 再走一遍配对和连接）；`AdbGrantRunnerTest`（无线调试关着时临时打开、成功失败都关回去，没配对、没开、找不到端口各报各的）；`AdbHostInteropTest`（本地设 `PANG_ADB_INTEROP` 时和官方 adb 对拍：官方 `adb pair` 能和我们扮演的手机配上，`adb connect` 后 `adb shell` 拿到输出和退出码，公钥编码和 `adb keygen` 一致；CI 里跳过）；`Stage5PermissionHealthTest` 的卡片测试改成新卡片（没 Root 才出现、没开开发者选项先教怎么开、配对过显示已配对、Shizuku 备选开关照旧给下一步），以及每种失败原因都有文案。
 
 <a id="release-2026122101"></a>
 
