@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122103 · Steadier: safe mode after repeated launch crashes, reasons for interrupted tasks, local startup times; power-key wake without Root**
+**3.3.5 · 2026122105 · Fixes crashes on Samsung Fold7 for one-tap setup and the no-root power-key assistant; the default assistant row opens again; includes the experimental no-root background screen**
 
-If PANG crashes right after opening twice in a row, it opens in safe mode next time and only resumes background work when you choose Open normally; a crash last time is mentioned once. When Android stops a background task, the Task interrupted note now says why (low memory, background cleanup, swiped away and so on). Local Diagnostics adds recent startup times, with cold starts split into three phases and a median after three. Everything stays on the phone. Power-key wake can now be set up with Root or the built-in wireless debugging, and its settings panel was redone as status, three steps and one button.
+While finding the wireless debugging port, the system posted to an executor PANG had already shut down, which crashed the app. One-tap setup, the no-root power-key assistant and the no-root background screen all look up the port first, so all three crashed. They no longer do. The Default Assistant row now opens the system's default assistant settings directly (the role request it used to send is cancelled by the system right away, so the row looked dead). Also includes the experimental Background Screen Without Root switch from 2026122104, which was built but not sent; it is off by default.
 
-[Download the signed APK: PANG-3.3.5-2026122103.apk](https://github.com/Lmin2419/eta-background/actions/runs/50852817484) · [Changelog](etax/README.md#release-2026122103)
+[Download the signed APK: PANG-3.3.5-2026122105.apk](https://github.com/Lmin2419/eta-background/actions/runs/50883063583) · [Changelog](etax/README.md#release-2026122105)
 
 ## What this branch adds
 
