@@ -33,6 +33,25 @@ class AdbConnectionTest {
     }
 
     @Test
+    fun stdinIsSentInChunksThenClosed() {
+        val payload = ByteArray(150_000) { (it % 251).toByte() }
+        var received: ByteArray? = null
+        FakeConnectServer(key, readsStdin = { it.startsWith("cat") }, stdinHandler = { cmd, data ->
+            received = data
+            AdbConnection.ShellResult(0, "$cmd:${data.size}", "")
+        }) { AdbConnection.ShellResult(0, "plain", "") }.use { server ->
+            AdbConnection.connect("127.0.0.1", server.port, key).use { adb ->
+                assertEquals("cat > f:150000", adb.shell("cat > f", stdin = payload).stdout)
+                assertTrue(received!!.contentEquals(payload))
+                // 空输入也要关掉标准输入，命令才会结束。
+                assertEquals("cat -:0", adb.shell("cat -", stdin = ByteArray(0)).stdout)
+                // 不带输入的命令照旧。
+                assertEquals("plain", adb.shell("id").stdout)
+            }
+        }
+    }
+
+    @Test
     fun unknownKeyIsNotPaired() {
         FakeConnectServer(AdbKey.generate()) { AdbConnection.ShellResult(0, "", "") }.use { server ->
             try {

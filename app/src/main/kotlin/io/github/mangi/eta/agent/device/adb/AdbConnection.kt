@@ -39,8 +39,12 @@ internal class AdbConnection private constructor(
 
     data class ShellResult(val exitCode: Int, val stdout: String, val stderr: String)
 
+    /**
+     * 跑一条 shell 命令。[stdin] 不为空时把它当标准输入写给命令，写完关掉标准输入
+     * （31.1d：引擎文件和令牌走这里，不进命令行、不落在别的 App 能读的地方）。
+     */
     @Synchronized
-    fun shell(command: String, timeoutMs: Int = 15_000): ShellResult {
+    fun shell(command: String, timeoutMs: Int = 15_000, stdin: ByteArray? = null): ShellResult {
         tls.soTimeout = timeoutMs
         val localId = nextLocalId++
         write(output, Message(A_OPEN, localId, 0, "shell,v2,raw:$command\u0000".toByteArray(Charsets.UTF_8)))
@@ -49,12 +53,29 @@ internal class AdbConnection private constructor(
         val packets = ShellV2Reader()
         var remoteId = 0
         var exit: Int? = null
+        // ADB 一个流同时只能有一个没回 OKAY 的 WRTE：收到 OKAY 才发下一块，最后发「关标准输入」。
+        val chunks = stdin?.let { data -> (data.indices step STDIN_CHUNK).map { data.copyOfRange(it, minOf(data.size, it + STDIN_CHUNK)) } }
+        var nextChunk = 0
+        var stdinClosed = stdin == null
+        fun sendStdin() {
+            if (stdinClosed || remoteId == 0) return
+            val list = chunks.orEmpty()
+            if (nextChunk < list.size) {
+                write(output, Message(A_WRTE, localId, remoteId, shellPacket(SHELL_STDIN, list[nextChunk++])))
+            } else {
+                write(output, Message(A_WRTE, localId, remoteId, shellPacket(SHELL_CLOSE_STDIN, ByteArray(0))))
+                stdinClosed = true
+            }
+        }
         try {
             while (true) {
                 val m = read(input)
                 if (m.arg1 != localId) continue
                 when (m.command) {
-                    A_OKAY -> if (remoteId == 0) remoteId = m.arg0
+                    A_OKAY -> {
+                        if (remoteId == 0) remoteId = m.arg0
+                        sendStdin()
+                    }
                     A_WRTE -> {
                         if (remoteId == 0) remoteId = m.arg0
                         packets.feed(m.payload) { id, data ->
@@ -128,6 +149,9 @@ internal class AdbConnection private constructor(
         const val SHELL_STDERR = 2
         const val SHELL_EXIT = 3
         const val SHELL_CLOSE_STDIN = 4
+
+        /** 一块标准输入的大小：远小于 adbd 的 MAX_PAYLOAD，留出 shell v2 包头。 */
+        const val STDIN_CHUNK = 64 * 1024
         /** 我们只要 shell v2（分开 stdout / stderr、拿退出码）。 */
         const val HOST_BANNER = "host::features=shell_v2,cmd"
 

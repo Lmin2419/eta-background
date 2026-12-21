@@ -108,6 +108,9 @@ internal class FakePairingServer(private val code: String, private val guid: Str
  */
 internal class FakeConnectServer(
     private val paired: AdbKey?,
+    /** 这些命令先收完标准输入（直到「关标准输入」）再跑，像真的 adbd 那样把输入交给命令。 */
+    private val readsStdin: (String) -> Boolean = { false },
+    private val stdinHandler: (String, ByteArray) -> AdbConnection.ShellResult = { _, _ -> AdbConnection.ShellResult(0, "", "") },
     private val handler: (String) -> AdbConnection.ShellResult,
 ) : Closeable {
     private val server = ServerSocket(0, 4, InetAddress.getLoopbackAddress())
@@ -150,6 +153,22 @@ internal class FakeConnectServer(
         var nextId = 100
         // 每个流待发的东西：先 WRTE 输出，再 WRTE 退出码，最后 CLSE；每发一个等主机 OKAY。
         val pending = HashMap<Int, ArrayDeque<AdbConnection.Message>>()
+        // 还在收标准输入的流：设备流 id → (命令, 主机流 id, 已收的输入, 拆包器)。
+        class StdinStream(val command: String, val hostId: Int) {
+            val data = java.io.ByteArrayOutputStream()
+            val reader = AdbConnection.ShellV2Reader()
+        }
+        val receiving = HashMap<Int, StdinStream>()
+        fun respond(deviceId: Int, hostId: Int, r: AdbConnection.ShellResult) {
+            val queue = ArrayDeque<AdbConnection.Message>()
+            val body = AdbConnection.shellPacket(AdbConnection.SHELL_STDOUT, r.stdout.toByteArray()) +
+                AdbConnection.shellPacket(AdbConnection.SHELL_STDERR, r.stderr.toByteArray())
+            queue += AdbConnection.Message(AdbConnection.A_WRTE, deviceId, hostId, body)
+            queue += AdbConnection.Message(AdbConnection.A_WRTE, deviceId, hostId, AdbConnection.shellPacket(AdbConnection.SHELL_EXIT, byteArrayOf(r.exitCode.toByte())))
+            queue += AdbConnection.Message(AdbConnection.A_CLSE, deviceId, hostId, ByteArray(0))
+            pending[deviceId] = queue
+            AdbConnection.write(out, queue.removeFirst())
+        }
         while (true) {
             val m = try { AdbConnection.read(input) } catch (_: java.io.EOFException) { return } catch (_: java.net.SocketException) { return }
             when (m.command) {
@@ -163,6 +182,11 @@ internal class FakeConnectServer(
                     }
                     val command = service.substringAfter(':')
                     commands += command
+                    if (readsStdin(command)) {
+                        receiving[deviceId] = StdinStream(command, hostId)
+                        AdbConnection.write(out, AdbConnection.Message(AdbConnection.A_OKAY, deviceId, hostId, ByteArray(0)))
+                        continue
+                    }
                     val r = handler(command)
                     val queue = ArrayDeque<AdbConnection.Message>()
                     val body = AdbConnection.shellPacket(AdbConnection.SHELL_STDOUT, r.stdout.toByteArray()) +
@@ -177,7 +201,21 @@ internal class FakeConnectServer(
                     AdbConnection.write(out, queue.removeFirst())
                 }
                 AdbConnection.A_OKAY -> pending[m.arg1]?.removeFirstOrNull()?.let { AdbConnection.write(out, it) }
-                AdbConnection.A_WRTE -> AdbConnection.write(out, AdbConnection.Message(AdbConnection.A_OKAY, m.arg1, m.arg0, ByteArray(0)))
+                AdbConnection.A_WRTE -> {
+                    AdbConnection.write(out, AdbConnection.Message(AdbConnection.A_OKAY, m.arg1, m.arg0, ByteArray(0)))
+                    val stream = receiving[m.arg1] ?: continue
+                    var closed = false
+                    stream.reader.feed(m.payload) { id, data ->
+                        when (id) {
+                            AdbConnection.SHELL_STDIN -> stream.data.write(data)
+                            AdbConnection.SHELL_CLOSE_STDIN -> closed = true
+                        }
+                    }
+                    if (closed) {
+                        receiving.remove(m.arg1)
+                        respond(m.arg1, stream.hostId, stdinHandler(stream.command, stream.data.toByteArray()))
+                    }
+                }
                 AdbConnection.A_CLSE -> pending.remove(m.arg1)
             }
         }
