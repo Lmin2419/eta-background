@@ -23,8 +23,12 @@ internal data class DesktopLinkPrefs(
     val ongoingLowPriority: Boolean = true,
     /** 电脑有任务运行时显示 PANG 的屏幕流光。 */
     val glow: Boolean = false,
-    /** 电脑有任务运行时把常驻通知提升为流体云 / 实时活动。 */
+    /** 电脑有任务运行时把常驻通知提升为流体云 / 实时活动。和 [capsule] 二选一，见 [progressSurface]。 */
     val fluidCloud: Boolean = false,
+    /** 电脑有任务运行时在屏幕顶部显示 PANG 自己的悬浮胶囊（2026122105）。 */
+    val capsule: Boolean = false,
+    /** 电脑任务的流光样式（[io.github.mangi.eta.data.model.AppearanceGlowShape] 的存储值）；空表示跟手机任务一样。 */
+    val glowShape: String? = null,
     /** 提醒通知响铃和振动；关闭时静默提醒。 */
     val reminderSound: Boolean = false,
     val remindCompleted: Boolean = true,
@@ -47,6 +51,24 @@ internal data class DesktopLinkPrefs(
         reminderScope == DesktopReminderScope.All -> true
         else -> sessionId in watched
     }
+}
+
+/**
+ * 电脑任务的进度显示在哪（外观 › 运行提示，2026122105）：悬浮胶囊、系统实况（流体云）、只在常驻通知里。
+ * 没有「自动」：电脑上的任务可能一直在跑，默认不占屏幕。
+ */
+internal enum class DesktopProgressSurface { CAPSULE, SYSTEM, NOTIFICATION }
+
+internal val DesktopLinkPrefs.progressSurface: DesktopProgressSurface get() = when {
+    capsule -> DesktopProgressSurface.CAPSULE
+    fluidCloud -> DesktopProgressSurface.SYSTEM
+    else -> DesktopProgressSurface.NOTIFICATION
+}
+
+internal fun DesktopLinkPrefs.withProgressSurface(surface: DesktopProgressSurface): DesktopLinkPrefs = when (surface) {
+    DesktopProgressSurface.CAPSULE -> copy(capsule = true, fluidCloud = false)
+    DesktopProgressSurface.SYSTEM -> copy(capsule = false, fluidCloud = true)
+    DesktopProgressSurface.NOTIFICATION -> copy(capsule = false, fluidCloud = false)
 }
 
 internal object DesktopLinkSettings {
@@ -96,6 +118,8 @@ internal object DesktopLinkSettings {
             ongoingLowPriority = store.getBoolean("ongoing_low", defaults.ongoingLowPriority),
             glow = store.getBoolean("glow", defaults.glow),
             fluidCloud = store.getBoolean("fluid_cloud", defaults.fluidCloud),
+            capsule = store.getBoolean("capsule", defaults.capsule),
+            glowShape = store.getString("glow_shape", null),
             reminderSound = store.getBoolean("reminder_sound", defaults.reminderSound),
             remindCompleted = store.getBoolean("remind_completed", defaults.remindCompleted),
             remindApproval = store.getBoolean("remind_approval", defaults.remindApproval),
@@ -114,6 +138,8 @@ internal object DesktopLinkSettings {
             .putBoolean("ongoing_low", value.ongoingLowPriority)
             .putBoolean("glow", value.glow)
             .putBoolean("fluid_cloud", value.fluidCloud)
+            .putBoolean("capsule", value.capsule)
+            .putString("glow_shape", value.glowShape)
             .putBoolean("reminder_sound", value.reminderSound)
             .putBoolean("remind_completed", value.remindCompleted)
             .putBoolean("remind_approval", value.remindApproval)

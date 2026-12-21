@@ -1,24 +1,41 @@
 package io.github.mangi.eta.ui.screens.desktop
 
 import io.github.mangi.eta.agent.remote.DesktopLinkPrefs
+import io.github.mangi.eta.agent.remote.DesktopProgressSurface
+import io.github.mangi.eta.agent.remote.progressSurface
+import io.github.mangi.eta.agent.remote.withProgressSurface
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 2026111620：电脑任务的流光是单独的开关，切换通知预设不改它。 */
+/**
+ * 常驻通知的两档只管优先级；电脑任务的流光、悬浮胶囊、系统实况在外观页「运行提示」里选（2026122105），
+ * 切换通知档位不碰它们。
+ */
 class DesktopNoticePresetTest {
     @Test
-    fun presetsLeaveGlowAlone() {
-        val glowOn = DesktopLinkPrefs(glow = true)
-        DesktopNoticePreset.entries.forEach { preset -> assertTrue(glowOn.withNoticePreset(preset).glow) }
-        val glowOff = DesktopLinkPrefs(glow = false)
-        DesktopNoticePreset.entries.forEach { preset -> assertFalse(glowOff.withNoticePreset(preset).glow) }
+    fun presetsOnlyChangeThePriority() {
+        val prefs = DesktopLinkPrefs(glow = true, capsule = true, fluidCloud = false, glowShape = "top_bar")
+        DesktopNoticePreset.entries.forEach { preset ->
+            val changed = prefs.withNoticePreset(preset)
+            assertEquals(preset, changed.noticePreset)
+            assertEquals(prefs.copy(ongoingLowPriority = changed.ongoingLowPriority), changed)
+        }
+        assertTrue(prefs.withNoticePreset(DesktopNoticePreset.Quiet).ongoingLowPriority)
+        assertFalse(prefs.withNoticePreset(DesktopNoticePreset.Standard).ongoingLowPriority)
     }
 
     @Test
-    fun glowAloneDoesNotMakeThePresetProminent() {
-        assertEquals(DesktopNoticePreset.Quiet, DesktopLinkPrefs(ongoingLowPriority = true, fluidCloud = false, glow = true).noticePreset)
-        assertEquals(DesktopNoticePreset.Prominent, DesktopLinkPrefs(fluidCloud = true).noticePreset)
+    fun progressSurfaceIsCapsuleOrSystemOrNeither_neverBoth() {
+        // 默认只在通知栏；以前选过「显眼」（流体云）的人读出来是系统实况。
+        assertEquals(DesktopProgressSurface.NOTIFICATION, DesktopLinkPrefs().progressSurface)
+        assertEquals(DesktopProgressSurface.SYSTEM, DesktopLinkPrefs(fluidCloud = true).progressSurface)
+        DesktopProgressSurface.entries.forEach { surface ->
+            val prefs = DesktopLinkPrefs(capsule = true, fluidCloud = true, glow = false).withProgressSurface(surface)
+            assertEquals(surface, prefs.progressSurface)
+            assertFalse(prefs.capsule && prefs.fluidCloud)
+            assertFalse(prefs.glow)
+        }
     }
 }

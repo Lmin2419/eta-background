@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="run_indicators_title">运行提示</string>
+  <string name="run_indicators_entry_summary">任务在跑时的屏幕流光、悬浮胶囊或系统实况</string>
+  <string name="run_indicators_desktop_entry_summary">电脑任务的流光和悬浮胶囊在「外观」里选</string>
+  <string name="run_indicators_phone_group">手机任务运行时</string>
+  <string name="run_indicators_desktop_group">电脑任务运行时</string>
+  <string name="run_indicators_glow">屏幕流光</string>
+  <string name="run_indicators_glow_off">关</string>
+  <string name="run_indicators_phone_glow_summary">PANG 操作你的屏幕时亮起；只在后台干活时不亮</string>
+  <string name="run_indicators_desktop_glow_summary">电脑上有任务在跑时亮起；手机任务的流光亮着时让给手机</string>
+  <string name="run_indicators_desktop_off">先在「设置 › 电脑」里打开电脑同步</string>
+  <string name="run_indicators_desktop_notification">只在通知栏</string>
+  <string name="run_indicators_desktop_capsule_summary">屏幕顶部一颗小胶囊显示电脑上在跑的任务；点开看列表，点一个直接打开会话</string>
+  <string name="run_indicators_desktop_system_summary">用系统实况（超级岛、流体云）显示；系统不显示实况时，进度只在通知栏里</string>
+  <string name="run_indicators_desktop_notification_summary">屏幕上不额外显示，进度看通知栏里的常驻通知</string>
+  <string name="desktop_capsule_one">电脑：%1$s</string>
+  <string name="desktop_capsule_many">电脑上 %1$d 个任务</string>
+  <string name="desktop_capsule_open_all">打开电脑会话列表</string>
+</resources>

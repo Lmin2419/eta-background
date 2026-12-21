@@ -456,7 +456,9 @@ class DesktopScreensRenderTest {
         try {
             panel.advance(30)
             val labels = panel.nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString() }
-            assertTrue(labels.toString(), labels.any { "流体云" in it || it.contains("fluid", ignoreCase = true) })
+            // 2026122105：流光、胶囊、流体云搬进外观页「运行提示」，这里只留一行入口。
+            assertTrue(labels.toString(), labels.any { it == "运行提示" || it == "Run Indicators" })
+            assertTrue(labels.toString(), labels.none { "流体云" in it || it.contains("fluid", ignoreCase = true) })
             panel.capture("desktop-link-settings-light")
         } finally {
             panel.close()

@@ -15,6 +15,7 @@ import io.github.mangi.eta.agent.remote.DesktopLinkController
 import io.github.mangi.eta.agent.remote.DesktopLinkPrefs
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import io.github.mangi.eta.agent.remote.DesktopReminderScope
+import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
@@ -29,26 +30,21 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 常驻通知的三档预设：安静（默认，低优先级）/ 标准 / 显眼（流体云）。
- * 2026111620 起屏幕流光是单独的开关（[DesktopLinkPrefs.glow]），不再跟着预设走。
+ * 常驻通知的两档：安静（默认，低优先级）/ 标准。
+ * 2026122105 起「显眼」（流体云）和流光一起搬进「外观 › 运行提示 › 电脑任务」：
+ * 进度显示在悬浮胶囊 / 系统实况 / 只在通知栏，见 [io.github.mangi.eta.agent.remote.DesktopProgressSurface]。这里只管常驻通知的优先级。
  */
-internal enum class DesktopNoticePreset { Quiet, Standard, Prominent }
+internal enum class DesktopNoticePreset { Quiet, Standard }
 
-internal val DesktopLinkPrefs.noticePreset: DesktopNoticePreset get() = when {
-    fluidCloud -> DesktopNoticePreset.Prominent
-    !ongoingLowPriority -> DesktopNoticePreset.Standard
-    else -> DesktopNoticePreset.Quiet
-}
+internal val DesktopLinkPrefs.noticePreset: DesktopNoticePreset get() =
+    if (ongoingLowPriority) DesktopNoticePreset.Quiet else DesktopNoticePreset.Standard
 
-internal fun DesktopLinkPrefs.withNoticePreset(preset: DesktopNoticePreset): DesktopLinkPrefs = when (preset) {
-    DesktopNoticePreset.Quiet -> copy(ongoingLowPriority = true, fluidCloud = false)
-    DesktopNoticePreset.Standard -> copy(ongoingLowPriority = false, fluidCloud = false)
-    DesktopNoticePreset.Prominent -> copy(ongoingLowPriority = false, fluidCloud = true)
-}
+internal fun DesktopLinkPrefs.withNoticePreset(preset: DesktopNoticePreset): DesktopLinkPrefs =
+    copy(ongoingLowPriority = preset == DesktopNoticePreset.Quiet)
 
 /** 「设置 → 电脑」里的同步开关、常驻通知样式与提醒。诊断信息在「高级」里。 */
 @OptIn(ExperimentalLayoutApi::class)
-internal fun LazyListScope.desktopLinkSections(prefs: DesktopLinkPrefs) {
+internal fun LazyListScope.desktopLinkSections(prefs: DesktopLinkPrefs, onOpenIndicators: () -> Unit = {}) {
     item(key = "link-switch") {
         val context = LocalContext.current
         EtaPreferenceGroup {
@@ -69,7 +65,6 @@ internal fun LazyListScope.desktopLinkSections(prefs: DesktopLinkPrefs) {
                     items = listOf(
                         stringResource(R.string.desktop_notice_quiet),
                         stringResource(R.string.desktop_notice_standard),
-                        stringResource(R.string.desktop_notice_prominent),
                     ),
                     selectedIndex = preset.ordinal,
                     onSelectedIndexChange = { index -> DesktopLinkSettings.update { it.withNoticePreset(DesktopNoticePreset.entries[index]) } },
@@ -80,18 +75,16 @@ internal fun LazyListScope.desktopLinkSections(prefs: DesktopLinkPrefs) {
                     text = stringResource(when (preset) {
                         DesktopNoticePreset.Quiet -> R.string.desktop_notice_quiet_summary
                         DesktopNoticePreset.Standard -> R.string.desktop_notice_standard_summary
-                        DesktopNoticePreset.Prominent -> R.string.desktop_notice_prominent_summary
                     }),
                     style = EtaTheme.type.caption,
                     color = EtaTheme.colors.textTertiary,
                 )
             }
-            EtaSwitchPreference(
-                title = stringResource(R.string.desktop_link_glow),
-                summary = stringResource(R.string.desktop_link_glow_summary),
-                checked = prefs.glow,
-                enabled = prefs.enabled,
-                onCheckedChange = { on -> DesktopLinkSettings.update { it.copy(glow = on) } },
+            // 流光、悬浮胶囊、系统实况放在外观页「运行提示」里和手机任务一起选（2026122105，用户要求）。
+            EtaArrowPreference(
+                title = stringResource(R.string.run_indicators_title),
+                summary = stringResource(R.string.run_indicators_desktop_entry_summary),
+                onClick = onOpenIndicators,
             )
             EtaSwitchPreference(
                 title = stringResource(R.string.desktop_link_sound),

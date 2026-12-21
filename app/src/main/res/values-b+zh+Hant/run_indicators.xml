@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="run_indicators_title">執行提示</string>
+  <string name="run_indicators_entry_summary">任務在跑時的螢幕流光、懸浮膠囊或系統實況</string>
+  <string name="run_indicators_desktop_entry_summary">電腦任務的流光和懸浮膠囊在「外觀」裡選</string>
+  <string name="run_indicators_phone_group">手機任務執行時</string>
+  <string name="run_indicators_desktop_group">電腦任務執行時</string>
+  <string name="run_indicators_glow">螢幕流光</string>
+  <string name="run_indicators_glow_off">關</string>
+  <string name="run_indicators_phone_glow_summary">PANG 操作你的螢幕時亮起；只在背景工作時不亮</string>
+  <string name="run_indicators_desktop_glow_summary">電腦上有任務在跑時亮起；手機任務的流光亮著時讓給手機</string>
+  <string name="run_indicators_desktop_off">先在「設定 › 電腦」裡開啟電腦同步</string>
+  <string name="run_indicators_desktop_notification">只在通知欄</string>
+  <string name="run_indicators_desktop_capsule_summary">螢幕頂部一顆小膠囊顯示電腦上在跑的任務；點開看列表，點一個直接開啟會話</string>
+  <string name="run_indicators_desktop_system_summary">用系統實況（超級島、流體雲）顯示；系統不顯示實況時，進度只在通知欄裡</string>
+  <string name="run_indicators_desktop_notification_summary">螢幕上不額外顯示，進度看通知欄裡的常駐通知</string>
+  <string name="desktop_capsule_one">電腦：%1$s</string>
+  <string name="desktop_capsule_many">電腦上 %1$d 個任務</string>
+  <string name="desktop_capsule_open_all">開啟電腦會話列表</string>
+</resources>

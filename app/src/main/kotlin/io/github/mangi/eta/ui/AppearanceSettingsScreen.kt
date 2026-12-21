@@ -28,20 +28,19 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 GlowPaletteRow(appearance, ::update)
             }
         }
+        // 运行提示（2026122105，用户要求）：手机任务、电脑任务在跑时的流光和进度显示放在一起选。
+        item(key = "appearance_run_phone_title") { EtaPreferenceGroupTitle(stringResource(R.string.run_indicators_phone_group)) }
+        item(key = "appearance_run_phone_card") {
+            EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) { PhoneRunIndicators(appearance, ::update) }
+        }
+        item(key = "appearance_run_desktop_title") { EtaPreferenceGroupTitle(stringResource(R.string.run_indicators_desktop_group)) }
+        item(key = "appearance_run_desktop_card") {
+            EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) { DesktopRunIndicators(appearance) }
+        }
         item(key = "appearance_interface_title") { EtaPreferenceGroupTitle(stringResource(R.string.appearance_group_interface)) }
         item(key = "appearance_interface_card") {
             EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) {
-                // 玻璃强度一行随玻璃退役拿掉（30 号第 5 节）。
-                EtaSwitchPreference(title = stringResource(R.string.appearance_runtime_glow), checked = appearance.runtimeGlowEnabled,
-                    summary = stringResource(R.string.appearance_runtime_glow_summary),
-                    onCheckedChange = { enabled -> update { it.copy(runtimeGlowEnabled = enabled) } })
-                EtaPreferenceDivider(hasLeading = false)
-                // 2026121702：流光亮在屏幕四周，还是只在最上沿一道光条。
-                EtaOverlayDropdownPreference(title = stringResource(R.string.appearance_runtime_glow_shape),
-                    items = listOf(stringResource(R.string.appearance_runtime_glow_shape_edge), stringResource(R.string.appearance_runtime_glow_shape_top)),
-                    selectedIndex = appearance.runtimeGlowShape.ordinal, enabled = appearance.runtimeGlowEnabled,
-                    onSelectedIndexChange = { n -> update { it.copy(runtimeGlowShape = io.github.mangi.eta.data.model.AppearanceGlowShape.entries[n]) } })
-                EtaPreferenceDivider(hasLeading = false)
+                // 玻璃强度一行随玻璃退役拿掉（30 号第 5 节）；流光开关和样式 2026122105 搬进上面的「运行提示」。
                 EtaSwitchPreference(title = stringResource(R.string.appearance_swipe_dismiss), checked = appearance.swipeDismissEnabled,
                     onCheckedChange = { enabled -> update { it.copy(swipeDismissEnabled = enabled) } })
                 EtaPreferenceDivider(hasLeading = false)

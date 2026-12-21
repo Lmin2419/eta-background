@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
+internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: () -> Unit = {}) {
     val context = LocalContext.current
     DisposableEffect(Unit) {
         DesktopBridge.acquire(context)
@@ -92,7 +92,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit) {
     ) {
         if (paired) {
             item(key = "status") { DesktopConnectionBanner(connection, configured = true, onRetry = DesktopBridge::retry) }
-            desktopLinkSections(linkPrefs)
+            desktopLinkSections(linkPrefs, onOpenIndicators)
             item(key = "advanced-toggle") {
                 EtaPreferenceGroup(modifier = Modifier.padding(top = 8.dp)) {
                     EtaArrowPreference(

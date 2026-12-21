@@ -1,6 +1,5 @@
 package io.github.mangi.eta.agent.voice
 
-import android.app.role.RoleManager
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
@@ -109,18 +108,6 @@ class AssistantRoleHelperTest {
         )
         val noneStatus = AssistantRoleHelper.queryStatus(activity, gateway)
         assertEquals(DefaultAssistantOwner.NONE, noneStatus.owner)
-        controller.destroy()
-    }
-
-    @Test fun neverRequestsTheAssistantRole_theSystemCancelsThatRequestSilently() {
-        // 助手角色在系统角色表里不可申请：发了请求系统马上取消，界面上什么都不出；一律改开设置页。
-        val controller = Robolectric.buildActivity(Activity::class.java).create()
-        val activity = controller.get()
-        val shadow = shadowOf(activity.getSystemService(RoleManager::class.java))
-        shadow.addAvailableRole(RoleManager.ROLE_ASSISTANT)
-        assertTrue(AssistantRoleHelper.roleRequest(activity) == null)
-        shadow.addHeldRole(RoleManager.ROLE_ASSISTANT)
-        assertTrue(AssistantRoleHelper.roleRequest(activity) == null)
         controller.destroy()
     }
 

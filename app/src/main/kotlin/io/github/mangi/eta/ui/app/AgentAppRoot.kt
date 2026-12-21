@@ -1342,7 +1342,7 @@ fun AgentAppRoot(
                 )
             }
             entry<AppRoute.DesktopBridgeSettings>(swipeDismiss = swipeDismiss) {
-                DesktopBridgeSettingsScreen(onBack = ::popRoute)
+                DesktopBridgeSettingsScreen(onBack = ::popRoute, onOpenIndicators = { pushRoute(AppRoute.AppearanceSettings) })
             }
             entry<AppRoute.Subagents>(swipeDismiss = swipeDismiss) {
                 SubagentSettingsScreen(onBack = ::popRoute)

@@ -155,6 +155,29 @@ class DeviceModeScreensTest {
         )
     }
 
+    /** 2026122105：电脑任务的悬浮胶囊，收起是一行，点开列出在跑的任务。 */
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun desktopCapsule() {
+        val tasks = listOf(
+            io.github.mangi.eta.agent.overlay.DesktopCapsuleTask("s1", "整理本周周报"),
+            io.github.mangi.eta.agent.overlay.DesktopCapsuleTask("s2", "修复登录页样式"),
+        )
+        // 胶囊贴着顶边，测试窗口最上面约 112px 不计入，往下挪一点再截。
+        variants("desktop-capsule-one", deviceMode = false) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 96.dp, start = 48.dp, end = 48.dp)) {
+                io.github.mangi.eta.agent.overlay.DesktopTaskCapsule(tasks.take(1), expanded = false,
+                    onToggleExpanded = {}, onOpenTask = {}, onOpenList = {})
+            }
+        }
+        variants("desktop-capsule-expanded", deviceMode = false) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 96.dp, start = 24.dp, end = 24.dp)) {
+                io.github.mangi.eta.agent.overlay.DesktopTaskCapsule(tasks, expanded = true,
+                    onToggleExpanded = {}, onOpenTask = {}, onOpenList = {})
+            }
+        }
+    }
+
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun taskCompletionCards() {
@@ -358,6 +381,15 @@ class DeviceModeScreensTest {
     @Test fun appearanceSettings() = variants("appearance", deviceMode = false) { DeviceModeScreens.Appearance() }
     /** 外观页的运行流光开关（第 7 期起只剩屏幕边光）。 */
     @Test fun runningLightAppearance() = variants("running-light", deviceMode = false) { DeviceModeScreens.RunningLightAppearance() }
+
+    /** 2026122105：外观页的「运行提示」——手机任务、电脑任务在跑时的流光和进度显示放在一起（滚到电脑任务那组）。 */
+    @Test fun runIndicatorsAppearance() {
+        val shot = DeviceModeScreens.capture("run-indicators-light", deviceMode = false, act = { panel ->
+            val list = panel.nodes().first { it.config.contains(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex) }
+            list.config[androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex].action!!.invoke(3)
+        }) { DeviceModeScreens.Appearance() }
+        check("run-indicators-light", shot)
+    }
 
     /** 09 第三期 3.1：设置 › 模型预设（改名、删除在点一行弹出的菜单里）。 */
     @Test fun modelPresets() {

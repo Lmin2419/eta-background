@@ -358,16 +358,12 @@ internal fun SettingsPageContent(
         }
     }
     var ownerBeforeAssistantSettings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<DefaultAssistantOwner?>(null) }
-    val assistantRoleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        scheduleAssistantRoleRefresh()
-    }
+    // 默认助手不能弹窗申请（系统当场取消），直接开系统的默认助手设置页；回来时 ON_RESUME 重新读一次。
     val openAssistantSettings: () -> Unit = {
         val current = AssistantRoleHelper.queryStatus(context)
         assistantRoleStatus = current
         ownerBeforeAssistantSettings = current.owner
-        val request = AssistantRoleHelper.roleRequest(context)
-        val launched = request != null && runCatching { assistantRoleLauncher.launch(request) }.isSuccess
-        if (!launched && !AssistantRoleHelper.openSystemSettings(context)) {
+        if (!AssistantRoleHelper.openSystemSettings(context)) {
             ownerBeforeAssistantSettings = null
             io.github.mangi.eta.ui.components.EtaToastCenter.show(context, context.getString(R.string.settings_open_assistant_failed), Toast.LENGTH_SHORT)
         }
@@ -749,9 +745,12 @@ internal fun SettingsPageContent(
                     // 14.1：上游的常亮开关拆成三档，默认「前台操作和对话时」。
                     KeepScreenOnModePreference(context = context, prefs = agentPrefs)
                 }
-                put(R.string.task_progress_surface_title) {
-                    // 31.1：后台任务的进度显示在悬浮胶囊还是系统实况通知（三星 Now Bar 不收第三方实况）。
-                    TaskProgressSurfacePreference(context = context, prefs = agentPrefs)
+                put(R.string.run_indicators_title) { title ->
+                    // 31.1 的「运行进度显示在」2026122105 搬进外观页的「运行提示」，和流光、电脑任务的胶囊放在一起选。
+                    EtaArrowPreference(title = title,
+                        summary = stringResource(R.string.run_indicators_entry_summary),
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Timelapse, tint = EtaPreferenceColors.Indigo) },
+                        onClick = { onNavigate(AppRoute.AppearanceSettings) })
                 }
                 put(R.string.bg_screen_main_wake_title) {
                     // e52：息屏时后台屏醒不过来，能不能点亮主屏（默认只对定时任务）。
@@ -1291,54 +1290,6 @@ private fun KeepScreenOnModePreference(context: Context, prefs: SharedPreference
 }
 
 /** 31.1：自动 / 悬浮胶囊 / 系统实况通知。写入失败时回滚并提示，和 [KeepScreenOnModePreference] 一致。 */
-@Composable
-private fun TaskProgressSurfacePreference(context: Context, prefs: SharedPreferences?) {
-    val modes = io.github.mangi.eta.config.TaskProgressSurface.entries
-    var mode by remember(prefs) { mutableStateOf(Prefs.taskProgressSurface(prefs)) }
-    // 胶囊要无障碍浮层或悬浮窗权限才画得出来；回到这页时重新看一次。
-    var drawable by remember { mutableStateOf(io.github.mangi.eta.agent.runtime.AgentExecutionService.capsuleDrawable(context)) }
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                drawable = io.github.mangi.eta.agent.runtime.AgentExecutionService.capsuleDrawable(context)
-            }
-        }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-    val summary = stringResource(when (mode) {
-        io.github.mangi.eta.config.TaskProgressSurface.AUTO -> R.string.task_progress_surface_auto_summary
-        io.github.mangi.eta.config.TaskProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule_summary
-        io.github.mangi.eta.config.TaskProgressSurface.SYSTEM -> R.string.task_progress_surface_system_summary
-    })
-    val needsPermission = mode != io.github.mangi.eta.config.TaskProgressSurface.SYSTEM && !drawable
-    EtaOverlayDropdownPreference(
-        title = stringResource(R.string.task_progress_surface_title),
-        summary = if (needsPermission) summary + "\n" + stringResource(R.string.task_progress_surface_needs_overlay) else summary,
-        items = listOf(
-            stringResource(R.string.task_progress_surface_auto),
-            stringResource(R.string.task_progress_surface_capsule),
-            stringResource(R.string.task_progress_surface_system),
-        ),
-        selectedIndex = modes.indexOf(mode),
-        enabled = prefs != null,
-        startAction = { EtaPreferenceIcon(EtaSymbols.Timelapse, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
-        onSelectedIndexChange = { index ->
-            val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
-            if (Prefs.setTaskProgressSurface(selected, prefs)) {
-                mode = selected
-            } else {
-                io.github.mangi.eta.ui.components.EtaToastCenter.show(
-                    context.applicationContext,
-                    R.string.settings_write_failed,
-                    Toast.LENGTH_SHORT,
-                )
-            }
-        },
-    )
-}
-
 @Composable
 private fun BgScreenMainWakePreference(context: Context, prefs: SharedPreferences?) {
     val modes = io.github.mangi.eta.config.BgScreenMainWake.entries

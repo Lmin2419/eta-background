@@ -16,6 +16,7 @@ import android.os.IBinder
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -29,6 +30,8 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
+import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
+import io.github.mangi.eta.agent.overlay.DesktopTaskCapsule
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.ui.MainActivity
@@ -79,8 +82,16 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
         }
     }
-    // 电脑任务要不要亮流光（开关打开且电脑上有任务在跑）；真正显示还要看外观设置和手机流光。
+    // 电脑任务要不要亮流光（开关打开且电脑上有任务在跑）；真正显示还要看手机流光。
     private val glowWanted = MutableStateFlow(false)
+    /** 电脑任务自己的流光样式；空表示跟手机任务一样（外观 › 运行提示，2026122105）。 */
+    private val glowShapeWanted = MutableStateFlow<String?>(null)
+
+    // ---- 电脑任务胶囊（外观 › 运行提示 › 电脑任务选「悬浮胶囊」，2026122105）----
+    private val capsuleTasks = mutableStateOf<List<DesktopCapsuleTask>>(emptyList())
+    private val capsuleExpanded = mutableStateOf(false)
+    private var capsuleView: ComposeView? = null
+    private var capsuleParams: WindowManager.LayoutParams? = null
 
     private var reminders: DesktopReminders? = null
     private var started = false
@@ -105,8 +116,9 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 // 电脑任务照样在常驻通知里显示「电脑上 N 个任务运行中」。
                 // 2026121708：手机任务暂停、排队时也让开，系统里还挂着别的实况通知时也让开——
                 // 澎湃 OS 上「思考中」的岛和「N 个运行中」胶囊叠在一起，锁屏通知也跟着不显示。
+                // 电脑胶囊同样让给手机任务（手机任务自己有胶囊或实况）。
                 val yield = phoneLive != null || phoneOpen || otherLiveShowing()
-                summarize(state, sessions, prefs).let { if (yield) it.copy(fluidCloud = false) else it }
+                summarize(state, sessions, prefs).let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
             }.distinctUntilChanged().collect { summary ->
                 // 常驻通知本身从不提升为流体云；流体云是单独一条只在运行时存在的通知，
                 // 运行结束直接取消它。同一条通知从「提升」改回普通时，ColorOS 不一定收起胶囊，
@@ -115,25 +127,30 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
                 if (summary.fluidCloud) notificationManager().notify(LIVE_ID, buildLive(summary))
                 else notificationManager().cancel(LIVE_ID)
                 glowWanted.value = summary.glow
+                glowShapeWanted.value = summary.glowShape
+                updateCapsule(if (summary.capsule) summary.runningIds.zip(summary.running) { id, title -> DesktopCapsuleTask(id, title) } else emptyList())
             }
         }
         scope.launch {
-            // 流光样式、亮度、光圈位置跟外观设置走；外观里关了流光就不亮；手机任务的流光亮着时让开。
+            // 2026122105 起电脑任务的流光单独选（外观 › 运行提示 › 电脑任务）：开关和样式都不再跟手机任务的流光开关走，
+            // 样式没单独选过时跟手机一样；手机任务的流光亮着时让开。
             var visible = false
-            combine(glowWanted, io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settingsFlow(),
-                io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing) { wanted, look, phone ->
-                Triple(wanted, look, phone)
-            }.collect { (wanted, look, phone) ->
+            combine(glowWanted, glowShapeWanted, io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settingsFlow(),
+                io.github.mangi.eta.agent.overlay.AmbientGlowRegistry.phoneGlowShowing) { wanted, ownShape, look, phone ->
+                val shape = io.github.mangi.eta.data.model.AppearanceGlowShape.entries.firstOrNull { it.persistedValue == ownShape }
+                    ?: look.runtimeGlowShape
+                Triple(wanted, shape, phone)
+            }.collect { (wanted, shape, phone) ->
 
-                val show = wanted && look.runtimeGlowEnabled && !phone
-                if (look.runtimeGlowShape != glowShape) {
+                val show = wanted && !phone
+                if (shape != glowShape) {
                     // 换了流光样式：亮着的话换一个窗口重画。
-                    glowShape = look.runtimeGlowShape
+                    glowShape = shape
                     if (visible) { updateGlow(false); updateGlow(true) }
                 }
                 if (show != visible) {
                     // 任务跑完（不是被手机流光顶掉、也不是关了开关）时亮一下「结束」提示。
-                    if (!show && !wanted && !phone && look.runtimeGlowEnabled && glowView != null) showEndPulse()
+                    if (!show && !wanted && !phone && glowView != null) showEndPulse()
                     updateGlow(show)
                     visible = show
                 }
@@ -157,6 +174,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         reminders?.stop()
         updateGlow(false)
+        updateCapsule(emptyList())
         removeEndPulse()
         notificationManager().cancel(LIVE_ID)
         scope.cancel()
@@ -178,18 +196,21 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private data class LinkSummary(
         val phase: Phase = Phase.Connecting,
         val running: List<String> = emptyList(),
+        /** 和 [running] 一一对应的会话 id，胶囊里点哪个开哪个。 */
+        val runningIds: List<String> = emptyList(),
         val lowPriority: Boolean = true,
         val fluidCloud: Boolean = false,
+        val capsule: Boolean = false,
         val glow: Boolean = false,
+        val glowShape: String? = null,
         val detail: String? = null,
     )
 
     private enum class Phase { Connecting, Connected, Offline }
 
     private fun summarize(state: DesktopBridgeClient.State, sessions: DesktopSessionsState, prefs: DesktopLinkPrefs): LinkSummary {
-        val running = sessions.rows
-            .filter { it.busy && !it.subagent && !it.archived }
-            .map { it.title?.takeIf(String::isNotBlank) ?: getString(R.string.desktop_untitled) }
+        val busy = sessions.rows.filter { it.busy && !it.subagent && !it.archived }
+        val running = busy.map { it.title?.takeIf(String::isNotBlank) ?: getString(R.string.desktop_untitled) }
         val phase = when (state) {
             is DesktopBridgeClient.State.Connected -> Phase.Connected
             is DesktopBridgeClient.State.Unauthorized -> Phase.Offline
@@ -204,9 +225,12 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         return LinkSummary(
             phase = phase,
             running = if (phase == Phase.Connected) running else emptyList(),
+            runningIds = if (phase == Phase.Connected) busy.map { it.id } else emptyList(),
             lowPriority = prefs.ongoingLowPriority,
             fluidCloud = prefs.fluidCloud && active,
+            capsule = prefs.capsule && active,
             glow = prefs.glow && active,
+            glowShape = prefs.glowShape,
             detail = detail,
         )
     }
@@ -346,6 +370,105 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             windowAnimations = 0
         }
+    }
+
+    // ---- 电脑任务胶囊 --------------------------------------------------------
+
+    /** 有任务就显示（更新列表），没有就收掉。要无障碍浮层或悬浮窗权限，和手机任务的胶囊一样。 */
+    private fun updateCapsule(tasks: List<DesktopCapsuleTask>) {
+        capsuleTasks.value = tasks
+        val context = AgentAccessibilityService.current() ?: this
+        val wm = context.getSystemService(WindowManager::class.java) ?: return
+        if (tasks.isEmpty()) {
+            capsuleView?.let { view -> runCatching { wm.removeView(view) } }
+            capsuleView = null
+            capsuleParams = null
+            capsuleExpanded.value = false
+            return
+        }
+        val existing = capsuleView
+        if (existing != null) { resizeCapsule(); return }
+        val accessibility = AgentAccessibilityService.current() != null
+        if (!accessibility && !Settings.canDrawOverlays(this)) return
+        val view = overlayView(context) {
+            DesktopTaskCapsule(
+                tasks = capsuleTasks.value,
+                expanded = capsuleExpanded.value,
+                onToggleExpanded = { capsuleExpanded.value = !capsuleExpanded.value; resizeCapsule() },
+                onOpenTask = { id -> openFromCapsule(id) },
+                onOpenList = { openFromCapsule(null) },
+            )
+        }
+        view.setOnTouchListener { _, event ->
+            // 点胶囊外面：收起列表（触摸照常交给下面的应用）。
+            if (event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE && capsuleExpanded.value) {
+                capsuleExpanded.value = false
+                resizeCapsule()
+            }
+            false
+        }
+        val params = WindowManager.LayoutParams(
+            capsuleWidthPx(),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            if (accessibility) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            // 和手机任务的胶囊同一个位置：状态栏下方居中。
+            gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+            y = statusBarHeightPx(wm)
+            windowAnimations = 0
+        }
+        runCatching { wm.addView(view, params) }.onSuccess { capsuleView = view; capsuleParams = params }
+    }
+
+    private fun resizeCapsule() {
+        val view = capsuleView ?: return
+        val params = capsuleParams ?: return
+        val width = capsuleWidthPx()
+        if (params.width == width) return
+        params.width = width
+        val wm = (AgentAccessibilityService.current() ?: this).getSystemService(WindowManager::class.java) ?: return
+        runCatching { wm.updateViewLayout(view, params) }
+    }
+
+    /** 收起时按那句话的长度定宽（160–300dp），展开时最宽 360dp；都不超过屏幕宽度减两边 16dp。 */
+    private fun capsuleWidthPx(): Int {
+        val density = resources.displayMetrics.density
+        val available = (resources.displayMetrics.widthPixels - (32 * density).toInt()).coerceAtLeast(1)
+        if (capsuleExpanded.value) return minOf(available, (360 * density).toInt())
+        val tasks = capsuleTasks.value
+        val label = if (tasks.size == 1) getString(R.string.desktop_capsule_one, tasks.first().title)
+            else getString(R.string.desktop_capsule_many, tasks.size)
+        val paint = android.graphics.Paint().apply {
+            textSize = 13f * density * resources.configuration.fontScale.coerceAtLeast(1f)
+        }
+        return (paint.measureText(label).toInt() + (110 * density).toInt())
+            .coerceIn((160 * density).toInt(), (300 * density).toInt()).coerceAtMost(available)
+    }
+
+    private fun statusBarHeightPx(wm: WindowManager): Int {
+        val fallback = (28 * resources.displayMetrics.density).toInt()
+        return runCatching {
+            wm.currentWindowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout())
+                .top
+        }.getOrNull()?.takeIf { it > 0 } ?: fallback
+    }
+
+    /** 打开某个电脑会话（[sessionId] 为空时打开电脑会话列表），然后把胶囊收起。 */
+    private fun openFromCapsule(sessionId: String?) {
+        capsuleExpanded.value = false
+        resizeCapsule()
+        val intent = Intent(this, MainActivity::class.java)
+            .setAction(DesktopLinkNav.ACTION_OPEN_DESKTOP)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (sessionId != null) intent.putExtra(DesktopLinkNav.EXTRA_SESSION_ID, sessionId)
+        runCatching { startActivity(intent) }
     }
 
     private fun overlayView(context: Context, content: @androidx.compose.runtime.Composable () -> Unit) = ComposeView(context).apply {

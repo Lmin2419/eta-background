@@ -1,0 +1,161 @@
+package io.github.mangi.eta.ui.screens.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.remote.DesktopLinkSettings
+import io.github.mangi.eta.agent.remote.DesktopProgressSurface
+import io.github.mangi.eta.agent.remote.progressSurface
+import io.github.mangi.eta.agent.remote.withProgressSurface
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.config.TaskProgressSurface
+import io.github.mangi.eta.data.model.AppearanceGlowShape
+import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
+import io.github.mangi.eta.ui.components.EtaPreferenceDivider
+import io.github.mangi.eta.ui.components.EtaToastCenter
+
+/*
+ * 运行提示（外观页，2026122105，用户要求）：任务在跑时屏幕上用什么提示你，手机任务和电脑任务分开选，放在一起。
+ *   - 屏幕流光：整圈边框 / 顶部光条 / 关；
+ *   - 进度显示在：手机任务 自动 / 悬浮胶囊 / 系统实况；电脑任务 悬浮胶囊 / 系统实况 / 只在通知栏。
+ * 胶囊和系统实况二选一，绝不同时出现；流光和胶囊可以同时开。
+ */
+
+/** 流光下拉的三项：整圈边框、顶部光条、关。 */
+@Composable
+private fun glowItems() = listOf(
+    stringResource(R.string.appearance_runtime_glow_shape_edge),
+    stringResource(R.string.appearance_runtime_glow_shape_top),
+    stringResource(R.string.run_indicators_glow_off),
+)
+
+private const val GLOW_OFF = 2
+
+/** 手机任务：流光（外观设置里的开关和样式）+ 进度显示在。 */
+@Composable
+internal fun PhoneRunIndicators(appearance: AppearanceSettings, update: ((AppearanceSettings) -> AppearanceSettings) -> Unit) {
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.run_indicators_glow),
+        summary = stringResource(R.string.run_indicators_phone_glow_summary),
+        items = glowItems(),
+        selectedIndex = if (appearance.runtimeGlowEnabled) appearance.runtimeGlowShape.ordinal else GLOW_OFF,
+        onSelectedIndexChange = { index ->
+            update { current ->
+                if (index == GLOW_OFF) current.copy(runtimeGlowEnabled = false)
+                else current.copy(runtimeGlowEnabled = true, runtimeGlowShape = AppearanceGlowShape.entries[index])
+            }
+        },
+    )
+    EtaPreferenceDivider(hasLeading = false)
+    TaskProgressSurfacePreference(LocalContext.current, Prefs.localAgentPreferences())
+}
+
+/** 电脑任务：流光（单独的开关和样式）+ 进度显示在。电脑同步关着时这几项灰掉。 */
+@Composable
+internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
+    val context = LocalContext.current
+    val prefs by remember { DesktopLinkSettings.init(context) }.collectAsState()
+    val ownShape = AppearanceGlowShape.entries.firstOrNull { it.persistedValue == prefs.glowShape } ?: appearance.runtimeGlowShape
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.run_indicators_glow),
+        summary = stringResource(if (prefs.enabled) R.string.run_indicators_desktop_glow_summary else R.string.run_indicators_desktop_off),
+        items = glowItems(),
+        selectedIndex = if (prefs.glow) ownShape.ordinal else GLOW_OFF,
+        enabled = prefs.enabled,
+        onSelectedIndexChange = { index ->
+            DesktopLinkSettings.update { current ->
+                if (index == GLOW_OFF) current.copy(glow = false)
+                else current.copy(glow = true, glowShape = AppearanceGlowShape.entries[index].persistedValue)
+            }
+        },
+    )
+    EtaPreferenceDivider(hasLeading = false)
+    val surfaces = DesktopProgressSurface.entries
+    val surface = prefs.progressSurface
+    val drawable = rememberCapsuleDrawable(context)
+    val summary = stringResource(when (surface) {
+        DesktopProgressSurface.CAPSULE -> R.string.run_indicators_desktop_capsule_summary
+        DesktopProgressSurface.SYSTEM -> R.string.run_indicators_desktop_system_summary
+        DesktopProgressSurface.NOTIFICATION -> R.string.run_indicators_desktop_notification_summary
+    })
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.task_progress_surface_title),
+        summary = if (surface == DesktopProgressSurface.CAPSULE && !drawable) {
+            summary + "\n" + stringResource(R.string.task_progress_surface_needs_overlay)
+        } else summary,
+        items = listOf(
+            stringResource(R.string.task_progress_surface_capsule),
+            stringResource(R.string.task_progress_surface_system),
+            stringResource(R.string.run_indicators_desktop_notification),
+        ),
+        selectedIndex = surfaces.indexOf(surface),
+        enabled = prefs.enabled,
+        onSelectedIndexChange = { index ->
+            val selected = surfaces.getOrNull(index) ?: return@EtaOverlayDropdownPreference
+            DesktopLinkSettings.update { it.withProgressSurface(selected) }
+        },
+    )
+}
+
+/** 胶囊要无障碍浮层或悬浮窗权限才画得出来；回到这页时重新看一次。 */
+@Composable
+private fun rememberCapsuleDrawable(context: Context): Boolean {
+    var drawable by remember { mutableStateOf(AgentExecutionService.capsuleDrawable(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) drawable = AgentExecutionService.capsuleDrawable(context)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    return drawable
+}
+
+/** 31.1：手机任务的进度显示在 自动 / 悬浮胶囊 / 系统实况通知。写入失败时提示，不改显示。 */
+@Composable
+internal fun TaskProgressSurfacePreference(context: Context, prefs: SharedPreferences?) {
+    val modes = TaskProgressSurface.entries
+    var mode by remember(prefs) { mutableStateOf(Prefs.taskProgressSurface(prefs)) }
+    val drawable = rememberCapsuleDrawable(context)
+    val summary = stringResource(when (mode) {
+        TaskProgressSurface.AUTO -> R.string.task_progress_surface_auto_summary
+        TaskProgressSurface.CAPSULE -> R.string.task_progress_surface_capsule_summary
+        TaskProgressSurface.SYSTEM -> R.string.task_progress_surface_system_summary
+    })
+    val needsPermission = mode != TaskProgressSurface.SYSTEM && !drawable
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.task_progress_surface_title),
+        summary = if (needsPermission) summary + "\n" + stringResource(R.string.task_progress_surface_needs_overlay) else summary,
+        items = listOf(
+            stringResource(R.string.task_progress_surface_auto),
+            stringResource(R.string.task_progress_surface_capsule),
+            stringResource(R.string.task_progress_surface_system),
+        ),
+        selectedIndex = modes.indexOf(mode),
+        enabled = prefs != null,
+        onSelectedIndexChange = { index ->
+            val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
+            if (Prefs.setTaskProgressSurface(selected, prefs)) {
+                mode = selected
+            } else {
+                EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
+            }
+        },
+    )
+}

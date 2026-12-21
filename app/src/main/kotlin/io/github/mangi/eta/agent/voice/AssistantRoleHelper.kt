@@ -73,14 +73,11 @@ internal object AssistantRoleHelper {
         }
     }
 
-    /**
+    /*
      * 默认助手没有「弹窗申请」：系统的角色表里助手这一项不可申请（requestable=false），
      * `createRequestRoleIntent(ROLE_ASSISTANT)` 发出去系统马上取消，界面上什么都不出（2026-12-21 Fold7：点了打不开）。
-     * 所以一律返回 null，调用处直接打开系统的默认助手设置页（[openSystemSettings]）。
+     * 所以只开系统的默认助手设置页（[openSystemSettings]）。
      */
-    @Suppress("UNUSED_PARAMETER")
-    fun roleRequest(context: Context): Intent? = null
-
     fun buildSystemSettingsIntents(): List<Intent> = listOf(
         Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
         Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),

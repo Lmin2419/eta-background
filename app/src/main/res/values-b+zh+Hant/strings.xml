@@ -1394,9 +1394,6 @@
   <string name="chat_queue_remove">移除排隊訊息</string>
   <string name="chat_queue_images_only">[%1$d 張圖片]</string>
   <string name="chat_queue_files_only">[%1$d 個檔案]</string>
-  <string name="appearance_runtime_glow">執行流光</string>
-  <string name="appearance_runtime_glow_summary">PANG 在操作你的螢幕時，螢幕邊緣亮起細光；只在背景工作時不亮，進度看即時通知。</string>
-  <string name="appearance_runtime_glow_shape">流光樣式</string>
   <string name="appearance_runtime_glow_shape_edge">整圈邊框</string>
   <string name="appearance_runtime_glow_shape_top">頂部光條</string>
   <string name="tools_background_group">背景應用程式操作</string>
@@ -1685,8 +1682,6 @@
     <string name="desktop_link_low_priority_summary">連線通知摺疊顯示，不彈出</string>
     <string name="desktop_link_fluid_cloud">流體雲 / 即時活動</string>
     <string name="desktop_link_fluid_cloud_summary">電腦有任務執行時顯示為膠囊（Android 16 以上）</string>
-  <string name="desktop_link_glow">電腦任務也顯示流光</string>
-  <string name="desktop_link_glow_summary">電腦上有任務在跑時，手機螢幕也亮流光；顏色跟外觀設定裡的一樣。</string>
     <string name="desktop_link_sound">響鈴和震動</string>
     <string name="desktop_link_sound_summary">提醒響鈴並震動；關閉時靜默提醒</string>
     <string name="desktop_link_reminders_title">提醒</string>
@@ -1768,10 +1763,8 @@
     <string name="eta_ready_pending_line">背景能力還差 %1$d 項</string>
     <string name="desktop_notice_quiet">安靜</string>
     <string name="desktop_notice_standard">標準</string>
-    <string name="desktop_notice_prominent">顯眼</string>
-    <string name="desktop_notice_quiet_summary">低優先級，摺疊在通知欄裡；沒有流體雲。</string>
-    <string name="desktop_notice_standard_summary">普通常駐通知；沒有流體雲。</string>
-    <string name="desktop_notice_prominent_summary">電腦有任務在跑時顯示流體雲。</string>
+    <string name="desktop_notice_quiet_summary">低優先級，摺疊在通知欄裡。</string>
+    <string name="desktop_notice_standard_summary">普通常駐通知。</string>
     <string name="desktop_remind_what">提醒哪些事</string>
     <string name="desktop_remind_which">提醒哪些會話</string>
     <string name="desktop_remind_scope_watched">我參與過的</string>

@@ -1513,9 +1513,6 @@
   <string name="chat_queue_remove">Remove queued message</string>
   <string name="chat_queue_images_only">[%1$d images]</string>
   <string name="chat_queue_files_only">[%1$d files]</string>
-  <string name="appearance_runtime_glow">Running Edge Light</string>
-  <string name="appearance_runtime_glow_summary">While PANG operates your screen, a thin light glows along the screen edge. Background work shows in Live Updates instead.</string>
-  <string name="appearance_runtime_glow_shape">Light Style</string>
   <string name="appearance_runtime_glow_shape_edge">Full Border</string>
   <string name="appearance_runtime_glow_shape_top">Top Strip</string>
     <string name="background_task_preparing">Preparing task</string>
@@ -1791,8 +1788,6 @@
     <string name="desktop_link_low_priority_summary">Keep the connection notification collapsed and quiet</string>
     <string name="desktop_link_fluid_cloud">Live activity (fluid cloud)</string>
     <string name="desktop_link_fluid_cloud_summary">Show a capsule while computer tasks run (Android 16+)</string>
-  <string name="desktop_link_glow">Glow for computer tasks too</string>
-  <string name="desktop_link_glow_summary">While a computer task runs, show the screen glow too. Colours follow Appearance settings.</string>
     <string name="desktop_link_sound">Sound and vibration</string>
     <string name="desktop_link_sound_summary">Reminders ring and vibrate; off keeps them silent</string>
     <string name="desktop_link_reminders_title">Reminders</string>
@@ -1876,10 +1871,8 @@
     <string name="eta_ready_pending_line">%1$d background abilities missing</string>
     <string name="desktop_notice_quiet">Quiet</string>
     <string name="desktop_notice_standard">Standard</string>
-    <string name="desktop_notice_prominent">Prominent</string>
-    <string name="desktop_notice_quiet_summary">Low priority, folded in the shade. No Fluid Cloud.</string>
-    <string name="desktop_notice_standard_summary">Normal notification while the computer is linked. No Fluid Cloud.</string>
-    <string name="desktop_notice_prominent_summary">Fluid Cloud while a computer task runs.</string>
+    <string name="desktop_notice_quiet_summary">Low priority, folded in the shade.</string>
+    <string name="desktop_notice_standard_summary">Normal notification while the computer is linked.</string>
     <string name="desktop_remind_what">Remind me when</string>
     <string name="desktop_remind_which">For which sessions</string>
     <string name="desktop_remind_scope_watched">Ones I joined</string>
