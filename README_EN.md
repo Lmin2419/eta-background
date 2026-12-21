@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122105 · Fixes crashes on Samsung Fold7 for one-tap setup and the no-root power-key assistant; the default assistant row opens again; includes the experimental no-root background screen**
+**3.3.5 · 2026122107 · Redesigned power-button wake glow; includes 2026122106's run indicators and computer-task capsule**
 
-While finding the wireless debugging port, the system posted to an executor PANG had already shut down, which crashed the app. One-tap setup, the no-root power-key assistant and the no-root background screen all look up the port first, so all three crashed. They no longer do. The Default Assistant row now opens the system's default assistant settings directly (the role request it used to send is cancelled by the system right away, so the row looked dead). Also includes the experimental Background Screen Without Root switch from 2026122104, which was built but not sent; it is off by default.
+Long-pressing the power button no longer pushes out a large round blob: a small spark lights at the power button, two thin lines run along the rounded screen edge, and a soft glow settles around the lower edge and breathes while listening; the scrim is lighter at the top. 2026122106 never shipped, so this build carries its changes: run indicators live in Settings › Appearance › Run Indicators, with separate glow and progress choices for phone and computer tasks, and computer tasks get a floating capsule. Also measured the local small models (0.8B / 2B) on a dev machine; results are in design note 22.
 
-[Download the signed APK: PANG-3.3.5-2026122105.apk](https://github.com/Lmin2419/eta-background/actions/runs/50883063583) · [Changelog](etax/README.md#release-2026122105)
+[Download the signed APK: PANG-3.3.5-2026122107.apk](https://github.com/Lmin2419/eta-background/actions/runs/50914851829) · [Changelog](etax/README.md#release-2026122107)
 
 ## What this branch adds
 
