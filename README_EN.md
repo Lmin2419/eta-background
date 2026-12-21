@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026121803 · Desktop sessions: branches no longer spin their ancestors**
+**3.3.5 · 2026122101 · Task progress in a floating capsule; Shizuku fallback without root**
 
-A branched desktop session (the desktop's Branch action) that was running, especially with background subagents, used to make every session it was branched from show as running, and the phone hid branched sessions as if they were subagents. Only real subagents now count toward a parent's "still running"; branches are sessions of their own and are listed, shown as running and notified on their own. Update the desktop plugin to 1.1.1.
+Samsung's Now Bar doesn't show third-party live updates, so background tasks were invisible. A new Task Progress setting offers Automatic, Floating capsule or System live updates; Automatic uses the capsule on Samsung or wherever the system hides live updates, and the two never show at once. The Permissions page adds an opt-in Shizuku fallback that grants accessibility, overlay, notifications, background running and similar settings in one tap without root, leaving privacy permissions alone; it is not root and can't run the background engine.
 
-[Download the signed APK: PANG-3.3.5-2026121803.apk](https://github.com/Lmin2419/eta-background/actions/runs/50233833431) · [Changelog](etax/README.md#release-2026121803)
+[Download the signed APK: PANG-3.3.5-2026122101.apk](https://github.com/Lmin2419/eta-background/actions/runs/50796167174) · [Changelog](etax/README.md#release-2026122101)
 
 ## What this branch adds
 

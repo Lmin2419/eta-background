@@ -74,7 +74,7 @@
 3. 装 Shizuku（官网下载），开发者选项里打开无线调试，在 Shizuku 里启动；回到 PANG 权限页，打开「Shizuku 降级通道」，点「允许 PANG 使用」，再点「一键补齐权限」：提示补齐了几项，权限页各项变绿。
 4. 在系统设置里手动关掉 PANG 的无障碍，划掉 PANG 后重新打开：无障碍自己回来了。
 
-新增 / 改动测试：`TaskProgressSurfaceTest`（三档 × 有无实况 × 厂商）；`AgentRuntimeScreenOnTest.progressSurfaceChoiceDecidesTheCapsule`（选胶囊时有实况也画、只用系统时没实况也不画，改设置立刻生效）；`AgentExecutionServiceTest.capsuleChoiceStopsAskingForLiveUpdates`（胶囊显示进度时通知不申请实况，胶囊画不出来时照旧申请）；`ShizukuGrantsTest`（命令内容、无障碍追加不覆盖、一步失败不拖累其他步骤、不碰隐私权限）；`Stage5PermissionHealthTest` 加 Shizuku 卡片只在没有 Root 时出现、打开开关后给下一步，以及结果提示写出没成功的项。
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/50796167174)（构建自 `35895e7`）。测试与 Lint、页面巡检、签名构建都通过。新增 / 改动测试：`TaskProgressSurfaceTest`（三档 × 有无实况 × 厂商）；`AgentRuntimeScreenOnTest.progressSurfaceChoiceDecidesTheCapsule`（选胶囊时有实况也画、只用系统时没实况也不画，改设置立刻生效）；`AgentExecutionServiceTest.capsuleChoiceStopsAskingForLiveUpdates`（胶囊显示进度时通知不申请实况，胶囊画不出来时照旧申请）；`ShizukuGrantsTest`（命令内容、无障碍追加不覆盖、一步失败不拖累其他步骤、不碰隐私权限）；`Stage5PermissionHealthTest` 加 Shizuku 卡片只在没有 Root 时出现、打开开关后给下一步，以及结果提示写出没成功的项。
 
 <a id="release-2026121803"></a>
 
