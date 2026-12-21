@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -123,6 +124,24 @@ class DeviceModeScreensTest {
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
     fun safeMode() = variants("safe-mode", deviceMode = false) {
         io.github.mangi.eta.ui.SafeModeContent(crashes = 2, onContinue = {}, onShowDiagnostics = {}, onLeave = {})
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
+    fun powerKeyWake() {
+        val base = io.github.mangi.eta.assistant.NativeAssistantUiState()
+        variants("power-wake-off", deviceMode = false) { PowerWakeShot(base) }
+        check("power-wake-pending", DeviceModeScreens.capture("power-wake-pending-light", deviceMode = false) {
+            PowerWakeShot(base.copy(status = "AWAITING_KEY_TEST", backupExists = true, configured = true, canEnable = false,
+                route = "adb", estimated = true))
+        })
+        check("power-wake-changed", DeviceModeScreens.capture("power-wake-changed-light", deviceMode = false) {
+            PowerWakeShot(base.copy(status = "CONFIGURATION_CHANGED", backupExists = true, canEnable = false, canReapply = true,
+                route = "root", error = "ADB_WIRELESS_DEBUGGING_OFF", adapter = io.github.mangi.eta.assistant.PowerKeyAdapter.HYPEROS))
+        })
+        check("power-wake-done", DeviceModeScreens.capture("power-wake-done-dark", dark = true, deviceMode = false) {
+            PowerWakeShot(base.copy(status = "CONFIRMED_BY_USER", backupExists = true, configured = true, canEnable = false, route = "root"))
+        })
     }
 
     @Test
@@ -375,5 +394,15 @@ class DeviceModeWideScreensTest {
     @Test fun settingsWide() {
         val shot = DeviceModeScreens.capture("wide-settings", deviceMode = false) { DeviceModeScreens.Settings() }
         assertTrue("wide settings must not be blank (ink=${shot.ink})", shot.ink > 300)
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun PowerWakeShot(state: io.github.mangi.eta.assistant.NativeAssistantUiState) {
+    androidx.compose.foundation.layout.Column(
+        androidx.compose.ui.Modifier.fillMaxSize().background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surface)
+            .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(16.dp),
+    ) {
+        io.github.mangi.eta.ui.NativeAssistantSheetContent(state, samsung = true, actions = io.github.mangi.eta.ui.NativeAssistantActions())
     }
 }

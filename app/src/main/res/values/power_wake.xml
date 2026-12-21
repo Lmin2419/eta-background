@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按电源键唤起：设置面板（2026-12-21 重做，Root 或内置无线调试）。 -->
+<resources>
+    <string name="power_wake_headline_off">Not on yet</string>
+    <string name="power_wake_headline_pending">Set up, try it</string>
+    <string name="power_wake_headline_done">Working</string>
+    <string name="power_wake_headline_attention">Needs attention</string>
+    <string name="power_wake_headline_busy">Working on it…</string>
+    <string name="power_wake_route_root">Via Root</string>
+    <string name="power_wake_route_adb">Via wireless debugging</string>
+    <string name="power_wake_route_none">Needs Root or wireless debugging</string>
+    <string name="power_wake_step_enable">Turn on</string>
+    <string name="power_wake_step_enable_summary">Back up current settings and make PANG the default assistant</string>
+    <string name="power_wake_step_test">Try it once</string>
+    <string name="power_wake_action_pair">Pair wireless debugging</string>
+    <string name="power_wake_coloros_root">This ColorOS phone\'s long-press route needs system identity, which wireless debugging can\'t provide, so it needs Root. You can also switch the adaptation to Generic and try.</string>
+    <string name="power_wake_unverified">Set up earlier, but it can\'t be checked right now. Tap Check status to read it with Root or wireless debugging.</string>
+    <string name="power_wake_estimated">Based on local records. Tap Check status to verify the actual system settings.</string>
+    <string name="power_wake_adb_failed">Wireless debugging didn\'t connect: %1$s</string>
+    <string name="power_wake_samsung_hint">Samsung: if holding the side key still opens the power menu or Bixby, open the system Side key settings and set Press and hold to wake the digital assistant (menu names vary by version).</string>
+    <string name="power_wake_code">Code: %1$s</string>
+</resources>

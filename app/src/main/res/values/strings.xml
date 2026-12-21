@@ -2370,7 +2370,6 @@
   <string name="native_assistant_adapter_locked">Restore the original configuration before switching.</string>
   <string name="native_assistant_hyperos_reverted">HyperOS put the power-button long press back to its own action (common after a restart). Tap Re-apply to configure it again.</string>
   <string name="native_assistant_reapply">Re-apply</string>
-  <string name="native_assistant_reapply_summary">Restore the original configuration, then set it up again for the current phone. Requires Root.</string>
   <string name="native_assistant_foreign_cleared">A power-key backup copied over from another phone was discarded; those settings never applied to this phone.</string>
   <string name="settings_conversation_memory">Conversations &amp; Memory</string>
   <string name="settings_startup_conversation">Open at Launch</string>

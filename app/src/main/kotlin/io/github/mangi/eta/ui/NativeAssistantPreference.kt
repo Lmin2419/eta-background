@@ -1,13 +1,23 @@
 package io.github.mangi.eta.ui
 
-import io.github.mangi.eta.ui.components.EtaSegmented
-import io.github.mangi.eta.ui.components.EtaSymbols
-
 import android.content.Context
+import android.content.res.Resources
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -15,29 +25,44 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.adb.WirelessAdb
 import io.github.mangi.eta.assistant.NativeAssistantSettings
+import io.github.mangi.eta.assistant.NativeAssistantUiState
 import io.github.mangi.eta.assistant.PowerKeyAdapter
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import io.github.mangi.eta.ui.app.OverlayPermissionSettings
 import io.github.mangi.eta.ui.components.EtaArrowPreference
-import io.github.mangi.eta.ui.components.EtaPreference
-import io.github.mangi.eta.ui.components.EtaPreferenceColors
-import io.github.mangi.eta.ui.components.EtaPreferenceDivider
-import io.github.mangi.eta.ui.components.EtaPreferenceIcon
-import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaButton
-import io.github.mangi.eta.ui.components.EtaWindowDialog
+import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.mangi.eta.ui.components.EtaButtonSize
+import io.github.mangi.eta.ui.components.EtaPreferenceColors
+import io.github.mangi.eta.ui.components.EtaPreferenceIcon
+import io.github.mangi.eta.ui.components.EtaSegmented
+import io.github.mangi.eta.ui.components.EtaSheet
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.screens.permissions.wirelessAdbProblemText
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 
+/**
+ * 长按电源键唤起（2026-12-21 重做）：顶部一眼看清现在的状态和走哪条通道（Root / 内置无线调试），
+ * 中间三步（适配 → 开启 → 实际长按一次），底部只放当下该做的那一个主按钮。
+ */
 @Composable
-internal fun NativeAssistantPreference(context: Context) {
+internal fun NativeAssistantPreference(context: Context, onOpenPermissions: () -> Unit = {}) {
     var show by remember { mutableStateOf(false) }
     val state by NativeAssistantSettings.state.collectAsState()
     val owner = LocalLifecycleOwner.current
@@ -54,68 +79,251 @@ internal fun NativeAssistantPreference(context: Context) {
         startAction = { EtaPreferenceIcon(EtaSymbols.PowerSettingsNew, tint = EtaPreferenceColors.Yellow) },
         onClick = { show = true; NativeAssistantSettings.refresh(context) },
     )
-    io.github.mangi.eta.ui.components.EtaSheet(show = show, title = stringResource(R.string.native_assistant_title),
-        onDismissRequest = { show = false }) {
-        Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-            EtaPreference(summary = stringResource(R.string.native_assistant_explanation))
-            if (state.foreignCleared) EtaPreference(summary = stringResource(R.string.native_assistant_foreign_cleared))
-            PowerKeyAdapterPicker(state, onPick = { NativeAssistantSettings.setAdapter(context, it) })
-            EtaSwitchPreference(
-                title = stringResource(R.string.native_assistant_enable),
-                checked = state.configured,
-                enabled = !state.busy && (state.canEnable || state.configured),
-                summary = nativeAssistantMessage(context, if (state.busy) "BUSY" else state.status),
-                onCheckedChange = { if (it) NativeAssistantSettings.enable(context) else NativeAssistantSettings.restore(context) },
-            )
-            state.error?.let { code -> EtaPreference(summary = nativeAssistantMessage(context, code) + "\n" + code) }
-            if (state.error == "OVERLAY_REQUIRED") {
-                EtaArrowPreference(title = stringResource(R.string.native_assistant_overlay),
-                    onClick = { OverlayPermissionSettings.open(context) })
+    EtaSheet(show = show, title = stringResource(R.string.native_assistant_title),
+        onDismissRequest = { show = false }, scrollContent = true) {
+        NativeAssistantSheetContent(
+            state = state,
+            samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true),
+            actions = NativeAssistantActions(
+                onPick = { NativeAssistantSettings.setAdapter(context, it) },
+                onEnable = { NativeAssistantSettings.enable(context) },
+                onConfirm = { NativeAssistantSettings.confirmWake(context) },
+                onReapply = { NativeAssistantSettings.reapply(context) },
+                onRestore = { NativeAssistantSettings.restore(context) },
+                onCheck = { NativeAssistantSettings.check(context) },
+                onOpenPairing = { show = false; onOpenPermissions() },
+                onOpenOverlay = { OverlayPermissionSettings.open(context) },
+            ),
+        )
+    }
+}
+
+internal class NativeAssistantActions(
+    val onPick: (PowerKeyAdapter) -> Unit = {},
+    val onEnable: () -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onReapply: () -> Unit = {},
+    val onRestore: () -> Unit = {},
+    val onCheck: () -> Unit = {},
+    val onOpenPairing: () -> Unit = {},
+    val onOpenOverlay: () -> Unit = {},
+)
+
+private enum class WakeTone { Neutral, Progress, Good, Attention }
+
+private val NEEDS_CHANNEL = setOf("ROOT_REQUIRED", "ROOT_UNAVAILABLE", "ROOT_OR_ADB_REQUIRED")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung: Boolean, actions: NativeAssistantActions) {
+    val resources = LocalResources.current
+    val colors = EtaTheme.colors
+    val status = state.status
+    val confirmed = status == "CONFIRMED_BY_USER"
+    val awaiting = status == "AWAITING_KEY_TEST"
+    val tone = when {
+        state.busy -> WakeTone.Neutral
+        confirmed -> WakeTone.Good
+        awaiting -> WakeTone.Progress
+        status == "OFF" && state.error == null -> WakeTone.Neutral
+        else -> WakeTone.Attention
+    }
+    val headline = stringResource(when {
+        state.busy -> R.string.power_wake_headline_busy
+        confirmed -> R.string.power_wake_headline_done
+        awaiting -> R.string.power_wake_headline_pending
+        tone == WakeTone.Neutral -> R.string.power_wake_headline_off
+        else -> R.string.power_wake_headline_attention
+    })
+    val subtitle = when {
+        state.busy -> stringResource(R.string.native_assistant_busy)
+        confirmed -> stringResource(R.string.native_assistant_confirmed)
+        awaiting -> stringResource(R.string.native_assistant_pending)
+        status == "OFF" -> stringResource(R.string.native_assistant_off)
+        else -> wakeMessage(resources, status)
+    }
+    // 状态之外的这次报错（状态本身的说明已经在副标题里了）。
+    val problem = state.error?.takeIf { !state.busy }?.let { code -> code to wakeMessage(resources, code) }
+        ?.takeIf { it.second != subtitle }
+
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // 状态头
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val (ring, glyph) = when (tone) {
+                WakeTone.Good -> colors.successSoft to colors.successText
+                WakeTone.Progress -> colors.accentSoft to colors.accent
+                WakeTone.Attention -> colors.attentionSoft to colors.attentionText
+                WakeTone.Neutral -> colors.surfaceSunken to colors.textSecondary
             }
-            if (state.canReapply) {
-                EtaArrowPreference(title = stringResource(R.string.native_assistant_reapply),
-                    summary = stringResource(R.string.native_assistant_reapply_summary), enabled = !state.busy,
-                    onClick = { NativeAssistantSettings.reapply(context) })
+            Box(Modifier.size(64.dp).background(ring, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(if (confirmed) EtaSymbols.CheckCircle else EtaSymbols.PowerSettingsNew, null,
+                    Modifier.size(30.dp), tint = glyph)
             }
-            if (state.configured) {
-                EtaPreferenceDivider()
-                EtaArrowPreference(title = stringResource(R.string.native_assistant_confirm),
-                    summary = stringResource(R.string.native_assistant_test_instruction), enabled = !state.busy,
-                    onClick = { NativeAssistantSettings.confirmWake(context) })
+            Text(headline, Modifier.semantics { heading() }, style = EtaTheme.type.title3, color = colors.textPrimary,
+                textAlign = TextAlign.Center)
+            Text(subtitle, style = EtaTheme.type.subhead, color = colors.textSecondary, textAlign = TextAlign.Center)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip(stringResource(when (state.route) {
+                    "root" -> R.string.power_wake_route_root
+                    "adb" -> R.string.power_wake_route_adb
+                    else -> R.string.power_wake_route_none
+                }), good = state.route != "none")
+                Chip(adapterName(state.adapter), good = null)
             }
-            if (state.backupExists) {
-                EtaArrowPreference(title = stringResource(R.string.native_assistant_restore),
-                    summary = stringResource(R.string.native_assistant_restore_summary), enabled = !state.busy,
-                    onClick = { NativeAssistantSettings.restore(context) })
+        }
+
+        // 三步
+        Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, EtaTheme.shapes.radiusLg).padding(vertical = 4.dp)) {
+            val enabled = state.configured || awaiting || confirmed
+            StepRow(1, stringResource(R.string.native_assistant_adapter_title), done = state.backupExists, active = !state.backupExists) {
+                AdapterPicker(state, actions.onPick)
             }
-            EtaArrowPreference(title = stringResource(R.string.native_assistant_refresh), enabled = !state.busy,
-                onClick = { NativeAssistantSettings.refresh(context) })
-            // 「关闭」只留对话框底部按钮栏那一个（EtaWindowDialog 自带），内容里不再重复一个。
+            StepDivider()
+            StepRow(2, stringResource(R.string.power_wake_step_enable), done = enabled, active = !enabled,
+                summary = stringResource(R.string.power_wake_step_enable_summary))
+            StepDivider()
+            StepRow(3, stringResource(R.string.power_wake_step_test), done = confirmed, active = awaiting,
+                summary = stringResource(R.string.native_assistant_test_instruction))
+        }
+
+        if (state.foreignCleared) Notice(stringResource(R.string.native_assistant_foreign_cleared), null, attention = false)
+        problem?.let { (code, text) -> Notice(text, code, attention = true) }
+        if (state.estimated && !state.busy) Notice(stringResource(R.string.power_wake_estimated), null, attention = false)
+
+        // 当下该做的那一个主按钮
+        val error = state.error
+        val primary: Pair<Int, () -> Unit>? = when {
+            state.route == "none" && (status == "OFF" || error in NEEDS_CHANNEL || status == "UNVERIFIED") ->
+                R.string.power_wake_action_pair to actions.onOpenPairing
+            error == "OVERLAY_REQUIRED" -> R.string.native_assistant_overlay to actions.onOpenOverlay
+            awaiting -> R.string.native_assistant_confirm to actions.onConfirm
+            state.canEnable && (status == "OFF" || status == "COLOROS_ADAPTER_REQUIRED") -> R.string.native_assistant_enable to actions.onEnable
+            state.canReapply -> R.string.native_assistant_reapply to actions.onReapply
+            status == "UNVERIFIED" || status == "CHECK_UNAVAILABLE" -> R.string.native_assistant_refresh to actions.onCheck
+            else -> null
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            primary?.let { (label, onClick) ->
+                EtaButton(stringResource(label), onClick, Modifier.fillMaxWidth(), enabled = !state.busy,
+                    kind = EtaButtonKind.Primary, loading = state.busy)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                if (primary?.second !== actions.onCheck) {
+                    EtaButton(stringResource(R.string.native_assistant_refresh), actions.onCheck, enabled = !state.busy,
+                        kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
+                }
+                if (state.backupExists) {
+                    EtaButton(stringResource(R.string.native_assistant_restore), actions.onRestore, enabled = !state.busy,
+                        kind = EtaButtonKind.Destructive, size = EtaButtonSize.Small)
+                }
+            }
+        }
+
+        // 说明
+        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (state.backupExists) Footnote(stringResource(R.string.native_assistant_restore_summary))
+            Footnote(stringResource(R.string.native_assistant_explanation))
+            if (samsung) Footnote(stringResource(R.string.power_wake_samsung_hint))
         }
     }
 }
 
-/** 适配方式：自动（按机型识别）或手动指定 ColorOS / HyperOS / 通用。配置过的要先恢复原配置才能换。 */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PowerKeyAdapterPicker(state: io.github.mangi.eta.assistant.NativeAssistantUiState, onPick: (PowerKeyAdapter) -> Unit) {
-    val locked = state.backupExists || state.busy
-    val summary = when {
-        state.backupExists -> stringResource(R.string.native_assistant_adapter_locked)
-        state.choice == PowerKeyAdapter.AUTO ->
-            stringResource(R.string.native_assistant_adapter_auto_summary, adapterName(state.detected))
-        else -> stringResource(R.string.native_assistant_adapter_manual_summary, adapterName(state.adapter), adapterName(state.detected))
+private fun StepRow(
+    number: Int,
+    title: String,
+    done: Boolean,
+    active: Boolean,
+    summary: String? = null,
+    extra: (@Composable () -> Unit)? = null,
+) {
+    val colors = EtaTheme.colors
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // 大字号时圆跟着字变大，不让数字顶出去。
+        val badge = Modifier.defaultMinSize(24.dp, 24.dp)
+        when {
+            done -> Box(badge.background(colors.success, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(EtaSymbols.Check, null, Modifier.size(16.dp), tint = colors.statusGlyph)
+            }
+            active -> Box(badge.background(colors.primaryButton, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
+                Text("$number", style = EtaTheme.type.caption, color = colors.onPrimaryButton)
+            }
+            else -> Box(badge.border(1.dp, colors.outlineStrong, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
+                Text("$number", style = EtaTheme.type.caption, color = colors.textTertiary)
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = EtaTheme.type.headline, color = if (done || active) colors.textPrimary else colors.textSecondary)
+            summary?.let { Text(it, style = EtaTheme.type.footnote, color = colors.textSecondary) }
+            extra?.let {
+                Spacer(Modifier.height(6.dp))
+                it()
+            }
+        }
     }
-    EtaPreference(title = stringResource(R.string.native_assistant_adapter_title), summary = summary)
-    val adapters = listOf(
-            PowerKeyAdapter.AUTO to R.string.native_assistant_adapter_auto,
-            PowerKeyAdapter.COLOROS to R.string.native_assistant_adapter_coloros,
-            PowerKeyAdapter.HYPEROS to R.string.native_assistant_adapter_hyperos,
-            PowerKeyAdapter.GENERIC to R.string.native_assistant_adapter_generic,
-        )
-    EtaSegmented(adapters.map { stringResource(it.second) }, adapters.indexOfFirst { it.first == state.choice },
-        { index -> val adapter = adapters[index].first; if (state.choice != adapter) onPick(adapter) }, enabled = !locked)
+}
 
+@Composable
+private fun StepDivider() {
+    Box(Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(EtaTheme.colors.outline))
+}
+
+/** 适配方式：自动（按机型识别）或手动指定 ColorOS / HyperOS / 通用。配置过的要先恢复原配置才能换。 */
+@Composable
+private fun AdapterPicker(state: NativeAssistantUiState, onPick: (PowerKeyAdapter) -> Unit) {
+    val locked = state.backupExists || state.busy
+    val adapters = listOf(
+        PowerKeyAdapter.AUTO to R.string.native_assistant_adapter_auto,
+        PowerKeyAdapter.COLOROS to R.string.native_assistant_adapter_coloros,
+        PowerKeyAdapter.HYPEROS to R.string.native_assistant_adapter_hyperos,
+        PowerKeyAdapter.GENERIC to R.string.native_assistant_adapter_generic,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(when {
+            state.backupExists -> stringResource(R.string.native_assistant_adapter_locked)
+            state.choice == PowerKeyAdapter.AUTO ->
+                stringResource(R.string.native_assistant_adapter_auto_summary, adapterName(state.detected))
+            else -> stringResource(R.string.native_assistant_adapter_manual_summary, adapterName(state.adapter), adapterName(state.detected))
+        }, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        // 配置过就锁定，不再摆一排灰掉的按钮。
+        if (!state.backupExists) {
+            EtaSegmented(adapters.map { stringResource(it.second) }, adapters.indexOfFirst { it.first == state.choice },
+                { index -> val adapter = adapters[index].first; if (state.choice != adapter) onPick(adapter) }, enabled = !locked)
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, good: Boolean?) {
+    val colors = EtaTheme.colors
+    val (background, foreground) = when (good) {
+        true -> colors.successSoft to colors.successText
+        false -> colors.attentionSoft to colors.attentionText
+        null -> colors.surfaceSunken to colors.textSecondary
+    }
+    Text(text, Modifier.background(background, EtaTheme.shapes.radiusFull).padding(horizontal = 10.dp, vertical = 4.dp),
+        style = EtaTheme.type.caption, color = foreground)
+}
+
+@Composable
+private fun Notice(text: String, code: String?, attention: Boolean) {
+    val colors = EtaTheme.colors
+    val (background, foreground) = if (attention) colors.attentionSoft to colors.attentionText else colors.surfaceSunken to colors.textSecondary
+    Row(Modifier.fillMaxWidth().background(background, EtaTheme.shapes.radiusMd).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(if (attention) EtaSymbols.Warning else EtaSymbols.Info, null, Modifier.size(18.dp), tint = foreground)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text, style = EtaTheme.type.footnote, color = if (attention) colors.textPrimary else colors.textSecondary)
+            code?.let { Text(stringResource(R.string.power_wake_code, it), style = EtaTheme.type.caption, color = colors.textTertiary) }
+        }
+    }
+}
+
+@Composable
+private fun Footnote(text: String, color: Color = EtaTheme.colors.textTertiary) {
+    Text(text, style = EtaTheme.type.footnote, color = color)
 }
 
 @Composable
@@ -125,25 +333,33 @@ private fun adapterName(adapter: PowerKeyAdapter): String = stringResource(when 
     else -> R.string.native_assistant_adapter_name_generic
 })
 
-private fun nativeAssistantMessage(context: Context, code: String): String = context.getString(when (code) {
-    "HYPEROS_REVERTED" -> R.string.native_assistant_hyperos_reverted
-    "OFF" -> R.string.native_assistant_off
-    "BUSY" -> R.string.native_assistant_busy
-    "AWAITING_KEY_TEST" -> R.string.native_assistant_pending
-    "CONFIRMED_BY_USER" -> R.string.native_assistant_confirmed
-    "ROOT_REQUIRED", "ROOT_UNAVAILABLE" -> R.string.native_assistant_root_required
-    "FRAMEWORK_CONNECTED" -> R.string.native_assistant_framework
-    "OVERLAY_REQUIRED" -> R.string.native_assistant_overlay_required
-    "CONFIGURATION_CHANGED" -> R.string.native_assistant_changed
-    "RESTORE_FIRST", "RESTORE_INCOMPLETE" -> R.string.native_assistant_restore_first
-    "BACKUP_UNAVAILABLE" -> R.string.native_assistant_backup_failed
-    "USER_CHANGED" -> R.string.native_assistant_user_changed
-    "WAKE_NOT_SEEN" -> R.string.native_assistant_wake_not_seen
-    "COMMAND_TIMEOUT", "COMMAND_RESULT_UNKNOWN" -> R.string.native_assistant_uncertain
-    "COLOROS_ADAPTER_REQUIRED" -> R.string.native_assistant_coloros_required
-    "COLOROS_FIRMWARE_UNSUPPORTED" -> R.string.native_assistant_coloros_unsupported
-    "COLOROS_POLICY_OWNED" -> R.string.native_assistant_coloros_owned
-    "COLOROS_POLICY_UNAVAILABLE" -> R.string.native_assistant_coloros_policy_unavailable
-    "ASSISTANT_SERVICE_NOT_READY" -> R.string.native_assistant_service_not_ready
-    else -> R.string.native_assistant_unavailable
-})
+internal fun wakeMessage(resources: Resources, code: String): String {
+    if (code.startsWith("ADB_")) {
+        val problem = WirelessAdb.Problem.entries.firstOrNull { it.name == code.removePrefix("ADB_") } ?: WirelessAdb.Problem.FAILED
+        return resources.getString(R.string.power_wake_adb_failed, wirelessAdbProblemText(resources, problem))
+    }
+    return resources.getString(when (code) {
+        "HYPEROS_REVERTED" -> R.string.native_assistant_hyperos_reverted
+        "OFF" -> R.string.native_assistant_off
+        "BUSY" -> R.string.native_assistant_busy
+        "AWAITING_KEY_TEST" -> R.string.native_assistant_pending
+        "CONFIRMED_BY_USER" -> R.string.native_assistant_confirmed
+        "ROOT_REQUIRED", "ROOT_UNAVAILABLE", "ROOT_OR_ADB_REQUIRED" -> R.string.native_assistant_root_required
+        "COLOROS_ROOT_REQUIRED" -> R.string.power_wake_coloros_root
+        "UNVERIFIED" -> R.string.power_wake_unverified
+        "FRAMEWORK_CONNECTED" -> R.string.native_assistant_framework
+        "OVERLAY_REQUIRED" -> R.string.native_assistant_overlay_required
+        "CONFIGURATION_CHANGED" -> R.string.native_assistant_changed
+        "RESTORE_FIRST", "RESTORE_INCOMPLETE" -> R.string.native_assistant_restore_first
+        "BACKUP_UNAVAILABLE" -> R.string.native_assistant_backup_failed
+        "USER_CHANGED" -> R.string.native_assistant_user_changed
+        "WAKE_NOT_SEEN" -> R.string.native_assistant_wake_not_seen
+        "COMMAND_TIMEOUT", "COMMAND_RESULT_UNKNOWN" -> R.string.native_assistant_uncertain
+        "COLOROS_ADAPTER_REQUIRED" -> R.string.native_assistant_coloros_required
+        "COLOROS_FIRMWARE_UNSUPPORTED" -> R.string.native_assistant_coloros_unsupported
+        "COLOROS_POLICY_OWNED" -> R.string.native_assistant_coloros_owned
+        "COLOROS_POLICY_UNAVAILABLE" -> R.string.native_assistant_coloros_policy_unavailable
+        "ASSISTANT_SERVICE_NOT_READY" -> R.string.native_assistant_service_not_ready
+        else -> R.string.native_assistant_unavailable
+    })
+}

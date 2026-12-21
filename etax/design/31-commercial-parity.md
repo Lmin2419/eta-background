@@ -92,6 +92,7 @@
 - 崩溃兜底：`StartupGuard`——主进程正常启动后 15 秒内崩溃算「刚启动就崩」，连着两次下回先进安全页（`SafeModeScreen`），`EtaApp.startBackgroundRecovery()` 那一串后台恢复和本地 MCP 服务都等用户点「照常打开」再跑；稳定 15 秒后清零。上次崩溃或卡死（不含内存不足）在主界面提示一次。
 - 任务恢复：进程被杀后重进时的「任务已中断」提示和重试，上游已经有（`AgentRunRecoveryCoordinator` 判定、`appendInterruptedNotice` 落提示、「重试」重跑这一轮）；这版补「为什么」——`ProcessExitReasons` 读 `ApplicationExitInfo`，取任务最后落盘之后主进程第一次退出的原因，会话里只存代号（`exit:low_memory` 等），显示和导出时翻成当前语言。
 - 丢消息：同上，半截回复和工具轨迹会保留、标「任务已中断」、可重试，上游已有，这版没再改。
+- 同版顺带（用户要求）：长按电源键唤起不再只认 Root。`NativeAssistantSettings` 选通道 `AssistantChannel`——有 Root 走 `su`，否则用内置无线调试的同一条 ADB 连接跑同一个 `NativeAssistantRootMain`（shell uid 2000 能改默认助理角色和 secure / global / system 设置）；ColorOS 专用通道要 uid 1000，ADB 给不了，报「需要 Root」。设置面板改成「状态头 + 三步 + 一个主按钮」（`NativeAssistantSheetContent`）。
 - 冷启动：先量再改。`StartupTrace` 记进程起来 → 应用初始化完 → 主界面创建 → 第一帧，冷启动 / 界面重开分开，存最近 10 次（`StartupLog`），本地诊断里看、随诊断导出。顺手两处：外观设置在进程起来时就在后台预读（主界面首帧等它）；后台恢复收到主线程初始化之后。真正的懒加载等用户的真机数字回来，按最慢那段做（目标 < 1.2 秒）。
 
 ### D. 后台 Agent：从「黑盒」到「可观测」〔P1〕
@@ -140,6 +141,15 @@
   - 配对过且有 `WRITE_SECURE_SETTINGS` 时，无线调试关着也能补：临时写 `adb_wifi_enabled=1`，补完写回 0（`AdbGrantRunner`，只关自己打开的）。无障碍自愈从「开着 Shizuku」放宽到「开着 Shizuku 或内置配对过」。
   - 卡片先查拦路项：开发者选项、Wi‑Fi、安卓 17 的本地网络权限、通知；失败原因逐个有文案和下一步按钮。
   - 验证：JVM 测试里自己写了扮演手机的配对服务和连接端口；本地和官方 adb 1.0.41 对拍通过（`AdbHostInteropTest`，设 `PANG_ADB_INTEROP` 才跑）；两端换成 Conscrypt / BoringSSL 再走一遍（`AdbOverConscryptTest`）。真机还没验过，发版说明里列了真机清单。
+- **31.1d 免 Root 后台屏（调查结论，2026-12-21，待做）**：后台隐身屏引擎（`VDrive`）有机会不用 Root、改用内置无线调试的 shell 身份（uid 2000）跑——这是没有 Root 的三星上最缺的一块。
+  - **为什么可行**：引擎要的几样 shell 都有权限——建虚拟屏（`ADD_TRUSTED_DISPLAY`、`ADD_ALWAYS_UNLOCKED_DISPLAY`，scrcpy 3 的「新建屏幕」就是 shell 身份建的）、注入触摸和按键（`INJECT_EVENTS`）、查和挪任务（`MANAGE_ACTIVITY_TASKS`）、截屏、`am start --display`、`am force-stop`、`cmd notification`。引擎用 `setsid nohup` 起，断开 ADB、关掉无线调试后进程还在（Shizuku 服务端也是这样），重启手机后要再起一次（配对过、有写安全设置时 PANG 可以临时打开无线调试自己起）。
+  - **要改的地方**：
+    1. 部署通道：现在用 `su` 跑 `install_vdrive.sh`，从 App 私有目录拷文件；shell 读不到 App 私有目录，改成通过 ADB 连接把文件从 stdin 写到 `/data/local/tmp/eta/`（`AdbConnection` 要加 shell v2 的 stdin）。令牌也走 stdin，不进命令行。
+    2. 脚本身份检查：`install_vdrive.sh` / `vd.sh` 写死了 uid 0（`is_engine_pid` 只认 `0:0`），改成「认脚本自己的 uid」（root 跑认 0，shell 跑认 2000）；App 不可能以 2000 身份跑，冒充不了。
+    3. 引擎上下文：shell 身份下系统服务按包名校验调用者，系统上下文的包名是 `android`，会被拒；要像 scrcpy 那样包一层上下文，包名报 `com.android.shell`，`DisplayManager` / 剪贴板 / 电源这些从它取。
+    4. 降级：给别的 App 调 `oom_score_adj`（`ProcessProtection`）只有 Root 能做，shell 下跳过；引擎自己的 `oom_score_adj` 只能调高不能调低，被系统清理的概率比 Root 版高。
+    5. App 侧：后台屏的入口现在按「有没有 Root」判断，要改成「Root 或 shell 引擎在跑」；没 Root 时权限页 / 后台执行页给「用无线调试启动后台屏（实验）」开关，默认关。
+  - **风险**：本地没有安卓真机和模拟器，引擎在 shell 身份下各个系统服务认不认，只能在用户的 Fold7 上试；三星 One UI 对受信任虚拟屏可能另有限制。所以做成**实验开关**，启动时逐项自检（建屏、注入、启动 App 到虚拟屏）并把卡在哪一步写进本地诊断，用户反馈后再迭代。
 
 ### G. 信息架构 & 设置：页面太多，再收一收 〔P2〕
 

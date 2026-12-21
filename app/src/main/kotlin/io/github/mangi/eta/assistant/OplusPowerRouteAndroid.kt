@@ -48,8 +48,8 @@ internal class OplusPowerBackupFile(context: Context) : OplusPowerStore {
     }
 }
 
-internal class OplusPowerRootDevice(context: Context) : OplusPowerDevice {
-    private val root = NativeAssistantRootDevice(context)
+internal class OplusPowerRootDevice(context: Context, channel: AssistantChannel = RootAssistantChannel) : OplusPowerDevice {
+    private val root = NativeAssistantRootDevice(context, channel)
     override fun read(): OplusPowerSnapshot = snapshot(root.call(JSONObject().put("operation", "oplus_read")))
     override fun changeBroadcast(expected: String, target: String) {
         root.call(JSONObject().put("operation", "oplus_property").put("expected", expected).put("target", target))

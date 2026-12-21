@@ -9,6 +9,9 @@ import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.device.DeviceToolContract
 import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.device.adb.AdbGrantRunner
+import io.github.mangi.eta.agent.device.adb.WirelessAdb
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.io.File
 import java.io.FileNotFoundException
@@ -112,7 +115,59 @@ internal fun writeAtomic(file: AtomicFile, json: JSONObject) {
     }
 }
 
-internal class NativeAssistantRootDevice(private val context: Context) : AssistantSetupDevice {
+/**
+ * 跑 app_process 小工具的通道：Root（su），或内置无线调试（shell 身份）。shell 有改默认助手角色、
+ * 安全/全局/系统设置的权限，够用；只有 ColorOS 的策略接口要系统身份（uid 1000），那一步仍要 Root。
+ */
+internal interface AssistantChannel {
+    val viaAdb: Boolean
+    /** 把 [input] 交给 [command] 的标准输入，返回标准输出；拿不到可信结果就抛 [AssistantSetupFailure]。 */
+    fun run(command: String, input: ByteArray, asSystem: Boolean): String
+}
+
+internal object RootAssistantChannel : AssistantChannel {
+    override val viaAdb = false
+    override fun run(command: String, input: ByteArray, asSystem: Boolean): String {
+        // Binder records the helper's identity when the process starts. Dropping UID after the
+        // first transaction cannot satisfy this firmware's vendor-policy permission check.
+        val full = if (asSystem) "su 1000 -c ${DeviceToolContract.quote(command)}" else command
+        val result = BoundedRootCommandExecutor(AndroidAgentLogger).use {
+            it.execute(full, timeoutMillis = 30_000, maxOutputBytes = 16 * 1024, input = input)
+        }
+        if (!result.ok || result.truncated) throw AssistantSetupFailure(when {
+            result.timedOut -> "COMMAND_TIMEOUT"
+            result.errorCode in setOf("ROOT_REQUIRED", "ROOT_UNAVAILABLE") -> result.errorCode
+            else -> "COMMAND_RESULT_UNKNOWN"
+        })
+        return result.stdout
+    }
+}
+
+/** 内置无线调试：一次配置用同一条 ADB 连接（见 [io.github.mangi.eta.agent.device.adb.WirelessAdb.withShell]）。 */
+internal class AdbAssistantChannel(
+    private val session: io.github.mangi.eta.agent.device.adb.AdbGrantRunner.ShellSession,
+) : AssistantChannel {
+    override val viaAdb = true
+    override fun run(command: String, input: ByteArray, asSystem: Boolean): String {
+        if (asSystem) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
+        val result = try {
+            session.run(command, input, timeoutMs = 30_000)
+        } catch (e: io.github.mangi.eta.agent.device.adb.AdbException) {
+            throw AssistantSetupFailure(
+                if (e.kind == io.github.mangi.eta.agent.device.adb.AdbException.Kind.TIMEOUT) "COMMAND_TIMEOUT" else "COMMAND_RESULT_UNKNOWN")
+        }
+        // 小工具自己的期限到了会以 124 退出；其他非 0 都当结果不确定。
+        if (result.exitCode == 124) throw AssistantSetupFailure("COMMAND_TIMEOUT")
+        if (result.exitCode != 0 || result.stdout.length > 16 * 1024) throw AssistantSetupFailure("COMMAND_RESULT_UNKNOWN")
+        return result.stdout
+    }
+}
+
+/** 名字沿用旧的「Root」；现在通过 [channel] 跑，Root 或内置无线调试都行。 */
+internal class NativeAssistantRootDevice(
+    private val context: Context,
+    private val channel: AssistantChannel = RootAssistantChannel,
+) : AssistantSetupDevice {
     private val userId = DeviceToolContract.appUserId(context)
 
     override fun read(): AssistantSnapshot = assistantSnapshotFromJson(call(JSONObject().put("operation", "read")))
@@ -130,19 +185,8 @@ internal class NativeAssistantRootDevice(private val context: Context) : Assista
         request.put("version", 1).put("user", userId)
         val launcher = "CLASSPATH=${DeviceToolContract.quote(context.applicationInfo.sourceDir)} " +
             "app_process /system/bin io.github.mangi.eta.assistant.NativeAssistantRootMain"
-        // Binder records the helper's identity when the process starts. Dropping UID after the
-        // first transaction cannot satisfy this firmware's vendor-policy permission check.
-        val command = if (asSystem) "su 1000 -c ${DeviceToolContract.quote(launcher)}" else launcher
-        val result = BoundedRootCommandExecutor(AndroidAgentLogger).use {
-            it.execute(command, timeoutMillis = 30_000, maxOutputBytes = 16 * 1024,
-                input = request.toString().toByteArray(Charsets.UTF_8))
-        }
-        if (!result.ok || result.truncated) throw AssistantSetupFailure(when {
-            result.timedOut -> "COMMAND_TIMEOUT"
-            result.errorCode in setOf("ROOT_REQUIRED", "ROOT_UNAVAILABLE") -> result.errorCode
-            else -> "COMMAND_RESULT_UNKNOWN"
-        })
-        val reply = result.stdout.lineSequence().lastOrNull { it.startsWith(NativeAssistantRootMain.MARKER) }
+        val stdout = channel.run(launcher, request.toString().toByteArray(Charsets.UTF_8), asSystem)
+        val reply = stdout.lineSequence().lastOrNull { it.startsWith(NativeAssistantRootMain.MARKER) }
             ?.removePrefix(NativeAssistantRootMain.MARKER)
             ?.let { runCatching { JSONObject(it) }.getOrNull() }
             ?: throw AssistantSetupFailure("COMMAND_RESULT_UNKNOWN")
@@ -166,6 +210,10 @@ internal data class NativeAssistantUiState(
     val canReapply: Boolean = false,
     /** 这次检查清掉了从别的手机带过来的备份。 */
     val foreignCleared: Boolean = false,
+    /** 动手时走哪条：root / adb（内置无线调试）/ none。 */
+    val route: String = "none",
+    /** 状态是按本地记录估的，没有真正读系统设置（只配对了无线调试、还没点「检查」时）。 */
+    val estimated: Boolean = false,
 )
 
 /** App-owned work survives closing the settings dialog; at most one transaction runs. */
@@ -175,7 +223,10 @@ internal object NativeAssistantSettings {
     private val mutableState = MutableStateFlow(NativeAssistantUiState())
     val state = mutableState.asStateFlow()
 
+    /** 打开面板、回到页面时的自动检查。 */
     fun refresh(context: Context) = run(context, "refresh")
+    /** 「检查当前状态」：用 Root 或内置无线调试真正读一遍系统设置。 */
+    fun check(context: Context) = run(context, "check")
     fun enable(context: Context) = run(context, "enable")
     fun restore(context: Context) = run(context, "restore")
     fun confirmWake(context: Context) = run(context, "confirm")
@@ -216,143 +267,205 @@ internal object NativeAssistantSettings {
         val app = context.applicationContext
         mutableState.value = mutableState.value.copy(busy = true, error = null)
         scope.launch {
-            val choice = PowerKeyAdapterSettings.choice(app)
-            val detected = PowerKeyAdapterSettings.detected()
-            val adapter = PowerKeyVendor.resolve(choice, detected)
-            val deviceId = PowerKeyAdapterSettings.deviceId()
-            val foreignCleared = runCatching { discardForeignBackups(app, deviceId) }.getOrDefault(false)
-            val store = NativeAssistantBackupFile(app)
-            val device = NativeAssistantRootDevice(app)
-            val oplusStore = OplusPowerBackupFile(app)
-            val oplusDevice = OplusPowerRootDevice(app)
-            val oplus = OplusPowerRoute(oplusDevice, oplusStore) { NativeAssistantWakeEvidence.tick(app) }
-            // ColorOS 的长按广播通道只在核对过的机型上有；其他 ColorOS 手机走通用的默认助手。
-            val needsOplus = (adapter == PowerKeyAdapter.COLOROS && OplusPowerContract.isCandidate(Build.MODEL, Build.VERSION.SDK_INT)) ||
-                OplusPowerBackupFile.exists(app)
-            val hyperStore = HyperPowerBackupFile(app)
-            val hyperDevice = HyperPowerRootDevice(app)
-            val hyper = HyperPowerRoute(hyperDevice, hyperStore, deviceId) { NativeAssistantWakeEvidence.tick(app) }
-            val needsHyper = adapter == PowerKeyAdapter.HYPEROS || HyperPowerBackupFile.exists(app)
-            val profile = if (adapter == PowerKeyAdapter.HYPEROS) AssistantProfile.hyper(PowerKeyAdapterSettings.xiaomiRecognizer(app))
-                else AssistantProfile.STANDARD
-            val setup = NativeAssistantSetup(app.packageName, DeviceToolContract.appUserId(app), device, store, profile, deviceId) {
-                NativeAssistantWakeEvidence.tick(app)
-            }
-            fun restoreAll() {
-                if (HyperPowerBackupFile.exists(app)) hyper.restore()
-                if (OplusPowerBackupFile.exists(app)) oplus.restore()
-                setup.restore()
-            }
-            fun enableAll() {
-                if (needsOplus) {
-                    val probe = oplusDevice.read()
-                    if (!probe.supported) throw AssistantSetupFailure("COLOROS_FIRMWARE_UNSUPPORTED")
-                    if (probe.gate !in setOf(null, "", "0")) throw AssistantSetupFailure("COLOROS_POLICY_OWNED")
-                }
-                val existing = store.load()
-                val upgrading = needsOplus && existing?.appliedAt != null && setup.configured(device.read())
-                if (!upgrading) setup.enable()
-                // Only undo our newly created AOSP setup after the OEM rollback completed.
-                // Keep a pre-existing setup and its original backup when upgrading it.
-                if (needsOplus) {
-                    try {
-                        oplus.enable()
-                    } catch (failure: Exception) {
-                        if (!upgrading && oplusStore.load() == null) runCatching { setup.restore() }
-                        throw failure
-                    }
-                }
-                if (needsHyper) {
-                    try {
-                        hyper.enable()
-                    } catch (failure: Exception) {
-                        if (hyperStore.load() == null) runCatching { setup.restore() }
-                        throw failure
-                    }
-                }
-            }
-            var failure: String? = null
             try {
-                if (action != "refresh") RootAccess.request(app).join()
-                if (!RootAccess.isGranted) throw AssistantSetupFailure("ROOT_REQUIRED")
-                // Connected != proven active hook, but a connected framework prevents a clean test.
-                if (action in setOf("enable", "reapply", "confirm") && EtaApp.serviceInstance != null) {
-                    throw AssistantSetupFailure("FRAMEWORK_CONNECTED")
+                // 自动检查（打开面板、回到页面）不去连 ADB：那可能要临时开关无线调试。只有 Root 时照旧核对。
+                val explicit = action != "refresh"
+                if (explicit) RootAccess.request(app).join()
+                val adbPaired = Prefs.builtinAdbPaired()
+                // 有 su 但还没授权的手机也算 Root 这条（点「开启」时会申请）。
+                val route = when {
+                    RootAccess.isGranted -> "root"
+                    adbPaired -> "adb"
+                    RootAccess.state.value.suPresent -> "root"
+                    else -> "none"
                 }
-                if (action in setOf("enable", "reapply") && !Settings.canDrawOverlays(app)) throw AssistantSetupFailure("OVERLAY_REQUIRED")
-                when (action) {
-                    "enable" -> enableAll()
-                    "restore" -> restoreAll()
-                    "reapply" -> {
-                        restoreAll()
-                        enableAll()
+                mutableState.value = when {
+                    RootAccess.isGranted -> transact(app, action, RootAssistantChannel, route)
+                    explicit && adbPaired -> when (val opened = WirelessAdb.withShell(app) { session ->
+                        transact(app, action, AdbAssistantChannel(session), route)
+                    }) {
+                        is AdbGrantRunner.Opened.Ok -> opened.value
+                        is AdbGrantRunner.Opened.Failed -> transact(app, action, null, route, "ADB_" + opened.problem.name)
                     }
-                    "confirm" -> {
-                        val visible = NativeAssistantWakeEvidence.read(app)
-                        if (needsHyper && !hyper.configured(hyperDevice.read())) throw AssistantSetupFailure("HYPEROS_REVERTED")
-                        if (needsOplus) {
-                            if (!oplus.configured(oplusDevice.read())) throw AssistantSetupFailure("CONFIGURATION_CHANGED")
-                            val applied = oplusStore.load()?.appliedAt ?: throw AssistantSetupFailure("NOT_CONFIGURED")
-                            if (visible == null || (!visible.follows(applied) && visible.boot <= applied.boot)) {
-                                throw AssistantSetupFailure("WAKE_NOT_SEEN")
-                            }
-                        }
-                        setup.confirmWake(visible)
-                    }
+                    else -> transact(app, action, null, route)
                 }
             } catch (error: Exception) {
-                failure = (error as? AssistantSetupFailure)?.code ?: "NATIVE_ROUTE_UNAVAILABLE"
-            }
-            try {
-                val backup = store.load()
-                val snapshot = if (RootAccess.isGranted) device.read() else null
-                val oplusBackup = oplusStore.load()
-                val oplusSnapshot = if (needsOplus && RootAccess.isGranted) oplusDevice.read() else null
-                val hyperBackup = hyperStore.load()
-                val hyperSnapshot = if (needsHyper && RootAccess.isGranted) hyperDevice.read() else null
-                val baseConfigured = backup?.appliedAt != null && snapshot?.let(setup::configured) == true
-                val configured = baseConfigured && (!needsOplus || oplusSnapshot?.let(oplus::configured) == true) &&
-                    (!needsHyper || hyperSnapshot?.let(hyper::configured) == true)
-                val confirmed = configured && backup.confirmedAt?.let {
-                    val applied = oplusBackup?.appliedAt
-                    it.boot >= 0 && it.boot == NativeAssistantWakeEvidence.tick(app).boot &&
-                        (!needsOplus || (applied != null && (it.follows(applied) || it.boot > applied.boot)))
-                } == true
-                val anyBackup = backup != null || oplusBackup != null || hyperBackup != null
-                val status = when {
-                    !anyBackup -> "OFF"
-                    snapshot == null -> "ROOT_REQUIRED"
-                    backup?.appliedAt == null -> "RESTORE_FIRST"
-                    needsOplus && oplusSnapshot?.supported != true -> "COLOROS_FIRMWARE_UNSUPPORTED"
-                    needsOplus && baseConfigured && oplusBackup == null -> "COLOROS_ADAPTER_REQUIRED"
-                    oplusBackup != null && oplusBackup.appliedAt == null -> "RESTORE_FIRST"
-                    hyperBackup != null && hyperBackup.appliedAt == null -> "RESTORE_FIRST"
-                    needsHyper && hyperBackup == null -> "CONFIGURATION_CHANGED"
-                    hyperSnapshot != null && hyper.reverted(hyperSnapshot) -> "HYPEROS_REVERTED"
-                    !configured -> "CONFIGURATION_CHANGED"
-                    EtaApp.serviceInstance != null -> "FRAMEWORK_CONNECTED"
-                    confirmed -> "CONFIRMED_BY_USER"
-                    else -> "AWAITING_KEY_TEST"
-                }
-                mutableState.value = NativeAssistantUiState(
-                    status = status,
-                    backupExists = anyBackup, configured = configured,
-                    canEnable = !anyBackup ||
-                        (baseConfigured && needsOplus && oplusBackup == null && oplusSnapshot?.supported == true),
-                    error = failure ?: if (configured && needsOplus) OplusPowerWake.lastFailure(app) else null,
-                    choice = choice, detected = detected, adapter = adapter,
-                    canReapply = status in setOf("HYPEROS_REVERTED", "CONFIGURATION_CHANGED") && backup?.appliedAt != null,
-                    foreignCleared = foreignCleared,
-                )
-            } catch (error: Exception) {
-                mutableState.value = mutableState.value.copy(busy = false, configured = false,
-                    canEnable = false, canReapply = false, choice = choice, detected = detected, adapter = adapter,
-                    backupExists = File(app.filesDir, "native_assistant_backup.json").exists() || OplusPowerBackupFile.exists(app) ||
-                        HyperPowerBackupFile.exists(app),
-                    status = "CHECK_UNAVAILABLE", error = failure ?: (error as? AssistantSetupFailure)?.code ?: "NATIVE_ROUTE_UNAVAILABLE")
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                // 别让面板一直停在「正在处理」。
+                AndroidAgentLogger.warn("Native assistant $action failed: ${error.javaClass.simpleName}")
+                mutableState.value = mutableState.value.copy(busy = false,
+                    error = (error as? AssistantSetupFailure)?.code ?: "NATIVE_ROUTE_UNAVAILABLE")
             } finally {
                 working.set(false)
             }
         }
     }
+
+    /**
+     * 一次检查或配置。[channel] 为空时不碰系统设置：只按本地备份和「PANG 是不是默认助手」估一个状态，
+     * 要动手（开启、恢复、确认）就报 [presetFailure] 或「需要 Root 或无线调试」。
+     */
+    private fun transact(
+        app: Context,
+        action: String,
+        channel: AssistantChannel?,
+        route: String,
+        presetFailure: String? = null,
+    ): NativeAssistantUiState {
+        val choice = PowerKeyAdapterSettings.choice(app)
+        val detected = PowerKeyAdapterSettings.detected()
+        val adapter = PowerKeyVendor.resolve(choice, detected)
+        val deviceId = PowerKeyAdapterSettings.deviceId()
+        val foreignCleared = runCatching { discardForeignBackups(app, deviceId) }.getOrDefault(false)
+        val via = channel ?: RootAssistantChannel
+        val store = NativeAssistantBackupFile(app)
+        val device = NativeAssistantRootDevice(app, via)
+        val oplusStore = OplusPowerBackupFile(app)
+        val oplusDevice = OplusPowerRootDevice(app, via)
+        val oplus = OplusPowerRoute(oplusDevice, oplusStore) { NativeAssistantWakeEvidence.tick(app) }
+        // ColorOS 的长按广播通道只在核对过的机型上有；其他 ColorOS 手机走通用的默认助手。
+        val needsOplus = (adapter == PowerKeyAdapter.COLOROS && OplusPowerContract.isCandidate(Build.MODEL, Build.VERSION.SDK_INT)) ||
+            OplusPowerBackupFile.exists(app)
+        // ColorOS 那条要系统身份，无线调试（shell）读写不了。
+        val oplusReachable = channel != null && !channel.viaAdb
+        val hyperStore = HyperPowerBackupFile(app)
+        val hyperDevice = HyperPowerRootDevice(app, via)
+        val hyper = HyperPowerRoute(hyperDevice, hyperStore, deviceId) { NativeAssistantWakeEvidence.tick(app) }
+        val needsHyper = adapter == PowerKeyAdapter.HYPEROS || HyperPowerBackupFile.exists(app)
+        val profile = if (adapter == PowerKeyAdapter.HYPEROS) AssistantProfile.hyper(PowerKeyAdapterSettings.xiaomiRecognizer(app))
+            else AssistantProfile.STANDARD
+        val setup = NativeAssistantSetup(app.packageName, DeviceToolContract.appUserId(app), device, store, profile, deviceId) {
+            NativeAssistantWakeEvidence.tick(app)
+        }
+        fun restoreAll() {
+            if (HyperPowerBackupFile.exists(app)) hyper.restore()
+            if (OplusPowerBackupFile.exists(app)) {
+                if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
+                oplus.restore()
+            }
+            setup.restore()
+        }
+        fun enableAll() {
+            if (needsOplus) {
+                if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
+                val probe = oplusDevice.read()
+                if (!probe.supported) throw AssistantSetupFailure("COLOROS_FIRMWARE_UNSUPPORTED")
+                if (probe.gate !in setOf(null, "", "0")) throw AssistantSetupFailure("COLOROS_POLICY_OWNED")
+            }
+            val existing = store.load()
+            val upgrading = needsOplus && existing?.appliedAt != null && setup.configured(device.read())
+            if (!upgrading) setup.enable()
+            // Only undo our newly created AOSP setup after the OEM rollback completed.
+            // Keep a pre-existing setup and its original backup when upgrading it.
+            if (needsOplus) {
+                try {
+                    oplus.enable()
+                } catch (failure: Exception) {
+                    if (!upgrading && oplusStore.load() == null) runCatching { setup.restore() }
+                    throw failure
+                }
+            }
+            if (needsHyper) {
+                try {
+                    hyper.enable()
+                } catch (failure: Exception) {
+                    if (hyperStore.load() == null) runCatching { setup.restore() }
+                    throw failure
+                }
+            }
+        }
+        var failure: String? = presetFailure
+        if (failure == null && action !in setOf("refresh", "check")) try {
+            if (channel == null) throw AssistantSetupFailure("ROOT_OR_ADB_REQUIRED")
+            // Connected != proven active hook, but a connected framework prevents a clean test.
+            if (action in setOf("enable", "reapply", "confirm") && EtaApp.serviceInstance != null) {
+                throw AssistantSetupFailure("FRAMEWORK_CONNECTED")
+            }
+            if (action in setOf("enable", "reapply") && !Settings.canDrawOverlays(app)) throw AssistantSetupFailure("OVERLAY_REQUIRED")
+            when (action) {
+                "enable" -> enableAll()
+                "restore" -> restoreAll()
+                "reapply" -> {
+                    restoreAll()
+                    enableAll()
+                }
+                "confirm" -> {
+                    val visible = NativeAssistantWakeEvidence.read(app)
+                    if (needsHyper && !hyper.configured(hyperDevice.read())) throw AssistantSetupFailure("HYPEROS_REVERTED")
+                    if (needsOplus) {
+                        if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
+                        if (!oplus.configured(oplusDevice.read())) throw AssistantSetupFailure("CONFIGURATION_CHANGED")
+                        val applied = oplusStore.load()?.appliedAt ?: throw AssistantSetupFailure("NOT_CONFIGURED")
+                        if (visible == null || (!visible.follows(applied) && visible.boot <= applied.boot)) {
+                            throw AssistantSetupFailure("WAKE_NOT_SEEN")
+                        }
+                    }
+                    setup.confirmWake(visible)
+                }
+            }
+        } catch (error: Exception) {
+            failure = (error as? AssistantSetupFailure)?.code ?: "NATIVE_ROUTE_UNAVAILABLE"
+        }
+        return try {
+            val backup = store.load()
+            val snapshot = channel?.let { device.read() }
+            val oplusBackup = oplusStore.load()
+            val oplusSnapshot = if (needsOplus && oplusReachable) oplusDevice.read() else null
+            val hyperBackup = hyperStore.load()
+            val hyperSnapshot = if (needsHyper && channel != null) hyperDevice.read() else null
+            val anyBackup = backup != null || oplusBackup != null || hyperBackup != null
+            // 没有通道时只能估：配置完成过、PANG 现在还是默认助手、厂商那一步也完成过。
+            val estimated = channel == null && backup?.appliedAt != null && assistantRoleHeld(app) &&
+                (oplusBackup == null || oplusBackup.appliedAt != null) && (hyperBackup == null || hyperBackup.appliedAt != null) &&
+                (!needsOplus || oplusBackup != null) && (!needsHyper || hyperBackup != null)
+            val baseConfigured = backup?.appliedAt != null && (snapshot?.let(setup::configured) ?: estimated)
+            val configured = baseConfigured && (estimated || ((!needsOplus || oplusSnapshot?.let(oplus::configured) == true) &&
+                (!needsHyper || hyperSnapshot?.let(hyper::configured) == true)))
+            val confirmed = configured && backup.confirmedAt?.let {
+                val applied = oplusBackup?.appliedAt
+                it.boot >= 0 && it.boot == NativeAssistantWakeEvidence.tick(app).boot &&
+                    (!needsOplus || (applied != null && (it.follows(applied) || it.boot > applied.boot)))
+            } == true
+            val status = when {
+                !anyBackup -> "OFF"
+                snapshot == null && !estimated -> "UNVERIFIED"
+                backup?.appliedAt == null -> "RESTORE_FIRST"
+                needsOplus && !estimated && !oplusReachable -> "COLOROS_ROOT_REQUIRED"
+                needsOplus && !estimated && oplusSnapshot?.supported != true -> "COLOROS_FIRMWARE_UNSUPPORTED"
+                needsOplus && baseConfigured && oplusBackup == null -> "COLOROS_ADAPTER_REQUIRED"
+                oplusBackup != null && oplusBackup.appliedAt == null -> "RESTORE_FIRST"
+                hyperBackup != null && hyperBackup.appliedAt == null -> "RESTORE_FIRST"
+                needsHyper && hyperBackup == null -> "CONFIGURATION_CHANGED"
+                hyperSnapshot != null && hyper.reverted(hyperSnapshot) -> "HYPEROS_REVERTED"
+                !configured -> "CONFIGURATION_CHANGED"
+                EtaApp.serviceInstance != null -> "FRAMEWORK_CONNECTED"
+                confirmed -> "CONFIRMED_BY_USER"
+                else -> "AWAITING_KEY_TEST"
+            }
+            NativeAssistantUiState(
+                status = status,
+                backupExists = anyBackup, configured = configured,
+                canEnable = !anyBackup ||
+                    (baseConfigured && needsOplus && oplusBackup == null && oplusSnapshot?.supported == true),
+                error = failure ?: if (configured && needsOplus) OplusPowerWake.lastFailure(app) else null,
+                choice = choice, detected = detected, adapter = adapter,
+                canReapply = status in setOf("HYPEROS_REVERTED", "CONFIGURATION_CHANGED") && backup?.appliedAt != null,
+                foreignCleared = foreignCleared,
+                route = route,
+                estimated = estimated,
+            )
+        } catch (error: Exception) {
+            mutableState.value.copy(busy = false, configured = false,
+                canEnable = false, canReapply = false, choice = choice, detected = detected, adapter = adapter,
+                backupExists = File(app.filesDir, "native_assistant_backup.json").exists() || OplusPowerBackupFile.exists(app) ||
+                    HyperPowerBackupFile.exists(app),
+                status = "CHECK_UNAVAILABLE", error = failure ?: (error as? AssistantSetupFailure)?.code ?: "NATIVE_ROUTE_UNAVAILABLE",
+                route = route, estimated = false)
+        }
+    }
+
+    /** 不要特权：PANG 自己是不是默认数字助理。 */
+    private fun assistantRoleHeld(app: Context): Boolean = runCatching {
+        app.getSystemService(android.app.role.RoleManager::class.java).isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT)
+    }.getOrDefault(false)
 }

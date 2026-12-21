@@ -25,7 +25,7 @@ class AdbGrantRunnerTest {
 
     private class Session(val ran: MutableList<String>) : AdbGrantRunner.ShellSession {
         var closed = false
-        override fun run(command: String): ShellGrants.ShellOutput {
+        override fun run(command: String, stdin: ByteArray?, timeoutMs: Int): ShellGrants.ShellOutput {
             ran += command
             return ShellGrants.ShellOutput(0)
         }

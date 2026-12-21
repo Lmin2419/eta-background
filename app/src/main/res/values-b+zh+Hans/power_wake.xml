@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按电源键唤起：设置面板（2026-12-21 重做，Root 或内置无线调试）。 -->
+<resources>
+    <string name="power_wake_headline_off">还没开启</string>
+    <string name="power_wake_headline_pending">已配置，试一下</string>
+    <string name="power_wake_headline_done">已生效</string>
+    <string name="power_wake_headline_attention">需要处理</string>
+    <string name="power_wake_headline_busy">正在处理…</string>
+    <string name="power_wake_route_root">通过 Root</string>
+    <string name="power_wake_route_adb">通过无线调试</string>
+    <string name="power_wake_route_none">需要 Root 或无线调试</string>
+    <string name="power_wake_step_enable">开启</string>
+    <string name="power_wake_step_enable_summary">备份当前设置，把 PANG 设为默认助手</string>
+    <string name="power_wake_step_test">实际长按一次</string>
+    <string name="power_wake_action_pair">去配对无线调试</string>
+    <string name="power_wake_coloros_root">这台 ColorOS 手机的长按通道要系统身份，无线调试做不到，需要 Root。也可以把适配方式改成「通用」试试。</string>
+    <string name="power_wake_unverified">之前配置过，但现在没法核对。点「检查状态」用 Root 或无线调试读一遍。</string>
+    <string name="power_wake_estimated">按本地记录判断；点「检查状态」可以核对系统里的实际设置。</string>
+    <string name="power_wake_adb_failed">无线调试没连上：%1$s</string>
+    <string name="power_wake_samsung_hint">三星：如果长按侧键还是关机菜单或 Bixby，到系统设置的「侧键」里把「按住」改成唤醒数字助理（各版本菜单名略有不同）。</string>
+    <string name="power_wake_code">代号：%1$s</string>
+</resources>

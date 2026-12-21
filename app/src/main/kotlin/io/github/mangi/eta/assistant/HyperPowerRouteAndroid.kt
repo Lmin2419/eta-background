@@ -43,8 +43,8 @@ internal class HyperPowerBackupFile(context: Context) : HyperPowerStore {
     }
 }
 
-internal class HyperPowerRootDevice(context: Context) : HyperPowerDevice {
-    private val root = NativeAssistantRootDevice(context)
+internal class HyperPowerRootDevice(context: Context, channel: AssistantChannel = RootAssistantChannel) : HyperPowerDevice {
+    private val root = NativeAssistantRootDevice(context, channel)
     override fun read(): HyperPowerSnapshot {
         val json = root.call(JSONObject().put("operation", "hyper_read"))
         return HyperPowerSnapshot(json.getInt("user"), json.nullableString("action"))

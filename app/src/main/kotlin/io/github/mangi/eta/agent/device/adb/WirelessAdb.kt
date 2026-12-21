@@ -144,6 +144,33 @@ internal object WirelessAdb {
         }
     }
 
+    /**
+     * 连上本机 adbd，用同一条连接跑完 [block]（一次配置只找一次端口、握一次手）。规则同 [grantAll]：
+     * 无线调试关着且有 WRITE_SECURE_SETTINGS 时临时打开、用完关回去。没配对过直接返回 NOT_PAIRED。
+     * [block] 抛出的非 ADB 异常照常往外抛。在后台线程跑。
+     */
+    suspend fun <T> withShell(context: Context, block: (AdbGrantRunner.ShellSession) -> T): AdbGrantRunner.Opened<T> =
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                val app = context.applicationContext
+                if (!Prefs.builtinAdbPaired()) return@withLock AdbGrantRunner.Opened.Failed(Problem.NOT_PAIRED)
+                val key = AdbKeyStore.loadOrCreate(app).first
+                val outcome = AdbGrantRunner(
+                    findPort = { timeout -> AdbMdns.find(app, AdbMdns.CONNECT, timeout) },
+                    open = { port -> AdbShellSession(AdbConnection.connect(LOOPBACK, port, key)) },
+                    wirelessSwitch = WirelessDebuggingSwitch.from(app),
+                ).use(block)
+                if (outcome is AdbGrantRunner.Opened.Failed) {
+                    AndroidAgentLogger.warn("Wireless ADB session failed: ${outcome.problem} ${outcome.detail}")
+                    if (outcome.problem == Problem.NOT_PAIRED) {
+                        Prefs.setBuiltinAdbPaired(false)
+                        mutableState.update { it.copy(paired = false) }
+                    }
+                }
+                outcome
+            }
+        }
+
     fun steps(context: Context): List<ShellGrants.Step> = ShellGrants.steps(
         packageName = context.packageName,
         accessibilityComponent = ComponentName(context, AgentAccessibilityService::class.java).flattenToString(),
@@ -156,8 +183,8 @@ internal object WirelessAdb {
     private const val LOOPBACK = "127.0.0.1"
 
     private class AdbShellSession(private val connection: AdbConnection) : AdbGrantRunner.ShellSession {
-        override fun run(command: String): ShellGrants.ShellOutput {
-            val r = connection.shell(command)
+        override fun run(command: String, stdin: ByteArray?, timeoutMs: Int): ShellGrants.ShellOutput {
+            val r = connection.shell(command, timeoutMs, stdin)
             return ShellGrants.ShellOutput(r.exitCode, r.stdout, r.stderr)
         }
         override fun close() = connection.close()
@@ -188,7 +215,8 @@ internal class AdbGrantRunner(
     private val wirelessSwitch: WirelessSwitch?,
 ) {
     interface ShellSession : Closeable {
-        fun run(command: String): ShellGrants.ShellOutput
+        /** [stdin] 不为空时先把它交给命令的标准输入再关掉。 */
+        fun run(command: String, stdin: ByteArray? = null, timeoutMs: Int = 15_000): ShellGrants.ShellOutput
     }
 
     interface WirelessSwitch {
@@ -201,25 +229,37 @@ internal class AdbGrantRunner(
         data class Failed(val problem: WirelessAdb.Problem, val detail: String = "") : Outcome
     }
 
-    suspend fun run(steps: List<ShellGrants.Step>): Outcome {
+    sealed interface Opened<out T> {
+        data class Ok<T>(val value: T) : Opened<T>
+        data class Failed(val problem: WirelessAdb.Problem, val detail: String = "") : Opened<Nothing>
+    }
+
+    suspend fun run(steps: List<ShellGrants.Step>): Outcome =
+        when (val opened = use { session -> ShellGrants.run(steps) { session.run(it) } }) {
+            is Opened.Ok -> Outcome.Done(opened.value)
+            is Opened.Failed -> Outcome.Failed(opened.problem, opened.detail)
+        }
+
+    /** 找端口（必要时临时开无线调试）→ 连上 → 跑 [block] → 关连接、把无线调试关回去。 */
+    suspend fun <T> use(block: (ShellSession) -> T): Opened<T> {
         var turnedOn = false
         try {
             var port = findPort(QUICK_LOOK_MS)
             if (port == null) {
                 val switch = wirelessSwitch
                 when {
-                    switch == null -> return Outcome.Failed(WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF)
+                    switch == null -> return Opened.Failed(WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF)
                     switch.isOn() -> {
-                        port = findPort(SLOW_LOOK_MS) ?: return Outcome.Failed(WirelessAdb.Problem.PORT_NOT_FOUND)
+                        port = findPort(SLOW_LOOK_MS) ?: return Opened.Failed(WirelessAdb.Problem.PORT_NOT_FOUND)
                     }
                     else -> {
-                        if (!switch.set(true)) return Outcome.Failed(WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF)
+                        if (!switch.set(true)) return Opened.Failed(WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF)
                         turnedOn = true
-                        port = findPort(SLOW_LOOK_MS) ?: return Outcome.Failed(WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF)
+                        port = findPort(SLOW_LOOK_MS) ?: return Opened.Failed(WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF)
                     }
                 }
             }
-            return open(port).use { session -> Outcome.Done(ShellGrants.run(steps) { session.run(it) }) }
+            return open(port).use { session -> Opened.Ok(block(session)) }
         } catch (e: AdbException) {
             val problem = when (e.kind) {
                 AdbException.Kind.NOT_PAIRED -> WirelessAdb.Problem.NOT_PAIRED
@@ -227,7 +267,7 @@ internal class AdbGrantRunner(
                 AdbException.Kind.TIMEOUT -> WirelessAdb.Problem.TIMEOUT
                 AdbException.Kind.PROTOCOL -> WirelessAdb.Problem.FAILED
             }
-            return Outcome.Failed(problem, e.message.orEmpty())
+            return Opened.Failed(problem, e.message.orEmpty())
         } finally {
             if (turnedOn) wirelessSwitch?.set(false)
         }

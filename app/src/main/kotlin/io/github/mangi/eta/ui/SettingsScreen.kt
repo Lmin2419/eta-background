@@ -876,7 +876,7 @@ internal fun SettingsPageContent(
                     }
                 }
                 put(R.string.native_assistant_title) {
-                    NativeAssistantPreference(context)
+                    NativeAssistantPreference(context, onOpenPermissions = { onNavigate(AppRoute.Permissions) })
                 }
                 put(R.string.assistant_overlay_settings_title) { title ->
                     EtaArrowPreference(

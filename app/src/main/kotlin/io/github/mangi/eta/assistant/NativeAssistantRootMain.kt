@@ -8,10 +8,11 @@ import kotlin.system.exitProcess
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Short-lived Root command, not an injected module or a resident service. Requests use stdin. */
+/** Short-lived Root or shell (built-in wireless debugging) command, not an injected module or a resident service. Requests use stdin. */
 internal object NativeAssistantRootMain {
     const val MARKER = "ETA_ASSISTANT_RESULT:"
     private const val ROLE = "android.app.role.ASSISTANT"
+    private const val SHELL_UID = 2000
     @Volatile private var activeCommand: java.lang.Process? = null
 
     @JvmStatic
@@ -30,8 +31,14 @@ internal object NativeAssistantRootMain {
             val request = JSONObject(bytes.toString(Charsets.UTF_8))
             require(request.getInt("version") == 1)
             val operation = request.getString("operation")
-            val requiredUid = if (operation == "oplus_policy") 1000 else 0
-            if (Process.myUid() != requiredUid) throw AssistantSetupFailure("ROOT_REQUIRED")
+            // 内置无线调试以 shell 身份（2000）跑：默认助手角色和设置项都够权限；ColorOS 那几项仍要 Root / 系统身份。
+            val uid = Process.myUid()
+            val allowed = when (operation) {
+                "oplus_policy" -> uid == 1000
+                "oplus_read", "oplus_property" -> uid == 0
+                else -> uid == 0 || uid == SHELL_UID
+            }
+            if (!allowed) throw AssistantSetupFailure(if (uid == SHELL_UID && operation.startsWith("oplus_")) "COLOROS_ROOT_REQUIRED" else "ROOT_REQUIRED")
             val user = request.getInt("user").also { require(it in 0..21474) }
             checkUser(user)
             val result = when (operation) {

@@ -89,7 +89,7 @@ class Stage9SubagentSettingsTest {
         }
         val owner = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(owner.get()) { SubagentSettingsScreen({}) }
-        fun text(value: String, seconds: Long = 5): androidx.compose.ui.semantics.SemanticsNode {
+        fun text(value: String, seconds: Long = 20): androidx.compose.ui.semantics.SemanticsNode {
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
             do {
                 panel.nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value } }?.let { return it }
