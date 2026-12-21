@@ -7,7 +7,7 @@ import android.os.Build
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.net.InetAddress
 import java.net.NetworkInterface
-import java.util.concurrent.Executors
+import java.util.concurrent.Executor
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -31,12 +31,15 @@ internal object AdbMdns {
             close()
             return@callbackFlow
         }
-        val executor = Executors.newSingleThreadExecutor()
+        // 回调直接在 NsdManager 自己的线程上跑（都很轻）。不能用自己开、用完就关的线程池：
+        // 注销回调后系统还会往这个执行器送一条「已注销」，执行器已关就抛 RejectedExecutionException，
+        // 抛在 NsdManager 的线程上没人接，整个 App 崩掉（2026-12-21 Fold7 一键配齐、免 Root 开电源助手都闪退）。
+        val executor = Executor { task -> runCatching { task.run() } }
         val found = HashMap<String, Int>()
         val infoCallbacks = ArrayList<NsdManager.ServiceInfoCallback>()
 
-        fun onResolved(name: String, addresses: List<InetAddress>, port: Int) {
-            if (port <= 0 || addresses.none(::isLocalAddress)) return
+        fun onResolved(name: String, addresses: List<InetAddress>, port: Int) = runCatching {
+            if (port <= 0 || addresses.none(::isLocalAddress)) return@runCatching
             synchronized(found) { found[name] = port }
             trySend(port)
         }
@@ -53,8 +56,9 @@ internal object AdbMdns {
                 if (Build.VERSION.SDK_INT >= 34) {
                     val callback = object : NsdManager.ServiceInfoCallback {
                         override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
-                        override fun onServiceUpdated(resolved: NsdServiceInfo) =
+                        override fun onServiceUpdated(resolved: NsdServiceInfo) {
                             onResolved(resolved.serviceName, resolved.hostAddresses, resolved.port)
+                        }
                         override fun onServiceLost() = Unit
                         override fun onServiceInfoCallbackUnregistered() = Unit
                     }
@@ -65,8 +69,9 @@ internal object AdbMdns {
                     runCatching {
                         nsd.resolveService(info, object : NsdManager.ResolveListener {
                             override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = Unit
-                            override fun onServiceResolved(resolved: NsdServiceInfo) =
+                            override fun onServiceResolved(resolved: NsdServiceInfo) {
                                 onResolved(resolved.serviceName, listOfNotNull(resolved.host), resolved.port)
+                            }
                         })
                     }
                 }
@@ -78,6 +83,7 @@ internal object AdbMdns {
                 }
                 trySend(remaining)
             }
+            // DiscoveryListener 的回调也跑在 NsdManager 的线程上，这里不往外抛。
         }
         runCatching { nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, discovery) }
             .onFailure { close(it) }
@@ -86,7 +92,6 @@ internal object AdbMdns {
             if (Build.VERSION.SDK_INT >= 34) {
                 synchronized(infoCallbacks) { infoCallbacks.forEach { runCatching { nsd.unregisterServiceInfoCallback(it) } } }
             }
-            executor.shutdown()
         }
     }.distinctUntilChanged()
 

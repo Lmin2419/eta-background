@@ -112,15 +112,13 @@ class AssistantRoleHelperTest {
         controller.destroy()
     }
 
-    @Test fun requestsAssistantRoleOnlyWhenAvailableAndUnheld() {
+    @Test fun neverRequestsTheAssistantRole_theSystemCancelsThatRequestSilently() {
+        // 助手角色在系统角色表里不可申请：发了请求系统马上取消，界面上什么都不出；一律改开设置页。
         val controller = Robolectric.buildActivity(Activity::class.java).create()
         val activity = controller.get()
-        val roles = activity.getSystemService(RoleManager::class.java)
-        val shadow = shadowOf(roles)
+        val shadow = shadowOf(activity.getSystemService(RoleManager::class.java))
         shadow.addAvailableRole(RoleManager.ROLE_ASSISTANT)
-        val request = checkNotNull(AssistantRoleHelper.roleRequest(activity))
-        assertEquals(roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT).action, request.action)
-        assertEquals(RoleManager.ROLE_ASSISTANT, request.getStringExtra("android.intent.extra.ROLE_NAME"))
+        assertTrue(AssistantRoleHelper.roleRequest(activity) == null)
         shadow.addHeldRole(RoleManager.ROLE_ASSISTANT)
         assertTrue(AssistantRoleHelper.roleRequest(activity) == null)
         controller.destroy()
