@@ -492,9 +492,29 @@ class TaskScreenSessionTest {
         assertEquals(4, keyCall.arguments.getInt("code"))
 
         val paste = tools.execute(call("press_key", """{"button":"PASTE"}"""))!!
-        assertEquals("BACKGROUND_UNSUPPORTED_OPERATION", JSONObject(paste.content).getString("code"))
+        assertTrue(paste.content, JSONObject(paste.content).getBoolean("ok"))
         assertEquals("background", JSONObject(paste.content).getString("execution_location"))
-        assertFalse(backend.calls.count { it.name == "screen_key" } > 1)
+        assertEquals(279, backend.calls.last { it.name == "screen_key" }.arguments.getInt("code"))
+        val panel = tools.execute(call("press_key", """{"button":"NOTIFICATIONS"}"""))!!
+        assertEquals("BACKGROUND_UNSUPPORTED_OPERATION", JSONObject(panel.content).getString("code"))
+        assertEquals(2, backend.calls.count { it.name == "screen_key" })
+    }
+
+    @Test
+    fun appendingInAnAppWithoutNodesIsLeftToTheCursorInsteadOfBeingRefused() {
+        val backend = FakeBackend()
+        val tools = session(backend)
+        tools.execute(call("launch_app", """{"package_name":"app.one","execution_location":"background"}"""))
+        tools.execute(call("observe_screen", "{}"))
+        // 有输入框节点、只是没有焦点：照旧要求指定。
+        assertEquals("NODE_NOT_EDITABLE", JSONObject(tools.execute(call("type_text", """{"text":"补一句","mode":"append"}"""))!!.content).getString("code"))
+        backend.dumpResult = JSONObject(backend.dumpResult).apply { getJSONArray("nodes").remove(1); put("count", 1) }.toString()
+        tools.execute(call("observe_screen", "{}"))
+        val typed = tools.execute(call("type_text", """{"text":"补一句","mode":"append"}"""))!!
+        assertTrue(typed.content, JSONObject(typed.content).getBoolean("ok"))
+        val sent = backend.calls.last { it.name == "screen_text" }.arguments
+        assertTrue(sent.getBoolean("append"))
+        assertEquals("补一句", sent.getString("text"))
     }
 
     @Test

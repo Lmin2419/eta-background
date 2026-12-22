@@ -36,11 +36,13 @@ import io.github.mangi.eta.ui.model.toTaskVisualStatus
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.ui.app.AgentAppTheme
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.overlay.localizedText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -82,6 +84,8 @@ internal class TaskPreviewActivity : ComponentActivity() {
     internal val previewUi = PreviewPresentation()
     // Observable presentation replaces TextView; existing feedback lifetime stays intact.
     private val hint get() = previewUi.hint
+    /** 发给后台引擎的预览命令；测试里换成假的。 */
+    internal var engine: (String, String) -> String = { command, args -> ShadowTools.preview(runId, pkg, owner, command, args) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,7 +95,10 @@ internal class TaskPreviewActivity : ComponentActivity() {
         showHint(hintMessage(PreviewHintType.Connecting))
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
         window.setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        window.attributes = window.attributes.apply { y = dp(56); dimAmount = .18f }
+        // 窗口大小不跟键盘变，由内容自己让开键盘（imePadding），画面缩放才是顺的。
+        window.attributes = window.attributes.apply { y = dp(56); dimAmount = .18f; fitInsetsTypes = WindowInsets.Type.systemBars() }
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         picture = TaskPreviewImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = getString(R.string.preview_image_description)
@@ -105,7 +112,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         setContent {
             AgentAppTheme(AppearanceSettings(themeMode = AppearanceThemeMode.DARK), applyInterfaceScale = false, couiOverlayHost = false) {
                 EtaPreviewWindow(previewUi, picture, onAction = ::performPreviewAction,
-                    onZoom = ::toggleSize, onClose = ::finish)
+                    onZoom = ::toggleSize, onClose = ::finish, typing = typingActions)
             }
         }
         root = findViewById(android.R.id.content)
@@ -262,6 +269,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
 
     override fun onStop() {
         visible = false
+        stopTyping()
         polling?.cancel()
         animation?.cancel()
         clearGesture(); clearFrame()
@@ -279,7 +287,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
 
     private suspend fun rpc(command: String, args: JSONObject = JSONObject()): JSONObject = io.withLock {
         withContext(Dispatchers.IO) {
-            runCatching { JSONObject(ShadowTools.preview(runId, pkg, owner, command, args.toString())) }
+            runCatching { JSONObject(engine(command, args.toString())) }
                 .getOrElse { JSONObject().put("ok", false).put("code", "PREVIEW_CONNECTION_LOST")
                     .put("message", getString(R.string.preview_hint_connection_lost)) }
         }
@@ -327,7 +335,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     }
 
     private fun finishRelease(resumeTask: Boolean) {
-        controller?.releaseManual(owner); manual = false; invalidateFrame(); clearGesture()
+        controller?.releaseManual(owner); manual = false; stopTyping(); invalidateFrame(); clearGesture()
         inputFeedback = null
         val active = TaskPreviewRegistry.controller(runId)?.isCancelled == false && AgentExecutionService.task(runId)?.completed != true
         if (resumeTask && active) AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_RESUME_RUN, runId)
@@ -367,6 +375,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
             hintMessage(PreviewHintType.MovedManual)
             else hintMessage(PreviewHintType.PageReleased)
         "INPUT_NOT_READY" -> hintMessage(PreviewHintType.InputNotReady)
+        "NO_FOCUSED_EDITABLE" -> hintMessage(PreviewHintType.NoEditor)
         "MANUAL_LEASE_EXPIRED" -> hintMessage(PreviewHintType.LeaseExpired)
         else -> hintMessage(PreviewHintType.Failure, result.optString("message").takeIf { it.isNotBlank() })
     }
@@ -395,6 +404,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
             PreviewAction.TakeOver -> acquire()
             PreviewAction.Pause -> AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_PAUSE_RUN, runId)
             PreviewAction.Resume, PreviewAction.ReturnToAi -> release(resumeTask = true)
+            PreviewAction.Type -> startTyping()
             PreviewAction.Back -> sendInput("key", JSONObject().put("code", 4))
             PreviewAction.OpenApp -> openCompletedApp()
             PreviewAction.Close -> finish()
@@ -456,9 +466,101 @@ internal class TaskPreviewActivity : ComponentActivity() {
     private fun sendInput(action: String, args: JSONObject, observed: JSONObject? = geometry) {
         if (!manual || busy || resizing || closing || observed == null || !TaskPreviewRegistry.mainDisplayAvailable(this)) return
         busy = true; updateControls()
+        val displayId = observed.optInt("displayId", -1)
+        val startedAt = SystemClock.elapsedRealtime()
+        val keyboardBefore = action == "tap" && AgentAccessibilityService.current()?.keyboardOn(displayId) == true
         lifecycleScope.launch {
             val result = rpc("preview_input", args.put("action", action).put("expectedGeometry", observed))
             if (visible && !closing) acceptInputResult(result)
+            if (action == "tap" && result.optBoolean("ok")) openTypingIfEditor(displayId, startedAt, keyboardBefore)
+        }
+    }
+
+    // ------------------------------------------------------------------ 打字
+
+    private sealed interface RemoteKey {
+        data class Words(val text: String) : RemoteKey
+        data class Press(val code: Int, val count: Int = 1) : RemoteKey
+    }
+
+    private val remoteKeys = ArrayDeque<RemoteKey>()
+    private var typingPump: Job? = null
+    /** 点到输入框就自动打开打字条；用户什么都没写就收起来过一次，说明他们想用后台屏自己的键盘，之后不再自动开。 */
+    private var autoTyping = true
+    private var typedThisTime = false
+    internal val typingActions = PreviewTypingActions(
+        onSend = ::sendDraft,
+        onBackspace = { typeRemotely(RemoteKey.Press(android.view.KeyEvent.KEYCODE_DEL)) },
+        onEnter = { typeRemotely(RemoteKey.Press(android.view.KeyEvent.KEYCODE_ENTER)) },
+        onClose = ::stopTyping,
+    )
+
+    /** 刚点的是不是输入框：那个应用开始接收输入，或者后台屏上冒出了键盘。 */
+    private suspend fun openTypingIfEditor(displayId: Int, since: Long, keyboardBefore: Boolean) {
+        repeat(EDITOR_CHECKS) {
+            val service = AgentAccessibilityService.current() ?: return
+            if (!autoTyping || !manual || !visible || closing || previewUi.typing) return
+            if (service.editorStartedSince(pkg, since) || !keyboardBefore && service.keyboardOn(displayId)) { startTyping(); return }
+            delay(EDITOR_CHECK_MS)
+        }
+    }
+
+    internal fun startTyping() {
+        if (!manual || closing || previewUi.typing) return
+        typedThisTime = false
+        // 平时窗口不抢输入焦点；打字这会儿要能接收键盘，窗口外面照样点得到后面的应用。
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+        window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+        previewUi.typing = true
+        if (!expanded) { expanded = true; resize(animate = true) }
+    }
+
+    internal fun stopTyping() {
+        if (!previewUi.typing) return
+        previewUi.typing = false
+        if (!typedThisTime) autoTyping = false
+        window.insetsController?.hide(WindowInsets.Type.ime())
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+    }
+
+    private fun sendDraft() {
+        val text = previewUi.draft
+        if (text.isEmpty()) return
+        previewUi.draft = ""
+        typeRemotely(RemoteKey.Words(text))
+    }
+
+    /** 引擎每收一次输入都要先等到新画面，所以排队一个个送；连按的退格并成一次。 */
+    private fun typeRemotely(key: RemoteKey) {
+        val last = remoteKeys.lastOrNull()
+        if (key is RemoteKey.Press && last is RemoteKey.Press && last.code == key.code)
+            remoteKeys[remoteKeys.lastIndex] = last.copy(count = (last.count + 1).coerceAtMost(MAX_REPEAT))
+        else remoteKeys.addLast(key)
+        if (typingPump?.isActive != true) typingPump = lifecycleScope.launch { sendRemoteKeys() }
+    }
+
+    private suspend fun sendRemoteKeys() {
+        while (remoteKeys.isNotEmpty()) {
+            withTimeoutOrNull(FRAME_WAIT_MS) { while (manual && visible && (busy || resizing || geometry == null)) delay(30) }
+            val observed = geometry
+            val key = remoteKeys.removeFirst()
+            val result = if (!manual || !visible || closing) null
+            else if (busy || resizing || observed == null) JSONObject().put("ok", false).put("code", "COMMAND_BUSY")
+            else {
+                busy = true; updateControls()
+                rpc("preview_input", when (key) {
+                    is RemoteKey.Words -> JSONObject().put("action", "paste").put("text", key.text)
+                    is RemoteKey.Press -> JSONObject().put("action", "key").put("code", key.code).put("count", key.count)
+                }.put("expectedGeometry", observed)).also { if (visible && !closing) acceptInputResult(it) }
+            }
+            if (result?.optBoolean("ok") == true) { typedThisTime = true; continue }
+            // 没写进去：字还给用户，后面排着的也不再送。
+            val unsent = (listOf(key) + remoteKeys).filterIsInstance<RemoteKey.Words>().joinToString("") { it.text }
+            remoteKeys.clear()
+            previewUi.draft = unsent + previewUi.draft
+            if (result != null && inputFeedback == null) {
+                inputFeedback = previewFailure(result); showHint(previewFailure(result)); updateControls()
+            }
         }
     }
 
@@ -467,7 +569,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
         inputFeedback = if (result.optBoolean("ok")) null else previewFailure(result)
         inputFeedback?.let(::showHint)
         if (result.optString("code") in setOf("MANUAL_LEASE_EXPIRED", "PREVIEW_UNAVAILABLE", "APP_TAKEN_OVER")) {
-            manual = false; controller?.releaseManual(owner)
+            manual = false; controller?.releaseManual(owner); stopTyping()
         }
         // After the normal poll interval, allow a static page to re-establish geometry
         // even if the operation caused no redraw.
@@ -479,6 +581,10 @@ internal class TaskPreviewActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val EDITOR_CHECKS = 10
+        private const val EDITOR_CHECK_MS = 100L
+        private const val FRAME_WAIT_MS = 4_000L
+        private const val MAX_REPEAT = 50
         private val cleanup = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "preview-release").apply { isDaemon = true } }
         fun pendingIntent(context: Context, task: TaskNotificationState, id: Int): PendingIntent = PendingIntent.getActivity(context, id,
             Intent(context, TaskPreviewActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

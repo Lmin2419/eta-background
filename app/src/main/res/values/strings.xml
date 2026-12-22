@@ -1644,6 +1644,13 @@
   <string name="preview_handle">Take over to handle</string>
   <string name="preview_takeover">Take over</string>
   <string name="preview_return_ai">Return to AI</string>
+  <string name="preview_type">Type</string>
+  <string name="preview_type_prompt">Type into the app…</string>
+  <string name="preview_type_send">Insert</string>
+  <string name="preview_type_enter">Enter</string>
+  <string name="preview_type_delete">Backspace</string>
+  <string name="preview_type_hide">Hide keyboard</string>
+  <string name="preview_hint_no_editor">Tap the text box first, then type.</string>
   <string name="preview_back">Back key</string>
   <string name="task_notice_running">%1$s</string>
   <string name="task_notice_attention">Needs you</string>

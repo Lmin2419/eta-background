@@ -702,12 +702,15 @@ internal class TaskScreenSession(
             }
         }
         var text = args.optString("text")
-        if (mode == "append") {
+        // 这一屏一个输入框节点都没有（应用不给节点树）：读不到原来的字，让后端在光标处接着写。
+        val blind = mode == "append" && target == null && liveNodes.none { it.editable }
+        if (mode == "append" && !blind) {
             // 追加 = 读回输入框现有的字，拼好后整体写入。
             val base = target ?: return error("NODE_NOT_EDITABLE", "找不到当前焦点输入框，无法追加；请指定输入框的 index", "type_text")
             text = base.text + text
         }
         val backendArgs = JSONObject().put("text", text)
+        if (blind) backendArgs.put("append", true)
         if (indexed && target != null) {
             if (target.viewId.isNotBlank()) backendArgs.put("view_id", target.viewId)
             else backendArgs.put("index", editableOrdinal(liveNodes.ifEmpty { snapshot.nodes }, target))
@@ -793,7 +796,8 @@ internal class TaskScreenSession(
             "HOME" -> 3
             "ENTER" -> 66
             "RECENTS" -> 187
-            "PASTE", "NOTIFICATIONS", "QUICK_SETTINGS" -> return error(
+            "PASTE" -> 279
+            "NOTIFICATIONS", "QUICK_SETTINGS" -> return error(
                 "BACKGROUND_UNSUPPORTED_OPERATION",
                 "后台屏暂不支持 $button 按键；本次未执行，也未改走主屏",
                 "press_key",

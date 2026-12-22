@@ -66,11 +66,15 @@ internal class PreviewPresentation {
     var step by mutableStateOf("")
     var result by mutableStateOf("")
     var failureReason by mutableStateOf("")
+    /** 打字条开着；[draft] 是还没写进后台应用的字。 */
+    var typing by mutableStateOf(false)
+    var draft by mutableStateOf("")
 }
 
 @Composable
 internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImageView,
-    onAction: (PreviewAction) -> Unit, onZoom: () -> Unit, onClose: () -> Unit) {
+    onAction: (PreviewAction) -> Unit, onZoom: () -> Unit, onClose: () -> Unit,
+    typing: PreviewTypingActions = PreviewTypingActions()) {
     val colors = EtaTheme.colors
     val controls = ui.controls
     val terminal = controls.mode == PreviewMode.Completed || controls.mode == PreviewMode.Incomplete
@@ -84,7 +88,7 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
     }
     Column(Modifier.fillMaxSize().etaElevation(EtaElevation.E3, EtaTheme.shapes.radiusXl)
         .clip(EtaTheme.shapes.radiusXl).background(colors.surface)
-        .border(1.dp, colors.outline, EtaTheme.shapes.radiusXl).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        .border(1.dp, colors.outline, EtaTheme.shapes.radiusXl).imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
             AndroidView(factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
                 update = { it.setImageDrawable(ui.appIcon) }, modifier = Modifier.size(24.dp))
@@ -122,6 +126,11 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
                     Modifier.align(Alignment.BottomCenter).padding(16.dp).testTag("preview_page_released"),
                     color = colors.textTertiary, style = EtaTheme.type.footnote, maxLines = 1)
             }
+        }
+        // 打字时只留画面和打字条：键盘占了半屏，其余的先让位。
+        if (ui.typing && controls.mode == PreviewMode.Manual) {
+            PreviewTypingBar(ui, typing)
+            return@Column
         }
         val hint = when {
             ui.inputFailed -> ui.hint.text
@@ -167,7 +176,8 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
                     enabled = controls.primaryEnabled, kind = EtaButtonKind.Primary, size = EtaButtonSize.Regular,
                     loading = controls.mode == PreviewMode.Handoff, minHeight = 48.dp, minWidth = 0.dp,
                     modifier = Modifier.weight(1f).testTag("preview_primary"))
-                controls.secondary.forEach { action ->
+                // 小窗放不下三个按钮，打字在放大以后才有（接管时会自动放大）。
+                controls.secondary.filter { it != PreviewAction.Type || ui.expanded }.forEach { action ->
                     PreviewSecondaryAction(action, controls.mode, controls.secondaryEnabled) { onAction(action) }
                 }
             }
@@ -181,6 +191,7 @@ internal fun previewActionLabel(action: PreviewAction, mode: PreviewMode): Strin
     PreviewAction.Pause -> R.string.overlay_pause
     PreviewAction.Resume -> R.string.overlay_resume
     PreviewAction.ReturnToAi -> R.string.preview_return_ai
+    PreviewAction.Type -> R.string.preview_type
     PreviewAction.Back -> R.string.preview_back
     PreviewAction.OpenApp -> R.string.background_open_app
     PreviewAction.Close -> R.string.action_close
@@ -196,6 +207,7 @@ private fun PreviewSecondaryAction(action: PreviewAction, mode: PreviewMode, ena
         PreviewAction.Pause -> EtaSymbols.Pause
         PreviewAction.Resume -> EtaSymbols.PlayArrow
         PreviewAction.ReturnToAi -> EtaSymbols.SmartToy
+        PreviewAction.Type -> EtaSymbols.Keyboard
         PreviewAction.Back -> EtaSymbols.ChevronLeft
         PreviewAction.OpenApp -> EtaSymbols.OpenInNew
         PreviewAction.Close -> EtaSymbols.Close

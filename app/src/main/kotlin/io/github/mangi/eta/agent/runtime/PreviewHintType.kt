@@ -23,6 +23,7 @@ internal enum class PreviewHintType(@param:StringRes val resourceId: Int, val re
     MovedManual(R.string.preview_hint_moved_manual),
     PageReleased(R.string.preview_hint_page_released),
     InputNotReady(R.string.preview_hint_input_not_ready),
+    NoEditor(R.string.preview_hint_no_editor),
     LeaseExpired(R.string.preview_hint_lease_expired),
     Failure(R.string.preview_hint_failure),
     ReadOnlyCompleted(R.string.preview_hint_read_only_completed, true),

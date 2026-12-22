@@ -11,7 +11,7 @@ internal fun previewVisualStatus(card: TaskNotificationState?, controllerPaused:
 
 internal enum class PreviewMode { Running, Paused, Manual, NeedsAttention, Handoff, Completed, Incomplete }
 
-internal enum class PreviewAction { TakeOver, Pause, Resume, ReturnToAi, Back, OpenApp, Close, OpenConversation, Wait }
+internal enum class PreviewAction { TakeOver, Pause, Resume, ReturnToAi, Type, Back, OpenApp, Close, OpenConversation, Wait }
 
 internal data class PreviewWindowState(
     val mode: PreviewMode,
@@ -44,7 +44,7 @@ internal object PreviewWindowMapper {
         )
 
         if (s.manual) return PreviewWindowState(
-            PreviewMode.Manual, PreviewAction.ReturnToAi, listOf(PreviewAction.Back),
+            PreviewMode.Manual, PreviewAction.ReturnToAi, listOf(PreviewAction.Type, PreviewAction.Back),
             primaryEnabled = canInteract, secondaryEnabled = frameInteractive, zoomEnabled = canInteract
         )
 

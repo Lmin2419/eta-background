@@ -280,7 +280,7 @@ public final class ShadowTools {
             case "screen_key": return eng("key", a);
             case "screen_input_state": return obs("input_state", new JSONObject(a.toString()).put("expectedPackage", openedPackage));
             case "screen_shot": return eng("shot", a);
-            case "screen_text": return obs("settext", a);
+            case "screen_text": return typeText(a);
             case "screen_click": return obs("click2", a);
             case "screen_wait": return obs(a.has("text") ? "wait" : "idle", a);
             case "screen_scroll": return obs("scroll", a);
@@ -289,6 +289,25 @@ public final class ShadowTools {
             case "screen_diag": return obs("diag", a);
             default: return "{\"ok\":false,\"error\":\"unknown tool\"}";
         }
+    }
+
+    /**
+     * 往后台应用里写字，依次试：无障碍节点 → 系统的输入连接 → 引擎粘贴。
+     * 微信这类应用不给节点；主屏上正打着字时输入连接又不归后台应用，只剩粘贴这条路。
+     * 指名了某个输入框时不换路，免得写到别的框里（节点拒绝写入、但已经拿到光标的除外）。
+     */
+    private String typeText(JSONObject a) throws Exception {
+        String text = a.optString("text");
+        // 接着写：没有节点就读不到原来的字，直接在光标处粘贴。
+        if (a.optBoolean("append")) return eng("paste", new JSONObject().put("text", text));
+        String response = obs("settext", new JSONObject(a.toString()).put("package", openedPackage));
+        JSONObject result = new JSONObject(response);
+        String code = result.optString("code");
+        boolean addressed = a.has("view_id") || a.has("viewId") || a.has("index");
+        boolean paste = "NO_EDITABLE".equals(code) ? !addressed
+                : "SET_TEXT_REJECTED".equals(code) && result.optBoolean("focused");
+        if (result.optBoolean("ok") || !paste || display <= 0) return response;
+        return eng("paste", new JSONObject().put("text", text).put("replace", true));
     }
 
     /** ④: 用默认显示屏的真实 width/height/densityDpi 补全 launch 请求（显式指定的不覆盖）。 */

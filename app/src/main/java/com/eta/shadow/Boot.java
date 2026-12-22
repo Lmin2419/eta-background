@@ -362,6 +362,9 @@ public final class Boot {
         if (list == null) return out;
         for (AccessibilityWindowInfo w : list) {
             if (out.size() >= limit) break;
+            // 键盘也显示在后台屏上（见引擎 keepKeyboardHere）：它的几十个键不是应用的内容，混进来会占满名额、
+            // 把当前应用认成输入法。有没有键盘由 dump 的 keyboard 单独说。
+            if (w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null) continue;
             ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<>();
@@ -432,10 +435,18 @@ public final class Boot {
                 .put("keyboard", new JSONObject().put("known", true).put("visible", keyboardVisible));
     }
 
+    private static final long EDITOR_WAIT_MS = 500;
+
     private static JSONObject typeIntoEditor(String text, String pkg) throws Exception {
         if (pkg.isEmpty() || !(service instanceof io.github.mangi.eta.agent.accessibility.AgentAccessibilityService)) return null;
-        io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.NodeActionResult result =
-                ((io.github.mangi.eta.agent.accessibility.AgentAccessibilityService) service).writeToEditor(text, true, pkg);
+        io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.NodeActionResult result;
+        // 刚点过输入框，系统接通输入要一小会儿。
+        long deadline = SystemClock.elapsedRealtime() + EDITOR_WAIT_MS;
+        while (true) {
+            result = ((io.github.mangi.eta.agent.accessibility.AgentAccessibilityService) service).writeToEditor(text, true, pkg);
+            if (result.getOk() || SystemClock.elapsedRealtime() >= deadline) break;
+            Thread.sleep(100);
+        }
         if (!result.getOk()) return null;
         boolean verified = Boolean.TRUE.equals(result.getVerified());
         JSONObject out = new JSONObject().put("ok", true).put("verified", verified).put("via", "input_connection");
@@ -530,6 +541,15 @@ public final class Boot {
         Bundle b = new Bundle();
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
         boolean ok = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+        if (!ok) {
+            // 有节点但不接受直接写（部分网页和自绘输入框）：先让它拿到光标，改走输入连接；还不行由调用方粘贴。
+            boolean focused = target.isFocused() || target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+                    || target.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            JSONObject typed = focused ? typeIntoEditor(text, req.optString("package")) : null;
+            if (typed != null) return typed;
+            return new JSONObject().put("ok", false).put("code", "SET_TEXT_REJECTED").put("focused", focused)
+                    .put("error", "这个输入框不接受直接写入");
+        }
 
         // performAction()==true only means the framework accepted the request; several
         // ROMs clamp or reformat the value afterwards, so read it back

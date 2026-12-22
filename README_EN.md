@@ -8,16 +8,15 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122205 · No more flash when the capsule collapses; redesigned capsule, power-button assistant, chat page and panels**
+**3.3.5 · 2026122206 · The capsule becomes an island around the camera; typing works on the background screen**
 
-- **Fixed: the floating capsule flashed at full size when it collapsed.**
-- **Floating capsule**: a small light pill that hugs its text instead of a fixed-width black bar; tap it and it grows into a card in place.
-- **Long-press power**: a soft light falls from the power button, spreads along the bottom, and the panel rises out of it.
-- **Chat page**: the composer is one piece, and sent messages fly up from it. Thinking level is now a slider, and "+" opens a panel with large icons.
-- **Colors**: buttons, fields and selections are black, white and gray. Coral is kept for links, checkmarks and the running ring.
-- Checked frame by frame on the dev machine; not yet verified on a real phone.
+- **Fixed: no keyboard on the background screen, and WeChat could not be typed into.** When you take over and tap a text box, a typing bar opens.
+- **Fixed: a white box left behind when the capsule collapsed, and two capsules stacked over the title.**
+- **Island**: the floating capsule is now black and wraps the camera. The clock and icons stay visible, the card opens below the status bar, and it tucks away when an app goes full screen.
+- **Camera position** can be corrected in Appearance, separately for each screen of a foldable.
+- Checked frame by frame and with tests on the dev machine; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122205.apk](https://github.com/Lmin2419/eta-background/actions/runs/51096514336) · [Changelog](etax/README.md#release-2026122205)
+[Changelog](etax/README.md#release-2026122206)
 
 ## What this branch adds
 

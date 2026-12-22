@@ -21,7 +21,9 @@ class PreviewWindowMapperTest {
             val actual = PreviewWindowMapper.map(input)
             assertEquals(expected.first, actual.mode)
             assertEquals(expected.second, actual.primary)
-            assertEquals(listOf(expected.third) + if (actual.mode in listOf(PreviewMode.Completed, PreviewMode.Incomplete)) listOf(PreviewAction.TakeOver) else emptyList(), actual.secondary)
+            // 接管时返回键前面还有「打字」（只在放大后显示）。
+            val typing = if (actual.mode == PreviewMode.Manual) listOf(PreviewAction.Type) else emptyList()
+            assertEquals(typing + expected.third + if (actual.mode in listOf(PreviewMode.Completed, PreviewMode.Incomplete)) listOf(PreviewAction.TakeOver) else emptyList(), actual.secondary)
             assertEquals(input.frameAvailable, actual.primaryEnabled)
             assertTrue(actual.secondaryEnabled)
         }

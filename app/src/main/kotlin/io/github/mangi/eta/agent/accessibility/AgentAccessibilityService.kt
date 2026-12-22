@@ -1051,6 +1051,32 @@ class AgentAccessibilityService : AccessibilityService() {
     fun writeToEditor(text: String, replace: Boolean, expectedPackage: String = ""): NodeActionResult =
         runNodeActionOnMainSync { editorWrite(text, replace, expectedPackage) }
 
+    /** 最近一次「某个应用的输入框开始接收输入」。预览窗口据此知道用户刚点的是不是输入框。 */
+    private data class EditorStart(val packageName: String, val at: Long)
+
+    @Volatile
+    private var editorStart: EditorStart? = null
+
+    override fun onCreateInputMethod(): InputMethod = object : InputMethod(this) {
+        override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+            super.onStartInput(attribute, restarting)
+            noteEditor(attribute)
+        }
+    }
+
+    internal fun noteEditor(attribute: EditorInfo) {
+        if (attribute.inputType == InputType.TYPE_NULL) return
+        editorStart = EditorStart(attribute.packageName.orEmpty(), SystemClock.elapsedRealtime())
+    }
+
+    /** [since] 之后，[pkg] 的输入框有没有开始接收输入。 */
+    fun editorStartedSince(pkg: String, since: Long): Boolean = editorStart?.let { it.packageName == pkg && it.at >= since } == true
+
+    /** 键盘正显示在这块屏上。 */
+    fun keyboardOn(displayId: Int): Boolean = runCatching {
+        windowsOnAllDisplays.get(displayId)?.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } == true
+    }.getOrDefault(false)
+
     private fun currentEditor(expectedPackage: String): Pair<InputMethod.AccessibilityInputConnection, EditorInfo>? {
         val method = inputMethod?.takeIf { it.currentInputStarted } ?: return null
         val info = method.currentInputEditorInfo?.takeIf { it.inputType != InputType.TYPE_NULL } ?: return null

@@ -1644,6 +1644,13 @@
   <string name="preview_handle">接管处理</string>
   <string name="preview_takeover">接管</string>
   <string name="preview_return_ai">交还 AI</string>
+  <string name="preview_type">打字</string>
+  <string name="preview_type_prompt">写进这个应用…</string>
+  <string name="preview_type_send">写进去</string>
+  <string name="preview_type_enter">回车</string>
+  <string name="preview_type_delete">退格</string>
+  <string name="preview_type_hide">收起键盘</string>
+  <string name="preview_hint_no_editor">先点一下要写的输入框，再写</string>
   <string name="preview_back">返回键</string>
   <string name="task_notice_running">%1$s</string>
   <string name="task_notice_attention">需要你</string>

@@ -70,6 +70,22 @@ public class BootGeometryTest {
         assertEquals("NO_NODES", call(request("click2").put("text", "不存在")).getString("code"));
         assertEquals("NO_NODE", call(request("tapnode").put("x", 50).put("y", 50)).getString("code"));
     }
+    @Test public void theKeyboardOnTheBackgroundScreenIsReportedButItsKeysAreNotPartOfTheApp() throws Exception {
+        AccessibilityNodeInfo key = AccessibilityNodeInfo.obtain(); key.setVisibleToUser(true); key.setText("Q");
+        key.setPackageName("com.samsung.android.honeyboard"); key.setBoundsInScreen(new android.graphics.Rect(0, 1600, 100, 1700));
+        AccessibilityWindowInfo keyboard = AccessibilityWindowInfo.obtain(); shadowOf(keyboard).setRoot(key);
+        shadowOf(keyboard).setType(AccessibilityWindowInfo.TYPE_INPUT_METHOD);
+        shadowOf(keyboard).setBoundsInScreen(new android.graphics.Rect(0, 1600, 1080, 2376));
+        AccessibilityNodeInfo root = AccessibilityNodeInfo.obtain(); root.setVisibleToUser(true); root.setPackageName("com.tencent.mm");
+        root.setBoundsInScreen(new android.graphics.Rect(0, 0, 1080, 2376));
+        AccessibilityWindowInfo app = AccessibilityWindowInfo.obtain(); shadowOf(app).setRoot(root);
+        shadowOf(app).setBoundsInScreen(new android.graphics.Rect(0, 0, 1080, 2376));
+        shadowOf(controller.get()).setWindowsOnDisplay(8, java.util.Arrays.asList(keyboard, app));
+        JSONObject result = call(request("dump"));
+        assertEquals(1, result.getInt("count"));
+        assertEquals("com.tencent.mm", result.getJSONArray("nodes").getJSONObject(0).getString("pkg"));
+        assertTrue(result.getJSONObject("keyboard").getBoolean("visible"));
+    }
     @Test public void rootCallbackUsesSnapshotWithoutRecursivelyQueryingTheWorker() throws Exception {
         Boot.rootQuery = request -> { throw new AssertionError("Root callback must not query its blocked worker"); };
         JSONObject request = request("tapnode"); request.remove("sessionId"); request.put("engineGeometry", geometry).put("x", 1).put("y", 1);

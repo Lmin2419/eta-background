@@ -23,6 +23,15 @@ final class ShellContext extends ContextWrapper {
         return android.os.Process.myUid() == SHELL_UID ? new ShellContext(system) : system;
     }
 
+    /**
+     * 剪贴板一律按 com.android.shell 的名义用。shell 有后台读剪贴板的权限；Root 身份下系统不核对包名，
+     * 而报 "android" 时系统会弹「已复制」浮窗。
+     */
+    static android.content.ClipboardManager clipboard(Context system) {
+        Context shell = system instanceof ShellContext ? system : new ShellContext(system);
+        return (android.content.ClipboardManager) shell.getSystemService(Context.CLIPBOARD_SERVICE);
+    }
+
     static boolean isShell() { return android.os.Process.myUid() == SHELL_UID; }
 
     @Override public String getPackageName() { return PACKAGE; }

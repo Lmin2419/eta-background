@@ -143,6 +143,66 @@ class TaskPreviewActivityTest {
         } finally { activity.destroy() }
     }
 
+    @Test fun typingGoesToTheBackgroundAppOneFrameAtATimeAndUnsentWordsComeBack() {
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
+        shadowOf(app.getSystemService(DisplayManager::class.java).getDisplay(0)).setState(Display.STATE_ON)
+        val activity = Robolectric.buildActivity(TaskPreviewActivity::class.java,
+            Intent(app, TaskPreviewActivity::class.java).putExtra("run_id", "typing").putExtra("package", "com.tencent.mm")).create()
+        val view = activity.get()
+        val sent = java.util.concurrent.CopyOnWriteArrayList<JSONObject>()
+        var reply = """{"ok":true}"""
+        view.engine = { command, args -> if (command == "preview_input") { sent += JSONObject(args); reply } else """{"ok":false,"code":"NO_FRAME"}""" }
+        fun field(name: String) = TaskPreviewActivity::class.java.getDeclaredField(name).apply { isAccessible = true }
+        fun focusable() = view.window.attributes.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
+        var frames = 0
+        fun nextFrame() = view.displayFrame(Bitmap.createBitmap(108, 240, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) },
+            JSONObject().put("displayId", 7).put("width", 1080).put("height", 2400).put("rotation", 0), "7:${++frames}:$frames:960")
+        fun until(what: String, done: () -> Boolean) {
+            val end = System.nanoTime() + 5_000_000_000L
+            while (!done() && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(2) }
+            assertTrue(what, done())
+        }
+        try {
+            // 没接管时按了也不抢输入焦点。
+            view.startTyping()
+            assertFalse(view.previewUi.typing); assertFalse(focusable())
+            field("visible").setBoolean(view, true)
+            field("manual").setBoolean(view, true)
+            nextFrame()
+            assertTrue(PreviewAction.Type in view.previewUi.controls.secondary)
+            view.performPreviewAction(PreviewAction.Type)
+            assertTrue(view.previewUi.typing); assertTrue("键盘要能打到这个窗口", focusable())
+
+            view.previewUi.draft = "晚上七点见"
+            view.typingActions.onSend()
+            repeat(3) { view.typingActions.onBackspace() }
+            until("先写字") { sent.size == 1 && field("busy").getBoolean(view).not() }
+            assertEquals("paste", sent[0].getString("action")); assertEquals("晚上七点见", sent[0].getString("text"))
+            assertEquals("", view.previewUi.draft)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
+            assertEquals("没有新画面之前不送下一次", 1, sent.size)
+            nextFrame()
+            until("连按三下退格并成一次") { sent.size == 2 && !field("busy").getBoolean(view) }
+            assertEquals(67, sent[1].getInt("code")); assertEquals(3, sent[1].getInt("count"))
+
+            reply = """{"ok":false,"code":"NO_FOCUSED_EDITABLE"}"""
+            nextFrame()
+            view.previewUi.draft = "没写进去的"
+            view.typingActions.onSend()
+            until("写不进去时把字还回来") { view.previewUi.draft == "没写进去的" }
+            assertTrue(view.previewUi.inputFailed || view.previewUi.hint.type == PreviewHintType.NoEditor)
+            assertEquals(PreviewHintType.NoEditor, view.previewUi.hint.type)
+
+            view.stopTyping()
+            assertFalse(view.previewUi.typing); assertFalse("收起后不再占着输入焦点", focusable())
+            assertTrue(field("autoTyping").getBoolean(view))
+            view.startTyping(); view.stopTyping()
+            assertFalse("什么都没写就收起：之后点输入框不再自动弹出", field("autoTyping").getBoolean(view))
+            view.displayFrame(null, null, "clear")
+        } finally { activity.destroy() }
+    }
+
     @Test fun aFreshFrameDoesNotEraseThePreviousInputFailure() {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)

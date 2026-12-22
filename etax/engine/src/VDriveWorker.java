@@ -818,7 +818,7 @@ class VDriveWorker implements VDrive.Worker {
 
     static boolean isMutatingInput(String command) {
         return "tap".equals(command) || "press".equals(command) || "drag".equals(command)
-                || "swipe".equals(command) || "text".equals(command) || "key".equals(command)
+                || "swipe".equals(command) || "text".equals(command) || "paste".equals(command) || "key".equals(command)
                 || "click2".equals(command) || "tapnode".equals(command) || "settext".equals(command)
                 || "scroll".equals(command);
     }
@@ -1080,6 +1080,7 @@ class VDriveWorker implements VDrive.Worker {
             case "drag": return drag(req);
             case "swipe": return swipe(req);
             case "text": return text(req);
+            case "paste": return paste(req);
             case "key": return key(req);
             case "shot": return shot(req);
             case "handover": return handover(req);
@@ -1327,6 +1328,7 @@ class VDriveWorker implements VDrive.Worker {
         o.put("homeDisplay", homeDisplay);
         o.put("taskOnDisplay", vd != null && hasTaskOnDisplay());
         o.put("focusedPkg", focusedPkg());
+        o.put("imePolicy", imePolicy);
         o.put("lastError", lastError).put("lastErrorPkg", launchedPkg);
         if (vd != null) {
             Display d = vd.getDisplay();
@@ -1355,25 +1357,35 @@ class VDriveWorker implements VDrive.Worker {
         return 560;
     }
 
+    /**
+     * 取走最新一帧，有新画面才返回 true。平时由回调调用；命令占着 work 线程时回调排不上队，
+     * 要看「画面有没有变」的命令（粘贴写字）自己来取。
+     */
+    private boolean takeFrame(Frame fr, ImageReader source) {
+        Image img = null;
+        try {
+            img = source.acquireLatestImage();
+            if (img == null) return false;
+            if (fr.image != null) fr.image.close();
+            fr.image = img;
+            fr.geometry = geometry(displayId);
+            fr.receivedAt = SystemClock.elapsedRealtime();
+            img = null;
+            frameOk++;
+            return true;
+        } catch (Throwable t) {
+            if (frameErr++ < 3) log("frame error: " + t);
+            return false;
+        } finally { if (img != null) img.close(); }
+    }
+
     private Frame createCapture() {
         final Frame fr = new Frame();
         final ImageReader capture = ImageReader.newInstance(W, H, PixelFormat.RGBA_8888, 3);
         try {
             capture.setOnImageAvailableListener(r -> {
                 if (reader != r || orphanAt > 0 && previewUntil <= SystemClock.elapsedRealtime() || retired) return;
-                Image img = null;
-                try {
-                    img = r.acquireLatestImage();
-                    if (img == null) return;
-                    if (fr.image != null) fr.image.close();
-                    fr.image = img;
-                    fr.geometry = geometry(displayId);
-                    fr.receivedAt = SystemClock.elapsedRealtime();
-                    img = null;
-                    frameOk++;
-                } catch (Throwable t) {
-                    if (frameErr++ < 3) log("frame error: " + t);
-                } finally { if (img != null) img.close(); }
+                takeFrame(fr, r);
             }, work);
         } catch (Throwable failure) {
             try { capture.close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
@@ -1443,6 +1455,31 @@ class VDriveWorker implements VDrive.Worker {
         if (vd == null || vd.getDisplay() == null) throw new IllegalStateException("virtual display creation returned no display");
         displayId = vd.getDisplay().getDisplayId();
         log("virtual display " + displayId + " flags = 0x" + Integer.toHexString(flags));
+        keepKeyboardHere(displayId);
+    }
+
+    /** 0 = 键盘显示在这块屏自己身上（WindowManager.DISPLAY_IME_POLICY_LOCAL）。 */
+    private static final int IME_POLICY_LOCAL = 0;
+    /** 最近一次设置的结果，随 status 一起给出，方便查「后台屏调不出输入法」。 */
+    volatile String imePolicy = "unset";
+
+    /**
+     * 虚拟屏默认把键盘甩到主屏：后台应用一点输入框，键盘要么冒在用户正看着的屏上，要么根本不出来
+     * （2026-12-22 Fold7 微信）。scrcpy 的 --display-ime-policy=local 也是调这个接口。
+     */
+    void keepKeyboardHere(int id) {
+        try {
+            Object wm = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null);
+            Method set = wm.getClass().getMethod("setDisplayImePolicy", int.class, int.class);
+            set.setAccessible(true);
+            set.invoke(wm, id, IME_POLICY_LOCAL);
+            imePolicy = "local";
+        } catch (Throwable error) {
+            Throwable cause = error instanceof java.lang.reflect.InvocationTargetException && error.getCause() != null
+                    ? error.getCause() : error;
+            imePolicy = "failed:" + cause.getClass().getSimpleName();
+            log("keyboard policy on display " + id + " not applied: " + cause);
+        }
     }
 
     /** 系统把新屏交给无障碍服务是异步的，名单里没有时再等几次（最多约半秒）。 */
@@ -2104,14 +2141,134 @@ class VDriveWorker implements VDrive.Worker {
         int did = req.optInt("displayId", displayId);
         if (did != 0 && !hasTaskOnDisplay()) return fail("NO_TASK_ON_DISPLAY", "display " + did + " is empty");
         int code = req.getInt("code");
-        long now = SystemClock.uptimeMillis();
-        KeyEvent down = new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0);
-        keySetDisplay.invoke(down, did);
-        injectEvent(down);
-        KeyEvent up = new KeyEvent(now, now + 20, KeyEvent.ACTION_UP, code, 0);
-        keySetDisplay.invoke(up, did);
-        injectEvent(up);
+        int count = Math.max(1, Math.min(MAX_KEY_REPEAT, req.optInt("count", 1)));
+        for (int i = 0; i < count; i++) pressKey(did, code, 0);
         return new JSONObject().put("ok", true);
+    }
+
+    private static final int MAX_KEY_REPEAT = 50;
+
+    /** 往指定屏的焦点窗口按一下键，[meta] 是组合键（Ctrl 等）。 */
+    void pressKey(int did, int code, int meta) throws Exception {
+        long now = SystemClock.uptimeMillis();
+        for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            KeyEvent event = new KeyEvent(now, action == KeyEvent.ACTION_DOWN ? now : now + 20, action, code, 0, meta,
+                    KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_KEYBOARD);
+            keySetDisplay.invoke(event, did);
+            injectEvent(event);
+        }
+    }
+
+    /** 粘贴后最多等这么久看画面有没有变；光标每半秒闪一次，等满它就能分清「有没有输入焦点」。 */
+    private static final long PASTE_WAIT_MS = 700;
+    /** 剪贴板至少留这么久再还回去：网页和 Flutter 是收到粘贴以后才异步去读的。 */
+    private static final long PASTE_HOLD_MS = 260;
+    private static final int CTRL = KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON;
+
+    /**
+     * 不经过输入法的写字通道：字先放进剪贴板，往这块屏的光标处按一下「粘贴」，再把用户原来的剪贴板还回去。
+     *
+     * 系统同一时刻只有一个输入法连接，主屏上一打字，后台应用的那份就断了；微信这类应用又不给无障碍节点。
+     * 按键是按屏送的，只要后台应用的输入框还有光标就写得进去。replace 先全选；空字 + replace 就是清空。
+     * 写没写进去读不回来，只能看画面有没有动：一点没动就是没有输入焦点。
+     */
+    JSONObject paste(JSONObject req) throws Exception {
+        if (!req.has("text")) return fail("BAD_ARGUMENT", "text is required");
+        int did = req.optInt("displayId", displayId);
+        // 只服务后台屏：绝不往用户正看着的主屏上粘贴。
+        if (did <= 0 || !hasTaskOnDisplay()) return fail("NO_TASK_ON_DISPLAY", "display " + did + " is empty");
+        String text = req.getString("text");
+        boolean replace = req.optBoolean("replace", false);
+        if (text.isEmpty() && !replace) return fail("BAD_ARGUMENT", "text is empty");
+        if (replace) {
+            pressKey(did, KeyEvent.KEYCODE_A, CTRL);
+            sleepCancellable(80);
+        }
+        Boolean changed;
+        if (text.isEmpty()) {
+            settleFrames(did);
+            pressKey(did, KeyEvent.KEYCODE_DEL, 0);
+            changed = frameMoved(did, 0);
+        } else {
+            android.content.ClipData saved = readClip();
+            String label = "pang-typing-" + SystemClock.elapsedRealtimeNanos();
+            if (!writeClip(hidden(android.content.ClipData.newPlainText(label, text), true)))
+                return fail("CLIPBOARD_UNAVAILABLE", "剪贴板写不进去，这次没有写字").put("operationMayHaveRun", false);
+            try {
+                settleFrames(did);
+                pressKey(did, KeyEvent.KEYCODE_PASTE, 0);
+                changed = frameMoved(did, PASTE_HOLD_MS);
+            } finally { giveBackClip(label, saved); }
+        }
+        if (Boolean.FALSE.equals(changed))
+            return fail("NO_FOCUSED_EDITABLE", "画面没有变化：这块屏上没有正在输入的输入框，先点一下要写的输入框")
+                    .put("operationMayHaveRun", true).put("displayId", did);
+        return new JSONObject().put("ok", true).put("chars", text.length()).put("via", "paste")
+                .put("verified", false).put("displayId", did)
+                .put("warning", "文字是粘贴进去的，这个应用不让读回，请看画面核对");
+    }
+
+    /** 把已经到了的画面先收掉，之后再来的才算「变了」。 */
+    private void settleFrames(int did) {
+        Frame fr = frames.get(did);
+        if (fr != null && reader != null && did == displayId) takeFrame(fr, reader);
+    }
+
+    /** true = 有新画面，false = 一直没动，null = 这会儿没在采集、说不清。 */
+    Boolean frameMoved(int did, long holdMs) throws Exception {
+        Frame fr = frames.get(did);
+        boolean watching = fr != null && reader != null && did == displayId;
+        long start = SystemClock.elapsedRealtime();
+        boolean moved = false;
+        while (true) {
+            if (watching && !moved) moved = takeFrame(fr, reader);
+            long spent = SystemClock.elapsedRealtime() - start;
+            if (spent >= PASTE_WAIT_MS || (moved || !watching) && spent >= holdMs) break;
+            sleepCancellable(40);
+        }
+        return watching ? moved : null;
+    }
+
+    /** 剪贴板按 com.android.shell 的名义用：它有后台读取权限，Root 身份也认这个包名（scrcpy 同）。 */
+    private android.content.ClipboardManager clipboard() { return ShellContext.clipboard(ctx); }
+
+    android.content.ClipData readClip() {
+        try { return clipboard().getPrimaryClip(); }
+        catch (Throwable error) { log("clipboard read failed: " + error); return null; }
+    }
+
+    boolean writeClip(android.content.ClipData clip) {
+        try { clipboard().setPrimaryClip(clip); return true; }
+        catch (Throwable error) { log("clipboard write failed: " + error); return false; }
+    }
+
+    /** 剪贴板里现在那份的标签；空的时候是 null。 */
+    String clipLabel() {
+        android.content.ClipDescription now = clipboard().getPrimaryClipDescription();
+        return now == null ? null : String.valueOf(now.getLabel());
+    }
+
+    void clearClip() { clipboard().clearPrimaryClip(); }
+
+    /** 不弹系统的「已复制」浮窗；[secret] 时输入法和剪贴板历史也不展示内容。 */
+    static android.content.ClipData hidden(android.content.ClipData clip, boolean secret) {
+        android.content.ClipDescription description = clip.getDescription();
+        android.os.PersistableBundle extras = description.getExtras() == null
+                ? new android.os.PersistableBundle() : new android.os.PersistableBundle(description.getExtras());
+        extras.putBoolean("com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY", true);
+        if (secret) extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+        description.setExtras(extras);
+        return clip;
+    }
+
+    /** 还回用户原来的剪贴板；期间用户自己又复制了别的，就不动。读不到原来的就清空，不把写过的字留在里面。 */
+    private void giveBackClip(String label, android.content.ClipData saved) {
+        try {
+            String now = clipLabel();
+            if (now != null && !label.equals(now)) return;
+            if (saved != null && writeClip(hidden(saved, false))) return;
+            clearClip();
+        } catch (Throwable error) { log("clipboard restore failed: " + error); }
     }
 
     /**
@@ -2179,6 +2336,9 @@ class VDriveWorker implements VDrive.Worker {
         // the observer answered with a real reason: pass it through unchanged
         String code = a.optString("code", "");
         if ("NO_EDITABLE".equals(code)) {
+            // 没指名写哪个框：可能只是这个应用不给节点，光标其实已经在输入框里了，直接粘贴。
+            if (did > 0 && !req.has("viewId") && !req.has("index"))
+                return paste(new JSONObject().put("displayId", did).put("text", s).put("replace", true));
             return new JSONObject().put("ok", false).put("code", "NO_EDITABLE")
                     .put("error", "no input field found; tap the box first, or pass view_id/index")
                     .put("displayId", did);
@@ -2359,10 +2519,11 @@ class VDriveWorker implements VDrive.Worker {
             JSONObject invalid = ScreenGeometry.check(req.optJSONObject("expectedGeometry"), geometry);
             if (invalid != null) return invalid;
             String action = req.optString("action");
-            if (!java.util.Arrays.asList("tap", "press", "swipe", "key").contains(action))
+            if (!java.util.Arrays.asList("tap", "press", "swipe", "key", "paste").contains(action))
                 return fail("BAD_ARGUMENT", "不支持此接管操作");
-            if (action.equals("key") && req.optInt("code") != KeyEvent.KEYCODE_BACK)
-                return fail("BAD_ARGUMENT", "接管仅支持目标屏返回键");
+            if (action.equals("key") && !java.util.Arrays.asList(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DEL,
+                    KeyEvent.KEYCODE_ENTER).contains(req.optInt("code")))
+                return fail("BAD_ARGUMENT", "接管只支持目标屏的返回、退格和回车");
             req.put("displayId", displayId).put("coordinateSpace", "display");
             JSONObject ready = awaitInputReady(displayId, current.pkg, req, 1200);
             if (!ready.optBoolean("ready")) return fail("INPUT_NOT_READY", "目标窗口未就绪").put("operationMayHaveRun", false);

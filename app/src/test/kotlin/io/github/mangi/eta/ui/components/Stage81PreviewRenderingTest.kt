@@ -90,6 +90,45 @@ class Stage81PreviewRenderingTest {
         finally { panel.close(); owner.pause().stop().destroy(); frame.recycle() }
     }
 
+    /** 接管时的打字条：没写字是退格和回车，写了字换成写进去；画面照样留着。 */
+    @Test fun typingBarKeepsThePictureAndSwapsItsKeys() {
+        val owner = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val ui = PreviewPresentation().apply {
+            appName = "微信"; appIcon = owner.get().getDrawable(R.drawable.ic_eta_mark); manual = true; expanded = true; frameReady = true
+            controls = PreviewWindowMapper.map(PreviewSnapshot(TaskVisualStatus.Running, true, false, false, false, false, true, false, true))
+        }
+        val frame = Bitmap.createBitmap(270, 600, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.rgb(237, 237, 237))
+            Canvas(this).drawRect(12f, 548f, 200f, 588f, Paint().apply { color = android.graphics.Color.WHITE })
+        }
+        val picture = TaskPreviewImageView(owner.get()).apply { setImageBitmap(frame) }
+        val pressed = mutableListOf<String>()
+        val panel = Stage3TestPanel(owner.get(), true) {
+            AgentAppTheme(AppearanceSettings(themeMode = AppearanceThemeMode.DARK), false) {
+                Box(Modifier.width(360.dp).height(620.dp).padding(8.dp)) {
+                    EtaPreviewWindow(ui, picture, { pressed += it.name }, {}, {}, PreviewTypingActions(
+                        onSend = { pressed += "send" }, onBackspace = { pressed += "back" }, onEnter = { pressed += "enter" }, onClose = { pressed += "close" }))
+                }
+            }
+        }
+        fun tag(name: String) = panel.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == name }
+        fun press(name: String) = requireNotNull(tag(name)) { name }.config[SemanticsActions.OnClick].action!!.invoke()
+        try {
+            panel.advance(35); panel.capture("preview-manual")
+            assertNull(tag("preview_typing"))
+            ui.typing = true; panel.advance(35); panel.capture("preview-typing-empty")
+            assertNotNull(tag("preview_frame")); assertNull("打字时底下的按钮让位", tag("preview_actions"))
+            press("preview_typing_backspace"); press("preview_typing_enter"); press("preview_typing_close")
+            assertNull(tag("preview_typing_send"))
+            ui.draft = "晚上七点老地方见，我带两瓶水"; panel.advance(35); panel.capture("preview-typing-draft")
+            assertNull(tag("preview_typing_backspace")); press("preview_typing_send")
+            assertEquals(listOf("back", "enter", "close", "send"), pressed)
+            ui.inputFailed = true; ui.hint.text = owner.get().getString(R.string.preview_hint_no_editor)
+            panel.advance(35); panel.capture("preview-typing-failed")
+            assertEquals("先点一下要写的输入框，再写", text(requireNotNull(tag("preview_typing_hint"))))
+        } finally { panel.close(); owner.pause().stop().destroy(); frame.recycle() }
+    }
+
     @Test fun screenshotMatrix() {
         for (case in cases) for (dark in listOf(false, true)) render(case, dark) { panel, _, _, _, _, _ ->
             panel.capture("stage81-${case.name}-${if (dark) "dark" else "light"}")
