@@ -71,6 +71,18 @@ class CapsuleMotionFramesTest {
             val open = pill()
             assertEquals("上边不动", wide.top, open.top, 0.5f)
             assertTrue(open.width > wide.width && open.height > wide.height * 3)
+            // 收起：每一帧都不比上一帧大，走完正好是原来那粒药丸，中间没有「先变成一条宽的」。
+            expanded = false
+            var last = open
+            repeat(60) { frame ->
+                panel.advance(1)
+                val now = pill()
+                assertTrue("收起第 $frame 帧又变大了：$last → $now", now.width <= last.width + 1f && now.height <= last.height + 1f)
+                if (now.height < wide.height + 4f) assertTrue("高度收完了宽度还没收：$now", now.width < wide.width * 1.15f)
+                last = now
+            }
+            assertEquals("收回原来那么宽", wide.width, last.width, 1f)
+            assertEquals("收回一行高", wide.height, last.height, 1f)
             assertEquals("停稳后报出的高度含上下留白", open.height + (CapsuleMetrics.MARGIN_TOP_DP + CapsuleMetrics.MARGIN_BOTTOM_DP) * 2f, reported.toFloat(), 2f)
         } finally { panel.close(); host.pause().stop().destroy() }
     }

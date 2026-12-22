@@ -56,6 +56,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayCapsule
 import io.github.mangi.eta.agent.overlay.CapsuleFrame
 import io.github.mangi.eta.agent.overlay.CapsuleMetrics
 import io.github.mangi.eta.agent.overlay.capsuleCopy
+import io.github.mangi.eta.agent.overlay.resizeInOneFrame
 import io.github.mangi.eta.agent.overlay.AgentOverlayClearance
 import io.github.mangi.eta.agent.overlay.AgentResultCard
 import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
@@ -1765,6 +1766,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = statusBarHeightPx()
             windowAnimations = 0
+            resizeInOneFrame()
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
     }

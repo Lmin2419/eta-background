@@ -78,6 +78,7 @@ internal class DesktopCapsuleWindow(
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             y = statusBarHeightPx()
             windowAnimations = 0
+            resizeInOneFrame()
         }
         runCatching { windowManager.addView(created, layout) }.onSuccess { view = created; params = layout }
     }

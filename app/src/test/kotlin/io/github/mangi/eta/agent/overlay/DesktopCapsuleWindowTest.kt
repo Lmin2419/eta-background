@@ -60,7 +60,11 @@ class DesktopCapsuleWindowTest {
         val manager = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(WindowManager::class.java)) { _, method, args ->
             fun size(): IntSize = (args[1] as ViewGroup.LayoutParams).let { IntSize(it.width, it.height) }
             when (method.name) {
-                "addView" -> { windowSize.value = size(); null }
+                "addView" -> {
+                    // 系统的移动动画开着时，收起会先挪旧画面再换新画面，闪一下大的（2026-12-22 真机反馈）。
+                    org.junit.Assert.assertFalse((args[1] as WindowManager.LayoutParams).canPlayMoveAnimation())
+                    windowSize.value = size(); null
+                }
                 "updateViewLayout" -> { resizes++; windowSize.value = size(); null }
                 "removeView" -> { removed++; content.value = null; null }
                 "getCurrentWindowMetrics" -> activity.windowManager.currentWindowMetrics

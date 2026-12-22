@@ -3,8 +3,10 @@ package io.github.mangi.eta.agent.overlay
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowManager
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.ceil
 
@@ -100,3 +102,21 @@ internal class CapsuleFrame(
         const val SHRINK_DELAY_MS = 450L
     }
 }
+
+/**
+ * 窗口大小一变，居中的胶囊左边缘就跟着挪。系统默认会替它播一段「移动动画」，并且先把旧画面挪过去、再等新画面，
+ * 收起时就会有大一号的影子闪一下（2026-12-22 真机反馈）。关掉以后系统把「换位置」和「换画面」放在同一帧里做。
+ */
+internal fun WindowManager.LayoutParams.resizeInOneFrame() {
+    if (Build.VERSION.SDK_INT >= 34) {
+        setCanPlayMoveAnimation(false)
+        return
+    }
+    // Android 13 上同一个开关还没有公开方法；拿不到时只是退回系统默认的动画。
+    runCatching {
+        val flags = WindowManager.LayoutParams::class.java.getField("privateFlags")
+        flags.setInt(this, flags.getInt(this) or PRIVATE_FLAG_NO_MOVE_ANIMATION)
+    }
+}
+
+private const val PRIVATE_FLAG_NO_MOVE_ANIMATION = 0x40
