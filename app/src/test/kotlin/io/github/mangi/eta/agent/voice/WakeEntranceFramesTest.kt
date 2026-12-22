@@ -35,6 +35,36 @@ class WakeEntranceFramesTest {
     @Test fun lightWake() = frames("light", dark = false)
     @Test fun darkWake() = frames("dark", dark = true)
 
+    /** 面板停稳后的几种样子：打字、说话、按住说话、识别中、有对话时说话。 */
+    @Test @Config(qualifiers = "zh-rCN-w384dp-h560dp-xhdpi") fun panelStates() {
+        DeviceModeScreens.initEnvironment()
+        val spoken = "明天早上八点提醒我带合同，顺便看看去公司的路上堵不堵"
+        val chat = EtaVoiceUiState(messages = listOf(io.github.mangi.eta.ui.model.UserMessageUi("u", "总结当前屏幕"),
+            io.github.mangi.eta.ui.model.AgentMessageUi("a", "这是一张快递单，今天下午四点前送到。")))
+        val cases = listOf(
+            Triple("typing", EtaVoiceUiState(), EtaSpeechState()) to "",
+            Triple("speaking", EtaVoiceUiState(), EtaSpeechState(phase = EtaSpeechPhase.LISTENING)) to spoken,
+            Triple("holding", EtaVoiceUiState(), EtaSpeechState(phase = EtaSpeechPhase.LISTENING, holdToTalk = true)) to "",
+            Triple("recognizing", EtaVoiceUiState(), EtaSpeechState(phase = EtaSpeechPhase.RECOGNIZING)) to spoken,
+            Triple("follow-up", chat, EtaSpeechState(phase = EtaSpeechPhase.LISTENING)) to "几点送到",
+        )
+        for (dark in listOf(false, true)) for ((case, text) in cases) {
+            val (name, state, speech) = case
+            val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+            val panel = Stage3TestPanel(host.get(), dark = dark, reduceMotion = false) {
+                Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF121212) else Color(0xFFF4F4F2)))
+                EtaVoicePanel(speechLevel = { .5f }, state = state, input = text, speech = speech,
+                    recognitionEnabled = true, entranceComplete = true, onEntranceFinished = {},
+                    onContentReady = {}, onInputFocus = {}, onMicrophone = {}, onCancelSpeech = {}, onFinishSpeech = {},
+                    onDownloadModel = {}, onOpenSpeechSettings = {}, onKeyboard = {}, inputFocusRequestKey = -1,
+                    canOpenConversation = state.messages.isNotEmpty(), handoffRunning = false, exitRequested = false, onInputChange = {},
+                    onSuggestionClick = {}, onSubmit = {}, onStop = {}, onClose = {}, onOpenConversation = {})
+            }
+            try { panel.advance(120); panel.capture("wake-panel-$name-${if (dark) "dark" else "light"}") }
+            finally { panel.close(); host.pause().stop().destroy() }
+        }
+    }
+
     private fun frames(name: String, dark: Boolean) {
         DeviceModeScreens.initEnvironment()
         val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
@@ -57,7 +87,7 @@ class WakeEntranceFramesTest {
         }
         try {
             var frame = 0
-            for (target in listOf(1, 4, 8, 12, 16, 20, 25, 30, 40, 50, 70, 100)) {
+            for (target in listOf(3, 6, 9, 12, 15, 18, 22, 27, 34, 45, 100)) {
                 panel.advance(target - frame)
                 frame = target
                 panel.capture("wake-$name-${frame.toString().padStart(3, '0')}")

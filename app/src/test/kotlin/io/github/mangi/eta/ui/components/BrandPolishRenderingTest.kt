@@ -53,11 +53,11 @@ class BrandPolishRenderingTest {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceAround) {
                         Text("语音波形", color = EtaTheme.colors.textSecondary)
-                        EtaAssistantWave(true, { .65f }, Modifier.size(80.dp), ring = true)
+                        AssistantWaveform(true, { .6f }, Modifier.size(200.dp, 28.dp))
                     }
                     Box(Modifier.fillMaxWidth().height(140.dp).background(EtaTheme.colors.surface)) {
                         Text("助手边缘流光", Modifier.padding(16.dp), color = EtaTheme.colors.textSecondary)
-                        EtaAssistantEdgeGlow(true, {})
+                        EtaAssistantGlow(true, {})
                     }
                     // 2026111617：任务流光「标准」与「柔和」两档并排对照。
                     Row(Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

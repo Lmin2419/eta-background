@@ -132,7 +132,7 @@ class EtaVoicePanelTouchTest {
     fun exitDuringTextRevealCancelsPendingKeyboardRequest() =
         withPanel(recognitionEnabled = false, initialFrames = 1) { panel ->
             panel.gainWindowFocus()
-            panel.advanceUntil { panel.entrances == 1 }
+            panel.advanceUntil { panel.hasTextInput() }
             panel.advance(1)
             panel.exitRequested.value = true
             panel.advance()
@@ -185,19 +185,15 @@ class EtaVoicePanelTouchTest {
     fun disabledRecognitionWaitsForBothWakeAndContentRevealBeforeKeyboard() =
         withPanel(recognitionEnabled = false, initialFrames = 1) { panel ->
             panel.gainWindowFocus()
-            panel.advance(20)
-            assertEquals(0, panel.entrances)
-            assertEquals(0, panel.keyboardShows)
-            assertFalse(panel.hasTextInput())
+            panel.advance(4)
+            assertFalse("光还没落到底部，面板不出来", panel.hasTextInput())
             assertFalse(panel.hasMicrophone())
-            panel.advanceUntil { panel.entrances == 1 }
-            panel.advance(1)
-            assertEquals(1, panel.entrances)
-            assertTrue(panel.hasTextInput())
-            assertEquals("输入栏尚在显现时不能交接焦点，实际显现耗时=${panel.revealDurationMs}", 0, panel.contentReveals)
+            panel.advanceUntil { panel.hasTextInput() }
+            assertEquals("打字模式也不等光走完，面板先出来", 0, panel.entrances)
+            assertEquals("面板还在动时不能交接焦点", 0, panel.contentReveals)
             assertEquals(0, panel.keyboardShows)
             panel.advanceUntil { panel.contentReveals == 1 }
-            assertTrue("显现应形成可感知的独立阶段", panel.revealDurationMs >= 300)
+            assertEquals("光走完、面板停稳才交出焦点", 1, panel.entrances)
             panel.advance(8)
             assertEquals(1, panel.contentReveals)
             assertTrue("入场结束后输入框应取得焦点", panel.textInputFocused())
@@ -225,9 +221,8 @@ class EtaVoicePanelTouchTest {
     fun dismissingDuringTextRevealDoesNotRequestKeyboardLater() =
         withPanel(recognitionEnabled = false, initialFrames = 1) { panel ->
             panel.gainWindowFocus()
-            panel.advanceUntil { panel.entrances == 1 }
+            panel.advanceUntil { panel.hasTextInput() }
             panel.advance(1)
-            assertEquals(1, panel.entrances)
             assertEquals(0, panel.contentReveals)
             panel.close()
             panel.advance()
@@ -239,7 +234,7 @@ class EtaVoicePanelTouchTest {
     fun manualInputFocusDuringRevealCancelsAutomaticKeyboardRequest() =
         withPanel(recognitionEnabled = false, initialFrames = 1) { panel ->
             panel.gainWindowFocus()
-            panel.advanceUntil { panel.entrances == 1 }
+            panel.advanceUntil { panel.hasTextInput() }
             panel.advance(1)
             panel.focusTextInput()
             panel.advance(3)
@@ -337,8 +332,6 @@ class EtaVoicePanelTouchTest {
         private val inputFocusRequestKey = mutableStateOf(-1)
         var entrances = 0
         var contentReveals = 0
-        private var wakeFinishedAt = 0L
-        var revealDurationMs = 0L
         private var inputActivated = false
         var keyboardShows = 0
         var microphoneStarts = 0
@@ -373,12 +366,10 @@ class EtaVoicePanelTouchTest {
                             entranceComplete = entranceComplete.value,
                             onEntranceFinished = {
                                 entrances++
-                                wakeFinishedAt = SystemClock.uptimeMillis()
                                 entranceComplete.value = true
                             },
                             onContentReady = {
                                 contentReveals++
-                                revealDurationMs = SystemClock.uptimeMillis() - wakeFinishedAt
                                 if (!this.recognitionEnabled.value && !inputActivated) inputFocusRequestKey.value++
                             },
                             onInputFocus = { inputActivated = true },

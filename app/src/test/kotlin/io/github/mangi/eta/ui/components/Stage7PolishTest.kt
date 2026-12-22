@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.runtime.*
-import io.github.mangi.eta.agent.voice.EtaAssistantEdgeGlow
+import io.github.mangi.eta.agent.voice.EtaAssistantGlow
 import io.github.mangi.eta.ui.model.*
 import io.github.mangi.eta.ui.navigation.*
 import io.github.mangi.eta.ui.screens.tasks.ActiveTaskCard
@@ -73,7 +73,7 @@ class Stage7PolishTest {
         var shown by mutableStateOf(false)
         var arrivals = 0
         val panel = Stage3TestPanel(owner.get()) {
-            EtaAssistantEdgeGlow(true, { arrivals++ })
+            EtaAssistantGlow(true, { arrivals++ })
             EtaAnimatedVisibility(shown, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                 Box(Modifier.size(100.dp).testTag("fade_target"))
             }

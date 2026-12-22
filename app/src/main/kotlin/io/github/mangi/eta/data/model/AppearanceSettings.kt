@@ -134,11 +134,9 @@ enum class AppearanceGlowIntensity(
     val haloWidthDp: Float,
     val lineAlpha: Float,
     val lineWidthDp: Float,
-    /** 语音面板唤醒光效整体透明度倍数。 */
-    val wakeAlpha: Float,
 ) {
-    SOFT("soft", haloAlpha = 0.22f, haloWidthDp = 8f, lineAlpha = 0.6f, lineWidthDp = 2f, wakeAlpha = 0.5f),
-    STANDARD("standard", haloAlpha = 0.55f, haloWidthDp = 14f, lineAlpha = 0.95f, lineWidthDp = 3f, wakeAlpha = 1f);
+    SOFT("soft", haloAlpha = 0.22f, haloWidthDp = 8f, lineAlpha = 0.6f, lineWidthDp = 2f),
+    STANDARD("standard", haloAlpha = 0.55f, haloWidthDp = 14f, lineAlpha = 0.95f, lineWidthDp = 3f);
 
     companion object {
         fun fromPersistedValue(value: String?): AppearanceGlowIntensity =

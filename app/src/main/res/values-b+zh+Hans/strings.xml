@@ -265,7 +265,8 @@
   <string name="conversation_persistence_failed">无法保存对话，请重试</string>
   <string name="system_notice_interrupted">任务已中断。已保留部分输出，未自动重试尚未完成的操作。</string>
   <string name="tool_status_unknown">结果未知</string>
-  <string name="voice_listening">聆听中...</string>
+  <string name="voice_listening">在听…</string>
+  <string name="voice_say_something">说说要做什么</string>
   <string name="voice_processing">正在处理…</string>
   <string name="voice_tap_to_speak">点击说话</string>
   <string name="voice_speech_unavailable">语音识别不可用</string>
@@ -288,7 +289,6 @@
   <string name="voice_request_failed">请求失败，请重试。</string>
   <string name="overlay_supplement">补充</string>
   <string name="overlay_capsule_toggle">%1$s，点击展开控制</string>
-  <string name="overlay_supplement_hint">补充指令，PANG 会继续当前任务</string>
   <string name="overlay_send">发送</string>
   <string name="overlay_stopping">停止中</string>
   <string name="overlay_paused">已暂停</string>
@@ -1223,7 +1223,7 @@
   <string name="voice_no_speech">没有听清，请点击麦克风重试，或改用键盘输入</string>
   <string name="voice_use_keyboard">切换键盘输入</string>
   <string name="voice_finish_speech">结束录音并发送</string>
-  <string name="voice_recognizing">识别中...</string>
+  <string name="voice_recognizing">识别中…</string>
   <string name="speech_settings_title">语音</string>
   <string name="speech_recognition_title">语音识别</string>
   <string name="speech_synthesis_title">语音播报</string>

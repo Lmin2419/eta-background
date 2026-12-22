@@ -2,14 +2,14 @@ package io.github.mangi.eta.agent.voice
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -23,8 +23,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -33,61 +33,61 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.sp
-import io.github.mangi.eta.ui.markdown.LocalMarkdownBodyStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.mangi.eta.ui.theme.EtaElevation
-import io.github.mangi.eta.ui.theme.etaElevation
-import io.github.mangi.eta.ui.components.EtaBrandMark
-import io.github.mangi.eta.ui.theme.EtaTheme
-import io.github.mangi.eta.ui.theme.EtaColors
-import io.github.mangi.eta.ui.model.UserMessageUi
-import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.AgentConversationMessages
+import io.github.mangi.eta.ui.components.EtaAnimatedVisibility
+import io.github.mangi.eta.ui.components.EtaBrandMark
+import io.github.mangi.eta.ui.components.EtaIconButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.markdown.LocalMarkdownBodyStyle
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
+import io.github.mangi.eta.ui.model.UserMessageUi
+import io.github.mangi.eta.ui.theme.EtaElevation
+import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.theme.etaElevation
 import kotlin.math.abs
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Icon
 
 internal enum class EtaVoicePhase {
     READY,
@@ -110,32 +110,6 @@ internal sealed interface EtaVoiceStatus {
     data class RunningTool(val name: String) : EtaVoiceStatus
     data class Failed(val detail: String?) : EtaVoiceStatus
     data object Stopped : EtaVoiceStatus
-}
-
-internal data class EtaVoicePanelColors(
-    val content: Color,
-    val input: Color,
-    val focusedInput: Color,
-    val inputPrimary: Color,
-    val inputSecondary: Color,
-    val inputTertiary: Color,
-    val tertiary: Color,
-    val panelStroke: Color,
-    val chipStroke: Color,
-    val scrim: Color,
-)
-
-internal fun etaVoicePanelColors(palette: EtaColors) = EtaVoicePanelColors(
-    content = palette.surfaceRaised, input = palette.surface, focusedInput = palette.surface,
-    inputPrimary = palette.textPrimary, inputSecondary = palette.textSecondary,
-    inputTertiary = palette.textTertiary, tertiary = palette.textTertiary,
-    panelStroke = palette.outline, chipStroke = palette.outline, scrim = palette.scrim,
-)
-
-@Composable
-private fun rememberEtaVoicePanelColors(): EtaVoicePanelColors {
-    val palette = EtaTheme.colors
-    return remember(palette) { etaVoicePanelColors(palette) }
 }
 
 /** Presentation-only slice; the full conversation remains available through Open conversation. */
@@ -173,29 +147,29 @@ internal fun EtaVoicePanel(
     onClose: () -> Unit,
     onOpenConversation: () -> Unit,
 ) {
-    val colors = rememberEtaVoicePanelColors()
+    val colors = EtaTheme.colors
     val motion = EtaTheme.motion
     val recentState = remember(state) { state.copy(messages = recentAssistantRounds(state.messages)) }
     val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
     var composerHeightPx by remember(density) { mutableIntStateOf(with(density) { 160.dp.roundToPx() }) }
+    // 面板上沿离屏幕底边多高：只有光在绘制时读它，跟着面板走。
+    val panelHeight = remember { mutableIntStateOf(0) }
+    val glowEnabled = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.runtimeGlowEnabled
     val entryProgress = remember { Animatable(0f) }
     val entryAlpha = remember { Animatable(0f) }
-    val scrimProgress = remember { Animatable(0f) }
-    val contentVisible = recognitionEnabled != null && (recognitionEnabled || entranceComplete)
+    val mist = remember { Animatable(0f) }
+    // 光刚落到底部，面板就从里面长出来；没有光可等时马上出来。打字模式也一样，不再等光走完。
+    var risen by remember { mutableStateOf(motion.reduceMotion || !glowEnabled) }
+    LaunchedEffect(Unit) { if (!risen) { delay(ASSISTANT_PANEL_RISE_MS); risen = true } }
+    val contentVisible = recognitionEnabled != null && (risen || entranceComplete)
     val contentReady by rememberUpdatedState(onContentReady)
-    // 面板从底部的光里升上来（2026122107）：语音 24dp、打字 16dp；减弱动效时不移动。
-    val textEntryOffsetPx = with(density) {
-        when {
-            motion.reduceMotion -> 0f
-            recognitionEnabled == false -> 16.dp.toPx()
-            else -> 24.dp.toPx()
-        }
-    }
+    val entranceDone by rememberUpdatedState(entranceComplete)
+    val riseFromPx = with(density) { if (motion.reduceMotion) 0f else 64.dp.toPx() }
     val exitProgress = remember { Animatable(1f) }
     val exitFinished by rememberUpdatedState(onExitFinished)
     val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-    val exitOffsetPx = with(density) { (if (motion.reduceMotion) 0.dp else if (handoffRunning) -screenHeight * 0.65f else 28.dp).toPx() }
+    val exitOffsetPx = with(density) { (if (motion.reduceMotion) 0.dp else if (handoffRunning) -screenHeight * 0.65f else 40.dp).toPx() }
     LaunchedEffect(exitRequested) {
         if (exitRequested) {
             keyboard?.hide()
@@ -205,26 +179,17 @@ internal fun EtaVoicePanel(
     }
 
     LaunchedEffect(exitRequested) {
-        if (exitRequested) return@LaunchedEffect
-        if (!motion.reduceMotion) delay(motion.short.toLong())
-        scrimProgress.animateTo(1f, tween(motion.medium, easing = motion.emphasizedDecelerate))
+        if (!exitRequested) mist.animateTo(1f, tween(motion.long, easing = motion.standard))
     }
 
     LaunchedEffect(contentVisible, exitRequested) {
         if (!contentVisible || exitRequested) return@LaunchedEffect
         coroutineScope {
-            launch {
-                entryAlpha.animateTo(1f, tween(
-                    durationMillis = motion.long,
-                    easing = motion.emphasizedDecelerate,
-                ))
-            }
-            launch {
-                entryProgress.animateTo(1f,
-                    if (motion.reduceMotion) androidx.compose.animation.core.snap() else spring(dampingRatio = motion.dampingRatio, stiffness = motion.stiffness))
-            }
+            launch { entryAlpha.animateTo(1f, tween(motion.short, easing = motion.standard)) }
+            launch { entryProgress.animateTo(1f, motion.morph()) }
         }
-        // 焦点会主动唤起 IME；必须等显现和位移都结束，不能在仍透明时交出输入焦点。
+        // 焦点会主动唤起 IME；必须等面板停稳、光也走完，不能在还在动时交出输入焦点。
+        snapshotFlow { entranceDone }.first { it }
         contentReady()
     }
 
@@ -233,13 +198,14 @@ internal fun EtaVoicePanel(
             .fillMaxSize()
             .graphicsLayer { alpha = exitProgress.value }
             .drawBehind {
-                // 蒙层上淡下浓（2026122107）：整屏一样的灰盖在浅色页面上显得脏，上面留得更亮，面板那里最暗。
-                val scrim = colors.scrim
-                val alpha = scrim.alpha * scrimProgress.value
+                // 底下的页面不压灰：从上到下慢慢起一层页面底色的雾，面板和光落在干净的底上，上半屏照样看得清。
+                val fog = colors.canvas
+                val amount = mist.value
                 drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to scrim.copy(alpha = alpha * 0.4f),
-                    0.55f to scrim.copy(alpha = alpha * 0.75f),
-                    1f to scrim.copy(alpha = alpha),
+                    0.18f to fog.copy(alpha = 0f),
+                    0.45f to fog.copy(alpha = 0.34f * amount),
+                    0.70f to fog.copy(alpha = 0.80f * amount),
+                    1f to fog.copy(alpha = 0.96f * amount),
                 ))
             },
     ) {
@@ -253,30 +219,28 @@ internal fun EtaVoicePanel(
                 ),
         )
 
-        val glowAppearance = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current
-        if (glowAppearance.runtimeGlowEnabled) EtaAssistantEdgeGlow(
-            active = (speech.active || !entranceComplete) && !exitRequested,
+        if (glowEnabled) EtaAssistantGlow(
+            active = (speech.active || !entranceComplete || state.phase == EtaVoicePhase.PROCESSING) && !exitRequested,
             onEntranceFinished = onEntranceFinished,
-            // 流光亮度开关已删，固定柔和档（和任务流光一致），不读旧设置。
-            strength = io.github.mangi.eta.data.model.AppearanceGlowIntensity.SOFT.wakeAlpha,
+            level = speechLevel,
+            panelHeight = { panelHeight.intValue },
         )
         else LaunchedEffect(entranceComplete) {
             // Text entry must not wait for an animation that the user has disabled.
             if (!entranceComplete) onEntranceFinished()
         }
 
-
         if (contentVisible) BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = entryAlpha.value
-                    translationY = (1f - entryProgress.value) * textEntryOffsetPx +
-                        (1f - exitProgress.value) * exitOffsetPx
-                    if (handoffRunning && exitRequested && !motion.reduceMotion) {
-                        scaleX = 0.4f + 0.6f * exitProgress.value
-                        scaleY = 0.4f + 0.6f * exitProgress.value
-                    }
+                    translationY = (1f - entryProgress.value) * riseFromPx + (1f - exitProgress.value) * exitOffsetPx
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    val grown = if (motion.reduceMotion) 1f else 0.92f + 0.08f * entryProgress.value
+                    val leaving = if (handoffRunning && exitRequested && !motion.reduceMotion) 0.4f + 0.6f * exitProgress.value else 1f
+                    scaleX = grown * leaving
+                    scaleY = grown * leaving
                 },
         ) {
             val imeInsets = WindowInsets.ime
@@ -295,6 +259,7 @@ internal fun EtaVoicePanel(
                 state = recentState,
                 speechLevel = speechLevel,
                 onComposerMeasured = { composerHeightPx = it },
+                onPanelMeasured = { panelHeight.intValue = it },
                 input = input,
                 speech = speech,
                 recognitionEnabled = recognitionEnabled == true,
@@ -306,7 +271,6 @@ internal fun EtaVoicePanel(
                 onDownloadModel = onDownloadModel,
                 onOpenSpeechSettings = onOpenSpeechSettings,
                 onKeyboard = onKeyboard,
-                colors = colors,
                 canOpenConversation = canOpenConversation,
                 handoffRunning = handoffRunning,
                 baseContentHeightPx = assistantBaseHeightPx(
@@ -339,6 +303,7 @@ private fun BoxScope.AssistantPanel(
     state: EtaVoiceUiState,
     speechLevel: () -> Float,
     onComposerMeasured: (Int) -> Unit,
+    onPanelMeasured: (Int) -> Unit,
     input: String,
     speech: EtaSpeechState,
     recognitionEnabled: Boolean,
@@ -350,7 +315,6 @@ private fun BoxScope.AssistantPanel(
     onDownloadModel: () -> Unit,
     onOpenSpeechSettings: () -> Unit,
     onKeyboard: () -> Unit,
-    colors: EtaVoicePanelColors,
     canOpenConversation: Boolean,
     handoffRunning: Boolean,
     baseContentHeightPx: Float,
@@ -384,7 +348,7 @@ private fun BoxScope.AssistantPanel(
     val autoSettleTolerancePx = with(density) { 8.dp.toPx() }
     val overflowTolerancePx = with(density) { 16.dp.toPx() }
     val minimumContentHeightPx = with(density) { 140.dp.toPx() }.coerceAtMost(maxContentHeightPx)
-    val dragHandleHeightPx = with(density) { 38.dp.toPx() }
+    val dragHandleHeightPx = with(density) { HEADER_HEIGHT.toPx() }
     val contentFitSlackPx = with(density) { 12.dp.toPx() }
     val mediumHeightPx = baseContentHeightPx +
         (maxContentHeightPx - baseContentHeightPx) * 0.58f
@@ -647,34 +611,25 @@ private fun BoxScope.AssistantPanel(
     }
 
     val messageRevealOffsetPx = with(density) { if (motion.reduceMotion) 0f else 8.dp.toPx() }
-    val sheetShape = EtaTheme.shapes.radiusXl
+    // 输入条是半径 28 的胶囊，离面板边 8dp，外圈正好 36：两条圆弧同心。
+    val sheetShape = EtaTheme.shapes.radiusWindow
+    val colors = EtaTheme.colors
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
+            .onSizeChanged { onPanelMeasured(it.height) }
             // IME 已由系统逐帧插值；布局阶段直接消费，避免组合阶段旧值或二次动画造成追赶。
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .offset(y = with(density) { sheetTranslationPx.toDp() })
             .etaElevation(EtaElevation.E3, sheetShape)
             .clip(sheetShape)
-            .drawBehind {
-                drawRect(
-                    colors.content.copy(
-                        alpha = colors.content.alpha,
-                    ),
-                )
-            }
-            .border(
-                width = 1.dp,
-                color = colors.panelStroke,
-                shape = sheetShape,
-            ),
+            .background(colors.surfaceRaised)
+            .border(0.75.dp, colors.outline, sheetShape)
+            // 点到面板的留白不算点在外面，不能把面板关掉。
+            .pointerInput(Unit) { detectTapGestures { } },
     ) {
-        if (!hasMessages) Box(Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
-            EtaBrandMark(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(24.dp))
-            Box(Modifier.size(36.dp, 4.dp).clip(CircleShape).background(colors.tertiary))
-        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -682,8 +637,9 @@ private fun BoxScope.AssistantPanel(
                 .nestedScroll(nestedScrollConnection),
         ) {
             DragHandle(
-                colors = colors,
                 handoffReady = handoffReady,
+                canOpenConversation = canOpenConversation,
+                onOpenConversation = onOpenConversation,
                 modifier = Modifier.pointerInput(baseContentHeightPx, maxContentHeightPx) {
                     // 回复完成会改变接管资格；更新回调而不重启正在进行的手势。
                     detectVerticalDragGestures(
@@ -721,16 +677,12 @@ private fun BoxScope.AssistantPanel(
                 }
             }
         }
-        EtaAssistantSuggestions(
-            onSuggestionClick = onSuggestionClick,
-            colors = colors,
-            visible = !hasMessages && state.phase == EtaVoicePhase.READY && !speech.active,
-        )
+        EtaAnimatedVisibility(!hasMessages && state.phase == EtaVoicePhase.READY && !speech.active && input.isBlank()) {
+            EtaAssistantSuggestions(onSuggestionClick, Modifier.padding(top = 12.dp))
+        }
         AssistantComposer(
             state = state,
             speechLevel = speechLevel,
-            canOpenConversation = canOpenConversation,
-            onOpenConversation = onOpenConversation,
             input = input,
             speech = speech,
             recognitionEnabled = recognitionEnabled,
@@ -742,27 +694,24 @@ private fun BoxScope.AssistantPanel(
             onDownloadModel = onDownloadModel,
             onOpenSpeechSettings = onOpenSpeechSettings,
             onKeyboard = onKeyboard,
-            keyboardVisible = keyboardVisible,
-            colors = colors,
             onInputChange = onInputChange,
             onSubmit = onSubmit,
             onStop = onStop,
-            modifier = Modifier
-                .fillMaxWidth().onSizeChanged { onComposerMeasured(it.height) }
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
-                    bottom = 10.dp,
-                ),
+            modifier = Modifier.fillMaxWidth().onSizeChanged { onComposerMeasured(it.height) }
+                .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         )
     }
 }
 
+/** 有对话时面板顶上那一行的高度。 */
+private val HEADER_HEIGHT = 48.dp
+
+/** 顶上一行：左边脚印，中间把手，右边打开完整对话。往上拉把手和点右边是同一件事。 */
 @Composable
 private fun DragHandle(
-    colors: EtaVoicePanelColors,
     handoffReady: Boolean,
+    canOpenConversation: Boolean,
+    onOpenConversation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 把手是接管的唯一入口：拉到阈值时变宽并染成主色，配合触觉反馈提示松手进入本体。
@@ -772,24 +721,28 @@ private fun DragHandle(
         label = "assistant_handle_width",
     )
     val handleColor by animateColorAsState(
-        targetValue = if (handoffReady) MiuixTheme.colorScheme.primary else colors.tertiary,
+        targetValue = if (handoffReady) EtaTheme.colors.accent else EtaTheme.colors.outlineStrong,
         animationSpec = tween(EtaTheme.motion.micro, easing = EtaTheme.motion.standard),
         label = "assistant_handle_color",
     )
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(HEADER_HEIGHT)
             .testTag("eta_assistant_drag_handle"),
         contentAlignment = Alignment.Center,
     ) {
-        EtaBrandMark(Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(24.dp))
+        EtaBrandMark(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(22.dp))
         Box(
             modifier = Modifier
                 .size(width = handleWidth, height = 4.dp)
                 .clip(CircleShape)
                 .background(handleColor),
         )
+        EtaIconButton(onOpenConversation, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), enabled = canOpenConversation) {
+            Icon(EtaSymbols.OpenInNew, stringResource(R.string.overlay_open_conversation), Modifier.size(20.dp),
+                tint = if (canOpenConversation) EtaTheme.colors.textSecondary else EtaTheme.colors.textQuiet)
+        }
     }
 }
 
@@ -810,5 +763,5 @@ private fun assistantBaseHeightPx(
 ): Float {
     if (messages.isEmpty()) return 0f
     // 回复增量只改变列表内容，不重新估算浮窗高度，避免与跟底滚动互相追赶。
-    return (304f * density).coerceAtMost(maxHeightPx)
+    return (312f * density).coerceAtMost(maxHeightPx)
 }

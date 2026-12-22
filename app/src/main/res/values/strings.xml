@@ -220,7 +220,6 @@
   <string name="overlay_resume">Resume</string>
   <string name="overlay_supplement">Add input</string>
   <string name="overlay_capsule_toggle">%1$s. Tap to show controls</string>
-  <string name="overlay_supplement_hint">Add instructions; PANG continues the current task</string>
   <string name="overlay_send">Send</string>
   <string name="overlay_stopping">Stopping</string>
   <string name="overlay_paused">Paused</string>
@@ -286,7 +285,8 @@
   <string name="conversation_persistence_failed">Couldn’t save the conversation. Please try again.</string>
   <string name="system_notice_interrupted">The run was interrupted. Partial output is preserved; unfinished actions were not retried.</string>
   <string name="tool_status_unknown">Result unknown</string>
-  <string name="voice_listening">Listening...</string>
+  <string name="voice_listening">Listening…</string>
+  <string name="voice_say_something">What would you like me to do?</string>
   <string name="voice_processing">Processing…</string>
   <string name="voice_tap_to_speak">Tap to speak</string>
   <string name="voice_speech_unavailable">Speech recognition is unavailable</string>
@@ -1243,7 +1243,7 @@
   <string name="voice_no_speech">Didn\'t catch that. Tap the microphone to retry or type instead</string>
   <string name="voice_use_keyboard">Use keyboard</string>
   <string name="voice_finish_speech">Stop recording and send</string>
-  <string name="voice_recognizing">Recognizing...</string>
+  <string name="voice_recognizing">Recognizing…</string>
   <string name="speech_settings_title">Speech</string>
   <string name="speech_recognition_title">Speech Recognition</string>
   <string name="speech_synthesis_title">Spoken Answers</string>

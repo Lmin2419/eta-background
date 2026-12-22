@@ -67,12 +67,12 @@ class LiveAssistantGlowTest {
     }
 
     @Test fun powerAssistantRepaintsInPlace() = checkOpenWindow(shot = "power") {
-        EtaAssistantEdgeGlow(active = true, onEntranceFinished = {})
+        EtaAssistantGlow(active = true, onEntranceFinished = {})
     }
 
     @Test fun microphoneWaveRepaintsInPlace() = checkOpenWindow(shot = "wave") {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            EtaAssistantWave(active = true, level = { 0.8f }, modifier = Modifier.size(80.dp), ring = true)
+            AssistantWaveform(listening = true, level = { 0.8f }, modifier = Modifier.size(240.dp, 40.dp))
         }
     }
 
