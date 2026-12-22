@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -42,7 +45,8 @@ internal data class DesktopCapsuleTask(val id: String, val title: String)
  * 和手机任务的胶囊同一副壳、同一个位置（状态栏下方居中），圆环中间是电脑图标。收起时一个任务写标题、多个写「电脑上 N 个任务」，
  * 点开列出在跑的任务，点哪个就打开哪个会话。手机任务在跑时由服务把它收起，让给手机任务。
  *
- * 窗口的大小由 [DesktopCapsuleWindow] 分两档管：展开前先放大，[onCollapsedSettled] 时再缩回。
+ * [island] 不为空时画成围着摄像头的灵动岛。窗口的大小由 [DesktopCapsuleWindow] 分档管：展开前先放大，
+ * [onCollapsedSettled] 时再缩回。
  */
 @Composable
 internal fun DesktopTaskCapsule(
@@ -52,7 +56,31 @@ internal fun DesktopTaskCapsule(
     onOpenTask: (String) -> Unit,
     onOpenList: () -> Unit,
     onCollapsedSettled: () -> Unit = {},
+    island: IslandPlan? = null,
+    onIslandLine: (Boolean) -> Unit = {},
+    onExpandedHeight: (Int) -> Unit = {},
+    onCalibrate: (() -> Unit)? = null,
+    fullscreen: Boolean = rememberFullscreen(),
+    onTucked: (Boolean) -> Unit = {},
 ) {
+    val tuck by rememberUpdatedState(onTucked)
+    LaunchedEffect(fullscreen) { tuck(fullscreen) }
+    val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
+    val label = desktopCapsuleLabel(tasks)
+    if (island != null) {
+        val resources = androidx.compose.ui.platform.LocalResources.current
+        TaskIsland(island, remember(tasks, resources) { desktopIslandCopy(resources, tasks) }, expanded, attention = false,
+            description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
+            ring = { CapsuleRing(TaskVisualStatus.Running, null, glyph) },
+            onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
+            onExpandedHeight = onExpandedHeight, tucked = fullscreen, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
+            Column {
+                CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
+                if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
+            }
+        }
+        return
+    }
     val expansion = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
         animationSpec = EtaTheme.motion.calm(),
@@ -61,14 +89,14 @@ internal fun DesktopTaskCapsule(
     )
     val opening by remember { derivedStateOf { expansion.value > 0f } }
     val (birth, drop) = rememberCapsuleBirth()
-    val label = desktopCapsuleLabel(tasks)
+    val gone = animateFloatAsState(if (fullscreen) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_capsule_fullscreen")
     val text = tasks.singleOrNull()?.title ?: label
-    val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         CapsuleReveal(
             progress = { expansion.value },
             birth = { birth.value },
             modifier = Modifier
+                .graphicsLayer { alpha = 1f - gone.value; translationY = -12.dp.toPx() * gone.value }
                 .capsuleDrop { drop.value }
                 .capsuleMargin()
                 .testTag(DESKTOP_CAPSULE_TAG)
@@ -88,9 +116,9 @@ internal fun DesktopTaskCapsule(
 }
 
 @Composable
-private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String) -> Unit, onOpenList: () -> Unit) {
+private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String) -> Unit, onOpenList: () -> Unit, side: Int = 12) {
     val colors = EtaTheme.colors
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+    Column(Modifier.padding(start = side.dp, end = side.dp, bottom = 8.dp)) {
         Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
             tasks.take(DESKTOP_CAPSULE_MAX_ROWS).forEach { task ->
                 Row(
@@ -116,6 +144,15 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
                 fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** 灵动岛上写什么：右边是几个任务（只有一个就不写），滴下来的是会话标题。 */
+internal fun desktopIslandCopy(resources: android.content.res.Resources, tasks: List<DesktopCapsuleTask>): IslandCopy {
+    val one = tasks.singleOrNull()?.title
+    val many = resources.getString(R.string.desktop_capsule_many, tasks.size)
+    return IslandCopy(
+        tail = if (one != null) null else tasks.size.toString(),
+        line = one ?: many, title = one ?: many, detail = if (one != null) many else null)
 }
 
 @Composable

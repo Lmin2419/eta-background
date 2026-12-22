@@ -67,7 +67,7 @@ class HigPageGalleryTest {
     @Test fun settingsAndModels() = capture(AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
         AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,
-        AppRoute.ContextCompactionSettings, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings)
+        AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings)
     @Test fun detailsWithLocalContent() {
         val app = RuntimeEnvironment.getApplication()
         DeviceModeScreens.initEnvironment()

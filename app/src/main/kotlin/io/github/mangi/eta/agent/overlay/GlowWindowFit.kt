@@ -18,13 +18,13 @@ import android.view.WindowManager
 internal class DisplayRotationWatcher(context: Context, private val onRotated: () -> Unit) : DisplayManager.DisplayListener {
     private val displays = context.getSystemService(DisplayManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
-    private var rotation = currentRotation()
+    private var screen = currentScreen()
     private var started = false
 
     fun start() {
         if (started) return
         started = true
-        rotation = currentRotation()
+        screen = currentScreen()
         runCatching { displays?.registerDisplayListener(this, handler) }
     }
 
@@ -36,9 +36,9 @@ internal class DisplayRotationWatcher(context: Context, private val onRotated: (
 
     override fun onDisplayChanged(displayId: Int) {
         if (displayId != Display.DEFAULT_DISPLAY) return
-        val now = currentRotation()
-        if (now == rotation) return
-        rotation = now
+        val now = currentScreen()
+        if (now == screen) return
+        screen = now
         onRotated()
         // 有的机型旋转时先报旋转、稍后才更新屏幕尺寸：过一会儿再铺一次。
         handler.postDelayed({ if (started) onRotated() }, SETTLE_MS)
@@ -47,7 +47,14 @@ internal class DisplayRotationWatcher(context: Context, private val onRotated: (
     override fun onDisplayAdded(displayId: Int) = Unit
     override fun onDisplayRemoved(displayId: Int) = Unit
 
-    private fun currentRotation(): Int = runCatching { displays?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation }.getOrNull() ?: 0
+    /** 方向和尺寸一起看：折叠屏展开、合上时方向可能不变，尺寸会变。 */
+    @Suppress("DEPRECATION")
+    private fun currentScreen(): Triple<Int, Int, Int> = runCatching {
+        displays?.getDisplay(Display.DEFAULT_DISPLAY)?.let { display ->
+            val size = android.graphics.Point().also(display::getRealSize)
+            Triple(display.rotation, size.x, size.y)
+        }
+    }.getOrNull() ?: Triple(0, 0, 0)
 
     companion object {
         private const val SETTLE_MS = 350L

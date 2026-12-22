@@ -54,7 +54,11 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.agent.overlay.AgentOverlayCapsule
 import io.github.mangi.eta.agent.overlay.CapsuleFrame
+import io.github.mangi.eta.agent.overlay.CapsuleLevel
 import io.github.mangi.eta.agent.overlay.CapsuleMetrics
+import io.github.mangi.eta.agent.overlay.CapsulePlacement
+import io.github.mangi.eta.agent.overlay.islandCopy
+import io.github.mangi.eta.agent.overlay.windowSize
 import io.github.mangi.eta.agent.overlay.capsuleCopy
 import io.github.mangi.eta.agent.overlay.resizeInOneFrame
 import io.github.mangi.eta.agent.overlay.AgentOverlayClearance
@@ -156,6 +160,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val capsuleExpanded = mutableStateOf(false)
     private val capsuleFrame = CapsuleFrame(size = ::capsuleSize, apply = ::resizeCapsule)
     private var capsuleCardHeight = 0
+    /** 胶囊摆在哪：围着摄像头的灵动岛，或状态栏下面的药丸。建窗口时定下来，屏幕变了再重新定。 */
+    private var capsulePlace = CapsulePlacement(null, 0, 0)
     /** Agent 手势穿过胶囊时为 true：窗口不可触摸，胶囊淡出让路。 */
     private val capsuleYielded = mutableStateOf(false)
     private val restoreCapsule = Runnable { setCapsuleYielded(false) }
@@ -1505,15 +1511,16 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // Without promotion (older Android, or Live Updates turned off for the app) the capsule is the fallback.
         // 31.1：「运行进度显示在」可以选总是用胶囊、只用系统；自动档在三星、系统拒收实况时也用胶囊。
         if (!AgentExecutionService.capsuleOwnsTaskSurface(this)) {
-            capsuleView?.let { runCatching { wm.removeView(it) } }
-            capsuleView = null
-            capsuleFrame.stop()
-            capsuleParams = null
+            removeCapsuleWindow()
             return
         }
         if (capsuleView != null) return
 
-        // ── 状态胶囊窗口：状态栏下方居中，收起时一句状态，点击展开控制 ─────
+        // ── 状态胶囊窗口：围着摄像头（或状态栏下方居中），收起时一句状态，点击展开控制 ─────
+        rotationWatcher.start()
+        capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
+        val island = capsulePlace.island
+        val calibrate = (::openIslandCalibration).takeIf { island != null && io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }
         val capsule = createOverlayComposeView {
             val controlRunId = displayedRun?.runId
             AgentOverlayCapsule(
@@ -1523,6 +1530,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 onToggleExpanded = ::toggleCapsule,
                 onCollapsedSettled = ::onCapsuleCollapsedSettled,
                 onExpandedHeight = ::onCapsuleCardHeight,
+                island = island,
+                onIslandLine = capsuleFrame::line,
+                onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; capsuleFrame.tuck(hidden) },
+                onCalibrate = calibrate,
                 onPause = { requestPause(controlRunId) },
                 onResume = ::requestResume,
                 onStop = { requestStop(controlRunId) },
@@ -1540,6 +1551,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                         .putExtra("package", card.targetPackage))
                 },
             )
+        }
+        capsule.setOnTouchListener { _, event ->
+            if (event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE) collapseFromOutside()
+            false
         }
         val capsuleLp = capsuleLayoutParams()
         capsule.keepScreenOn = keepScreenOn.value
@@ -1582,6 +1597,38 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // 先把窗口扩到展开档再开始动画；收起由胶囊在动画结束后回调 onCollapsedSettled 缩窗。
         if (expand) openCapsuleWindow()
         capsuleExpanded.value = expand
+    }
+
+    /**
+     * 点卡片外面就收起。两种情况不收：正在补充一句话（会丢掉打了一半的字）；AI 正在操作眼前这块屏幕
+     * （系统不说是谁点的，AI 的点击也会走到这里，卡片会自己合上）。
+     */
+    private fun collapseFromOutside() {
+        val typing = capsuleParams?.let { it.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 } ?: false
+        if (!capsuleExpanded.value || typing || capsuleYielded.value || guiControl.state.value.ownerRunId != null) return
+        capsuleExpanded.value = false
+    }
+
+    /** 拆掉胶囊窗口。连「已展开」一起清掉：下次重建时从收起的样子开始，窗口和界面才对得上。 */
+    private fun removeCapsuleWindow() {
+        capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        capsuleView = null
+        capsuleParams = null
+        capsuleExpanded.value = false
+        capsuleFrame.stop()
+    }
+
+    /** 屏幕转了方向、折叠或展开以后，摄像头不在原来的位置了：换个地方重新画。 */
+    private fun refitCapsule() {
+        val wm = windowManager ?: return
+        if (capsuleView == null || CapsulePlacement.resolve(this, wm, overlayType()) == capsulePlace) return
+        removeCapsuleWindow()
+        publishExecutionState()
+    }
+
+    private fun openIslandCalibration() {
+        capsuleExpanded.value = false
+        runCatching { startActivity(MainActivity.islandCalibrationIntent(this)) }
     }
 
     private fun openCapsuleWindow() {
@@ -1737,21 +1784,24 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
      * WRAP_CONTENT 会让每一帧的尺寸变化都触发 WindowManager 重新布局整个窗口，这是卡顿的来源；
      * 但窗口内透明区域同样会吞掉触摸（包括 Agent 自己注入的点击），所以也不能一直停在大的那一档。
      */
-    private fun capsuleSize(open: Boolean): androidx.compose.ui.unit.IntSize {
+    private fun capsuleSize(level: CapsuleLevel): androidx.compose.ui.unit.IntSize {
         val metrics = resources.displayMetrics
         val available = (metrics.widthPixels - dpToPx(16)).coerceAtLeast(1)
-        val tallest = (metrics.heightPixels - statusBarHeightPx()).coerceAtLeast(1)
+        val tallest = (metrics.heightPixels - capsulePlace.y).coerceAtLeast(1)
         val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
-        if (open) return androidx.compose.ui.unit.IntSize(
-            minOf(available, dpToPx(CapsuleMetrics.EXPANDED_WIDTH_DP)),
-            minOf(tallest, capsuleCardHeight.takeIf { it > 0 } ?: dpToPx((CAPSULE_CARD_ROOM_DP * fontScale).toInt())))
+        val cardHeight = minOf(tallest, capsuleCardHeight.takeIf { it > 0 } ?: dpToPx((CAPSULE_CARD_ROOM_DP * fontScale).toInt()))
+        capsulePlace.island?.let { island ->
+            val title = taskItems.value.firstOrNull { it.id == displayedRun?.runId }?.title
+            return island.windowSize(this, level, state.value.islandCopy(resources, taskItems.value.size, title), cardHeight)
+        }
+        if (level == CapsuleLevel.Card) return androidx.compose.ui.unit.IntSize(minOf(available, dpToPx(CapsuleMetrics.EXPANDED_WIDTH_DP)), cardHeight)
         val copy = state.value.capsuleCopy(resources, taskItems.value.size)
         return androidx.compose.ui.unit.IntSize(
             CapsuleMetrics.collapsedWidthPx(this, copy.text, copy.trailing, available),
             minOf(tallest, dpToPx(CapsuleMetrics.collapsedHeightDp(fontScale))))
     }
 
-    private fun capsuleLayoutParams(): WindowManager.LayoutParams = capsuleFrame.start().let { size ->
+    private fun capsuleLayoutParams(): WindowManager.LayoutParams = capsuleFrame.start(open = capsuleExpanded.value).let { size ->
         WindowManager.LayoutParams(
             size.width,
             size.height,
@@ -1759,25 +1809,13 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            // 贴在状态栏下方居中：远离多数应用的主要点击区，也和系统胶囊、流体云的位置习惯一致。
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = statusBarHeightPx()
-            windowAnimations = 0
-            resizeInOneFrame()
+            capsulePlace.applyTo(this)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
-    }
-
-    private fun statusBarHeightPx(): Int {
-        val metrics = (overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
-            ?.currentWindowMetrics ?: return dpToPx(28)
-        return metrics.windowInsets
-            .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout())
-            .top
-            .takeIf { it > 0 } ?: dpToPx(28)
     }
 
     private fun resultCardLayoutParams(): WindowManager.LayoutParams =
@@ -1814,6 +1852,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowParams)
         io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
+        refitCapsule()
     }
 
     @Suppress("DEPRECATION")
@@ -1946,12 +1985,9 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = false
         capsuleView?.keepScreenOn = false
-        capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        removeCapsuleWindow()
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
-        capsuleView = null
-        capsuleFrame.stop()
         glowView = null
-        capsuleParams = null
         glowParams = null
     }
 
@@ -1971,14 +2007,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         capsuleView?.keepScreenOn = false
         unregisterResultCardBack()
         resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
-        capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
+        removeCapsuleWindow()
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
         resultCardView = null
-        capsuleView = null
-        capsuleFrame.stop()
         glowView = null
         resultCardParams = null
-        capsuleParams = null
         glowParams = null
         windowManager = null
     }

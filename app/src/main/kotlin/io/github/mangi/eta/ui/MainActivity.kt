@@ -147,6 +147,11 @@ class MainActivity : ComponentActivity() {
                             launchRequests = launchRequests.copy(speechSettings = false)
                             intent?.action = null
                         },
+                        openIslandCalibration = launchRequests.islandCalibration,
+                        onIslandCalibrationOpened = {
+                            launchRequests = launchRequests.copy(islandCalibration = false)
+                            intent?.action = null
+                        },
                         onMcpServerHostOpened = {
                             launchRequests = launchRequests.copy(mcpServerHost = false)
                             intent?.action = null
@@ -273,14 +278,25 @@ class MainActivity : ComponentActivity() {
     companion object {
         private val startedInstances = Collections.newSetFromMap(IdentityHashMap<MainActivity, Boolean>())
 
-        @Volatile
-        internal var isInForeground: Boolean = false
-            private set
+        private val foregroundState = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        /** PANG 正显示在屏幕上。电脑任务的悬浮胶囊跟着它收起：App 里已经有同一条任务，不再叠一个（2026122206）。 */
+        internal val foreground: kotlinx.coroutines.flow.StateFlow<Boolean> get() = foregroundState
+
+        internal var isInForeground: Boolean
+            get() = foregroundState.value
+            private set(value) { foregroundState.value = value }
+
+        /** 从灵动岛的卡片打开「校正摄像头位置」。 */
+        internal fun islandCalibrationIntent(context: android.content.Context): Intent = Intent(context, MainActivity::class.java)
+            .setAction(ACTION_OPEN_ISLAND_CALIBRATION)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         const val ACTION_OPEN_TERMINAL = "io.github.mangi.eta.action.OPEN_TERMINAL"
         const val ACTION_RUN_COMMON_TASK = "io.github.mangi.eta.action.RUN_COMMON_TASK"
         const val EXTRA_COMMON_TASK_ID = "io.github.mangi.eta.extra.COMMON_TASK_ID"
         const val EXTRA_COMMON_TASK_TOKEN = "io.github.mangi.eta.extra.COMMON_TASK_TOKEN"
+        const val ACTION_OPEN_ISLAND_CALIBRATION = "io.github.mangi.eta.action.OPEN_ISLAND_CALIBRATION"
         const val ACTION_OPEN_MCP_SERVER_HOST = "io.github.mangi.eta.action.OPEN_MCP_SERVER_HOST"
         /** 运行浮层的结果卡片回到本体：App 发起的 run 带会话 ID，直接打开该会话。 */
         const val ACTION_NEW_CHAT = "io.github.mangi.eta.action.NEW_CHAT"

@@ -115,6 +115,7 @@ class MainActivityLaunchRequestsTest {
             speechSettings = true,
             terminal = true,
             mcpServerHost = true,
+            islandCalibration = true,
         )
 
         val restored = MainActivityLaunchRequests.restore(
@@ -146,6 +147,10 @@ class MainActivityLaunchRequestsTest {
         assertEquals(
             MainActivityLaunchRequests(mcpServerHost = true),
             restored.accept(Intent(MainActivity.ACTION_OPEN_MCP_SERVER_HOST)),
+        )
+        assertEquals(
+            MainActivityLaunchRequests(islandCalibration = true),
+            restored.accept(Intent(MainActivity.ACTION_OPEN_ISLAND_CALIBRATION)),
         )
         assertEquals(
             MainActivityLaunchRequests(speechSettings = true),

@@ -48,6 +48,8 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     // ---- 30 号第 6 节：弹性（小东西、跟手的东西） ----
     /** 底栏胶囊前沿：约 150ms 到位，回弹约 3%。 */
     fun <T> lively(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(LivelyDamping, LivelyStiffness)
+    /** 灵动岛滴下一句话、滴成一张卡片：约 400ms 张开，冲过大约 1% 再回来（2026122206）。 */
+    fun <T> drop(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(DropDamping, DropStiffness)
     /** 底栏胶囊后沿：比前沿晚 [livelyTrailLag] 才动，不回弹。 */
     fun <T> livelyTrail(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, LivelyTrailStiffness)
     /** 后沿比前沿晚动的时间（毫秒）。 */
@@ -91,6 +93,8 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         const val LivelyDamping = 0.75f
         const val LivelyStiffness = 1000f
         const val LivelyTrailStiffness = 500f
+        const val DropDamping = 0.82f
+        const val DropStiffness = 200f
         const val PressDownStiffness = 1500f
         const val PressReleaseDamping = 0.55f
         const val PressReleaseStiffness = 700f

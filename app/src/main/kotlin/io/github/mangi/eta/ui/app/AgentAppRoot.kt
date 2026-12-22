@@ -173,6 +173,8 @@ fun AgentAppRoot(
     openSpeechSettings: Boolean = false,
     openTerminal: Boolean = false,
     openMcpServerHost: Boolean = false,
+    openIslandCalibration: Boolean = false,
+    onIslandCalibrationOpened: () -> Unit = {},
     onTerminalOpened: () -> Unit = {},
     onSpeechSettingsOpened: () -> Unit = {},
     onMcpServerHostOpened: () -> Unit = {},
@@ -232,6 +234,12 @@ fun AgentAppRoot(
         if (openMcpServerHost) {
             if (backStack.lastOrNull() != AppRoute.McpServerHost) backStack.add(AppRoute.McpServerHost)
             onMcpServerHostOpened()
+        }
+    }
+    LaunchedEffect(openIslandCalibration) {
+        if (openIslandCalibration) {
+            if (backStack.lastOrNull() != AppRoute.IslandCalibration) backStack.add(AppRoute.IslandCalibration)
+            onIslandCalibrationOpened()
         }
     }
     val navigator = remember(backStack) { AgentNavigator(backStack) }
@@ -1717,7 +1725,10 @@ fun AgentAppRoot(
                 SpeechOssScreen(onBack = ::popRoute)
             }
             entry<AppRoute.AppearanceSettings>(swipeDismiss = swipeDismiss) {
-                AppearanceSettingsScreen(onBack = ::popRoute)
+                AppearanceSettingsScreen(onBack = ::popRoute, onCalibrateIsland = { navigator.push(AppRoute.IslandCalibration) })
+            }
+            entry<AppRoute.IslandCalibration>(swipeDismiss = swipeDismiss) {
+                io.github.mangi.eta.ui.screens.settings.IslandCalibrationScreen(onBack = ::popRoute)
             }
             entry<AppRoute.EvidenceStorage>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.TaskEvidenceStorageScreen(onBack = ::popRoute)

@@ -118,6 +118,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object AppearanceSettings : AppRoute
 
+    /** 校正摄像头位置（灵动岛，2026122206）。 */
+    @Serializable
+    data object IslandCalibration : AppRoute
+
     @Serializable
     data object EvidenceStorage : AppRoute
 

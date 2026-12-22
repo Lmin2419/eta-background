@@ -16,6 +16,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.overlay.CameraHoles
 import io.github.mangi.eta.agent.remote.DesktopLinkSettings
 import io.github.mangi.eta.agent.remote.DesktopProgressSurface
 import io.github.mangi.eta.agent.remote.progressSurface
@@ -25,6 +27,7 @@ import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.config.TaskProgressSurface
 import io.github.mangi.eta.data.model.AppearanceGlowShape
 import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaToastCenter
@@ -112,19 +115,62 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
     )
 }
 
+/** 胶囊放在哪：围着摄像头的灵动岛，或状态栏下面。没找到摄像头时先去校正一次。 */
+@Composable
+internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
+    val context = LocalContext.current
+    var around by remember { mutableStateOf(Prefs.capsuleAroundCamera()) }
+    var found by remember { mutableStateOf(CameraHoles.current(context) != null) }
+    var corrected by remember { mutableStateOf(CameraHoles.isCorrected(context)) }
+    val accessibility = rememberOnResume { AgentAccessibilityService.current() != null }
+    rememberOnResume { found = CameraHoles.current(context) != null; corrected = CameraHoles.isCorrected(context) }
+    EtaOverlayDropdownPreference(
+        title = stringResource(R.string.island_place_title),
+        summary = when {
+            !around -> stringResource(R.string.island_place_below_summary)
+            !accessibility -> stringResource(R.string.island_place_needs_accessibility)
+            else -> stringResource(R.string.island_place_camera_summary)
+        },
+        items = listOf(stringResource(R.string.island_place_camera), stringResource(R.string.island_place_below)),
+        selectedIndex = if (around) 0 else 1,
+        onSelectedIndexChange = { index ->
+            if (Prefs.setCapsuleAroundCamera(index == 0)) {
+                around = index == 0
+                if (around && !found) onCalibrate()
+            } else EtaToastCenter.show(context.applicationContext, R.string.settings_write_failed, Toast.LENGTH_SHORT)
+        },
+    )
+    if (around) {
+        EtaPreferenceDivider(hasLeading = false)
+        EtaArrowPreference(
+            title = stringResource(R.string.island_calibrate_title),
+            summary = stringResource(when {
+                corrected -> R.string.island_calibrate_done
+                found -> R.string.island_calibrate_auto
+                else -> R.string.island_calibrate_missing
+            }),
+            onClick = onCalibrate,
+        )
+    }
+}
+
 /** 胶囊要无障碍浮层或悬浮窗权限才画得出来；回到这页时重新看一次。 */
 @Composable
-private fun rememberCapsuleDrawable(context: Context): Boolean {
-    var drawable by remember { mutableStateOf(AgentExecutionService.capsuleDrawable(context)) }
+private fun rememberCapsuleDrawable(context: Context): Boolean = rememberOnResume { AgentExecutionService.capsuleDrawable(context) }
+
+/** 现在读一次，每次回到这页再读一次。 */
+@Composable
+private fun <T> rememberOnResume(read: () -> T): T {
+    var value by remember { mutableStateOf(read()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) drawable = AgentExecutionService.capsuleDrawable(context)
+            if (event == Lifecycle.Event.ON_RESUME) value = read()
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    return drawable
+    return value
 }
 
 /** 31.1：手机任务的进度显示在 自动 / 悬浮胶囊 / 系统实况通知。写入失败时提示，不改显示。 */

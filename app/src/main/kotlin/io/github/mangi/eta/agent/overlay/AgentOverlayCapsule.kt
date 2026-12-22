@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,10 +85,29 @@ internal fun AgentOverlayState.capsuleCopy(resources: Resources, taskCount: Int)
     }
 }
 
+/** 灵动岛上写什么：右边是第几步或几个任务，滴下来的是这一步在做什么（没有计划时是你说的那件事）。 */
+internal fun AgentOverlayState.islandCopy(resources: Resources, taskCount: Int, title: String?): IslandCopy {
+    val step = plan?.takeIf { phase == AgentOverlayPhase.RUNNING && it.total > 0 }
+    val now = status.localizedText(resources)
+    val attention = status.toTaskVisualStatus() == TaskVisualStatus.Attention
+    val prompt = resources.getString(R.string.overlay_attention_prompt)
+    return IslandCopy(
+        tail = when {
+            step != null -> "${step.current}/${step.total}"
+            taskCount > 1 -> taskCount.toString()
+            else -> null
+        },
+        line = if (attention) prompt else step?.text?.takeIf(String::isNotBlank) ?: title ?: now,
+        title = title ?: now,
+        detail = (if (attention) prompt else step?.text?.takeIf(String::isNotBlank) ?: now).takeIf { title != null },
+    )
+}
+
 /**
  * 手机任务的悬浮胶囊（2026122205 重做，样子见 CapsuleShell.kt）。
  * 收起时只有一枚圆环和一句当前步骤；点开长成一张卡片：标题是用户说的那件事，下面是进度、刚想到哪，
- * 再往下是「补充一句」和暂停、停止。位置固定在状态栏下方居中，不随 Agent 的点击位置移动。
+ * 再往下是「补充一句」和暂停、停止。位置固定，不随 Agent 的点击位置移动。
+ * [island] 不为空时画成围着摄像头的灵动岛（[TaskIsland]），否则是状态栏下方居中的药丸；两种样子点开后内容一样。
  */
 @Composable
 internal fun AgentOverlayCapsule(
@@ -108,6 +128,15 @@ internal fun AgentOverlayCapsule(
     onOpenPreview: () -> Unit = onOpenConversation,
     /** 展开并停稳以后，卡片（含四周留白）实际多高：窗口按它收紧，不多挡下面的应用。 */
     onExpandedHeight: (Int) -> Unit = {},
+    island: IslandPlan? = null,
+    onIslandLine: (Boolean) -> Unit = {},
+    /** 岛的窗口里哪几块接触摸；默认直接告诉这个窗口。 */
+    onIslandTouchable: ((List<androidx.compose.ui.unit.IntRect>) -> Unit)? = null,
+    /** 应用全屏时胶囊收起来，状态栏回来再出现。 */
+    fullscreen: Boolean = rememberFullscreen(),
+    onTucked: (Boolean) -> Unit = {},
+    /** 摄像头位置还没校正过时，卡片最下面给一个入口。 */
+    onCalibrate: (() -> Unit)? = null,
 ) {
     var supplementMode by remember { mutableStateOf(false) }
     var supplementText by remember { mutableStateOf("") }
@@ -136,10 +165,13 @@ internal fun AgentOverlayCapsule(
         if (!expanded && supplementMode) leaveSupplementMode()
     }
 
+    val tuck by rememberUpdatedState(onTucked)
+    LaunchedEffect(fullscreen) { tuck(fullscreen) }
+
     // 为 Agent 手势让路：离开时快速上移收小淡出，回来时用弹簧落回，只改绘制层不触发重排。
     val motion = EtaTheme.motion
     val clearance by animateFloatAsState(
-        targetValue = if (yielded) 1f else 0f,
+        targetValue = if (yielded || (fullscreen && island == null)) 1f else 0f,
         animationSpec = if (motion.reduceMotion) tween(motion.short, easing = motion.standard) else if (yielded) {
             tween(motion.exitDuration(260), easing = motion.accelerate)
         } else {
@@ -164,7 +196,7 @@ internal fun AgentOverlayCapsule(
         targetValue = if (expanded) 1f else 0f,
         animationSpec = motion.calm(),
         label = "capsule_expansion",
-        finishedListener = { value -> if (value == 0f) onCollapsedSettled() },
+        finishedListener = { value -> if (value == 0f && island == null) onCollapsedSettled() },
     )
     val opening by remember { derivedStateOf { expansion.value > 0f } }
     val outerHeight = remember { mutableIntStateOf(0) }
@@ -173,6 +205,57 @@ internal fun AgentOverlayCapsule(
         snapshotFlow { if (expansion.value == 1f) outerHeight.intValue else 0 }.filter { it > 0 }.collect { reportHeight(it) }
     }
     val (birth, drop) = rememberCapsuleBirth()
+
+    val controls: @Composable () -> Unit = {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (plan != null) PlanSteps(plan.current, plan.total)
+            ThoughtLine((if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
+                .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
+            if (supplementMode) {
+                OverlaySupplementInput(
+                    value = supplementText,
+                    onValueChange = { supplementText = it },
+                    onCancel = { leaveSupplementMode() },
+                    onSend = {
+                        val text = supplementText.trim()
+                        if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
+                    },
+                )
+            } else {
+                // 只有一件事时标题已经写着它了，不再列一遍。
+                if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask)
+                // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
+                    if (state.phase == AgentOverlayPhase.RUNNING) {
+                        RoundAction(EtaSymbols.Pause, R.string.overlay_pause, onPause)
+                    } else if (state.phase == AgentOverlayPhase.PAUSED) {
+                        RoundAction(EtaSymbols.PlayArrow, R.string.overlay_resume, onResume, primary = true)
+                    }
+                    RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LinkAction(EtaSymbols.Chat, R.string.overlay_open_conversation_short, onOpenConversation)
+                    LinkAction(EtaSymbols.Visibility, R.string.task_notice_view, onOpenPreview)
+                }
+                if (onCalibrate != null) CalibrateHint(onCalibrate)
+            }
+        }
+    }
+    val ring: @Composable () -> Unit = {
+        CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+    }
+    if (island != null) {
+        val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
+        TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
+            onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
+            onExpandedHeight = onExpandedHeight, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen,
+            onTouchable = onIslandTouchable ?: LocalView.current::limitTouches, body = controls)
+        return
+    }
 
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         CapsuleReveal(
@@ -196,53 +279,24 @@ internal fun AgentOverlayCapsule(
                 .capsuleSurface(attention),
             header = { opened ->
                 CapsuleHeader(
-                    ring = {
-                        CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
-                    },
+                    ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
                     progress = { expansion.value }, description = description, opened = opened, onClick = onToggleExpanded,
                 )
             },
             body = {
-                if (expanded || opening) Column(
-                    Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (plan != null) PlanSteps(plan.current, plan.total)
-                    ThoughtLine((if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
-                        .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
-                    if (supplementMode) {
-                        OverlaySupplementInput(
-                            value = supplementText,
-                            onValueChange = { supplementText = it },
-                            onCancel = { leaveSupplementMode() },
-                            onSend = {
-                                val text = supplementText.trim()
-                                if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
-                            },
-                        )
-                    } else {
-                        // 只有一件事时标题已经写着它了，不再列一遍。
-                        if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask)
-                        // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
-                            if (state.phase == AgentOverlayPhase.RUNNING) {
-                                RoundAction(EtaSymbols.Pause, R.string.overlay_pause, onPause)
-                            } else if (state.phase == AgentOverlayPhase.PAUSED) {
-                                RoundAction(EtaSymbols.PlayArrow, R.string.overlay_resume, onResume, primary = true)
-                            }
-                            RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LinkAction(EtaSymbols.Chat, R.string.overlay_open_conversation_short, onOpenConversation)
-                            LinkAction(EtaSymbols.Visibility, R.string.task_notice_view, onOpenPreview)
-                        }
-                    }
-                }
+                if (expanded || opening) controls()
             },
         )
     }
+}
+
+/** 岛没对准摄像头时从这里去校正；校正过一次就不再出现。 */
+@Composable
+internal fun CalibrateHint(onClick: () -> Unit) {
+    Text(stringResource(R.string.island_calibrate_hint), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
 }
 
 /** 计划走到第几步：一格一步，走过的填满，正在走的那格半填。步数太多时画成一条。 */

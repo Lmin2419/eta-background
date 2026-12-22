@@ -79,7 +79,7 @@ class CoverScreenSweepTest {
     @Test fun settings() = sweep("settings", pages(AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible), AppRoute.CommunityCatalog,
         AppRoute.ModelPresets, AppRoute.ConversationTitleSettings, AppRoute.ContextCompactionSettings,
-        AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings))
+        AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings))
 
     @Test fun capabilities() = sweep("capabilities", pages(AppRoute.Tools, AppRoute.WebToolsSettings, AppRoute.McpServers,
         AppRoute.McpServerHost, AppRoute.Subagents, AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety,

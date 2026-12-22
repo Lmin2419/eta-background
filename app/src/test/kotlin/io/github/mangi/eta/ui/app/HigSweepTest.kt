@@ -26,7 +26,7 @@ class HigSweepTest {
     private val routes = listOf(AppRoute.Home, AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible), AppRoute.CommunityCatalog,
         AppRoute.ModelPresets, AppRoute.ConversationTitleSettings, AppRoute.ContextCompactionSettings,
-        AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings, AppRoute.Tools, AppRoute.WebToolsSettings,
+        AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings, AppRoute.Tools, AppRoute.WebToolsSettings,
         AppRoute.McpServers, AppRoute.Subagents, AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety,
         AppRoute.ActionTimeline, AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.Usage,
         AppRoute.DataBackup, AppRoute.SpeechSettings, AppRoute.SpeechRecognition, AppRoute.SpeechSynthesis,

@@ -14,7 +14,7 @@ import io.github.mangi.eta.ui.screens.settings.*
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
+internal fun AppearanceSettingsScreen(onBack: () -> Unit, onCalibrateIsland: () -> Unit = {}) {
     val appearance = LocalAppearanceSettings.current
     val scope = rememberCoroutineScope()
     fun update(transform: (AppearanceSettings) -> AppearanceSettings) { scope.launch { AppearanceSettingsRepository.update(transform) } }
@@ -36,6 +36,11 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
         item(key = "appearance_run_desktop_title") { EtaPreferenceGroupTitle(stringResource(R.string.run_indicators_desktop_group)) }
         item(key = "appearance_run_desktop_card") {
             EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp).padding(bottom = io.github.mangi.eta.ui.components.EtaPreferenceDefaults.GroupSpacing)) { DesktopRunIndicators(appearance) }
+        }
+        // 胶囊摆在哪（2026122206）：两种任务共用一个位置，所以单独一组。
+        item(key = "appearance_capsule_title") { EtaPreferenceGroupTitle(stringResource(R.string.island_group)) }
+        item(key = "appearance_capsule_card") {
+            EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp).padding(bottom = io.github.mangi.eta.ui.components.EtaPreferenceDefaults.GroupSpacing)) { CapsulePlacePreferences(onCalibrateIsland) }
         }
         item(key = "appearance_interface_title") { EtaPreferenceGroupTitle(stringResource(R.string.appearance_group_interface)) }
         item(key = "appearance_interface_card") {

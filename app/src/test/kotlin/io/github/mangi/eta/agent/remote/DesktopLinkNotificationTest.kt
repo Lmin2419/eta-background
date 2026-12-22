@@ -67,4 +67,44 @@ class DesktopLinkNotificationTest {
         assertEquals(0, idle.actions?.size ?: 0)
         assertFalse(idle.extras.containsKey("android.shortCriticalText"))
     }
+
+    /** 2026122206（真机照片）：开着 PANG 时，App 里的任务条和悬浮胶囊叠成两个，还挡住标题。PANG 在前台时悬浮的收起，离开再出来。 */
+    @Test
+    fun theFloatingCapsuleStepsAsideWhilePangIsOnScreen() {
+        val app = RuntimeEnvironment.getApplication()
+        android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        io.github.mangi.eta.config.Prefs.initLocal(app)
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        val sessions = flow<DesktopSessionsState>(DesktopBridge, "_sessions")
+        val link = flow<DesktopBridgeClient.State>(DesktopBridge.client, "_state")
+        val foreground = org.robolectric.util.ReflectionHelpers.getStaticField<kotlinx.coroutines.flow.MutableStateFlow<Boolean>>(
+            io.github.mangi.eta.ui.MainActivity::class.java, "foregroundState")
+        DesktopLinkSettings.init(app)
+        DesktopLinkSettings.update { it.withProgressSurface(DesktopProgressSurface.CAPSULE) }
+        val before = Triple(sessions.value, link.value, foreground.value)
+        val controller = org.robolectric.Robolectric.buildService(DesktopLinkService::class.java).create()
+        try {
+            val service = controller.get()
+            fun shown() = org.robolectric.util.ReflectionHelpers.getField<Any?>(service, "capsule") != null
+            fun settle(expected: Boolean) {
+                repeat(200) { if (shown() != expected) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(10) } }
+                assertEquals(expected, shown())
+            }
+            foreground.value = false
+            link.value = DesktopBridgeClient.State.Connected("pc", "1", 1)
+            sessions.value = DesktopSessionsState(rows = listOf(DesktopSessionRow("s", "本机部署 ORCA", 1, running = true, blank = false,
+                live = true, cwd = null, parentId = null, subagent = false, workspaceId = null, pinned = false)))
+            settle(true)
+            foreground.value = true; settle(false)
+            foreground.value = false; settle(true)
+            sessions.value = DesktopSessionsState(); settle(false)
+        } finally {
+            controller.destroy()
+            sessions.value = before.first; link.value = before.second; foreground.value = before.third
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
+    private fun <T> flow(owner: Any, name: String): kotlinx.coroutines.flow.MutableStateFlow<T> =
+        org.robolectric.util.ReflectionHelpers.getField(owner, name)
 }

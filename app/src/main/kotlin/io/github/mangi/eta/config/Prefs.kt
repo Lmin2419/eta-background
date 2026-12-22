@@ -54,6 +54,12 @@ internal object Prefs {
         const val BG_SCREEN_MAIN_WAKE = "bg_screen_main_wake"
         /** 后台任务进度显示在哪（31.1），值见 [TaskProgressSurface.wireValue]。 */
         const val TASK_PROGRESS_SURFACE = "task_progress_surface"
+        /** 悬浮胶囊围着摄像头（灵动岛，默认）还是放在状态栏下面（2026122206）。 */
+        const val CAPSULE_AROUND_CAMERA = "capsule_around_camera"
+        /** 校正过的摄像头位置，后面接屏幕尺寸和方向，见 CameraHoles.Screen.key。 */
+        const val CAMERA_HOLE_PREFIX = "camera_hole_"
+        /** 这块屏幕的校正页打开过：卡片里不再提醒。 */
+        const val CAMERA_HOLE_CHECKED_PREFIX = "camera_hole_checked_"
         /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
         const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
         const val BUILTIN_ADB_PAIRED = "builtin_adb_paired"
@@ -191,6 +197,25 @@ internal object Prefs {
         val target = preferences ?: return false
         return runCatching { target.edit().putString(Keys.TASK_PROGRESS_SURFACE, mode.wireValue).commit() }.getOrDefault(false)
     }
+
+    fun capsuleAroundCamera(preferences: SharedPreferences? = localAgent ?: remote): Boolean =
+        runCatching { preferences?.getBoolean(Keys.CAPSULE_AROUND_CAMERA, true) }.getOrNull() ?: true
+
+    fun setCapsuleAroundCamera(enabled: Boolean, preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.edit()?.putBoolean(Keys.CAPSULE_AROUND_CAMERA, enabled)?.commit() }.getOrNull() ?: false
+
+    fun cameraHoleChecked(screenKey: String, preferences: SharedPreferences? = localAgent ?: remote): Boolean =
+        runCatching { preferences?.getBoolean(Keys.CAMERA_HOLE_CHECKED_PREFIX + screenKey, false) }.getOrNull() ?: false
+
+    fun setCameraHoleChecked(screenKey: String, preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.edit()?.putBoolean(Keys.CAMERA_HOLE_CHECKED_PREFIX + screenKey, true)?.commit() }.getOrNull() ?: false
+
+    fun cameraHole(screenKey: String, preferences: SharedPreferences? = localAgent ?: remote): String? =
+        runCatching { preferences?.getString(Keys.CAMERA_HOLE_PREFIX + screenKey, null) }.getOrNull()
+
+    /** [value] 为空时删掉这块屏幕的校正，恢复自动识别。 */
+    fun setCameraHole(screenKey: String, value: String?, preferences: SharedPreferences? = localAgent): Boolean =
+        runCatching { preferences?.edit()?.putString(Keys.CAMERA_HOLE_PREFIX + screenKey, value)?.commit() }.getOrNull() ?: false
 
     fun shizukuChannelEnabled(preferences: SharedPreferences? = localAgent): Boolean =
         runCatching { preferences?.getBoolean(Keys.SHIZUKU_CHANNEL_ENABLED, false) }.getOrNull() ?: false

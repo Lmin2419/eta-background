@@ -29,45 +29,65 @@ internal object CapsuleMetrics {
     /** 收起时窗口要多宽：按那句话量，至少装得下，最多不超过 [availablePx]。真正的药丸由界面自己贴着字画。 */
     fun collapsedWidthPx(context: Context, label: String, trailing: String?, availablePx: Int): Int {
         val density = context.resources.displayMetrics.density
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = 13f * density * context.resources.configuration.fontScale.coerceAtLeast(1f)
-            typeface = Typeface.create(Typeface.DEFAULT, 500, false)
-        }
+        val text = paint(context)
         val chrome = RING_INSET_DP + RING_DP + 8 + 16 + MARGIN_SIDE_DP * 2 + 12
         val tail = trailing?.let { text.measureText(it) + 10 * density } ?: 0f
         return ceil(text.measureText(label) + tail + chrome * density).toInt()
             .coerceIn(ceil(96 * density).toInt(), ceil(340 * density).toInt())
             .coerceAtMost(availablePx)
     }
+
+    /** 脚注字号（13sp 中等粗细）下这句话多宽。窗口定宽用。 */
+    fun textWidthPx(context: Context, text: String?): Int = if (text == null) 0 else ceil(paint(context).measureText(text)).toInt()
+
+    private fun paint(context: Context) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 13f * context.resources.displayMetrics.density * context.resources.configuration.fontScale.coerceAtLeast(1f)
+        typeface = Typeface.create(Typeface.DEFAULT, 500, false)
+    }
 }
 
+/** 胶囊窗口的三档：收起、往下冒出一行字（只有灵动岛有）、展开成卡片。 */
+internal enum class CapsuleLevel { Small, Line, Card }
+
 /**
- * 胶囊窗口的大小：分「收起」「展开」两档，动画只在窗口里面画（2026122203 定的规矩）。
+ * 胶囊窗口的大小：按 [CapsuleLevel] 分档，动画只在窗口里面画（2026122203 定的规矩）。
  * 要变大时马上变大，要变小时等里面的动画走完再变小——先变小会把还在缩的药丸切掉一截。
  * 窗口里透明的地方也会挡住下面应用的触摸，所以不能一直停在大的那一档。
  */
 internal class CapsuleFrame(
     private val handler: Handler = Handler(Looper.getMainLooper()),
-    private val size: (open: Boolean) -> IntSize,
+    private val size: (CapsuleLevel) -> IntSize,
     private val apply: (IntSize) -> Unit,
 ) {
     /** 从点开那一刻起，到收起的动画走完为止。 */
     var open = false
         private set
+    /** 正冒着一行字。 */
+    private var line = false
+    /** 应用全屏了，胶囊收着：窗口只剩一像素高，什么都不挡，但还能知道状态栏什么时候回来。 */
+    private var tucked = false
     var current = IntSize.Zero
         private set
-    private val shrink = Runnable { move(size(open)) }
+    private val level get() = if (open) CapsuleLevel.Card else if (line) CapsuleLevel.Line else CapsuleLevel.Small
+    private val wanted get() = size(level).let { if (tucked) IntSize(it.width, 1) else it }
+    private val shrink = Runnable { move(wanted) }
 
-    /** 新窗口：从收起档开始，返回初始大小。 */
-    fun start(): IntSize {
+    /**
+     * 新窗口，返回初始大小。[open] 要和界面这会儿的样子一致：窗口被拆掉重建（回到 PANG、息屏、折叠）时
+     * 卡片可能还开着，这时按收起档建窗口，整张卡片就会被塞进一小块里，剩一个白方框（2026-12-22 真机反馈）。
+     */
+    fun start(open: Boolean = false): IntSize {
         stop()
-        current = size(false)
+        this.open = open
+        current = size(level)
         return current
     }
 
     fun stop() {
         handler.removeCallbacks(shrink)
         open = false
+        line = false
+        tucked = false
     }
 
     fun open() {
@@ -78,13 +98,28 @@ internal class CapsuleFrame(
     /** 收起的动画走完了。 */
     fun settled() {
         open = false
-        handler.removeCallbacks(shrink)
-        move(size(false))
+        fit()
+        // 应用全屏时等岛缩回去的动画走完（[fit] 里定了时）；平时动画已经走完，马上变小。
+        if (!tucked) { handler.removeCallbacks(shrink); move(wanted) }
+    }
+
+    /** 应用进了全屏 / 退出全屏。 */
+    fun tuck(hidden: Boolean) {
+        if (tucked == hidden) return
+        tucked = hidden
+        fit()
+    }
+
+    /** 冒出一行字 / 收回去。 */
+    fun line(showing: Boolean) {
+        if (line == showing) return
+        line = showing
+        fit()
     }
 
     /** 内容变了（换了一句话、多了一个任务）：按现在这一档重新算。 */
     fun fit() {
-        val next = size(open)
+        val next = wanted
         val room = IntSize(maxOf(current.width, next.width), maxOf(current.height, next.height))
         move(room)
         handler.removeCallbacks(shrink)

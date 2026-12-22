@@ -79,6 +79,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, glowView, glowWindowParams)
             io.github.mangi.eta.agent.overlay.DisplayRotationWatcher.refit(wm, endPulseView, endPulseParams)
+            capsule?.refit()
         }
     }
     // 电脑任务要不要亮流光（开关打开且电脑上有任务在跑）；真正显示还要看手机流光。
@@ -107,14 +108,16 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         scope.launch {
             combine(DesktopBridge.client.state, DesktopBridge.sessions, DesktopLinkSettings.state,
                 io.github.mangi.eta.agent.runtime.AgentExecutionService.phoneLiveOwner,
-                phoneTaskOpenWithGrace()) { state, sessions, prefs, phoneLive, phoneOpen ->
+                combine(phoneTaskOpenWithGrace(), MainActivity.foreground, ::Pair)) { state, sessions, prefs, phoneLive, (phoneOpen, inApp) ->
                 // 手机上有任务占着灵动岛时，电脑任务不再另发一条实况（小米超级岛会两条都摆出来）；
                 // 电脑任务照样在常驻通知里显示「电脑上 N 个任务运行中」。
                 // 2026121708：手机任务暂停、排队时也让开，系统里还挂着别的实况通知时也让开——
                 // 澎湃 OS 上「思考中」的岛和「N 个运行中」胶囊叠在一起，锁屏通知也跟着不显示。
                 // 电脑胶囊同样让给手机任务（手机任务自己有胶囊或实况）。
                 val yield = phoneLive != null || phoneOpen || otherLiveShowing()
+                // 你正看着 PANG 时悬浮胶囊也收起：App 里已经列着同一条任务，再叠一个会挡住标题（2026122206）。
                 summarize(state, sessions, prefs).let { if (yield) it.copy(fluidCloud = false, capsule = false) else it }
+                    .let { if (inApp) it.copy(capsule = false) else it }
             }.distinctUntilChanged().collect { summary ->
                 // 常驻通知本身从不提升为流体云；流体云是单独一条只在运行时存在的通知，
                 // 运行结束直接取消它。同一条通知从「提升」改回普通时，ColorOS 不一定收起胶囊，
@@ -384,7 +387,10 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val wm = context.getSystemService(WindowManager::class.java) ?: return
         val type = if (accessibility != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        capsule = DesktopCapsuleWindow(context, wm, type, ::overlayView, ::openFromCapsule).also { it.update(tasks) }
+        rotationWatcher.start()
+        val calibrate = { runCatching { startActivity(MainActivity.islandCalibrationIntent(this)) }; Unit }
+        capsule = DesktopCapsuleWindow(context, wm, type, ::overlayView, onOpen = ::openFromCapsule,
+            onCalibrate = calibrate.takeIf { io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }).also { it.update(tasks) }
     }
 
     /** 打开某个电脑会话；[sessionId] 为空时打开电脑会话列表。 */

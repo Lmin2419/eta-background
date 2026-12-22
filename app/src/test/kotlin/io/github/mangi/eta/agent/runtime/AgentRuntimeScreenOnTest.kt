@@ -124,16 +124,15 @@ class AgentRuntimeScreenOnTest {
     fun returningToEtaSuppressesAmbientWindowsButRetainsBackgroundTaskCard() {
         val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
         val service = controller.get()
-        val foreground = io.github.mangi.eta.ui.MainActivity::class.java.getDeclaredField("isInForeground").apply {
-            isAccessible = true
-        }
-        val previous = foreground.getBoolean(null)
+        val foreground = org.robolectric.util.ReflectionHelpers.getStaticField<kotlinx.coroutines.flow.MutableStateFlow<Boolean>>(
+            io.github.mangi.eta.ui.MainActivity::class.java, "foregroundState")
+        val previous = foreground.value
         try {
             service.registerRun("eta-ui-background", ownsGui = false, handoffSource = AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE)
             service.invoke("publishExecutionState")
             service.setField("capsuleView", ComposeView(service))
             service.setField("glowView", ComposeView(service))
-            foreground.setBoolean(null, true)
+            foreground.value = true
             AgentRuntimeService.onEtaUiVisibilityChanged()
             shadowOf(Looper.getMainLooper()).idle()
             assertNull(service.field<ComposeView?>("capsuleView"))
@@ -142,7 +141,7 @@ class AgentRuntimeScreenOnTest {
             // 14.1「前台」档：你正看着 PANG、对话还在跑时常亮（App 窗口只在对话流式输出时套用）。
             assertTrue(AgentRuntimeService.keepScreenOn.value)
         } finally {
-            foreground.setBoolean(null, previous)
+            foreground.value = previous
             controller.destroy()
         }
     }
@@ -370,6 +369,37 @@ class AgentRuntimeScreenOnTest {
             AgentExecutionService.promotionAllowedForTest = true
             service.invoke("publishExecutionState")
             org.junit.Assert.assertNull("有流体云时胶囊让给系统", service.field<ComposeView?>("capsuleView"))
+        } finally {
+            AgentExecutionService.promotionAllowedForTest = null
+            serviceController.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
+    /** 2026-12-22 真机：卡片开着时回到 PANG 或息屏，窗口拆掉再建，曾经剩一个白方框。拆窗口要连「已展开」一起清掉。 */
+    @Test
+    @Config(sdk = [37])
+    fun rebuildingTheCapsuleStartsCollapsedSoNoWhiteBoxIsLeft() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        AgentExecutionService.promotionAllowedForTest = false
+        val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = serviceController.get()
+            service.registerRun("rebuild", ownsGui = false)
+            service.invoke("publishExecutionState")
+            val collapsed = service.field<android.view.WindowManager.LayoutParams>("capsuleParams").let { it.width to it.height }
+            service.field<MutableState<Boolean>>("capsuleExpanded").value = true
+            service.invoke("openCapsuleWindow")
+            assertTrue("展开的窗口更大", service.field<android.view.WindowManager.LayoutParams>("capsuleParams").height > collapsed.second * 3)
+            AgentExecutionService.promotionAllowedForTest = true
+            service.invoke("publishExecutionState")
+            org.junit.Assert.assertNull(service.field<ComposeView?>("capsuleView"))
+            AgentExecutionService.promotionAllowedForTest = false
+            service.invoke("publishExecutionState")
+            assertFalse(service.field<MutableState<Boolean>>("capsuleExpanded").value)
+            assertEquals("窗口和界面都是收起的样子", collapsed, service.field<android.view.WindowManager.LayoutParams>("capsuleParams").let { it.width to it.height })
         } finally {
             AgentExecutionService.promotionAllowedForTest = null
             serviceController.destroy()
@@ -755,24 +785,23 @@ class AgentRuntimeScreenOnTest {
     @Test
     fun defaultForegroundModeLetsBackgroundScreenAndScheduledRunsSleep() {
         val host = Robolectric.buildService(AgentRuntimeService::class.java).create()
-        val foreground = io.github.mangi.eta.ui.MainActivity::class.java.getDeclaredField("isInForeground").apply {
-            isAccessible = true
-        }
-        val previous = foreground.getBoolean(null)
+        val foreground = org.robolectric.util.ReflectionHelpers.getStaticField<kotlinx.coroutines.flow.MutableStateFlow<Boolean>>(
+            io.github.mangi.eta.ui.MainActivity::class.java, "foregroundState")
+        val previous = foreground.value
         try {
             val service = host.get()
-            foreground.setBoolean(null, false)
+            foreground.value = false
             val background = service.registerRun("bg-screen", ownsGui = false).apply { lastBackgroundApp = "fixture.app" }
             service.registerRun("scheduled", ownsGui = false, handoffSource = AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE)
             service.invoke("updateKeepScreenOn")
             assertFalse("background screen and scheduled work run fine with the screen off", AgentRuntimeService.keepScreenOn.value)
 
-            foreground.setBoolean(null, true)
+            foreground.value = true
             AgentRuntimeService.onEtaUiVisibilityChanged()
             shadowOf(Looper.getMainLooper()).idle()
             assertTrue("watching the conversation keeps it awake", AgentRuntimeService.keepScreenOn.value)
 
-            foreground.setBoolean(null, false)
+            foreground.value = false
             AgentRuntimeService.onEtaUiVisibilityChanged()
             shadowOf(Looper.getMainLooper()).idle()
             assertFalse(AgentRuntimeService.keepScreenOn.value)
@@ -781,7 +810,7 @@ class AgentRuntimeScreenOnTest {
             service.registerRun("gui-owner")
             assertTrue("a foreground phone operation keeps the screen on", AgentRuntimeService.keepScreenOn.value)
         } finally {
-            foreground.setBoolean(null, previous)
+            foreground.value = previous
             host.destroy()
         }
     }

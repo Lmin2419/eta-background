@@ -61,6 +61,8 @@ data class EtaColors(
     /** 提示条上的按钮字：跟着主色走（浅色主题里提示条是深底，用浅一档；深色主题反过来）。 */
     val toastAction: Color get() = brand.withHslLightness(if (isDark) 0.30f else 0.80f)
     val shadow: Color get() = Color(0xFF1A1612)
+    /** 围着摄像头的灵动岛：和摄像头孔一样的纯黑，深浅色都不变，才能和孔连成一片。 */
+    val island: Color get() = Color.Black
     val tileBlue: Color get() = Color(0xFF3B82F6)
     val tileCaramel: Color get() = Color(0xFFD27A2C)
     val tileViolet: Color get() = Color(0xFF8B5CF6)

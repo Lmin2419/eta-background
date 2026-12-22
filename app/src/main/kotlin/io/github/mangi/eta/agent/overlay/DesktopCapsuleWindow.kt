@@ -2,10 +2,8 @@ package io.github.mangi.eta.agent.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -18,13 +16,16 @@ import kotlin.math.ceil
  *
  * 窗口尺寸分「收起」「展开」两档，动画只在窗口里面画：展开前先一次放到展开档，收起的动画走完再一次缩回去。
  * 以前高度用 WRAP_CONTENT、宽度在点击那一下直接跳变，动画的每一帧系统都要重排整个窗口，
- * 新旧两帧的大小对不上，真机上又卡、字又有重影。什么时候变大变小由 [CapsuleFrame] 管，手机任务的胶囊也用它。
+ * 新旧两帧的大小对不上，真机上又卡、字又有重影。什么时候变大变小由 [CapsuleFrame] 管，摆在哪由 [CapsulePlacement] 管，
+ * 手机任务的胶囊也用它们。
  */
 internal class DesktopCapsuleWindow(
     private val context: Context,
     private val windowManager: WindowManager,
     private val windowType: Int,
     private val createView: (Context, @Composable () -> Unit) -> View,
+    private val placement: () -> CapsulePlacement = { CapsulePlacement.resolve(context, windowManager, windowType) },
+    private val onCalibrate: (() -> Unit)? = null,
     private val onOpen: (sessionId: String?) -> Unit,
 ) {
     private val tasks = mutableStateOf<List<DesktopCapsuleTask>>(emptyList())
@@ -32,22 +33,20 @@ internal class DesktopCapsuleWindow(
     private val frame = CapsuleFrame(size = ::sizeFor, apply = ::resize)
     private var view: View? = null
     private var params: WindowManager.LayoutParams? = null
+    private var place = CapsulePlacement(null, 0, 0)
+    /** 灵动岛的卡片停稳后实际多高；没量到之前先给够。 */
+    private var cardHeight = 0
 
     val showing: Boolean get() = view != null
 
     /** 有任务就显示（或更新列表），没有就收掉。 */
     fun update(next: List<DesktopCapsuleTask>) {
         tasks.value = next
-        if (next.isEmpty()) {
-            view?.let { runCatching { windowManager.removeView(it) } }
-            view = null
-            params = null
-            expanded.value = false
-            frame.stop()
-            return
-        }
+        if (next.isEmpty()) { remove(); return }
         if (view != null) { frame.fit(); return }
-        val initial = frame.start()
+        place = placement()
+        val island = place.island
+        val initial = frame.start(expanded.value)
         val created = createView(context) {
             DesktopTaskCapsule(
                 tasks = tasks.value,
@@ -56,6 +55,11 @@ internal class DesktopCapsuleWindow(
                 onOpenTask = { id -> collapse(); onOpen(id) },
                 onOpenList = { collapse(); onOpen(null) },
                 onCollapsedSettled = ::onCollapsedSettled,
+                island = island,
+                onIslandLine = frame::line,
+                onExpandedHeight = { px -> cardHeight = px; if (expanded.value) frame.fit() },
+                onTucked = { hidden -> if (hidden) collapse(); frame.tuck(hidden) },
+                onCalibrate = onCalibrate?.let { open -> { collapse(); open() } },
             )
         }
         created.setOnTouchListener { _, event ->
@@ -73,18 +77,29 @@ internal class DesktopCapsuleWindow(
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
-        ).apply {
-            // 和手机任务的胶囊同一个位置：状态栏下方居中。
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = statusBarHeightPx()
-            windowAnimations = 0
-            resizeInOneFrame()
-        }
+        ).also(place::applyTo)
         runCatching { windowManager.addView(created, layout) }.onSuccess { view = created; params = layout }
+    }
+
+    /** 屏幕转了方向、折叠或展开：位置变了就换个地方重新画。 */
+    fun refit() {
+        if (view == null || placement() == place) return
+        val current = tasks.value
+        remove()
+        update(current)
+    }
+
+    private fun remove() {
+        view?.let { runCatching { windowManager.removeView(it) } }
+        view = null
+        params = null
+        expanded.value = false
+        frame.stop()
     }
 
     private fun toggle() {
         if (expanded.value) { collapse(); return }
+        cardHeight = 0
         frame.open()
         expanded.value = true
     }
@@ -105,26 +120,30 @@ internal class DesktopCapsuleWindow(
         runCatching { windowManager.updateViewLayout(view, params) }
     }
 
-    private fun sizeFor(open: Boolean): IntSize {
+    private fun sizeFor(level: CapsuleLevel): IntSize {
         val fontScale = context.resources.configuration.fontScale
         val current = tasks.value
+        val tallest = (context.resources.displayMetrics.heightPixels - place.y).coerceAtLeast(1)
+        place.island?.let { island ->
+            val room = cardHeight.takeIf { it > 0 } ?: (island.dropTop + px(expandedHeightDp(current.size, fontScale) + CARD_EXTRA_DP))
+            return island.windowSize(context, level, desktopIslandCopy(context.resources, current), minOf(room, tallest))
+        }
+        val open = level == CapsuleLevel.Card
         val height = if (open) expandedHeightDp(current.size, fontScale) else CapsuleMetrics.collapsedHeightDp(fontScale)
         val width = if (open) minOf(availableWidthPx(), px(CapsuleMetrics.EXPANDED_WIDTH_DP)) else
             CapsuleMetrics.collapsedWidthPx(context, current.singleOrNull()?.title
                 ?: context.getString(R.string.desktop_capsule_many, current.size), null, availableWidthPx())
-        return IntSize(width, minOf(px(height), (context.resources.displayMetrics.heightPixels - statusBarHeightPx()).coerceAtLeast(1)))
+        return IntSize(width, minOf(px(height), tallest))
     }
 
     private fun availableWidthPx(): Int = (context.resources.displayMetrics.widthPixels - px(16)).coerceAtLeast(1)
 
-    private fun statusBarHeightPx(): Int = runCatching {
-        windowManager.currentWindowMetrics.windowInsets
-            .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top
-    }.getOrNull()?.takeIf { it > 0 } ?: px(28)
-
     private fun px(dp: Int): Int = ceil(dp * context.resources.displayMetrics.density).toInt()
 
     companion object {
+        /** 岛的卡片比药丸的多一行说明和一行「校正摄像头」，没量到实际高度之前按最多的给。 */
+        private const val CARD_EXTRA_DP = 80
+
         /** 展开档：标题行（比收起时高 8dp）、任务行（最多 [DESKTOP_CAPSULE_MAX_ROWS] 行）、「打开电脑会话列表」和间距。 */
         fun expandedHeightDp(taskCount: Int, fontScale: Float): Int {
             val rows = taskCount.coerceIn(1, DESKTOP_CAPSULE_MAX_ROWS)
