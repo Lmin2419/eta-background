@@ -136,6 +136,19 @@ class CouiOverlaysDeviceModeTest {
         }
     }
 
+    /** 34 号第 4 节：点标题打开模型面板（思考强度滑块、模型、管理模型）；「＋」打开附件面板（一排大图标、滑块、少用的几行）。 */
+    @Test fun modelPanel() = variants("panel-model", expect = text(io.github.mangi.eta.R.string.hig_reasoning), act = { tapDescription(it, "Example Model") }) { Page() }
+
+    @Test fun attachmentPanel() = variants("panel-add", expect = text(io.github.mangi.eta.R.string.attachment_folder), act = { tapDescription(it, text(io.github.mangi.eta.R.string.ui_add_attachment_dba9e8)) }) { Page() }
+
+    private fun text(id: Int): String = org.robolectric.RuntimeEnvironment.getApplication().getString(id)
+
+    private fun tapDescription(panel: Stage3TestPanel, text: String) {
+        panel.advance(10)
+        panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(text) == true })
+        panel.advance(40)
+    }
+
     @Test fun editorPage() = variants("overlay-form-page", expect = "连接设置") {
         Box(Modifier.fillMaxSize()) {
             Page()

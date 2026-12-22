@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,13 +82,11 @@ internal fun ConversationTitleSettingsScreen(
     }
     val autoMinimalLabel = stringResource(R.string.conversation_title_settings_reasoning_auto_minimal)
     val providerDefaultLabel = stringResource(R.string.conversation_title_settings_reasoning_provider_default)
-    val effortLabels = remember(effortOptions, autoMinimalLabel, providerDefaultLabel) {
-        effortOptions.map { effort ->
-            when (effort) {
-                null -> autoMinimalLabel
-                ReasoningEffort.DEFAULT -> providerDefaultLabel
-                else -> effort.displayName
-            }
+    val effortLabels = effortOptions.map { effort ->
+        when (effort) {
+            null -> autoMinimalLabel
+            ReasoningEffort.DEFAULT -> providerDefaultLabel
+            else -> stringResource(effort.labelRes())
         }
     }
     val selectedEffortIndex = remember(effortOptions, titleSettings.reasoningEffort) {

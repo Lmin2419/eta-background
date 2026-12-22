@@ -2591,7 +2591,7 @@
   <string name="hub_me_pick_default_model">Choose the Default Model</string>
   <string name="appearance_accent_caramel">Caramel</string>
   <string name="appearance_accent_custom">Custom</string>
-  <string name="appearance_accent_summary">Buttons, links, the send key and running rings</string>
+  <string name="appearance_accent_summary">Used for links, checkmarks and the ring that shows a task is running</string>
   <string name="appearance_accent_selected">%1$s, selected</string>
   <string name="appearance_glow_palette">Glow colors</string>
   <string name="appearance_glow_palette_summary">Screen edge light and running rings</string>
@@ -2881,4 +2881,13 @@
     <string name="trace_operate_wait">Wait for the page</string>
     <string name="trace_res_operate_done">Done in %1$d steps</string>
     <string name="trace_res_operate_stopped">%1$d steps done, AI takes over</string>
+  <string name="eta_effort_auto">Auto</string>
+  <string name="eta_effort_minimal">Minimal</string>
+  <string name="eta_effort_low">Low</string>
+  <string name="eta_effort_medium">Medium</string>
+  <string name="eta_effort_high">High</string>
+  <string name="eta_effort_xhigh">Very high</string>
+  <string name="eta_effort_max">Maximum</string>
+  <string name="eta_effort_faster">Faster</string>
+  <string name="eta_effort_deeper">Deeper</string>
 </resources>

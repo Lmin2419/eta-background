@@ -201,7 +201,7 @@ internal fun FileRow(name: String, detail: String?, directory: Boolean, kind: De
             else -> EtaSymbols.Description
         }
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp),
-            tint = if (directory) EtaTheme.colors.accent else EtaTheme.colors.textTertiary)
+            tint = if (directory) EtaTheme.colors.textSecondary else EtaTheme.colors.textTertiary)
         Column(Modifier.weight(1f)) {
             Text(name, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             detail?.let { Text(it, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.StartEllipsis) }

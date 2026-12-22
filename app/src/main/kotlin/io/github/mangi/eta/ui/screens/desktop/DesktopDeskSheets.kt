@@ -353,8 +353,8 @@ internal fun LedgerTurnRow(turn: DesktopTurnLedger) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.desktop_ledger_turn, turn.turn), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
             if (turn.scheduled) Text(stringResource(R.string.desktop_ledger_scheduled), style = EtaTheme.type.caption,
-                color = EtaTheme.colors.onAccentSoft,
-                modifier = Modifier.background(EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 1.dp))
+                color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 1.dp))
             if (turn.endedAt == null) Text(stringResource(R.string.desktop_ledger_unfinished), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
         }
         if (turn.prompt.isNotBlank()) Text(turn.prompt, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,

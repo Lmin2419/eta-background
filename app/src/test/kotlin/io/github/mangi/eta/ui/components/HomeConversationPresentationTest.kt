@@ -128,8 +128,8 @@ class HomeConversationPresentationTest {
         } finally { panel.close(); controller.pause().stop().destroy() }
     }
 
-    /** 09 第二期 2.2：有标题时，标题胶囊菜单（小窗与半窗）里有「重命名」「导出」；新对话没有。 */
-    @Test fun titleCapsuleMenuRenamesAndExportsTheConversation() {
+    /** 09 第二期 2.2：有标题时，右上角「…」里有「重命名」「导出」；新对话没有。34 号第 4 节起模型面板里不再放第二份。 */
+    @Test fun moreMenuRenamesAndExportsTheConversation() {
         for (modelCount in listOf(2, 9)) {
             val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
             val actions = mutableListOf<String>()
@@ -149,7 +149,7 @@ class HomeConversationPresentationTest {
             val export = controller.get().getString(R.string.action_export)
             fun texts() = panel.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }
             fun open() {
-                panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> "Model 1" in d } == true })
+                panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription)?.any { d -> d == controller.get().getString(R.string.eta_more) } == true })
                 panel.advance(35)
             }
             fun clickText(text: String) {

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui
 
+import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.fillMaxWidth
 
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -244,13 +245,11 @@ internal fun SettingsPageContent(
     }
     val providerDefaultLabel = stringResource(R.string.conversation_title_settings_reasoning_provider_default)
     val effortOffLabel = stringResource(R.string.eta_effort_off)
-    val effortLabels = remember(effortOptions, providerDefaultLabel, effortOffLabel) {
-        effortOptions.map { effort ->
-            when (effort) {
-                ReasoningEffort.OFF -> effortOffLabel
-                ReasoningEffort.DEFAULT -> providerDefaultLabel
-                else -> effort.displayName
-            }
+    val effortLabels = effortOptions.map { effort ->
+        when (effort) {
+            ReasoningEffort.OFF -> effortOffLabel
+            ReasoningEffort.DEFAULT -> providerDefaultLabel
+            else -> stringResource(effort.labelRes())
         }
     }
     var savedDefaultEffort by remember(agentPrefs) {

@@ -2464,7 +2464,7 @@
   <string name="hub_me_pick_default_model">選擇預設模型</string>
   <string name="appearance_accent_caramel">焦糖</string>
   <string name="appearance_accent_custom">自訂</string>
-  <string name="appearance_accent_summary">按鈕、連結、傳送鍵和執行中的圓環用這個顏色</string>
+  <string name="appearance_accent_summary">連結、選中的勾和執行中的圓環用這個顏色</string>
   <string name="appearance_accent_selected">%1$s，已選</string>
   <string name="appearance_glow_palette">流光配色</string>
   <string name="appearance_glow_palette_summary">螢幕邊光和執行中圓環的顏色</string>
@@ -2857,4 +2857,13 @@
     <string name="trace_operate_wait">等頁面載入</string>
     <string name="trace_res_operate_done">已做完，共 %1$d 步</string>
     <string name="trace_res_operate_stopped">做了 %1$d 步，接著由 AI 處理</string>
+  <string name="eta_effort_auto">自動</string>
+  <string name="eta_effort_minimal">最少</string>
+  <string name="eta_effort_low">低</string>
+  <string name="eta_effort_medium">中</string>
+  <string name="eta_effort_high">高</string>
+  <string name="eta_effort_xhigh">很高</string>
+  <string name="eta_effort_max">最高</string>
+  <string name="eta_effort_faster">更快</string>
+  <string name="eta_effort_deeper">更深入</string>
 </resources>

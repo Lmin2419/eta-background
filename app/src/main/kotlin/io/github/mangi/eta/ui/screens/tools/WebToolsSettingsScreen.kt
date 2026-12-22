@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -456,7 +456,7 @@ private fun WebToolsField(
     onChange: (String) -> Unit,
 ) {
     var visible by rememberSaveable(label) { mutableStateOf(false) }
-    TextField(
+    EtaTextField(
         value = value,
         onValueChange = onChange,
         label = label,

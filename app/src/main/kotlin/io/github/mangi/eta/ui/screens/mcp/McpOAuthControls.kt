@@ -23,7 +23,7 @@ import io.github.mangi.eta.ui.components.secretKeyboardOptions
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 认证方式的顺序：下拉和分段控件都用它，下标即选项。 */
@@ -75,7 +75,7 @@ internal fun McpOAuthOverrideInputs(
     onScopeChange: (String) -> Unit,
     enabled: Boolean,
 ) {
-    TextField(
+    EtaTextField(
         value = clientId,
         onValueChange = onClientIdChange,
         label = stringResource(R.string.mcp_oauth_client_id_optional),
@@ -84,7 +84,7 @@ internal fun McpOAuthOverrideInputs(
         keyboardOptions = secretKeyboardOptions(ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
     )
-    TextField(
+    EtaTextField(
         value = clientSecret,
         onValueChange = onClientSecretChange,
         label = stringResource(R.string.mcp_oauth_client_secret_optional),
@@ -94,7 +94,7 @@ internal fun McpOAuthOverrideInputs(
         keyboardOptions = secretKeyboardOptions(ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
     )
-    TextField(
+    EtaTextField(
         value = scope,
         onValueChange = onScopeChange,
         label = stringResource(R.string.mcp_oauth_scope_optional),

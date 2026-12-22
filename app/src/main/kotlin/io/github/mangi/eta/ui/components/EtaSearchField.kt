@@ -41,7 +41,7 @@ internal fun EtaSearchField(
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     BasicTextField(value = value, onValueChange = onValueChange, enabled = enabled,
         singleLine = true, interactionSource = source,
-        textStyle = EtaTheme.type.subhead.copy(color = colors.textPrimary), cursorBrush = SolidColor(colors.accent),
+        textStyle = EtaTheme.type.subhead.copy(color = colors.textPrimary), cursorBrush = SolidColor(colors.textPrimary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
         keyboardActions = KeyboardActions(onSearch = { onSearch(value) }),
         modifier = Modifier.weight(1f).semantics { contentDescription = placeholder }

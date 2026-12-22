@@ -29,7 +29,7 @@ import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -72,7 +72,7 @@ internal fun CharacterEditorScreen(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextField(
+                EtaTextField(
                     value = value,
                     onValueChange = { updated ->
                         store.updateDraft { it.withEdits(alternateGreetings = it.alternateGreetings.toMutableList().apply { this[index] = updated }) }
@@ -177,7 +177,7 @@ internal fun CharacterTextField(
             summary = value.lineSequence().firstOrNull { it.isNotBlank() }?.take(80),
             enabled = enabled, onClick = { editing = true })
         io.github.mangi.eta.ui.components.EtaFormPage(editing, label, { editing = false }) {
-            TextField(value = value, onValueChange = onChange, label = label, enabled = enabled,
+            EtaTextField(value = value, onValueChange = onChange, label = label, enabled = enabled,
                 minLines = minLines, maxLines = Int.MAX_VALUE, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Text,

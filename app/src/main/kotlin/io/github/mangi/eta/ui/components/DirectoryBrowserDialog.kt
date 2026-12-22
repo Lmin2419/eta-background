@@ -129,7 +129,7 @@ private fun DirectoryBrowserBody(
 
 @Composable
 private fun FolderIcon() {
-    Icon(EtaSymbols.Folder, null, Modifier.size(22.dp), tint = EtaTheme.colors.accent)
+    Icon(EtaSymbols.Folder, null, Modifier.size(22.dp), tint = EtaTheme.colors.textSecondary)
 }
 
 private fun TerminalDirectoryBrowser.Reason.messageRes(): Int = when (this) {

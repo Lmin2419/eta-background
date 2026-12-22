@@ -21,22 +21,21 @@ internal fun resolveEtaColors(appearance: AppearanceSettings, isDark: Boolean, g
 
 /** Bridge legacy components onto the neutral Eta surfaces without changing their layout. */
 internal fun EtaColors.toMiuixColors(base: Colors): Colors = base.copy(
-    primary = accent, onPrimary = onAccent,
-    primaryVariant = accent, onPrimaryVariant = onAccent,
-    primaryContainer = accentSoft, onPrimaryContainer = onAccentSoft,
-    disabledPrimary = accent.copy(alpha = 0.38f).compositeOver(surface),
-    disabledOnPrimary = onAccent.copy(alpha = 0.38f),
-    disabledPrimaryButton = accent.copy(alpha = 0.38f).compositeOver(surface),
-    disabledOnPrimaryButton = onAccent.copy(alpha = 0.38f),
-    disabledPrimarySlider = accent.copy(alpha = 0.38f).compositeOver(surface),
+    // 34 号第 4 节：Miuix 组件里的「主色」一律是墨色（深色里反白），珊瑚色只由页面自己用在链接、选中的勾和运行中。
+    primary = primaryButton, onPrimary = onPrimaryButton,
+    primaryVariant = primaryButton, onPrimaryVariant = onPrimaryButton,
+    primaryContainer = surfaceSunken, onPrimaryContainer = textPrimary,
+    disabledPrimary = surfaceSunken, disabledOnPrimary = textQuiet,
+    disabledPrimaryButton = surfaceSunken, disabledOnPrimaryButton = textQuiet,
+    disabledPrimarySlider = outlineStrong,
     secondary = outlineStrong, onSecondary = onStatus,
     secondaryVariant = surfaceSunken, onSecondaryVariant = textPrimary,
     disabledSecondary = surfaceSunken, disabledOnSecondary = textTertiary.copy(alpha = 0.38f),
     disabledSecondaryVariant = surfaceSunken, disabledOnSecondaryVariant = textPrimary.copy(alpha = 0.38f),
     secondaryContainer = surfaceSunken, onSecondaryContainer = textSecondary,
     secondaryContainerVariant = surfaceSunken, onSecondaryContainerVariant = textTertiary,
-    tertiaryContainer = accentSoft, onTertiaryContainer = onAccentSoft,
-    tertiaryContainerVariant = accentSoft,
+    tertiaryContainer = surfaceSunken, onTertiaryContainer = textPrimary,
+    tertiaryContainerVariant = surfaceSunken,
     background = canvas, onBackground = textPrimary, onBackgroundVariant = textSecondary,
     surface = surface, onSurface = textPrimary, surfaceVariant = surfaceRaised,
     onSurfaceSecondary = textSecondary, onSurfaceVariantSummary = textSecondary,
@@ -46,5 +45,5 @@ internal fun EtaColors.toMiuixColors(base: Colors): Colors = base.copy(
     surfaceContainerHighest = surfaceSunken, onSurfaceContainerHighest = textPrimary,
     outline = outlineStrong, dividerLine = outline, windowDimming = scrim,
     error = danger, onError = statusGlyph, errorContainer = dangerSoft, onErrorContainer = dangerText,
-    sliderKeyPoint = outlineStrong, sliderKeyPointForeground = accent, sliderBackground = surfaceSunken,
+    sliderKeyPoint = outlineStrong, sliderKeyPointForeground = primaryButton, sliderBackground = surfaceSunken,
 )

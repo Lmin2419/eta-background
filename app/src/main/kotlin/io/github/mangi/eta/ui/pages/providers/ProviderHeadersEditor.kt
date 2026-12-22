@@ -28,7 +28,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 internal fun LazyListScope.providerHeadersEditor(
@@ -110,7 +110,7 @@ private fun ProviderHeaderRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextField(
+            EtaTextField(
                 value = row.header.name,
                 onValueChange = onNameChange,
                 label = stringResource(R.string.catalog_i18n_field_name),
@@ -118,7 +118,7 @@ private fun ProviderHeaderRow(
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
             )
-            TextField(
+            EtaTextField(
                 value = row.header.value,
                 onValueChange = onValueChange,
                 label = stringResource(R.string.provider_i18n_header_value),

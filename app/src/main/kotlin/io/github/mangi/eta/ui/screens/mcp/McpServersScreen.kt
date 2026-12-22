@@ -68,7 +68,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -231,7 +231,7 @@ internal fun McpServersScreen(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState()),
             ) {
-                TextField(
+                EtaTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = stringResource(R.string.mcp_server_name),
@@ -240,7 +240,7 @@ internal fun McpServersScreen(
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                 )
-                TextField(
+                EtaTextField(
                     value = url,
                     onValueChange = { url = it },
                     label = stringResource(R.string.mcp_server_url),
@@ -258,7 +258,7 @@ internal fun McpServersScreen(
                     },
                 )
                 when (addAuthMode) {
-                    McpAuthorizationType.BEARER -> TextField(
+                    McpAuthorizationType.BEARER -> EtaTextField(
                         value = token,
                         onValueChange = { token = it },
                         label = stringResource(R.string.mcp_bearer_token),
@@ -780,7 +780,7 @@ internal fun McpServerDetailScreen(
         onDismissRequest = { showToken = false }, scrollContent = true
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextField(
+            EtaTextField(
                 value = token,
                 onValueChange = { token = it },
                 label = stringResource(R.string.mcp_bearer_token),

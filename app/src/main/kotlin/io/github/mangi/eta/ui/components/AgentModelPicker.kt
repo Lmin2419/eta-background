@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,56 +69,37 @@ import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 模型面板里的一行（34 号第 4 节）：品牌标在左，名字和能力在中间，选中的在右边打勾；不再用主题色写名字。
+ * 长名字折成两行，这里是看全名的地方。
+ */
 @Composable
 internal fun ModelPickerRow(
     model: AgentModelOptionUi,
     selected: Boolean,
     onClick: () -> Unit,
-    horizontalPadding: Dp = 8.dp,
     enabled: Boolean = true,
     queued: Boolean = false,
 ) {
-    val contentColor = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
+    val colors = EtaTheme.colors
+    val features = listOfNotNull(
+        R.string.eta_model_next_turn.takeIf { queued },
+        R.string.eta_vision.takeIf { model.vision }, R.string.eta_reasoning.takeIf { model.reasoning }, R.string.eta_tools.takeIf { model.tools },
+    ).map { stringResource(it) }.joinToString(" · ")
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = horizontalPadding)
-            .squircleSurface(color = Color.Transparent, cornerRadius = 12.dp)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(EtaTheme.shapes.radiusLg)
+            .then(if (selected) Modifier.background(colors.controlFill) else Modifier)
+            .selectable(selected = selected, enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        ModelBrandMark(model.modelId, model.providerSourceType, 28.dp)
         Column(Modifier.weight(1f)) {
-            // The picker is where the full name is read, so long ids wrap instead of being cut.
-            Text(model.displayName, style = io.github.mangi.eta.ui.theme.EtaTheme.type.rowTitle,
-                color = if (enabled) contentColor else io.github.mangi.eta.ui.theme.EtaTheme.colors.textTertiary,
+            Text(model.displayName, style = EtaTheme.type.rowTitle, color = if (enabled) colors.textPrimary else colors.textQuiet,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOfNotNull(
-                    R.string.eta_vision.takeIf { model.vision }, R.string.eta_reasoning.takeIf { model.reasoning },
-                    R.string.eta_tools.takeIf { model.tools },
-                ).forEach { label ->
-                    Text(stringResource(label), style = io.github.mangi.eta.ui.theme.EtaTheme.type.caption,
-                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textTertiary,
-                        modifier = Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceSunken,
-                            io.github.mangi.eta.ui.theme.EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp))
-                }
-            }
+            if (features.isNotEmpty()) Text(features, style = EtaTheme.type.caption, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (queued) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(stringResource(R.string.eta_model_next_turn), style = io.github.mangi.eta.ui.theme.EtaTheme.type.caption,
-                color = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent, maxLines = 1)
-        }
-        if (selected) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = EtaSymbols.Check,
-                contentDescription = stringResource(R.string.ui_current_model_a0af8f),
-                modifier = Modifier.size(18.dp),
-                tint = contentColor,
-            )
-        }
+        if (selected) Icon(EtaSymbols.Check, stringResource(R.string.ui_current_model_a0af8f), Modifier.size(20.dp), tint = colors.textPrimary)
     }
 }
 
@@ -139,14 +123,14 @@ internal fun ModelBrandMark(
         Box(
             modifier = Modifier
                 .size(size)
-                .background(MiuixTheme.colorScheme.primaryContainer, CircleShape),
+                .background(EtaTheme.colors.controlFill, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = EtaSymbols.Dns,
                 contentDescription = null,
                 modifier = Modifier.size(size * 0.56f),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = EtaTheme.colors.textSecondary,
             )
         }
     }

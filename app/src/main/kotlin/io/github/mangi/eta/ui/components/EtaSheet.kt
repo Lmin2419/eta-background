@@ -218,7 +218,7 @@ private fun EtaSheetCloseButton(label: String, onClick: () -> Unit) {
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
         Box(Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(EtaTheme.colors.surfaceSunken), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            .background(EtaTheme.colors.controlFill), contentAlignment = androidx.compose.ui.Alignment.Center) {
             top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
         }
     }

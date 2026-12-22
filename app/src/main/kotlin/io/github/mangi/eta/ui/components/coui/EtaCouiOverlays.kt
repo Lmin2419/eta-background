@@ -86,7 +86,6 @@ import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
@@ -599,7 +598,7 @@ internal fun EtaCouiInputDialog(
         if (error != null || message != null) Text(error ?: message.orEmpty(), style = EtaTheme.type.footnote,
             color = if (error != null) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)
         Column(Modifier.fillMaxWidth()) {
-            GlassTextField(
+            io.github.mangi.eta.ui.components.EtaTextField(
                 value = value,
                 onValueChange = onValueChange,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),

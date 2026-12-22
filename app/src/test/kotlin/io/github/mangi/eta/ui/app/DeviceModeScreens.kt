@@ -184,6 +184,9 @@ internal object DeviceModeScreens {
             homeTopBar = {
                 HomeConversationTopBar(models, streaming, false, AgentContextUsageUi(12500, 128000), true, messages.isNotEmpty(), null,
                     {}, {}, {}, {}, {}, {}, {}, {}, conversationTitle = title, currentConversationId = if (title != null) "c1" else null,
+                    reasoningEffort = ReasoningEffort.MEDIUM,
+                    efforts = listOf(ReasoningEffort.OFF, ReasoningEffort.DEFAULT, ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH),
+                    onEffort = {},
                     // 与 AgentAppRoot 一致：新对话页（没有消息）不显示顶部任务胶囊，工作台里已经列出。
                     showBackgroundCapsule = messages.isNotEmpty())
             },

@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -293,7 +293,7 @@ internal fun BackupDialog(exporting: Boolean, encrypted: Boolean, onCancel: () -
 
 @Composable
 private fun PasswordField(value: String, label: Int, onChange: (String) -> Unit) {
-    TextField(
+    EtaTextField(
         value = value,
         onValueChange = onChange,
         label = stringResource(label),

@@ -111,7 +111,7 @@ class EtaThemeTest {
         assertEquals(Color(0xFFD97757), lightEtaColors().brand)
         assertEquals(Color(0xFFAD4F2C), lightEtaColors().accent)
         assertEquals(Color(0xFF1F1E1D), darkEtaColors().canvas)
-        // 主按钮黑底白字（深色反过来），你的消息是浅蓝灰气泡。
+        // 主按钮黑底白字（深色反过来），你的消息是暖灰气泡。
         assertEquals(Color(0xFF1A1A19), lightEtaColors().primaryButton)
         assertEquals(Color.White, lightEtaColors().onPrimaryButton)
         assertEquals(Color(0xFFF2F1EE), darkEtaColors().primaryButton)
@@ -122,8 +122,8 @@ class EtaThemeTest {
             val bridged = palette.toMiuixColors(lightColorScheme())
             assertEquals(palette.canvas, bridged.background)
             assertEquals(palette.surface, bridged.surfaceContainer)
-            assertEquals(palette.accent, bridged.primary)
-            assertEquals(palette.accentSoft, bridged.tertiaryContainer)
+            assertEquals(palette.primaryButton, bridged.primary)
+            assertEquals(palette.surfaceSunken, bridged.tertiaryContainer)
             assertEquals(palette.textPrimary, bridged.onSurface)
             assertEquals(palette.danger, bridged.error)
         }
@@ -169,7 +169,7 @@ class EtaThemeTest {
                     val palette = host.palette!!
                     assertEquals(mode == AppearanceThemeMode.DARK, palette.isDark)
                     assertEquals(palette.canvas, host.miuix!!.background)
-                    assertEquals(palette.accent, host.miuix!!.primary)
+                    assertEquals(palette.primaryButton, host.miuix!!.primary)
                     assertEquals(palette.successText, host.success)
                     val default = if (palette.isDark) darkEtaColors() else lightEtaColors()
                     if (!monet && accent == AppearanceAccentColor.SYSTEM) assertEquals(default, palette)

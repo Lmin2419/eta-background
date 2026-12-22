@@ -42,7 +42,7 @@ import io.github.mangi.eta.ui.markdown.StaticMarkdown
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 /**
  * 手机上要回答的一次提问：正在等待的（[questionId]，先答者生效），
@@ -120,7 +120,7 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                         // 计划审阅：批准或带修改意见退回（其余选项即为不批准）。
                         val approve = item.intent?.approve
                         val decline = item.options.map { it.label }.firstOrNull { it != approve }
-                        TextField(
+                        EtaTextField(
                             value = customs[item.id].orEmpty(),
                             onValueChange = { customs[item.id] = it },
                             label = stringResource(R.string.desktop_plan_feedback),
@@ -174,7 +174,7 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                                 .takeIf { it.isNotEmpty() }
                                 ?.let { Text(it.joinToString("\n"), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary) }
                         }
-                        TextField(
+                        EtaTextField(
                             value = customs[item.id].orEmpty(),
                             onValueChange = { text ->
                                 customs[item.id] = text

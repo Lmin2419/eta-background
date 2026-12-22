@@ -67,7 +67,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -352,7 +352,7 @@ private fun SharedFolderPickerDialog(
         onDismissRequest = onDismiss,
     ) {
         Column {
-            TextField(
+            EtaTextField(
                 value = pathInput,
                 onValueChange = { pathInput = it },
                 label = stringResource(R.string.shared_folders_path_label),
@@ -416,7 +416,7 @@ private fun SharedFolderPickerDialog(
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(top = 8.dp),
             )
-            TextField(
+            EtaTextField(
                 value = nameInput,
                 onValueChange = {
                     nameInput = it

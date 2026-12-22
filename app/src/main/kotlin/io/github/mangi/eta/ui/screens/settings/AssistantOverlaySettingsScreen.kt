@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
@@ -80,13 +81,11 @@ internal fun AssistantOverlaySettingsScreen(
     }
     val followDefaultLabel = stringResource(R.string.assistant_overlay_settings_reasoning_follow_default)
     val providerDefaultLabel = stringResource(R.string.conversation_title_settings_reasoning_provider_default)
-    val effortLabels = remember(effortOptions, followDefaultLabel, providerDefaultLabel) {
-        effortOptions.map { effort ->
-            when (effort) {
-                null -> followDefaultLabel
-                ReasoningEffort.DEFAULT -> providerDefaultLabel
-                else -> effort.displayName
-            }
+    val effortLabels = effortOptions.map { effort ->
+        when (effort) {
+            null -> followDefaultLabel
+            ReasoningEffort.DEFAULT -> providerDefaultLabel
+            else -> stringResource(effort.labelRes())
         }
     }
     val selectedEffortIndex = remember(effortOptions, overlaySettings.reasoningEffort) {

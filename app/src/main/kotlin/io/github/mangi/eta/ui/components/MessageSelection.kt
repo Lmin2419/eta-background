@@ -66,20 +66,21 @@ internal fun selectionPlainText(messages: List<AgentChatMessageUi>, ids: Set<Str
     }.joinToString("\n\n")
 
 /**
- * 多选时的消息外观：不改布局，只在画的时候铺一层强调色 10% 的圆角底，右上角一个 18dp 对勾。
+ * 多选时的消息外观：不改布局，只在画的时候铺一层一层很浅的灰底，右上角一个 18dp 对勾。
  */
 @Composable
 internal fun Modifier.selectionHighlight(selected: Boolean): Modifier {
-    val accent = EtaTheme.colors.accent
+    val fill = EtaTheme.colors.controlFill
+    val ink = EtaTheme.colors.textPrimary
     val check = rememberVectorPainter(EtaSymbols.CheckCircleFilled)
     return drawWithContent {
-        if (selected) drawRoundRect(accent.copy(alpha = 0.10f), cornerRadius = CornerRadius(14.dp.toPx()))
+        if (selected) drawRoundRect(fill, cornerRadius = CornerRadius(14.dp.toPx()))
         drawContent()
         if (selected) {
             val box = 18.dp.toPx()
             val inset = 6.dp.toPx()
             translate(left = size.width - box - inset, top = inset) {
-                with(check) { draw(androidx.compose.ui.geometry.Size(box, box), colorFilter = ColorFilter.tint(accent)) }
+                with(check) { draw(androidx.compose.ui.geometry.Size(box, box), colorFilter = ColorFilter.tint(ink)) }
             }
         }
     }

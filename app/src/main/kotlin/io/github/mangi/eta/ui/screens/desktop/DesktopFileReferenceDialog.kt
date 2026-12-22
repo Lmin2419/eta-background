@@ -18,7 +18,7 @@ import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaWindowDialog
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 @Composable
 internal fun DesktopFileReferenceDialog(
@@ -40,7 +40,7 @@ internal fun DesktopFileReferenceDialog(
         }
     }
     io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desktop_file_browse), onDismissRequest = onDismiss) {
-        TextField(value = query, onValueChange = { if (it.length <= 1024) query = it },
+        EtaTextField(value = query, onValueChange = { if (it.length <= 1024) query = it },
             label = stringResource(R.string.desktop_file_query), singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
         val rows = items

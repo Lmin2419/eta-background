@@ -111,7 +111,7 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
     ) {
         Box(
             Modifier.size(30.dp).clip(CircleShape)
-                .background(if (step.done) EtaTheme.colors.accent else EtaTheme.colors.surfaceSunken),
+                .background(if (step.done) EtaTheme.colors.success else EtaTheme.colors.surfaceSunken),
             contentAlignment = Alignment.Center,
         ) {
             if (step.done) Icon(EtaSymbols.Check, stringResource(R.string.onboarding_done_step), Modifier.size(18.dp), tint = Color.White)

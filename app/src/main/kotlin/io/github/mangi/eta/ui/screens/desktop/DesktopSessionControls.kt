@@ -59,7 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 /**
  * 电脑会话的控制项（21 号 D6–D9）：权限预设、计划模式、会话目标、后台任务和新建会话时的 Agent 预设。
@@ -189,15 +189,15 @@ private fun ModePill(
     Row(
         modifier
             .clip(EtaTheme.shapes.radiusFull)
-            .background(if (warn) EtaTheme.colors.surfaceSunken else EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull)
+            .background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusFull)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .heightIn(min = 32.dp)
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(icon, null, Modifier.size(14.dp), tint = if (warn) EtaTheme.colors.textSecondary else EtaTheme.colors.onAccentSoft)
-        Text(text, style = EtaTheme.type.caption, color = if (warn) EtaTheme.colors.textSecondary else EtaTheme.colors.onAccentSoft,
+        Icon(icon, null, Modifier.size(14.dp), tint = EtaTheme.colors.textSecondary)
+        Text(text, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         trailing?.let {
             Text(it, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary, maxLines = 1)
@@ -324,7 +324,7 @@ internal fun DesktopGoalDialog(show: Boolean, sessionId: String, goal: DesktopGo
                         size = EtaButtonSize.Small, enabled = !busy, modifier = Modifier.weight(1f))
                 }
             } else {
-                TextField(
+                EtaTextField(
                     value = text,
                     onValueChange = { text = it },
                     label = stringResource(R.string.desktop_goal_hint),

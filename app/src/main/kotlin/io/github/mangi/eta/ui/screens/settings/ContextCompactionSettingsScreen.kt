@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.padding
@@ -76,7 +77,7 @@ internal fun ContextCompactionSettingsScreen(onBack: () -> Unit) {
         when (effort) {
             null -> autoMinimal
             ReasoningEffort.DEFAULT -> providerDefault
-            else -> effort.displayName
+            else -> stringResource(effort.labelRes())
         }
     }
     val effortIndex = effortOptions.indexOf(settings.resolvedReasoningEffort).takeIf { it >= 0 } ?: 0

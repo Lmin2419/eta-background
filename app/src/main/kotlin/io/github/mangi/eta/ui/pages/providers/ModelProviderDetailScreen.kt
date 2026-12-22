@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import io.github.mangi.eta.ui.components.EtaSegmented
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -399,7 +399,7 @@ private fun ProviderConfigTab(
                     )
                     EtaPreferenceDivider(hasLeading = false)
                     Column(modifier = Modifier.padding(16.dp)) {
-                        TextField(
+                        EtaTextField(
                             value = draft.systemPrompt,
                             onValueChange = { onDraftChange(draft.copy(systemPrompt = it)) },
                             label = stringResource(R.string.ui_system_prompt_word_193981),

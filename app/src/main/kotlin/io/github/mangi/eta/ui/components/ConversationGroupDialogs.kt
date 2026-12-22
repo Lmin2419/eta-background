@@ -11,7 +11,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.model.ConversationPaneUiState
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 
 internal class ConversationGroupDialogState {
     var moveIds by mutableStateOf<Set<String>?>(null)

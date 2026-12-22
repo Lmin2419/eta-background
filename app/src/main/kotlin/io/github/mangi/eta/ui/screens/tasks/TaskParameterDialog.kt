@@ -21,7 +21,7 @@ import io.github.mangi.eta.data.repository.TaskParameters
 import io.github.mangi.eta.ui.components.EtaWindowDialog
 import io.github.mangi.eta.ui.components.MiuixDialogActions
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 @Composable
 internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun: (String) -> Unit) {
@@ -31,7 +31,7 @@ internal fun TaskParameterDialog(task: CommonTask, onDismiss: () -> Unit, onRun:
     io.github.mangi.eta.ui.components.EtaSheet(show = true, title = task.name, onDismissRequest = onDismiss) {
         Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             names.forEachIndexed { index, name ->
-                TextField(value = values[index], onValueChange = { value ->
+                EtaTextField(value = values[index], onValueChange = { value ->
                     if (value.length + values.sumOf(String::length) - values[index].length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) {
                         values = values.copyOf().also { it[index] = value }
                     }

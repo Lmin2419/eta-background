@@ -63,7 +63,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import java.time.Instant
 import java.time.ZoneId
 
@@ -452,10 +452,10 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
         onDismissRequest = onDismiss,
     ) {
         Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextField(draft.title, { draft = draft.copy(title = it) }, label = stringResource(R.string.desktop_schedule_field_title),
+            EtaTextField(draft.title, { draft = draft.copy(title = it) }, label = stringResource(R.string.desktop_schedule_field_title),
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
-            TextField(draft.prompt, { draft = draft.copy(prompt = it) }, label = stringResource(R.string.desktop_schedule_field_prompt),
+            EtaTextField(draft.prompt, { draft = draft.copy(prompt = it) }, label = stringResource(R.string.desktop_schedule_field_prompt),
                 modifier = Modifier.fillMaxWidth(), maxLines = 6,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
 
@@ -486,13 +486,13 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
                     EtaSegmented(units.map { unitLabel(it) }, units.indexOf(draft.everyUnit), { draft = draft.copy(everyUnit = units[it]) })
                 }
                 DesktopScheduleDraft.Kind.Once -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextField(draft.date, { draft = draft.copy(date = it.take(10)) }, label = stringResource(R.string.desktop_schedule_field_date),
+                    EtaTextField(draft.date, { draft = draft.copy(date = it.take(10)) }, label = stringResource(R.string.desktop_schedule_field_date),
                         modifier = Modifier.weight(1.3f), singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
                     Column(Modifier.weight(1f)) { TimeField(draft.time) { draft = draft.copy(time = it) } }
                 }
                 DesktopScheduleDraft.Kind.Cron -> {
-                    TextField(draft.cron, { draft = draft.copy(cron = it) }, label = stringResource(R.string.desktop_schedule_field_cron),
+                    EtaTextField(draft.cron, { draft = draft.copy(cron = it) }, label = stringResource(R.string.desktop_schedule_field_cron),
                         modifier = Modifier.fillMaxWidth(), singleLine = true,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
                     Text(stringResource(R.string.desktop_schedule_cron_hint), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
@@ -552,7 +552,7 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
 
 @Composable
 private fun TimeField(value: String, onChange: (String) -> Unit) {
-    TextField(value, { onChange(it.take(5)) }, label = stringResource(R.string.desktop_schedule_field_time),
+    EtaTextField(value, { onChange(it.take(5)) }, label = stringResource(R.string.desktop_schedule_field_time),
         modifier = Modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
 }

@@ -32,7 +32,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val CUSTOM_BODY_PLACEHOLDER = "{\"temperature\": 0.7}"
@@ -151,7 +151,7 @@ internal fun ColumnScope.ProviderCustomBodyRows(
             .fillMaxWidth()
             .padding(start = contentInset, top = 4.dp, end = contentInset, bottom = contentInset),
     ) {
-        TextField(
+        EtaTextField(
             value = customBodyJson,
             onValueChange = onCustomBodyJsonChange,
             enabled = enabled,

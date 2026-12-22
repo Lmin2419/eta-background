@@ -145,7 +145,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
@@ -1040,6 +1040,8 @@ fun AgentAppRoot(
                     onSelectMessages = { messageSelection.start() }.takeIf { !home.isStreaming && home.messages.isNotEmpty() },
                     presets = modelPresets,
                     reasoningEffort = home.reasoningEffort,
+                    efforts = home.availableReasoningEfforts,
+                    onEffort = agentState::updateReasoningEffort,
                     onApplyPreset = agentState::applyPreset,
                     onSavePreset = { name ->
                         val modelId = models.selectedModel?.id

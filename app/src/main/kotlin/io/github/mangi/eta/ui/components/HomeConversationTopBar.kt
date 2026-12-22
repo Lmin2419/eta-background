@@ -66,6 +66,9 @@ internal fun HomeConversationTopBar(
     // 09 第三期 3.1：模型预设。onApplyPreset 为 null 时菜单里不出现预设一段。
     presets: List<io.github.mangi.eta.data.model.ModelPreset> = emptyList(),
     reasoningEffort: io.github.mangi.eta.data.model.ReasoningEffort? = null,
+    /** 当前模型能选的思考强度；少于两档时模型面板里不放滑块。 */
+    efforts: List<io.github.mangi.eta.data.model.ReasoningEffort> = emptyList(),
+    onEffort: ((io.github.mangi.eta.data.model.ReasoningEffort) -> Unit)? = null,
     onApplyPreset: ((io.github.mangi.eta.data.model.ModelPreset) -> Unit)? = null,
     onSavePreset: ((String) -> Unit)? = null,
     // 09 第四期 4.1：新对话页自己列出「正在进行」，顶部不再重复任务胶囊；完成提示条照常。
@@ -185,7 +188,11 @@ internal fun HomeConversationTopBar(
         EtaMenuItem(stringResource(R.string.action_new_conversation), onClick = { more = false; onNew() })
         ConversationMenuItems(conversationActions) { more = false }
     }
-    ModelPopover(settings, pillAnchor, models, isCompacting, conversationActions, presetState,
+    ModelPanel(settings, models, isCompacting, presetState,
+        effort = {
+            if (onEffort != null && reasoningEffort != null) EtaEffortSlider(efforts, reasoningEffort, onEffort,
+                Modifier.padding(bottom = 8.dp), enabled = !isStreaming)
+        },
         onDismiss = { settings = false },
         onModel = { id ->
             settings = false
@@ -196,53 +203,47 @@ internal fun HomeConversationTopBar(
 }
 
 /**
- * 点模型胶囊展开的小窗：按服务商分组的模型列表（多于 6 个时带搜索），末行「管理模型…」；
- * 配了语音朗读时多一项「自动朗读」。对话有标题时多「重命名」「导出」（09 第二期 2.2，侧栏长按里也有）；
- * 原底部面板里的「压缩」挪到上下文圆环。
+ * 模型面板（34 号第 4 节）：思考强度滑块、预设、按服务商分组的模型，末行「管理模型…」；模型多于 6 个时带搜索，
+ * 配了语音朗读时多一项「自动朗读」。这里只管模型——重命名、导出、分享这些在右上角「…」里，不再放两份。
  */
 @Composable
-private fun ModelPopover(
-    show: Boolean, anchor: EtaMenuAnchor, models: AgentModelPickerUiState, busy: Boolean,
-    conversation: ConversationMenuActions,
-    presets: PresetMenuState?,
+private fun ModelPanel(
+    show: Boolean, models: AgentModelPickerUiState, busy: Boolean, presets: PresetMenuState?,
+    effort: @Composable () -> Unit,
     onDismiss: () -> Unit, onModel: (String) -> Unit, onManageModels: () -> Unit,
 ) {
     val speech by remember { SpeechSettingsRepository.settingsFlow() }.collectAsState(initial = null)
     val scope = rememberCoroutineScope()
     val autoRead = speech?.tts != null && speech?.tts != TtsProvider.NONE
-    val multipleGroups = models.providerGroups.size > 1
-    val nextTurn = stringResource(R.string.eta_model_next_turn)
-    if (show) {
-        var query by remember(show) { mutableStateOf("") }
-        val groups = remember(models.providerGroups, query) { models.filterGroups(query) }
-        EtaSheet(show, title = stringResource(R.string.model_picker_title), onDismissRequest = onDismiss) {
-            EtaSearchField(query, { query = it }, stringResource(R.string.ui_search_model_df5586), Modifier.padding(bottom = 8.dp))
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (presets != null && query.isBlank()) {
-                    PresetMenuItems(presets, models, busy)
-                    EtaMenuDivider()
-                }
-                groups.forEach { group ->
-                    if (groups.size > 1) Text(group.providerName, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
-                        modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    group.models.forEach { model ->
-                        EtaMenuItem(if (model.id == models.queuedModel?.id) "${model.displayName} · $nextTurn" else model.displayName,
-                            onClick = { onModel(model.id) },
-                            enabled = !busy && !models.isChanging, selected = model.id == models.selectedModel?.id)
-                    }
-                }
-                if (autoRead) EtaMenuItem(stringResource(R.string.eta_auto_read), selected = speech?.chatAutoSpeak == true, onClick = {
-                    speech?.let { value -> scope.launch { SpeechSettingsRepository.save(value.copy(chatAutoSpeak = !value.chatAutoSpeak)) } }
-                })
-                EtaMenuItem(stringResource(R.string.eta_manage_models_ellipsis), onClick = onManageModels)
-                if (conversation.any) {
-                    EtaMenuDivider()
-                    ConversationMenuItems(conversation, onDismiss)
+    var query by remember(show) { mutableStateOf("") }
+    val groups = remember(models.providerGroups, query) { models.filterGroups(query) }
+    EtaSheet(show, title = stringResource(R.string.model_picker_title), onDismissRequest = onDismiss) {
+        if (models.modelCount > ModelSearchThreshold) EtaSearchField(query, { query = it }, stringResource(R.string.ui_search_model_df5586), Modifier.padding(bottom = 8.dp))
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            if (query.isBlank()) effort()
+            if (presets != null && query.isBlank()) {
+                PresetMenuItems(presets, models, busy)
+                EtaMenuDivider()
+            }
+            groups.forEach { group ->
+                if (groups.size > 1) Text(group.providerName, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary,
+                    modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                group.models.forEach { model ->
+                    ModelPickerRow(model, selected = model.id == models.selectedModel?.id, onClick = { onModel(model.id) },
+                        enabled = !busy && !models.isChanging, queued = model.id == models.queuedModel?.id)
                 }
             }
+            EtaMenuDivider()
+            if (autoRead) EtaMenuItem(stringResource(R.string.eta_auto_read), selected = speech?.chatAutoSpeak == true, onClick = {
+                speech?.let { value -> scope.launch { SpeechSettingsRepository.save(value.copy(chatAutoSpeak = !value.chatAutoSpeak)) } }
+            })
+            EtaMenuItem(stringResource(R.string.eta_manage_models_ellipsis), icon = EtaSymbols.ChevronRight, onClick = onManageModels)
         }
     }
 }
+
+/** 模型多于这个数，面板顶上才放搜索框。 */
+private const val ModelSearchThreshold = 6
 
 /** 标题胶囊菜单最上面的模型预设一段（09 第三期 3.1）。[onSaveRequest] 为 null 时不显示「存为预设…」。 */
 internal class PresetMenuState(

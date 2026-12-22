@@ -364,8 +364,8 @@ internal fun AgentChatInputBar(
 
         if (commandMenu != null) ChatCommandPanel(commandMenu)
         if (interruptArmed) Text(stringResource(R.string.eta_interrupt_release),
-            style = EtaTheme.type.footnote, color = EtaTheme.colors.onAccentSoft,
-            modifier = Modifier.background(EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull)
+            style = EtaTheme.type.footnote, color = EtaTheme.colors.onPrimaryButton,
+            modifier = Modifier.background(EtaTheme.colors.primaryButton, EtaTheme.shapes.radiusFull)
                 .padding(horizontal = 12.dp, vertical = 6.dp))
         val draftField: @Composable () -> Unit = {
             Box(
@@ -429,21 +429,12 @@ internal fun AgentChatInputBar(
                         },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(EtaTheme.colors.accent),
+                    cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
                     lineLimits = TextFieldLineLimits.MultiLine(
                         minHeightInLines = 1,
                         maxHeightInLines = inputMaxLines,
                     ),
                 )
-            }
-        }
-        var chooseEffort by remember { mutableStateOf(false) }
-        if (chooseEffort) EtaSheet(true, title = stringResource(R.string.eta_effort_label, reasoningEffortLevelText(reasoningEffort)),
-            onDismissRequest = { chooseEffort = false }, scrollContent = true) {
-            availableReasoningEfforts.forEach { level ->
-                EtaCheckmarkRow(level.displayName, selected = level == reasoningEffort, onClick = {
-                    onReasoningEffortChange(level); chooseEffort = false
-                })
             }
         }
         // 34 号第 3 节：一块输入卡装下全部——附件在上面，下面一行是加号、文字、圆钮；和首页的输入卡同一块材质。
@@ -467,7 +458,8 @@ internal fun AgentChatInputBar(
                         onAttachFiles = onAttachFiles,
                         onAttachFolder = onAttachFolder,
                         onAttachFilePath = onAttachFilePath,
-                        onEffort = if (!isStreaming && availableReasoningEfforts.size > 1) ({ chooseEffort = true }) else null,
+                        efforts = if (isStreaming) emptyList() else availableReasoningEfforts, effort = reasoningEffort,
+                        onEffort = onReasoningEffortChange,
                         onCommand = if (commands != null) ({ textFieldState.setTextAndPlaceCursorAtEnd("/"); focusRequester.requestFocus(); keyboard?.show() }) else null,
                     )
                 }

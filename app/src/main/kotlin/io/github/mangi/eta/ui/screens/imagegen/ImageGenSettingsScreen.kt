@@ -63,7 +63,7 @@ import io.github.mangi.eta.ui.components.rememberChatImageBitmap
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 /**
  * AI 生图设置（PANG 样式）。逻辑全在上游 fe3b0a25 的 [ImageGenSettingsStore]，这里只换界面：
@@ -223,7 +223,7 @@ internal fun ImageGenSettingsScreen(
         item(key = "connection") {
             EtaListGroup(title = stringResource(R.string.imagegen_section_connection)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextField(
+                    EtaTextField(
                         value = currentModel,
                         onValueChange = onModelChange,
                         label = stringResource(
@@ -238,7 +238,7 @@ internal fun ImageGenSettingsScreen(
                         when (backend) {
                             ImageGenBackend.GEMINI -> {
                                 val vertex = GeminiEndpointMode.normalize(settings.gemini.endpointMode) == GeminiEndpointMode.VERTEX_AI
-                                TextField(
+                                EtaTextField(
                                     value = settings.gemini.baseUrl,
                                     onValueChange = { store.edit(settings.copy(gemini = settings.gemini.copy(baseUrl = it))) },
                                     label = stringResource(R.string.imagegen_field_base_url_optional),
@@ -247,7 +247,7 @@ internal fun ImageGenSettingsScreen(
                                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                                 )
                                 if (vertex) {
-                                    TextField(
+                                    EtaTextField(
                                         value = settings.gemini.vertexProject,
                                         onValueChange = { store.edit(settings.copy(gemini = settings.gemini.copy(vertexProject = it))) },
                                         label = stringResource(R.string.imagegen_field_vertex_project),
@@ -255,7 +255,7 @@ internal fun ImageGenSettingsScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                                     )
-                                    TextField(
+                                    EtaTextField(
                                         value = settings.gemini.vertexLocation,
                                         onValueChange = { store.edit(settings.copy(gemini = settings.gemini.copy(vertexLocation = it))) },
                                         label = stringResource(R.string.imagegen_field_vertex_location_default),
@@ -265,7 +265,7 @@ internal fun ImageGenSettingsScreen(
                                     )
                                 }
                             }
-                            ImageGenBackend.OPENAI_COMPATIBLE -> TextField(
+                            ImageGenBackend.OPENAI_COMPATIBLE -> EtaTextField(
                                 value = settings.openAi.baseUrl,
                                 onValueChange = { store.edit(settings.copy(openAi = settings.openAi.copy(baseUrl = it))) },
                                 label = stringResource(R.string.imagegen_field_openai_base_url),
@@ -273,7 +273,7 @@ internal fun ImageGenSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
-                            ImageGenBackend.XAI -> TextField(
+                            ImageGenBackend.XAI -> EtaTextField(
                                 value = settings.xai.baseUrl,
                                 onValueChange = { store.edit(settings.copy(xai = settings.xai.copy(baseUrl = it))) },
                                 label = "xAI Base URL",
@@ -281,7 +281,7 @@ internal fun ImageGenSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
-                            ImageGenBackend.DOUBAO -> TextField(
+                            ImageGenBackend.DOUBAO -> EtaTextField(
                                 value = settings.doubao.baseUrl,
                                 onValueChange = { store.edit(settings.copy(doubao = settings.doubao.copy(baseUrl = it))) },
                                 label = stringResource(R.string.imagegen_field_doubao_base_url),
@@ -289,7 +289,7 @@ internal fun ImageGenSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
-                            ImageGenBackend.QWEN -> TextField(
+                            ImageGenBackend.QWEN -> EtaTextField(
                                 value = settings.qwen.baseUrl,
                                 onValueChange = { store.edit(settings.copy(qwen = settings.qwen.copy(baseUrl = it))) },
                                 label = stringResource(R.string.imagegen_field_qwen_base_url),
@@ -297,7 +297,7 @@ internal fun ImageGenSettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
-                            ImageGenBackend.SILICONFLOW -> TextField(
+                            ImageGenBackend.SILICONFLOW -> EtaTextField(
                                 value = settings.siliconFlow.baseUrl,
                                 onValueChange = { store.edit(settings.copy(siliconFlow = settings.siliconFlow.copy(baseUrl = it))) },
                                 label = stringResource(R.string.imagegen_field_siliconflow_base_url),
@@ -306,7 +306,7 @@ internal fun ImageGenSettingsScreen(
                                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                             )
                         }
-                        TextField(
+                        EtaTextField(
                             value = currentApiKey,
                             onValueChange = { store.editCredentials(store.credentials.withKey(backend, it)) },
                             label = stringResource(R.string.imagegen_field_api_key_local),

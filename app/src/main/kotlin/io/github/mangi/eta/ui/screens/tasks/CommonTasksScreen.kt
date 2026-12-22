@@ -69,7 +69,7 @@ import io.github.mangi.eta.ui.components.MiuixDialogActions
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -184,11 +184,11 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
             onDismissRequest = { if (!store.busy) editorOpen = false }) {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextField(value = name, onValueChange = { if (it.length <= CommonTaskRepository.MAX_NAME_LENGTH) name = it },
+                EtaTextField(value = name, onValueChange = { if (it.length <= CommonTaskRepository.MAX_NAME_LENGTH) name = it },
                     label = stringResource(R.string.common_tasks_name), singleLine = true, enabled = !store.busy,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
-                TextField(value = instruction,
+                EtaTextField(value = instruction,
                     onValueChange = { if (it.length <= CommonTaskRepository.MAX_INSTRUCTION_LENGTH) instruction = it },
                     label = stringResource(R.string.common_tasks_instruction), minLines = 4, maxLines = 10,
                     enabled = !store.busy, modifier = Modifier.fillMaxWidth(),

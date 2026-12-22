@@ -235,8 +235,8 @@ internal fun DesktopSessionSheet(
             }
             if (allowModelChange && efforts.any { it != ReasoningEffort.OFF } ) {
                 item(key = "effort") {
-                    EtaPreferenceGroupTitle(stringResource(R.string.desktop_reasoning_effort), Modifier.padding(top = 12.dp))
-                    EtaSegmented(efforts.map { it.displayName }, efforts.indexOf(effort), { onEffort(efforts[it]) }, enabled = !busy)
+                    io.github.mangi.eta.ui.components.EtaEffortSlider(efforts, effort, onEffort,
+                        Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), enabled = !busy)
                 }
             }
             if (controls.any) {

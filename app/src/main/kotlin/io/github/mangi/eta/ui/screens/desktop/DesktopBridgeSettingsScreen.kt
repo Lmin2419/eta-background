@@ -43,7 +43,7 @@ import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.StatusError
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -125,7 +125,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
             EtaPreferenceGroupTitle(stringResource(R.string.desktop_pairing_code))
             EtaPreferenceGroup {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextField(
+                    EtaTextField(
                         value = pairing,
                         onValueChange = { pairing = it; error = null },
                         label = "pxp://…",
@@ -179,7 +179,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
             EtaPreferenceGroupTitle(stringResource(R.string.desktop_manual_title))
             EtaPreferenceGroup {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextField(
+                    EtaTextField(
                         value = address,
                         onValueChange = { address = it; error = null },
                         label = stringResource(R.string.desktop_address),
@@ -187,7 +187,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
-                    TextField(
+                    EtaTextField(
                         value = token,
                         onValueChange = { token = it; error = null },
                         label = stringResource(if (hasSavedToken) R.string.desktop_token_saved_hint else R.string.desktop_token),

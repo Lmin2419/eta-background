@@ -462,7 +462,7 @@ private fun UserMessageBubble(
                     // 你发的消息放在暖灰气泡里，和不加气泡的回答一眼分开。
                     else -> Modifier.background(EtaTheme.colors.userBubble, shape)
                 })
-                .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
+                .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.outlineStrong, shape) else Modifier)
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
                     onLongClick = {
                         if (selecting) return@combinedClickable
@@ -501,7 +501,7 @@ private fun InlineUserMessageEditor(editor: ChatInlineEditor, hasAttachments: Bo
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(editor.messageId) { focus.requestFocus(); keyboard?.show() }
     Column {
-        top.yukonga.miuix.kmp.basic.TextField(text, { text = it }, modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        EtaTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().focusRequester(focus),
             minLines = 2, maxLines = 8, textStyle = EtaTheme.type.body,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

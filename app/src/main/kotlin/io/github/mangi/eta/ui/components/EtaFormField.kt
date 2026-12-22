@@ -33,7 +33,7 @@ internal fun EtaFormField(value: String, onValueChange: (String) -> Unit, label:
             enabled = enabled, singleLine = singleLine, maxLines = maxLines,
             keyboardOptions = keyboardOptions, visualTransformation = visualTransformation,
             textStyle = EtaTheme.type.body.copy(color = if (enabled) colors.textPrimary else colors.textQuiet),
-            cursorBrush = SolidColor(colors.accent),
+            cursorBrush = SolidColor(colors.textPrimary),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (placeholder != null && value.isEmpty()) {

@@ -2,6 +2,7 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -109,7 +110,7 @@ import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSearchField
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -1048,7 +1049,7 @@ private fun ModelEditDialog(
                     .scrollEndHaptic()
                     .verticalScroll(rememberScrollState()),
             ) {
-                TextField(
+                EtaTextField(
                     value = displayName,
                     onValueChange = { displayName = it },
                     label = stringResource(R.string.ui_display_name_ed16be),
@@ -1057,7 +1058,7 @@ private fun ModelEditDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                TextField(
+                EtaTextField(
                     value = modelId,
                     onValueChange = { modelId = it },
                     label = "Model ID",
@@ -1069,7 +1070,7 @@ private fun ModelEditDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                TextField(
+                EtaTextField(
                     value = contextWindowOverrideText,
                     onValueChange = { value -> contextWindowOverrideText = value.filter(Char::isDigit) },
                     label = stringResource(R.string.ui_context_length_tokens_227860),
@@ -1103,7 +1104,7 @@ private fun ModelEditDialog(
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                TextField(
+                EtaTextField(
                     value = maxOutputText,
                     onValueChange = { value -> maxOutputText = value.filter(Char::isDigit) },
                     label = stringResource(R.string.provider_i18n_max_output_tokens_label),
@@ -1181,7 +1182,7 @@ private fun ModelEditDialog(
                         availableEfforts.forEach { effort ->
                             val checked = effort in selectedReasoningEfforts
                             EtaCheckmarkRow(
-                                title = effort.displayName,
+                                title = stringResource(effort.labelRes()),
                                 selected = checked,
                                 onClick = {
                                     reasoningOverrideActive = true
@@ -1223,7 +1224,7 @@ private fun ModelEditDialog(
                     )
                     if (showBaseUrlOverride) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        TextField(
+                        EtaTextField(
                             value = baseUrlOverride,
                             onValueChange = { baseUrlOverride = it },
                             label = stringResource(R.string.provider_i18n_model_base_url_override_label),

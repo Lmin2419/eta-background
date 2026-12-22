@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.subagent
 
+import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.clickable
@@ -80,7 +81,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSearchField
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 import io.github.mangi.eta.ui.components.EtaSheet
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -132,13 +133,11 @@ internal fun SubagentSettingsScreen(
         listOf<ReasoningEffort?>(null) + efforts
     }
     val effortFollowLabel = stringResource(R.string.subagent_settings_reasoning_follow_default)
-    val effortLabels = remember(effortOptions, effortFollowLabel) {
-        effortOptions.map { effort ->
-            when (effort) {
-                null -> effortFollowLabel
-                ReasoningEffort.DEFAULT -> "Auto"
-                else -> effort.displayName
-            }
+    val effortLabels = effortOptions.map { effort ->
+        when (effort) {
+            null -> effortFollowLabel
+            ReasoningEffort.DEFAULT -> stringResource(R.string.eta_effort_auto)
+            else -> stringResource(effort.labelRes())
         }
     }
     val selectedEffortIndex = remember(effortOptions, subagentSettings.reasoningEffort) {

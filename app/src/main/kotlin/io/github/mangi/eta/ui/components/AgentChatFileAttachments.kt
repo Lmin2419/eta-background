@@ -63,7 +63,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalDismissState
@@ -83,7 +82,9 @@ internal fun AgentAttachmentPickerButton(
     onAttachFolder: (String) -> Unit,
     onAttachFilePath: (String) -> Unit,
     modifier: Modifier = Modifier,
-    onEffort: (() -> Unit)? = null,
+    efforts: List<io.github.mangi.eta.data.model.ReasoningEffort> = emptyList(),
+    effort: io.github.mangi.eta.data.model.ReasoningEffort = io.github.mangi.eta.data.model.ReasoningEffort.DEFAULT,
+    onEffort: (io.github.mangi.eta.data.model.ReasoningEffort) -> Unit = {},
     onCommand: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -122,55 +123,54 @@ internal fun AgentAttachmentPickerButton(
         if (uri != null) onAttachFolder(uri.toString())
     }
 
-    val anchor = rememberEtaMenuAnchor()
-    Box(modifier = modifier.etaMenuAnchor(anchor)) {
-        EtaIconButton({ anchor.open { showPopup = true } }) {
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    Box(modifier = modifier) {
+        EtaIconButton({ keyboard?.hide(); showPopup = true }) {
             Icon(EtaSymbols.Add, stringResource(R.string.ui_add_attachment_dba9e8), Modifier.size(ChatInputActionIconSize), tint = EtaTheme.colors.textSecondary)
         }
     }
-    // 「＋」：与上游一致的 COUI 菜单（照片 / 文件 / 文件夹 / 输入路径），从按钮处展开。
-    EtaContextMenu(showPopup, onDismiss = { showPopup = false }, couiAnchor = anchor) {
-        if (onCommand != null) EtaMenuItem(stringResource(R.string.hig_commands), icon = EtaSymbols.Terminal,
-            onClick = { showPopup = false; onCommand() })
-        if (onEffort != null) EtaMenuItem(stringResource(R.string.hig_reasoning), onClick = { showPopup = false; onEffort() })
-        EtaMenuItem(stringResource(R.string.attachment_image), icon = EtaSymbols.Image, onClick = {
-            showPopup = false; photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        })
-        if (cameraAvailable) {
-            EtaMenuItem(stringResource(R.string.attachment_camera), icon = EtaSymbols.PhotoCamera, onClick = {
-                showPopup = false
-                val target = CameraCapture.newTarget(context)
-                if (target == null) {
-                    EtaToastCenter.show(context, R.string.attachment_camera_failed)
-                } else {
-                    cameraTarget = target.toString()
-                    try {
-                        camera.launch(target)
-                    } catch (_: android.content.ActivityNotFoundException) {
-                        cameraTarget = null
-                        CameraCapture.discard(context, target)
-                        EtaToastCenter.show(context, R.string.attachment_camera_missing)
-                    }
-                }
-            })
-        }
-        EtaMenuItem(stringResource(R.string.attachment_file), icon = EtaSymbols.Description, onClick = {
-            showPopup = false; filePicker.launch(arrayOf("*/*"))
-        })
-        val remote = LocalRemoteComposer.current
-        if (remote == null) {
-            EtaMenuItem(stringResource(R.string.attachment_folder), icon = EtaSymbols.Folder, onClick = {
-                showPopup = false; folderPicker.launch(null)
-            })
-            EtaMenuItem(stringResource(R.string.attachment_enter_path), icon = EtaSymbols.Terminal, onClick = {
-                showPopup = false; pathInput = ""; showPathDialog = true
-            })
+    // 「＋」（34 号第 4 节）：一张面板，上面一排大图标放最常用的，中间思考强度，下面几行放少用的。
+    val remote = LocalRemoteComposer.current
+    val takePhoto = {
+        showPopup = false
+        val target = CameraCapture.newTarget(context)
+        if (target == null) {
+            EtaToastCenter.show(context, R.string.attachment_camera_failed)
         } else {
-            remote.onBrowseDesktopFiles?.let { browse ->
-                EtaMenuItem(stringResource(R.string.desktop_file_browse), icon = EtaSymbols.Folder, onClick = {
-                    showPopup = false
-                    browse()
+            cameraTarget = target.toString()
+            try {
+                camera.launch(target)
+            } catch (_: android.content.ActivityNotFoundException) {
+                cameraTarget = null
+                CameraCapture.discard(context, target)
+                EtaToastCenter.show(context, R.string.attachment_camera_missing)
+            }
+        }
+    }
+    EtaSheet(showPopup, title = stringResource(R.string.attachment_add), onDismissRequest = { showPopup = false }, scrollContent = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (cameraAvailable) AttachmentTile(EtaSymbols.PhotoCamera, stringResource(R.string.attachment_camera), Modifier.weight(1f), takePhoto)
+                AttachmentTile(EtaSymbols.Image, stringResource(R.string.attachment_image), Modifier.weight(1f)) {
+                    showPopup = false; photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                AttachmentTile(EtaSymbols.Description, stringResource(R.string.attachment_file), Modifier.weight(1f)) {
+                    showPopup = false; filePicker.launch(arrayOf("*/*"))
+                }
+                if (remote == null) AttachmentTile(EtaSymbols.Folder, stringResource(R.string.attachment_folder), Modifier.weight(1f)) {
+                    showPopup = false; folderPicker.launch(null)
+                }
+            }
+            EtaEffortSlider(efforts, effort, onEffort)
+            Column {
+                if (onCommand != null) EtaMenuItem(stringResource(R.string.hig_commands), icon = EtaSymbols.KeyboardCommandKey,
+                    onClick = { showPopup = false; onCommand() })
+                if (remote == null) EtaMenuItem(stringResource(R.string.attachment_enter_path), icon = EtaSymbols.Link, onClick = {
+                    showPopup = false; pathInput = ""; showPathDialog = true
                 })
+                remote?.onBrowseDesktopFiles?.let { browse ->
+                    EtaMenuItem(stringResource(R.string.desktop_file_browse), icon = EtaSymbols.Folder, onClick = { showPopup = false; browse() })
+                }
             }
         }
     }
@@ -191,6 +191,18 @@ internal fun AgentAttachmentPickerButton(
         },
         onDismissRequest = { showPathDialog = false },
     )
+}
+
+/** 「＋」面板最上面那一排：灰底圆角块，图标在上、字在下。 */
+@Composable
+private fun AttachmentTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
+    Column(modifier.clip(EtaTheme.shapes.radiusLg).background(colors.controlFill)
+        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, null, Modifier.size(24.dp), tint = colors.textPrimary)
+        Text(label, style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable

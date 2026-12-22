@@ -72,7 +72,7 @@ import io.github.mangi.eta.ui.theme.colors
 import io.github.mangi.eta.data.model.AppearanceThemePreset
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 /**
  * 2026111657「配色」：焦糖（默认）、跟随壁纸、八个预设、自定义。以前主题色藏在「Monet 取色」开关下面，
@@ -318,7 +318,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
                 listOf(hslColor(h, s, 0.15f), hslColor(h, s, 0.5f), hslColor(h, s, 0.85f)), color) {
                 setHsl(listOf(h, s, 0.15f + it * 0.7f))
             }
-            TextField(
+            EtaTextField(
                 value = hexText,
                 onValueChange = { value ->
                     hexText = value.take(7)

@@ -80,7 +80,6 @@ internal fun EtaFloatingSurface(
     }) else content
     val source = remember { MutableInteractionSource() }
     val layer = backdrop?.layer
-    val accent = EtaTheme.colors.accent
     val interaction = Modifier
         .then(if (onClick != null) Modifier.glassPress(source)
             .clickable(source, indication = null, role = Role.Button, onClick = onClick) else Modifier)
@@ -97,7 +96,7 @@ internal fun EtaFloatingSurface(
                     // 扁平一些：浮动玻璃控件只留一层很浅的投影（2026121001 起由 Regular 降到 Low）。
                     shadow = GlassShadows.Low,
                 )
-                .then(if (focused) Modifier.border(1.dp, accent.copy(alpha = 0.55f), glassShape) else Modifier)
+                .then(if (focused) Modifier.border(1.dp, EtaTheme.colors.outlineStrong, glassShape) else Modifier)
                 .clip(glassShape)
                 .then(interaction),
             contentAlignment = Alignment.Center,
@@ -106,7 +105,7 @@ internal fun EtaFloatingSurface(
         Box(
             modifier
                 .etaGlass(shape, elevation = EtaElevation.E1, interactionSource = source)
-                .then(if (focused) Modifier.border(1.dp, accent.copy(alpha = 0.55f), shape) else Modifier)
+                .then(if (focused) Modifier.border(1.dp, EtaTheme.colors.outlineStrong, shape) else Modifier)
                 .clip(shape)
                 .then(interaction),
             contentAlignment = Alignment.Center,

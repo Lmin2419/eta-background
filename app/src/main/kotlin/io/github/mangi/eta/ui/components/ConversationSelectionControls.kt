@@ -122,14 +122,14 @@ internal fun ConversationSelectionBar(
                 .weight(1f)
                 .heightIn(min = 44.dp)
                 .clip(EtaTheme.shapes.radiusMd)
-                .background(colors.accentSoft)
+                .background(colors.controlFill)
                 .clickable(onClick = onMore),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = EtaSymbols.MoreHoriz,
                 contentDescription = stringResource(R.string.eta_more),
-                tint = colors.accent,
+                tint = colors.textPrimary,
             )
         }
     }
@@ -147,7 +147,7 @@ internal fun ConversationSelectionMarker(selected: Boolean) {
         modifier = Modifier
             .size(20.dp)
             .clip(CircleShape)
-            .background(if (selected) colors.accent else Color.Transparent)
+            .background(if (selected) colors.primaryButton else Color.Transparent)
             .then(
                 if (selected) Modifier
                 else Modifier.border(1.5.dp, colors.outlineStrong, CircleShape),
@@ -158,7 +158,7 @@ internal fun ConversationSelectionMarker(selected: Boolean) {
             Icon(
                 imageVector = EtaSymbols.Check,
                 contentDescription = null,
-                tint = colors.onAccent,
+                tint = colors.onPrimaryButton,
                 modifier = Modifier.size(14.dp).graphicsLayer { scaleX = scale; scaleY = scale },
             )
         }

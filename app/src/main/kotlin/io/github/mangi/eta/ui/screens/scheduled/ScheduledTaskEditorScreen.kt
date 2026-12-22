@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -78,7 +79,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import io.github.mangi.eta.ui.components.EtaTextField
 
 /**
  * 新建 / 编辑定时任务（PANG 样式）。上游 a4169ba0 的编辑页逻辑原样保留，界面换成我们的分组卡片；
@@ -273,13 +274,11 @@ internal fun ScheduledTaskEditorScreen(
     }
     val effortFollowLabel = stringResource(R.string.scheduled_effort_follow_default)
     val effortModelDefaultLabel = stringResource(R.string.scheduled_effort_model_default)
-    val effortLabels = remember(effortOptions, effortFollowLabel, effortModelDefaultLabel) {
-        effortOptions.map { effort ->
-            when (effort) {
-                null -> effortFollowLabel
-                ReasoningEffort.DEFAULT -> effortModelDefaultLabel
-                else -> effort.displayName
-            }
+    val effortLabels = effortOptions.map { effort ->
+        when (effort) {
+            null -> effortFollowLabel
+            ReasoningEffort.DEFAULT -> effortModelDefaultLabel
+            else -> stringResource(effort.labelRes())
         }
     }
     val selectedEffortIndex = remember(effortOptions, selectedReasoningEffort) {
@@ -421,7 +420,7 @@ internal fun ScheduledTaskEditorScreen(
         item(key = "content") {
             EtaListGroup(title = stringResource(R.string.scheduled_editor_section_content)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextField(
+                    EtaTextField(
                         value = name,
                         onValueChange = { name = it.take(80) },
                         label = stringResource(R.string.scheduled_editor_name_label_with_example),
@@ -429,7 +428,7 @@ internal fun ScheduledTaskEditorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
                     )
-                    TextField(
+                    EtaTextField(
                         value = prompt,
                         onValueChange = { prompt = it.take(8000) },
                         label = stringResource(R.string.scheduled_ed_prompt_label),
@@ -488,7 +487,7 @@ internal fun ScheduledTaskEditorScreen(
                     }
                     ScheduledTaskTriggerKind.CRON -> {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            TextField(
+                            EtaTextField(
                                 value = cronExpression,
                                 onValueChange = { cronExpression = it.take(120) },
                                 label = stringResource(R.string.scheduled_ed_cron_label),
@@ -500,7 +499,7 @@ internal fun ScheduledTaskEditorScreen(
                     }
                     ScheduledTaskTriggerKind.WIFI -> {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            TextField(
+                            EtaTextField(
                                 value = wifiSsid,
                                 onValueChange = { wifiSsid = it.take(64) },
                                 label = stringResource(R.string.scheduled_wifi_ssid_label),

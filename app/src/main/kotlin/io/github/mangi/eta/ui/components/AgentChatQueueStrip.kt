@@ -118,11 +118,11 @@ internal fun AgentChatQueueStrip(
                     },
                     style = EtaTheme.type.footnote,
                     fontWeight = FontWeight.Medium,
-                    color = EtaTheme.colors.onAccentSoft,
+                    color = EtaTheme.colors.textSecondary,
                 )
                 if (hasMultiple) Text(queuedMessages.size.toString(),
-                    Modifier.padding(start = 6.dp).background(EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
-                    style = EtaTheme.type.caption, color = EtaTheme.colors.onAccentSoft)
+                    Modifier.padding(start = 6.dp).background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
+                    style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
                 if (hasMultiple) {
                     Spacer(modifier = Modifier.width(2.dp))
                     Icon(
@@ -131,7 +131,7 @@ internal fun AgentChatQueueStrip(
                         modifier = Modifier
                             .size(14.dp)
                             .rotate(chevronRotation),
-                        tint = EtaTheme.colors.onAccentSoft,
+                        tint = EtaTheme.colors.textSecondary,
                     )
                 }
             }
@@ -265,7 +265,7 @@ private fun QueuedMessageItemActions(
                     imageVector = if (isStreaming) EtaSymbols.Bolt else EtaSymbols.ArrowUpward,
                     contentDescription = stringResource(R.string.chat_queue_steer_now),
                     modifier = Modifier.size(15.dp),
-                    tint = EtaTheme.colors.onAccentSoft,
+                    tint = EtaTheme.colors.textSecondary,
                 )
             }
         }
