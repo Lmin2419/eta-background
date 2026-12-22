@@ -107,12 +107,13 @@ class IslandCalibrationTest {
         panel.click(byText("看效果"))
         panel.advance(80)
         panel.capture("calibrate-preview")
-        assertTrue(hasText("把常点的那杯加进购物车"))
-        val closed = byTag(ISLAND_DROP_TAG).boundsInRoot
+        fun drop() = panel.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG && it.layoutInfo.isPlaced }
+        assertTrue("和真的一样，平时只有小岛", drop() == null)
         panel.click(byDescription("帮我点一杯冰拿铁"))
         panel.advance(60)
         panel.capture("calibrate-preview-open")
-        assertTrue(byTag(ISLAND_DROP_TAG).boundsInRoot.height > closed.height)
+        assertTrue("点开是一张卡片", drop()!!.boundsInRoot.height > 150)
+        assertTrue(hasText("把常点的那杯加进购物车"))
     }
 
     @Test fun darkModeStillShowsTheCircle() {

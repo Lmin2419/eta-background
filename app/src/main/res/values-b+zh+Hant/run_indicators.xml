@@ -22,7 +22,7 @@
   <string name="island_place_title">膠囊放在</string>
   <string name="island_place_camera">圍著鏡頭</string>
   <string name="island_place_below">狀態列下面</string>
-  <string name="island_place_camera_summary">黑色小島圍著鏡頭；點開和換步驟時在狀態列下面出現，應用全螢幕時收起</string>
+  <string name="island_place_camera_summary">黑色小島圍著鏡頭；點開和需要你處理時才在狀態列下面展開，應用全螢幕時收起</string>
   <string name="island_place_below_summary">狀態列下面置中的小藥丸，跟著深淺色走</string>
   <string name="island_place_needs_accessibility">鏡頭那一行只有無障礙服務能接到點擊；沒開啟時先放在狀態列下面</string>
   <string name="island_place_no_room">鏡頭太靠邊，兩邊放不下字，膠囊仍放在狀態列下面</string>

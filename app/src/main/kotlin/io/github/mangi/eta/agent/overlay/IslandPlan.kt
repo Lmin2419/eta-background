@@ -19,7 +19,7 @@ internal data class IslandSpan(val left: Int, val right: Int) {
 
 /**
  * 灵动岛的尺寸（2026122206）：状态栏里一颗围着摄像头的黑色小岛，左右两翼一样宽，左边圆环、右边步数；
- * 要说话或者点开时，从岛里滴下一滴，落在状态栏下面。状态栏里永远只有这颗小岛，时间和系统图标不会被盖住。
+ * 需要你处理或者点开时，从岛里滴下一滴，落在状态栏下面。状态栏里永远只有这颗小岛，时间和系统图标不会被盖住。
  *
  * 所有位置都从「窗口中线」量起。摄像头在正中时中线就是它；内屏的摄像头偏右时，中线往左让，卡片才放得下。
  * 中线从收起到展开都不变，窗口只改大小不改位置，内容在屏幕上就不会跳。
@@ -131,17 +131,20 @@ internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y:
     }
 }
 
-/** 岛三档窗口各多大：步数和冒出来的那句话按 [copy] 量宽，展开档的高度由界面排好以后报上来。 */
-internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, copy: IslandCopy, cardHeight: Int): IntSize {
+/**
+ * 岛的窗口多大。宽度从头到尾是同一个数（装得下卡片），只有高度分档：窗口居中摆，宽度一变左边缘就跟着挪，
+ * 真机上点开的那一下整个岛会跳（2026-12-22 用户反馈）。上边和左边都不动，变高就看不出来。
+ * 多出来的透明部分不接触摸，见 [limitTouches]。
+ */
+internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHeight: Int): IntSize {
     fun px(dp: Int): Int = (dp * density).roundToInt()
-    val small = small(wing(CapsuleMetrics.textWidthPx(context, copy.tail)))
-    val fontScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-    // 字宽是估的，和真正排出来的差一点；两边多留一些，不会切到字。
-    val slack = 2 * px(IslandPlan.SLACK_DP)
-    return when (level) {
-        CapsuleLevel.Small -> IntSize(small.windowWidth + slack, band + px(2))
-        CapsuleLevel.Line -> IntSize(maxOf(under(CapsuleMetrics.textWidthPx(context, copy.line) + 2 * px(IslandPlan.LINE_SIDE_DP + 2)).windowWidth,
-            small.windowWidth) + slack, dropTop + (22 * density * fontScale).roundToInt() + px(2 * IslandPlan.LINE_PAD_DP + IslandPlan.SLACK_DP))
-        CapsuleLevel.Card -> IntSize(maxOf(cardWidth, small.windowWidth) + slack, cardHeight + px(IslandPlan.SLACK_DP))
-    }
+    // 弹簧冲过一点点时不切到边。
+    val slack = px(IslandPlan.SLACK_DP)
+    val width = maxOf(cardWidth, small(wing(Int.MAX_VALUE)).windowWidth) + 2 * slack
+    return IntSize(width, when (level) {
+        CapsuleLevel.Small -> band + px(2)
+        CapsuleLevel.Line -> dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
+            2 * px(IslandPlan.LINE_PAD_DP) + slack
+        CapsuleLevel.Card -> cardHeight + slack
+    })
 }

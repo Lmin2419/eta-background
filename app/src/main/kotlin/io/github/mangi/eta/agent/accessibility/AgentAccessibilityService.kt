@@ -42,6 +42,7 @@ import io.github.mangi.eta.agent.device.RootScrollMotionContract
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.util.ArrayDeque
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -95,7 +96,14 @@ class AgentAccessibilityService : AccessibilityService() {
         },
         ThreadPoolExecutor.DiscardOldestPolicy(),
     )
-    private val windowContentGenerations = mutableMapOf<Int, Long>()
+    private val windowContentGenerations = ConcurrentHashMap<Int, Long>()
+    /**
+     * 读界面节点的线程。每个节点都要问一次对方应用，一屏上百个，慢的应用能占住线程几百毫秒甚至几秒；
+     * 以前放在主线程，读的时候悬浮胶囊、流光和 PANG 自己的界面全都停住不动（2026122208）。
+     */
+    private val nodeReader = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, NODE_READER_THREAD).apply { isDaemon = true }
+    }
     // 上游 43df5196：动作后按「无障碍事件静默」收敛，不再固定盲等。
     private val uiSettleGate = UiSettleGate()
     private val serviceToken = SERVICE_TOKENS.incrementAndGet()
@@ -113,6 +121,7 @@ class AgentAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         clearCurrentInstance()
         scrollEventExecutor.shutdownNow()
+        nodeReader.shutdown()
         super.onDestroy()
     }
 
@@ -130,7 +139,6 @@ class AgentAccessibilityService : AccessibilityService() {
         when (event?.eventType) {
             AccessibilityEvent.TYPE_WINDOWS_CHANGED,
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                pruneWindowContentGenerations()
                 uiSettleGate.recordActivity()
                 signalWindowChanged()
                 io.github.mangi.eta.agent.overlay.StatusBarWatch.windowsChanged()
@@ -152,22 +160,22 @@ class AgentAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     /** Default-display capture must not follow a task into another app or display. */
-    fun matchesForegroundWindow(pkg: String, window: Int): Boolean = runOnMainSync {
+    fun matchesForegroundWindow(pkg: String, window: Int): Boolean = readNodes {
         windows.any { it.id == window && it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
             (it.isActive || it.isFocused) && it.root?.packageName?.toString() == pkg }
     } == true
 
     /** Identity only for screenshot-only observations; no tree traversal or new observation. */
-    fun foregroundFeedbackWindow(): Pair<String, Int>? = runOnMainSync {
+    fun foregroundFeedbackWindow(): Pair<String, Int>? = readNodes {
         val applications = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         val target = applications.filter { it.isFocused }.singleOrNull()
-            ?: applications.filter { it.isActive }.singleOrNull() ?: return@runOnMainSync null
+            ?: applications.filter { it.isActive }.singleOrNull() ?: return@readNodes null
         val pkg = target.root?.packageName?.toString()?.takeIf { it.isNotBlank() && it != packageName }
-            ?: return@runOnMainSync null
+            ?: return@readNodes null
         pkg to target.id
     }
 
-    fun keyboardState(): JSONObject = runOnMainSync {
+    fun keyboardState(): JSONObject = readNodes {
         val ime = windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
         JSONObject().put("known", true).put("visible", ime != null).apply {
             ime?.let { val bounds = Rect(); it.getBoundsInScreen(bounds); put("bounds", bounds.toShortString()) }
@@ -180,14 +188,14 @@ class AgentAccessibilityService : AccessibilityService() {
         val width: Int, val height: Int, val rotation: Int, val keyboardBounds: List<String>,
     )
 
-    fun inputLayout(): InputLayout? = runOnMainSync {
+    fun inputLayout(): InputLayout? = readNodes {
         val current = windows.orEmpty()
         val apps = current.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         val target = apps.filter { it.isFocused }.singleOrNull()
-            ?: apps.filter { it.isActive }.singleOrNull() ?: return@runOnMainSync null
+            ?: apps.filter { it.isActive }.singleOrNull() ?: return@readNodes null
         val pkg = target.root?.packageName?.toString()?.takeIf { it.isNotBlank() && it != packageName }
-            ?: return@runOnMainSync null
-        val size = displaySize() ?: return@runOnMainSync null
+            ?: return@readNodes null
+        val size = displaySize() ?: return@readNodes null
         @Suppress("DEPRECATION")
         val rotation = (getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.rotation
         InputLayout(pkg, target.id, Rect().also(target::getBoundsInScreen).toShortString(),
@@ -210,9 +218,12 @@ class AgentAccessibilityService : AccessibilityService() {
      * 一次观察与其节点句柄组成不可变快照。调用方必须把同一实例传回节点动作，
      * 避免其他运行或 wait_for_text 的临时观察改写 index 含义。
      */
-    fun captureNodeSnapshot(maxNodes: Int): NodeSnapshot? = runOnMainSync {
+    fun captureNodeSnapshot(maxNodes: Int): NodeSnapshot? = readNodes {
         val startedAt = SystemClock.elapsedRealtime()
-        val root = rootInActiveWindow ?: return@runOnMainSync null
+        pruneWindowContentGenerations()
+        val root = rootInActiveWindow ?: return@readNodes null
+        // 读的途中界面还可能变：按开始时的算，变过就当这份观察旧了。
+        val generation = windowContentGeneration(root.windowId)
         val nodeLimit = maxNodes.coerceIn(1, 120)
         val indexedNodes = mutableListOf<IndexedNode>()
         val traversal = NodeTraversalState(
@@ -231,7 +242,7 @@ class AgentAccessibilityService : AccessibilityService() {
             serviceToken = serviceToken,
             packageName = root.packageName?.toString().orEmpty(),
             windowId = root.windowId,
-            contentGeneration = windowContentGeneration(root.windowId),
+            contentGeneration = generation,
             capturedAtElapsedMs = startedAt,
             truncated = traversal.truncated,
             indexedNodes = indexedNodes.toList(),
@@ -261,10 +272,10 @@ class AgentAccessibilityService : AccessibilityService() {
     }.getOrNull()
 
     internal fun packageWindowVisibility(packageName: String): PackageWindowVisibility =
-        runOnMainSync {
+        readNodes {
             val activeRoot = rootInActiveWindow
             if (activeRoot?.packageName?.toString() == packageName) {
-                return@runOnMainSync PackageWindowVisibility.VISIBLE
+                return@readNodes PackageWindowVisibility.VISIBLE
             }
             var inspectedRoot = activeRoot != null
             var hasUnknownRelevantWindow = false
@@ -282,7 +293,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 }
                 inspectedRoot = true
                 if (root.packageName?.toString() == packageName) {
-                    return@runOnMainSync PackageWindowVisibility.VISIBLE
+                    return@readNodes PackageWindowVisibility.VISIBLE
                 }
             }
             if (inspectedRoot && !hasUnknownRelevantWindow) {
@@ -430,14 +441,14 @@ class AgentAccessibilityService : AccessibilityService() {
 
     private fun bumpWindowContentGeneration(windowId: Int) {
         if (windowId < 0) return
-        windowContentGenerations[windowId] = windowContentGeneration(windowId) + 1L
+        windowContentGenerations.merge(windowId, 1L, Long::plus)
     }
 
     private fun windowContentGeneration(windowId: Int): Long =
         windowContentGenerations[windowId] ?: 0L
 
     private fun pruneWindowContentGenerations() {
-        if (windowContentGenerations.isEmpty()) return
+        if (windowContentGenerations.size <= MAX_TRACKED_WINDOWS) return
         val liveWindowIds = windows.orEmpty().mapTo(hashSetOf()) { window -> window.id }
         windowContentGenerations.keys.retainAll(liveWindowIds)
     }
@@ -589,7 +600,7 @@ class AgentAccessibilityService : AccessibilityService() {
         amount: ScrollAmount = ScrollAmount.PAGE,
         onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
     ): ScrollActionResult {
-        val validation = runOnMainSync { validateNode(snapshot, index, forScrollContainer = true) }
+        val validation = readNodes { validateNode(snapshot, index, forScrollContainer = true) }
             ?: return ScrollActionResult.failure(
                 direction = direction,
                 code = "SERVICE_TIMEOUT",
@@ -628,7 +639,7 @@ class AgentAccessibilityService : AccessibilityService() {
         amount: ScrollAmount = ScrollAmount.PAGE,
         onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
     ): ScrollActionResult {
-        val target = runOnMainSync {
+        val target = readNodes {
             rootInActiveWindow?.let { root -> findBestScrollableNode(root, direction) }
         } ?: return ScrollActionResult.failure(
             direction = direction,
@@ -646,7 +657,7 @@ class AgentAccessibilityService : AccessibilityService() {
         onScrollDispatch: ((ScrollVisualHint) -> Unit)? = null,
     ): ScrollActionResult = scrollActionLock.withLock {
         val startedAt = SystemClock.elapsedRealtime()
-        val refreshed = runOnMainSync { target.refresh() } == true
+        val refreshed = readNodes { target.refresh() } == true
         if (!refreshed || !target.isVisibleToUser || !target.isEnabled) {
             return ScrollActionResult.failure(
                 direction = direction,
@@ -705,7 +716,7 @@ class AgentAccessibilityService : AccessibilityService() {
             }
 
             if (!accepted) {
-                val boundaryBeforeGesture = runOnMainSync {
+                val boundaryBeforeGesture = readNodes {
                     target.refresh() && isAtScrollBoundary(target, direction)
                 } == true
                 if (boundaryBeforeGesture) {
@@ -755,7 +766,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 accepted = true
             }
             if (!accepted) {
-                val boundary = runOnMainSync {
+                val boundary = readNodes {
                     target.refresh() && isAtScrollBoundary(target, direction)
                 } == true
                 if (boundary) {
@@ -786,7 +797,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 allowDescendantMatch = methodName == "GESTURE_SWIPE",
                 axis = direction.axis,
             )
-            val afterAnchors = runOnMainSync {
+            val afterAnchors = readNodes {
                 if (target.refresh()) scrollContentAnchors(target) else emptyList()
             }.orEmpty()
             val eventDelta = signal?.axisDelta(direction.axis)?.takeIf { delta -> delta != 0 }
@@ -797,7 +808,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 anchorDelta != null -> ScrollMovementSource.ANCHOR_MOTION
                 else -> null
             }
-            val boundary = runOnMainSync {
+            val boundary = readNodes {
                 target.refresh() && isAtScrollBoundary(target, direction, signal)
             } == true
             val evidence = ScrollEvidenceContract.classify(
@@ -923,11 +934,11 @@ class AgentAccessibilityService : AccessibilityService() {
         if (!result.ok || result.verified != true || result.method == INPUT_CONNECTION) return result
         val original = snapshot?.indexedNodes?.firstOrNull { it.index == index }
             ?: return NodeActionResult.outcomeUnknown()
-        val verified = runOnMainSync {
-            if (snapshot.serviceToken != serviceToken) return@runOnMainSync false
-            val root = rootInActiveWindow ?: return@runOnMainSync false
-            if (root.windowId != original.windowId || root.packageName?.toString() != original.packageName) return@runOnMainSync false
-            val fresh = findNode(root) { it == original.node } ?: return@runOnMainSync false
+        val verified = readNodes {
+            if (snapshot.serviceToken != serviceToken) return@readNodes false
+            val root = rootInActiveWindow ?: return@readNodes false
+            if (root.windowId != original.windowId || root.packageName?.toString() != original.packageName) return@readNodes false
+            val fresh = findNode(root) { it == original.node } ?: return@readNodes false
             fresh.isEditable && fresh.isEnabled && fresh.isVisibleToUser && !fresh.isPassword &&
                 fresh.packageName?.toString() == original.packageName && fresh.className?.toString() == original.className &&
                 fresh.realText() == expected
@@ -940,11 +951,11 @@ class AgentAccessibilityService : AccessibilityService() {
     fun verifySettledText(result: NodeActionResult): NodeActionResult {
         if (!result.ok || result.verified != true || result.method == INPUT_CONNECTION) return result.copy(textVerification = null)
         val proof = result.textVerification
-        val verified = proof != null && runOnMainSync {
-            if (proof.serviceToken != serviceToken) return@runOnMainSync false
-            val root = rootInActiveWindow ?: return@runOnMainSync false
-            if (root.windowId != proof.window || root.packageName?.toString() != proof.packageName) return@runOnMainSync false
-            val fresh = findNode(root) { it == proof.node } ?: return@runOnMainSync false
+        val verified = proof != null && readNodes {
+            if (proof.serviceToken != serviceToken) return@readNodes false
+            val root = rootInActiveWindow ?: return@readNodes false
+            if (root.windowId != proof.window || root.packageName?.toString() != proof.packageName) return@readNodes false
+            val fresh = findNode(root) { it == proof.node } ?: return@readNodes false
             fresh.isEditable && fresh.isEnabled && fresh.isVisibleToUser && !fresh.isPassword &&
                 fresh.packageName?.toString() == proof.packageName && fresh.className?.toString() == proof.className &&
                 fresh.realText() == proof.expected
@@ -1886,7 +1897,7 @@ class AgentAccessibilityService : AccessibilityService() {
         index: Int,
         block: (IndexedNode) -> NodeActionResult,
     ): NodeActionResult {
-        val validation = runOnMainSync { validateNode(snapshot, index) }
+        val validation = readNodes { validateNode(snapshot, index) }
             ?: return NodeActionResult.failure("SERVICE_TIMEOUT", "无障碍服务主线程无响应")
         return when (validation) {
             is NodeValidation.Invalid -> validation.result
@@ -2204,7 +2215,23 @@ class AgentAccessibilityService : AccessibilityService() {
             MainThreadCallResult.OUTCOME_UNKNOWN -> null
         }
 
-    private fun <T> callOnMainSync(block: () -> T): MainThreadCallResult<T> {
+    /**
+     * 在 [nodeReader] 上读界面，调用方等结果。只能读，不能点、不能写。
+     * 先等主线程把排在前面的事情处理完：界面变化的通知在那里记账，跳过它们的话，刚读到的内容会被误判成旧的。
+     */
+    private fun <T> readNodes(block: () -> T): T? {
+        if (Thread.currentThread().name == NODE_READER_THREAD) return runCatching(block).getOrNull()
+        if (Looper.myLooper() != Looper.getMainLooper() && runOnMainSync { true } != true) return null
+        return when (val result = callSync(block) { task -> runCatching { nodeReader.execute(task) }.isSuccess }) {
+            is MainThreadCallResult.Completed -> result.value
+            MainThreadCallResult.NOT_STARTED,
+            MainThreadCallResult.OUTCOME_UNKNOWN -> null
+        }
+    }
+
+    private fun <T> callOnMainSync(block: () -> T): MainThreadCallResult<T> = callSync(block, mainHandler::post)
+
+    private fun <T> callSync(block: () -> T, post: (Runnable) -> Boolean): MainThreadCallResult<T> {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             return try {
                 MainThreadCallResult.Completed(block())
@@ -2217,7 +2244,7 @@ class AgentAccessibilityService : AccessibilityService() {
         val gate = MainThreadCallGate()
         var value: T? = null
         var failed = false
-        val posted = mainHandler.post {
+        val posted = post {
             if (gate.tryStart()) {
                 try {
                     value = block()
@@ -2686,6 +2713,9 @@ class AgentAccessibilityService : AccessibilityService() {
         private const val SCROLL_VERIFY_TIMEOUT_MS = 520L
         private const val GESTURE_CALLBACK_GRACE_MS = 1_500L
         private const val MAIN_SYNC_TIMEOUT_SECONDS = 3L
+        internal const val NODE_READER_THREAD = "agent-node-reader"
+        /** 记着这么多个窗口的内容版本以后，才去问系统哪些还在。 */
+        private const val MAX_TRACKED_WINDOWS = 32
         private const val SCROLL_EVENT_OBSERVATION_TIMEOUT_MS =
             MAIN_SYNC_TIMEOUT_SECONDS * 1_000L +
                 SCROLL_GESTURE_DURATION_MS +

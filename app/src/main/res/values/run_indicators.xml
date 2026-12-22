@@ -23,7 +23,7 @@
   <string name="island_place_title">Capsule position</string>
   <string name="island_place_camera">Around the camera</string>
   <string name="island_place_below">Below the status bar</string>
-  <string name="island_place_camera_summary">A small black island around the camera. Steps and controls drop below the status bar, and it hides when an app is full screen</string>
+  <string name="island_place_camera_summary">A black island around the camera. It only opens below the status bar when you tap it or something needs you, and it hides in full screen</string>
   <string name="island_place_below_summary">A small pill centered below the status bar that follows light and dark mode</string>
   <string name="island_place_needs_accessibility">Only the accessibility service can receive taps up there. Until it is on, the capsule stays below the status bar</string>
   <string name="island_place_no_room">The camera is too close to the edge for the island, so the capsule stays below the status bar</string>

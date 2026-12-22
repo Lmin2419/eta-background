@@ -22,7 +22,7 @@
   <string name="island_place_title">胶囊放在</string>
   <string name="island_place_camera">围着摄像头</string>
   <string name="island_place_below">状态栏下面</string>
-  <string name="island_place_camera_summary">黑色小岛围着摄像头；点开和换步骤时在状态栏下面出现，应用全屏时收起</string>
+  <string name="island_place_camera_summary">黑色小岛围着摄像头；点开和需要你处理时才在状态栏下面展开，应用全屏时收起</string>
   <string name="island_place_below_summary">状态栏下面居中的小药丸，跟着深浅色走</string>
   <string name="island_place_needs_accessibility">摄像头那一行只有无障碍服务能接到点击；没打开时先放在状态栏下面</string>
   <string name="island_place_no_room">摄像头太靠边，两边放不下字，胶囊仍放在状态栏下面</string>

@@ -8,15 +8,14 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122207 · Fixed: the island and capsule never appeared on Samsung; includes the island and background typing from the previous build**
+**3.3.5 · 2026122208 · Island: no more titles popping out, no jump when it opens, smoother expansion**
 
-- **Fixed: with accessibility on, neither the island nor the pill was shown** (a bug in 2026122206; use this build instead).
-- **Typing on the background screen**: when you take over and tap a text box, a typing bar opens.
-- **Island**: the floating capsule is black and wraps the camera. The clock and icons stay visible, the card opens below the status bar, and it tucks away when an app goes full screen.
-- **Camera position** can be corrected in Appearance, separately for each screen of a foldable.
-- Checked frame by frame and with tests on the dev machine; not yet verified on a real phone.
+- **Quiet by default**: only the small island shows. A line drops down only when something needs you.
+- **No jump, smoother opening**: the window no longer changes width, the card is laid out ahead of time, and the animation keeps running while the AI reads the screen.
+- Everything from the previous build is included: the island works with accessibility on, typing on the background screen, camera position correction, and tucking away in full screen.
+- Checked frame by frame and with tests on the dev machine; smoothness is not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122207.apk](https://github.com/Lmin2419/eta-background/actions/runs/51136082618) · [Changelog](etax/README.md#release-2026122207)
+[Changelog](etax/README.md#release-2026122208)
 
 ## What this branch adds
 

@@ -130,8 +130,9 @@ internal fun AgentOverlayCapsule(
     onExpandedHeight: (Int) -> Unit = {},
     island: IslandPlan? = null,
     onIslandLine: (Boolean) -> Unit = {},
-    /** 岛的窗口里哪几块接触摸；默认直接告诉这个窗口。 */
-    onIslandTouchable: ((List<androidx.compose.ui.unit.IntRect>) -> Unit)? = null,
+    onIslandPress: () -> Unit = {},
+    /** 岛的窗口里哪几块接触摸（已经告诉系统了，这里再知会一声）。 */
+    onIslandTouchable: (List<androidx.compose.ui.unit.IntRect>) -> Unit = {},
     /** 应用全屏时胶囊收起来，状态栏回来再出现。 */
     fullscreen: Boolean = rememberFullscreen(),
     onTucked: (Boolean) -> Unit = {},
@@ -198,7 +199,9 @@ internal fun AgentOverlayCapsule(
         label = "capsule_expansion",
         finishedListener = { value -> if (value == 0f && island == null) onCollapsedSettled() },
     )
-    val opening by remember { derivedStateOf { expansion.value > 0f } }
+    // 点开那一下和收完那一下各变一次，中间不变。
+    val wantOpen by rememberUpdatedState(expanded)
+    val live by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
     val outerHeight = remember { mutableIntStateOf(0) }
     val reportHeight by rememberUpdatedState(onExpandedHeight)
     LaunchedEffect(Unit) {
@@ -206,14 +209,17 @@ internal fun AgentOverlayCapsule(
     }
     val (birth, drop) = rememberCapsuleBirth()
 
+    // 卡片收着的时候也排好放在那儿，但不跟着每一句思考刷新；点开那一刻换成最新的。
+    val thought = heldUnless(live, (if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
+        .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
+    val phase = heldUnless(live, state.phase)
     val controls: @Composable () -> Unit = {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (plan != null) PlanSteps(plan.current, plan.total)
-            ThoughtLine((if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
-                .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
+            ThoughtLine(thought)
             if (supplementMode) {
                 OverlaySupplementInput(
                     value = supplementText,
@@ -230,9 +236,9 @@ internal fun AgentOverlayCapsule(
                 // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
-                    if (state.phase == AgentOverlayPhase.RUNNING) {
+                    if (phase == AgentOverlayPhase.RUNNING) {
                         RoundAction(EtaSymbols.Pause, R.string.overlay_pause, onPause)
-                    } else if (state.phase == AgentOverlayPhase.PAUSED) {
+                    } else if (phase == AgentOverlayPhase.PAUSED) {
                         RoundAction(EtaSymbols.PlayArrow, R.string.overlay_resume, onResume, primary = true)
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
@@ -250,10 +256,11 @@ internal fun AgentOverlayCapsule(
     }
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
+        val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen,
-            onTouchable = onIslandTouchable ?: LocalView.current::limitTouches, body = controls)
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen,
+            onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
 
@@ -285,10 +292,19 @@ internal fun AgentOverlayCapsule(
                 )
             },
             body = {
-                if (expanded || opening) controls()
+                if (live) controls()
             },
         )
     }
+}
+
+/** [live] 时跟着 [value] 走，不然停在最后一次的样子：看不见的内容不用跟着刷新。 */
+@Composable
+private fun <T> heldUnless(live: Boolean, value: T): T {
+    val held = remember { arrayOf<Any?>(value) }
+    if (live) held[0] = value
+    @Suppress("UNCHECKED_CAST")
+    return held[0] as T
 }
 
 /** 岛没对准摄像头时从这里去校正；校正过一次就不再出现。 */

@@ -57,7 +57,9 @@ class TaskIslandTest {
     private var plan = IslandPlan.of(CameraHole(411, 48, 52, 52), 822, 2f, BAR)!!
     private var hole = CameraHole(411, 48, 52, 52)
     private lateinit var panel: Stage3TestPanel
-    private var resizes = 0
+    /** 窗口先后有过的大小。 */
+    private val sizes = mutableListOf<IntSize>()
+    private var press: () -> Unit = {}
     private var params: WindowManager.LayoutParams? = null
     /** 界面报上来的触摸范围。 */
     private val touch = mutableStateOf<List<androidx.compose.ui.unit.IntRect>>(emptyList())
@@ -85,21 +87,23 @@ class TaskIslandTest {
         }
     }
 
-    private fun island(tag: String): Rect = panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == tag }
-        .layoutInfo.coordinates.boundsInRoot()
+    /** 这一帧画出来的样子。两种胶囊同时只有一个在屏幕上。 */
+    private fun drawn(): IslandShape? = panel.nodes().firstNotNullOfOrNull { it.config.getOrNull(IslandShapeKey) }?.invoke()
+    private fun island(): Rect = whole(drawn()!!.island)
+    private fun drop(): Rect? = drawn()?.drop?.let(::whole)
 
-    private fun drop(): Rect? = panel.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG }
-        ?.takeIf { it.layoutInfo.isPlaced && it.layoutInfo.width > 0 }?.let(::whole)
-    private fun whole(node: androidx.compose.ui.semantics.SemanticsNode) = node.layoutInfo.coordinates.let { at ->
-        val clipped = at.boundsInRoot()
-        assertEquals("被窗口切掉了一块", at.size.width.toFloat(), clipped.width, 1f)
-        assertEquals("被窗口切掉了一块", at.size.height.toFloat(), clipped.height, 1f)
-        clipped
+    /** 换成屏幕上的位置，顺便看窗口有没有切掉一块。 */
+    private fun whole(shape: Rect): Rect {
+        val at = shape.translate(plan.windowCenterX.toFloat(), plan.top.toFloat())
+        val size = window.value
+        assertTrue("被窗口切掉了一块：$at，窗口 $size", at.left >= plan.windowCenterX - size.width / 2 - 0.5f &&
+            at.right <= plan.windowCenterX + size.width / 2 + 0.5f && at.bottom <= plan.top + size.height + 0.5f)
+        return at
     }
 
     /** 每一帧都要成立：岛包住摄像头、什么都没被窗口切掉、看得见的字不压在摄像头上、状态栏里除了小岛没有别的。 */
     private fun check(tag: String, at: String) {
-        val box = runCatching { whole(panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == tag }) }.getOrElse { throw AssertionError("$at ${it.message}", it) }
+        val box = runCatching { assertTrue("岛不见了", panel.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == tag }); island() }.getOrElse { throw AssertionError("$at ${it.message}", it) }
         val camera = Rect(hole.centerX - hole.width / 2f, hole.centerY - hole.height / 2f, hole.centerX + hole.width / 2f, hole.centerY + hole.height / 2f)
         assertTrue("$at 岛要包住摄像头：$box", box.left <= camera.left && box.right >= camera.right && box.top <= camera.top && box.bottom >= camera.bottom)
         assertEquals("$at 左右对称", camera.center.x, box.center.x, 1f)
@@ -124,6 +128,10 @@ class TaskIslandTest {
         }
     }
 
+    /** 卡片里的停止键。没摆上去的不算：读屏和手指都碰不到它。 */
+    private fun stop() = panel.nodes().firstOrNull { n -> n.layoutInfo.isPlaced &&
+        n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { "停止" in it } }
+
     private val state = mutableStateOf(AgentOverlayState.Initial)
     private val open = mutableStateOf(false)
     private val fullscreen = mutableStateOf(false)
@@ -135,13 +143,15 @@ class TaskIslandTest {
         RuntimeEnvironment.setFontScale(fontScale)
         open.value = startOpen
         val frame = CapsuleFrame(size = { level ->
-            plan.windowSize(context, level, state.value.islandCopy(context.resources, 1, tasks[0].title), if (cardHeight > 0) cardHeight else (440 * 2 * fontScale).toInt())
-        }) { window.value = it; resizes++ }
+            plan.windowSize(context, level, maxOf(cardHeight, plan.dropTop + (320 * 2 * fontScale).toInt()))
+        }) { sizes += it; window.value = it }
         window.value = frame.start(open.value)
+        sizes += window.value
+        press = frame::prime
         content.value = {
-            AgentOverlayCapsule(state.value, open.value, false, { if (!open.value) { cardHeight = 0; frame.open() }; open.value = !open.value },
+            AgentOverlayCapsule(state.value, open.value, false, { if (!open.value) frame.open(); open.value = !open.value },
                 { if (!open.value) frame.settled() }, {}, {}, {}, {}, {}, tasks = tasks, selectedTaskId = "a",
-                onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandTouchable = { touch.value = it }, onCalibrate = {},
+                onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandPress = frame::prime, onIslandTouchable = { touch.value = it }, onCalibrate = {},
                 fullscreen = fullscreen.value, onTucked = { hidden -> if (hidden) open.value = false; frame.tuck(hidden) })
         }
         stage(fontScale)
@@ -150,31 +160,48 @@ class TaskIslandTest {
     private fun toggle() = panel.nodes().first { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { "展开控制" in it } }
         .config[SemanticsActions.OnClick].action!!.invoke()
 
-    @Test fun growsOutOfTheCameraDropsOneLineOpensAndClosesBelowTheStatusBar() {
+    /**
+     * 2026-12-22 真机反馈：自己冒出一个小标题、点开时会跳、展开很卡。
+     * 平时只有小岛，换步骤也不冒字；窗口左右从来不动；手指按下时窗口就放到够高，展开的整个过程不再改窗口。
+     */
+    @Test fun staysQuietAndOpensWithoutMovingOrResizingTheWindow() {
         phone()
-        walk(TASK_CAPSULE_TAG, "a-birth", 60, listOf(2, 6, 12, 20, 22, 25, 60))
-        assertTrue("新任务说一句", drop() != null)
-        walk(TASK_CAPSULE_TAG, "b-rest", 200, listOf(200))
-        val rest = island(TASK_CAPSULE_TAG)
-        assertEquals("说完收回去", null, drop())
-        assertEquals("窗口也收回去", rest.height, window.value.height.toFloat(), 5f)
+        walk(TASK_CAPSULE_TAG, "a-birth", 200, listOf(2, 6, 12, 20, 60, 200))
+        assertEquals("新任务不冒字", null, drop())
+        val rest = island()
+        assertEquals("窗口只有岛那么高", rest.height, window.value.height.toFloat(), 5f)
         state.value = state.value.copy(plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(2, 5, "把常点的那杯加进购物车"))
-        walk(TASK_CAPSULE_TAG, "c-step", 40, listOf(3, 6, 9, 40))
-        assertTrue("换了一步再说一句", drop()!!.top >= BAR)
+        for (frame in 1..60) { panel.advance(); assertEquals("换步骤也不冒字", null, drop()) }
+        assertEquals("一直没改过窗口", 1, sizes.size)
+        assertTrue("收着时读屏读不到卡片", stop() == null)
+
+        press()
+        val primed = sizes.size
         toggle()
         walk(TASK_CAPSULE_TAG, "d-open", 80, listOf(3, 6, 10, 80))
         val card = drop()!!
-        assertEquals("岛不动", island(TASK_CAPSULE_TAG).top, rest.top, 0.5f)
+        assertEquals("岛不动", island().top, rest.top, 0.5f)
         assertTrue("卡片在状态栏下面", card.top >= BAR)
-        assertEquals("窗口收紧到卡片", card.bottom - rest.top, window.value.height.toFloat(), 2 * IslandPlan.SLACK_DP + 2f)
+        assertEquals("展开的过程里窗口不变", primed, sizes.size)
+        assertTrue("装得下卡片", window.value.height >= card.bottom - plan.top)
         assertEquals("接触摸的只有岛和卡片", 2, touch.value.size)
+        assertTrue("卡片能用了", stop() != null)
         toggle()
         walk(TASK_CAPSULE_TAG, "e-close", 90, listOf(4, 8, 12, 90))
-        assertEquals("收起后不重说一遍", null, drop())
+        assertEquals(null, drop())
         assertEquals(rest.height, window.value.height.toFloat(), 5f)
         assertEquals("收起后只有岛接触摸", 1, touch.value.size)
-        toggle()
-        walk(TASK_CAPSULE_TAG, "f-open", 80, listOf(2, 3, 4, 5, 6, 7, 9, 12))
+        assertEquals("左右从头到尾没动过", 1, sizes.map { it.width }.distinct().size)
+    }
+
+    /** 按下又滑走：窗口过一会儿自己缩回去，不留一大块透明的在那儿。 */
+    @Test fun aPressThatNeverOpensGivesTheSpaceBack() {
+        phone()
+        panel.advance(100)
+        press()
+        assertTrue(window.value.height > plan.band * 3)
+        panel.advance(100)
+        assertTrue("缩回去了", window.value.height < plan.band * 1.5f)
     }
 
     /** 2026-12-22 真机：卡片开着时窗口被拆掉重建，整张卡片塞进收起那么大的窗口，剩一个白方框。 */
@@ -209,7 +236,7 @@ class TaskIslandTest {
         fullscreen.value = false
         panel.advance(3)
         walk(TASK_CAPSULE_TAG, "full-back", 60, listOf(60))
-        assertEquals("不补说全屏时错过的那句", null, drop())
+        assertEquals("回来也不冒字", null, drop())
         assertTrue(window.value.height >= plan.band)
         assertEquals(1, touch.value.size)
     }
@@ -246,11 +273,13 @@ class TaskIslandTest {
         capsule.update(listOf(DesktopCapsuleTask("s", "本机部署 ORCA")))
         assertEquals("盖在状态栏上", plan.top, params!!.y)
         assertTrue(params!!.flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS != 0)
+        val width = window.value.width
         stage()
         walk(DESKTOP_CAPSULE_TAG, "pc", 60, listOf(60))
         walk(DESKTOP_CAPSULE_TAG, "pc-rest", 200, listOf(200))
         toggle(); walk(DESKTOP_CAPSULE_TAG, "pc-open", 60, listOf(60))
-        assertEquals("窗口收紧到卡片", drop()!!.bottom - plan.top, window.value.height.toFloat(), 2 * IslandPlan.SLACK_DP + 2f)
+        assertTrue("装得下卡片", window.value.height >= drop()!!.bottom - plan.top)
+        assertEquals("左右不动", width, window.value.width)
         // 屏幕没变：不重建；变了：换个地方重新画，而且从收起的样子开始。
         capsule.refit(); assertEquals(0, removed)
         place = CapsulePlacement(plan.copy(top = plan.top + 4), 0, plan.top + 4)

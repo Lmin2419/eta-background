@@ -64,13 +64,16 @@ internal class CapsuleFrame(
         private set
     /** 正冒着一行字。 */
     private var line = false
+    /** 手指按在岛上，多半马上要点开。 */
+    private var primed = false
     /** 应用全屏了，胶囊收着：窗口只剩一像素高，什么都不挡，但还能知道状态栏什么时候回来。 */
     private var tucked = false
     var current = IntSize.Zero
         private set
-    private val level get() = if (open) CapsuleLevel.Card else if (line) CapsuleLevel.Line else CapsuleLevel.Small
+    private val level get() = if (open || primed) CapsuleLevel.Card else if (line) CapsuleLevel.Line else CapsuleLevel.Small
     private val wanted get() = size(level).let { if (tucked) IntSize(it.width, 1) else it }
     private val shrink = Runnable { move(wanted) }
+    private val unprime = Runnable { primed = false; fit() }
 
     /**
      * 新窗口，返回初始大小。[open] 要和界面这会儿的样子一致：窗口被拆掉重建（回到 PANG、息屏、折叠）时
@@ -85,13 +88,29 @@ internal class CapsuleFrame(
 
     fun stop() {
         handler.removeCallbacks(shrink)
+        handler.removeCallbacks(unprime)
         open = false
+        primed = false
         line = false
         tucked = false
     }
 
+    /**
+     * 手指刚按下：先把窗口放到展开那么高。真正点开时窗口已经就位，动画第一帧不用等系统重排。
+     * 按了没点开（滑走了），过一会儿再缩回去。
+     */
+    fun prime() {
+        if (open || tucked) return
+        primed = true
+        fit()
+        handler.removeCallbacks(unprime)
+        handler.postDelayed(unprime, PRIME_MS)
+    }
+
     fun open() {
         open = true
+        primed = false
+        handler.removeCallbacks(unprime)
         fit()
     }
 
@@ -135,6 +154,7 @@ internal class CapsuleFrame(
     companion object {
         /** 药丸宽度的动画约 300ms 收尾，留一点余量。 */
         const val SHRINK_DELAY_MS = 450L
+        const val PRIME_MS = 900L
     }
 }
 

@@ -65,6 +65,7 @@ class StatusBarWatchTest {
     private val tucked = mutableListOf<Boolean>()
 
     private fun capsule(island: IslandPlan?) {
+        StatusBarWatch.dispatcher = kotlinx.coroutines.Dispatchers.Unconfined
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible().get()
         panel = Stage3TestPanel(activity, reduceMotion = false) {
             AgentOverlayCapsule(AgentOverlayState.Initial, false, false, {}, {}, {}, {}, {}, {}, {}, island = island,

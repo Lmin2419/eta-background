@@ -212,7 +212,7 @@ private fun IslandPreview(plan: IslandPlan, origin: IntOffset) {
     }) {
         TaskIsland(plan, remember(title, step) { IslandCopy("2/5", step, title, step) }, expanded, attention = false,
             description = title, tag = ISLAND_PREVIEW_TAG, ring = { CapsuleRing(TaskVisualStatus.Running, 0.4f, paw) },
-            onToggleExpanded = { expanded = !expanded }, onLineShown = {}, onCollapsedSettled = {}, onExpandedHeight = {}, holdLine = true) {
+            onToggleExpanded = { expanded = !expanded }, onLineShown = {}, onCollapsedSettled = {}, onExpandedHeight = {}) {
             Text(stringResource(R.string.island_preview_body), color = EtaTheme.colors.textSecondary, style = EtaTheme.type.footnote,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp))
         }

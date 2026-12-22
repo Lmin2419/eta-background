@@ -34,7 +34,7 @@ internal class DesktopCapsuleWindow(
     private var view: View? = null
     private var params: WindowManager.LayoutParams? = null
     private var place = CapsulePlacement(null, 0, 0)
-    /** 灵动岛的卡片停稳后实际多高；没量到之前先给够。 */
+    /** 灵动岛的卡片展开后实际多高；没量到之前先给够。 */
     private var cardHeight = 0
 
     val showing: Boolean get() = view != null
@@ -57,6 +57,7 @@ internal class DesktopCapsuleWindow(
                 onCollapsedSettled = ::onCollapsedSettled,
                 island = island,
                 onIslandLine = frame::line,
+                onIslandPress = frame::prime,
                 onExpandedHeight = { px -> cardHeight = px; if (expanded.value) frame.fit() },
                 onTucked = { hidden -> if (hidden) collapse(); frame.tuck(hidden) },
                 onCalibrate = onCalibrate?.let { open -> { collapse(); open() } },
@@ -99,7 +100,6 @@ internal class DesktopCapsuleWindow(
 
     private fun toggle() {
         if (expanded.value) { collapse(); return }
-        cardHeight = 0
         frame.open()
         expanded.value = true
     }
@@ -125,8 +125,8 @@ internal class DesktopCapsuleWindow(
         val current = tasks.value
         val tallest = (context.resources.displayMetrics.heightPixels - place.y).coerceAtLeast(1)
         place.island?.let { island ->
-            val room = cardHeight.takeIf { it > 0 } ?: (island.dropTop + px(expandedHeightDp(current.size, fontScale) + CARD_EXTRA_DP))
-            return island.windowSize(context, level, desktopIslandCopy(context.resources, current), minOf(room, tallest))
+            val room = maxOf(cardHeight, island.dropTop + px(expandedHeightDp(DESKTOP_CAPSULE_MAX_ROWS, fontScale) + CARD_EXTRA_DP))
+            return island.windowSize(context, level, minOf(room, tallest))
         }
         val open = level == CapsuleLevel.Card
         val height = if (open) expandedHeightDp(current.size, fontScale) else CapsuleMetrics.collapsedHeightDp(fontScale)

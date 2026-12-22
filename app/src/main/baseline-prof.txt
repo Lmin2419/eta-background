@@ -6,3 +6,5 @@ Lio/github/mangi/eta/ui/app/StartupSplash;
 HSPLio/github/mangi/eta/ui/app/StartupSplash;->onPreDraw()Z
 Lio/github/mangi/eta/ui/app/AgentAppViewModel;
 HSPLio/github/mangi/eta/ui/app/AgentAppViewModel;->loadInitialConversations()V
+HSPLio/github/mangi/eta/agent/overlay/**->**(**)**
+Lio/github/mangi/eta/agent/overlay/**;

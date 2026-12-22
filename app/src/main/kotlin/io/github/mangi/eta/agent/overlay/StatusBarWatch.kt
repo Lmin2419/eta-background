@@ -11,10 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -35,6 +38,8 @@ internal object StatusBarWatch {
     /** 这条路确实见到过显示着的状态栏，才相信它说的「藏起来了」。 */
     @Volatile private var trusted = false
     @VisibleForTesting internal var insetsForTest: (() -> WindowInsets)? = null
+    /** 问系统要等它回话，展开动画正好也在这时候放：不占主线程。 */
+    @VisibleForTesting internal var dispatcher: CoroutineDispatcher = Dispatchers.Default
 
     /** 无障碍服务看到窗口变了：马上重看一次，不等下一秒。 */
     fun windowsChanged() = changes.update { it + 1 }
@@ -55,14 +60,14 @@ internal object StatusBarWatch {
     suspend fun watch(context: Context, onChange: (hidden: Boolean) -> Unit) {
         while (true) {
             val seen = changes.value
-            var now = hidden(context)
-            if (now) { delay(SETTLE_MS); now = hidden(context) }
+            var now = withContext(dispatcher) { hidden(context) }
+            if (now) { delay(SETTLE_MS); now = withContext(dispatcher) { hidden(context) } }
             onChange(now)
             withTimeoutOrNull(POLL_MS) { changes.first { it != seen } }
         }
     }
 
-    @VisibleForTesting internal fun resetForTest() { trusted = false; insetsForTest = null }
+    @VisibleForTesting internal fun resetForTest() { trusted = false; insetsForTest = null; dispatcher = Dispatchers.Default }
 }
 
 /** 应用是不是全屏，见 [StatusBarWatch]。刚出现时先当没有全屏。 */

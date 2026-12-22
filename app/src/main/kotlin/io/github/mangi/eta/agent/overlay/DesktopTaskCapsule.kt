@@ -58,6 +58,7 @@ internal fun DesktopTaskCapsule(
     onCollapsedSettled: () -> Unit = {},
     island: IslandPlan? = null,
     onIslandLine: (Boolean) -> Unit = {},
+    onIslandPress: () -> Unit = {},
     onExpandedHeight: (Int) -> Unit = {},
     onCalibrate: (() -> Unit)? = null,
     fullscreen: Boolean = rememberFullscreen(),
@@ -73,7 +74,7 @@ internal fun DesktopTaskCapsule(
             description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
             ring = { CapsuleRing(TaskVisualStatus.Running, null, glyph) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, tucked = fullscreen, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
             Column {
                 CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }

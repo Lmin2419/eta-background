@@ -57,7 +57,6 @@ import io.github.mangi.eta.agent.overlay.CapsuleFrame
 import io.github.mangi.eta.agent.overlay.CapsuleLevel
 import io.github.mangi.eta.agent.overlay.CapsuleMetrics
 import io.github.mangi.eta.agent.overlay.CapsulePlacement
-import io.github.mangi.eta.agent.overlay.islandCopy
 import io.github.mangi.eta.agent.overlay.windowSize
 import io.github.mangi.eta.agent.overlay.capsuleCopy
 import io.github.mangi.eta.agent.overlay.resizeInOneFrame
@@ -160,6 +159,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val capsuleExpanded = mutableStateOf(false)
     private val capsuleFrame = CapsuleFrame(size = ::capsuleSize, apply = ::resizeCapsule)
     private var capsuleCardHeight = 0
+    /** 岛的窗口里真正接触摸的几块（窗口坐标）；其余是透明的，挡不住任何东西。药丸没有这个，整个窗口都算。 */
+    private var capsuleTouchAreas = emptyList<androidx.compose.ui.unit.IntRect>()
     /** 胶囊摆在哪：围着摄像头的灵动岛，或状态栏下面的药丸。建窗口时定下来，屏幕变了再重新定。 */
     private var capsulePlace = CapsulePlacement(null, 0, 0)
     /** Agent 手势穿过胶囊时为 true：窗口不可触摸，胶囊淡出让路。 */
@@ -170,6 +171,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             val view = capsuleView?.takeIf { it.isAttachedToWindow } ?: return null
             val location = IntArray(2).also(view::getLocationOnScreen)
             val slop = dpToPx(CAPSULE_CLEARANCE_SLOP_DP)
+            if (capsulePlace.island != null) {
+                if (capsuleTouchAreas.isEmpty()) return null
+                return Rect(location[0] + capsuleTouchAreas.minOf { it.left } - slop, location[1] + capsuleTouchAreas.minOf { it.top } - slop,
+                    location[0] + capsuleTouchAreas.maxOf { it.right } + slop, location[1] + capsuleTouchAreas.maxOf { it.bottom } + slop)
+            }
             return Rect(
                 location[0] - slop,
                 location[1] - slop,
@@ -1532,6 +1538,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 onExpandedHeight = ::onCapsuleCardHeight,
                 island = island,
                 onIslandLine = capsuleFrame::line,
+                onIslandPress = capsuleFrame::prime,
+                onIslandTouchable = { capsuleTouchAreas = it },
                 onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; capsuleFrame.tuck(hidden) },
                 onCalibrate = calibrate,
                 onPause = { requestPause(controlRunId) },
@@ -1615,6 +1623,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         capsuleView = null
         capsuleParams = null
         capsuleExpanded.value = false
+        capsuleTouchAreas = emptyList()
         capsuleFrame.stop()
     }
 
@@ -1632,7 +1641,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun openCapsuleWindow() {
-        capsuleCardHeight = 0
+        // 岛的卡片收着时就量好了；药丸要等展开停稳才知道，先给够。
+        if (capsulePlace.island == null) capsuleCardHeight = 0
         capsuleFrame.open()
     }
 
@@ -1791,8 +1801,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
         val cardHeight = minOf(tallest, capsuleCardHeight.takeIf { it > 0 } ?: dpToPx((CAPSULE_CARD_ROOM_DP * fontScale).toInt()))
         capsulePlace.island?.let { island ->
-            val title = taskItems.value.firstOrNull { it.id == displayedRun?.runId }?.title
-            return island.windowSize(this, level, state.value.islandCopy(resources, taskItems.value.size, title), cardHeight)
+            val room = maxOf(capsuleCardHeight, island.dropTop + dpToPx((CAPSULE_CARD_ROOM_DP * fontScale).toInt()))
+            return island.windowSize(this, level, minOf(tallest, room))
         }
         if (level == CapsuleLevel.Card) return androidx.compose.ui.unit.IntSize(minOf(available, dpToPx(CapsuleMetrics.EXPANDED_WIDTH_DP)), cardHeight)
         val copy = state.value.capsuleCopy(resources, taskItems.value.size)
