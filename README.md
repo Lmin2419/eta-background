@@ -14,7 +14,7 @@
 - **校正摄像头位置**：在「外观」里，折叠屏两块屏分开记。
 - 以上在开发机上逐帧看过图、跑过测试，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122206)
+[下载签名 APK：PANG-3.3.5-2026122206.apk](https://github.com/Lmin2419/eta-background/actions/runs/51123836556) · [更新记录](etax/README.md#release-2026122206)
 
 ## 我们新增与改进的功能
 
