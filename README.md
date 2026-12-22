@@ -12,7 +12,7 @@
 - 上一版的内容都在：不再自己冒小标题、卡片提前排好、AI 读屏幕时动画不停住。
 - 以上在开发机上模拟过按下和抬手，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122209)
+[下载签名 APK：PANG-3.3.5-2026122209.apk](https://github.com/Lmin2419/eta-background/actions/runs/51165540305) · [更新记录](etax/README.md#release-2026122209)
 
 ## 我们新增与改进的功能
 

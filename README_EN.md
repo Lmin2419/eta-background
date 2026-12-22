@@ -14,7 +14,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - Everything from the previous build is included: no more titles popping out, a card laid out ahead of time, and an animation that keeps running while the AI reads the screen.
 - Press and release were simulated on the dev machine; not yet verified on a real phone.
 
-[Changelog](etax/README.md#release-2026122209)
+[Download the signed APK: PANG-3.3.5-2026122209.apk](https://github.com/Lmin2419/eta-background/actions/runs/51165540305) · [Changelog](etax/README.md#release-2026122209)
 
 ## What this branch adds
 
