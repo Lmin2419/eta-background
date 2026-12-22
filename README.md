@@ -13,7 +13,7 @@
 - **设置搜索**能搜到「灵动岛、无线调试、一键、侧键」等二级页里的项；200% 字号下几处排版修好。
 - 以上都有自动测试，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122210)
+[下载签名 APK：PANG-3.3.5-2026122210.apk](https://github.com/Lmin2419/eta-background/actions/runs/51174330686) · [更新记录](etax/README.md#release-2026122210)
 
 ## 我们新增与改进的功能
 

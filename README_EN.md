@@ -15,7 +15,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - **Settings search** finds items inside second-level pages ("island", "wireless debugging", "side key"); several layouts at 200% font size are fixed.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Changelog](etax/README.md#release-2026122210)
+[Download the signed APK: PANG-3.3.5-2026122210.apk](https://github.com/Lmin2419/eta-background/actions/runs/51174330686) · [Changelog](etax/README.md#release-2026122210)
 
 ## What this branch adds
 
