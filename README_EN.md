@@ -8,11 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122201 · Fast layer "Follow routes" now runs on the phone (experimental, off by default)**
+**3.3.5 · 2026122203 · Faster phone tasks, two-level settings, smooth desktop capsule**
 
-Phone tasks are slow mostly because every tap waits for a round trip to the model. With Settings › Fast Layer › Follow routes on, the chat's own model can hand over several steps after looking at the screen; the phone finds each one by name on every screen and taps, types, scrolls or goes back with the existing tools, without asking the model each step. It stops and hands back before paying, sending, deleting or signing in, or when a name can't be found or is ambiguous. The safety gate and foreground/background screens work as before, and typing never presses Enter. In the dev-machine simulation the model needed a third to 40% fewer rounds with no wrong taps; not yet verified on a real phone.
+- **Faster phone tasks**: after a screen action goes smoothly, the model thinks less on the next round (on by default). Tasks that worked are remembered as routes made of button names and followed next time you ask for something similar (turn on Follow routes in the experimental Fast Layer page under Settings). System switches such as Bluetooth, location and dark mode can be set and checked directly without root. In the dev-machine simulation, repeating the same 32 tasks took 72 model rounds instead of 123, with no wrong taps; not yet verified on a real phone.
+- **Interface**: the settings home is now nine categories with the options one level down, entry icons are colored, and the permissions page is split into "not yet on" and "ready".
+- **Fixed**: the desktop task capsule stuttered and showed ghosted text while expanding.
 
-[Download the signed APK: PANG-3.3.5-2026122201.apk](https://github.com/Lmin2419/eta-background/actions/runs/51000773000) · [Changelog](etax/README.md#release-2026122201)
+[Download the signed APK: PANG-3.3.5-2026122203.apk](https://github.com/Lmin2419/eta-background/actions/runs/51031151891) · [Changelog](etax/README.md#release-2026122203)
 
 ## What this branch adds
 

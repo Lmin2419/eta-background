@@ -70,6 +70,8 @@
 
 测试：新增 `DesktopCapsuleWindowTest`（逐帧检查窗口只变一次、字不挪、半路反悔能收干净）、`SettingsCategoryTest`、`EtaHueTest`、`SettingsCategoryScreensTest`；42 个老设置项逐个核对在首页或二级页里都找得到；外屏、点击、规范量具三套巡检加上了二级页。
 
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/51031151891)（构建自 `dd58d54`）。测试与 Lint、页面巡检、签名构建都通过。前一个提交 `d19266c` 的那次运行里有两项测试失败（`AgentRunArchiveStoreTest` 数据库被占用、`Stage9SubagentSettingsTest` 等文字超时），本机重跑和这次运行都通过，按偶发处理。胶囊修复和提速都还没在真机上验证。
+
 <a id="release-2026122202"></a>
 
 ### 2026122202 · 操作手机提速：每轮少想一点、做过一次就记住、免 Root 直接切系统开关；快手层补完善
