@@ -1151,7 +1151,7 @@ internal fun AgentConversationMessages(
                     // 历史轮次被编辑、删除或重新生成时必须立即退出；退出动画会让已从
                     // 状态中裁掉的旧消息继续绘制，并与同位置的新流式消息短暂重叠。
                     fadeOutSpec = null,
-                ).etaRiseIn(remember { entry.key in freshTimelineKeys }).then(
+                ).etaRiseIn(remember { entry.key in freshTimelineKeys }, sent = startsTurn).then(
                     if (find?.highlight == entry.key) Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
                     else Modifier
                 )

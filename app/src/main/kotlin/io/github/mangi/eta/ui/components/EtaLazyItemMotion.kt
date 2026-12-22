@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -25,16 +26,23 @@ internal fun LazyItemScope.etaAnimateItem(): Modifier {
 }
 
 /**
- * 新出现的条目从下方 16dp 升起（[active] 只在条目首次出现时为真，历史条目不分配动画）。
- * 只改绘制层位移，不影响布局；减少动画时不位移。
+ * 新出现的条目从下方升起（[active] 只在条目首次出现时为真，历史条目不分配动画）。
+ * [sent] 是你刚发出去的那条：从输入条那边（右下）带着一点点缩放飞上来，像是输入条里的字变成了气泡（34 号第 3 节）。
+ * 只改绘制层，不影响布局；减少动画时不动。
  */
 @Composable
-internal fun Modifier.etaRiseIn(active: Boolean): Modifier {
+internal fun Modifier.etaRiseIn(active: Boolean, sent: Boolean = false): Modifier {
     val motion = EtaTheme.motion
     if (!active || motion.reduceMotion) return this
     val progress = remember { Animatable(1f) }
-    // 弹簧托起：24dp，几乎不回弹，约 350ms 落定。
-    LaunchedEffect(progress) { progress.animateTo(0f, motion.follow()) }
-    val distance = with(LocalDensity.current) { 24.dp.toPx() }
-    return graphicsLayer { translationY = progress.value * distance }
+    LaunchedEffect(progress) { progress.animateTo(0f, if (sent) motion.morph() else motion.follow()) }
+    val distance = with(LocalDensity.current) { (if (sent) 72.dp else 24.dp).toPx() }
+    return graphicsLayer {
+        translationY = progress.value * distance
+        if (sent) {
+            scaleX = 1f - 0.08f * progress.value
+            scaleY = scaleX
+            transformOrigin = TransformOrigin(1f, 1f)
+        }
+    }
 }

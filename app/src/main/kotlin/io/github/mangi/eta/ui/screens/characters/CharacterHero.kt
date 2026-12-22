@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.R
@@ -46,7 +47,6 @@ import io.github.mangi.eta.agent.roleplay.CharacterProfile
 import io.github.mangi.eta.ui.components.CharacterAvatar
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.rememberCharacterImage
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -216,7 +216,7 @@ internal fun CharacterHero(
                 enabled = !busy,
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                kind = EtaButtonKind.Primary,
             )
         }
     }

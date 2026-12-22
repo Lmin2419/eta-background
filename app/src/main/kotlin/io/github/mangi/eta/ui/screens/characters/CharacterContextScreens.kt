@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.app.CharacterLibraryStore
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 
 @Composable
 internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> Unit) {
@@ -24,7 +24,7 @@ internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> 
         item(key = "persona") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) { CharacterTextField(stringResource(R.string.character_persona_identity_label), store.personaDraft.description, { store.updatePersona(description = it) }, !store.busy, minLines = 6) } }
         item(key = "save") {
             EtaButton(stringResource(R.string.character_persona_save), onClick = { store.savePersona(onBack) }, enabled = !store.busy,
-                modifier = Modifier.fillMaxWidth().padding(16.dp), colors = ButtonDefaults.textButtonColorsPrimary())
+                modifier = Modifier.fillMaxWidth().padding(16.dp), kind = EtaButtonKind.Primary)
         }
     }
 }
@@ -41,7 +41,7 @@ internal fun CharacterMemoryScreen(id: String, store: CharacterLibraryStore, onB
         item(key = "actions") {
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EtaButton(stringResource(R.string.character_memory_reload), onClick = { store.loadMemory(id, force = true) }, enabled = !store.busy, modifier = Modifier.weight(1f))
-                EtaButton(stringResource(R.string.character_memory_save), onClick = { store.saveMemory(id) }, enabled = !store.busy, modifier = Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
+                EtaButton(stringResource(R.string.character_memory_save), onClick = { store.saveMemory(id) }, enabled = !store.busy, modifier = Modifier.weight(1f), kind = EtaButtonKind.Primary)
             }
         }
     }

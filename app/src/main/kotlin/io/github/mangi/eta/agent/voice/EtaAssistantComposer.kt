@@ -1,14 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
 import android.os.SystemClock
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -22,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,7 +33,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -61,6 +51,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.ComposerButtonFace
+import io.github.mangi.eta.ui.components.ComposerButtonTone
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -243,8 +235,6 @@ private fun AssistantTrailingButton(
     onHoldCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = EtaTheme.colors
-    val motion = EtaTheme.motion
     val haptics = LocalHapticFeedback.current
     val label = stringResource(action.label)
     val currentClick by rememberUpdatedState(onClick)
@@ -254,10 +244,6 @@ private fun AssistantTrailingButton(
     val currentHoldCancel by rememberUpdatedState(onHoldCancel)
     var pressed by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf(false) }
-    // 按下缩一点；按住说话时反过来长大，松手弹回。
-    val scale by animateFloatAsState(if (held) 1.16f else if (pressed) 0.92f else 1f,
-        if (pressed) motion.pressDown() else motion.pressRelease(), label = "assistant_button_scale")
-    val fill by animateColorAsState(if (enabled) colors.primaryButton else colors.controlFill, tween(motion.short), label = "assistant_button_fill")
     Box(
         modifier = modifier
             .size(48.dp)
@@ -306,15 +292,6 @@ private fun AssistantTrailingButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(42.dp).graphicsLayer { scaleX = scale; scaleY = scale }.background(fill, CircleShape), contentAlignment = Alignment.Center) {
-            androidx.compose.animation.AnimatedContent(action.icon, transitionSpec = {
-                if (motion.reduceMotion) fadeIn(tween(motion.micro)) togetherWith fadeOut(tween(motion.micro))
-                else (fadeIn(tween(motion.short)) + scaleIn(motion.pop(), initialScale = 0.5f)) togetherWith
-                    (fadeOut(tween(motion.micro)) + scaleOut(tween(motion.micro), targetScale = 0.5f))
-            }, label = "assistant_button_icon") { icon ->
-                Icon(icon, null, Modifier.size(if (icon == EtaSymbols.Stop) 18.dp else 22.dp),
-                    tint = if (enabled) colors.onPrimaryButton else colors.textQuiet)
-            }
-        }
+        ComposerButtonFace(action.icon, if (enabled) ComposerButtonTone.Primary else ComposerButtonTone.Disabled, pressed, held)
     }
 }

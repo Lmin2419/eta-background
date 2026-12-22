@@ -124,17 +124,8 @@ internal fun AgentAttachmentPickerButton(
 
     val anchor = rememberEtaMenuAnchor()
     Box(modifier = modifier.etaMenuAnchor(anchor)) {
-        IconButton(
-            onClick = { anchor.open { showPopup = true } },
-            minWidth = ChatInputActionSize,
-            minHeight = ChatInputActionSize,
-        ) {
-            Icon(
-                imageVector = EtaSymbols.Add,
-                contentDescription = stringResource(R.string.ui_add_attachment_dba9e8),
-                modifier = Modifier.size(ChatInputActionIconSize),
-                tint = MiuixTheme.colorScheme.onSurface,
-            )
+        EtaIconButton({ anchor.open { showPopup = true } }) {
+            Icon(EtaSymbols.Add, stringResource(R.string.ui_add_attachment_dba9e8), Modifier.size(ChatInputActionIconSize), tint = EtaTheme.colors.textSecondary)
         }
     }
     // 「＋」：与上游一致的 COUI 菜单（照片 / 文件 / 文件夹 / 输入路径），从按钮处展开。
@@ -241,15 +232,7 @@ internal fun PendingFileReferenceStrip(
                     .attachmentItemEntrance()
                     .height(42.dp)
                     .widthIn(max = 250.dp)
-                    .squircleSurface(
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                        cornerRadius = 12.dp,
-                    )
-                    .squircleBorder(
-                        width = 0.5.dp,
-                        color = MiuixTheme.colorScheme.outline.copy(alpha = 0.5f),
-                        cornerRadius = 12.dp,
-                    )
+                    .background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusMd)
                     .padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -262,7 +245,7 @@ internal fun PendingFileReferenceStrip(
                     },
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = MiuixTheme.colorScheme.primary,
+                    tint = EtaTheme.colors.textSecondary,
                 )
                 Text(
                     text = reference.displayName +

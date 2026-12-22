@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,7 +40,6 @@ import io.github.mangi.eta.ui.model.AgentSkillsAction
 import io.github.mangi.eta.ui.model.AgentSkillsUiState
 import io.github.mangi.eta.ui.model.SkillItemUi
 import io.github.mangi.eta.ui.model.canDeleteUserSkill
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 
 private val CardHorizontalPadding = 16.dp
@@ -286,11 +286,7 @@ fun AgentSkillsScreen(
                 text = stringResource(R.string.ui_knew_cb63c6),
                 onClick = { onAction(AgentSkillsAction.DismissNotice) },
                 modifier = Modifier.fillMaxWidth(),
-                colors = if (notice.isError) {
-                    ButtonDefaults.textButtonColors()
-                } else {
-                    ButtonDefaults.textButtonColorsPrimary()
-                },
+                kind = if (notice.isError) EtaButtonKind.Tonal else EtaButtonKind.Primary,
             )
         }
     }

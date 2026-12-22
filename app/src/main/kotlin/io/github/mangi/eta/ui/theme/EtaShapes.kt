@@ -24,7 +24,7 @@ object EtaShapes {
         AppearanceThemePreset.TIDE -> 14.dp
         AppearanceThemePreset.MULBERRY -> 8.dp
     }
-    private val classicBubble = RoundedCornerShape(18.dp)
+    private val classicBubble = RoundedCornerShape(22.dp)
     private val tideBubble = RoundedCornerShape(10.dp)
     private val mulberryBubble = RoundedCornerShape(26.dp)
     internal fun messageBubble(preset: AppearanceThemePreset) = when (preset) {

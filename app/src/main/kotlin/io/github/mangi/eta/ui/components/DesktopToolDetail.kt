@@ -57,10 +57,8 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 
 /**
  * 电脑会话页才有的取数动作：长结果全文、本轮改动、单个文件的对比、推荐卡按钮。
@@ -264,10 +262,9 @@ internal fun DesktopFullResultLink(seq: Long, omitted: Int, terminal: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.desktop_omitted, omitted), style = EtaTheme.type.caption.copy(fontFeatureSettings = "tnum"),
             color = EtaTheme.colors.textTertiary, modifier = Modifier.weight(1f))
-        TextButton(
+        EtaButton(
             text = stringResource(R.string.desktop_full_result),
             onClick = { open = true },
-            colors = ButtonDefaults.textButtonColorsPrimary(),
             minHeight = 32.dp,
             textStyle = EtaTheme.type.footnote,
         )
@@ -601,13 +598,13 @@ internal fun ActionCardBlock(card: ActionCardView, modifier: Modifier = Modifier
                     Text(stringResource(R.string.desktop_card_on_computer), style = EtaTheme.type.caption, color = colors.textTertiary,
                         modifier = Modifier.weight(1f))
                 }
-                TextButton(text = stringResource(R.string.desktop_card_dismiss), onClick = { act("dismiss") }, minHeight = 32.dp,
+                EtaButton(text = stringResource(R.string.desktop_card_dismiss), onClick = { act("dismiss") }, minHeight = 32.dp,
                     textStyle = EtaTheme.type.footnote)
                 if (card.action == ACTION_ENABLE_PLUGIN) {
-                    TextButton(
+                    EtaButton(
                         text = stringResource(if (phase == "failed" || phase == "unconfirmed") R.string.desktop_card_retry else R.string.desktop_card_enable),
                         onClick = { confirmEnable = true },
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        kind = EtaButtonKind.Primary,
                         minHeight = 32.dp,
                         textStyle = EtaTheme.type.footnote,
                     )

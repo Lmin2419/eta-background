@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.R
@@ -25,7 +26,6 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -149,7 +149,7 @@ internal fun CharacterEditorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = CharacterCardPadding, vertical = 12.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                kind = EtaButtonKind.Primary,
             )
         }
     }

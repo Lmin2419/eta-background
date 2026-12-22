@@ -459,7 +459,7 @@ private fun UserMessageBubble(
                     }
                     // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
                     focus -> Modifier.background(EtaTheme.colors.accentSoft, shape)
-                    // 30 号第 3 节：你发的消息放在浅蓝灰气泡里（深色 #2C333D），和不加气泡的回答一眼分开。
+                    // 你发的消息放在暖灰气泡里，和不加气泡的回答一眼分开。
                     else -> Modifier.background(EtaTheme.colors.userBubble, shape)
                 })
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.accent, shape) else Modifier)
@@ -467,7 +467,7 @@ private fun UserMessageBubble(
                     onLongClick = {
                         if (selecting) return@combinedClickable
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menu = true }
-                    }).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    }).padding(horizontal = 16.dp, vertical = 11.dp)) {
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
@@ -843,7 +843,8 @@ private fun AgentMessageBlock(
             enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + expandVertically(tween(uiMotion.short, easing = uiMotion.standard)),
             exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
         ) {
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            // 往左让出触控区的留白，图标左边和正文左边对齐。
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp).offset(x = -AnswerActionCenterOffset), verticalAlignment = Alignment.CenterVertically) {
                 if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
                     message.selectedCandidate, message.candidateCount, messageActionsEnabled, onSelectCandidate)
                 AnswerActionButton(if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
@@ -919,7 +920,7 @@ private fun AgentMessageBlock(
 private val ChatCardCorner = 12.dp
 private const val ChatCardOutlineAlpha = 0.5f
 
-/** 回答操作按钮的触控尺寸；行整体左移半个尺寸减去图标半宽，使图标落在工作过程图标的中心线上。 */
+/** 回答操作按钮的触控尺寸；整行左移 (40 − 18) / 2，让第一个图标的左边和正文对齐。 */
 internal val AnswerActionSize = 40.dp
 private val AnswerActionCenterOffset = 11.dp
 

@@ -2,6 +2,7 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +69,6 @@ import io.github.mangi.eta.ui.navigation.NewProviderType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import io.github.mangi.eta.ui.components.EtaSegmented
 import top.yukonga.miuix.kmp.basic.Text
@@ -436,7 +436,7 @@ private fun ProviderConfigTab(
                         },
                         enabled = !isWorking && !loginState.isBusy && !creationCommitted && (!isNew || validateProviderDraft(context, draft) == null),
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                        kind = EtaButtonKind.Primary,
                         onClick = ::submit,
                     )
                     status?.let { message ->

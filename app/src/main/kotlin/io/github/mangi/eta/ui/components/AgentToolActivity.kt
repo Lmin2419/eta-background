@@ -56,11 +56,9 @@ import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -496,10 +494,9 @@ private fun ToolActivityDetail(
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(
+                EtaButton(
                     text = stringResource(R.string.ui_open_current_browser_58358e),
                     onClick = onOpenBrowser,
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
                     minHeight = 44.dp,
                     textStyle = EtaTheme.type.footnote,
                 )

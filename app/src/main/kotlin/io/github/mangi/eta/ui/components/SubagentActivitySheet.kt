@@ -54,10 +54,8 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -357,7 +355,7 @@ private fun SubagentInspectorContent(
                 Spacer(modifier = Modifier.weight(1f))
             }
             if (onStopSubagent != null) {
-                TextButton(
+                EtaButton(
                     text = stringResource(R.string.subagent_action_stop),
                     enabled = !stopRequested,
                     onClick = {
@@ -369,7 +367,7 @@ private fun SubagentInspectorContent(
                     minHeight = 44.dp,
                     cornerRadius = 14.dp,
                     insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.textButtonColors(textColor = StatusError),
+                    kind = EtaButtonKind.Destructive,
                     textStyle = MiuixTheme.textStyles.footnote1,
                 )
             }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -43,7 +44,6 @@ import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.navigation.AppRoute
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -144,7 +144,7 @@ internal fun CharacterLibraryScreen(
                                 EtaButton(
                                     text = stringResource(R.string.character_action_create),
                                     onClick = createCharacter,
-                                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                                    kind = EtaButtonKind.Primary,
                                 )
                             }
                         },

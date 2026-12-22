@@ -69,15 +69,15 @@ internal fun topBarContainerColor(backdrop: LayerBackdrop?): Color =
 internal val ChatScrollEdgeTail = androidx.compose.ui.unit.Dp(24f)
 
 /**
- * 对话页顶部的滚动边缘：没有整条顶栏，只有三个浮着的玻璃控件；控件下方一条从页面底色到透明的渐隐，
- * 叠一层很轻的渐进模糊（半径 12）。消息滑到控件下面时渐渐变淡，而不是从按钮之间硬穿过去。
- * 控件本身经 [LocalEtaGlassBackdrop] 拿到同一背景层做真模糊。
+ * 对话页顶部的滚动边缘：没有整条顶栏，只有两个圆钮和中间的标题；从页面底色到透明的渐隐铺在它们后面，
+ * 叠一层很轻的渐进模糊（半径 12）。消息滑到标题下面之前就已经淡掉，标题不用再套一个白底胶囊。
  */
 @Composable
 internal fun ChatScrollEdge(backdrop: LayerBackdrop?, content: @Composable () -> Unit) {
     val canvas = EtaTheme.colors.canvas
     val fade = androidx.compose.ui.graphics.Brush.verticalGradient(
-        0f to canvas.copy(alpha = 0.94f), 0.55f to canvas.copy(alpha = 0.72f), 1f to canvas.copy(alpha = 0f),
+        0f to canvas.copy(alpha = 0.97f), 0.70f to canvas.copy(alpha = 0.93f),
+        0.86f to canvas.copy(alpha = 0.5f), 1f to canvas.copy(alpha = 0f),
     )
     val blur = if (backdrop != null) Modifier.progressiveTextureBlur(
         backdrop = backdrop,

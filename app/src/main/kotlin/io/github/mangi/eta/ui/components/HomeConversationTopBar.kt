@@ -89,12 +89,11 @@ internal fun HomeConversationTopBar(
     LaunchedEffect(models.selectedModel?.id) {
         if (pendingModel != null && models.selectedModel?.id == pendingModel) { toast(changedText); pendingModel = null }
     }
-    // 没有整条顶栏：左边历史、中间模型胶囊、右边新建——三枚等高 44dp 的玻璃控件浮在消息上面。
-    // 后台有任务在跑时，控件下方居中出现一枚深色玻璃胶囊。
+    // 没有整条顶栏：左边返回、中间标题和模型、右边更多，浮在消息上面；后台有任务在跑时下方居中一枚任务胶囊。
     // 顶部控件的字最多放大 1.3 倍（CappedFontScale）：200% 字体时三个控件不挤、模型名不被截断。
     val historyButton: @Composable () -> Unit = {
         Box(Modifier.etaChromeScale()) {
-                CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onHistory, glass = true, iconSize = GlassIconSize)
+                CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onHistory, glass = true)
                 // 别的对话 / 电脑会话有跑完没看的、等你处理的：右上角一个圆点（打开那个对话才清掉）。
                 val localUnseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
                 val desktopUnread by io.github.mangi.eta.agent.remote.DesktopBridge.unread.collectAsState()
@@ -144,7 +143,7 @@ internal fun HomeConversationTopBar(
                     }
                 }
                 Box(Modifier.etaMenuAnchor(moreAnchor)) {
-                    CircleIconButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_more), { moreAnchor.open { more = true } }, iconSize = GlassIconSize)
+                    CircleIconButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_more), { moreAnchor.open { more = true } })
                 }
             }
         }
@@ -194,71 +193,6 @@ internal fun HomeConversationTopBar(
             else if (models.queuedModel != null) { pendingModel = null; onModel(id) } // 回复中改回当前模型：取消排着的切换
         },
         onManageModels = { settings = false; onManageModels() })
-}
-
-/**
- * 对话标题胶囊（上游 AgentTopBarChatHeader 的「标题＋模型」）：上行会话标题，下行模型名和下箭头，
- * 整块是 44dp 高的液态玻璃，点一下切换模型。
- */
-@Composable
-private fun ChatTitleCapsule(title: String, state: AgentModelPickerUiState, locked: Boolean, onClick: () -> Unit) {
-    val model = state.selectedModel
-    val current = model?.displayName ?: stringResource(R.string.model_not_selected)
-    val description = stringResource(R.string.model_switch_current, current)
-    // 高度随字号变：默认 44dp；字体放大时两行字装不下，胶囊跟着变高，不裁掉模型那一行。
-    io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
-        modifier = Modifier.heightIn(min = 44.dp).width(IntrinsicSize.Max).widthIn(max = 240.dp),
-        shape = EtaTheme.shapes.radiusFull,
-        capsule = true,
-        contentDescription = description,
-        onClick = onClick,
-        wrapContent = true,
-    ) {
-        Column(Modifier.heightIn(min = 44.dp).padding(horizontal = 18.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(title, style = EtaTheme.type.rowTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, lineHeight = EtaTypography.subhead.lineHeight),
-                color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                // 回复中选了别的模型：这一行改成「→ 新模型 · 下一轮」，直到这一轮结束换上为止。
-                val queued = state.queuedModel
-                Text(if (queued != null) "→ ${queued.pillName} · ${stringResource(R.string.eta_model_next_turn)}" else model?.pillName ?: current,
-                    style = EtaTheme.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal, lineHeight = EtaTypography.micro.lineHeight),
-                    color = when { queued != null -> EtaTheme.colors.accent; locked -> EtaTheme.colors.textQuiet; else -> EtaTheme.colors.textTertiary },
-                    maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f, fill = false))
-                Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(12.dp), tint = EtaTheme.colors.textTertiary)
-            }
-        }
-    }
-}
-
-/**
- * 模型胶囊：只留模型名和下箭头（44dp 高的玻璃）。名字放不下时保留两端（系列名与版本号），中间省略。
- * [iconOnly]（角色对话、电脑会话）时只显示品牌标记。
- */
-@Composable
-internal fun ModelPill(state: AgentModelPickerUiState, locked: Boolean, iconOnly: Boolean = false, onClick: () -> Unit) {
-    val model = state.selectedModel
-    val current = model?.displayName ?: stringResource(R.string.model_not_selected)
-    val queued = state.queuedModel
-    val shown = if (queued != null) "${queued.pillName} · ${stringResource(R.string.eta_model_next_turn)}" else model?.pillName ?: current
-    // 模型胶囊：上游 COUI 的流体液态玻璃胶囊；名字放不下时保留两端（系列名与版本号），中间省略。
-    io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
-        modifier = Modifier.height(44.dp).width(IntrinsicSize.Max).widthIn(max = 220.dp),
-        shape = EtaTheme.shapes.radiusFull,
-        capsule = true,
-        contentDescription = current,
-        onClick = onClick,
-    ) {
-        Row(Modifier.padding(start = if (iconOnly) 12.dp else 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (iconOnly) ModelBrandMark(model?.modelId, model?.providerSourceType, 16.dp)
-            else Text(shown,
-                modifier = Modifier.weight(1f, fill = false), style = EtaTheme.type.rowTitle.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                color = when { queued != null -> EtaTheme.colors.accent; locked -> EtaTheme.colors.textTertiary; else -> EtaTheme.colors.textPrimary },
-                maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(18.dp), tint = EtaTheme.colors.textTertiary)
-        }
-    }
 }
 
 /**
@@ -356,6 +290,4 @@ private fun ConversationMenuItems(actions: ConversationMenuActions, close: () ->
     actions.onSelectMessages?.let { EtaMenuItem(stringResource(R.string.message_selection_start), onClick = { close(); it() }) }
 }
 
-/** 与上游一致：模型不超过 8 个用菜单，更多时用带搜索的半窗。 */
-private const val ModelMenuLimit = 8
 

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.text.selection.SelectionContainer
 
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,6 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaDropdownPreference
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -84,7 +84,7 @@ internal fun LinuxEnvironmentStatusCard(
                     enabled = actionEnabled,
                     onClick = onAction,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    kind = EtaButtonKind.Primary,
                 )
             }
         }

@@ -17,11 +17,9 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.model.ActiveRunSummaryUi
 import io.github.mangi.eta.ui.model.RunStatusUi
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -65,10 +63,9 @@ fun AgentStatusCard(
                     color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 )
                 if (activeRun.status == RunStatusUi.Running) {
-                    TextButton(
+                    EtaButton(
                         text = stringResource(R.string.ui_stop_a17f70),
                         onClick = onStopRun,
-                        colors = ButtonDefaults.textButtonColors(),
                     )
                 }
             }

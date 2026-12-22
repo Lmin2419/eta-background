@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.ui.components.EtaButton
 import android.speech.SpeechRecognizer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import io.github.mangi.eta.ui.theme.EtaTheme
 
 internal enum class EtaSpeechPhase { IDLE, STARTING, LISTENING, RECOGNIZING }
@@ -74,13 +74,13 @@ internal fun EtaSpeechFeedback(speech: EtaSpeechState, onDownloadModel: () -> Un
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         )
         if (speech.configureAvailable) {
-            TextButton(
+            EtaButton(
                 text = stringResource(R.string.speech_open_settings),
                 onClick = onOpenSpeechSettings,
             )
         }
         if (speech.downloadAvailable) {
-            TextButton(
+            EtaButton(
                 text = stringResource(R.string.voice_download_model),
                 onClick = onDownloadModel,
             )

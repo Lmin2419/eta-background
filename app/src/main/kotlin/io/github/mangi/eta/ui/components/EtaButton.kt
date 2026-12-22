@@ -48,9 +48,10 @@ internal fun EtaButton(
 ) {
     val palette = EtaTheme.colors
     val (background, foreground) = when (kind) {
-        EtaButtonKind.Primary -> palette.accent to palette.onAccent
-        EtaButtonKind.Tonal -> palette.surfaceSunken to palette.accent
-        EtaButtonKind.Ghost -> Color.Transparent to palette.accent
+        // 34 号第 4 节：按钮只有黑（主要）、灰（次要）、无底（最轻）三档，不再用主题色铺底或写字。
+        EtaButtonKind.Primary -> palette.primaryButton to palette.onPrimaryButton
+        EtaButtonKind.Tonal -> palette.controlFill to palette.textPrimary
+        EtaButtonKind.Ghost -> Color.Transparent to palette.textPrimary
         EtaButtonKind.Destructive -> Color.Transparent to palette.dangerText
     }
     val container = colors?.let { if (enabled) it.color else it.disabledColor }

@@ -141,7 +141,7 @@ internal fun AgentAppShell(
                 // 终端页：与对话页、电脑会话页同一套液态玻璃顶部（返回圆钮 + 标题胶囊）。
                 else if (currentRoute is AppRoute.Terminal) io.github.mangi.eta.ui.components.GlassPageTopBar(
                     title = stringResource(R.string.route_terminal), subtitle = null, onBack = onBack, onTitle = null,
-                    sourceName = "终端顶部(COUI)", balanceTrailing = true,
+                    balanceTrailing = true,
                 )
             },
         ) { padding ->

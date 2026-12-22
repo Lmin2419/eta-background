@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.EtaIconButton
 
@@ -89,10 +91,8 @@ import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.markdown.StaticMarkdown
 import io.github.mangi.eta.R
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -500,18 +500,18 @@ private fun ResultCardActions(content: String, onOpenEta: () -> Unit, onDone: ()
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             )
         }
-        TextButton(
+        EtaButton(
             text = stringResource(R.string.overlay_result_done),
             onClick = onDone,
             modifier = Modifier.weight(1f),
             minHeight = 44.dp,
         )
-        TextButton(
+        EtaButton(
             text = stringResource(R.string.overlay_result_open_eta),
             onClick = onOpenEta,
             modifier = Modifier.weight(1f),
             minHeight = 44.dp,
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+            kind = EtaButtonKind.Primary,
         )
     }
 }

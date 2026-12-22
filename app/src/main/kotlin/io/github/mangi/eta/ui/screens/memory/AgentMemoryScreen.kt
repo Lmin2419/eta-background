@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.memory
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTypography
@@ -66,7 +67,6 @@ import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.model.AgentMemoryAction
 import io.github.mangi.eta.ui.model.AgentMemoryUiState
 import java.text.NumberFormat
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -432,7 +432,7 @@ private fun MemorySaveBar(
                 minHeight = 44.dp,
                 cornerRadius = 20.dp,
                 insideMargin = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                kind = EtaButtonKind.Primary,
             )
         }
     }

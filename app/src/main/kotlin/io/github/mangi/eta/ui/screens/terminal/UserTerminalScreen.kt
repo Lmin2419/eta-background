@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -75,7 +76,6 @@ import io.github.mangi.eta.ui.components.ansiPlainText
 import io.github.mangi.eta.ui.components.ansiToAnnotatedString
 import io.github.mangi.eta.ui.layout.horizontalCutoutPadding
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -549,7 +549,7 @@ internal fun TerminalPlaceholder(
             EtaButton(
                 text = actionText,
                 onClick = onAction,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                kind = EtaButtonKind.Primary,
                 modifier = Modifier.padding(top = 18.dp),
             )
         }

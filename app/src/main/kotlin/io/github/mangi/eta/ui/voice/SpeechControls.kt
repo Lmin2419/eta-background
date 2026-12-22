@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.voice
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -117,7 +118,6 @@ import kotlin.math.sqrt
 import kotlin.math.tanh
 import kotlin.random.Random
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -772,7 +772,7 @@ private fun SpeechFeedbackAction(text: String, primary: Boolean = false, onClick
         minWidth = 0.dp,
         minHeight = 34.dp,
         cornerRadius = 17.dp,
-        colors = if (primary) ButtonDefaults.textButtonColorsPrimary() else ButtonDefaults.textButtonColors(),
+        kind = if (primary) EtaButtonKind.Primary else EtaButtonKind.Tonal,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     )
 }

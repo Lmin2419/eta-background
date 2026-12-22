@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.tools
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -42,7 +43,6 @@ import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.StatusError
 import io.github.mangi.eta.ui.components.StatusSuccess
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -495,7 +495,7 @@ private fun WebToolsSaveBlock(store: WebToolsSettingsStore) {
             text = stringResource(if (store.saving) R.string.speech_saving else R.string.speech_save),
             enabled = store.loaded && !store.saving,
             modifier = Modifier.fillMaxWidth(),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+            kind = EtaButtonKind.Primary,
             onClick = store::save,
         )
         store.message?.let { message ->

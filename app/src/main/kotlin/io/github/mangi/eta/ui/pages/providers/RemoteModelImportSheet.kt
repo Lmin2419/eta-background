@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,7 +35,6 @@ import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.repository.RemoteModelCatalog
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.model.ModelSearchQuery
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import io.github.mangi.eta.ui.components.EtaSearchField
 import top.yukonga.miuix.kmp.basic.Text
@@ -124,7 +124,7 @@ private fun RemoteModelImportContent(
                 enabled = visible.isNotEmpty(),
                 minWidth = 0.dp,
                 minHeight = 32.dp,
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+                kind = EtaButtonKind.Primary,
                 insideMargin = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             )
         }
@@ -175,7 +175,7 @@ private fun RemoteModelImportContent(
             },
             onClick = { onConfirm(selected) },
             enabled = selected.isNotEmpty(),
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+            kind = EtaButtonKind.Primary,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)

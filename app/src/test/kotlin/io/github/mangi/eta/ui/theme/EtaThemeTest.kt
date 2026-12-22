@@ -101,8 +101,8 @@ class EtaThemeTest {
             // 30 号第 5 节：经典深色的外框底（#161615）比内容底（#1F1E1D）深一档；旧的三套主题仍是同一个底。
             if (preset == AppearanceThemePreset.CLASSIC) assertEquals(Color(0xFF161615), preset.colors(true).groupedPageBackground)
             else assertEquals(preset.colors(true).canvas, preset.colors(true).groupedPageBackground)
-            assertEquals(Color(0xFF34C759), preset.colors(false).switchOn)
-            assertEquals(Color(0xFF30D158), preset.colors(true).switchOn)
+            assertEquals(preset.colors(false).success, preset.colors(false).switchOn)
+            assertEquals(preset.colors(true).success, preset.colors(true).switchOn)
         }
     }
 
@@ -115,8 +115,8 @@ class EtaThemeTest {
         assertEquals(Color(0xFF1A1A19), lightEtaColors().primaryButton)
         assertEquals(Color.White, lightEtaColors().onPrimaryButton)
         assertEquals(Color(0xFFF2F1EE), darkEtaColors().primaryButton)
-        assertEquals(Color(0xFFE8EEF6), lightEtaColors().userBubble)
-        assertEquals(Color(0xFF2C333D), darkEtaColors().userBubble)
+        assertEquals(Color(0xFFF0EFEC), lightEtaColors().userBubble)
+        assertEquals(Color(0xFF2F2E2B), darkEtaColors().userBubble)
         assertEquals(Color(0xFFE38D6F), darkEtaColors().accent)
         listOf(lightEtaColors(), darkEtaColors()).forEach { palette ->
             val bridged = palette.toMiuixColors(lightColorScheme())

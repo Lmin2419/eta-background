@@ -3,8 +3,9 @@ package io.github.mangi.eta.ui.app.hub
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -57,11 +57,13 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.CircleIconButton
 import io.github.mangi.eta.ui.components.EtaPawArrival
+import io.github.mangi.eta.ui.components.ComposerButtonFace
+import io.github.mangi.eta.ui.components.ComposerButtonTone
+import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.composerCard
 import io.github.mangi.eta.ui.components.etaPageScroll
-import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
-import io.github.mangi.eta.ui.theme.etaElevation
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
@@ -110,51 +112,50 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
     }
 }
 
-/** 首页输入卡：圆角 24dp、白底细边加一层很淡的投影；打字发出去就开一个新对话。 */
+/** 首页输入卡：和对话页的输入条同一块材质，多一行放模型；打字发出去就开一个新对话。 */
 @Composable
 private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier: Modifier = Modifier) {
     var draft by rememberSaveable { mutableStateOf("") }
-    val shape = RoundedCornerShape(24.dp)
+    val colors = EtaTheme.colors
     val submit: () -> Unit = {
         val typed = draft.trim()
         if (typed.isNotEmpty()) { actions.onSendPrompt(typed); draft = "" }
     }
-    Column(modifier.fillMaxWidth().etaElevation(EtaElevation.E2, shape).clip(shape).background(EtaTheme.colors.surfaceRaised)
-        .border(0.5.dp, EtaTheme.colors.outline, shape).testTag("home-composer")
-        .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)) {
+    Column(modifier.fillMaxWidth().composerCard().testTag("home-composer")) {
         BasicTextField(
             value = draft, onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).heightIn(min = 48.dp).testTag("home-composer-field"),
-            textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
-            cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp).testTag("home-composer-field"),
+            textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
+            cursorBrush = SolidColor(colors.textPrimary),
             minLines = 1, maxLines = 6,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { submit() }),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                     if (draft.isEmpty()) Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body,
-                        color = EtaTheme.colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
             },
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            CircleIconButton(EtaSymbols.Add, stringResource(R.string.eta_new_session), actions.onCompose, glass = false, iconSize = 20.dp)
-            if (modelLabel != null) Text(modelLabel, Modifier.weight(1f, fill = false).padding(start = 4.dp).clip(RoundedCornerShape(50))
+            EtaIconButton(actions.onCompose) {
+                Icon(EtaSymbols.Add, stringResource(R.string.eta_new_session), Modifier.size(24.dp), tint = colors.textSecondary)
+            }
+            if (modelLabel != null) Text(modelLabel, Modifier.weight(1f, fill = false).clip(EtaTheme.shapes.radiusFull)
                 .clickable(role = Role.Button, onClick = actions.onCompose).padding(horizontal = 10.dp, vertical = 8.dp),
-                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
-            if (draft.isBlank()) {
-                CircleIconButton(EtaSymbols.Mic, stringResource(R.string.hub_compose_voice), actions.onVoice, iconSize = 20.dp)
-            } else {
-                val sendLabel = stringResource(R.string.focus_send)
-                Box(Modifier.requiredSize(48.dp).clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = submit)
-                    .semantics { contentDescription = sendLabel; role = Role.Button }.testTag("home-composer-send"),
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.primaryButton), contentAlignment = Alignment.Center) {
-                        Icon(EtaSymbols.ArrowUpward, null, Modifier.size(20.dp), tint = EtaTheme.colors.onPrimaryButton)
-                    }
-                }
+            // 同一颗圆钮：没字是麦克风，打了字原地变成黑底箭头。
+            val typed = draft.isNotBlank()
+            val label = stringResource(if (typed) R.string.focus_send else R.string.hub_compose_voice)
+            val press = remember { MutableInteractionSource() }
+            val pressed by press.collectIsPressedAsState()
+            Box(Modifier.requiredSize(48.dp).clickable(press, indication = null, role = Role.Button, onClick = if (typed) submit else actions.onVoice)
+                .semantics { contentDescription = label }.testTag(if (typed) "home-composer-send" else "home-composer-voice"),
+                contentAlignment = Alignment.Center) {
+                ComposerButtonFace(if (typed) EtaSymbols.ArrowUpward else EtaSymbols.Mic,
+                    if (typed) ComposerButtonTone.Primary else ComposerButtonTone.Plain, pressed)
             }
         }
     }

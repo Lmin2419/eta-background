@@ -41,11 +41,12 @@ data class EtaColors(
     /** 30 号第 5 节：主按钮（发送、新对话、确认）是黑底白字；深色模式反过来。不跟主题色走。 */
     val primaryButton: Color = textPrimary,
     val onPrimaryButton: Color = canvas,
-    /** 你发的消息气泡：浅蓝灰（深色 #2C333D），上面是主文字色。 */
+    /** 你发的消息气泡：和圆钮、选中行同一档暖灰（34 号第 3 节；原来的浅蓝灰在暖色页面里显得跳）。 */
     val userBubble: Color = surfaceSunken,
 ) {
     val groupedPageBackground: Color get() = groupedCanvas
-    val switchOn: Color get() = if (isDark) Color(0xFF30D158) else Color(0xFF34C759)
+    /** 开关打开：和「完成」同一枚绿（34 号第 4 节），比系统默认的亮绿安静。 */
+    val switchOn: Color get() = success
     val attentionText: Color get() = if (isDark) attention else Color(0xFF1F56B8)
     val successText: Color get() = if (isDark) success else Color(0xFF157A40)
     val dangerText: Color get() = danger
@@ -128,7 +129,7 @@ fun lightEtaColors() = EtaColors(
     success = Color(0xFF1E8E4E), successSoft = Color(0xFFE3F5EA),
     danger = Color(0xFFC62F2F), dangerSoft = Color(0xFFFDE8E8),
     textQuiet = Color(0xFFA3A29D), brand = Color(0xFFD97757), onBrand = Color.White,
-    primaryButton = Color(0xFF1A1A19), onPrimaryButton = Color.White, userBubble = Color(0xFFE8EEF6),
+    primaryButton = Color(0xFF1A1A19), onPrimaryButton = Color.White, userBubble = Color(0xFFF0EFEC),
 )
 
 fun darkEtaColors() = EtaColors(
@@ -145,7 +146,7 @@ fun darkEtaColors() = EtaColors(
     success = Color(0xFF5CD08A), successSoft = Color(0xFF13301F),
     danger = Color(0xFFFF7A7A), dangerSoft = Color(0xFF3A1717),
     textQuiet = Color(0xFF6F6D6A), brand = Color(0xFFE38D6F), onBrand = Color(0xFF2A1208),
-    primaryButton = Color(0xFFF2F1EE), onPrimaryButton = Color(0xFF1A1A19), userBubble = Color(0xFF2C333D),
+    primaryButton = Color(0xFFF2F1EE), onPrimaryButton = Color(0xFF1A1A19), userBubble = Color(0xFF2F2E2B),
 )
 
 /** 主题色的种子：自定义时用自己挑的颜色。 */

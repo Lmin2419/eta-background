@@ -122,7 +122,7 @@ private fun glassShapeOf(cornerRadius: Dp?): GlassShape =
 internal enum class EtaCouiButtonRole { Primary, Secondary, Destructive, DestructiveFilled }
 
 /**
- * 胶囊按钮：主按钮用强调色填充，次按钮浅灰底，危险按钮红字；按下有玻璃的回弹（glassPress）。
+ * 胶囊按钮：主按钮黑底白字（深色反过来），次按钮浅灰底，危险按钮红字；按下有玻璃的回弹（glassPress）。
  * 15 号方案起不再用 thirdparty/coui 的聚光和轮廓光。
  */
 @Composable
@@ -136,20 +136,15 @@ internal fun EtaCouiButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
 ) {
     val colors = EtaTheme.colors
-    val accent = EtaTheme.colors.accent
     val destructive = colors.danger
     val disabledAction = colors.textQuiet
     val fillColor = when (role) {
-        EtaCouiButtonRole.Primary -> if (enabled) accent else accent.copy(alpha = 0.3f)
+        EtaCouiButtonRole.Primary -> if (enabled) colors.primaryButton else colors.controlFill
         EtaCouiButtonRole.DestructiveFilled -> if (enabled) destructive else destructive.copy(alpha = 0.3f)
-        EtaCouiButtonRole.Secondary, EtaCouiButtonRole.Destructive -> if (enabled) {
-            colors.surfaceSunken
-        } else {
-            colors.pressed
-        }
+        EtaCouiButtonRole.Secondary, EtaCouiButtonRole.Destructive -> colors.controlFill
     }
     val textColor = when (role) {
-        EtaCouiButtonRole.Primary -> if (enabled) colors.onAccent else disabledAction
+        EtaCouiButtonRole.Primary -> if (enabled) colors.onPrimaryButton else disabledAction
         EtaCouiButtonRole.DestructiveFilled -> if (enabled) colors.statusGlyph else disabledAction
         EtaCouiButtonRole.Destructive -> if (enabled) destructive else disabledAction
         EtaCouiButtonRole.Secondary -> if (enabled) EtaTheme.colors.textPrimary else disabledAction

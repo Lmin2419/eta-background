@@ -552,11 +552,11 @@ private fun PaneBottomDock(
                     Modifier.fillMaxWidth(), bare = true)
             }
             Box {
-                CircleIconButton(EtaSymbols.VerifiedUser, stringResource(R.string.route_permissions), onClick = onOpenPermissions, iconSize = GlassIconSize)
+                CircleIconButton(EtaSymbols.VerifiedUser, stringResource(R.string.route_permissions), onClick = onOpenPermissions)
                 if (permissionsAttention) Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(8.dp)
                     .background(EtaTheme.colors.attention, EtaTheme.shapes.radiusFull))
             }
-            CircleIconButton(EtaSymbols.SettingsFilled, stringResource(R.string.route_settings), onClick = onOpenSettings, iconSize = GlassIconSize)
+            CircleIconButton(EtaSymbols.SettingsFilled, stringResource(R.string.route_settings), onClick = onOpenSettings)
         }
     }
 }

@@ -190,8 +190,6 @@ internal fun AgentChatInputBar(
     backgroundCompacting: Boolean = false,
 ) {
     val uiMotion = EtaTheme.motion
-    val composerRadius = EtaTheme.shapes.composerRadius(io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset)
-    val composerShape = remember(composerRadius) { RoundedCornerShape(composerRadius) }
     val remoteComposer = LocalRemoteComposer.current
     val keyboard = LocalSoftwareKeyboardController.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -205,15 +203,6 @@ internal fun AgentChatInputBar(
             focusRequester.requestFocus()
             keyboard?.show()
             onInputFocusHandled()
-        }
-    }
-    var sendSweep by remember { mutableIntStateOf(0) }
-    val sweepProgress = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(sendSweep, uiMotion) {
-        if (sendSweep > 0 && !uiMotion.reduceMotion) {
-            sweepProgress.snapTo(0f)
-            sweepProgress.animateTo(1f, androidx.compose.animation.core.tween(uiMotion.page, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-            sweepProgress.snapTo(0f)
         }
     }
     val textFieldState = rememberTextFieldState(initialText = input)
@@ -301,7 +290,6 @@ internal fun AgentChatInputBar(
             val submittedText = textFieldState.text.toString()
             textFieldState.clearText()
             hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-            sendSweep++
             if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
         }
     }
@@ -379,100 +367,76 @@ internal fun AgentChatInputBar(
             style = EtaTheme.type.footnote, color = EtaTheme.colors.onAccentSoft,
             modifier = Modifier.background(EtaTheme.colors.accentSoft, EtaTheme.shapes.radiusFull)
                 .padding(horizontal = 12.dp, vertical = 6.dp))
-        AnimatedVisibility(
-            visible = pendingFileReferences.isNotEmpty(),
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
-        ) {
-            PendingFileReferenceStrip(
-                references = pendingFileReferences,
-                onRemoveReference = onRemoveFileReference,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-
-        AnimatedVisibility(
-            visible = pendingImages.isNotEmpty(),
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
-        ) {
-            PendingImageStrip(
-                images = pendingImages,
-                onRemoveImage = onRemoveImage,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-
-                val draftField: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = 44.dp).testTag("composer-draft-field")
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        // 单行时文字在胶囊里上下居中（26 行高放进 44 高的框，上下各 9）；多行时框跟着长高，居中不影响。
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
-                        val inputTextStyle = EtaTheme.type.body
-                        val character = LocalRoleplayChat.current
-                        if (textFieldState.text.isBlank()) {
-                            val hintColor by animateColorAsState(
-                                targetValue = when {
-                                    isHoldingSpeech && holdCancelling -> StatusError
-                                    isHoldingSpeech -> MiuixTheme.colorScheme.primary
-                                    else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                },
-                                animationSpec = tween(uiMotion.short),
-                                label = "input_hint_color",
-                            )
-                            Text(
-                                text = when {
-                                    isHoldingSpeech && holdCancelling ->
-                                        stringResource(R.string.speech_hold_release_to_cancel)
-                                    isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
-                                    // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
-                                    character != null && isStreaming ->
-                                        stringResource(R.string.chat_character_typing, character.characterName)
-                                    character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
-                                    // 电脑会话：执行的是电脑上的 Agent，不是 PANG 本机。
-                                    remoteComposer != null && isStreaming -> remoteComposer.workingHint
-                                    remoteComposer?.idleHint != null -> remoteComposer.idleHint
-                                    isStreaming -> stringResource(R.string.chat_eta_working)
-                                    !placeholderOverride.isNullOrBlank() -> placeholderOverride
-                                    else -> stringResource(R.string.eta_input_placeholder)
-                                },
-                                style = inputTextStyle,
-                                color = EtaTheme.colors.textTertiary,
-                            )
-                        }
-                        BasicTextField(
-                            state = textFieldState,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                // 多行输入时高度用弹簧平滑变化，不跳。
-                                .animateContentSize(uiMotion.follow())
-                                .focusRequester(focusRequester)
-                                .onPreviewKeyEvent { event ->
-                                    val composing = textFieldState.composition != null
-                                    if (commandMenu?.handle(event, composing) == true) true
-                                    else if (!composing && !event.isShiftPressed && !event.isCtrlPressed &&
-                                        !event.isAltPressed && !event.isMetaPressed &&
-                                        (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
-                                        event.nativeKeyEvent.flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0) {
-                                        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submitCurrentDraft(false)
-                                        true
-                                    } else false
-                                },
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
-                            textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
-                            cursorBrush = SolidColor(EtaTheme.colors.accent),
-                            lineLimits = TextFieldLineLimits.MultiLine(
-                                minHeightInLines = 1,
-                                maxHeightInLines = inputMaxLines,
-                            ),
-                        )
-                    }
+        val draftField: @Composable () -> Unit = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp).testTag("composer-draft-field")
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                // 单行时文字和两边的按钮在同一条中线上；多行时框跟着长高，按钮留在最后一行旁边。
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
+                val inputTextStyle = EtaTheme.type.body
+                val character = LocalRoleplayChat.current
+                if (textFieldState.text.isBlank()) {
+                    val hintColor by animateColorAsState(
+                        targetValue = when {
+                            isHoldingSpeech && holdCancelling -> StatusError
+                            isHoldingSpeech -> MiuixTheme.colorScheme.primary
+                            else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        },
+                        animationSpec = tween(uiMotion.short),
+                        label = "input_hint_color",
+                    )
+                    Text(
+                        text = when {
+                            isHoldingSpeech && holdCancelling ->
+                                stringResource(R.string.speech_hold_release_to_cancel)
+                            isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
+                            // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
+                            character != null && isStreaming ->
+                                stringResource(R.string.chat_character_typing, character.characterName)
+                            character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
+                            // 电脑会话：执行的是电脑上的 Agent，不是 PANG 本机。
+                            remoteComposer != null && isStreaming -> remoteComposer.workingHint
+                            remoteComposer?.idleHint != null -> remoteComposer.idleHint
+                            isStreaming -> stringResource(R.string.chat_eta_working)
+                            !placeholderOverride.isNullOrBlank() -> placeholderOverride
+                            else -> stringResource(R.string.eta_input_placeholder)
+                        },
+                        style = inputTextStyle,
+                        color = EtaTheme.colors.textTertiary,
+                    )
                 }
+                BasicTextField(
+                    state = textFieldState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // 多行输入时高度用弹簧平滑变化，不跳。
+                        .animateContentSize(uiMotion.follow())
+                        .focusRequester(focusRequester)
+                        .onPreviewKeyEvent { event ->
+                            val composing = textFieldState.composition != null
+                            if (commandMenu?.handle(event, composing) == true) true
+                            else if (!composing && !event.isShiftPressed && !event.isCtrlPressed &&
+                                !event.isAltPressed && !event.isMetaPressed &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                                event.nativeKeyEvent.flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0) {
+                                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submitCurrentDraft(false)
+                                true
+                            } else false
+                        },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
+                    textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(EtaTheme.colors.accent),
+                    lineLimits = TextFieldLineLimits.MultiLine(
+                        minHeightInLines = 1,
+                        maxHeightInLines = inputMaxLines,
+                    ),
+                )
+            }
+        }
         var chooseEffort by remember { mutableStateOf(false) }
         if (chooseEffort) EtaSheet(true, title = stringResource(R.string.eta_effort_label, reasoningEffortLevelText(reasoningEffort)),
             onDismissRequest = { chooseEffort = false }, scrollContent = true) {
@@ -482,150 +446,98 @@ internal fun AgentChatInputBar(
                 })
             }
         }
-        Row(Modifier.fillMaxWidth().testTag("composer-tool-row").onGloballyPositioned {
-            inputContainerTopPx = it.positionInWindow().y.roundToInt()
-        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (isEditingMessage) {
-                            IconButton(
-                                onClick = onCancelMessageEdit,
-                                minWidth = ChatInputActionSize,
-                                minHeight = ChatInputActionSize,
-                            ) {
-                                Icon(
-                                    imageVector = EtaSymbols.Close,
-                                    contentDescription = stringResource(R.string.ui_cancel_edit_c698df),
-                                    modifier = Modifier.size(ChatInputActionIconSize),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                )
-                            }
-                        } else {
-                            AgentAttachmentPickerButton(
-                                popupAnchorTopPx = inputContainerTopPx,
-                                popupMaxHeight = thinkingPopupMaxHeight,
-                                onAttachImage = onAttachImage,
-                                onAttachFiles = onAttachFiles,
-                                onAttachFolder = onAttachFolder,
-                                onAttachFilePath = onAttachFilePath,
-                                onEffort = if (!isStreaming && availableReasoningEfforts.size > 1) ({ chooseEffort = true }) else null,
-                                onCommand = if (commands != null) ({ textFieldState.setTextAndPlaceCursorAtEnd("/"); focusRequester.requestFocus(); keyboard?.show() }) else null,
-                            )
-
-                        }
-            io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
-                modifier = Modifier.weight(1f),
-                shape = composerShape,
-                capsule = true,
-                onClick = null,
-                // 玻璃边缘与发送动效共用同一个外轮廓。
-                cornerRadius = composerRadius,
-                wrapContent = true,
-                // 输入框更实一些：玻璃上铺一层约 78% 的白（深色模式为深灰），背后的文字只隐约透出。
-                fillAlpha = 0.78f,
-            ) {
-                draftField()
+        // 34 号第 3 节：一块输入卡装下全部——附件在上面，下面一行是加号、文字、圆钮；和首页的输入卡同一块材质。
+        Column(Modifier.fillMaxWidth().composerCard().onGloballyPositioned { inputContainerTopPx = it.positionInWindow().y.roundToInt() }) {
+            ComposerStripVisibility(pendingFileReferences.isNotEmpty()) {
+                PendingFileReferenceStrip(pendingFileReferences, onRemoveFileReference, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp))
             }
-                        val action = resolveComposerAction(isStreaming, isCompacting, canSend)
-                        // 电脑会话执行中：主按钮是「加入排队」，旁边这个闪电直接插队，当前这一步结束就送达。
-                        val steerSubmit = remoteComposer?.onSteerSubmit
-                        if (remoteComposer != null && steerSubmit != null && action == ComposerAction.Queue) {
-                            EtaIconButton(
-                                onClick = {
-                                    if (canSend && !isCompacting) {
-                                        dictation.cancel()
-                                        val submittedText = textFieldState.text.toString()
-                                        textFieldState.clearText()
-                                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        steerSubmit(submittedText)
-                                    }
-                                },
-                                modifier = Modifier.size(44.dp),
-                            ) {
-                                Icon(EtaSymbols.Bolt, contentDescription = remoteComposer.steerLabel, tint = EtaTheme.colors.accent, modifier = Modifier.size(22.dp))
+            ComposerStripVisibility(pendingImages.isNotEmpty()) {
+                PendingImageStrip(pendingImages, onRemoveImage, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp))
+            }
+            Row(Modifier.fillMaxWidth().testTag("composer-tool-row"), verticalAlignment = Alignment.Bottom) {
+                if (isEditingMessage) {
+                    EtaIconButton(onCancelMessageEdit) {
+                        Icon(EtaSymbols.Close, stringResource(R.string.ui_cancel_edit_c698df), Modifier.size(22.dp), tint = EtaTheme.colors.textSecondary)
+                    }
+                } else {
+                    AgentAttachmentPickerButton(
+                        popupAnchorTopPx = inputContainerTopPx,
+                        popupMaxHeight = thinkingPopupMaxHeight,
+                        onAttachImage = onAttachImage,
+                        onAttachFiles = onAttachFiles,
+                        onAttachFolder = onAttachFolder,
+                        onAttachFilePath = onAttachFilePath,
+                        onEffort = if (!isStreaming && availableReasoningEfforts.size > 1) ({ chooseEffort = true }) else null,
+                        onCommand = if (commands != null) ({ textFieldState.setTextAndPlaceCursorAtEnd("/"); focusRequester.requestFocus(); keyboard?.show() }) else null,
+                    )
+                }
+                Box(Modifier.weight(1f)) { draftField() }
+                val action = resolveComposerAction(isStreaming, isCompacting, canSend)
+                // 电脑会话执行中：主按钮是「加入排队」，旁边这个闪电直接插队，当前这一步结束就送达。
+                val steerSubmit = remoteComposer?.onSteerSubmit
+                if (remoteComposer != null && steerSubmit != null && action == ComposerAction.Queue) {
+                    EtaIconButton(
+                        onClick = {
+                            if (canSend && !isCompacting) {
+                                dictation.cancel()
+                                val submittedText = textFieldState.text.toString()
+                                textFieldState.clearText()
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                                steerSubmit(submittedText)
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
+                        },
+                    ) {
+                        Icon(EtaSymbols.Bolt, contentDescription = remoteComposer.steerLabel, tint = EtaTheme.colors.textSecondary, modifier = Modifier.size(22.dp))
+                    }
+                }
+                ComposerActionButton(
+                    action = action,
+                    label = when (action) {
+                        ComposerAction.Stop -> stringResource(R.string.chat_stop)
+                        ComposerAction.Queue -> stringResource(R.string.eta_queue_message)
+                        ComposerAction.Microphone -> stringResource(if (speechState.active) R.string.speech_dictation_finish else R.string.speech_dictation)
+                        ComposerAction.Disabled -> stringResource(if (isCompacting) R.string.context_compaction else R.string.chat_send)
+                        else -> stringResource(if (isEditingMessage && preserveFollowingMessages) R.string.chat_save_message else if (isEditingMessage) R.string.eta_edit_resend else R.string.chat_send)
+                    },
+                    longPressLabel = stringResource(if (action == ComposerAction.Queue) R.string.eta_interrupt_send else R.string.eta_hold_to_talk),
+                    onClick = {
+                        when (action) {
+                            ComposerAction.Stop -> onStop()
+                            ComposerAction.Queue, ComposerAction.Send -> submitCurrentDraft(false)
+                            ComposerAction.Microphone -> beginDictation()
+                            ComposerAction.Disabled -> Unit
                         }
-                        val mainAction = action
-                        ComposerActionButton(
-                            action = mainAction,
-                            label = when (mainAction) {
-                                ComposerAction.Stop -> stringResource(R.string.chat_stop)
-                                ComposerAction.Queue -> stringResource(R.string.eta_queue_message)
-                                ComposerAction.Microphone -> stringResource(if (speechState.active) R.string.speech_dictation_finish else R.string.speech_dictation)
-                                ComposerAction.Disabled -> stringResource(if (isCompacting) R.string.context_compaction else R.string.chat_send)
-                                else -> stringResource(if (isEditingMessage && preserveFollowingMessages) R.string.chat_save_message else if (isEditingMessage) R.string.eta_edit_resend else R.string.chat_send)
-                            },
-                            longPressLabel = stringResource(if (mainAction == ComposerAction.Queue) R.string.eta_interrupt_send else R.string.eta_hold_to_talk),
-                            onClick = {
-                                when (mainAction) {
-                                    ComposerAction.Stop -> onStop()
-                                    ComposerAction.Queue, ComposerAction.Send -> submitCurrentDraft(false)
-                                    ComposerAction.Microphone -> beginDictation()
-                                    ComposerAction.Disabled -> Unit
-                                }
-                            },
-                            onHoldStart = {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (action == ComposerAction.Queue) interruptArmed = true
-                                else if (recognitionEnabled) { microphoneTapRequest = false; microphoneHold = true; requestMicrophone() }
-                            },
-                            onHoldEnd = { released ->
-                                if (interruptArmed) { interruptArmed = false; if (released) submitCurrentDraft(true) }
-                                if (microphoneHold) { microphoneHold = false; if (released) dictation.finish() else dictation.cancel() }
-                            },
-                            onAccessibleLongClick = {
-                                if (action == ComposerAction.Queue) submitCurrentDraft(true) else beginDictation()
-                            },
-                        )
+                    },
+                    onHoldStart = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (action == ComposerAction.Queue) interruptArmed = true
+                        else if (recognitionEnabled) { microphoneTapRequest = false; microphoneHold = true; requestMicrophone() }
+                    },
+                    onHoldEnd = { released ->
+                        if (interruptArmed) { interruptArmed = false; if (released) submitCurrentDraft(true) }
+                        if (microphoneHold) { microphoneHold = false; if (released) dictation.finish() else dictation.cancel() }
+                    },
+                    onAccessibleLongClick = {
+                        if (action == ComposerAction.Queue) submitCurrentDraft(true) else beginDictation()
+                    },
+                )
+            }
         }
     }
 }
 
-/**
- * 输入胶囊里的思考等级：一段文字「思考 · 标准」，点一下从这里展开一枚玻璃小窗选等级。
- * 只有一个可选项或正在生成时不可点。
- */
+/** 输入卡里的附件条：出现时直接到位，收起时淡掉并收拢。 */
 @Composable
-private fun ThinkingEffortChip(
-    effort: ReasoningEffort,
-    options: List<ReasoningEffort>,
-    enabled: Boolean,
-    @Suppress("UNUSED_PARAMETER") popupAnchorTopPx: Int,
-    @Suppress("UNUSED_PARAMETER") popupMaxHeight: Dp,
-    onEffortChange: (ReasoningEffort) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var showPopup by remember { mutableStateOf(false) }
-    val anchor = rememberEtaMenuAnchor()
-    val menuEnabled = enabled && options.size > 1
-    LaunchedEffect(menuEnabled) {
-        if (!menuEnabled) showPopup = false
-    }
-    val label = stringResource(R.string.eta_effort_label, reasoningEffortLevelText(effort))
-    val colors = EtaTheme.colors
-    Row(
-        modifier
-            .heightIn(min = ChatInputActionSize)
-            .etaMenuAnchor(anchor)
-            .clip(EtaTheme.shapes.radiusFull)
-            .clickable(enabled = menuEnabled, role = androidx.compose.ui.semantics.Role.Button) { anchor.open { showPopup = true } }
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(label, style = EtaTheme.type.footnote, color = if (menuEnabled) colors.textSecondary else colors.textQuiet,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        if (menuEnabled) Icon(EtaSymbols.KeyboardArrowDown, null, Modifier.size(16.dp), tint = colors.textTertiary)
-    }
-    EtaContextMenu(showPopup && menuEnabled, onDismiss = { showPopup = false }, couiAnchor = anchor) {
-        options.forEach { option ->
-            EtaMenuItem(option.displayName, onClick = { onEffortChange(option); showPopup = false }, selected = option == effort)
-        }
-    }
+private fun ComposerStripVisibility(visible: Boolean, content: @Composable () -> Unit) {
+    val motion = EtaTheme.motion
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(motion.short, easing = motion.standard)),
+        exit = fadeOut(tween(motion.exitDuration(260), easing = motion.accelerate)) + shrinkVertically(tween(motion.exitDuration(260), easing = motion.accelerate)),
+    ) { content() }
 }
 
-/**
- * 横向跟随 Chip，竖向则避开整个输入面板；默认下拉定位只会避开 Chip 自身。
- */
+/** 待发图片：一排圆角缩略图，右上角小叉移除。 */
 @Composable
 private fun PendingImageStrip(
     images: List<PendingImageUi>,

@@ -1,16 +1,38 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.layout.rememberFloatingBottomBarInsets
+import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.theme.etaElevation
+
+/** 输入卡的圆角：单行时正好是一枚胶囊，里面的圆钮和它同心（28 = 8 边距 + 20 半径）。 */
+private val ComposerCardShape = RoundedCornerShape(28.dp)
+
+/**
+ * 首页和对话页的输入卡是同一块（34 号第 3 节）：实色浮起的底、一根细边、一层很淡的投影。
+ * 加号、文字、圆钮都放在里面，外面不再散着别的控件。
+ */
+@Composable
+internal fun Modifier.composerCard(): Modifier {
+    val colors = EtaTheme.colors
+    return etaElevation(EtaElevation.E2, ComposerCardShape).clip(ComposerCardShape).background(colors.surfaceRaised)
+        // 深色下 etaElevation 自己就是一根细边，不再叠第二根。
+        .then(if (colors.isDark) Modifier else Modifier.border(0.5.dp, colors.outline, ComposerCardShape))
+        .padding(4.dp)
+}
 
 /** The fade occupies layout space above every composer element, including task and queue strips. */
 @Composable
@@ -20,17 +42,8 @@ internal fun ChatComposerSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val canvas = EtaTheme.colors.canvas
-    // 有玻璃（Miuix 模糊层或 COUI 液态玻璃源）时底部只铺一层淡渐变，输入胶囊透出背后的消息。
-    val glass = LocalEtaGlassBackdrop.current != null ||
-        (io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop.current != null &&
-            android.os.Build.VERSION.SDK_INT >= 34 && EtaCouiSupport.shaders)
     Column(
         modifier.fillMaxWidth().imePadding().drawWithCache {
-            if (glass) {
-                // 玻璃模式：底部一层很淡的渐变，压住胶囊外露出的文字，胶囊本身透出模糊的消息。
-                val brush = Brush.verticalGradient(listOf(canvas.copy(alpha = 0f), canvas.copy(alpha = 0.55f)))
-                return@drawWithCache onDrawBehind { drawRect(brush) }
-            }
             val fade = if (showFade) 24.dp.toPx().coerceAtMost(size.height) else 0f
             val brush = if (fade > 0f) Brush.verticalGradient(
                 listOf(canvas.copy(alpha = 0f), canvas), startY = 0f, endY = fade,

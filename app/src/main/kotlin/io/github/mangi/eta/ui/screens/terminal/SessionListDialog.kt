@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.clickable
@@ -26,7 +27,6 @@ import io.github.mangi.eta.ui.components.EtaMonospace
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.StatusSuccess
 import io.github.mangi.eta.ui.components.EtaWindowDialog
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -82,7 +82,7 @@ internal fun SessionListDialog(
         EtaButton(
             text = stringResource(R.string.terminal_new_session),
             onClick = { onNew(); onDismiss() },
-            colors = ButtonDefaults.textButtonColorsPrimary(),
+            kind = EtaButtonKind.Primary,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),

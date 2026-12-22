@@ -12,8 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.ui.model.AgentModelOptionUi
-import io.github.mangi.eta.ui.model.AgentModelPickerUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,21 +32,18 @@ class FixedSizeControlsTest {
     @Test fun sendKeyAndCircleButtonsStaySquareAtLargeFontOnNarrowScreens() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val longName = "anthropic/claude-extremely-long-model-identifier-for-layout-2026-11-14"
-        val model = AgentModelOptionUi("m", "p", "Provider", "openai", longName, longName, 200_000)
         val panel = Stage3TestPanel(controller.get(), fontScale = 2f) {
             Column(Modifier.width(320.dp)) {
                 Row(Modifier.width(320.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircleIconButton(EtaSymbols.Menu, "history", {})
-                    Row(Modifier.weight(1f)) {
-                        ModelPill(AgentModelPickerUiState(selectedModel = model), locked = false) {}
-                    }
+                    top.yukonga.miuix.kmp.basic.Text(longName, Modifier.weight(1f), maxLines = 1)
                     CircleIconButton(EtaSymbols.Add, "new", {})
                 }
                 Row(Modifier.width(320.dp), verticalAlignment = Alignment.CenterVertically) {
                     top.yukonga.miuix.kmp.basic.Text("思考 · 标准思考 · 标准思考 · 标准", Modifier.weight(1f), maxLines = 1)
                     Spacer(Modifier.width(4.dp))
-                    ComposerActionButton(ComposerAction.Microphone, "mic", "hold", {}, {}, {}, {}, plain = true)
+                    ComposerActionButton(ComposerAction.Microphone, "mic", "hold", {}, {}, {}, {})
                     ComposerActionButton(ComposerAction.Send, "send", "hold", {}, {}, {}, {})
                 }
             }
