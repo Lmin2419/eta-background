@@ -279,7 +279,7 @@ internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem)
                         color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false))
                     Text(stringResource(R.string.eta_task_notice_open), style = EtaTheme.type.footnote,
-                        color = EtaTheme.colors.accent, maxLines = 1)
+                        color = EtaTheme.colors.textSecondary, maxLines = 1)
                 }
             }
         }

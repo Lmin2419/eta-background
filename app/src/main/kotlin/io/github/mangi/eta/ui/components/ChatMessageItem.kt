@@ -825,7 +825,7 @@ private fun AgentMessageBlock(
                 Text(stringResource(R.string.savings_retry_default),
                     Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { support.onRegenerate(message.id, defaultId) }
                         .padding(vertical = 8.dp),
-                    style = EtaTheme.type.footnote, color = EtaTheme.colors.accent)
+                    style = EtaTheme.type.footnote.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = EtaTheme.colors.textPrimary)
             }
         }
         val showTurnStats = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.showTurnStats

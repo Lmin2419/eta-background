@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -16,7 +15,6 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.etaElevation
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButtonColors
 
 /** Caller places this above the input area; this does not own application notifications. */
 @Composable
@@ -57,8 +55,7 @@ internal fun EtaToast(
                 Modifier.size(16.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(colors.accent))
             Text(displayed, Modifier.weight(1f, fill = false), color = foreground, style = EtaTheme.type.subhead)
             if (actionLabel != null && onAction != null) EtaButton(actionLabel, onAction,
-                kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small,
-                colors = TextButtonColors(Color.Transparent, Color.Transparent, colors.accent, colors.accent))
+                kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
         }
     }
 }

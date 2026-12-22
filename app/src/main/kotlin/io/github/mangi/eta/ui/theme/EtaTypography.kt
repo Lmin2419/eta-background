@@ -23,7 +23,8 @@ object EtaTypography {
     private fun style(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) =
         TextStyle(fontFamily = FontFamily.Default, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight)
 
-    val largeTitle = style(34, 41, FontWeight.Bold)
+    // 34 号第 5 节：大标题从 34 粗体改成 30 半粗，中文粗体在屏幕上太重。
+    val largeTitle = style(30, 38, FontWeight.SemiBold)
     val title1 = style(28, 34, FontWeight.Bold)
     val title2 = style(22, 28, FontWeight.Bold)
     val title3 = style(20, 25, FontWeight.SemiBold)
@@ -60,10 +61,6 @@ object EtaTypography {
  * 用它让文字仍按 PANG 的字重显示。系统字体按 600 字重取一次，中文跟着系统回退到同一档字重。
  */
 internal object EtaFixedWeight {
-    val Bold: androidx.compose.ui.text.font.FontFamily by lazy {
-        androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Typeface(
-            android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 700, false)))
-    }
     val SemiBold: androidx.compose.ui.text.font.FontFamily by lazy {
         androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Typeface(
             android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, 600, false)))

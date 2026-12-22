@@ -86,10 +86,20 @@ internal class Stage3TestPanel(activity: ComponentActivity, dark: Boolean = fals
     }
     fun bitmap(): Bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
     fun draw(bitmap: Bitmap) = view.draw(Canvas(bitmap))
-    fun capture(name: String) {
+    /** 连同弹出的独立窗口一起画（整页表单在没有浮层宿主时是一个 Dialog 窗口）。 */
+    fun drawWithWindows(bitmap: Bitmap) {
+        draw(bitmap)
+        roots().drop(1).forEach { root ->
+            runCatching { root.measureAndLayoutForTest() }
+            val window = (root as View).rootView
+            val at = IntArray(2).also(window::getLocationOnScreen)
+            Canvas(bitmap).apply { translate(at[0].toFloat(), at[1].toFloat()); window.draw(this) }
+        }
+    }
+    fun capture(name: String, windows: Boolean = false) {
         val bitmap = bitmap()
         try {
-            draw(bitmap)
+            if (windows) drawWithWindows(bitmap) else draw(bitmap)
             val target = File("build/reports/eta-stage3/$name.png")
             target.parentFile?.mkdirs()
             target.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

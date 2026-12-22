@@ -268,7 +268,7 @@ EtaCard，标题行「后台操作就绪」+ 右侧总结（「全部正常」`s
 ## S6 · 电源键助手面板（`EtaVoicePanel` / `AssistantComposer`，`:voice` 进程）
 
 - 面板：底部浮起，`surfaceRaised`（跟随系统深浅色），圆角 `radiusXl`，`e3`，左右边距 8，底部距导航栏 8；把手 36×4。
-- 唤醒：边缘流光（`EtaAssistantEdgeGlow`）颜色改为 aurora 四色（与 §2.3 同源，色值已一致，只需引用 token）；面板从底部弹簧升起。
+- 唤醒：边缘流光（`EtaAssistantEdgeGlow`，2026122205 起换成 `EtaAssistantGlow`，见 34 号第 2 节）颜色改为 aurora 四色（与 §2.3 同源，色值已一致，只需引用 token）；面板从底部弹簧升起。
 - 对话区：最多显示最近 3 轮，样式同 App 内（C20/C21，字号 body 15/24 略小）；工作过程显示折叠行。
 - 输入区：与 App 输入栏同结构（C24），但中间放大的麦克风按钮：64 圆，底 `accent`，录音时外圈显示声波（`EtaAssistantWave`）并用 aurora 着色；左侧键盘切换、右侧「打开 胖小胖 会话」图标。
 - 建议：面板空闲时上方横排 3 个建议 Chip（来自 `EtaAssistantSuggestions`），C5 样式。

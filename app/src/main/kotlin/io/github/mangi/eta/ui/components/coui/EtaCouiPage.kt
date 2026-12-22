@@ -138,7 +138,7 @@ internal fun EtaCouiScaffold(
             // GlassTopAppBar takes its large size from title1 and its typeface from main.
             val styles = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
             top.yukonga.miuix.kmp.theme.MiuixTheme(colors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme,
-                textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.Bold))) {
+                textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold))) {
             GlassTopAppBar(
                 modifier = Modifier.semantics { heading() },
                 // 苹果的大标题和卡片左边对齐（离屏幕边 16）。Miuix 把大标题固定内缩 26 且不开放参数：

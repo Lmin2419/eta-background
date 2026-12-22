@@ -2357,7 +2357,7 @@
   <string name="hub_bar_reset">恢復預設</string>
   <string name="hub_bar_only_fixed">只有「對話」</string>
   <string name="onboarding_title">上手引導</string>
-  <string name="onboarding_intro">四步把 PANG 用起來。用不到的可以跳過，之後在「我」裡隨時回來。</string>
+  <string name="onboarding_intro">四步把 PANG 用起來。用不到的可以跳過，之後在設定裡隨時回來。</string>
   <string name="onboarding_step_model_title">選模型、填金鑰</string>
   <string name="onboarding_step_model_summary">對話和所有任務都要用模型：填 金鑰或登入帳號。</string>
   <string name="onboarding_step_permissions_title">開權限</string>

@@ -2484,7 +2484,7 @@
   <string name="hub_bar_reset">Reset</string>
   <string name="hub_bar_only_fixed">Only Chats</string>
   <string name="onboarding_title">Getting Started</string>
-  <string name="onboarding_intro">Four steps to get PANG working. Skip any you don\'t need — you can come back from Me any time.</string>
+  <string name="onboarding_intro">Four steps to get PANG working. Skip any you don\'t need — you can come back from Settings any time.</string>
   <string name="onboarding_step_model_title">Choose a Model and Add Its Key</string>
   <string name="onboarding_step_model_summary">Chats and every task need a model: add an API key or sign in.</string>
   <string name="onboarding_step_permissions_title">Turn on permissions</string>

@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,11 +65,20 @@ internal fun TaskCompletionCard(
     val chinese = stringResource(R.string.system_notice_run_performance).any { it.code in 0x4e00..0x9fff }
     Column(
         modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .background(EtaTheme.colors.surfaceSunken, RoundedCornerShape(16.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusLg)
+            .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusLg).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // 回答就在卡片上面，这里不再复述一遍（21 号 B2）：只放结果、耗时和附件。
-        Text(stringResource(title), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+        // 34 号第 5 节：白底细边的小卡，结果前面一个状态图标；动作是灰底小胶囊，不用主题色写字。
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (summary.outcome) {
+                RunPerformanceSummary.Outcome.SUCCESS -> Icon(EtaSymbols.CheckCircleFilled, null, Modifier.size(20.dp), tint = EtaTheme.colors.success)
+                RunPerformanceSummary.Outcome.FAILED -> Icon(EtaSymbols.Error, null, Modifier.size(20.dp), tint = EtaTheme.colors.danger)
+                else -> Icon(EtaSymbols.DoNotDisturbOn, null, Modifier.size(20.dp), tint = EtaTheme.colors.textTertiary)
+            }
+            Text(stringResource(title), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        }
         val elapsed = stringResource(R.string.task_card_time, summary.elapsedMs / 1000.0)
         val stats = summary.reportedTokens?.let { stringResource(R.string.run_performance_tokens, elapsed, it) } ?: elapsed
         Text(stats, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
@@ -85,14 +95,14 @@ internal fun TaskCompletionCard(
         val failed = summary.outcome == RunPerformanceSummary.Outcome.FAILED && !text.isNullOrBlank()
         val more = rememberEtaMenuAnchor()
         var menu by remember(answer?.id) { mutableStateOf(false) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 success && reuse != null -> {
                     CardAction(R.string.turn_save_common, actionsEnabled) { reuse.onSaveAsCommon(reply!!.id) }
-                    CardAction(R.string.turn_repeat_daily, actionsEnabled, primary = false) { reuse.onRepeatDaily(reply!!.id) }
+                    CardAction(R.string.turn_repeat_daily, actionsEnabled) { reuse.onRepeatDaily(reply!!.id) }
                 }
                 failed -> CardAction(R.string.task_card_failure_details, true) { showFailure = !showFailure }
-                else -> CardAction(R.string.system_notice_run_performance, true, primary = false) { expanded = !expanded }
+                else -> CardAction(R.string.system_notice_run_performance, true) { expanded = !expanded }
             }
             val hasMore = (success && reuse != null) || failed
             if (hasMore) {
@@ -120,11 +130,28 @@ internal fun TaskCompletionCard(
     }
 }
 
-/** 卡片上的文字按钮：主要的用强调色，次要的用正文灰。 */
+/** 卡片上的小按钮：看上去是 36dp 高的灰底胶囊，触控区 48dp。 */
 @Composable
-internal fun CardAction(label: Int, enabled: Boolean, primary: Boolean = true, onClick: () -> Unit) {
-    Text(stringResource(label), style = EtaTheme.type.caption,
-        color = if (primary) EtaTheme.colors.accent else EtaTheme.colors.textSecondary,
-        modifier = Modifier.clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp).padding(vertical = 12.dp))
+internal fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
+    Box(Modifier.clip(EtaTheme.shapes.radiusFull).clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+        Text(stringResource(label), style = EtaTheme.type.footnote, color = if (enabled) colors.textPrimary else colors.textQuiet,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.background(colors.controlFill, EtaTheme.shapes.radiusFull).padding(horizontal = 14.dp, vertical = 9.dp))
+    }
+}
+
+/** 卡片里的一件成果（文件、生成的图片、截图）：灰底一行，左边图标、右边箭头，点开看。 */
+@Composable
+internal fun CardAttachmentRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
+    Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)
+        .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(icon, null, Modifier.size(20.dp), tint = colors.textSecondary)
+        Text(label, Modifier.weight(1f), style = EtaTheme.type.subhead, color = colors.textPrimary, maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = colors.textTertiary)
+    }
 }

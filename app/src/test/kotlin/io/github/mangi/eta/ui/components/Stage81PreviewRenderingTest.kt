@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.ui.graphics.compositeOver
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -77,7 +78,7 @@ class Stage81PreviewRenderingTest {
                 // Production preview is always dark, including over a light host.
                 AgentAppTheme(AppearanceSettings(themeMode = AppearanceThemeMode.DARK), false) {
                     // The compact preview uses the same tonal surface as other secondary actions.
-                    tonal = EtaTheme.colors.surfaceSunken.toArgb()
+                    tonal = EtaTheme.colors.controlFill.compositeOver(EtaTheme.colors.surface).toArgb()
                     hintColor = (if (case.status == TaskVisualStatus.Failed) EtaTheme.colors.danger else EtaTheme.colors.textSecondary).toArgb()
                     Box(Modifier.width(244.dp).height(480.dp).padding(top = 8.dp)) {
                         EtaPreviewWindow(ui, picture, { actions += it }, {}, {})
@@ -119,7 +120,9 @@ class Stage81PreviewRenderingTest {
                     buttons.forEach { button ->
                         val bounds = button.boundsInRoot
                         assertEquals(40f, bounds.height / density, .5f)
-                        assertEquals("Tonal background", tonal, bitmap.getPixel(bounds.center.x.toInt(), (bounds.top + 5 * density).toInt()))
+                        // 半透明的灰底叠出来，画布和 Compose 的取整可能差 1。
+                        val pixel = bitmap.getPixel(bounds.center.x.toInt(), (bounds.top + 5 * density).toInt())
+                        for (shift in listOf(16, 8, 0)) assertEquals("Tonal background", (tonal shr shift and 0xFF).toFloat(), (pixel shr shift and 0xFF).toFloat(), 1f)
                     }
                 } finally { bitmap.recycle() }
                 for (label in listOf(chat, app)) {

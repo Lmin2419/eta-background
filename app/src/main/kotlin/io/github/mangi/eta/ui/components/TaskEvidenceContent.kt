@@ -131,11 +131,11 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
         }
     }
     val items = attachments ?: return
-    if (items.screenshot != null) CardAction(R.string.task_evidence_screenshot, true) { error = false; photo = true }
+    if (items.screenshot != null) CardAttachmentRow(EtaSymbols.Image, stringResource(R.string.task_evidence_screenshot)) { error = false; photo = true }
     items.documents.forEach { doc ->
         val name = if (items.documents.count { it.name == doc.name } > 1) doc.relativePath else doc.name
         val label = if (doc.snapshot == null) stringResource(R.string.task_evidence_original, name) else name
-        Text(label, modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { open(doc) }.heightIn(min = 48.dp).padding(vertical = 12.dp), color = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent)
+        CardAttachmentRow(EtaSymbols.Description, label) { open(doc) }
         documentNotice?.takeIf { it.path == doc.relativePath }?.let {
             Text(stringResource(it.message, name), style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
                 color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
@@ -143,7 +143,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
     }
     items.images.forEachIndexed { index, id ->
         val label = stringResource(R.string.task_evidence_generated_image, index + 1)
-        Text(label, modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) {
+        CardAttachmentRow(EtaSymbols.Image, label) {
             scope.launch {
                 val record = withContext(Dispatchers.IO) { io.github.mangi.eta.agent.imagegen.GeneratedImageStore.findById(context, id) }
                 error = record == null || runCatching {
@@ -152,7 +152,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
                     viewDocument(context, uri, file.name)
                 }.isFailure
             }
-        }.heightIn(min = 48.dp).padding(vertical = 12.dp), color = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent)
+        }
     }
     items.openedUrl?.let { url ->
         MessageSourcesPill("evidence-$runId", listOf(io.github.mangi.eta.ui.model.MessageSourceUi(url)))

@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -135,31 +134,6 @@ private val editableReasoningEfforts = listOf(
  * 不会越过真实上限。
  */
 internal val contextWindowPresets = listOf(128_000, 200_000, 256_000, 512_000, 1_000_000)
-
-private val modelDialogBodyMaxHeight = 520.dp
-private val modelDialogChromeHeight = 112.dp
-
-private fun Modifier.modelDialogScrollableBody(): Modifier = layout { measurable, constraints ->
-    // 从弹窗实际约束中为标题、间距和操作栏让出空间，避免横屏时底部按钮被内容挤出边界。
-    val fallbackMaxHeight = modelDialogBodyMaxHeight.roundToPx()
-    val reservedHeight = modelDialogChromeHeight.roundToPx()
-    val maxHeight = if (constraints.hasBoundedHeight) {
-        (constraints.maxHeight - reservedHeight)
-            .coerceAtLeast(1)
-            .coerceAtMost(fallbackMaxHeight)
-    } else {
-        fallbackMaxHeight
-    }
-    val placeable = measurable.measure(
-        constraints.copy(
-            minHeight = constraints.minHeight.coerceAtMost(maxHeight),
-            maxHeight = maxHeight,
-        ),
-    )
-    layout(placeable.width, placeable.height) {
-        placeable.place(0, 0)
-    }
-}
 
 internal fun contextWindowInputError(
     value: String,
@@ -1045,7 +1019,7 @@ private fun ModelEditDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .modelDialogScrollableBody()
+                    .weight(1f, fill = false)
                     .scrollEndHaptic()
                     .verticalScroll(rememberScrollState()),
             ) {

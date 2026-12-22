@@ -501,7 +501,7 @@ private fun DesktopPaneHeader(name: String?, online: Boolean, collapsed: Boolean
             Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp).rotate(if (collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
         }
         if (onAll != null) Text(stringResource(R.string.desktop_pane_all), Modifier.clip(EtaTheme.shapes.radiusMd).clickable(onClick = onAll)
-            .padding(horizontal = 10.dp, vertical = 8.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.accent)
+            .padding(horizontal = 10.dp, vertical = 8.dp), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
     }
 }
 

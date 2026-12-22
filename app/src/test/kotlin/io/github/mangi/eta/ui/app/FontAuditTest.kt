@@ -69,8 +69,8 @@ class FontAuditTest {
         val top = node.boundsInRoot.top.toInt()
         results.map { layout ->
             val style = layout.layoutInput.style
-            // 固定字重字体族（EtaFixedWeight）不管请求的字重，按它实际的 600 记。
-            val weight = if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.Bold) 700 else if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold) 600 else style.fontWeight?.weight ?: 400
+            // 固定字重字体族（EtaFixedWeight）不管请求的字重，按它实际的字重记。
+            val weight = if (style.fontFamily == io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold) 600 else style.fontWeight?.weight ?: 400
             Entry(page, layout.layoutInput.text.text.replace('\n', ' ').take(28), style.fontSize.value,
                 weight, style.lineHeight.value, top)
         }
@@ -151,10 +151,10 @@ internal object FontRules {
         // 30 号：项目页标题 22（和 Claude 式的一级页标题一样，不再用 34 大标题）；项目卡名 17。
         sizes("projects", "项目").let { if (it != setOf(22f)) problems += "projects 页面标题 $it" }
         sizes("projects", "工作").let { if (it != setOf(17f)) problems += "projects 项目名 $it" }
-        // 二级页面（设置、外观）的大标题和一级页面一样：34 Bold。
+        // 二级页面（设置、外观）的大标题和一级页面一样：30 半粗（34 号第 5 节）。
         for ((page, title) in listOf("settings" to "设置", "appearance" to "外观与主题")) {
-            val large = all.filter { it.page == page && it.text == title && it.size == 34f }.map { it.weight }.toSet()
-            if (large != setOf(700)) problems += "$page 大标题字重 $large"
+            val large = all.filter { it.page == page && it.text == title && it.size == 30f }.map { it.weight }.toSet()
+            if (large != setOf(600)) problems += "$page 大标题字重 $large"
         }
         // 不出现半号字（13.5 之类）。
         all.filter { it.size % 1f != 0f }.forEach { problems += "${it.page} 半号字 ${it.size}「${it.text}」" }

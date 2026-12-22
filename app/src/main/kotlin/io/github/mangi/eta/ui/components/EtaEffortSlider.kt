@@ -165,7 +165,7 @@ internal fun EtaEffortSlider(
                 .graphicsLayer { val scale = if (dragging) 1.12f else 1f; scaleX = scale; scaleY = scale }
                 .size(ThumbSize)
                 .etaElevation(EtaElevation.E2, EtaTheme.shapes.radiusFull)
-                .background(if (colors.isDark) colors.textPrimary else colors.surfaceRaised, EtaTheme.shapes.radiusFull))
+                .background(if (colors.isDark) colors.primaryButton else colors.surfaceRaised, EtaTheme.shapes.radiusFull))
         }
         Row(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.eta_effort_faster), style = EtaTheme.type.caption, color = colors.textTertiary)

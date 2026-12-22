@@ -223,7 +223,7 @@ internal fun McpServersScreen(
         onDismissRequest = { if (!working) showAdd = false },
     ) {
         // 只有表单滚动，按钮固定在底部：输入法弹出或错误较长时确认操作仍然可达。
-        Column(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier

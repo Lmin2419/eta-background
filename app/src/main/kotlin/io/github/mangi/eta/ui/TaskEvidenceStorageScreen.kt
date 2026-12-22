@@ -118,7 +118,7 @@ internal fun StorageCleanupContent(
                         summary = listOfNotNull(status, detail).joinToString("\n"),
                         endActions = {
                             if (canClear && clearing == null) Text(stringResource(R.string.imagegen_action_clear),
-                                style = MiuixTheme.textStyles.body2, color = EtaTheme.colors.accent)
+                                style = MiuixTheme.textStyles.body2, color = EtaTheme.colors.textSecondary)
                         },
                         onClickLabel = stringResource(if (readFailed) R.string.action_retry else R.string.imagegen_action_clear),
                         onClick = when {

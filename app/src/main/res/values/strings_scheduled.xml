@@ -89,6 +89,7 @@
     <string name="scheduled_editor_prompt_label">What should PANG do</string>
     <string name="scheduled_editor_prompt_placeholder">Describe the goal, data sources, and expected output format in natural language</string>
     <string name="scheduled_editor_section_schedule">Schedule</string>
+    <string name="schedule_trigger_kind">Trigger</string>
     <string name="scheduled_editor_trigger_time">Trigger time</string>
     <string name="scheduled_editor_interval_label">Repeat interval</string>
     <string name="scheduled_editor_once_delay_label">Delay from now</string>

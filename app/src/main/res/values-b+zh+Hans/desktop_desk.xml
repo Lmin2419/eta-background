@@ -70,8 +70,6 @@
     <string name="desktop_schedule_saved">已保存</string>
     <string name="desktop_schedule_field_title">名称</string>
     <string name="desktop_schedule_field_prompt">要发送的内容</string>
-    <string name="desktop_schedule_field_time">时间（时:分）</string>
-    <string name="desktop_schedule_field_date">日期（年-月-日）</string>
     <string name="desktop_schedule_field_every">间隔</string>
     <string name="desktop_schedule_field_cron">Cron 表达式</string>
     <string name="desktop_schedule_cron_hint">五段：分 时 日 月 周，按这台手机的时区。</string>

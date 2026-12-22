@@ -126,7 +126,7 @@ class NewUpstreamPagesRenderTest {
             assertTrue("$name 缺少「$expect」：$texts", texts.any { expect in it })
             panel.capture(name)
             if (openChoices) {
-                val label = activity.getString(io.github.mangi.eta.R.string.scheduled_editor_section_schedule)
+                val label = activity.getString(io.github.mangi.eta.R.string.schedule_trigger_kind)
                 val row = panel.nodes().last { node -> node.textValues().any { it == label } && node.boundsInRoot.width > 0f }
                 panel.tapAt(row)
                 panel.advance(60)

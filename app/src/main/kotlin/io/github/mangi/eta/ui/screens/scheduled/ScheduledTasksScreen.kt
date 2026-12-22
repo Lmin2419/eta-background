@@ -121,7 +121,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
                     summary = guidance.second,
                     startAction = { EtaPreferenceIcon(EtaSymbols.Warning, tint = EtaPreferenceColors.Orange) },
                     endActions = {
-                        Text(guidance.third, style = EtaTheme.type.subhead, color = EtaTheme.colors.accent)
+                        Text(guidance.third, style = EtaTheme.type.subhead.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = EtaTheme.colors.textPrimary)
                     },
                     onClick = { openPrimaryHealthFix(context, health) },
                 )

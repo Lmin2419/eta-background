@@ -1,8 +1,8 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import io.github.mangi.eta.ui.components.EtaWeekdayPicker
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaSegmented
-import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.EtaInlineDateTime
@@ -362,15 +362,6 @@ internal fun ScheduledTaskEditorScreen(
         stringResource(R.string.scheduled_ed_timeout_30m),
     )
     val intervalChoices = listOf(15, 30, 60, 120, 240, 360, 720)
-    val weekDayLabels = listOf(
-        stringResource(R.string.scheduled_weekday_short_mon),
-        stringResource(R.string.scheduled_weekday_short_tue),
-        stringResource(R.string.scheduled_weekday_short_wed),
-        stringResource(R.string.scheduled_weekday_short_thu),
-        stringResource(R.string.scheduled_weekday_short_fri),
-        stringResource(R.string.scheduled_weekday_short_sat),
-        stringResource(R.string.scheduled_weekday_short_sun),
-    )
 
     MiuixScaffoldPage(
         title = stringResource(if (isEditing) R.string.route_scheduled_task_edit else R.string.route_scheduled_task_new),
@@ -380,7 +371,7 @@ internal fun ScheduledTaskEditorScreen(
                 Icon(
                     EtaSymbols.Check,
                     contentDescription = stringResource(R.string.action_save),
-                    tint = if (canSave) EtaTheme.colors.accent else EtaTheme.colors.textTertiary,
+                    tint = if (canSave) EtaTheme.colors.textPrimary else EtaTheme.colors.textQuiet,
                 )
             }
         },
@@ -442,7 +433,7 @@ internal fun ScheduledTaskEditorScreen(
         }
         item(key = "schedule") {
             EtaListGroup(title = stringResource(R.string.scheduled_editor_section_schedule)) {
-                EtaOverlayDropdownPreference(title = stringResource(R.string.scheduled_editor_section_schedule),
+                EtaOverlayDropdownPreference(title = stringResource(R.string.schedule_trigger_kind),
                     items = triggerTabs.map { it.second }, selectedIndex = triggerTabs.indexOfFirst { it.first == triggerKind },
                     onSelectedIndexChange = { index ->
                         triggerKind = triggerTabs[index].first
@@ -453,15 +444,10 @@ internal fun ScheduledTaskEditorScreen(
                 when (triggerKind) {
                     ScheduledTaskTriggerKind.DAILY, ScheduledTaskTriggerKind.WEEKDAYS, ScheduledTaskTriggerKind.WEEKLY -> {
                         if (triggerKind == ScheduledTaskTriggerKind.WEEKLY) {
-                            Column(Modifier.fillMaxWidth()) {
-                                (1..7).forEach { day ->
-                                    val selected = day in daysOfWeek
-                                    EtaCheckmarkRow(weekDayLabels[day - 1], selected = selected, onClick = {
-                                        val next = if (selected) daysOfWeek - day else daysOfWeek + day
-                                        if (next.isNotEmpty()) daysOfWeek = next
-                                    })
-                                }
-                            }
+                            EtaWeekdayPicker(daysOfWeek, onToggle = { day ->
+                                val next = if (day in daysOfWeek) daysOfWeek - day else daysOfWeek + day
+                                if (next.isNotEmpty()) daysOfWeek = next
+                            })
                             EtaPreferenceDivider(hasLeading = false)
                         }
                         EtaInlineDateTime(stringResource(R.string.scheduled_editor_trigger_time),

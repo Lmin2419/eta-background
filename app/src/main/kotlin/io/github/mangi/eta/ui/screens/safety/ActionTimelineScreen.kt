@@ -146,6 +146,6 @@ private fun TimelineRow(entry: TimelineEntry, time: String, app: String?) {
         if (badge != null) Text(stringResource(badge),
             Modifier.clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 8.dp, vertical = 3.dp),
             style = EtaTheme.type.caption,
-            color = if (entry.outcome == TimelineEntry.Outcome.FAILED) EtaTheme.colors.textSecondary else EtaTheme.colors.accent)
+            color = if (entry.outcome == TimelineEntry.Outcome.FAILED) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)
     }
 }

@@ -43,10 +43,12 @@ internal fun EtaTextField(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = EtaTheme.colors
+    // 有内容时标签缩到上方一行小字，放不下说明和例子（会折行压在正文上），只留冒号、括号前面的名字。
+    val shownLabel = if (value.isEmpty() || useLabelAsPlaceholder) label else label.split('：', '（', ':', '(').first().trim().ifEmpty { label }
     TextField(
         value = value, onValueChange = onValueChange, modifier = modifier, insideMargin = insideMargin,
         colors = TextFieldDefaults.textFieldColors(backgroundColor = colors.controlFill, labelColor = colors.textTertiary, borderColor = colors.outlineStrong),
-        cornerRadius = cornerRadius, label = label, useLabelAsPlaceholder = useLabelAsPlaceholder, enabled = enabled, readOnly = readOnly,
+        cornerRadius = cornerRadius, label = shownLabel, useLabelAsPlaceholder = useLabelAsPlaceholder, enabled = enabled, readOnly = readOnly,
         textStyle = textStyle, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
         leadingIcon = leadingIcon, trailingIcon = trailingIcon, singleLine = singleLine, maxLines = maxLines, minLines = minLines,
         visualTransformation = visualTransformation, interactionSource = interactionSource, cursorBrush = SolidColor(colors.textPrimary),

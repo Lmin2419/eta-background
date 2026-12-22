@@ -133,10 +133,6 @@ internal fun McpOAuthAccountRows(
         needsReauth -> stringResource(R.string.mcp_oauth_status_reauth)
         else -> stringResource(R.string.mcp_oauth_status_unauthorized)
     }
-    val accent = BasicComponentColors(
-        color = EtaTheme.colors.accent,
-        disabledColor = MiuixTheme.colorScheme.disabledOnSurface,
-    )
     EtaPreference(
         title = stringResource(R.string.mcp_oauth_status_title),
         summary = summary,
@@ -149,7 +145,7 @@ internal fun McpOAuthAccountRows(
     if (authorizing) {
         if (pendingAuthUrl != null) {
             EtaPreferenceDivider(hasLeading = false)
-            EtaPreference(title = stringResource(R.string.mcp_oauth_open_browser), titleColor = accent, onClick = onOpenBrowser)
+            EtaPreference(title = stringResource(R.string.mcp_oauth_open_browser), onClick = onOpenBrowser)
         }
         EtaPreferenceDivider(hasLeading = false)
         EtaPreference(title = stringResource(R.string.action_cancel), onClick = onCancel)
@@ -159,7 +155,6 @@ internal fun McpOAuthAccountRows(
             title = stringResource(
                 if (authorized || needsReauth) R.string.mcp_oauth_action_reauthorize else R.string.mcp_oauth_action_authorize,
             ),
-            titleColor = accent,
             enabled = enabled,
             onClick = onAuthorize,
         )

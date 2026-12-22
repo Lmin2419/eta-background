@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.*
@@ -25,10 +26,14 @@ internal fun EtaInlineDateTime(title: String, date: LocalDate?, hour: Int, minut
     var panel by rememberSaveable { mutableStateOf("") }
     val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Text(title, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 左边名字、右边时间，和别的设置行一样；一行放不下（小外屏、大字号）时时间换到下一行。
+        FlowRow(Modifier.fillMaxWidth().heightIn(min = 44.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.padding(end = 12.dp), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (date != null) EtaButton(date.format(dateFormat), { panel = if (panel == "date") "" else "date" }, size = EtaButtonSize.Small)
             EtaButton("%02d:%02d".format(locale,hour,minute), { panel = if (panel == "time") "" else "time" }, size = EtaButtonSize.Small)
+        }
         }
         if (panel == "date" && date != null) EtaMonthGrid(date,locale,onDate)
         if (panel == "time") {
@@ -72,8 +77,9 @@ private fun EtaMonthGrid(date: LocalDate, locale: Locale, onDate: (LocalDate) ->
                     val label=choice.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
                     Box(Modifier.weight(1f).heightIn(min=44.dp).selectable(choice==date,role=Role.RadioButton,onClick={onDate(choice)})
                         .semantics { contentDescription=label },contentAlignment=Alignment.Center) {
+                        if (choice==date) Box(Modifier.size(38.dp).background(EtaTheme.colors.primaryButton,EtaTheme.shapes.radiusFull))
                         Text(n.toString(),style=if(choice==date) EtaTheme.type.headline else EtaTheme.type.body,
-                            color=if(choice==date) EtaTheme.colors.accent else EtaTheme.colors.textPrimary)
+                            color=if(choice==date) EtaTheme.colors.onPrimaryButton else EtaTheme.colors.textPrimary)
                     }
                 }
             }

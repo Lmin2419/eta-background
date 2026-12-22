@@ -117,7 +117,7 @@ internal fun SettingsScreen(
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val field = mapOf<String, @Composable () -> Unit>("settings-search" to {
         io.github.mangi.eta.ui.components.EtaSearchField(query, { query = it }, stringResource(R.string.hig_settings_search),
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp))
     }) + (if (query.isBlank()) home else emptyMap())
     androidx.activity.compose.BackHandler(query.isNotBlank()) { query = "" }
     SettingsPageContent(context, onNavigate, onBack, permissionHealthState,

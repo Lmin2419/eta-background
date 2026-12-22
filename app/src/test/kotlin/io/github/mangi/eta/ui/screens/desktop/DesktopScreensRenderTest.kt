@@ -348,7 +348,7 @@ class DesktopScreensRenderTest {
             panel.advance(10)
             show.value = true
             panel.advance(60)
-            panel.capture(name)
+            panel.capture(name, windows = true)
         } finally {
             panel.close()
             controller.pause().stop().destroy()
@@ -561,6 +561,37 @@ class DesktopScreensRenderTest {
 
     @Test @Config(qualifiers = "+b+zh+Hans") fun deskScheduleEditorWeeklyLight() = renderSheet("desk-schedule-editor-weekly-light") { show ->
         if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {})
+    }
+
+    @Test @Config(qualifiers = "+b+zh+Hans") fun deskScheduleEditorWeeklyDark() = renderSheet("desk-schedule-editor-weekly-dark", dark = true) { show ->
+        if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {})
+    }
+
+    /** 折叠屏的小外屏：七个圆要在一行里，按钮要在屏幕内。 */
+    @Test @Config(qualifiers = "+b+zh+Hans-w250dp-h380dp") fun deskScheduleEditorWeeklyNarrow() = renderSheet("desk-schedule-editor-weekly-narrow") { show ->
+        if (show) DesktopScheduleEditor(deskSchedules[0], onDismiss = {})
+    }
+
+    /** 星期几：点一下选上、再点一下取消，读屏读完整的名字。 */
+    @Test @Config(qualifiers = "+b+zh+Hans") fun weekdayPickerToggles() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val picked = androidx.compose.runtime.mutableStateOf(setOf(1, 2))
+        val panel = Stage3TestPanel(controller.get(), dark = false) {
+            io.github.mangi.eta.ui.components.EtaWeekdayPicker(picked.value, { day -> picked.value = if (day in picked.value) picked.value - day else picked.value + day })
+        }
+        try {
+            panel.advance(10)
+            fun day(name: String) = panel.nodes().single { node -> node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.contains(name) == true }
+            assertTrue(day("星期六").boundsInRoot.height >= 48 * controller.get().resources.displayMetrics.density - 1)
+            panel.click(day("星期六"))
+            panel.click(day("星期一"))
+            org.junit.Assert.assertEquals(setOf(2, 6), picked.value)
+            org.junit.Assert.assertEquals(androidx.compose.ui.state.ToggleableState.On,
+                day("星期六").config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ToggleableState))
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+        }
     }
 
     /** 2026121708：DSH 0.2.1 的会话提醒——详情里没有「立即执行」「暂停」，新建只能选已有会话。 */

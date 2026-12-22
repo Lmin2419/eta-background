@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
 import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -155,10 +158,10 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                         }
                     } else {
                         if (item.options.isNotEmpty()) {
-                            Column(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 for (option in item.options) {
                                     val picked = option.label in selections[item.id].orEmpty()
-                                    EtaCheckmarkRow(option.label, picked, {
+                                    QuestionOption(option.label, option.description?.takeIf { it.isNotBlank() }, picked, item.multiSelect) {
                                         val current = selections[item.id].orEmpty()
                                         selections[item.id] = when {
                                             item.multiSelect && picked -> current - option.label
@@ -167,12 +170,9 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                                             else -> listOf(option.label)
                                         }
                                         if (!item.multiSelect) customs.remove(item.id)
-                                    })
+                                    }
                                 }
                             }
-                            item.options.mapNotNull { option -> option.description?.takeIf { it.isNotBlank() }?.let { "${option.label}：$it" } }
-                                .takeIf { it.isNotEmpty() }
-                                ?.let { Text(it.joinToString("\n"), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary) }
                         }
                         EtaTextField(
                             value = customs[item.id].orEmpty(),
@@ -205,5 +205,27 @@ internal fun DesktopQuestionSheet(ask: DesktopAsk?, onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** 一个可选的回答（34 号第 5 节）：灰底一块，说明跟在选项下面；选中时一圈墨色细边加对勾。 */
+@Composable
+private fun QuestionOption(label: String, description: String?, picked: Boolean, multiple: Boolean, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
+    val shape = EtaTheme.shapes.radiusLg
+    val role = if (multiple) androidx.compose.ui.semantics.Role.Checkbox else androidx.compose.ui.semantics.Role.RadioButton
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(colors.controlFill)
+            .then(if (picked) Modifier.border(1.5.dp, colors.textPrimary, shape) else Modifier)
+            .selectable(selected = picked, role = role, onClick = onClick)
+            .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
+            if (description != null) Text(description, style = EtaTheme.type.footnote, color = colors.textSecondary)
+        }
+        if (picked) top.yukonga.miuix.kmp.basic.Icon(io.github.mangi.eta.ui.components.EtaSymbols.CheckCircleFilled, null,
+            Modifier.size(20.dp), tint = colors.textPrimary)
     }
 }

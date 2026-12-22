@@ -15,7 +15,7 @@ import top.yukonga.miuix.kmp.basic.Text
 /** Push a page over the originating form while retaining the caller's editor state. */
 @Composable
 internal fun EtaFormPage(show: Boolean, title: String?, onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier, summary: String? = null, content: @Composable () -> Unit) {
+    modifier: Modifier = Modifier, summary: String? = null, grouped: Boolean = false, content: @Composable () -> Unit) {
     val motion = EtaTheme.motion
     val visibility = remember { androidx.compose.animation.core.MutableTransitionState(false) }
     visibility.targetState = show
@@ -24,7 +24,7 @@ internal fun EtaFormPage(show: Boolean, title: String?, onDismissRequest: () -> 
         AnimatedVisibility(visibleState = visibility,
             enter = if (motion.reduceMotion) fadeIn(tween(motion.alertExit)) else slideInHorizontally(tween(motion.page)) { it },
             exit = if (motion.reduceMotion) fadeOut(tween(motion.alertExit)) else slideOutHorizontally(tween(motion.page)) { it }) {
-            Column(modifier.fillMaxSize().background(EtaTheme.colors.groupedCanvas)
+            Column(modifier.fillMaxSize().background(if (grouped) EtaTheme.colors.groupedCanvas else EtaTheme.colors.canvas)
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                 .systemBarsPadding().imePadding().semantics { title?.let { paneTitle = it } }) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -32,7 +32,8 @@ internal fun EtaFormPage(show: Boolean, title: String?, onDismissRequest: () -> 
                     Text(title.orEmpty(), Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
                         style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
                 }
-                Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                // 内容是一组组卡片时（[grouped]）底是浅灰、卡片自己留边；只有几个输入框时底是白的，和底部面板一样。
+                Column(Modifier.fillMaxSize().padding(horizontal = if (grouped) 0.dp else 16.dp).padding(top = 4.dp, bottom = 12.dp)) {
                     summary?.let { Text(it, style = EtaTheme.type.subhead) }
                     // 整页表单自己画按钮行：从底部面板里打开时，不要把「保存」交给下面那个面板的头部。
                     androidx.compose.runtime.CompositionLocalProvider(

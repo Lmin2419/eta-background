@@ -287,7 +287,7 @@ artifacts 里有每一步的截图和 `vdrive.log`；README 写清楚怎么在�
 #### D3 ★★ 流光和主题的真机一致性
 
 1657 让流光跟随主题色（`EtaGlow`，每进程一份，由 `AgentAppTheme` 和 `EtaApp` 的外观收集器更新）。
-检查所有浮层窗口（边光 `AgentOverlayGlow`、结束闪光、摄像头光圈、顶部光条、电源键助手 `EtaAssistantEdgeGlow`、
+检查所有浮层窗口（边光 `AgentOverlayGlow`、结束闪光、摄像头光圈、顶部光条、电源键助手 `EtaAssistantGlow`（原 `EtaAssistantEdgeGlow`）、
 语音波形）在**换配色后不重启**也会变；`:voice` 进程里拿不到主进程的 DataStore 变化时怎么办（现在靠面板自己的
 `AgentAppTheme`）。补一个测试：改外观设置后，不重建窗口，边光颜色跟着变。
 

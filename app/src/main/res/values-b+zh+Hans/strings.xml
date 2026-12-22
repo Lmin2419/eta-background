@@ -2461,7 +2461,7 @@
   <string name="hub_bar_reset">恢复默认</string>
   <string name="hub_bar_only_fixed">只有「对话」</string>
   <string name="onboarding_title">上手引导</string>
-  <string name="onboarding_intro">四步把 PANG 用起来。用不到的可以跳过，之后在「我」里随时回来。</string>
+  <string name="onboarding_intro">四步把 PANG 用起来。用不到的可以跳过，之后在设置里随时回来。</string>
   <string name="onboarding_step_model_title">选模型、填密钥</string>
   <string name="onboarding_step_model_summary">对话和所有任务都要用模型：填 密钥或登录账号。</string>
   <string name="onboarding_step_permissions_title">开权限</string>

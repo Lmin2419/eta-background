@@ -174,10 +174,6 @@ internal fun ColumnScope.ProviderCustomBodyRows(
         EtaPreferenceDivider(hasLeading = false)
         EtaPreference(
             title = stringResource(R.string.provider_i18n_custom_body_format),
-            titleColor = BasicComponentColors(
-                color = EtaTheme.colors.accent,
-                disabledColor = MiuixTheme.colorScheme.disabledOnSurface,
-            ),
             enabled = enabled,
             onClick = { onCustomBodyJsonChange(formatted) },
         )

@@ -73,8 +73,6 @@
     <string name="desktop_schedule_saved">Saved</string>
     <string name="desktop_schedule_field_title">Name</string>
     <string name="desktop_schedule_field_prompt">What to send</string>
-    <string name="desktop_schedule_field_time">Time (HH:mm)</string>
-    <string name="desktop_schedule_field_date">Date (yyyy-MM-dd)</string>
     <string name="desktop_schedule_field_every">Every</string>
     <string name="desktop_schedule_field_cron">Cron expression</string>
     <string name="desktop_schedule_cron_hint">Five fields: minute hour day month weekday, in this phone\'s time zone.</string>

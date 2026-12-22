@@ -5,12 +5,10 @@ import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -115,18 +113,8 @@ internal fun AgentWorkProcess(
         AnimatedVisibility(
             visible = bodyVisible,
             // 先让出高度，内容晚 60ms 再淡入，展开时不会和高度变化挤在一起。
-            enter = fadeIn(tween(uiMotion.short, delayMillis = 60, easing = uiMotion.standard)) + expandVertically(
-                animationSpec = spring(
-                    dampingRatio = 0.92f,
-                    stiffness = 320f,
-                ),
-            ),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            ),
+            enter = fadeIn(tween(uiMotion.short, delayMillis = 60, easing = uiMotion.standard)) + expandVertically(uiMotion.calm()),
+            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(uiMotion.calm()),
         ) {
             Column(modifier = Modifier.padding(bottom = 6.dp)) {
                 steps.forEachIndexed { index, step ->

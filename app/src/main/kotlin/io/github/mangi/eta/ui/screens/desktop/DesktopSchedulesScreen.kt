@@ -1,5 +1,13 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.agent.remote.DesktopSessionsState
+import java.util.Locale
+import java.time.LocalDate
+import java.time.LocalTime
+import androidx.compose.ui.text.input.ImeAction
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
+import io.github.mangi.eta.ui.components.EtaWeekdayPicker
+import io.github.mangi.eta.ui.components.EtaInlineDateTime
 import io.github.mangi.eta.ui.components.EtaStepper
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
@@ -409,8 +417,6 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val sessions = remember { DesktopBridge.sessions.value }
-    val workspaces = sessions.workspaces
-    val pickable = remember(sessions) { sessions.rows.filter { it.listed && !it.archived }.take(30) }
 
     fun save() {
         val checked = draft.check(zone, Instant.now())
@@ -450,97 +456,30 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
         show = true,
         title = stringResource(if (schedule == null) R.string.desktop_schedule_new else R.string.desktop_schedule_edit),
         onDismissRequest = onDismiss,
+        grouped = true,
     ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            EtaTextField(draft.title, { draft = draft.copy(title = it) }, label = stringResource(R.string.desktop_schedule_field_title),
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
-            EtaTextField(draft.prompt, { draft = draft.copy(prompt = it) }, label = stringResource(R.string.desktop_schedule_field_prompt),
-                modifier = Modifier.fillMaxWidth(), maxLines = 6,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
-
-            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_when), Modifier.padding(top = 4.dp), inset = 16.dp)
-            val kinds = DesktopScheduleDraft.Kind.entries
-            EtaOverlayDropdownPreference(title = stringResource(R.string.desktop_schedule_when),
-                items = kinds.map { kindLabel(it) }, selectedIndex = if (draft.keepTiming) -1 else kinds.indexOf(draft.kind),
-                onSelectedIndexChange = { draft = draft.copy(kind = kinds[it], keepTiming = false) })
-            if (draft.keepTiming && schedule != null) {
-                Text(stringResource(R.string.desktop_schedule_keep_timing, DesktopScheduleText.rule(res, schedule)),
-                    style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
-            } else when (draft.kind) {
-                DesktopScheduleDraft.Kind.Daily -> TimeField(draft.time) { draft = draft.copy(time = it) }
-                DesktopScheduleDraft.Kind.Weekly -> {
-                    Column(Modifier.fillMaxWidth()) {
-                        (1..7).forEach { day ->
-                            EtaCheckmarkRow(DesktopScheduleText.weekdays(res, listOf(day)), day in draft.weekdays, {
-                                draft = draft.copy(weekdays = if (day in draft.weekdays) draft.weekdays - day else draft.weekdays + day)
-                            })
-                        }
+        // 34 号第 5 节：和手机定时任务的编辑页同一种排法，一组一张卡；只有中间滚动，按钮一直在底部。
+        Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                EtaListGroup(title = stringResource(R.string.scheduled_editor_section_content)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        EtaTextField(draft.title, { draft = draft.copy(title = it) }, label = stringResource(R.string.desktop_schedule_field_title),
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done))
+                        EtaTextField(draft.prompt, { draft = draft.copy(prompt = it) }, label = stringResource(R.string.desktop_schedule_field_prompt),
+                            modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 6,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default))
                     }
-                    TimeField(draft.time) { draft = draft.copy(time = it) }
                 }
-                DesktopScheduleDraft.Kind.Every -> Column {
-                    EtaStepper(stringResource(R.string.desktop_schedule_field_every), draft.every.toIntOrNull() ?: 1, 1..99999,
-                        { draft = draft.copy(every = it.toString()) })
-                    val units = DesktopScheduleDraft.EveryUnit.entries
-                    EtaSegmented(units.map { unitLabel(it) }, units.indexOf(draft.everyUnit), { draft = draft.copy(everyUnit = units[it]) })
-                }
-                DesktopScheduleDraft.Kind.Once -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EtaTextField(draft.date, { draft = draft.copy(date = it.take(10)) }, label = stringResource(R.string.desktop_schedule_field_date),
-                        modifier = Modifier.weight(1.3f), singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
-                    Column(Modifier.weight(1f)) { TimeField(draft.time) { draft = draft.copy(time = it) } }
-                }
-                DesktopScheduleDraft.Kind.Cron -> {
-                    EtaTextField(draft.cron, { draft = draft.copy(cron = it) }, label = stringResource(R.string.desktop_schedule_field_cron),
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
-                    Text(stringResource(R.string.desktop_schedule_cron_hint), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
-                }
+                EtaListGroup(title = stringResource(R.string.desktop_schedule_when)) { ScheduleTiming(schedule, draft) { draft = it } }
+                ScheduleTarget(schedule, draft, sessions, reminders) { draft = it }
+                if (reminders) EtaPreferenceGroupFooter(stringResource(R.string.desktop_schedule_reminders_note))
             }
-
-            EtaPreferenceGroupTitle(stringResource(R.string.desktop_schedule_where), Modifier.padding(top = 4.dp), inset = 16.dp)
-            // DSH 0.2.1 的提醒只能发到已有会话，建好后也不能换会话。
-            val targets = if (reminders) listOf("session" to R.string.desktop_schedule_target_session) else listOf(
-                    "new_once" to R.string.desktop_schedule_target_new_once,
-                    "new" to R.string.desktop_schedule_target_new,
-                    "session" to R.string.desktop_schedule_target_session,
-                )
-            if (!reminders) EtaOverlayDropdownPreference(title = stringResource(R.string.desktop_schedule_where),
-                items = targets.map { stringResource(it.second) }, selectedIndex = targets.indexOfFirst { it.first == draft.targetKind },
-                onSelectedIndexChange = { draft = draft.copy(targetKind = targets[it].first) })
-            if (reminders && schedule != null) {
-                Text(listOfNotNull(schedule.target.sessionId?.let { id -> sessions.rows.firstOrNull { it.id == id }?.title?.takeIf(String::isNotBlank) },
-                    stringResource(R.string.desktop_schedule_reminders_fixed)).joinToString(" · "),
-                    style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
-            } else if (draft.targetKind == "session") {
-                if (pickable.isEmpty()) {
-                    Text(stringResource(R.string.desktop_schedule_no_sessions), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
-                } else EtaListGroup(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                        pickable.forEachIndexed { index, row ->
-                            if (index > 0) EtaPreferenceDivider(false)
-                            EtaCheckmarkRow(
-                                title = row.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled),
-                                selected = draft.sessionId == row.id,
-                                onClick = { draft = draft.copy(sessionId = row.id) },
-                            )
-                        }
-                    }
-                }
-            } else if (workspaces.size > 1 || (workspaces.isNotEmpty() && draft.cwd == null)) {
-                Text(stringResource(R.string.desktop_schedule_cwd), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
-                Column(Modifier.fillMaxWidth()) {
-                    workspaces.forEach { workspace ->
-                        EtaCheckmarkRow(workspace.title.ifBlank { workspace.path.substringAfterLast('/') }, draft.cwd == workspace.path,
-                            { draft = draft.copy(cwd = if (draft.cwd == workspace.path) null else workspace.path) })
-                    }
-                }
+            problem?.let {
+                Text(it, Modifier.padding(horizontal = 32.dp, vertical = 8.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText)
             }
-            if (reminders) Text(stringResource(R.string.desktop_schedule_reminders_note), style = EtaTheme.type.caption,
-                color = EtaTheme.colors.textTertiary)
-            problem?.let { Text(it, style = EtaTheme.type.footnote, color = EtaTheme.colors.dangerText) }
             MiuixDialogActions(
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 confirmText = stringResource(R.string.action_save),
                 onCancel = onDismiss,
                 onConfirm = ::save,
@@ -550,11 +489,92 @@ internal fun DesktopScheduleEditor(schedule: DesktopSchedule?, onDismiss: () -> 
     }
 }
 
+/** 什么时候执行：先选方式，下面跟着这种方式要填的那几样。 */
 @Composable
-private fun TimeField(value: String, onChange: (String) -> Unit) {
-    EtaTextField(value, { onChange(it.take(5)) }, label = stringResource(R.string.desktop_schedule_field_time),
-        modifier = Modifier.fillMaxWidth(), singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
+private fun ScheduleTiming(schedule: DesktopSchedule?, draft: DesktopScheduleDraft, onChange: (DesktopScheduleDraft) -> Unit) {
+    val kinds = DesktopScheduleDraft.Kind.entries
+    EtaOverlayDropdownPreference(title = stringResource(R.string.schedule_trigger_kind),
+        items = kinds.map { kindLabel(it) }, selectedIndex = if (draft.keepTiming) -1 else kinds.indexOf(draft.kind),
+        onSelectedIndexChange = { onChange(draft.copy(kind = kinds[it], keepTiming = false)) })
+    EtaPreferenceDivider(hasLeading = false)
+    val clock = remember(draft.time) { runCatching { LocalTime.parse(draft.time.padStart(5, '0')) }.getOrDefault(LocalTime.of(9, 0)) }
+    val date = remember(draft.date) { runCatching { LocalDate.parse(draft.date) }.getOrElse { LocalDate.now() } }
+    val setTime = { hour: Int, minute: Int -> onChange(draft.copy(time = "%02d:%02d".format(Locale.ROOT, hour, minute))) }
+    if (draft.keepTiming && schedule != null) {
+        Text(stringResource(R.string.desktop_schedule_keep_timing, DesktopScheduleText.rule(LocalResources.current, schedule)),
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+    } else when (draft.kind) {
+        DesktopScheduleDraft.Kind.Daily -> EtaInlineDateTime(stringResource(R.string.scheduled_editor_trigger_time),
+            null, clock.hour, clock.minute, onTime = setTime)
+        DesktopScheduleDraft.Kind.Weekly -> {
+            EtaWeekdayPicker(draft.weekdays, onToggle = { day ->
+                onChange(draft.copy(weekdays = if (day in draft.weekdays) draft.weekdays - day else draft.weekdays + day))
+            })
+            EtaPreferenceDivider(hasLeading = false)
+            EtaInlineDateTime(stringResource(R.string.scheduled_editor_trigger_time), null, clock.hour, clock.minute, onTime = setTime)
+        }
+        DesktopScheduleDraft.Kind.Every -> Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EtaStepper(stringResource(R.string.desktop_schedule_field_every), draft.every.toIntOrNull() ?: 1, 1..99999,
+                { onChange(draft.copy(every = it.toString())) })
+            val units = DesktopScheduleDraft.EveryUnit.entries
+            EtaSegmented(units.map { unitLabel(it) }, units.indexOf(draft.everyUnit), { onChange(draft.copy(everyUnit = units[it])) })
+        }
+        DesktopScheduleDraft.Kind.Once -> EtaInlineDateTime(stringResource(R.string.scheduled_editor_trigger_time), date, clock.hour, clock.minute,
+            onDate = { onChange(draft.copy(date = it.toString())) }, onTime = setTime)
+        DesktopScheduleDraft.Kind.Cron -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            EtaTextField(draft.cron, { onChange(draft.copy(cron = it)) }, label = stringResource(R.string.desktop_schedule_field_cron),
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done))
+            Text(stringResource(R.string.desktop_schedule_cron_hint), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        }
+    }
+}
+
+/** 发到哪里：新会话（可以挑工作区）或已有的会话。DSH 0.2.1 的提醒只能发到已有会话，建好后也不能换会话。 */
+@Composable
+private fun ScheduleTarget(schedule: DesktopSchedule?, draft: DesktopScheduleDraft, sessions: DesktopSessionsState, reminders: Boolean,
+    onChange: (DesktopScheduleDraft) -> Unit) {
+    val targets = listOf(
+        "new_once" to R.string.desktop_schedule_target_new_once,
+        "new" to R.string.desktop_schedule_target_new,
+        "session" to R.string.desktop_schedule_target_session,
+    )
+    val pickable = remember(sessions) { sessions.rows.filter { it.listed && !it.archived }.take(30) }
+    val workspaces = sessions.workspaces
+    EtaListGroup(title = if (reminders) stringResource(R.string.desktop_schedule_where) else null) {
+        if (!reminders) EtaOverlayDropdownPreference(title = stringResource(R.string.desktop_schedule_where),
+            items = targets.map { stringResource(it.second) }, selectedIndex = targets.indexOfFirst { it.first == draft.targetKind },
+            onSelectedIndexChange = { onChange(draft.copy(targetKind = targets[it].first)) })
+        if (reminders && schedule != null) {
+            Text(listOfNotNull(schedule.target.sessionId?.let { id -> sessions.rows.firstOrNull { it.id == id }?.title?.takeIf(String::isNotBlank) },
+                stringResource(R.string.desktop_schedule_reminders_fixed)).joinToString(" · "),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+        } else if (draft.targetKind == "session") {
+            if (!reminders) EtaPreferenceDivider(hasLeading = false)
+            if (pickable.isEmpty()) {
+                Text(stringResource(R.string.desktop_schedule_no_sessions), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+            } else Column(Modifier.heightIn(max = 264.dp).verticalScroll(rememberScrollState())) {
+                pickable.forEachIndexed { index, row ->
+                    if (index > 0) EtaPreferenceDivider(false)
+                    EtaCheckmarkRow(
+                        title = row.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_untitled),
+                        selected = draft.sessionId == row.id,
+                        onClick = { onChange(draft.copy(sessionId = row.id)) },
+                    )
+                }
+            }
+        }
+    }
+    if (!reminders && draft.targetKind != "session" && (workspaces.size > 1 || (workspaces.isNotEmpty() && draft.cwd == null))) {
+        EtaListGroup(title = stringResource(R.string.desktop_schedule_cwd)) {
+            workspaces.forEachIndexed { index, workspace ->
+                if (index > 0) EtaPreferenceDivider(false)
+                EtaCheckmarkRow(workspace.title.ifBlank { workspace.path.substringAfterLast('/') }, draft.cwd == workspace.path,
+                    { onChange(draft.copy(cwd = if (draft.cwd == workspace.path) null else workspace.path)) })
+            }
+        }
+    }
 }
 
 @Composable

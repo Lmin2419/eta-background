@@ -103,11 +103,10 @@ internal fun CharacterEditorScreen(
         }
         item(key = "add-greeting") {
             io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = false, isLast = true) {
-                // 组里最后一行「添加」：主色字的行（苹果「添加…」行的写法），不另起一个按钮。
+                // 组里最后一行「添加」：前面一个加号（和别的「添加」行一样），不另起一个按钮。
                 EtaPreference(
                     title = stringResource(R.string.character_greeting_add_alternate),
-                    titleColor = top.yukonga.miuix.kmp.basic.BasicComponentColors(color = io.github.mangi.eta.ui.theme.EtaTheme.colors.accent,
-                        disabledColor = MiuixTheme.colorScheme.disabledOnSurface),
+                    startAction = { io.github.mangi.eta.ui.components.EtaPreferenceIcon(EtaSymbols.Add) },
                     enabled = !store.busy,
                     onClick = { store.updateDraft { it.withEdits(alternateGreetings = it.alternateGreetings + "") } },
                 )

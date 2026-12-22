@@ -89,6 +89,7 @@
     <string name="scheduled_editor_prompt_label">要 PANG 做什么</string>
     <string name="scheduled_editor_prompt_placeholder">用自然语言描述目标、数据来源和期望输出格式</string>
     <string name="scheduled_editor_section_schedule">运行时间</string>
+    <string name="schedule_trigger_kind">触发方式</string>
     <string name="scheduled_editor_trigger_time">触发时间</string>
     <string name="scheduled_editor_interval_label">间隔周期</string>
     <string name="scheduled_editor_once_delay_label">从现在起延迟</string>
