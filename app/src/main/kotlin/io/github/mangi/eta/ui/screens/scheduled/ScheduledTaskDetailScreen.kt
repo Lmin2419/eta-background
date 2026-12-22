@@ -72,7 +72,7 @@ internal fun ScheduledTaskDetailScreen(
     val runs by remember(context, taskId) { ScheduledTaskRepository.observeRuns(taskId, limit = 50, context = context) }
         .collectAsState(initial = emptyList())
     val activeTaskIds by ScheduledTaskRunner.activeTaskIds.collectAsState()
-    val providers by ProviderRepository.providersFlow().collectAsState(initial = emptyList())
+    val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showClearMemoConfirm by remember { mutableStateOf(false) }
 

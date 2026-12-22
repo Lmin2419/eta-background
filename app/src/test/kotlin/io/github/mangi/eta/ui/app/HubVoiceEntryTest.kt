@@ -66,7 +66,9 @@ class HubVoiceEntryTest {
                 })
                 assertEquals(emptyList<String>(), requests)
                 panel.click(button!!)
-                org.junit.Assert.assertTrue("tap did not request the microphone", waitUntil(45) { requests.isNotEmpty() })
+                org.junit.Assert.assertTrue("tap did not request the microphone; on screen: " + (if (waitUntil(45) { requests.isNotEmpty() }) "" else
+                    panel.nodes().flatMap { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+                        n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.filter { it.isNotBlank() }.joinToString(" / ")), requests.isNotEmpty())
                 panel.advance(20)
                 assertEquals(listOf(android.Manifest.permission.RECORD_AUDIO), requests)
             }) {

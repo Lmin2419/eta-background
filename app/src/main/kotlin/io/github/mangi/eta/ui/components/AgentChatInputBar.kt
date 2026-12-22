@@ -274,8 +274,11 @@ internal fun AgentChatInputBar(
         else { microphoneTapRequest = true; requestMicrophone() }
     }
     val consumeHubDictation = shortcuts.consumeHubDictation
-    LaunchedEffect(consumeHubDictation != null, windowFocused, speechSettings != null) {
-        if (remoteComposer == null && windowFocused && speechSettings != null &&
+    // 用这次组合时的值，不能在协程里再读 speechSettings：它可能刚好在组合之后读完，那时 beginDictation 里的
+    // recognitionEnabled 还是「没读到」的 false，开着语音识别也会被带到语音设置页。
+    val speechSettingsLoaded = speechSettings != null
+    LaunchedEffect(consumeHubDictation != null, windowFocused, speechSettingsLoaded) {
+        if (remoteComposer == null && windowFocused && speechSettingsLoaded &&
             consumeHubDictation?.invoke() == true && !speechState.active) beginDictation()
     }
     var interruptArmed by remember { mutableStateOf(false) }

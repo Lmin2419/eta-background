@@ -209,10 +209,10 @@ internal fun SettingsPageContent(
     val initialProviders = remember { ProviderRepository.cachedProviders() }
     val initialProviderId = remember { RuntimeConfigRepository.cachedSelectedProviderId() }
     val initialModelId = remember { RuntimeConfigRepository.cachedSelectedModelId() }
-    val providers by ProviderRepository.providersFlow().collectAsState(initial = initialProviders)
-    val selectedProviderId by RuntimeConfigRepository.selectedProviderIdFlow()
+    val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = initialProviders)
+    val selectedProviderId by remember { RuntimeConfigRepository.selectedProviderIdFlow() }
         .collectAsState(initial = initialProviderId)
-    val selectedModelId by RuntimeConfigRepository.selectedModelIdFlow()
+    val selectedModelId by remember { RuntimeConfigRepository.selectedModelIdFlow() }
         .collectAsState(initial = initialModelId)
     val selectedProvider = remember(providers, selectedProviderId) {
         providers.find { it.id == selectedProviderId }
@@ -291,7 +291,7 @@ internal fun SettingsPageContent(
     val initialStartupMode = remember {
         RuntimeConfigRepository.cachedStartupConversationMode() ?: StartupConversationMode.DEFAULT
     }
-    val startupConversationMode by RuntimeConfigRepository.startupConversationModeFlow()
+    val startupConversationMode by remember { RuntimeConfigRepository.startupConversationModeFlow() }
         .collectAsState(initial = initialStartupMode)
     val startupConversationModes = StartupConversationMode.entries
     val startupConversationItems = listOf(

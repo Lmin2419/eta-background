@@ -16,13 +16,21 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class AgentRunArchiveStoreTest {
+    // 每条用例一个自己的数据库文件：真 App 启动时的后台任务、上一条用例还没停下的协程都会去开 eta.db，
+    // 共用一个文件会撞上「database is locked」。
+    private val databaseName = "archive-${java.util.UUID.randomUUID()}.db"
     private lateinit var context: Context
 
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
+        EtaDatabase.openForTests(context, databaseName)
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        EtaDatabase.closeForTests(context)
+        context.deleteDatabase(databaseName)
     }
 
     @Test

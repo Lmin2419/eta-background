@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> Unit) {
     val scope = rememberCoroutineScope()
-    val settings by SpeechSettingsRepository.settingsFlow().collectAsState(initial = null)
+    val settings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsState(initial = null)
     val current = settings
 
     MiuixScaffoldPage(

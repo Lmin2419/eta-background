@@ -18,16 +18,25 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class AgentRuntimePreparationFailureTest {
+    // 每条用例一个自己的数据库文件：真 App 启动时的后台任务、上一条用例还没停下的协程都会去开 eta.db，
+    // 共用一个文件会撞上「database is locked」。
+    private val databaseName = "preparation-${java.util.UUID.randomUUID()}.db"
+
     @org.junit.Before
-    fun initializeSettings() {
+    fun setUp() {
         io.github.mangi.eta.data.datastore.SettingsDataStore.init(RuntimeEnvironment.getApplication())
+        EtaDatabase.openForTests(RuntimeEnvironment.getApplication(), databaseName)
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        EtaDatabase.closeForTests(RuntimeEnvironment.getApplication())
+        RuntimeEnvironment.getApplication().deleteDatabase(databaseName)
     }
 
     @Test
     fun cancellationWaitsForEntryPersistenceBeforePublishingTerminalResult() {
         val context = RuntimeEnvironment.getApplication()
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
         val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
         val write = java.util.concurrent.CompletableFuture<Void>()
         try {
@@ -48,15 +57,12 @@ class AgentRuntimePreparationFailureTest {
         } finally {
             write.complete(null)
             serviceController.destroy()
-            EtaDatabase.closeForTests()
         }
     }
 
     @Test
     fun failureWithoutCheckpointIsPersistedBeforeTerminalDelivery() {
         val context = RuntimeEnvironment.getApplication()
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
         val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
         try {
             val delivered = CountDownLatch(1)
@@ -83,7 +89,6 @@ class AgentRuntimePreparationFailureTest {
             assertTrue(AgentRuntimeResultStore.list(context).isEmpty())
         } finally {
             serviceController.destroy()
-            EtaDatabase.closeForTests()
         }
     }
 }

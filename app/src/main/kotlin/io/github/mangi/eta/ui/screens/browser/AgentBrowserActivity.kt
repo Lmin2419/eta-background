@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import io.github.mangi.eta.agent.browser.BrowserSessionRegistry
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
@@ -29,7 +30,7 @@ class AgentBrowserActivity : ComponentActivity() {
         lifecycleScope.launch {
             val initialAppearance = AppearanceSettingsRepository.settings()
             setContent {
-                val appearance by AppearanceSettingsRepository.settingsFlow().collectAsState(initialAppearance)
+                val appearance by remember { AppearanceSettingsRepository.settingsFlow() }.collectAsState(initialAppearance)
                 AgentAppTheme(
                     appearance = appearance,
                     applyInterfaceScale = true,

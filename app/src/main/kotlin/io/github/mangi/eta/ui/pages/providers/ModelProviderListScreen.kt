@@ -78,8 +78,8 @@ internal fun ModelProviderListScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val providers by ProviderRepository.providersFlow().collectAsState(initial = emptyList())
-    val selectedProviderId by RuntimeConfigRepository.selectedProviderIdFlow().collectAsState(initial = null)
+    val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
+    val selectedProviderId by remember { RuntimeConfigRepository.selectedProviderIdFlow() }.collectAsState(initial = null)
     var searchQuery by remember { mutableStateOf("") }
     var providerToDelete by remember { mutableStateOf<ProviderSetting?>(null) }
     // 28.6（跟上游 2fdbc05c）：服务商可以自己排顺序；未启用的默认收起，列表不再被十几家没开的挤满。

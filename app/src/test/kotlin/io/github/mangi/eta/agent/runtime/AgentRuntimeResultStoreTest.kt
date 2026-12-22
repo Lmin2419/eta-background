@@ -23,7 +23,8 @@ class AgentRuntimeResultStoreTest {
         val result = AgentRuntimeWire.RunResult(runId, true, "hello", savingsModelName = "Example · Small", savingsDefaultModelId = "usual")
         AgentRuntimeResultStore.add(context, AgentRuntimeWire.CompletedRun(handoff, result, 1L))
         AgentRunArchiveStore.add(context, AgentRunArchiveStore.ArchivedRun(handoff, emptyList(), result, 1L))
-        EtaDatabase.closeForTests()
+        EtaDatabase.closeForTests(context)
+        EtaDatabase.openForTests(context, databaseName)
         val restored = listOf(AgentRuntimeResultStore.readOwned(context, runId, handoff.payload)!!.result,
             AgentRunArchiveStore.list(context).single { it.result.runId == runId }.result,
             AgentRuntimeResultStore.pendingPage(context).single { it.result.runId == runId }.result)
@@ -48,7 +49,8 @@ class AgentRuntimeResultStoreTest {
         assertTrue(AgentRunCheckpointStore.start(context, request))
         AgentRunArchiveStore.add(context, AgentRunArchiveStore.ArchivedRun(handoff, emptyList(), result, 1L))
         AgentRuntimeResultStore.add(context, AgentRuntimeWire.CompletedRun(handoff, result, 1L))
-        EtaDatabase.closeForTests()
+        EtaDatabase.closeForTests(context)
+        EtaDatabase.openForTests(context, databaseName)
 
         assertEquals(target, AgentRuntimeResultStore.pendingPage(context).single().result.rewriteTargetMessageId)
         assertEquals(target, AgentRuntimeResultStore.readOwned(context, runId, handoff.payload)!!.result.rewriteTargetMessageId)
@@ -81,13 +83,21 @@ class AgentRuntimeResultStoreTest {
         assertEquals("旧版本结果", restored.result.transcript.single().content)
     }
 
+    // 每条用例一个自己的数据库文件：真 App 启动时的后台任务、上一条用例还没停下的协程都会去开 eta.db，
+    // 共用一个文件会撞上「database is locked」。
+    private val databaseName = "result-${java.util.UUID.randomUUID()}.db"
     private lateinit var context: Context
 
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
+        EtaDatabase.openForTests(context, databaseName)
+    }
+
+    @org.junit.After
+    fun tearDown() {
+        EtaDatabase.closeForTests(context)
+        context.deleteDatabase(databaseName)
     }
 
     @Test

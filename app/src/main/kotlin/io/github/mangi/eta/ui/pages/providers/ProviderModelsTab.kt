@@ -163,7 +163,7 @@ internal fun ProviderModelsTab(
 ) {
     val context = LocalContext.current
     val fetchScope = rememberCoroutineScope()
-    val selectedModelId by RuntimeConfigRepository.selectedModelIdFlow().collectAsState(initial = null)
+    val selectedModelId by remember { RuntimeConfigRepository.selectedModelIdFlow() }.collectAsState(initial = null)
     // 28.6（跟上游 2fdbc05c）：模型可以不跟服务商的协议，另走 Responses / Messages / Chat 和自己的地址。
     val providerProtocol = provider.effectiveProtocol()
     val allowProtocolOverride = provider.supportsModelProtocolOverride()

@@ -28,4 +28,14 @@ class LegacyControlAuditTest {
         }.toList()
         assertTrue(hits.joinToString("\n"), hits.isEmpty())
     }
+
+    /** 每次重画都新建一条数据流会让监听一直重启，偶尔漏掉更新（存上了、页面还显示旧值）：流要先 remember。 */
+    @Test fun repositoryFlowsAreRememberedBeforeCollecting() {
+        val root = File("src/main/kotlin")
+        val unremembered = Regex("""by \w+Repository\.\w+Flow\(\)\s*\.collectAsState""")
+        val hits = root.walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            unremembered.findAll(file.readText()).map { "${file.relativeTo(root)}: ${it.value}" }
+        }.toList()
+        assertTrue(hits.joinToString("\n"), hits.isEmpty())
+    }
 }

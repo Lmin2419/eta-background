@@ -50,10 +50,10 @@ internal fun ContextCompactionSettingsScreen(onBack: () -> Unit) {
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val agentPrefs = remember { Prefs.localAgentPreferences() }
-    val providers by ProviderRepository.providersFlow().collectAsState(initial = emptyList())
-    val primaryProviderId by RuntimeConfigRepository.selectedProviderIdFlow().collectAsState(initial = null)
-    val primaryModelId by RuntimeConfigRepository.selectedModelIdFlow().collectAsState(initial = null)
-    val settings by RuntimeConfigRepository.contextCompactionSettingsFlow()
+    val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
+    val primaryProviderId by remember { RuntimeConfigRepository.selectedProviderIdFlow() }.collectAsState(initial = null)
+    val primaryModelId by remember { RuntimeConfigRepository.selectedModelIdFlow() }.collectAsState(initial = null)
+    val settings by remember { RuntimeConfigRepository.contextCompactionSettingsFlow() }
         .collectAsState(initial = ContextCompactionSettings())
     LaunchedEffect(Unit) { RuntimeConfigRepository.ensureDefaults(EtaApp.serviceInstance) }
 
