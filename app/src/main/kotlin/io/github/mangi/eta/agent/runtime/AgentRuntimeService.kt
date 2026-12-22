@@ -1585,7 +1585,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val lp = capsuleParams ?: return
         val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
         val height = minOf(resources.displayMetrics.heightPixels - statusBarHeightPx(),
-            dpToPx(if (heightDp == CAPSULE_COLLAPSED_HEIGHT_DP) maxOf(heightDp, kotlin.math.ceil(18f * fontScale + 28f).toInt())
+            dpToPx(if (heightDp == CAPSULE_COLLAPSED_HEIGHT_DP) io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow.collapsedHeightDp(fontScale)
                 else kotlin.math.ceil(heightDp * fontScale).toInt()))
         val width = capsuleWidthPx(heightDp != CAPSULE_COLLAPSED_HEIGHT_DP)
         if (lp.height == height && lp.width == width) return

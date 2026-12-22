@@ -16,5 +16,6 @@
   <string name="run_indicators_desktop_notification_summary">螢幕上不額外顯示</string>
   <string name="desktop_capsule_one">電腦：%1$s</string>
   <string name="desktop_capsule_many">電腦上 %1$d 個任務</string>
+  <string name="desktop_capsule_open_one">開啟這個會話</string>
   <string name="desktop_capsule_open_all">開啟電腦會話列表</string>
 </resources>

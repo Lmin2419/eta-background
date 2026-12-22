@@ -17,5 +17,6 @@
   <string name="run_indicators_desktop_notification_summary">Nothing extra on screen</string>
   <string name="desktop_capsule_one">Computer: %1$s</string>
   <string name="desktop_capsule_many">%1$d tasks on computer</string>
+  <string name="desktop_capsule_open_one">Open this session</string>
   <string name="desktop_capsule_open_all">Open computer sessions</string>
 </resources>

@@ -16,7 +16,6 @@ import android.os.IBinder
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -31,7 +30,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.DesktopCapsuleTask
-import io.github.mangi.eta.agent.overlay.DesktopTaskCapsule
+import io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.ui.MainActivity
@@ -88,10 +87,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     private val glowShapeWanted = MutableStateFlow<String?>(null)
 
     // ---- 电脑任务胶囊（外观 › 运行提示 › 电脑任务选「悬浮胶囊」，2026122105）----
-    private val capsuleTasks = mutableStateOf<List<DesktopCapsuleTask>>(emptyList())
-    private val capsuleExpanded = mutableStateOf(false)
-    private var capsuleView: ComposeView? = null
-    private var capsuleParams: WindowManager.LayoutParams? = null
+    private var capsule: DesktopCapsuleWindow? = null
 
     private var reminders: DesktopReminders? = null
     private var started = false
@@ -376,94 +372,23 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
 
     /** 有任务就显示（更新列表），没有就收掉。要无障碍浮层或悬浮窗权限，和手机任务的胶囊一样。 */
     private fun updateCapsule(tasks: List<DesktopCapsuleTask>) {
-        capsuleTasks.value = tasks
-        val context = AgentAccessibilityService.current() ?: this
-        val wm = context.getSystemService(WindowManager::class.java) ?: return
         if (tasks.isEmpty()) {
-            capsuleView?.let { view -> runCatching { wm.removeView(view) } }
-            capsuleView = null
-            capsuleParams = null
-            capsuleExpanded.value = false
+            capsule?.update(emptyList())
+            capsule = null
             return
         }
-        val existing = capsuleView
-        if (existing != null) { resizeCapsule(); return }
-        val accessibility = AgentAccessibilityService.current() != null
-        if (!accessibility && !Settings.canDrawOverlays(this)) return
-        val view = overlayView(context) {
-            DesktopTaskCapsule(
-                tasks = capsuleTasks.value,
-                expanded = capsuleExpanded.value,
-                onToggleExpanded = { capsuleExpanded.value = !capsuleExpanded.value; resizeCapsule() },
-                onOpenTask = { id -> openFromCapsule(id) },
-                onOpenList = { openFromCapsule(null) },
-            )
-        }
-        view.setOnTouchListener { _, event ->
-            // 点胶囊外面：收起列表（触摸照常交给下面的应用）。
-            if (event.actionMasked == android.view.MotionEvent.ACTION_OUTSIDE && capsuleExpanded.value) {
-                capsuleExpanded.value = false
-                resizeCapsule()
-            }
-            false
-        }
-        val params = WindowManager.LayoutParams(
-            capsuleWidthPx(),
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (accessibility) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            // 和手机任务的胶囊同一个位置：状态栏下方居中。
-            gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            y = statusBarHeightPx(wm)
-            windowAnimations = 0
-        }
-        runCatching { wm.addView(view, params) }.onSuccess { capsuleView = view; capsuleParams = params }
+        capsule?.takeIf { it.showing }?.let { it.update(tasks); return }
+        val accessibility = AgentAccessibilityService.current()
+        if (accessibility == null && !Settings.canDrawOverlays(this)) return
+        val context = accessibility ?: this
+        val wm = context.getSystemService(WindowManager::class.java) ?: return
+        val type = if (accessibility != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        capsule = DesktopCapsuleWindow(context, wm, type, ::overlayView, ::openFromCapsule).also { it.update(tasks) }
     }
 
-    private fun resizeCapsule() {
-        val view = capsuleView ?: return
-        val params = capsuleParams ?: return
-        val width = capsuleWidthPx()
-        if (params.width == width) return
-        params.width = width
-        val wm = (AgentAccessibilityService.current() ?: this).getSystemService(WindowManager::class.java) ?: return
-        runCatching { wm.updateViewLayout(view, params) }
-    }
-
-    /** 收起时按那句话的长度定宽（160–300dp），展开时最宽 360dp；都不超过屏幕宽度减两边 16dp。 */
-    private fun capsuleWidthPx(): Int {
-        val density = resources.displayMetrics.density
-        val available = (resources.displayMetrics.widthPixels - (32 * density).toInt()).coerceAtLeast(1)
-        if (capsuleExpanded.value) return minOf(available, (360 * density).toInt())
-        val tasks = capsuleTasks.value
-        val label = if (tasks.size == 1) getString(R.string.desktop_capsule_one, tasks.first().title)
-            else getString(R.string.desktop_capsule_many, tasks.size)
-        val paint = android.graphics.Paint().apply {
-            textSize = 13f * density * resources.configuration.fontScale.coerceAtLeast(1f)
-        }
-        return (paint.measureText(label).toInt() + (110 * density).toInt())
-            .coerceIn((160 * density).toInt(), (300 * density).toInt()).coerceAtMost(available)
-    }
-
-    private fun statusBarHeightPx(wm: WindowManager): Int {
-        val fallback = (28 * resources.displayMetrics.density).toInt()
-        return runCatching {
-            wm.currentWindowMetrics.windowInsets
-                .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.displayCutout())
-                .top
-        }.getOrNull()?.takeIf { it > 0 } ?: fallback
-    }
-
-    /** 打开某个电脑会话（[sessionId] 为空时打开电脑会话列表），然后把胶囊收起。 */
+    /** 打开某个电脑会话；[sessionId] 为空时打开电脑会话列表。 */
     private fun openFromCapsule(sessionId: String?) {
-        capsuleExpanded.value = false
-        resizeCapsule()
         val intent = Intent(this, MainActivity::class.java)
             .setAction(DesktopLinkNav.ACTION_OPEN_DESKTOP)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
