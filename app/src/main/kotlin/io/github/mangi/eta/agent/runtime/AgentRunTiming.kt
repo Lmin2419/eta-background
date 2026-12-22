@@ -197,7 +197,8 @@ internal class AgentRunTiming(
 internal object GuiRounds {
     private val lookOnly = setOf("observe_screen", "wait", "wait_for_text", "wait_for_package")
     fun isScreenTool(name: String): Boolean =
-        name in lookOnly || io.github.mangi.eta.agent.tool.AgentToolRequirements.requiresGuiControl(name)
+        name in lookOnly || name == io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME ||
+            io.github.mangi.eta.agent.tool.AgentToolRequirements.requiresGuiControl(name)
     fun isLookOnly(name: String): Boolean = name in lookOnly
 
     /** 22 号方案：这些工具组成的一轮，本地快手层原则上能接（看、等、按编号点 / 长按、滑、按键）。 */

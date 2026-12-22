@@ -68,6 +68,65 @@ class FastLaneSimTest {
         assertTrue("留出题大模型轮数 $holdout > 26", holdout <= 26)
     }
 
+    /**
+     * 第 2 期「做过一次就记住」：第一次每步都问（按标准答案做），[RouteTrail] 记下来；第二次直接交记下的路线。
+     * 模拟里屏幕没变过，数字是上限；真机上界面改版、内容换了会交回。
+     */
+    @Test fun secondTimeFollowsWhatWasLearned() {
+        val routes = JSONObject(File(bench, "routes.json").readText())
+        val sim = FastLaneSim(FastLane())
+        for ((file, limit) in listOf("cases.jsonl" to SECOND_SEEN, "lane_holdout.jsonl" to SECOND_HOLDOUT)) {
+            var first = 0
+            var second = 0
+            var whole = 0
+            val group = tasks(file)
+            val wrong = mutableListOf<String>()
+            for ((task, steps) in group) {
+                val learned = learn(steps)
+                if (learned?.whole == true) whole++
+                val route = learned?.steps?.drop(1) ?: requireNotNull(FastRoute.parse(routes.getJSONObject(task).getJSONArray("blind")))
+                val result = sim.run(task, steps, route, routes.getJSONObject(task).getJSONArray("exact"), holdout = true)
+                first += result.baselineRounds
+                second += result.laneRounds
+                wrong += result.wrong
+                println("[第二次] $task：${result.baselineRounds} → ${result.laneRounds} 轮；" +
+                    "记住 ${learned?.let { FastRouteText.chain(it.steps) } ?: "没记成"}${if (learned?.whole == false) "（前半段）" else ""}；交回 ${result.handBacks}")
+            }
+            println("[第二次 · $file] ${group.size} 个任务：第一次每步都问 $first 轮 → 第二次 $second 轮；整条记住 $whole 个")
+            assertEquals("照记住的路线走不该点错：$wrong", 0, wrong.size)
+            assertTrue("$file 第二次 $second 轮 > $limit", second <= limit)
+        }
+    }
+
+    /** 按标准答案一步步做一遍，像真的工具那样给 [RouteTrail] 看观察和动作。 */
+    private fun learn(steps: List<JSONObject>): RouteTrail.Route? {
+        val trail = RouteTrail()
+        fun see(name: String, args: JSONObject, result: JSONObject) = trail.observe(
+            io.github.mangi.eta.agent.model.AgentModelClient.ToolCall("c", name, args.toString()),
+            io.github.mangi.eta.agent.model.AgentModelClient.ToolResult(result.toString()))
+        see("launch_app", JSONObject().put("package_name", "com.example.app"), JSONObject().put("ok", true).put("package_name", "com.example.app"))
+        for (step in steps) {
+            see("observe_screen", JSONObject(), JSONObject().put("ok", true).put("ui_nodes", raw(step.optJSONArray("nodes"))))
+            val action = step.optJSONObject("action") ?: continue
+            if (action.optString("tool") == "done") break
+            see(action.optString("tool"), JSONObject(action.toString()), JSONObject().put("ok", true))
+        }
+        return trail.route()
+    }
+
+    /** 题目里的精简表还原成工具返回的样子。 */
+    private fun raw(nodes: JSONArray?): JSONArray = JSONArray().also { out ->
+        for (i in 0 until (nodes?.length() ?: 0)) {
+            val node = nodes!!.getJSONObject(i)
+            val f = node.optString("f")
+            out.put(JSONObject().put("index", node.optInt("i")).put("text", node.optString("t")).put("desc", node.optString("d"))
+                .put("class", node.optString("c")).put("view_id", node.optString("id")).put("bounds", node.optString("b"))
+                .put("clickable", 'c' in f).put("long_clickable", 'l' in f).put("scrollable", 's' in f).put("editable", 'e' in f)
+                .put("password", 'p' in f).put("selected", 'x' in f).put("enabled", '-' !in f)
+                .apply { if ('k' in f || 'u' in f) put("checked", 'k' in f) })
+        }
+    }
+
     private fun summary(title: String, results: List<FastLaneSim.Result>): JSONObject {
         val json = JSONObject().put("title", title)
         for ((name, group) in listOf("seen" to results.filter { !it.holdout }, "holdout" to results.filter { it.holdout })) {
@@ -96,5 +155,11 @@ class FastLaneSimTest {
                     .format(pct(0.5), pct(0.9), ms.lastOrNull() ?: 0.0, part.getInt("model_calls"), part.getDouble("model_ms")))
         }
         return json
+    }
+
+    private companion object {
+        // 防倒退：2026-12-22 的结果。每个任务最少 2 轮（给路线 + 核对），下限是 42 和 22。
+        const val SECOND_SEEN = 48
+        const val SECOND_HOLDOUT = 24
     }
 }

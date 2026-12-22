@@ -96,6 +96,10 @@ private fun AgentOverlayState.projectEvent(event: AgentEvent): AgentOverlayState
             .copy(thought = preview, activeTools = updatedTools,
                 latestPlanCallId = if (event.name == PlanTool.NAME) event.toolCallId else latestPlanCallId)
     }
+    is AgentEvent.ToolProgress -> if (activeTools.none { it.callId == event.toolCallId }) this
+        else copy(thought = event.text, activeTools = activeTools.map {
+            if (it.callId == event.toolCallId) it.copy(argsPreview = event.text) else it
+        })
     is AgentEvent.HostedToolStarted -> running(AgentOverlayStatus.HostedToolRunning(event.name), event.round)
 
     // 多个工具并发（如并行 Subagent）时，仅当全部在途工具都结束后才切回思考态。

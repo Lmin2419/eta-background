@@ -3153,6 +3153,7 @@ internal class AgentAppState(
             // 流式增量、Subagent 过程快照与在途用量只刷新当前会话投影，不推进会话时间戳，也不重算侧栏摘要。
             is AgentEvent.AssistantBlockDelta,
             is AgentEvent.SubagentProgress,
+            is AgentEvent.ToolProgress,
             is AgentEvent.UsageReceived,
             -> projectRunEvent(runId, event, updateTimestamp = false, replayEpochMs = replayEpochMs)
             // 后台压缩开始/作废只改输入胶囊旁的小点，不锁输入、不进消息流。

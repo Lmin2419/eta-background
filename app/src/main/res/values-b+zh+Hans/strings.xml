@@ -2008,8 +2008,8 @@
   <plurals name="completion_review_details">
     <item quantity="other">回答前还有 %d 个失败没解决，已让它先排查、能修就修，再给结论。</item>
   </plurals>
-  <string name="light_gui_round_effort_setting">界面操作后少想一点（实验）</string>
-  <string name="light_gui_round_effort_setting_summary">上一轮只是看屏幕、点按或等待时，下一轮改用较低的思考强度，出字更快。只对能选思考档位的模型生效，默认关闭</string>
+  <string name="light_gui_round_effort_setting">界面操作后少想一点</string>
+  <string name="light_gui_round_effort_setting_summary">上一轮只是看屏幕、点按或等待，而且做成了，下一轮就用较低的思考强度，出字更快；没做成时照常想。只对能选思考档位的模型生效</string>
   <string name="settings_keep_screen_on">运行期间保持屏幕常亮</string>
   <string name="assistant_role_status_unset">未设置</string>
   <string name="assistant_role_status_other">其他应用</string>
@@ -2852,6 +2852,17 @@
   <string name="project_working_dir_none_hint">不绑定文件夹，只把相关对话收在一起</string>
     <string name="tool_run_route">按路线操作</string>
     <string name="trace_arg_run_route">按路线操作 · %1$d 步</string>
+    <string name="trace_route_step">第 %1$d/%2$d 步 · %3$s</string>
+    <string name="trace_route_step_open">打开「%1$s」</string>
+    <string name="trace_route_step_tap">点「%1$s」</string>
+    <string name="trace_route_step_on">打开「%1$s」开关</string>
+    <string name="trace_route_step_off">关掉「%1$s」开关</string>
+    <string name="trace_route_step_toggle">切换「%1$s」开关</string>
+    <string name="trace_route_step_type">输入文字</string>
+    <string name="trace_route_step_wait">等「%1$s」出现</string>
+    <string name="trace_route_step_back">返回上一页</string>
+    <string name="trace_route_chain_on">%1$s（开）</string>
+    <string name="trace_route_chain_off">%1$s（关）</string>
     <string name="trace_res_route_done">已走完 %1$d 步</string>
     <string name="trace_res_route_stopped">做了 %1$d 步，第 %2$d 步交回</string>
 </resources>

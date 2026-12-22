@@ -941,6 +941,14 @@ internal object AgentRuntimeWire {
                 event.failureCode?.let { putString("failure_code", it.take(64)) }
             }
 
+            is AgentEvent.ToolProgress -> {
+                putString(KEY_TYPE, "tool_progress")
+                putInt("round", event.round)
+                putString("tool_call_id", event.toolCallId)
+                putString("name", event.name)
+                putString("text", event.text.take(200))
+            }
+
             is AgentEvent.SubagentProgress -> {
                 putString(KEY_TYPE, "subagent_progress")
                 putInt("round", event.round)
@@ -1113,6 +1121,13 @@ internal object AgentRuntimeWire {
             command = bundle.getString("command"),
             timingMs = ToolTimingMetadata.decode(bundle.getString("timing_ms")),
             failureCode = bundle.getString("failure_code"),
+        )
+
+        "tool_progress" -> AgentEvent.ToolProgress(
+            round = bundle.getInt("round"),
+            toolCallId = bundle.getString("tool_call_id").orEmpty(),
+            name = bundle.getString("name").orEmpty(),
+            text = bundle.getString("text").orEmpty(),
         )
 
         "subagent_progress" -> AgentEvent.SubagentProgress(

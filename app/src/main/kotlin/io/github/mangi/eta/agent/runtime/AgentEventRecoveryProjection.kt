@@ -11,6 +11,7 @@ internal fun AgentEvent.replayProjection(): AgentEvent? = when (this) {
 internal fun AgentEvent.recoveryProjection(): AgentEvent? = when (this) {
     is AgentEvent.GuiControlChanged,
     is AgentEvent.SubagentProgress,
+    is AgentEvent.ToolProgress,
     -> null
     else -> replayProjection()
 }

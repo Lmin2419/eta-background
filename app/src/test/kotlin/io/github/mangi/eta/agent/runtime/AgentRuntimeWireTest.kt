@@ -842,6 +842,9 @@ class AgentRuntimeWireTest {
             assertEquals(event, AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(event)))
             assertEquals(event, AgentEventJsonCodec.decode(AgentEventJsonCodec.encode(event)))
         }
+        // 路线走到哪一步只给正在看的界面，不进存档。
+        val progress = AgentEvent.ToolProgress(2, "call_abc", "run_route", "第 2/5 步 · 点「显示」")
+        assertEquals(progress, AgentRuntimeWire.eventFromBundle(AgentRuntimeWire.eventToBundle(progress)))
         val shortEnd = AgentEvent.AssistantBlockEnd(
             round = 1,
             kind = AgentEvent.AssistantBlockKind.THINKING,

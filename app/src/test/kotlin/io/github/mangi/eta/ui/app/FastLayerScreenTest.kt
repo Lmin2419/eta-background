@@ -5,7 +5,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import io.github.mangi.eta.agent.fastlane.FastReplay
 import io.github.mangi.eta.agent.fastlane.FastReplayRunner
+import io.github.mangi.eta.agent.fastlane.FastRoute
+import io.github.mangi.eta.agent.fastlane.FastRouteStats
 import io.github.mangi.eta.agent.fastlane.FastStepStore
+import io.github.mangi.eta.agent.fastlane.LearnedRoutes
+import io.github.mangi.eta.agent.fastlane.RouteTrail
 import io.github.mangi.eta.agent.fastlane.LocalModels
 import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
 import io.github.mangi.eta.ui.components.Stage3TestPanel
@@ -51,10 +55,15 @@ class FastLayerScreenTest {
         DeviceModeScreens.initEnvironment()
         dir = Files.createTempDirectory("fastlane").toFile()
         FastStepStore.useFileForTest(File(dir, "steps.jsonl"))
+        LearnedRoutes.useFileForTest(File(dir, "learned.json"))
+        FastRouteStats.useFileForTest(File(dir, "routes.json"))
+        io.github.mangi.eta.core.AppStrings.init(org.robolectric.RuntimeEnvironment.getApplication())
     }
 
     @After fun tearDown() {
         FastStepStore.useFileForTest(null)
+        LearnedRoutes.useFileForTest(null)
+        FastRouteStats.useFileForTest(null)
         dir.deleteRecursively()
     }
 
@@ -65,6 +74,12 @@ class FastLayerScreenTest {
     @Test fun screenshots() {
         repeat(3) { FastStepStore.append(JSONObject().put("n", it)) }
         val totals = RuntimeDiagnostics.FastTotals(runs = 4, modelMs = 218_000, fastRounds = 31, fastModelMs = 141_000)
+        LearnedRoutes.save("用网易云放周杰伦的晴天", RouteTrail.Route(listOf(FastRoute.Step.Open("com.netease.cloudmusic"),
+            FastRoute.Step.Tap("搜索框"), FastRoute.Step.Type(RouteTrail.TYPED), FastRoute.Step.Tap("搜索")), whole = false))
+        LearnedRoutes.save("把蓝牙关了", RouteTrail.Route(listOf(FastRoute.Step.Open("com.android.settings"),
+            FastRoute.Step.Tap("连接"), FastRoute.Step.Toggle("蓝牙", false)), whole = true))
+        FastRouteStats.record(JSONObject("""{"completed":true,"steps_total":3,"done":[{"did":"open"},{"did":"tap"},{"did":"tap"}]}"""))
+        FastRouteStats.record(JSONObject("""{"completed":false,"steps_total":3,"reason":"NOT_FOUND","done":[{"did":"open"}]}"""))
         listOf(
             Triple("light", false, totals),
             Triple("dark", true, totals),
@@ -80,7 +95,7 @@ class FastLayerScreenTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             val expected = if (stats == null) listOf("还没有数据") else listOf("最近 4 次运行", "218 秒", "31 轮", "141 秒（64%）")
-            (expected + listOf("快手层（实验）", "按路线操作", "记录操作步骤", "已记录 3 步")).forEach { e ->
+            (expected + listOf("快手层（实验）", "按路线操作", "用了 2 次", "屏幕上找不到那个名字", "把蓝牙关了", "连接 › 蓝牙（关）", "只记了前半段")).forEach { e ->
                 assertTrue("fast-layer-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
         }

@@ -81,4 +81,32 @@
     <string name="fast_layer_route_group">Follow routes (experimental)</string>
     <string name="fast_layer_route_title">Follow routes</string>
     <string name="fast_layer_route_summary">The chat\'s own model hands over several steps at once; the phone finds each one by name and taps it, without asking the model every step. It stops and hands back before paying, sending, deleting or signing in, and when a name can\'t be found.</string>
+    <plurals name="fast_layer_route_usage">
+        <item quantity="one">Used once · finished %2$d · about %3$d round trips saved</item>
+        <item quantity="other">Used %1$d times · finished %2$d · about %3$d round trips saved</item>
+    </plurals>
+    <string name="fast_layer_route_usage_title">Usage</string>
+    <string name="fast_layer_route_usage_empty">Not used yet. Turn it on, then ask for something like “turn off Bluetooth in Settings”.</string>
+    <string name="fast_layer_route_usage_reason">Most often handed back because: %1$s (%2$d)</string>
+    <string name="fast_layer_route_reason_not_found">the name was not on screen</string>
+    <string name="fast_layer_route_reason_ambiguous">several items had the same name</string>
+    <string name="fast_layer_route_reason_sensitive">it reached a step you should confirm</string>
+    <string name="fast_layer_route_reason_no_input">no single text box</string>
+    <string name="fast_layer_route_reason_no_switch">no switch on that row</string>
+    <string name="fast_layer_route_reason_not_opened">the app did not come up</string>
+    <string name="fast_layer_route_reason_not_shown">the expected text did not appear</string>
+    <string name="fast_layer_route_reason_no_change">the tap changed nothing</string>
+    <string name="fast_layer_route_reason_not_applied">the switch did not change</string>
+    <string name="fast_layer_route_reason_failed">a tap or a look at the screen failed</string>
+    <string name="fast_layer_learned_group">Remembered routes</string>
+    <string name="fast_layer_learned_empty">Nothing yet. After a phone task succeeds with Follow routes on, the button names it used are kept here, and the next similar task can follow them directly.</string>
+    <string name="fast_layer_learned_footer">Stored only on this phone. Typed text is never kept.</string>
+    <plurals name="fast_layer_learned_times">
+        <item quantity="one">Done once</item>
+        <item quantity="other">Done %1$d times</item>
+    </plurals>
+    <string name="fast_layer_learned_partial">first part only</string>
+    <string name="fast_layer_learned_more">Show all %1$d</string>
+    <string name="fast_layer_learned_clear">Forget all</string>
+    <string name="fast_layer_learned_clear_title">Forget all remembered routes?</string>
 </resources>

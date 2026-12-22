@@ -59,6 +59,8 @@ internal object FastPrompt {
         val left: Int = 0,
         val right: Int = 0,
         val positioned: Boolean = false,
+        /** 确定是搜索框的输入框（第 1c 期）：只有它能替大模型按回车，别的输入框回车可能就是发送。 */
+        val searchBox: Boolean = false,
     )
 
     /** 第 1a 期：屏幕上的候选（和 [build] 里的元素表同一套行）和原编号 → 行的位置。 */
@@ -312,6 +314,7 @@ internal object FastPrompt {
                 left = item.box?.left ?: 0,
                 right = item.box?.right ?: 0,
                 positioned = item.box != null,
+                searchBox = isSearchBox(item),
             )
         }
         owner.forEach { (item, row) -> rowOffset[row]?.let { offsetOf.putIfAbsent(item.index, it) } }
@@ -354,6 +357,13 @@ internal object FastPrompt {
         item.actionable && names.any { it.startsWith("搜索") && it.length > 2 } -> SEARCH_ALIASES
         else -> emptyList()
     }
+
+    /** 从严认搜索框：描述、id 或类名写明是搜索；框里的字只认「搜索」「搜索设置」这类短提示，免得把写着「搜索…」草稿的聊天框也算上。 */
+    private fun isSearchBox(item: Item): Boolean = item.editable && (
+        "搜索" in item.desc || "search" in item.desc.lowercase() ||
+            item.id.lowercase().let { "search" in it || "query" in it } || "Search" in item.className ||
+            item.text.length <= 8 && item.text.lowercase().let { it.startsWith("搜索") || it.startsWith("search") }
+        )
 
     private val SEARCH_ALIASES = listOf("搜索框", "搜索栏")
     private val INPUT_ALIASES = listOf("输入框", "输入栏", "文本框")

@@ -14,13 +14,23 @@ import org.json.JSONObject
  */
 internal object FastRoute {
     sealed interface Step {
-        data class Tap(val name: String, val near: String? = null) : Step
-        data class Toggle(val name: String, val on: Boolean?) : Step
-        data class Type(val text: String, val into: String? = null) : Step
-        data object Back : Step
+        /** 在当前屏幕上找元素去做的步，由 [FastLane.decide] 决定；其余的（[Open]、[Wait]）由执行器自己做。 */
+        sealed interface OnScreen : Step
+        data class Tap(val name: String, val near: String? = null) : OnScreen
+        data class Toggle(val name: String, val on: Boolean?) : OnScreen
+        /** [submit]：写完按回车，只在搜索框里生效（别的输入框回车可能就是发送）。 */
+        data class Type(val text: String, val into: String? = null, val submit: Boolean = false) : OnScreen
+        data object Back : OnScreen
+        /** 打开应用：包名或应用名。 */
+        data class Open(val app: String) : Step
+        /** 等屏幕上出现这段文字。 */
+        data class Wait(val text: String) : Step
     }
 
-    /** `[{"tap":"显示"},{"switch":"蓝牙","on":false},{"type":"…","into":"搜索框"},{"back":true}]`；有看不懂的一步时为 null。 */
+    /**
+     * `[{"open":"设置"},{"tap":"显示"},{"switch":"蓝牙","on":false},{"type":"…","into":"搜索框","submit":true},{"wait":"…"},{"back":true}]`；
+     * 有看不懂的一步时为 null。
+     */
     fun parse(array: JSONArray): List<Step>? = (0 until array.length()).map { position ->
         parseStep(array.optJSONObject(position) ?: return null) ?: return null
     }
@@ -30,9 +40,29 @@ internal object FastRoute {
             ?.let { Step.Tap(it, json.optString("near").trim().takeIf(String::isNotEmpty)) }
         json.has("switch") -> json.optString("switch").trim().takeIf { it.isNotEmpty() }
             ?.let { Step.Toggle(it, if (json.has("on")) json.optBoolean("on") else null) }
-        json.has("type") -> Step.Type(json.optString("type"), json.optString("into").trim().takeIf(String::isNotEmpty))
+        json.has("type") -> Step.Type(json.optString("type"), json.optString("into").trim().takeIf(String::isNotEmpty),
+            submit = json.optBoolean("submit"))
+        json.has("open") -> json.optString("open").trim().takeIf { it.isNotEmpty() }?.let(Step::Open)
+        json.has("wait") -> json.optString("wait").trim().takeIf { it.isNotEmpty() }?.let(Step::Wait)
         json.optBoolean("back") -> Step.Back
         else -> null
+    }
+
+    /** [parse] 反过来：大模型和存档看到的写法。 */
+    fun toJson(steps: List<Step>): JSONArray = JSONArray().also { array ->
+        steps.forEach { step ->
+            array.put(when (step) {
+                is Step.Tap -> JSONObject().put("tap", step.name).apply { step.near?.let { put("near", it) } }
+                is Step.Toggle -> JSONObject().put("switch", step.name).apply { step.on?.let { put("on", it) } }
+                is Step.Type -> JSONObject().put("type", step.text).apply {
+                    step.into?.let { put("into", it) }
+                    if (step.submit) put("submit", true)
+                }
+                is Step.Open -> JSONObject().put("open", step.app)
+                is Step.Wait -> JSONObject().put("wait", step.text)
+                Step.Back -> JSONObject().put("back", true)
+            })
+        }
     }
 }
 
@@ -59,7 +89,7 @@ internal class FastLane(private val picker: FastPicker? = null, private val maxS
     }
 
     /** [scrolled]：为这一步已经往下滑了几次。 */
-    fun decide(nodes: JSONArray?, step: FastRoute.Step, scrolled: Int = 0): Decision {
+    fun decide(nodes: JSONArray?, step: FastRoute.Step.OnScreen, scrolled: Int = 0): Decision {
         val (candidates, _) = FastPrompt.candidates(nodes)
         return when (step) {
             FastRoute.Step.Back -> Decision.Back
@@ -120,6 +150,16 @@ internal class FastLane(private val picker: FastPicker? = null, private val maxS
         }
         if (step.on != null && target.on == step.on) return Decision.Skip(target)
         return Decision.Tap(target, how, modelMs)
+    }
+
+    /** 屏幕上有没有这段文字（输入框里自己写的不算）。 */
+    fun shows(nodes: JSONArray?, text: String): Boolean {
+        val target = normalize(text)
+        if (target.isEmpty() || nodes == null) return false
+        return (0 until nodes.length()).any { position ->
+            val node = nodes.optJSONObject(position) ?: return@any false
+            'e' !in node.optString("f") && (target in normalize(node.optString("t")) || target in normalize(node.optString("d")))
+        }
     }
 
     /** 一行的开关：借了这一行名字的开关；不然是和这一行在同一高度的唯一一个开关；都没有时，行里有不能单点的开关就点这一行。 */

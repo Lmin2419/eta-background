@@ -76,4 +76,30 @@
     <string name="fast_layer_route_group">按路線操作（實驗）</string>
     <string name="fast_layer_route_title">按路線操作</string>
     <string name="fast_layer_route_summary">對話裡的模型一次交幾步，手機按名字逐屏點按，不用每一步都問它。碰到付款、傳送、刪除、登入，或者找不到名字時，會停下交回給它。</string>
+    <plurals name="fast_layer_route_usage">
+        <item quantity="other">用了 %1$d 次 · 走完 %2$d 次 · 大約省了 %3$d 輪提問</item>
+    </plurals>
+    <string name="fast_layer_route_usage_title">使用情況</string>
+    <string name="fast_layer_route_usage_empty">還沒用過。打開後可以說「把藍牙關了」試試。</string>
+    <string name="fast_layer_route_usage_reason">停下最多的原因：%1$s（%2$d 次）</string>
+    <string name="fast_layer_route_reason_not_found">螢幕上找不到那個名字</string>
+    <string name="fast_layer_route_reason_ambiguous">幾個同名分不清</string>
+    <string name="fast_layer_route_reason_sensitive">走到了要你確認的一步</string>
+    <string name="fast_layer_route_reason_no_input">沒有唯一的輸入框</string>
+    <string name="fast_layer_route_reason_no_switch">那一行沒有開關</string>
+    <string name="fast_layer_route_reason_not_opened">應用程式沒打開</string>
+    <string name="fast_layer_route_reason_not_shown">等的文字沒出現</string>
+    <string name="fast_layer_route_reason_no_change">點了沒反應</string>
+    <string name="fast_layer_route_reason_not_applied">開關沒撥過去</string>
+    <string name="fast_layer_route_reason_failed">點按或看螢幕失敗</string>
+    <string name="fast_layer_learned_group">記住的路線</string>
+    <string name="fast_layer_learned_empty">還沒有。開著「按路線操作」做成一次手機任務後，點過的按鈕名字會記在這裡，下次同類的事可以直接照著走。</string>
+    <string name="fast_layer_learned_footer">只存在這台手機上，不記你輸入的文字。</string>
+    <plurals name="fast_layer_learned_times">
+        <item quantity="other">做成 %1$d 次</item>
+    </plurals>
+    <string name="fast_layer_learned_partial">只記了前半段</string>
+    <string name="fast_layer_learned_more">顯示全部 %1$d 條</string>
+    <string name="fast_layer_learned_clear">全部忘掉</string>
+    <string name="fast_layer_learned_clear_title">忘掉所有記住的路線？</string>
 </resources>

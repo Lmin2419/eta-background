@@ -406,7 +406,13 @@ internal class AgentRuntimeRunExecutor(
                 runCatching {
                     runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().fastRouteLane }
                 }.getOrDefault(false)
-            val routeRunner = if (routeLane) io.github.mangi.eta.agent.fastlane.FastRouteRunnerFactory { subCall ->
+            val routeRunner = if (routeLane) io.github.mangi.eta.agent.fastlane.FastRouteRunnerFactory(
+                onProgress = { call, position, total, step ->
+                    acceptEvent(session, AgentEvent.ToolProgress(call.round, call.id, call.name,
+                        io.github.mangi.eta.agent.fastlane.FastRouteText.step(position, total, step)),
+                        archivedEvents, entrySurfaceGuard, checkpointRecorder)
+                },
+            ) { subCall ->
                 // 子调用和大模型自己调用走同一条路：先按当前能力复核，再经路由（前后台、操作权、安全闸）执行。
                 val subArgs = runCatching { JSONObject(subCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
                 AgentToolCapabilities.capture(appContext).unavailableCode(subCall.name, subArgs)?.let { code ->
@@ -604,6 +610,9 @@ internal class AgentRuntimeRunExecutor(
                     runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().fastStepRecording }
                 }.getOrDefault(false)
             ) io.github.mangi.eta.agent.fastlane.FastStepRecorder(request.prompt) else null
+            // 22 号方案第 2 期：开着「按路线操作」时，做成一次就把点过的名字记成路线，下次同类任务附给大模型参考。
+            val routeTrail = if (routeLane && roleplayContext == null) io.github.mangi.eta.agent.fastlane.RouteTrail() else null
+            val recordedTools = (fastRecorder?.wrap(runToolExecutor) ?: runToolExecutor).let { routeTrail?.wrap(it) ?: it }
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
@@ -627,7 +636,12 @@ internal class AgentRuntimeRunExecutor(
                 capabilitiesProvider = { if (savings == null) AgentToolCapabilities.capture(appContext) else AgentToolCapabilities(rootAvailable = false) },
                 prompt = request.prompt,
                 assistantScreenContext = request.assistantScreenContext,
-                extraSystemContext = extraSystemContext,
+                learnedRoutes = if (routeTrail != null) {
+                    runCatching { io.github.mangi.eta.agent.fastlane.LearnedRoutes.hint(request.prompt) }.getOrDefault("")
+                } else "",
+                // 路线工具的用法只告诉主会话（子智能体没有这个工具）。
+                extraSystemContext = if (routeLane) listOf(extraSystemContext, io.github.mangi.eta.agent.fastlane.FastRouteTool.GUIDE)
+                    .filter { it.isNotBlank() }.joinToString("\n\n") else extraSystemContext,
                 toolFilter = if (savings == null) scheduledToolFilter else { _ -> JSONArray() },
                 subagentsDigestProvider = {
                     SubagentSessionStore.formatCompactionDigest(appContext, browserKey)
@@ -635,7 +649,7 @@ internal class AgentRuntimeRunExecutor(
                 onForkHistoryProviderReady = { provider ->
                     forkHistoryProviderRef.set(provider)
                 },
-                toolExecutor = fastRecorder?.wrap(runToolExecutor) ?: runToolExecutor,
+                toolExecutor = recordedTools,
                 images = request.images,
                 history = request.history,
                 runController = runController,
@@ -655,7 +669,7 @@ internal class AgentRuntimeRunExecutor(
                 }.getOrDefault(true),
                 lightGuiRounds = runCatching {
                     runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().lightGuiRoundEffort }
-                }.getOrDefault(false),
+                }.getOrDefault(true),
             ) { event ->
                 timing.accept(event)
                 fastRecorder?.accept(event)
@@ -669,6 +683,10 @@ internal class AgentRuntimeRunExecutor(
                 )
             }
             response = completedResponse
+            // 正常说完话才记；中途停止、出错的不记。
+            if (!runController.isCancelled) runCatching {
+                routeTrail?.route()?.let { io.github.mangi.eta.agent.fastlane.LearnedRoutes.save(request.prompt, it) }
+            }
             AgentRuntimeWire.RunResult(
                 runId = request.runId,
                 ok = true,

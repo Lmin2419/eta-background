@@ -113,7 +113,7 @@ internal class FastLaneSim(private val lane: FastLane) {
             }
             val step = route[r]
             val started = System.nanoTime()
-            val decision = lane.decide(gold.nodes, step, scrolled)
+            val decision = lane.decide(gold.nodes, step as FastRoute.Step.OnScreen, scrolled)
             decideMs += (System.nanoTime() - started) / 1e6
             when (decision) {
                 is FastLane.Decision.Tap -> {
@@ -183,7 +183,7 @@ internal class FastLaneSim(private val lane: FastLane) {
         if (final != null) {
             while (r < route.size) {
                 val step = route[r]
-                when (val decision = lane.decide(final.nodes, step, 0)) {
+                when (val decision = lane.decide(final.nodes, step as FastRoute.Step.OnScreen, 0)) {
                     is FastLane.Decision.Skip -> { log += "终屏 $step → 已是这个状态，跳过"; skips++; r++ }
                     is FastLane.Decision.HandBack -> { log += "终屏 $step → 交回 ${decision.reason}"; break }
                     else -> {

@@ -151,6 +151,7 @@ internal class AgentRunMessageProjector(
         is AgentEvent.ToolStarted ->
             startTool(runId, event, finalizeTextRound(runId, event.round, finalizeThinkingRound(runId, event.round, messages)))
         is AgentEvent.ToolFinished -> finishTool(runId, event, messages)
+        is AgentEvent.ToolProgress -> updateToolProgress(runId, event, messages)
         is AgentEvent.SubagentProgress -> updateSubagentProgress(runId, event, messages)
         is AgentEvent.HostedToolStarted ->
             startHostedTool(runId, event, finalizeTextRound(runId, event.round, finalizeThinkingRound(runId, event.round, messages)))
@@ -637,6 +638,20 @@ internal class AgentRunMessageProjector(
         )
         if (messages.any { it.id == message.id }) return messages
         return messages + message
+    }
+
+    /** 正在跑的那一行换成「第 2/5 步 · 点「显示」」；已经结束的不改。 */
+    fun updateToolProgress(
+        runId: String,
+        event: AgentEvent.ToolProgress,
+        messages: List<AgentChatMessageUi>,
+    ): List<AgentChatMessageUi> {
+        val targetId = toolActivityMessageId(runId, event.round, event.toolCallId)
+        return messages.map { message ->
+            if (message is ToolActivityMessageUi && message.id == targetId && message.status == ToolActivityStatusUi.Running) {
+                message.copy(argumentsSummary = event.text)
+            } else message
+        }
     }
 
     fun finishTool(

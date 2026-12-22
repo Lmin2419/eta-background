@@ -767,7 +767,7 @@ internal fun SettingsPageContent(
                         } })
                 }
                 put(R.string.light_gui_round_effort_setting) { title ->
-                    // 11 号方案实验：点完、等完之后看结果那一轮少想一点，默认关。
+                    // 11 号方案：点完、等完而且做成了，看结果那一轮少想一点；2026122202 起默认开。
                     EtaSwitchPreference(title = title,
                         summary = stringResource(R.string.light_gui_round_effort_setting_summary),
                         checked = appearance.lightGuiRoundEffort,

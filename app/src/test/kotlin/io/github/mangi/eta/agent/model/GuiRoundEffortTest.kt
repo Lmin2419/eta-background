@@ -76,4 +76,13 @@ class GuiRoundEffortTest {
         ).run()
         return seen
     }
+
+    @Test fun failedUnconfirmedOrHandedBackRoundsKeepFullThinking() {
+        fun smooth(content: String) = GuiRoundEffort.smooth(listOf(ToolOutcomeSummary.of("tap_element", content)), listOf(content))
+        assertEquals(true, smooth("""{"ok":true,"after":{}}"""))
+        assertEquals(false, smooth("""{"ok":false,"code":"OBSERVATION_STALE"}"""))
+        assertEquals(false, smooth("""{"ok":true,"outcome":"NO_OBSERVED_CHANGE"}"""))
+        assertEquals(true, smooth("""{"ok":true,"completed":true,"steps_done":3}"""))
+        assertEquals(false, smooth("""{"ok":true,"completed":false,"stopped_at":2,"reason":"NOT_FOUND"}"""))
+    }
 }

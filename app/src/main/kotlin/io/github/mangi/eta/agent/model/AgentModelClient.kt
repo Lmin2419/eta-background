@@ -115,6 +115,8 @@ internal object AgentModelClient {
         roleplayContext: RoleplayRunContext? = null,
         rewriteReply: Boolean = false,
         assistantScreenContext: String = "",
+        /** 本机记住的操作路线，附在这次用户消息后面（不进系统提示，免得废掉历史缓存）。 */
+        learnedRoutes: String = "",
         extraSystemContext: String = "",
         toolFilter: ((JSONArray) -> JSONArray)? = null,
         maxRounds: Int? = null,
@@ -156,6 +158,7 @@ internal object AgentModelClient {
                 initialUser.copy(
                     messageId = initialUserMessageId,
                     isRunStart = true,
+                    learnedRoutes = learnedRoutes,
                 ),
                 assistantScreenContext,
             )

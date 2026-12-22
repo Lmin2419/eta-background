@@ -72,6 +72,8 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
             io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
             io.github.mangi.eta.agent.fastlane.FastStepStore.init(this)
+            io.github.mangi.eta.agent.fastlane.FastRouteStats.init(this)
+            io.github.mangi.eta.agent.fastlane.LearnedRoutes.init(this)
             AppStrings.init(this)
         }
         StartupTrace.step("prefs") { Prefs.initLocal(this) }

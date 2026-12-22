@@ -655,9 +655,12 @@ internal class AgentLocalTools(
                 // when the dispatch outcome is uncertain or the following observation fails.
                 publishedObservation.updateAndGet { it.copy(visualCoordinatesValid = false) }
                 result.put("screenshot_coordinates_valid", false)
+                // 快手层按路线走时要整屏、带位置的节点来对下一步的名字（省掉一次单独观察）；平时只给大模型精简的 30 个。
+                val routeNodes = args.optInt(io.github.mangi.eta.agent.fastlane.FastRouteRunner.AFTER_NODES, 0)
+                val options = if (routeNodes > 0) AFTER_ACTION_OPTIONS.copy(maxNodes = routeNodes) else AFTER_ACTION_OPTIONS
                 val after = runCatching {
-                    screenObservationProvider?.invoke(AFTER_ACTION_OPTIONS) ?: deviceController.observe(
-                        includeScreenshot = false, includeUiTree = true, maxNodes = AFTER_ACTION_OPTIONS.maxNodes)
+                    screenObservationProvider?.invoke(options) ?: deviceController.observe(
+                        includeScreenshot = false, includeUiTree = true, maxNodes = options.maxNodes)
                 }.getOrNull()
                 after?.elementObservation?.let { elements ->
                     // The observation is fresh even if the action outcome is unknown. Never change its error code.
@@ -665,6 +668,11 @@ internal class AgentLocalTools(
                     val summary = AgentAfterActionSummary.build(before, elements)
                     after.content.let { runCatching { JSONObject(it).optJSONObject("keyboard") }.getOrNull() }
                         ?.let { summary.put("keyboard", it) }
+                    if (routeNodes > 0) runCatching { JSONObject(after.content) }.getOrNull()?.let { full ->
+                        listOf("ui_nodes", "focus", "coordinate_contract", "screenshot").forEach { key ->
+                            full.opt(key)?.let { summary.put(key, it) }
+                        }
+                    }
                     result.put("after", summary)
                     changed = before != null && repeatState(elements) != state
                 }

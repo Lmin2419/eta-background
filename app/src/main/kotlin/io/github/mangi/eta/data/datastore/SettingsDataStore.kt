@@ -236,7 +236,8 @@ internal object SettingsDataStore {
     private val APPEARANCE_CAMERA_RING_HEIGHT = floatPreferencesKey("appearance_camera_ring_height_dp")
     private val APPEARANCE_TASK_COMPLETION_ALERTS_ENABLED = booleanPreferencesKey("appearance_task_completion_alerts_enabled")
     private val AGENT_COMPLETION_REVIEW_ENABLED = booleanPreferencesKey("agent_completion_review_enabled")
-    private val AGENT_LIGHT_GUI_ROUND_EFFORT = booleanPreferencesKey("agent_light_gui_round_effort")
+    // 2026122202 起默认开。外观设置每次整份写回，旧键里的 false 多半不是用户关的，换一个键重新算默认。
+    private val AGENT_LIGHT_GUI_ROUND_EFFORT = booleanPreferencesKey("agent_light_gui_round_effort_v2")
     private val AGENT_FAST_STEP_RECORDING = booleanPreferencesKey("agent_fast_step_recording")
     private val AGENT_FAST_ROUTE_LANE = booleanPreferencesKey("agent_fast_route_lane")
     private val AGENT_FAST_LAYER_MODEL = stringPreferencesKey("agent_fast_layer_model")
@@ -473,7 +474,7 @@ internal object SettingsDataStore {
             cameraRingHeightDp = this[APPEARANCE_CAMERA_RING_HEIGHT] ?: 0f,
             taskCompletionAlertsEnabled = this[APPEARANCE_TASK_COMPLETION_ALERTS_ENABLED] ?: true,
             completionReviewEnabled = this[AGENT_COMPLETION_REVIEW_ENABLED] ?: true,
-            lightGuiRoundEffort = this[AGENT_LIGHT_GUI_ROUND_EFFORT] ?: false,
+            lightGuiRoundEffort = this[AGENT_LIGHT_GUI_ROUND_EFFORT] ?: true,
             fastStepRecording = this[AGENT_FAST_STEP_RECORDING] ?: false,
             fastLayerModel = this[AGENT_FAST_LAYER_MODEL].orEmpty(),
             fastRouteLane = this[AGENT_FAST_ROUTE_LANE] ?: false,

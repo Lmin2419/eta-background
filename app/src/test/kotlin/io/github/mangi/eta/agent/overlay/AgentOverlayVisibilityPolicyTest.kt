@@ -44,6 +44,16 @@ class AgentOverlayVisibilityPolicyTest {
     }
 
     @Test
+    fun routeCountsAsForegroundWorkOnlyWhenTheOverlayWasReallyUsed() {
+        val finished = AgentEvent.ToolFinished(1, "route-1", "run_route", "已走完 3 步", 0, 0, success = true)
+        assertFalse(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished, true))
+        assertTrue(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished, true, true))
+        // 单步工具照旧，不看浮窗。
+        val tapped = AgentEvent.ToolFinished(1, "tap-1", "tap_element", "完成", 0, 0, success = true)
+        assertTrue(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(tapped, true))
+    }
+
+    @Test
     fun backgroundToolsAndReleaseHaveNoForegroundSideEffects() {
         listOf("terminal", "terminal_job", "read_file", "browser_use", "web_search", "release_gui", "get_current_context")
             .forEach { name ->

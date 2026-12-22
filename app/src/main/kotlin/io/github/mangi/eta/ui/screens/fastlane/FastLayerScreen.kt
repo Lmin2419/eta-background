@@ -26,15 +26,21 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.fastlane.FastReplay
 import io.github.mangi.eta.agent.fastlane.FastReplayRunner
+import io.github.mangi.eta.agent.fastlane.FastRouteStats
+import io.github.mangi.eta.agent.fastlane.FastRouteText
 import io.github.mangi.eta.agent.fastlane.FastStepStore
+import io.github.mangi.eta.agent.fastlane.LearnedRoutes
 import io.github.mangi.eta.agent.fastlane.LocalModels
 import io.github.mangi.eta.agent.fastlane.LocalScorerNative
 import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.EtaArrowPreference
+import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaListGroup
+import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
+import io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaToastCenter
@@ -46,13 +52,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import java.util.Locale
 
 /**
- * 22 号方案「快手层（实验）」：能省多少（0a）、记录操作步骤（0a）、本地模型下载 / 导入与离线回放（0b）。
- * 还不接手真正的任务。
+ * 22 号方案「快手层（实验）」：按路线操作（1b、1c）、记住的路线（第 2 期）、能省多少（0a）、
+ * 记录操作步骤（0a）、本地模型下载 / 导入与离线回放（0b，本地模型不接手真正的任务）。
  */
 @Composable
 internal fun FastLayerScreen(
@@ -75,6 +82,19 @@ internal fun FastLayerScreen(
     val recent by produceState<RuntimeDiagnostics.FastTotals?>(null) {
         value = withContext(Dispatchers.IO) { totals?.invoke() ?: RuntimeDiagnostics.fastTotals(context) }
     }
+    val routeVersion by FastRouteStats.changes.collectAsState()
+    val routes by produceState(FastRouteStats.Totals(), routeVersion) {
+        value = withContext(Dispatchers.IO) { FastRouteStats.totals() }
+    }
+    val learnedVersion by LearnedRoutes.changes.collectAsState()
+    val learned by produceState(emptyList<LearnedRoutes.Entry>(), learnedVersion) {
+        value = withContext(Dispatchers.IO) { LearnedRoutes.all() }
+    }
+    var showAllLearned by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf(false) }
+    fun appName(app: String): String = runCatching {
+        context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(app, 0)).toString()
+    }.getOrDefault(app)
     val states by modelStates.collectAsState()
     val replay by replayState.collectAsState()
     val report by replayReport.collectAsState()
@@ -122,7 +142,52 @@ internal fun FastLayerScreen(
                         AppearanceSettingsRepository.update { it.copy(fastRouteLane = enabled) }
                     } },
                 )
+                EtaPreference(
+                    title = stringResource(R.string.fast_layer_route_usage_title),
+                    summary = if (routes.runs == 0) stringResource(R.string.fast_layer_route_usage_empty)
+                        else listOfNotNull(
+                            pluralStringResource(R.plurals.fast_layer_route_usage, routes.runs, routes.runs, routes.completed, routes.roundsSaved),
+                            routes.topReason?.let { (reason, count) ->
+                                stringResource(R.string.fast_layer_route_usage_reason, stringResource(routeReason(reason)), count)
+                            },
+                        ).joinToString("\n"),
+                    startAction = { EtaPreferenceIcon(EtaSymbols.QueryStats, tint = EtaPreferenceColors.Green) },
+                )
             }
+        }
+        item(key = "learned") {
+            EtaListGroup(title = stringResource(R.string.fast_layer_learned_group)) {
+                if (learned.isEmpty()) {
+                    Text(stringResource(R.string.fast_layer_learned_empty), Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary)
+                    return@EtaListGroup
+                }
+                learned.take(if (showAllLearned) learned.size else LEARNED_SHOWN).forEach { entry ->
+                    EtaPreference(
+                        title = entry.task,
+                        summary = FastRouteText.chain(entry.steps, ::appName) + "\n" + listOfNotNull(
+                            pluralStringResource(R.plurals.fast_layer_learned_times, entry.times, entry.times),
+                            stringResource(R.string.fast_layer_learned_partial).takeIf { !entry.whole },
+                        ).joinToString(" · "),
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Route, tint = EtaPreferenceColors.Orange) },
+                        endActions = {
+                            EtaIconButton(onClick = { scope.launch(Dispatchers.IO) { LearnedRoutes.remove(entry) } }) {
+                                Icon(EtaSymbols.Delete, stringResource(R.string.action_delete), tint = EtaTheme.colors.textTertiary)
+                            }
+                        },
+                    )
+                }
+                if (!showAllLearned && learned.size > LEARNED_SHOWN) EtaArrowPreference(
+                    title = stringResource(R.string.fast_layer_learned_more, learned.size),
+                    onClick = { showAllLearned = true },
+                )
+                EtaArrowPreference(
+                    title = stringResource(R.string.fast_layer_learned_clear),
+                    startAction = { EtaPreferenceIcon(EtaSymbols.DeleteSweep, tint = EtaPreferenceColors.Pink) },
+                    onClick = { confirmForget = true },
+                )
+            }
+            if (learned.isNotEmpty()) EtaPreferenceGroupFooter(stringResource(R.string.fast_layer_learned_footer))
         }
         item(key = "record") {
             EtaListGroup(title = stringResource(R.string.fast_layer_record_group)) {
@@ -243,6 +308,13 @@ internal fun FastLayerScreen(
             onConfirm = { confirmClear = false; scope.launch(Dispatchers.IO) { FastStepStore.clear() } })
     }
 
+    EtaCouiDialog(show = confirmForget, title = stringResource(R.string.fast_layer_learned_clear_title), message = null,
+        onDismissRequest = { confirmForget = false }, closeText = stringResource(R.string.action_cancel)) {
+        MiuixDialogActions(confirmText = stringResource(R.string.fast_layer_learned_clear), destructive = true,
+            onCancel = { confirmForget = false },
+            onConfirm = { confirmForget = false; scope.launch(Dispatchers.IO) { LearnedRoutes.clear() } })
+    }
+
     val dialogId = openModel
     val dialogState = dialogId?.let { states[it] } ?: LocalModels.State.Missing
     val dialogSize = LocalModels.catalog.firstOrNull { it.id == dialogId }?.bytes ?: 0L
@@ -298,6 +370,22 @@ internal fun FastLayerScreen(
             onCancel = { confirmDelete = null },
             onConfirm = { confirmDelete?.let(LocalModels::delete); confirmDelete = null })
     }
+}
+
+/** 记住的路线先显示这么多条。 */
+private const val LEARNED_SHOWN = 5
+
+private fun routeReason(code: String): Int = when (code) {
+    "NOT_FOUND" -> R.string.fast_layer_route_reason_not_found
+    "AMBIGUOUS" -> R.string.fast_layer_route_reason_ambiguous
+    "SENSITIVE" -> R.string.fast_layer_route_reason_sensitive
+    "NO_INPUT" -> R.string.fast_layer_route_reason_no_input
+    "NO_SWITCH" -> R.string.fast_layer_route_reason_no_switch
+    "NOT_OPENED" -> R.string.fast_layer_route_reason_not_opened
+    "NOT_SHOWN" -> R.string.fast_layer_route_reason_not_shown
+    "NO_CHANGE" -> R.string.fast_layer_route_reason_no_change
+    "NOT_APPLIED" -> R.string.fast_layer_route_reason_not_applied
+    else -> R.string.fast_layer_route_reason_failed
 }
 
 private fun percentOf(done: Long, total: Long): Int = if (total <= 0) 0 else ((done * 100) / total).toInt().coerceIn(0, 100)

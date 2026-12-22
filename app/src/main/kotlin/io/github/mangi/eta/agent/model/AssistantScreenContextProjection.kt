@@ -16,15 +16,19 @@ internal object AssistantScreenContextProjection {
 
     /** 仅投影到 Provider 请求，不把自动采集内容拼进用户原话或持久上下文。 */
     fun project(messages: List<AgentMessage>): List<AgentMessage> {
-        if (messages.none { it is AgentMessage.User && it.screenContext.isNotBlank() }) {
+        if (messages.none { it is AgentMessage.User && (it.screenContext.isNotBlank() || it.learnedRoutes.isNotBlank()) }) {
             return messages
         }
         return messages.map { message ->
-            if (message is AgentMessage.User && message.screenContext.isNotBlank()) {
+            if (message is AgentMessage.User && (message.screenContext.isNotBlank() || message.learnedRoutes.isNotBlank())) {
                 message.copy(
-                    parts = message.parts + AgentUserContentPart.Text(HEADER + bound(message.screenContext)),
+                    parts = message.parts + listOfNotNull(
+                        message.screenContext.takeIf { it.isNotBlank() }?.let { AgentUserContentPart.Text(HEADER + bound(it)) },
+                        message.learnedRoutes.takeIf { it.isNotBlank() }?.let { AgentUserContentPart.Text(bound(it)) },
+                    ),
                     structuredContent = true,
                     screenContext = "",
+                    learnedRoutes = "",
                 )
             } else {
                 message

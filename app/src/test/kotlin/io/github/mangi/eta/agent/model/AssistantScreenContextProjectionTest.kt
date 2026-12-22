@@ -95,4 +95,14 @@ class AssistantScreenContextProjectionTest {
         assertEquals(AssistantScreenContextProjection.MAX_CHARS, bounded.length)
         assertTrue(bounded.endsWith("[屏幕上下文已按容量截断]"))
     }
+
+    @Test
+    fun learnedRoutesAreAppendedToTheRequestOnly() {
+        val user = AgentMessage.userText("关蓝牙").copy(learnedRoutes = "旧路线")
+        val projected = AssistantScreenContextProjection.project(listOf(user)).single() as AgentMessage.User
+        org.junit.Assert.assertEquals("关蓝牙|旧路线", projected.plainText("|"))
+        org.junit.Assert.assertEquals("", projected.learnedRoutes)
+        org.junit.Assert.assertEquals("原消息不变", "关蓝牙", user.plainText())
+        org.junit.Assert.assertFalse(AgentConversationCodec.transcript(listOf(user), 0, emptySet()).toString().contains("旧路线"))
+    }
 }

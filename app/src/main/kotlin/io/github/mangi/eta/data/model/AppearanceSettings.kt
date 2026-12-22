@@ -36,7 +36,7 @@ data class AppearanceSettings(
     /** 回答前自动复核（etax/design/10 第一期）：还有没解决的失败时，先让 Agent 复核一次再交卷。 */
     val completionReviewEnabled: Boolean = true,
     /** 11 号方案实验：紧跟在纯界面操作之后的一轮用较低思考强度。默认关。 */
-    val lightGuiRoundEffort: Boolean = false,
+    val lightGuiRoundEffort: Boolean = true,
     /** 22 号方案第 0a 期：记下每一步界面动作和当时的屏幕编号表，给本地小模型回放测试用。默认关，只存在本机。 */
     val fastStepRecording: Boolean = false,
     /** 22 号方案第 0b 期：离线回放用哪个本地模型（`LocalModels` 的编号）；空或没下载时用第一个就绪的。 */

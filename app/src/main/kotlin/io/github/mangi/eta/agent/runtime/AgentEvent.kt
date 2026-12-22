@@ -251,6 +251,17 @@ internal sealed interface AgentEvent {
                 "type=${subagentType.toSafeLogToken()}, chars=${snapshotJson.length}"
     }
 
+    /** 一次工具调用做到哪了（按路线操作：第几步、在点什么）。只改正在跑的那一行，不进恢复存档。 */
+    data class ToolProgress(
+        val round: Int,
+        val toolCallId: String,
+        val name: String,
+        val text: String,
+    ) : AgentEvent {
+        override fun toLogLine(): String =
+            "tool_progress round=$round, name=${name.toSafeLogToken()}, chars=${text.length}"
+    }
+
     data class HostedToolStarted(
         val round: Int,
         val toolCallId: String,

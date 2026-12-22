@@ -76,4 +76,30 @@
     <string name="fast_layer_route_group">按路线操作（实验）</string>
     <string name="fast_layer_route_title">按路线操作</string>
     <string name="fast_layer_route_summary">对话里的模型一次交几步，手机按名字逐屏点按，不用每一步都问它。碰到付款、发送、删除、登录，或者找不到名字时，会停下交回给它。</string>
+    <plurals name="fast_layer_route_usage">
+        <item quantity="other">用了 %1$d 次 · 走完 %2$d 次 · 大约省了 %3$d 轮提问</item>
+    </plurals>
+    <string name="fast_layer_route_usage_title">使用情况</string>
+    <string name="fast_layer_route_usage_empty">还没用过。打开后可以说「把蓝牙关了」试试。</string>
+    <string name="fast_layer_route_usage_reason">停下最多的原因：%1$s（%2$d 次）</string>
+    <string name="fast_layer_route_reason_not_found">屏幕上找不到那个名字</string>
+    <string name="fast_layer_route_reason_ambiguous">几个同名分不清</string>
+    <string name="fast_layer_route_reason_sensitive">走到了要你确认的一步</string>
+    <string name="fast_layer_route_reason_no_input">没有唯一的输入框</string>
+    <string name="fast_layer_route_reason_no_switch">那一行没有开关</string>
+    <string name="fast_layer_route_reason_not_opened">应用没打开</string>
+    <string name="fast_layer_route_reason_not_shown">等的文字没出现</string>
+    <string name="fast_layer_route_reason_no_change">点了没反应</string>
+    <string name="fast_layer_route_reason_not_applied">开关没拨过去</string>
+    <string name="fast_layer_route_reason_failed">点按或看屏幕失败</string>
+    <string name="fast_layer_learned_group">记住的路线</string>
+    <string name="fast_layer_learned_empty">还没有。开着「按路线操作」做成一次手机任务后，点过的按钮名字会记在这里，下次同类的事可以直接照着走。</string>
+    <string name="fast_layer_learned_footer">只存在这台手机上，不记你输入的文字。</string>
+    <plurals name="fast_layer_learned_times">
+        <item quantity="other">做成 %1$d 次</item>
+    </plurals>
+    <string name="fast_layer_learned_partial">只记了前半段</string>
+    <string name="fast_layer_learned_more">显示全部 %1$d 条</string>
+    <string name="fast_layer_learned_clear">全部忘掉</string>
+    <string name="fast_layer_learned_clear_title">忘掉所有记住的路线？</string>
 </resources>

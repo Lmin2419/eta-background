@@ -127,6 +127,12 @@ internal class AgentRuntimeSession(
             }
             return
         }
+        if (projected is AgentEvent.ToolProgress) {
+            // 只留这次调用最新的一步。
+            replayEvents.removeAll { it is AgentEvent.ToolProgress && it.round == projected.round && it.toolCallId == projected.toolCallId }
+            replayEvents += projected
+            return
+        }
         if (projected !is AgentEvent.AssistantBlockDelta) {
             replayEvents += projected
             return

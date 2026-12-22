@@ -386,7 +386,10 @@ internal class AgentLoop(
                 }
 
                 val outcomes = executeToolBatch(round, toolCalls, providerResponse.stopReason)
-                outcomes.forEach { outcomeLog += ToolOutcomeSummary.of(it.call.name, it.result.content) }
+                val summaries = outcomes.map { ToolOutcomeSummary.of(it.call.name, it.result.content) }
+                outcomeLog += summaries
+                // 没做成、没把握或路线走到一半交回时，下一轮要重新想办法，不降思考强度。
+                if (previousRoundAllGui && !GuiRoundEffort.smooth(summaries, outcomes.map { it.result.content })) previousRoundAllGui = false
                 outcomes.forEach { outcome ->
                     collectLocalWebSources(outcome)
                     appendMessage(AgentMessage.toolResult(outcome.call, outcome.result))
