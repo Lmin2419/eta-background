@@ -104,6 +104,20 @@ internal fun hubTabIcon(tab: HubTab): ImageVector = when (tab) {
     HubTab.Images -> EtaSymbols.Image
 }
 
+/** 选中的标签用同一个图标的实心版，没选中的是线条版（32 号方案第 3 节）。 */
+internal fun hubTabSelectedIcon(tab: HubTab): ImageVector = when (tab) {
+    HubTab.Chat -> EtaSymbols.ChatFilled
+    HubTab.Projects -> EtaSymbols.FolderFilled
+    HubTab.Tasks -> EtaSymbols.TaskAltFilled
+    HubTab.Desktop -> EtaSymbols.ComputerFilled
+    HubTab.Scheduled -> EtaSymbols.ScheduleFilled
+    HubTab.Terminal -> EtaSymbols.TerminalFilled
+    HubTab.Characters -> EtaSymbols.ContactsFilled
+    HubTab.Skills -> EtaSymbols.MenuBookFilled
+    HubTab.Memory -> EtaSymbols.NeurologyFilled
+    HubTab.Images -> EtaSymbols.ImageFilled
+}
+
 /**
  * 主页：几个标签 + 底栏（30 号第 3 节：手机在底部、只有图标；宽屏在左侧竖栏）。每个标签的滚动位置等状态各自保留。
  * [tabs] 是底部从左到右的标签（第一个固定「对话」，后三格可换）；[onEditBar] 不为空时长按底栏打开「底部导航」设置。

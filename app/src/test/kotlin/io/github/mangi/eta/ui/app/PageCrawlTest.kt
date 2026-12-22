@@ -100,6 +100,8 @@ class PageCrawlTest {
         }
     }
 
+    @Test fun settingsCategories() = run("settings-categories", *io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }.toTypedArray())
+
     @Test fun settingsAndModels() = run("settings", AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
         AppRoute.ModelProviderNew(NewProviderType.Anthropic), AppRoute.ModelProviderNew(NewProviderType.Gemini),

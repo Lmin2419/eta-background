@@ -1667,7 +1667,14 @@ fun AgentAppRoot(
                     onBack = ::popRoute,
                     permissionHealthState = permissionHealth.permissionHealthState,
                     home = io.github.mangi.eta.ui.app.hub.settingsHomeHeader(homeState, homeActions),
+                    footer = io.github.mangi.eta.ui.app.hub.settingsHomeFooter(homeState, homeActions),
                 )
+            }
+            entry<AppRoute.SettingsCategory>(swipeDismiss = swipeDismiss) { route ->
+                // 认不出的分类（以后改了名字的旧返回栈）退回设置首页，不留空白页。
+                val category = io.github.mangi.eta.ui.SettingsCategory.of(route.key)
+                if (category == null) LaunchedEffect(Unit) { popRoute() }
+                else io.github.mangi.eta.ui.SettingsCategoryScreen(context, category, onNavigate = { pushRoute(it) }, onBack = ::popRoute)
             }
             entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
                 searchState.SaveableStateProvider("results") {

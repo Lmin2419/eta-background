@@ -2,9 +2,8 @@ package io.github.mangi.eta.ui.screens.permissions
 
 import io.github.mangi.eta.ui.components.EtaSymbols
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +65,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         }
     }
     // Stable priority sorting retains all original permission IDs and action routing.
-    val rows = (state.items.filterNot { it.id == "engine" } + engine).sortedBy { if (it.status == PermissionStatusUi.Available) 1 else 0 }
+    val (granted, missing) = state.items.filterNot { it.id == "engine" }.partition { it.status == PermissionStatusUi.Available }
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
         onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
@@ -87,11 +86,23 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                 },
             )
         }
-        items(rows, key = { it.id }) { item ->
-            val engineRow = item.id == "engine"
-            PermissionItemCard(item, checking = engineRow && (engineReady == null || startingEngine),
-                busyLabel = if (engineRow && startingEngine) stringResource(R.string.eta_engine_starting) else null,
-                onActionClick = { if (engineRow) onEngine() else onAction(PermissionHealthAction.OpenItemAction(item.id)) })
+        // 32 号方案：没开的排前面、带说明和按钮；开好的收成一行一项。
+        // 引擎是 App 自己的后台程序，不是一项权限，单独一组，不算进「还没开」的数。
+        item(key = "engine") {
+            EtaListGroup(title = stringResource(R.string.permission_group_engine)) {
+                PermissionRow(engine, checking = engineReady == null || startingEngine,
+                    busyLabel = if (startingEngine) stringResource(R.string.eta_engine_starting) else null, onActionClick = { onEngine() })
+            }
+        }
+        for ((title, rows) in listOf(R.string.permission_group_missing to missing, R.string.permission_group_granted to granted)) {
+            if (rows.isEmpty()) continue
+            item(key = "group-$title") { EtaPreferenceGroupTitle(stringResource(title, rows.size)) }
+            itemsIndexed(rows, key = { _, it -> it.id }) { index, item ->
+                EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == rows.lastIndex, hasLeading = true) {
+                    PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
+                }
+            }
+            item(key = "group-$title-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
         item(key = "engine_smoke_report") { EngineSmokeReportPreference() }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
@@ -99,7 +110,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
 }
 
 @Composable
-private fun PermissionItemCard(item: PermissionHealthItemUi, checking: Boolean, busyLabel: String? = null, onActionClick: () -> Unit) {
+private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyLabel: String? = null, onActionClick: () -> Unit) {
     val icon = when (item.id) {
         "accessibility" -> EtaSymbols.AccessibilityNew
         "overlay" -> EtaSymbols.Layers
@@ -137,35 +148,30 @@ private fun PermissionItemCard(item: PermissionHealthItemUi, checking: Boolean, 
         }) }
     }
     val available = item.status == PermissionStatusUi.Available
-    val statusLabel = when {
-        busyLabel != null -> busyLabel
-        checking -> stringResource(R.string.eta_ready_checking)
-        available -> stringResource(R.string.status_enabled)
-        item.id == "engine" -> stringResource(R.string.eta_engine_not_ready)
-        else -> item.status.label()
+    val busy = busyLabel ?: stringResource(R.string.eta_ready_checking).takeIf { checking }
+    val actionLabel = when (item.id) {
+        "calendar" -> stringResource(R.string.state_ui_to_authorize_762ec4)
+        "notification_policy" -> stringResource(R.string.state_ui_go_to_settings_1f2998)
+        else -> item.primaryActionLabel ?: stringResource(R.string.state_ui_to_open_13ec17)
     }
-    EtaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-        insideMargin = PaddingValues(16.dp), onClick = onActionClick.takeUnless { checking }) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EtaIconTile(icon, tint = EtaTheme.colors.tileGreen)
-                Text(title, Modifier.weight(1f), style = EtaTheme.type.headline)
-                Text(statusLabel,
-                    Modifier.background(if (available) EtaTheme.colors.successSoft else EtaTheme.colors.attentionSoft, EtaTheme.shapes.radiusFull)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = EtaTheme.type.caption, color = if (available) EtaTheme.colors.successText else EtaTheme.colors.attentionText)
+    val enabledLabel = stringResource(R.string.status_enabled)
+    // 字调大以后、或在折叠屏外屏上，按钮放到说明下面，不和文字抢一行。
+    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
+        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 320
+    val button: @Composable () -> Unit = { EtaButton(actionLabel, onActionClick, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small) }
+    EtaPreference(
+        title = title,
+        // 开好的不再解释为什么要开；点一下仍去系统设置里改。
+        summary = summary.takeUnless { available },
+        startAction = { EtaPreferenceIcon(icon) },
+        onClick = onActionClick.takeUnless { checking },
+        endActions = {
+            when {
+                busy != null -> Text(busy, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                available -> top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.CheckCircleFilled, enabledLabel, Modifier.size(22.dp), tint = EtaTheme.colors.success)
+                !stacked -> button()
             }
-            Text(summary, style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
-            // Available rows retain the old tap-to-system-settings action, without a redundant enable button.
-            if (!available) {
-                val actionLabel = when (item.id) {
-                    "calendar" -> stringResource(R.string.state_ui_to_authorize_762ec4)
-                    "notification_policy" -> stringResource(R.string.state_ui_go_to_settings_1f2998)
-                    else -> item.primaryActionLabel ?: stringResource(R.string.state_ui_to_open_13ec17)
-                }
-                EtaButton(actionLabel, onActionClick, enabled = !checking,
-                    kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-            }
-        }
-    }
+        },
+        bottomAction = button.takeIf { stacked && busy == null && !available },
+    )
 }

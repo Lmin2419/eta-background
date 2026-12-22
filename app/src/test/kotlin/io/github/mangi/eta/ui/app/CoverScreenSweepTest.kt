@@ -74,6 +74,8 @@ class CoverScreenSweepTest {
     /** 弹窗多的几页边点边拍：备份的导出导入、新建提供商。 */
     @Test fun popups() = sweep("popups", pages(AppRoute.DataBackup, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible)), clicks = true)
 
+    @Test fun settingsCategories() = sweep("settings-categories", pages(*io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }.toTypedArray()))
+
     @Test fun settings() = sweep("settings", pages(AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible), AppRoute.CommunityCatalog,
         AppRoute.ModelPresets, AppRoute.ConversationTitleSettings, AppRoute.ContextCompactionSettings,

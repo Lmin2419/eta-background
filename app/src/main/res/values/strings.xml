@@ -399,7 +399,7 @@
   <string name="ui_add_attachment_dba9e8">Add attachment</string>
   <string name="ui_clear_all_memory_a43bd3">Clear all memory?</string>
   <string name="ui_about_github_star_title">Source Code</string>
-  <string name="ui_about_github_star_hint">PANG is built on the open-source Eta project. If it helps you, please star Eta on GitHub — it means a lot</string>
+  <string name="ui_about_github_star_hint">Built on the open-source Eta project; a star on GitHub helps its author</string>
   <string name="ui_about_version_title">Version</string>
   <string name="ui_about_update_title">Check for Updates</string>
   <string name="ui_about_update_checking">Checking…</string>
@@ -1868,7 +1868,7 @@
     <string name="desktop_plan_review_open">Review plan</string>
     <string name="eta_ready_checking_line">Checking background abilities…</string>
     <string name="eta_ready_all_line">Background abilities ready</string>
-    <string name="eta_ready_pending_line">%1$d background abilities missing</string>
+    <string name="eta_ready_pending_line">Background abilities missing: %1$d</string>
     <string name="desktop_notice_quiet">Quiet</string>
     <string name="desktop_notice_standard">Standard</string>
     <string name="desktop_notice_quiet_summary">Low priority, folded in the shade.</string>
@@ -2009,13 +2009,13 @@
   </plurals>
   <string name="completion_review_marker">Self-checked before answering</string>
   <string name="completion_review_setting">Self-Check Before Answering</string>
-  <string name="completion_review_setting_summary">When a step failed and wasn\'t fixed, the agent re-checks the error and retries once before giving you its conclusion</string>
+  <string name="completion_review_setting_summary">If a step failed, checks it once more before answering</string>
   <plurals name="completion_review_details">
     <item quantity="one">%d failed step wasn\'t resolved before answering, so it re-checked and retried first.</item>
     <item quantity="other">%d failed steps weren\'t resolved before answering, so it re-checked and retried first.</item>
   </plurals>
   <string name="light_gui_round_effort_setting">Lighter thinking after screen steps</string>
-  <string name="light_gui_round_effort_setting_summary">After a round that only looked at, tapped or waited on the screen and went well, the next round uses a lower reasoning level so it answers sooner. If a step failed it thinks as usual. Only models with selectable levels are affected</string>
+  <string name="light_gui_round_effort_setting_summary">Thinks less right after a tap or screen check that went well, so it moves faster</string>
   <string name="settings_keep_screen_on">Keep Screen On While Running</string>
   <string name="assistant_role_status_unset">Not set</string>
   <string name="assistant_role_status_other">Other app</string>
@@ -2211,15 +2211,15 @@
   <string name="bg_screen_main_wake_scheduled">Scheduled tasks</string>
   <string name="bg_screen_main_wake_always">All tasks</string>
   <string name="bg_screen_main_wake_never_summary">The task stops and tells you; turn the screen on and retry</string>
-  <string name="bg_screen_main_wake_scheduled_summary">Scheduled tasks may turn the screen on while they run; it turns off by itself afterwards</string>
-  <string name="bg_screen_main_wake_always_summary">Any task may turn the screen on while it runs; it turns off by itself afterwards</string>
+  <string name="bg_screen_main_wake_scheduled_summary">Scheduled tasks may turn the screen on; it turns off by itself afterwards</string>
+  <string name="bg_screen_main_wake_always_summary">Any task may turn the screen on; it turns off by itself afterwards</string>
   <string name="task_progress_surface_title">Task Progress</string>
   <string name="task_progress_surface_auto">Automatic</string>
   <string name="task_progress_surface_capsule">Floating capsule</string>
   <string name="task_progress_surface_system">System live updates</string>
-  <string name="task_progress_surface_auto_summary">Uses the system\'s live update (island, fluid cloud) when it shows; uses a floating capsule on Samsung or when the system hides it</string>
-  <string name="task_progress_surface_capsule_summary">A small capsule at the top of the screen shows progress; tap it to pause, add a note or stop. On the lock screen, check the notification</string>
-  <string name="task_progress_surface_system_summary">Only the system\'s live update, no capsule. If the system doesn\'t show live updates, progress stays in the notification shade</string>
+  <string name="task_progress_surface_auto_summary">Uses the system\'s live update when it shows, a floating capsule otherwise</string>
+  <string name="task_progress_surface_capsule_summary">Tap it to pause, add a note or stop</string>
+  <string name="task_progress_surface_system_summary">No capsule; without live updates, check the notification shade</string>
   <string name="task_progress_surface_needs_overlay">Turn on the accessibility service or allow display over other apps so the capsule can appear</string>
   <string name="shizuku_channel_title">Shizuku Fallback</string>
   <string name="shizuku_channel_summary">Without root, use Shizuku (ADB-level access) to grant accessibility, overlay, notifications, background running and similar settings in one tap. It is not root and can\'t start the background engine. After a restart, start Shizuku again; most granted settings stay. While on, PANG turns its accessibility service back on if the system switches it off</string>
@@ -2256,13 +2256,13 @@
   <string name="shizuku_step_exact_alarm">Exact alarms</string>
   <string name="shizuku_step_keep_permissions">Keep permissions when unused</string>
   <string name="wireless_adb_title">One-tap setup without root</string>
-  <string name="wireless_adb_summary">Uses the phone\'s built-in Wireless debugging to turn on accessibility, overlay, notifications, background running and other buried settings in one go. No extra app needed. It isn\'t root; to run the background engine with it, turn on Background Screen Without Root below. Microphone, location and calendar still go through the usual system prompts</string>
+  <string name="wireless_adb_summary">Pair once with the phone\'s built-in Wireless debugging, then turn on accessibility, overlay, notifications and more in one tap. No extra app needed. Microphone, location and calendar still use the system prompts</string>
   <string name="wireless_adb_status_unpaired">Not paired</string>
   <string name="wireless_adb_status_paired">Paired</string>
   <string name="wireless_adb_status_working">Working</string>
   <string name="wireless_adb_steps">1. Turn on Wireless debugging in Developer options\n2. Tap Pair device with pairing code\n3. Enter the 6-digit code in the PANG notification</string>
-  <string name="wireless_adb_paired_auto">Paired. No code needed next time. If Wireless debugging is off, PANG turns it on just for the run and back off afterwards, and turns accessibility back on if the system switches it off. Paired phones can also have system switches such as Bluetooth, dark mode and battery saver flipped directly, without tapping through Settings</string>
-  <string name="wireless_adb_paired_manual">Paired. Turn on Wireless debugging before running setup. Paired phones can also have system switches such as Bluetooth, dark mode and battery saver flipped directly, without tapping through Settings</string>
+  <string name="wireless_adb_paired_auto">Paired. Wireless debugging turns on by itself when needed and off again afterwards. AI can also flip system switches such as Bluetooth, dark mode and battery saver directly</string>
+  <string name="wireless_adb_paired_manual">Paired. Turn on Wireless debugging before running setup. AI can also flip system switches such as Bluetooth, dark mode and battery saver directly</string>
   <string name="wireless_adb_notifications_hint">The pairing code is entered in a PANG notification. Allow notifications first, or use split screen to keep PANG next to Settings</string>
   <string name="wireless_adb_searching">Looking for the pairing port. In Wireless debugging, tap Pair device with pairing code</string>
   <string name="wireless_adb_working">Working…</string>
@@ -2775,8 +2775,6 @@
   <string name="hig_match_number">%1$d / %2$d</string>
   <string name="hig_commands">Commands and Skills</string>
   <string name="hig_reasoning">Thinking Level</string>
-  <string name="hig_frequent">Frequently Used</string>
-  <string name="hig_general">General</string>
   <string name="hig_settings_search">Search Settings</string>
   <string name="hig_desktop_tip">Choose a workspace to start a conversation on your computer.</string>
   <string name="hig_schedule_tip">Tap Add to choose what to run and when.</string>

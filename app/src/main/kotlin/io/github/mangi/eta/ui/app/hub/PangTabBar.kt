@@ -189,7 +189,7 @@ internal fun PangTabBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box {
-                        Icon(hubTabIcon(tab), null, Modifier.size(24.dp),
+                        Icon(if (isSelected) hubTabSelectedIcon(tab) else hubTabIcon(tab), null, Modifier.size(24.dp),
                             tint = if (isSelected) colors.textPrimary else colors.textSecondary)
                         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp)) { PangBadge(badge) }
                     }
@@ -231,7 +231,7 @@ internal fun PangTabRail(tabs: List<HubTab>, selected: HubTab, onTab: (HubTab) -
                     .semantics { contentDescription = label; this.selected = isSelected },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(hubTabIcon(tab), null, Modifier.size(24.dp), tint = if (isSelected) colors.textPrimary else colors.textSecondary)
+                Icon(if (isSelected) hubTabSelectedIcon(tab) else hubTabIcon(tab), null, Modifier.size(24.dp), tint = if (isSelected) colors.textPrimary else colors.textSecondary)
                 if (badge > 0) Box(Modifier.align(Alignment.TopEnd)) { PangBadge(badge) }
             }
         }

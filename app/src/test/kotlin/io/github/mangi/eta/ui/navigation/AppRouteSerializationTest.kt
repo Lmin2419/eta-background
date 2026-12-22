@@ -46,6 +46,7 @@ class AppRouteSerializationTest {
             AppRoute.Permissions,
             AppRoute.SystemEnhance,
             AppRoute.Settings,
+            AppRoute.SettingsCategory("Models"),
             AppRoute.AssistantSettings,
             AppRoute.AppearanceSettings,
             AppRoute.SpeechSettings,

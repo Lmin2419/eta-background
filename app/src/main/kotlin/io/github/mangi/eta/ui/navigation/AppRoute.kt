@@ -88,6 +88,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object Settings : AppRoute
 
+    /** 32 号：设置的二级页；[key] 是 `SettingsCategory` 的名字。 */
+    @Serializable
+    data class SettingsCategory(val key: String) : AppRoute
+
     /** 16.4：设置搜索（主页「我」里进入）。 */
     @Serializable
     data object SettingsSearch : AppRoute

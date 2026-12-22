@@ -21,9 +21,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
 import io.github.mangi.eta.agent.tool.RootRequirement
 import io.github.mangi.eta.ui.components.EtaFeatureCard
-import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
-import io.github.mangi.eta.ui.components.ItemDescriptionDialog
 import io.github.mangi.eta.ui.components.iconForTool
 import io.github.mangi.eta.ui.model.AgentToolsAction
 import io.github.mangi.eta.ui.model.ToolItemUi
@@ -31,7 +29,6 @@ import io.github.mangi.eta.ui.model.actualToolName
 import io.github.mangi.eta.ui.model.toolCardAction
 import io.github.mangi.eta.ui.model.toolCardRequirement
 import top.yukonga.miuix.kmp.basic.Icon
-import io.github.mangi.eta.ui.components.EtaIconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -42,8 +39,9 @@ internal fun ToolCard(
     capabilities: AgentToolCapabilities,
     onAction: (AgentToolsAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** 这一组已经在组上统一说过缺什么权限（[ToolGroupNotice]），行里就不再重复。 */
+    coveredRequirement: String? = null,
 ) {
-    var showDescription by remember(tool.id) { mutableStateOf(false) }
     // 上游 3.4.1：每个本机工具可单独关闭；关闭后不再提供给模型，误调用也会被拒绝。
     var toolEnabled by remember(tool.id) { mutableStateOf(io.github.mangi.eta.config.Prefs.isToolEnabled(tool.id)) }
     val description = if (!rootGranted && tool.id == "terminal") {
@@ -59,33 +57,46 @@ internal fun ToolCard(
         AgentToolsAction.OpenBrowser -> stringResource(R.string.action_open_browser)
         AgentToolsAction.OpenPermissions -> stringResource(R.string.tools_manage_permissions)
         AgentToolsAction.OpenEnhancements -> stringResource(R.string.tools_view_enhancements)
-        else -> stringResource(R.string.ui_view_description)
+        else -> null
     }
     io.github.mangi.eta.ui.components.EtaPreference(
         title = tool.title,
-        summary = listOfNotNull(description, requirementText).joinToString("\n"),
+        summary = listOfNotNull(description, requirementText.takeIf { it != coveredRequirement }).joinToString("\n"),
         modifier = modifier,
-        startAction = { EtaPreferenceIcon(icon = iconForTool(tool.id), tint = EtaPreferenceColors.Green) },
-        onClick = { if (action != null) onAction(action) else showDescription = true },
+        startAction = { EtaPreferenceIcon(icon = iconForTool(tool.id), enabled = requirementText == null || requirementText != coveredRequirement) },
+        onClick = action?.let { { onAction(it) } },
         endActions = {
-            if (action != null) EtaIconButton(onClick = { showDescription = true }) {
-                Icon(EtaSymbols.Info, stringResource(R.string.ui_description_named, tool.title))
-            }
             io.github.mangi.eta.ui.components.EtaSwitch(
                 checked = toolEnabled,
                 onCheckedChange = { enabled ->
                     if (io.github.mangi.eta.config.Prefs.setToolEnabled(tool.id, enabled, io.github.mangi.eta.EtaApp.serviceInstance)) toolEnabled = enabled
                 }, label = tool.title)
         },
-        bottomAction = if (action == null) null else ({ Text(actionText, style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote) }),
+        bottomAction = if (actionText == null || requirementText != null && requirementText == coveredRequirement) null else ({ Text(actionText, style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote) }),
     )
-    if (showDescription) {
-        ItemDescriptionDialog(
-            title = tool.title,
-            description = listOfNotNull(description, requirementText).joinToString("\n\n"),
-            onDismiss = { showDescription = false },
-        )
-    }
+}
+
+/** 一组里至少三个工具缺同一个权限时，返回那条说明和要去的页面；行里不再逐条重复。 */
+@Composable
+internal fun sharedRequirement(tools: List<ToolItemUi>, rootGranted: Boolean, capabilities: AgentToolCapabilities): SharedRequirement? {
+    val texts = tools.map { it to toolRequirementText(it.id, rootGranted, capabilities) }
+    val (text, count) = texts.mapNotNull { it.second }.groupingBy { it }.eachCount().maxByOrNull { it.value } ?: return null
+    if (count < 3) return null
+    val action = toolCardAction(texts.first { it.second == text }.first.id, capabilities) ?: return null
+    return SharedRequirement(text, count, action)
+}
+
+internal class SharedRequirement(val text: String, val count: Int, val action: AgentToolsAction)
+
+@Composable
+internal fun ToolGroupNotice(notice: SharedRequirement, onAction: (AgentToolsAction) -> Unit) {
+    io.github.mangi.eta.ui.components.EtaArrowPreference(
+        title = notice.text,
+        summary = stringResource(R.string.tools_shared_requirement, notice.count),
+        titleColor = top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(color = io.github.mangi.eta.ui.theme.EtaTheme.colors.attentionText),
+        startAction = { Icon(EtaSymbols.Info, null, androidx.compose.ui.Modifier.size(22.dp), tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.attentionText) },
+        onClick = { onAction(notice.action) },
+    )
 }
 
 @Composable

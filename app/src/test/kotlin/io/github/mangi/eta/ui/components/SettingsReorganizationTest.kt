@@ -57,27 +57,23 @@ class SettingsReorganizationTest {
         val groupTitles = mainGroupTitles(context)
 
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
-        val mainPanel = Stage3TestPanel(activity.get()) {
-            TestProviders {
-                EtaAppOverlayHost {
-                    SettingsScreen(activity.get(), onNavigate = {}, onBack = {})
-                }
+        fun texts(content: @Composable () -> Unit): Set<String> {
+            val panel = Stage3TestPanel(activity.get()) { TestProviders { EtaAppOverlayHost { content() } } }
+            return try {
+                panel.advance(40)
+                panel.collectScrollingTexts(maxSteps = 28)
+            } finally {
+                panel.close()
             }
         }
-        try {
-            mainPanel.advance(40)
-            val seen = mainPanel.collectScrollingTexts(maxSteps = 28)
-
-            assertEquals("must expose six HIG directory groups", 6, groupTitles.size)
-            groupTitles.forEach { group ->
-                assertTrue("missing main group: $group. seen=$seen", group in seen)
-            }
-            expectedMain.forEach { title ->
-                assertTrue("missing main legacy item: $title. seen=$seen", title in seen)
-            }
-        } finally {
-            mainPanel.close()
+        // 32 号：首页只有分类；每一项都在某个分类的二级页里。
+        val home = texts { SettingsScreen(activity.get(), onNavigate = {}, onBack = {}) }
+        groupTitles.forEach { group -> assertTrue("missing category: $group. seen=$home", group in home) }
+        val pages = io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.associateWith { category ->
+            texts { io.github.mangi.eta.ui.SettingsCategoryScreen(activity.get(), category, onNavigate = {}, onBack = {}) }
         }
+        val seenAnywhere = home + pages.values.flatten()
+        expectedMain.forEach { title -> assertTrue("missing main legacy item: $title. seen=$pages", title in seenAnywhere) }
 
         val morePanel = Stage3TestPanel(activity.get()) {
             TestProviders {
@@ -100,7 +96,7 @@ class SettingsReorganizationTest {
     }
 
     @Test
-    fun mainRoutesUseRealTapsAndScrollReturnsToTopReadinessArea() {
+    fun categoriesAndRowsOpenWithRealTaps() {
         val context = RuntimeEnvironment.getApplication()
         initEnvironment(context)
 
@@ -119,36 +115,35 @@ class SettingsReorganizationTest {
         }
         try {
             panel.advance(40)
-
-            val moreText = context.getString(R.string.eta_more_assistant_settings)
-            assertTrue("more entry not reachable", panel.scrollDownUntil({ moreText in panel.visibleTexts() }))
-            assertTrue("more entry not tappable", panel.tapText(moreText))
-            assertEquals(AppRoute.AssistantSettings, navigated)
-
-            navigated = null
-            val permissionsText = context.getString(R.string.ui_permission_health_3048bb)
-            assertTrue(
-                "permissions entry not reachable",
-                panel.scrollDownUntil({ permissionsText in panel.visibleTexts() }),
-            )
-            assertTrue("permissions entry not tappable", panel.tapText(permissionsText))
-            assertEquals(AppRoute.Permissions, navigated)
-
-            val sourceCode = context.getString(R.string.ui_about_github_star_title)
-            assertTrue(
-                "source-code row not reachable at bottom",
-                panel.scrollDownUntil({ sourceCode in panel.visibleTexts() }, maxSteps = 36),
-            )
-
-            // 阶段 10：就绪卡标题改为一句状态（检查中 / 全部就绪 / 还差 N 项）。
-            val readinessLines = setOf(context.getString(R.string.eta_ready_checking_line), context.getString(R.string.eta_ready_all_line)) +
-                (0..5).map { context.getString(R.string.eta_ready_pending_line, it) }
-            assertTrue(
-                "top readiness area not restored after dragging back",
-                panel.scrollUpUntil({ panel.visibleTexts().any { it in readinessLines } }, maxSteps = 40),
-            )
+            // 有单独页面的分类直接去那一页，其他的进二级页。
+            for (category in listOf(io.github.mangi.eta.ui.SettingsCategory.Models, io.github.mangi.eta.ui.SettingsCategory.Computer,
+                io.github.mangi.eta.ui.SettingsCategory.Permissions, io.github.mangi.eta.ui.SettingsCategory.About)) {
+                navigated = null
+                val title = context.getString(category.title)
+                assertTrue("category not reachable: $title", panel.scrollDownUntil({ title in panel.visibleTexts() }))
+                assertTrue("category not tappable: $title", panel.tapText(title))
+                assertEquals(category.direct ?: AppRoute.SettingsCategory(category.name), navigated)
+            }
         } finally {
             panel.close()
+        }
+        val rows = Stage3TestPanel(activity.get()) {
+            TestProviders {
+                EtaAppOverlayHost {
+                    io.github.mangi.eta.ui.SettingsCategoryScreen(activity.get(), io.github.mangi.eta.ui.SettingsCategory.Assistant,
+                        onNavigate = { navigated = it }, onBack = {})
+                }
+            }
+        }
+        try {
+            rows.advance(40)
+            navigated = null
+            val moreText = context.getString(R.string.eta_more_assistant_settings)
+            assertTrue("more entry not reachable", rows.scrollDownUntil({ moreText in rows.visibleTexts() }))
+            assertTrue("more entry not tappable", rows.tapText(moreText))
+            assertEquals(AppRoute.AssistantSettings, navigated)
+        } finally {
+            rows.close()
             activity.pause().stop().destroy()
         }
     }
@@ -223,7 +218,7 @@ class SettingsReorganizationTest {
         val before = kotlinx.coroutines.runBlocking { AppearanceSettingsRepository.settings() }
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(activity.get()) {
-            TestProviders { EtaAppOverlayHost { SettingsScreen(activity.get(), {}, {}) } }
+            TestProviders { EtaAppOverlayHost { io.github.mangi.eta.ui.SettingsCategoryScreen(activity.get(), io.github.mangi.eta.ui.SettingsCategory.PhoneTasks, {}, {}) } }
         }
         try {
             panel.advance(40)
@@ -272,7 +267,7 @@ class SettingsReorganizationTest {
             lightPanel.advance(40)
             lightPanel.capture("settings-stage5-after-top")
 
-            val sourceCode = context.getString(R.string.ui_about_github_star_title)
+            val sourceCode = context.getString(R.string.settings_cat_about)
             assertTrue(
                 "light page bottom not reachable",
                 lightPanel.scrollDownUntil({ sourceCode in lightPanel.visibleTexts() }, maxSteps = 36),
@@ -306,7 +301,7 @@ class SettingsReorganizationTest {
         try {
             darkPanel.advance(40)
 
-            val sourceCode = context.getString(R.string.ui_about_github_star_title)
+            val sourceCode = context.getString(R.string.settings_cat_about)
             assertTrue(
                 "dark 200% long page bottom not reachable",
                 darkPanel.scrollDownUntil({ sourceCode in darkPanel.visibleTexts() }, maxSteps = 48),
@@ -345,10 +340,8 @@ class SettingsReorganizationTest {
             .commit()
     }
 
-    private fun mainGroupTitles(context: Context): List<String> = listOf(
-        R.string.ui_model_provider_e8c7f5, R.string.hig_frequent, R.string.eta_settings_capabilities,
-        R.string.eta_settings_background, R.string.hig_general, R.string.ui_about_bed172,
-    ).map { context.getString(it) }
+    private fun mainGroupTitles(context: Context): List<String> =
+        io.github.mangi.eta.ui.SettingsCategory.entries.map { context.getString(it.title) }
 
     /** Hard-coded contract for the 42 legacy settings rows, in the old visual order. */
     private fun expectedTitles(context: Context): List<String> = listOf(

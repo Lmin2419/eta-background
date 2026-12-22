@@ -25,7 +25,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.ui.components.EtaArrowPreference
+import io.github.mangi.eta.ui.SettingsEntryDivider
+import io.github.mangi.eta.ui.SettingsEntryRow
+import io.github.mangi.eta.ui.components.EtaListGroup
+import io.github.mangi.eta.ui.theme.EtaHue
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.GlassIconSize
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -60,25 +63,24 @@ internal class SettingsHomeActions(
     val onOnboarding: () -> Unit,
 )
 
-/** 交给设置页 `header` 的几行（键是列表项的 key）。 */
+/** 交给设置页 `header`：搜索框下面的默认模型卡（键是列表项的 key）。 */
 internal fun settingsHomeHeader(state: SettingsHomeState, actions: SettingsHomeActions): Map<String, @Composable () -> Unit> = mapOf(
-    "home-model" to { Box(Modifier.padding(horizontal = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel, actions.onTasks) } },
+    "home-model" to { Box(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel, actions.onTasks) } },
+)
+
+/** 交给设置页 `footer`：分类下面的用量、底部导航、上手引导。权限的入口和缺几项在「权限与安全」那一行。 */
+internal fun settingsHomeFooter(state: SettingsHomeState, actions: SettingsHomeActions): Map<String, @Composable () -> Unit> = mapOf(
     "home-rows" to { SettingsHomeRows(state, actions) },
 )
 
 @Composable
 private fun SettingsHomeRows(state: SettingsHomeState, actions: SettingsHomeActions) {
-    val pending = state.permissions.items.count { it.status != io.github.mangi.eta.ui.model.PermissionStatusUi.Available }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(EtaTheme.colors.surface)) {
-        EtaArrowPreference(stringResource(R.string.usage_title), summary = stringResource(R.string.usage_summary),
-            startAction = { RowIcon(EtaSymbols.QueryStats) }, onClick = actions.onUsage)
-        EtaArrowPreference(stringResource(R.string.eta_settings_permissions),
-            summary = if (pending > 0) stringResource(R.string.hub_me_permissions_pending, pending) else null,
-            startAction = { RowIcon(EtaSymbols.VerifiedUser) }, onClick = actions.onPermissions)
-        EtaArrowPreference(stringResource(R.string.hub_bar_title), summary = state.barSummary,
-            startAction = { RowIcon(EtaSymbols.Splitscreen) }, onClick = actions.onEditBar)
-        EtaArrowPreference(stringResource(R.string.onboarding_title), summary = stringResource(R.string.hub_me_onboarding_summary),
-            startAction = { RowIcon(EtaSymbols.TouchApp) }, onClick = actions.onOnboarding)
+    EtaListGroup {
+        SettingsEntryRow(stringResource(R.string.usage_title), stringResource(R.string.usage_summary), EtaSymbols.InsightsFilled, EtaHue.Teal, actions.onUsage)
+        SettingsEntryDivider()
+        SettingsEntryRow(stringResource(R.string.hub_bar_title), state.barSummary, EtaSymbols.SplitscreenFilled, EtaHue.Blue, actions.onEditBar)
+        SettingsEntryDivider()
+        SettingsEntryRow(stringResource(R.string.onboarding_title), stringResource(R.string.hub_me_onboarding_summary), EtaSymbols.TouchAppFilled, EtaHue.Coral, actions.onOnboarding)
     }
 }
 
@@ -86,11 +88,6 @@ private fun SettingsHomeRows(state: SettingsHomeState, actions: SettingsHomeActi
 internal fun onboardingDone(state: SettingsHomeState): Boolean {
     fun ok(id: String) = state.permissions.items.firstOrNull { it.id == id }?.status == io.github.mangi.eta.ui.model.PermissionStatusUi.Available
     return state.modelLabel != null && ok("accessibility") && ok("overlay") && ok("root")
-}
-
-@Composable
-private fun RowIcon(icon: ImageVector) {
-    Icon(icon, null, Modifier.padding(end = 12.dp).size(GlassIconSize), tint = EtaTheme.colors.textPrimary)
 }
 
 @Composable

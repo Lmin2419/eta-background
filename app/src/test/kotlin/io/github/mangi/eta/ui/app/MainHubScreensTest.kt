@@ -331,9 +331,10 @@ class MainHubScreensTest {
         }) {
             DeviceModeScreens.SettingsProviders {
                 androidx.compose.foundation.layout.Column {
-                    settingsHomeHeader(SettingsHomeState("示例模型", conversationsToday = 3, tasksRunning = 0, desktopToday = 0,
-                        permissions = permissionSample, barSummary = "Projects · Computer · Tasks", models = models),
-                        SettingsHomeActions({}, { picked = it }, {}, {}, {}, {}, {})).values.forEach { it() }
+                    val home = SettingsHomeState("示例模型", conversationsToday = 3, tasksRunning = 0, desktopToday = 0,
+                        permissions = permissionSample, barSummary = "Projects · Computer · Tasks", models = models)
+                    val actions = SettingsHomeActions({}, { picked = it }, {}, {}, {}, {}, {})
+                    (settingsHomeHeader(home, actions) + io.github.mangi.eta.ui.app.hub.settingsHomeFooter(home, actions)).values.forEach { it() }
                 }
             }
         }

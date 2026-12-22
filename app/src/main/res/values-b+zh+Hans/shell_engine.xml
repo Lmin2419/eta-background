@@ -3,7 +3,7 @@
   <!-- 31.1d 免 Root 后台屏（实验） -->
   <string name="shell_engine_title">免 Root 后台屏</string>
   <string name="shell_engine_badge">实验</string>
-  <string name="shell_engine_summary">经无线调试跑后台引擎，没有 Root 也能让 AI 在看不见的虚拟屏里操作。打开期间无线调试会保持打开；重启手机、或无线调试和 USB 调试都关掉后，引擎会停，需要再启动一次。</string>
+  <string name="shell_engine_summary">没有 Root 也能让 AI 在看不见的虚拟屏里操作。打开期间无线调试一直开着；重启手机后要再启动一次。</string>
   <string name="shell_engine_fallback">不开这项时，AI 在主屏上操作（无障碍），任务照样在后台继续。</string>
   <string name="shell_engine_need_pair">先完成上面的无线调试配对。</string>
   <string name="eta_engine_shell_stopped_summary">后台引擎没有在运行。点「启动引擎」经无线调试启动它（免 Root），大约需要十几秒。</string>

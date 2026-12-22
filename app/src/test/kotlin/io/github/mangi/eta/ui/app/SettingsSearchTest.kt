@@ -81,16 +81,16 @@ class SettingsSearchTest {
     @Test fun aSettingFromEveryMeGroupOpensItsOwnDestination() {
         val app = RuntimeEnvironment.getApplication()
         val rows = listOf(
-            Triple(R.string.ui_model_provider_e8c7f5, R.string.ui_model_provider_e8c7f5, AppRoute.ModelProviders),
-            Triple(R.string.hig_frequent, R.string.compaction_settings_title, AppRoute.ContextCompactionSettings),
-            Triple(R.string.eta_settings_capabilities, R.string.route_skills, AppRoute.Skills),
-            Triple(R.string.eta_settings_capabilities, R.string.settings_tools_list, AppRoute.Tools),
-            Triple(R.string.eta_settings_background, R.string.background_notifications_title, null),
-            Triple(R.string.hig_frequent, R.string.appearance_title, AppRoute.AppearanceSettings),
-            Triple(R.string.eta_settings_capabilities, R.string.eta_more_assistant_settings, AppRoute.AssistantSettings),
-            Triple(R.string.eta_settings_background, R.string.ui_permission_health_3048bb, AppRoute.Permissions),
-            Triple(R.string.hig_general, R.string.data_backup_title, AppRoute.DataBackup),
-            Triple(R.string.ui_about_bed172, R.string.local_crashes_title, AppRoute.LocalDiagnostics),
+            Triple(R.string.settings_cat_models, R.string.ui_model_provider_e8c7f5, AppRoute.ModelProviders),
+            Triple(R.string.settings_conversation_memory, R.string.compaction_settings_title, AppRoute.ContextCompactionSettings),
+            Triple(R.string.settings_cat_tools, R.string.route_skills, AppRoute.Skills),
+            Triple(R.string.settings_cat_tools, R.string.settings_tools_list, AppRoute.Tools),
+            Triple(R.string.settings_cat_phone, R.string.background_notifications_title, null),
+            Triple(R.string.settings_cat_general, R.string.appearance_title, AppRoute.AppearanceSettings),
+            Triple(R.string.settings_cat_assistant, R.string.eta_more_assistant_settings, AppRoute.AssistantSettings),
+            Triple(R.string.settings_cat_permissions, R.string.ui_permission_health_3048bb, AppRoute.Permissions),
+            Triple(R.string.settings_cat_about, R.string.data_backup_title, AppRoute.DataBackup),
+            Triple(R.string.settings_cat_about, R.string.local_crashes_title, AppRoute.LocalDiagnostics),
         )
         val opened = mutableStateOf<AppRoute?>(null)
         DeviceModeScreens.capture("maintenance-settings-destinations", deviceMode = false, act = { panel ->
@@ -198,10 +198,10 @@ class SettingsSearchTest {
     fun smallScreenKeepsTheSelectedResultInViewWhenReturning() {
         val page = mutableStateOf<AppRoute?>(null)
         DeviceModeScreens.capture("settings-search-position", fontScale = 2f, deviceMode = false, act = { panel ->
-            panel.type("通用")
+            panel.type("数据与关于")
             val scroll = panel.nodes().single { it.config.contains(SemanticsActions.ScrollToIndex) }
-            // General contains language, haptics and backup（30 号起没有「界面主题」）。
-            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(3))
+            // 「数据与关于」：标题后第一行就是数据备份。
+            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(1))
             panel.advance(24)
             fun backupTop() = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "数据备份" } == true
@@ -272,7 +272,7 @@ class SettingsSearchTest {
             val shot = DeviceModeScreens.capture("settings-search-controls-$name", dark, scale, deviceMode = false,
                 act = { panel ->
                     panel.type("通用")
-                    assertTrue("通用" in panel.texts())
+                    assertTrue("外观与通用" in panel.texts())
                     assertTrue("触感反馈" in panel.texts())
                 }) {
                 DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}) }

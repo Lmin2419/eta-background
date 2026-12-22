@@ -34,7 +34,8 @@ class HigSweepTest {
         AppRoute.DesktopChat("crawl"), AppRoute.Terminal, AppRoute.CommonTasks, AppRoute.Tasks(), AppRoute.ScheduledTasks,
         AppRoute.ScheduledTaskEditor(), AppRoute.Skills, AppRoute.Memory, AppRoute.Characters, AppRoute.CharacterEditor(),
         AppRoute.CharacterPersona, AppRoute.ImageGenGallery, AppRoute.ImageGenSettings, AppRoute.LinuxEnvironment,
-        AppRoute.SharedFolders, AppRoute.Workspace, AppRoute.Onboarding)
+        AppRoute.SharedFolders, AppRoute.Workspace, AppRoute.Onboarding) +
+        io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }
 
     private fun sweep(name: String, mode: AppearanceThemeMode, preset: AppearanceThemePreset, clicks: Boolean = false) {
         fun apply() = kotlinx.coroutines.runBlocking {

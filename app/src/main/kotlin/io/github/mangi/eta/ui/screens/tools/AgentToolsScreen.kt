@@ -80,10 +80,12 @@ fun AgentToolsScreen(
                 EtaPreferenceGroupTitle(group.title)
             }
             item(key = group.id) {
-                EtaPreferenceGroup(Modifier.padding(horizontal = 16.dp)) {
+                EtaPreferenceGroup {
+                    val shared = sharedRequirement(group.tools, capabilities.root.isGranted, capabilities.tools)
+                    if (shared != null) ToolGroupNotice(shared, onAction)
                     group.tools.forEachIndexed { index, tool ->
-                        if (index > 0) io.github.mangi.eta.ui.components.EtaPreferenceDivider()
-                        ToolCard(tool, capabilities.root.isGranted, capabilities.tools, onAction, Modifier.fillMaxWidth())
+                        if (index > 0 || shared != null) io.github.mangi.eta.ui.components.EtaPreferenceDivider()
+                        ToolCard(tool, capabilities.root.isGranted, capabilities.tools, onAction, Modifier.fillMaxWidth(), shared?.text)
                     }
                 }
             }

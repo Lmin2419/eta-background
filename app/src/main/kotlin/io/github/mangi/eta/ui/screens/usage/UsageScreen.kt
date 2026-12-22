@@ -72,14 +72,16 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
 
     MiuixScaffoldPage(title = stringResource(R.string.usage_title), onBack = onBack) {
         val data = summary ?: return@MiuixScaffoldPage
-        item(key = "today") { TodayCard(data.today) }
-        item(key = "week") { WeekChart(data.days) }
-        item(key = "models") {
+        val empty = data.byModelWeek.isEmpty() && data.days.all { it.second.total == 0L }
+        // 一周都没有记录：给一句话，不画一张空图表。
+        if (empty) item(key = "empty") {
+            io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.usage_empty), summary = stringResource(R.string.usage_empty_summary),
+                icon = EtaSymbols.InsightsFilled)
+        }
+        if (!empty) item(key = "today") { TodayCard(data.today) }
+        if (!empty) item(key = "week") { WeekChart(data.days) }
+        if (data.byModelWeek.isNotEmpty()) item(key = "models") {
             EtaListGroup(title = stringResource(R.string.usage_by_model)) {
-                if (data.byModelWeek.isEmpty()) {
-                    Text(stringResource(R.string.usage_empty), Modifier.padding(16.dp), style = EtaTheme.type.subhead,
-                        color = EtaTheme.colors.textSecondary)
-                }
                 data.byModelWeek.forEach { (model, totals) -> ModelRow(model, totals) }
             }
         }

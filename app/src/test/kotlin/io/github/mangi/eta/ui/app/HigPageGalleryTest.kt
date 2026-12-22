@@ -63,6 +63,7 @@ class HigPageGalleryTest {
             shot.bitmap.recycle()
         }
     }
+    @Test fun settingsCategories() = capture(*io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }.toTypedArray())
     @Test fun settingsAndModels() = capture(AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
         AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
         AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,

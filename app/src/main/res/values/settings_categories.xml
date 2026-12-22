@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 32 号方案：设置首页的分类和二级页的小组名 -->
+<resources>
+    <string name="settings_cat_models">Models &amp; Thinking</string>
+    <string name="settings_cat_models_summary">Providers, presets, reasoning effort</string>
+    <string name="settings_cat_conversation_summary">Launch, titles, replies, memory</string>
+    <string name="settings_cat_tools">Tools &amp; Extensions</string>
+    <string name="settings_cat_tools_summary">Web, images, terminal, skills, MCP</string>
+    <string name="settings_cat_phone">Phone Tasks</string>
+    <string name="settings_cat_phone_summary">Speed, running indicators, notifications, schedules</string>
+    <string name="settings_cat_assistant">Wake &amp; Voice</string>
+    <string name="settings_cat_assistant_summary">Power button, floating assistant, speech</string>
+    <string name="settings_cat_permissions">Permissions &amp; Safety</string>
+    <string name="settings_cat_permissions_summary">System permissions; ask before paying or sending</string>
+    <string name="settings_cat_general">Appearance &amp; General</string>
+    <string name="settings_cat_general_summary">Colors, dark mode, language, haptics</string>
+    <string name="settings_cat_about">Data &amp; About</string>
+    <string name="settings_cat_about_summary">Backup, cleanup, diagnostics, updates</string>
+    <string name="settings_sec_thinking">Thinking</string>
+    <string name="settings_sec_replies">Replies</string>
+    <string name="settings_sec_web">Web &amp; Images</string>
+    <string name="settings_sec_files">Files &amp; Terminal</string>
+    <string name="settings_sec_speed">Speed</string>
+    <string name="settings_sec_running">While Running</string>
+    <string name="settings_sec_notify">Notifications</string>
+    <string name="settings_sec_overlay">Floating Window &amp; Voice</string>
+    <string name="settings_sec_sensitive">Sensitive Actions</string>
+    <string name="settings_sec_system">System Permissions</string>
+    <string name="settings_sec_data">Data</string>
+    <string name="settings_sec_diagnostics">Diagnostics</string>
+    <string name="permission_group_missing">Needs turning on · %1$d</string>
+    <string name="permission_group_granted">Turned on · %1$d</string>
+    <string name="tools_shared_requirement">%1$d tools below are waiting for this</string>
+    <string name="usage_empty_summary">Finish a chat or a task and it shows up here</string>
+    <string name="permission_group_engine">Background engine</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 32 号方案：设置首页的分类和二级页的小组名 -->
+<resources>
+    <string name="settings_cat_models">模型与思考</string>
+    <string name="settings_cat_models_summary">服务商、预设、思考深度</string>
+    <string name="settings_cat_conversation_summary">启动、标题、回复显示、记忆</string>
+    <string name="settings_cat_tools">工具与扩展</string>
+    <string name="settings_cat_tools_summary">上网、生图、终端、技能、MCP</string>
+    <string name="settings_cat_phone">手机任务</string>
+    <string name="settings_cat_phone_summary">提速、运行提示、通知、定时</string>
+    <string name="settings_cat_assistant">唤起与语音</string>
+    <string name="settings_cat_assistant_summary">长按电源键、悬浮窗、听写和朗读</string>
+    <string name="settings_cat_permissions">权限与安全</string>
+    <string name="settings_cat_permissions_summary">系统权限；付款、发送前先问</string>
+    <string name="settings_cat_general">外观与通用</string>
+    <string name="settings_cat_general_summary">配色、深浅色、语言、触感</string>
+    <string name="settings_cat_about">数据与关于</string>
+    <string name="settings_cat_about_summary">备份、清理、诊断、更新</string>
+    <string name="settings_sec_thinking">思考</string>
+    <string name="settings_sec_replies">回复</string>
+    <string name="settings_sec_web">上网与图片</string>
+    <string name="settings_sec_files">文件与终端</string>
+    <string name="settings_sec_speed">提速</string>
+    <string name="settings_sec_running">运行时</string>
+    <string name="settings_sec_notify">通知</string>
+    <string name="settings_sec_overlay">悬浮窗与语音</string>
+    <string name="settings_sec_sensitive">敏感操作</string>
+    <string name="settings_sec_system">系统权限</string>
+    <string name="settings_sec_data">数据</string>
+    <string name="settings_sec_diagnostics">诊断</string>
+    <string name="permission_group_missing">还没开 · %1$d</string>
+    <string name="permission_group_granted">已开好 · %1$d</string>
+    <string name="tools_shared_requirement">下面 %1$d 个工具在等这项权限</string>
+    <string name="usage_empty_summary">聊一次或做完一个任务，这里就有数字了</string>
+    <string name="permission_group_engine">后台引擎</string>
+</resources>

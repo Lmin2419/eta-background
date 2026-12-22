@@ -14,12 +14,13 @@ import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 
 internal data class SettingsGroup(
     val key: String,
+    /** 组标题；0 表示不显示。 */
     @param:StringRes val title: Int,
     val rows: Map<Int, @Composable (String) -> Unit>,
 ) {
     @Composable
     fun Content() {
-        EtaListGroup(title = stringResource(title)) {
+        EtaListGroup(title = if (title == 0) null else stringResource(title)) {
             rows.entries.forEachIndexed { index, (id, content) ->
                 key(id) {
                     if (index > 0) EtaPreferenceDivider()
@@ -68,31 +69,4 @@ internal fun List<SettingsGroup>.matchingSettings(query: String, text: (Int) -> 
         }
     }
     return titleHits + sectionHits
-}
-
-/** Keep row callbacks and visibility predicates identical in the directory and its search index. */
-internal fun List<SettingsGroup>.higDirectory(includeMoved: Boolean): List<SettingsGroup> {
-    val buckets = linkedMapOf(
-        "account" to R.string.ui_model_provider_e8c7f5, "frequent" to R.string.hig_frequent,
-        "capabilities" to R.string.eta_settings_capabilities, "background" to R.string.eta_settings_background,
-        "general" to R.string.hig_general, "about" to R.string.ui_about_bed172)
-    val rows = buckets.mapValues { linkedMapOf<Int, @Composable (String) -> Unit>() }
-    for (group in this) for ((id, content) in group.rows) {
-        if (!includeMoved && id in setOf(R.string.conversation_title_settings_title, R.string.appearance_preset_title)) continue
-        val bucket = when (id) {
-            R.string.ui_model_provider_e8c7f5 -> "account"
-            R.string.route_scheduled_tasks -> "background"
-            R.string.appearance_task_completion_alerts, R.string.appearance_title, R.string.speech_settings_title -> "frequent"
-            R.string.background_diagnostics_title -> "about"
-            else -> when (group.key) {
-                "section_models", "section_conversation_memory" -> "frequent"
-                "section_extensions","section_capabilities","section_assistant" -> "capabilities"
-                "section_background","section_permissions" -> "background"
-                "section_about" -> "about"
-                else -> "general"
-            }
-        }
-        rows.getValue(bucket)[id] = content
-    }
-    return buckets.mapNotNull { (key, title) -> rows.getValue(key).takeIf { it.isNotEmpty() }?.let { SettingsGroup(key, title, it) } }
 }

@@ -20,10 +20,10 @@ internal fun ListEmptyState(title: String, modifier: Modifier = Modifier, summar
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         icon?.let {
-            // 苹果「内容不可用」视图：大号次要色符号，不垫圆底。
-            // 以前垫 surfaceSunken 圆，和分组底同为 #F2F2F7，在设置类页面上整个圆看不见。
-            Icon(it, null, Modifier.size(48.dp), tint = colors.textTertiary)
-            Spacer(Modifier.height(12.dp))
+            // 32 号方案第 3 节：和设置首页的入口同一套底块（出错用石板灰，其他用品牌色）。
+            EtaHueTile(it, if (it === EtaSymbols.Error || it === EtaSymbols.CloudOff) io.github.mangi.eta.ui.theme.EtaHue.Slate
+                else io.github.mangi.eta.ui.theme.EtaHue.Coral, size = 64.dp)
+            Spacer(Modifier.height(16.dp))
         }
         Text(title, style = EtaTheme.type.headline, color = colors.textPrimary, textAlign = TextAlign.Center)
         summary?.let {

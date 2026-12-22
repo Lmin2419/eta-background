@@ -45,7 +45,7 @@ import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaButtonSize
 import io.github.mangi.eta.ui.components.EtaCard
 import io.github.mangi.eta.ui.components.EtaFormField
-import io.github.mangi.eta.ui.components.EtaIconTile
+import io.github.mangi.eta.ui.components.EtaHueTile
 import io.github.mangi.eta.ui.components.EtaSwitch
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.EtaToastCenter
@@ -97,10 +97,11 @@ internal fun NoRootGrantCard(
     }
     val requestLocalNetwork = rememberLocalNetworkPermissionRequest { precheck = WirelessAdb.precheck(context) }
     val title = stringResource(R.string.wireless_adb_title)
-    EtaCard(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
+    Column(modifier) {
+    EtaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                EtaIconTile(EtaSymbols.AdminPanelSettings, tint = EtaTheme.colors.tileBlue)
+                EtaHueTile(EtaSymbols.AdminPanelSettings, io.github.mangi.eta.ui.theme.EtaHue.Coral)
                 Text(title, Modifier.weight(1f), style = EtaTheme.type.headline)
                 val working = adb.phase in WORKING_PHASES
                 StatusChip(
@@ -112,18 +113,21 @@ internal fun NoRootGrantCard(
                     good = adb.paired && !working,
                 )
             }
-            Text(stringResource(R.string.wireless_adb_summary), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+            // 配对好以后不再重复「这是什么」，下面直接说现在能做什么。
+            if (!adb.paired) Text(stringResource(R.string.wireless_adb_summary), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
 
             val problem = precheck ?: adb.problem.takeIf { adb.phase == WirelessAdb.Phase.FAILED }
             when {
                 adb.phase == WirelessAdb.Phase.SEARCHING -> Note(stringResource(R.string.wireless_adb_searching))
                 adb.phase == WirelessAdb.Phase.CODE_NEEDED -> CodeEntry()
                 adb.phase in WORKING_PHASES -> Note(stringResource(R.string.wireless_adb_working))
+                // 还有前提没满足（开发者选项、Wi-Fi、本地网络）时先只说那一件事，步骤等满足了再给。
+                !adb.paired && precheck != null -> Unit
                 !adb.paired -> Note(stringResource(R.string.wireless_adb_steps))
                 else -> Note(stringResource(if (canAutoToggle) R.string.wireless_adb_paired_auto else R.string.wireless_adb_paired_manual))
             }
             // 配对码要在通知里输（离开设置页，有的系统会关掉配对弹窗）；通知被关时提醒，分屏时卡片里也能输。
-            if (!adb.paired && !notificationsOn && adb.phase !in WORKING_PHASES) {
+            if (!adb.paired && precheck == null && !notificationsOn && adb.phase !in WORKING_PHASES) {
                 Note(stringResource(R.string.wireless_adb_notifications_hint), color = EtaTheme.colors.attentionText)
             }
             if (adb.phase == WirelessAdb.Phase.DONE && adb.results.isNotEmpty()) {
@@ -164,9 +168,15 @@ internal fun NoRootGrantCard(
                 }
             }
 
+        }
+    }
+    // 两个可选项另放一张卡：主卡只讲一件事。
+    EtaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ShellEngineSection(paired = adb.paired, checked = shellEngine, onChange = onShellEngineChange)
             ShizukuFallback(onGranted)
         }
+    }
     }
 }
 
@@ -174,7 +184,6 @@ internal fun NoRootGrantCard(
 @Composable
 private fun ShellEngineSection(paired: Boolean, checked: Boolean, onChange: (Boolean) -> Unit) {
     val title = stringResource(R.string.shell_engine_title)
-    top.yukonga.miuix.kmp.basic.HorizontalDivider(thickness = 0.33.dp, color = EtaTheme.colors.outline)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -185,7 +194,10 @@ private fun ShellEngineSection(paired: Boolean, checked: Boolean, onChange: (Boo
         }
         EtaSwitch(checked = checked && paired, label = title, enabled = paired, onCheckedChange = onChange)
     }
-    Note(stringResource(if (!paired) R.string.shell_engine_need_pair else R.string.shell_engine_fallback))
+    when {
+        !paired -> Note(stringResource(R.string.shell_engine_need_pair))
+        !checked -> Note(stringResource(R.string.shell_engine_fallback))
+    }
 }
 
 private val WORKING_PHASES = setOf(WirelessAdb.Phase.PAIRING, WirelessAdb.Phase.CONNECTING)
@@ -271,9 +283,9 @@ private fun ShizukuFallback(onGranted: () -> Unit) {
 @Composable
 private fun StatusChip(text: String, good: Boolean) {
     Text(text,
-        Modifier.background(if (good) EtaTheme.colors.successSoft else EtaTheme.colors.attentionSoft, EtaTheme.shapes.radiusFull)
+        Modifier.background(if (good) EtaTheme.colors.successSoft else EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusFull)
             .padding(horizontal = 8.dp, vertical = 4.dp),
-        style = EtaTheme.type.caption, color = if (good) EtaTheme.colors.successText else EtaTheme.colors.attentionText)
+        style = EtaTheme.type.caption, color = if (good) EtaTheme.colors.successText else EtaTheme.colors.textSecondary)
 }
 
 @Composable

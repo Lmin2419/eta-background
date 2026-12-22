@@ -19,7 +19,6 @@ import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.ListEmptyState
-import io.github.mangi.eta.ui.components.PermissionHealthCard
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.StatusSuccess
@@ -109,8 +108,10 @@ internal fun SettingsScreen(
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
     permissionHealthState: PermissionHealthUiState = PermissionHealthUiState(emptyList()),
-    /** 30 号：「我」页取消后搬来的默认模型卡和几行入口，放在搜索框下面；搜索时不显示。 */
+    /** 30 号：「我」页取消后搬来的默认模型卡，放在搜索框下面；搜索时不显示。 */
     home: Map<String, @Composable () -> Unit> = emptyMap(),
+    /** 分类下面的几行入口（用量、底部导航、上手引导）；搜索时不显示。 */
+    footer: Map<String, @Composable () -> Unit> = emptyMap(),
 ) {
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val field = mapOf<String, @Composable () -> Unit>("settings-search" to {
@@ -119,7 +120,13 @@ internal fun SettingsScreen(
     }) + (if (query.isBlank()) home else emptyMap())
     androidx.activity.compose.BackHandler(query.isNotBlank()) { query = "" }
     SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
-        searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field)
+        searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field, footer = footer)
+}
+
+/** 设置的二级页（32 号方案第 2 节）：一个分类里的所有设置行，分成几个小组。 */
+@Composable
+internal fun SettingsCategoryScreen(context: Context, category: SettingsCategory, onNavigate: (AppRoute) -> Unit, onBack: () -> Unit) {
+    SettingsPageContent(context, onNavigate, onBack, category = category)
 }
 
 @Composable
@@ -141,10 +148,10 @@ internal fun SettingsPageContent(
     settingsList: LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: Map<String, @Composable () -> Unit> = emptyMap(),
     hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
-    /** 「我」页上方已经有入口的设置行：不搜索时不再列一遍（同一个目的地只留一个入口，21 号 B1）；搜索时照样能搜到。 */
-    hiddenRows: Set<Int> = emptySet(),
-    /** 列在所有设置分组后面的行（「我」页：做完的上手引导收到最底下）。 */
+    /** 列在所有分类后面的行。 */
     footer: Map<String, @Composable () -> Unit> = emptyMap(),
+    /** 不为空时只显示这一类（二级页）；为空是设置首页，只列分类。 */
+    category: SettingsCategory? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
     var taskNotificationsEnabled by remember { mutableStateOf(AgentExecutionService.taskNotificationsEnabled(context)) }
@@ -472,7 +479,7 @@ internal fun SettingsPageContent(
                     EtaArrowPreference(
                         title = title,
                         summary = stringResource(R.string.model_presets_summary),
-                        startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Blue) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Bookmark, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ModelPresets) },
                     )
                 }
@@ -539,7 +546,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = EtaSymbols.ImportContacts,
+                                icon = EtaSymbols.School,
                                 tint = EtaPreferenceColors.Violet,
                             )
                         },
@@ -691,7 +698,7 @@ internal fun SettingsPageContent(
                         title = title,
                         summary = stringResource(R.string.eta_terminal_tools_summary),
                         key = Prefs.Keys.AGENT_TERMINAL_TOOLS,
-                        icon = EtaSymbols.Terminal,
+                        icon = EtaSymbols.FolderCode,
                         iconTint = EtaPreferenceColors.Slate,
                     )
                 }
@@ -936,7 +943,7 @@ internal fun SettingsPageContent(
                 }
                 put(R.string.eta_more_assistant_settings) { title ->
                     EtaArrowPreference(title = title,
-                        startAction = { EtaPreferenceIcon(EtaSymbols.SettingsVoice, tint = EtaPreferenceColors.Orange) },
+                        startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Orange) },
                         onClick = { onNavigate(AppRoute.AssistantSettings) })
                 }
             }
@@ -970,7 +977,7 @@ internal fun SettingsPageContent(
                                 color = if (overlayGranted) {
                                     MiuixTheme.colorScheme.onSurfaceVariantActions
                                 } else {
-                                    MiuixTheme.colorScheme.error
+                                    EtaTheme.colors.attentionText
                                 },
                             )
                         },
@@ -998,7 +1005,7 @@ internal fun SettingsPageContent(
                                 color = if (enabled) {
                                     MiuixTheme.colorScheme.onSurfaceVariantActions
                                 } else {
-                                    MiuixTheme.colorScheme.primary
+                                    EtaTheme.colors.attentionText
                                 },
                             )
                         },
@@ -1121,7 +1128,7 @@ internal fun SettingsPageContent(
                         title = title,
                         startAction = {
                             EtaPreferenceIcon(
-                                icon = EtaSymbols.BugReport,
+                                icon = EtaSymbols.Feedback,
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
@@ -1145,22 +1152,27 @@ internal fun SettingsPageContent(
         }
     }
     val resources = androidx.compose.ui.platform.LocalResources.current
-    val groups = originalGroups.higDirectory(includeMoved = searchQuery != null)
-    val visibleGroups = if (searchQuery == null) groups else groups.matchingSettings(searchQuery, resources::getString)
+    val categories = originalGroups.byCategory()
+    val searchHits = if (searchQuery == null) emptyList() else categories.searchGroups().matchingSettings(searchQuery, resources::getString)
     val rows = buildMap<String, @Composable () -> Unit> {
         putAll(header)
         if (!assistantDetails) {
-            if (searchQuery == null) put("readiness") {
-                PermissionHealthCard(permissionHealthState, onOpenPermissions = { onNavigate(AppRoute.Permissions) })
+            when {
+                searchQuery != null -> searchHits.forEach { putSearchResults(it) }
+                category != null -> {
+                    // 第一组没有组标题时，和大标题之间留一点空。
+                    if (category.sections.first().title == null) put("top") { androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp)) }
+                    categories[category].orEmpty().forEach { group -> put(group.key) { group.Content() } }
+                }
+                else -> {
+                    for ((index, card) in SettingsCategory.homeCards.withIndex()) {
+                        val shown = card.filter(categories::containsKey)
+                        if (shown.isNotEmpty()) put("categories-$index") { SettingsCategoryCard(shown, permissionHealthState, onNavigate) }
+                    }
+                    putAll(footer)
+                }
             }
-            for (group in visibleGroups) {
-                if (searchQuery == null) {
-                    val shown = if (hiddenRows.isEmpty()) group else group.copy(rows = group.rows.filterKeys { it !in hiddenRows })
-                    if (shown.rows.isNotEmpty()) put(group.key) { shown.Content() }
-                } else putSearchResults(group)
-            }
-            if (searchQuery == null) putAll(footer)
-            if (!searchQuery.isNullOrBlank() && visibleGroups.isEmpty()) put("empty") {
+            if (!searchQuery.isNullOrBlank() && searchHits.isEmpty()) put("empty") {
                 io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty), action = { EtaButton(stringResource(R.string.eta_clear_search), onClearSearch) })
             }
         } else {
@@ -1215,7 +1227,7 @@ internal fun SettingsPageContent(
         hubList(settingsList, sections)
     } else {
         MiuixScaffoldPage(
-            title = stringResource(if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),
+            title = stringResource(category?.title ?: if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),
             onBack = onBack,
             containerColor = EtaTheme.colors.groupedPageBackground,
             listState = settingsList,
@@ -1308,7 +1320,7 @@ private fun BgScreenMainWakePreference(context: Context, prefs: SharedPreference
         ),
         selectedIndex = modes.indexOf(mode),
         enabled = prefs != null,
-        startAction = { EtaPreferenceIcon(EtaSymbols.LightMode, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
+        startAction = { EtaPreferenceIcon(EtaSymbols.Bedtime, enabled = prefs != null, tint = EtaPreferenceColors.Indigo) },
         onSelectedIndexChange = { index ->
             val selected = modes.getOrNull(index) ?: return@EtaOverlayDropdownPreference
             if (Prefs.setBgScreenMainWake(selected, prefs)) {
@@ -1457,7 +1469,7 @@ internal fun ExportDiagnosticsPreference() {
     EtaArrowPreference(
         title = stringResource(R.string.background_diagnostics_title),
         summary = stringResource(R.string.background_diagnostics_summary),
-        startAction = { EtaPreferenceIcon(icon = EtaSymbols.BugReport, tint = EtaPreferenceColors.Indigo) },
+        startAction = { EtaPreferenceIcon(icon = EtaSymbols.IosShare, tint = EtaPreferenceColors.Indigo) },
         enabled = !exportingDiagnostics,
         onClick = { exportDiagnostics.launch("Etax-diagnostics-${System.currentTimeMillis()}.json") },
     )

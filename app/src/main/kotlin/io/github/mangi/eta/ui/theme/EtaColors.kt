@@ -46,7 +46,7 @@ data class EtaColors(
 ) {
     val groupedPageBackground: Color get() = groupedCanvas
     val switchOn: Color get() = if (isDark) Color(0xFF30D158) else Color(0xFF34C759)
-    val attentionText: Color get() = if (isDark) attention else Color(0xFF5A35C8)
+    val attentionText: Color get() = if (isDark) attention else Color(0xFF1F56B8)
     val successText: Color get() = if (isDark) success else Color(0xFF157A40)
     val dangerText: Color get() = danger
     val statusGlyph: Color get() = if (isDark) Color(0xFF15161A) else Color.White
@@ -123,8 +123,8 @@ fun lightEtaColors() = EtaColors(
     // 主色（主题色，可在「配色」里换）：文字可读的深珊瑚；「柔和主色」是中性填充，选中行不泛橘。
     accent = Color(0xFFAD4F2C), onAccent = Color.White,
     accentSoft = Color(0xFFF0EFEC), onAccentSoft = Color(0xFF1A1A19),
-    // "Needs you" is violet so it never reads as the caramel accent.
-    attention = Color(0xFF6D46DB), attentionSoft = Color(0xFFEFEAFF),
+    // 「等你处理」是蓝色（30 号第 5 节的蓝点），不会和品牌橘混；文字用再深一档的 attentionText。
+    attention = Color(0xFF2F6FDE), attentionSoft = Color(0xFFE6EEFB),
     success = Color(0xFF1E8E4E), successSoft = Color(0xFFE3F5EA),
     danger = Color(0xFFC62F2F), dangerSoft = Color(0xFFFDE8E8),
     textQuiet = Color(0xFFA3A29D), brand = Color(0xFFD97757), onBrand = Color.White,
@@ -141,7 +141,7 @@ fun darkEtaColors() = EtaColors(
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),
     accentSoft = Color(0xFF2B2A28), onAccentSoft = Color(0xFFF2F1EE),
-    attention = Color(0xFFB8A2FF), attentionSoft = Color(0xFF2A2342),
+    attention = Color(0xFF8FB8FF), attentionSoft = Color(0xFF1D2A40),
     success = Color(0xFF5CD08A), successSoft = Color(0xFF13301F),
     danger = Color(0xFFFF7A7A), dangerSoft = Color(0xFF3A1717),
     textQuiet = Color(0xFF6F6D6A), brand = Color(0xFFE38D6F), onBrand = Color(0xFF2A1208),
