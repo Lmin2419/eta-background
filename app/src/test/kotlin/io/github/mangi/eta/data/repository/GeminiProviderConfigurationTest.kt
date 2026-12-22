@@ -5,7 +5,6 @@ import io.github.mangi.eta.agent.model.ProviderClientFactory
 import io.github.mangi.eta.agent.model.VertexGenerateContentProvider
 import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
 import io.github.mangi.eta.data.datastore.SettingsDataStore
-import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.model.CustomBody
 import io.github.mangi.eta.data.model.CustomHeader
 import io.github.mangi.eta.data.model.CustomProviderSetting
@@ -44,12 +43,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class GeminiProviderConfigurationTest {
+    @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
+
     private val context = RuntimeEnvironment.getApplication()
 
     @Before
     fun setUp() {
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
         SettingsDataStore.init(context)
         ProviderRepository.init(context)
         AgentMemoryRepository.init(context)

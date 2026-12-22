@@ -41,12 +41,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class EtaBackupRepositoryTest {
+    @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
+
     private val context = RuntimeEnvironment.getApplication()
 
     @Before
     fun setUp() {
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
         SettingsDataStore.init(context)
         runBlocking {
             SettingsDataStore.setSelection(null, null)

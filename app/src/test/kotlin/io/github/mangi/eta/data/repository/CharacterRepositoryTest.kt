@@ -18,12 +18,12 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class CharacterRepositoryTest {
+    @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
+
     private val context = RuntimeEnvironment.getApplication()
 
     @Before
     fun setUp() {
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
         context.getSharedPreferences("eta_roleplay", 0).edit().clear().commit()
         CharacterRepository.initialize(context)
     }

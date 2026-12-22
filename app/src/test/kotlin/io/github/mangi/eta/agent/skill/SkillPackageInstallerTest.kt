@@ -1,6 +1,5 @@
 package io.github.mangi.eta.agent.skill
 
-import io.github.mangi.eta.data.db.EtaDatabase
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -14,7 +13,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeNoException
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -26,14 +24,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
 class SkillPackageInstallerTest {
+    @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
+
     @get:Rule
     val temporaryFolder = TemporaryFolder()
-
-    @Before
-    fun setUp() {
-        EtaDatabase.closeForTests()
-        RuntimeEnvironment.getApplication().deleteDatabase("eta.db")
-    }
 
     @Test
     fun installedSkillExportsWithAssetsAndImportsFromTheReviewedLink() {

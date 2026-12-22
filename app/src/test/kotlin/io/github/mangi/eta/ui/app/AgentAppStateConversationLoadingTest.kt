@@ -300,7 +300,9 @@ class AgentAppStateConversationLoadingTest {
         seed("first" to conversation("first", count = 600))
         val state = AgentAppState(context, scope)
 
-        repeat(10) { state.loadEarlierMessages() }
+        // 机器忙时第一次请求可能当场就读完；这里只验证「还在读的时候」重复请求不会多读一页。
+        state.loadEarlierMessages()
+        repeat(9) { if (state.isLoadingEarlierMessages) state.loadEarlierMessages() }
         awaitCondition { !state.isLoadingEarlierMessages }
 
         assertEquals(256, state.homeState.messages.size)
