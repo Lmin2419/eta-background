@@ -133,6 +133,7 @@ class AgentAccessibilityService : AccessibilityService() {
                 pruneWindowContentGenerations()
                 uiSettleGate.recordActivity()
                 signalWindowChanged()
+                io.github.mangi.eta.agent.overlay.StatusBarWatch.windowsChanged()
             }
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 bumpWindowContentGeneration(event.windowId)

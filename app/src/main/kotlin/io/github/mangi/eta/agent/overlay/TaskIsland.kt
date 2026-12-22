@@ -24,10 +24,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.areStatusBarsVisible
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -345,11 +342,6 @@ private fun Modifier.islandSwipe(expanded: Boolean, onSwipe: () -> Unit): Modifi
         if (!done && moved > 20.dp.toPx()) { done = true; onSwipe() }
     }
 }
-
-/** 应用是不是全屏：状态栏被它藏起来了。悬浮窗和别的窗口一样会收到这个状态。 */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun rememberFullscreen(): Boolean = !WindowInsets.areStatusBarsVisible
 
 /**
  * 窗口里只有 [areas] 这几块接触摸。岛开着卡片时窗口横跨整条状态栏，不这样做的话从时间那里往下拉通知栏会拉不动。

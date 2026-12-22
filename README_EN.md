@@ -8,15 +8,15 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122206 · The capsule becomes an island around the camera; typing works on the background screen**
+**3.3.5 · 2026122207 · Fixed: the island and capsule never appeared on Samsung; includes the island and background typing from the previous build**
 
-- **Fixed: no keyboard on the background screen, and WeChat could not be typed into.** When you take over and tap a text box, a typing bar opens.
-- **Fixed: a white box left behind when the capsule collapsed, and two capsules stacked over the title.**
-- **Island**: the floating capsule is now black and wraps the camera. The clock and icons stay visible, the card opens below the status bar, and it tucks away when an app goes full screen.
+- **Fixed: with accessibility on, neither the island nor the pill was shown** (a bug in 2026122206; use this build instead).
+- **Typing on the background screen**: when you take over and tap a text box, a typing bar opens.
+- **Island**: the floating capsule is black and wraps the camera. The clock and icons stay visible, the card opens below the status bar, and it tucks away when an app goes full screen.
 - **Camera position** can be corrected in Appearance, separately for each screen of a foldable.
 - Checked frame by frame and with tests on the dev machine; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122206.apk](https://github.com/Lmin2419/eta-background/actions/runs/51123836556) · [Changelog](etax/README.md#release-2026122206)
+[Changelog](etax/README.md#release-2026122207)
 
 ## What this branch adds
 
