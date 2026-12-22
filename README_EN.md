@@ -8,11 +8,11 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122107 · Redesigned power-button wake glow; includes 2026122106's run indicators and computer-task capsule**
+**3.3.5 · 2026122201 · Fast layer "Follow routes" now runs on the phone (experimental, off by default)**
 
-Long-pressing the power button no longer pushes out a large round blob: a small spark lights at the power button, two thin lines run along the rounded screen edge, and a soft glow settles around the lower edge and breathes while listening; the scrim is lighter at the top. 2026122106 never shipped, so this build carries its changes: run indicators live in Settings › Appearance › Run Indicators, with separate glow and progress choices for phone and computer tasks, and computer tasks get a floating capsule. Also measured the local small models (0.8B / 2B) on a dev machine; results are in design note 22.
+Phone tasks are slow mostly because every tap waits for a round trip to the model. With Settings › Fast Layer › Follow routes on, the chat's own model can hand over several steps after looking at the screen; the phone finds each one by name on every screen and taps, types, scrolls or goes back with the existing tools, without asking the model each step. It stops and hands back before paying, sending, deleting or signing in, or when a name can't be found or is ambiguous. The safety gate and foreground/background screens work as before, and typing never presses Enter. In the dev-machine simulation the model needed a third to 40% fewer rounds with no wrong taps; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122107.apk](https://github.com/Lmin2419/eta-background/actions/runs/50914851829) · [Changelog](etax/README.md#release-2026122107)
+[Download the signed APK: PANG-3.3.5-2026122201.apk](https://github.com/Lmin2419/eta-background/actions/runs/51000773000) · [Changelog](etax/README.md#release-2026122201)
 
 ## What this branch adds
 

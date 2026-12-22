@@ -73,6 +73,8 @@
 
 测试：新增 `FastRouteRunnerTest`（假手机上 12 种情况），`FastStepRecorderTest`、`FastLayerScreenTest` 各补一条。
 
+[签名 APK 与截图](https://github.com/Lmin2419/eta-background/actions/runs/51000773000)（构建自 `7103a94`）。测试与 Lint、页面巡检、签名构建都通过。第一次跑测试时，和这次改动无关的 `AgentAppStateConversationLoadingTest.repeatedPrefetchRequestsLoadOnlyOnePage`（对话历史分页）在 CI 上失败一次：本机连跑两次都过，上一次推送的 CI 也过了，判断是 CI 机器慢时的时序问题，重跑失败的那一项后通过。
+
 <a id="release-2026122107"></a>
 
 ### 2026122107 · 长按电源键唤起的光效重做；包含 2026122106 的运行提示（06 没出包）
