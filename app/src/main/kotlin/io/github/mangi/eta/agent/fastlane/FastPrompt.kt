@@ -36,6 +36,37 @@ internal object FastPrompt {
         val switchOf: Map<String, String> = emptyMap(),
     )
 
+    /**
+     * 第 1a 期：路线执行用的候选，就是表里的一行，另带原编号、主名字、开关状态和位置。
+     * [primary]：自己的文字或描述；自己没有时是并进来的第一段文字；没名字的开关、勾选框是借来的名字（[borrowed] 为真）。
+     * [on]：自己是开关时看自己的 k/u，不然看行里唯一那个开关；不知道为 null。
+     */
+    data class Candidate(
+        val offset: Int,
+        val index: Int,
+        val primary: String,
+        val names: List<String>,
+        val aliases: List<String>,
+        val clickable: Boolean,
+        val editable: Boolean,
+        val scrollable: Boolean,
+        val toggle: Boolean,
+        val borrowed: Boolean,
+        val on: Boolean?,
+        val line: String,
+        val top: Int = 0,
+        val bottom: Int = 0,
+        val left: Int = 0,
+        val right: Int = 0,
+        val positioned: Boolean = false,
+    )
+
+    /** 第 1a 期：屏幕上的候选（和 [build] 里的元素表同一套行）和原编号 → 行的位置。 */
+    fun candidates(nodes: org.json.JSONArray?): Pair<List<Candidate>, Map<Int, Int>> {
+        val table = table(nodes)
+        return table.candidates to table.offsetOf
+    }
+
     const val BACK = "01"
     const val SCROLL_DOWN = "02"
     const val SCROLL_UP = "03"
@@ -186,7 +217,8 @@ internal object FastPrompt {
     )
 
     /** [offsetOf]：录制里的原编号 → 在 [rows] 里的位置（并进行里的文字指向那一行）。 */
-    private class Table(val rows: List<Row>, val offsetOf: Map<Int, Int>, val positioned: Boolean)
+    private class Table(val rows: List<Row>, val offsetOf: Map<Int, Int>, val positioned: Boolean,
+                        val candidates: List<Candidate> = emptyList())
 
     private class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         val area: Long get() = (right - left).toLong().coerceAtLeast(0) * (bottom - top).toLong().coerceAtLeast(0)
@@ -238,8 +270,10 @@ internal object FastPrompt {
         }
         val folded = owner.entries.groupBy({ it.value }, { it.key })
         val rows = mutableListOf<Row>()
+        val candidates = mutableListOf<Candidate>()
         val offsetOf = mutableMapOf<Int, Int>()
         val rowOffset = mutableMapOf<Item, Int>()
+        val toggles = items.filter { kindOf(it) in TOGGLE_KINDS }
         for (item in items) {
             if (item in owner) continue
             if (rows.size >= MAX_ELEMENTS) break
@@ -249,10 +283,39 @@ internal object FastPrompt {
             rowOffset[item] = rows.size
             offsetOf.putIfAbsent(item.index, rows.size)
             val names = (item.ownNames + inner).distinct()
-            rows += Row(line, names, item.actionable, aliasesOf(item, names), switchFor = beside?.takeIf { kindOf(item) in TOGGLE_KINDS })
+            val isToggle = kindOf(item) in TOGGLE_KINDS
+            val aliases = aliasesOf(item, names)
+            rows += Row(line, names, item.actionable, aliases, switchFor = beside?.takeIf { isToggle })
+            val inside = item.box?.let { outer -> toggles.filter { it !== item && it.box != null && outer.contains(it.box) } }.orEmpty()
+            val primary = when {
+                item.editable -> item.desc
+                item.ownNames.isNotEmpty() -> item.ownNames.first()
+                inner.isNotEmpty() -> inner.first()
+                isToggle && beside != null -> beside
+                else -> ""
+            }
+            candidates += Candidate(
+                offset = rows.size - 1,
+                index = item.index,
+                primary = primary,
+                names = names,
+                aliases = aliases,
+                clickable = 'c' in item.flags || item.editable,
+                editable = item.editable,
+                scrollable = 's' in item.flags,
+                toggle = isToggle,
+                borrowed = isToggle && item.ownNames.isEmpty() && inner.isEmpty() && beside != null,
+                on = if (isToggle) stateOf(item) else inside.singleOrNull()?.let(::stateOf),
+                line = line,
+                top = item.box?.top ?: 0,
+                bottom = item.box?.bottom ?: 0,
+                left = item.box?.left ?: 0,
+                right = item.box?.right ?: 0,
+                positioned = item.box != null,
+            )
         }
         owner.forEach { (item, row) -> rowOffset[row]?.let { offsetOf.putIfAbsent(item.index, it) } }
-        return Table(rows, offsetOf, owner.isNotEmpty() || boxes.isNotEmpty())
+        return Table(rows, offsetOf, owner.isNotEmpty() || boxes.isNotEmpty(), candidates)
     }
 
     /**
@@ -300,6 +363,12 @@ internal object FastPrompt {
         item.className.endsWith("CheckBox") -> "勾选框"
         item.className.endsWith("RadioButton") -> "单选项"
         else -> item.className.ifBlank { "?" }
+    }
+
+    private fun stateOf(item: Item): Boolean? = when {
+        'k' in item.flags -> true
+        'u' in item.flags -> false
+        else -> null
     }
 
     private val SWITCH_CLASSES = listOf("Switch", "SwitchCompat", "SwitchMaterial", "ToggleButton")
