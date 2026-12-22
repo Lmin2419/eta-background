@@ -187,9 +187,8 @@ class Stage8LayoutTest {
             panel.advance(60)
             val density = owner.get().resources.displayMetrics.density
             // 打开对话、补充已并入下方的图标按钮排；这里核对任务行的触控高度。
-            for (value in listOf("● 任务一", "○ 任务二")) {
-                val n = text(panel, value)
-                assertNotNull(n.config.getOrNull(SemanticsActions.OnClick))
+            for (value in listOf("任务一", "任务二")) {
+                val n = generateSequence(text(panel, value)) { it.parent }.first { it.config.getOrNull(SemanticsActions.OnClick) != null }
                 assertTrue("$value target ${n.boundsInRoot.height / density}dp", n.boundsInRoot.height / density >= 47.9f)
             }
         } finally { panel.close(); owner.pause().stop().destroy() }

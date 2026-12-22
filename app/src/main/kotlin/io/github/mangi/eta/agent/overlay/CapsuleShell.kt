@@ -1,0 +1,327 @@
+package io.github.mangi.eta.agent.overlay
+
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.theme.EtaElevation
+import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.theme.EtaTypography
+import io.github.mangi.eta.ui.theme.etaElevation
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filter
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+
+/*
+ * 悬浮胶囊的壳（2026122205 重做）：手机任务和电脑任务共用一副样子。
+ *
+ * 以前不管浅色深色都是一条黑底长条，一句话占一整行、两边空着一大片。现在：
+ * - 跟着系统浅色 / 深色走，浅色下是一粒白色小药丸，靠投影浮起来；
+ * - 药丸贴着字，有多长画多宽，换一句话时平滑地伸缩；
+ * - 左边一枚圆环：外圈是进度（有计划时按步数走，没有时转圈），中间是谁在干活（脚印 = 手机，电脑图标 = 电脑）；
+ * - 需要用户处理时才换成蓝底蓝字，平时不抢眼；
+ * - 点开后药丸原地长成一张卡片，圆角跟着变大。
+ * 出现时先落下一个小圆点（圆环），再向右展开出文字。
+ */
+
+/** 圆角跟着高度走：一行高时是药丸，长高以后停在 26dp，不用另外做圆角动画。 */
+internal object CapsuleShape : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val radius = minOf(size.height / 2f, with(density) { 26.dp.toPx() })
+        return Outline.Rounded(RoundRect(size.toRect(), CornerRadius(radius)))
+    }
+}
+
+/** 壳的底：浅色靠投影、深色靠描边，需要用户处理时换成蓝底。 */
+@Composable
+internal fun Modifier.capsuleSurface(attention: Boolean): Modifier {
+    val colors = EtaTheme.colors
+    return etaElevation(EtaElevation.E2, CapsuleShape)
+        .clip(CapsuleShape)
+        .background(colors.surfaceRaised)
+        .background(if (attention) colors.attentionSoft else androidx.compose.ui.graphics.Color.Transparent)
+        .border(0.75.dp, if (attention) colors.attention.copy(alpha = 0.28f) else colors.outline, CapsuleShape)
+}
+
+/** 药丸四周留给投影的空。 */
+internal fun Modifier.capsuleMargin(): Modifier = padding(
+    start = CapsuleMetrics.MARGIN_SIDE_DP.dp, end = CapsuleMetrics.MARGIN_SIDE_DP.dp,
+    top = CapsuleMetrics.MARGIN_TOP_DP.dp, bottom = CapsuleMetrics.MARGIN_BOTTOM_DP.dp,
+)
+
+/**
+ * 药丸 ↔ 卡片。[progress] 0 是药丸、1 是卡片；[birth] 0 是刚落下的小圆点、1 是完整药丸。
+ * 两个进度都只在测量和绘制阶段读，动画过程中不重组。
+ * [body] 按展开后的宽度量、停在最终位置不动，药丸像拉开一样把它露出来，字不会跟着挪。
+ */
+@Composable
+internal fun CapsuleReveal(
+    progress: () -> Float,
+    birth: () -> Float,
+    modifier: Modifier,
+    header: @Composable (CapsuleOpenedHeight) -> Unit,
+    body: @Composable () -> Unit,
+) {
+    val opened = remember { CapsuleOpenedHeight() }
+    val natural = remember { mutableIntStateOf(0) }
+    val pill = remember { Animatable(0f) }
+    val spec = EtaTheme.motion.calm<Float>()
+    LaunchedEffect(spec) {
+        snapshotFlow { natural.intValue }.filter { it > 0 }.collectLatest { wanted ->
+            if (pill.value == 0f) pill.snapTo(wanted.toFloat()) else pill.animateTo(wanted.toFloat(), spec)
+        }
+    }
+    val bodyLimit = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
+    Layout(contents = listOf({ header(opened) }, body), modifier = modifier) { (headerSlot, bodySlot), constraints ->
+        val open = progress().coerceIn(0f, 1f)
+        val full = constraints.maxWidth
+        val wanted = headerSlot.first().maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(full)
+        if (natural.intValue != wanted) natural.intValue = wanted
+        val settled = if (pill.value > 0f) pill.value.roundToInt().coerceAtMost(full) else wanted
+        val dot = headerSlot.first().minIntrinsicHeight(wanted)
+        val collapsed = lerp(dot.coerceAtMost(settled), settled, birth().coerceIn(0f, 1f))
+        // 和窗口宽度差成偶数：居中时两边一样多，不会因为取整左右抖 1 像素。
+        val width = lerp(collapsed, full, open).let { it + (full - it) % 2 }
+        // 长出来的过程里按终点宽度排字，只是还没露出来，免得字先挤成「…」再展开。
+        val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f) wanted else 0)))
+        val content = bodySlot.firstOrNull()?.measure(
+            Constraints(minWidth = full, maxWidth = full, maxHeight = bodyLimit.roundToPx()))
+        val height = top.height + ((content?.height ?: 0) * open).roundToInt()
+        layout(width, height) {
+            top.place(0, 0)
+            // 以窗口为准居中：宽度变化时内容在屏幕上不动；拉开大半再淡入，不露出被两边切掉半截的字。
+            content?.placeWithLayer((width - full) / 2, opened.px) {
+                alpha = ((progress() - 0.5f) / 0.4f).coerceIn(0f, 1f)
+            }
+        }
+    }
+}
+
+/** 标题行完全展开后有多高：标题行每次测量时写进来，下面的内容直接放到终点，不跟着标题行往下挪。 */
+internal class CapsuleOpenedHeight { var px = 0 }
+
+/**
+ * 胶囊那一行：圆环 + 一句话 + 右边的小字（第几步 / 共几个）。
+ * 展开时 [title] 从上面长出来当标题，右边露出收起箭头。
+ */
+@Composable
+internal fun CapsuleHeader(
+    ring: @Composable () -> Unit,
+    text: String,
+    trailing: String?,
+    title: String?,
+    attention: Boolean,
+    progress: () -> Float,
+    description: String,
+    opened: CapsuleOpenedHeight,
+    onClick: () -> Unit,
+) {
+    val colors = EtaTheme.colors
+    val motion = EtaTheme.motion
+    // 展开后有了标题，这句话就退成说明；没有标题时它自己就是标题。
+    val opening by remember(title) { derivedStateOf { title != null && progress() > 0.5f } }
+    val ink by animateColorAsState(
+        when {
+            attention -> colors.attentionText
+            opening -> colors.textSecondary
+            else -> colors.textPrimary
+        }, tween(motion.short, easing = motion.standard), label = "capsule_ink")
+    Layout(
+        contents = listOf(
+            { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
+            {
+                if (title != null) Text(title, color = colors.textPrimary, style = EtaTypography.subhead,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            {
+                AnimatedContent(
+                    targetState = text,
+                    transitionSpec = {
+                        // 旧的先走、新的后到，两句话不叠在一起。
+                        (slideInVertically(tween(motion.short, motion.micro * 2 / 3, motion.standard)) { it / 3 } +
+                            fadeIn(tween(motion.short, motion.micro * 2 / 3, motion.standard))) togetherWith
+                            (slideOutVertically(tween(motion.micro, easing = motion.accelerate)) { -it / 3 } +
+                                fadeOut(tween(motion.micro, easing = motion.accelerate))) using
+                            SizeTransform(clip = false) { _, _ -> snap() }
+                    },
+                    label = "capsule_text",
+                ) { shown ->
+                    Text(shown, color = ink, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            },
+            {
+                if (trailing != null) Text(trailing, color = if (attention) ink else colors.textSecondary,
+                    style = EtaTypography.tabular(EtaTypography.footnote), maxLines = 1, softWrap = false)
+            },
+            {
+                Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textSecondary,
+                    modifier = Modifier.size(20.dp).graphicsLayer { alpha = progress().coerceIn(0f, 1f) })
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+    ) { (ringSlot, titleSlot, textSlot, tailSlot, arrowSlot), constraints ->
+        val open = progress().coerceIn(0f, 1f)
+        val loose = Constraints()
+        val ringPlaced = ringSlot.first().measure(loose)
+        val tail = tailSlot.firstOrNull()?.measure(loose)
+        val arrow = arrowSlot.first().measure(loose)
+        val inset = CapsuleMetrics.RING_INSET_DP.dp.toPx()
+        val start = lerp(inset, 16.dp.toPx(), open).roundToInt()
+        val end = lerp(14.dp.toPx(), 16.dp.toPx(), open).roundToInt()
+        val gap = lerp(8.dp.toPx(), 12.dp.toPx(), open).roundToInt()
+        val arrowWidth = ((arrow.width + 6.dp.toPx()) * open).roundToInt()
+        val tailWidth = tail?.let { it.width + 10.dp.roundToPx() } ?: 0
+        val left = start + ringPlaced.width + gap
+        val taken = left + tailWidth + arrowWidth + end
+        val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - taken).coerceAtLeast(0) else Constraints.Infinity
+        val line = textSlot.first().measure(Constraints(maxWidth = room))
+        val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = room))
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else taken + line.width
+        val headHeight = ((head?.height ?: 0) * open).roundToInt()
+        val block = headHeight + line.height
+        val minimum = CapsuleMetrics.headerHeightDp(fontScale).dp.toPx()
+        fun heightAt(open: Float, block: Int) = maxOf(lerp(minimum, minimum + 8.dp.toPx(), open), block + 2 * inset * open).roundToInt()
+        val height = heightAt(open, block)
+        opened.px = heightAt(1f, (head?.height ?: 0) + line.height)
+        layout(width, height) {
+            ringPlaced.place(start, (height - ringPlaced.height) / 2)
+            val top = (height - block) / 2
+            // 标题直接放在终点、等说明那行让开了再浮现，不从上边缘外面滑进来被切掉半截。
+            head?.placeWithLayer(left, (opened.px - head.height - line.height) / 2) { alpha = ((progress() - 0.6f) / 0.35f).coerceIn(0f, 1f) }
+            line.place(left, top + headHeight)
+            tail?.place(width - end - arrowWidth - tail.width, (height - tail.height) / 2)
+            arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
+        }
+    }
+}
+
+/**
+ * 圆环。[fraction] 有值时按步数画一段（换步时平滑地走过去），没有时转圈；中间是「谁在干活」的小图标。
+ * 暂停、出错、等你处理这些状态直接用状态图标，不再套圈。
+ */
+@Composable
+internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
+    val colors = EtaTheme.colors
+    if (status != TaskVisualStatus.Running) {
+        StatusRing(status, Modifier.semantics { }, size = 18.dp, contentDescription = null)
+        return
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (fraction == null) {
+            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, contentDescription = null)
+        } else {
+            val swept by animateFloatAsState(fraction.coerceIn(0f, 1f), EtaTheme.motion.morph(), label = "capsule_steps")
+            val track = colors.controlFill
+            val aurora = colors.aurora
+            Box(Modifier.fillMaxSize().drawBehind {
+                val stroke = 2.dp.toPx()
+                val box = Size(size.width - stroke, size.height - stroke)
+                val origin = Offset(stroke / 2, stroke / 2)
+                drawArc(track, 0f, 360f, false, origin, box, style = Stroke(stroke))
+                rotate(-90f) {
+                    drawArc(Brush.sweepGradient(listOf(aurora.peach, aurora.rose, aurora.rose, aurora.peach)), 0f, 360f * swept, false,
+                        origin, box, style = Stroke(stroke, cap = StrokeCap.Round))
+                }
+            })
+        }
+        Icon(glyph, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(11.dp))
+    }
+}
+
+/** 出现：先是一个小圆点从上面落下来，再向右展开。返回（展开成药丸的进度，落下的进度）。 */
+@Composable
+internal fun rememberCapsuleBirth(): Pair<Animatable<Float, *>, Animatable<Float, *>> {
+    val motion = EtaTheme.motion
+    val grow = remember { Animatable(if (motion.reduceMotion) 1f else 0f) }
+    val drop = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        if (motion.reduceMotion) drop.animateTo(1f, tween(motion.short, easing = motion.standard))
+        else drop.animateTo(1f, motion.lively())
+    }
+    LaunchedEffect(Unit) {
+        if (!motion.reduceMotion) {
+            kotlinx.coroutines.delay(motion.micro.toLong())
+            grow.animateTo(1f, motion.morph())
+        }
+    }
+    return grow to drop
+}
+
+/** 落下：缩着、略高一点进来，落定时有一点点回弹。 */
+@Composable
+internal fun Modifier.capsuleDrop(drop: () -> Float): Modifier {
+    val still = EtaTheme.motion.reduceMotion
+    return graphicsLayer {
+        val p = drop()
+        alpha = (p * 2f).coerceIn(0f, 1f)
+        if (!still) {
+            translationY = -20.dp.toPx() * (1f - p)
+            scaleX = lerp(0.6f, 1f, p)
+            scaleY = lerp(0.6f, 1f, p)
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+        }
+    }
+}

@@ -1,103 +1,94 @@
 package io.github.mangi.eta.agent.overlay
 
-import io.github.mangi.eta.ui.components.EtaSymbols
-
-import io.github.mangi.eta.ui.theme.EtaMotion
-
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import io.github.mangi.eta.ui.components.StatusRing
-import io.github.mangi.eta.ui.components.label
-import io.github.mangi.eta.ui.components.EtaIconButton
-import io.github.mangi.eta.ui.model.TaskVisualStatus
-import io.github.mangi.eta.ui.model.toTaskVisualStatus
-import io.github.mangi.eta.ui.theme.EtaTheme
-import io.github.mangi.eta.ui.theme.darkEtaColors
-import io.github.mangi.eta.ui.theme.toMiuixColors
-import top.yukonga.miuix.kmp.theme.darkColorScheme
-
-import io.github.mangi.eta.ui.components.EtaAnimatedContent as AnimatedContent
-import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.RepeatMode
+import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import io.github.mangi.eta.ui.theme.EtaElevation
-import io.github.mangi.eta.ui.theme.etaElevation
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.EtaIconButton
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.label
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.model.toTaskVisualStatus
+import io.github.mangi.eta.ui.theme.EtaTheme
+import io.github.mangi.eta.ui.theme.EtaTypography
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/**
- * 顶部状态胶囊：收起时只显示一句当前步骤，点击展开补充、暂停与停止。
- * 位置固定在状态栏下方居中，不随 Agent 的点击位置移动，避免和目标控件重叠。
- * 状态文字在语义变化时以上滑淡入切换，副行显示所选任务的最新流式内容。
- */
 internal data class OverlayTaskItem(val id: String, val title: String)
 
+/** 药丸上写什么：一句话，和右边的小字（计划走到第几步）。窗口定宽和界面显示用同一份。 */
+internal data class CapsuleCopy(val text: String, val trailing: String? = null)
+
+internal fun AgentOverlayState.capsuleCopy(resources: Resources, taskCount: Int): CapsuleCopy {
+    if (status.toTaskVisualStatus() == TaskVisualStatus.Attention) return CapsuleCopy(resources.getString(R.string.overlay_attention_prompt))
+    val step = plan?.takeIf { phase == AgentOverlayPhase.RUNNING && it.total > 0 }
+    val text = step?.text?.takeIf(String::isNotBlank) ?: status.localizedText(resources)
+    return when {
+        step != null -> CapsuleCopy(text, "${step.current}/${step.total}")
+        taskCount > 1 -> CapsuleCopy(resources.getString(R.string.overlay_task_count, taskCount, text))
+        else -> CapsuleCopy(text)
+    }
+}
+
+/**
+ * 手机任务的悬浮胶囊（2026122205 重做，样子见 CapsuleShell.kt）。
+ * 收起时只有一枚圆环和一句当前步骤；点开长成一张卡片：标题是用户说的那件事，下面是进度、刚想到哪，
+ * 再往下是「补充一句」和暂停、停止。位置固定在状态栏下方居中，不随 Agent 的点击位置移动。
+ */
 @Composable
 internal fun AgentOverlayCapsule(
     state: AgentOverlayState,
@@ -115,12 +106,9 @@ internal fun AgentOverlayCapsule(
     onSelectTask: (String) -> Unit = {},
     onOpenConversation: () -> Unit = {},
     onOpenPreview: () -> Unit = onOpenConversation,
+    /** 展开并停稳以后，卡片（含四周留白）实际多高：窗口按它收紧，不多挡下面的应用。 */
+    onExpandedHeight: (Int) -> Unit = {},
 ) {
-    val palette = remember { darkEtaColors() }
-    MiuixTheme(colors = palette.toMiuixColors(darkColorScheme())) {
-    EtaTheme(palette) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
     var supplementMode by remember { mutableStateOf(false) }
     var supplementText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -165,208 +153,201 @@ internal fun AgentOverlayCapsule(
     LaunchedEffect(attention, selectedTaskId) {
         if (attention) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
-    val shape = if (expanded) EtaTheme.shapes.radiusLg else EtaTheme.shapes.radiusFull
-    val statusText = when {
-        attention -> stringResource(R.string.overlay_attention_prompt)
-        state.phase == AgentOverlayPhase.RUNNING && state.plan != null ->
-            stringResource(R.string.task_plan_step, state.plan.current, state.plan.total, state.plan.text)
-        else -> state.status.localizedText()
-    }
-    val expandDescription = stringResource(R.string.overlay_capsule_toggle, statusText)
-    val statusDescription = visualStatus.label()
-    // 展开进度只驱动绘制层的透明度与位移，不参与测量；控制区用 AnimatedVisibility 只在两端各测一次。
-    val expansion by animateFloatAsState(
+    val resources = LocalResources.current
+    val copy = remember(state, tasks.size, resources) { state.capsuleCopy(resources, tasks.size) }
+    val plan = state.plan?.takeIf { state.phase == AgentOverlayPhase.RUNNING && it.total > 0 }
+    val title = tasks.firstOrNull { it.id == selectedTaskId }?.title
+    val spoken = if (plan != null) stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
+    val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
+
+    val expansion = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = if (motion.reduceMotion) androidx.compose.animation.core.snap() else spring(motion.dampingRatio, motion.stiffness),
+        animationSpec = motion.calm(),
         label = "capsule_expansion",
         finishedListener = { value -> if (value == 0f) onCollapsedSettled() },
     )
+    val opening by remember { derivedStateOf { expansion.value > 0f } }
+    val outerHeight = remember { mutableIntStateOf(0) }
+    val reportHeight by rememberUpdatedState(onExpandedHeight)
+    LaunchedEffect(Unit) {
+        snapshotFlow { if (expansion.value == 1f) outerHeight.intValue else 0 }.filter { it > 0 }.collect { reportHeight(it) }
+    }
+    val (birth, drop) = rememberCapsuleBirth()
 
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInVertically(spring(EtaMotion.Default.dampingRatio, EtaMotion.Default.stiffness)) { -it } +
-            fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-        exit = slideOutVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) { -it } + fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier
-                    .padding(vertical = 6.dp)
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        // 点击时轻微回弹，展开后保持原尺寸；只改绘制层，不触发重新布局。
-                        val press = 1f - 0.03f * (1f - expansion) * expansion * 4f
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        CapsuleReveal(
+            progress = { expansion.value },
+            birth = { birth.value },
+            modifier = Modifier
+                .onSizeChanged { outerHeight.intValue = it.height }
+                .capsuleDrop { drop.value }
+                .graphicsLayer {
+                    alpha = 1f - clearance
+                    if (!motion.reduceMotion) {
                         val shrink = 1f - 0.08f * clearance
-                        scaleX = if (motion.reduceMotion) 1f else press * shrink
-                        scaleY = if (motion.reduceMotion) 1f else press * shrink
-                        translationY = if (motion.reduceMotion) 0f else -12.dp.toPx() * clearance
-                        alpha = 1f - clearance
-                        transformOrigin = TransformOrigin(0.5f, 0f)
+                        scaleX = shrink
+                        scaleY = shrink
+                        translationY = -12.dp.toPx() * clearance
                     }
-                    .etaElevation(EtaElevation.E3, shape)
-                    .clip(shape)
-                    .background(if (attention) palette.attentionSoft else palette.surface.copy(alpha = 0.92f))
-                    .border(1.dp, palette.outline, shape),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onToggleExpanded,
-                        )
-                        .semantics { contentDescription = listOfNotNull(tasks.firstOrNull { it.id == selectedTaskId }?.title, statusDescription, expandDescription).joinToString(", ") }
-                        .heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StatusRing(status = visualStatus, size = 16.dp)
-                    Spacer(Modifier.width(9.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                    AnimatedContent(
-                        targetState = statusText,
-                        transitionSpec = {
-                            (slideInVertically(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)) { it / 2 } + fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard))) togetherWith
-                                (slideOutVertically(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)) { -it / 2 } + fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate))) using
-                                SizeTransform(clip = true) { _, _ -> snap() }
-                        },
-                        label = "capsule_status",
-                    ) { text ->
-                        Text(
-                            text = if (tasks.size > 1) stringResource(R.string.overlay_task_count, tasks.size, text) else text,
-                            color = MiuixTheme.colorScheme.onSurface,
-                            style = io.github.mangi.eta.ui.theme.EtaTypography.footnote,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-
-                    }
-                    Icon(if (expanded) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
-                        contentDescription = null, tint = palette.textPrimary, modifier = Modifier.size(18.dp))
+                    transformOrigin = TransformOrigin(0.5f, 0f)
                 }
-
-                AnimatedVisibility(
-                    visible = expanded,
-                    enter = expandVertically(spring(EtaMotion.Default.dampingRatio, EtaMotion.Default.stiffness), clip = true) +
-                        fadeIn(tween(EtaMotion.Default.short, delayMillis = 40, easing = EtaMotion.Default.standard)),
-                    exit = shrinkVertically(spring(EtaMotion.Default.dampingRatio, EtaMotion.Default.stiffness), clip = true) +
-                        fadeOut(tween(EtaMotion.Default.exitDuration(260), easing = EtaMotion.Default.accelerate)),
+                .capsuleMargin()
+                .testTag(TASK_CAPSULE_TAG)
+                .capsuleSurface(attention),
+            header = { opened ->
+                CapsuleHeader(
+                    ring = {
+                        CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+                    },
+                    text = copy.text, trailing = copy.trailing, title = title, attention = attention,
+                    progress = { expansion.value }, description = description, opened = opened, onClick = onToggleExpanded,
+                )
+            },
+            body = {
+                if (expanded || opening) Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-                            .graphicsLayer { translationY = if (motion.reduceMotion) 0f else (1f - expansion) * -6.dp.toPx() },
-                    ) {
-                        ThoughtLine(thought = (if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
-                            .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
-                        if (supplementMode) {
-                            OverlaySupplementInput(
-                                value = supplementText,
-                                onValueChange = { supplementText = it },
-                                onCancel = { leaveSupplementMode() },
-                                onSend = {
-                                    val text = supplementText.trim()
-                                    if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
-                                },
-                            )
-                        } else {
-                            Column(Modifier.fillMaxWidth().heightIn(max = 112.dp).verticalScroll(rememberScrollState())) {
-                                tasks.forEach { task ->
-                                    Text(
-                                        text = (if (task.id == selectedTaskId) "● " else "○ ") + task.title,
-                                        modifier = Modifier.fillMaxWidth().clickable { onSelectTask(task.id) }.heightIn(min = 48.dp).wrapContentHeight().padding(vertical = 7.dp),
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = io.github.mangi.eta.ui.theme.EtaTypography.subhead,
-                                        color = MiuixTheme.colorScheme.onSurface,
-                                    )
-                                }
+                    if (plan != null) PlanSteps(plan.current, plan.total)
+                    ThoughtLine((if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
+                        .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
+                    if (supplementMode) {
+                        OverlaySupplementInput(
+                            value = supplementText,
+                            onValueChange = { supplementText = it },
+                            onCancel = { leaveSupplementMode() },
+                            onSend = {
+                                val text = supplementText.trim()
+                                if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
+                            },
+                        )
+                    } else {
+                        // 只有一件事时标题已经写着它了，不再列一遍。
+                        if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask)
+                        // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
+                            if (state.phase == AgentOverlayPhase.RUNNING) {
+                                RoundAction(EtaSymbols.Pause, R.string.overlay_pause, onPause)
+                            } else if (state.phase == AgentOverlayPhase.PAUSED) {
+                                RoundAction(EtaSymbols.PlayArrow, R.string.overlay_resume, onResume, primary = true)
                             }
-                            // 打开对话、补充输入与查看/暂停/停止同一排、同一种按钮，不再是两行两套样式。
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceEvenly,
-                            ) {
-                                CapsuleAction(
-                                    icon = EtaSymbols.Chat,
-                                    label = stringResource(R.string.overlay_open_conversation_short),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    onClick = onOpenConversation,
-                                )
-                                CapsuleAction(
-                                    icon = EtaSymbols.EditNote,
-                                    label = stringResource(R.string.overlay_supplement_short),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    onClick = { setSupplementMode(true) },
-                                )
-                                CapsuleAction(
-                                    icon = EtaSymbols.Visibility,
-                                    label = stringResource(R.string.task_notice_view),
-                                    tint = MiuixTheme.colorScheme.onSurface,
-                                    onClick = onOpenPreview,
-                                )
-                                if (state.phase == AgentOverlayPhase.RUNNING) {
-                                    CapsuleAction(
-                                        icon = EtaSymbols.Pause,
-                                        label = stringResource(R.string.overlay_pause),
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                        onClick = onPause,
-                                    )
-                                } else if (state.phase == AgentOverlayPhase.PAUSED) {
-                                    CapsuleAction(
-                                        icon = EtaSymbols.PlayArrow,
-                                        label = stringResource(R.string.overlay_resume),
-                                        tint = MiuixTheme.colorScheme.primary,
-                                        onClick = onResume,
-                                    )
-                                }
-                                CapsuleAction(
-                                    icon = EtaSymbols.Stop,
-                                    label = stringResource(R.string.action_stop),
-                                    tint = MiuixTheme.colorScheme.error,
-                                    onClick = onStop,
-                                )
-                            }
+                            RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LinkAction(EtaSymbols.Chat, R.string.overlay_open_conversation_short, onOpenConversation)
+                            LinkAction(EtaSymbols.Visibility, R.string.task_notice_view, onOpenPreview)
                         }
                     }
                 }
-            }
-        }
-    }
-    }
+            },
+        )
     }
 }
 
-// The fixed dark palette also applies to supplemental controls.
+/** 计划走到第几步：一格一步，走过的填满，正在走的那格半填。步数太多时画成一条。 */
+@Composable
+private fun PlanSteps(current: Int, total: Int) {
+    val colors = EtaTheme.colors
+    val gap = if (total <= 12) 3.dp else 0.dp
+    Row(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        repeat(total.coerceAtMost(48)) { index ->
+            val step = if (total <= 48) index + 1 else (index + 1) * total / 48
+            Box(Modifier.weight(1f).height(4.dp).clip(if (gap > 0.dp) CircleShape else androidx.compose.ui.graphics.RectangleShape)
+                .background(when {
+                    step < current -> colors.brand
+                    step == current -> colors.brand.copy(alpha = 0.55f)
+                    else -> colors.controlFill
+                }))
+        }
+    }
+}
+
 /**
  * 思考尾句：单行、从左侧裁掉旧内容，让最新的字始终可见。
- * 流式增量只改文字，不做逐字动画；行的出现与消失用高度不变的淡入淡出，避免胶囊上下跳动。
+ * 出现过一次以后就一直占着这一行，内容空了只淡出，避免卡片上下跳动。
  */
 @Composable
 private fun ThoughtLine(thought: String) {
+    val motion = EtaTheme.motion
     val shown = thought.isNotBlank()
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard), label = "thought_alpha")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(motion.short, easing = motion.standard), label = "thought_alpha")
     var lastThought by remember { mutableStateOf("") }
     if (shown) lastThought = thought
+    if (lastThought.isEmpty()) return
     Text(
         text = lastThought,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        style = io.github.mangi.eta.ui.theme.EtaTypography.micro,
+        color = EtaTheme.colors.textSecondary,
+        style = EtaTypography.footnote,
         maxLines = 1,
         // 起始端省略：保留尾部最新的推理，像滚动字幕一样向前推进。
         overflow = TextOverflow.StartEllipsis,
-        modifier = Modifier
-            .padding(top = 1.dp)
-            .graphicsLayer { this.alpha = alpha },
+        modifier = Modifier.graphicsLayer { this.alpha = alpha },
     )
 }
 
+/** 同时有几件事在做时，点一行换成控制那一件。 */
 @Composable
-private fun CapsuleAction(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        EtaIconButton(onClick = onClick) {
-            Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(20.dp), tint = tint)
+private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, onSelectTask: (String) -> Unit) {
+    val colors = EtaTheme.colors
+    Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
+        tasks.forEach { task ->
+            val chosen = task.id == selectedTaskId
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.RadioButton) { onSelectTask(task.id) }
+                    .semantics { selected = chosen }
+                    .heightIn(min = 48.dp).padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(task.title, Modifier.weight(1f), color = if (chosen) colors.textPrimary else colors.textSecondary,
+                    style = EtaTypography.subhead, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (chosen) Icon(EtaSymbols.Check, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+            }
         }
-        Text(label, color = tint, style = EtaTheme.type.caption)
     }
 }
+
+/** 看着像输入框的一条：点一下就地变成真的输入框。 */
+@Composable
+private fun SupplementEntry(modifier: Modifier, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
+    val label = stringResource(R.string.overlay_supplement_short)
+    Row(
+        modifier.clip(CircleShape).background(colors.controlFill).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }.heightIn(min = 40.dp).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.overlay_supplement_prompt), color = colors.textSecondary, style = EtaTypography.subhead,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, primary: Boolean = false, danger: Boolean = false) {
+    val colors = EtaTheme.colors
+    val (fill, ink) = when {
+        primary -> colors.primaryButton to colors.onPrimaryButton
+        danger -> colors.dangerSoft to colors.danger
+        else -> colors.controlFill to colors.textPrimary
+    }
+    EtaIconButton(onClick = onClick, modifier = Modifier.offset(x = 4.dp), backgroundColor = fill) {
+        Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
+    }
+}
+
+@Composable
+private fun RowScope.LinkAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
+    val colors = EtaTheme.colors
+    val text = stringResource(label)
+    Row(
+        Modifier.weight(1f).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = text }.heightIn(min = 40.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp), tint = colors.textSecondary)
+        Text(text, color = colors.textSecondary, style = EtaTypography.footnote, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}
+
+internal const val TASK_CAPSULE_TAG = "phone_task_capsule"

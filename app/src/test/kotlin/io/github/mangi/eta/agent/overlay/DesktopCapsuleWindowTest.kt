@@ -139,7 +139,8 @@ class DesktopCapsuleWindowTest {
     @Test fun oneTaskDoesNotRepeatItsTitleAndEveryRowOpensTheRightPlace() {
         show(1)
         toggle(); panel.advance(60)
-        assertEquals("标题只在上面那一行", null, node("第 1 个电脑任务"))
+        assertEquals("标题只在上面那一行", 1, panel.nodes().count { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "第 1 个电脑任务" } })
         panel.click(node("打开这个会话")!!); panel.advance(90)
         toggle(); panel.advance(60)
         panel.click(node(OPEN_ALL)!!)
@@ -164,7 +165,7 @@ class DesktopCapsuleWindowTest {
 
     private fun fits(fontScale: Float) {
         show(1, fontScale)
-        val margin = 12 * 2 // 上下各 6dp，xhdpi
+        val margin = (CapsuleMetrics.MARGIN_TOP_DP + CapsuleMetrics.MARGIN_BOTTOM_DP) * 2 // xhdpi
         fun check(what: String) {
             val spare = windowSize.value.height - margin - capsule().height
             assertTrue("$what @ $fontScale：窗口比内容多 $spare px", spare in 0f..12f)

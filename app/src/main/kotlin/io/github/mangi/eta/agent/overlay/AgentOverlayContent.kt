@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.overlay
 
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.EtaIconButton
 
 import io.github.mangi.eta.ui.theme.EtaMotion
 
@@ -261,6 +262,7 @@ internal fun screenEdgePath(width: Float, height: Float, corners: ScreenCornerRa
     }.asAndroidPath()
 }
 
+/** 补充一句：和「补充」那条入口同一个位置、同一副样子，右端就是发送；左边 ✕ 退出。 */
 @Composable
 internal fun OverlaySupplementInput(
     value: String,
@@ -270,8 +272,8 @@ internal fun OverlaySupplementInput(
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    val textColor = MiuixTheme.colorScheme.onSurface
-    val fieldBg = MiuixTheme.colorScheme.surfaceContainer
+    val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
+    val type = io.github.mangi.eta.ui.theme.EtaTypography.subhead
 
     LaunchedEffect(Unit) {
         delay(180)
@@ -279,62 +281,31 @@ internal fun OverlaySupplementInput(
         keyboard?.show()
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 44.dp, max = 112.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(fieldBg)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            // 单行时上下居中（20 行高 + 上下 10 只有 40，框最少 44）。
-            contentAlignment = Alignment.CenterStart,
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        EtaIconButton(onClick = onCancel) {
+            Icon(EtaSymbols.Close, stringResource(R.string.action_cancel), Modifier.size(20.dp), tint = colors.textSecondary)
+        }
+        Row(
+            Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(colors.controlFill).padding(start = 16.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            if (value.isBlank()) {
-                Text(
-                    text = stringResource(R.string.overlay_supplement_hint),
-                    color = textColor.copy(alpha = 0.45f),
-                    style = io.github.mangi.eta.ui.theme.EtaTypography.subhead,
+            Box(Modifier.weight(1f).heightIn(min = 48.dp, max = 112.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                if (value.isBlank()) {
+                    Text(stringResource(R.string.overlay_supplement_prompt), color = colors.textSecondary, style = type, maxLines = 1)
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    textStyle = type.copy(color = colors.textPrimary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    cursorBrush = SolidColor(colors.accent),
+                    maxLines = 4,
                 )
             }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                textStyle = io.github.mangi.eta.ui.theme.EtaTypography.subhead.copy(color = textColor),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                cursorBrush = SolidColor(io.github.mangi.eta.ui.theme.EtaTheme.colors.accent),
-                maxLines = 4,
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(
-                text = stringResource(R.string.action_cancel),
-                onClick = onCancel,
-                minWidth = 44.dp,
-                minHeight = 32.dp,
-                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            TextButton(
-                text = stringResource(R.string.overlay_send),
-                onClick = onSend,
-                enabled = value.isNotBlank(),
-                minWidth = 44.dp,
-                minHeight = 32.dp,
-                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
+            EtaIconButton(onClick = onSend, enabled = value.isNotBlank(), backgroundColor = colors.primaryButton) {
+                Icon(EtaSymbols.Send, stringResource(R.string.overlay_send), Modifier.size(20.dp), tint = colors.onPrimaryButton)
+            }
         }
     }
 }

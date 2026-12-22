@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.getOrNull
@@ -144,15 +146,23 @@ class DeviceModeScreensTest {
         })
     }
 
+    /** 2026122205：悬浮胶囊重做。底下垫一页别的 App，看它浮在上面的样子；窗口宽度照真的那套算法来。 */
     @Test
     @Config(qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
-    fun activePlanInCapsule() = variants("capsule-active-plan", deviceMode = false) {
-        io.github.mangi.eta.agent.overlay.AgentOverlayCapsule(
-            state = io.github.mangi.eta.agent.overlay.AgentOverlayState.Initial.copy(
-                plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(2, 5, "整理清单")),
-            expanded = true, yielded = false, onToggleExpanded = {}, onCollapsedSettled = {},
-            onPause = {}, onResume = {}, onStop = {}, onSupplementModeChange = {}, onSupplement = {},
-        )
+    fun phoneCapsule() {
+        val running = io.github.mangi.eta.agent.overlay.AgentOverlayState.Initial
+        val plan = running.copy(plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(2, 5, "整理清单"),
+            thought = "先看一下附近哪家还开着，再把常点的那杯加进购物车")
+        val attention = running.copy(status = io.github.mangi.eta.agent.overlay.AgentOverlayStatus.ContinuationUnavailable)
+        val paused = running.copy(phase = io.github.mangi.eta.agent.overlay.AgentOverlayPhase.PAUSED,
+            status = io.github.mangi.eta.agent.overlay.AgentOverlayStatus.Paused)
+        val one = listOf(io.github.mangi.eta.agent.overlay.OverlayTaskItem("a", "帮我点一杯冰拿铁送到公司"))
+        val two = one + io.github.mangi.eta.agent.overlay.OverlayTaskItem("b", "把会议纪要改成待办清单")
+        variants("capsule-thinking", deviceMode = false, minInk = 100) { CapsuleShot { PhoneCapsule(running, false, one) } }
+        variants("capsule-plan", deviceMode = false, minInk = 100) { CapsuleShot { PhoneCapsule(plan, false, one) } }
+        variants("capsule-attention", deviceMode = false, minInk = 100) { CapsuleShot { PhoneCapsule(attention, false, one) } }
+        variants("capsule-active-plan", deviceMode = false) { CapsuleShot { PhoneCapsule(plan, true, one) } }
+        variants("capsule-paused-two", deviceMode = false) { CapsuleShot { PhoneCapsule(paused, true, two) } }
     }
 
     /** 2026122105：电脑任务的悬浮胶囊，收起是一行，点开列出在跑的任务。 */
@@ -163,18 +173,39 @@ class DeviceModeScreensTest {
             io.github.mangi.eta.agent.overlay.DesktopCapsuleTask("s1", "整理本周周报"),
             io.github.mangi.eta.agent.overlay.DesktopCapsuleTask("s2", "修复登录页样式"),
         )
-        // 胶囊贴着顶边，测试窗口最上面约 112px 不计入，往下挪一点再截。
-        variants("desktop-capsule-one", deviceMode = false) {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 96.dp, start = 48.dp, end = 48.dp)) {
-                io.github.mangi.eta.agent.overlay.DesktopTaskCapsule(tasks.take(1), expanded = false,
-                    onToggleExpanded = {}, onOpenTask = {}, onOpenList = {})
-            }
+        variants("desktop-capsule-one", deviceMode = false, minInk = 100) {
+            CapsuleShot { io.github.mangi.eta.agent.overlay.DesktopTaskCapsule(tasks.take(1), expanded = false,
+                onToggleExpanded = {}, onOpenTask = {}, onOpenList = {}) }
         }
         variants("desktop-capsule-expanded", deviceMode = false) {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 96.dp, start = 24.dp, end = 24.dp)) {
-                io.github.mangi.eta.agent.overlay.DesktopTaskCapsule(tasks, expanded = true,
-                    onToggleExpanded = {}, onOpenTask = {}, onOpenList = {})
+            CapsuleShot { io.github.mangi.eta.agent.overlay.DesktopTaskCapsule(tasks, expanded = true,
+                onToggleExpanded = {}, onOpenTask = {}, onOpenList = {}) }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun PhoneCapsule(state: io.github.mangi.eta.agent.overlay.AgentOverlayState, expanded: Boolean,
+        tasks: List<io.github.mangi.eta.agent.overlay.OverlayTaskItem>) =
+        io.github.mangi.eta.agent.overlay.AgentOverlayCapsule(state = state, expanded = expanded, yielded = false,
+            onToggleExpanded = {}, onCollapsedSettled = {}, onPause = {}, onResume = {}, onStop = {},
+            onSupplementModeChange = {}, onSupplement = {}, tasks = tasks, selectedTaskId = tasks.first().id)
+
+    /** 测试窗口最上面约 112px 不计入，胶囊往下挪一点再截；下面垫几条假的列表行。 */
+    @androidx.compose.runtime.Composable
+    private fun CapsuleShot(content: @androidx.compose.runtime.Composable () -> Unit) {
+        val colors = io.github.mangi.eta.ui.theme.EtaTheme.colors
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(colors.canvas)) {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(start = 20.dp, end = 20.dp, top = 88.dp)) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(108.dp, 22.dp).background(colors.textPrimary))
+                repeat(7) { row ->
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 16.dp)
+                        .size((if (row % 3 == 2) 220 else 340).dp, 14.dp).background(colors.surfaceSunken))
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 8.dp)
+                        .size((if (row % 2 == 0) 260 else 180).dp, 14.dp).background(colors.surfaceSunken))
+                }
             }
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(top = 84.dp)
+                .width(360.dp).align(androidx.compose.ui.Alignment.TopCenter)) { content() }
         }
     }
 

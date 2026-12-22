@@ -382,6 +382,8 @@ class AgentRuntimeScreenOnTest {
     @Config(sdk = [37])
     fun progressSurfaceChoiceDecidesTheCapsule() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
+        // 胶囊里的圆环一直在转，虚拟时钟下 idle() 等不到头：这条只看窗口在不在，关掉动画。
+        android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         io.github.mangi.eta.config.Prefs.initLocal(app)
         val prefs = io.github.mangi.eta.config.Prefs.localAgentPreferences()
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)

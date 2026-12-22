@@ -53,6 +53,9 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayGlow
 import io.github.mangi.eta.agent.overlay.AgentOverlayEndPulse
 import io.github.mangi.eta.agent.overlay.ScreenCornerRadii
 import io.github.mangi.eta.agent.overlay.AgentOverlayCapsule
+import io.github.mangi.eta.agent.overlay.CapsuleFrame
+import io.github.mangi.eta.agent.overlay.CapsuleMetrics
+import io.github.mangi.eta.agent.overlay.capsuleCopy
 import io.github.mangi.eta.agent.overlay.AgentOverlayClearance
 import io.github.mangi.eta.agent.overlay.AgentResultCard
 import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
@@ -150,6 +153,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
     private val capsuleExpanded = mutableStateOf(false)
+    private val capsuleFrame = CapsuleFrame(size = ::capsuleSize, apply = ::resizeCapsule)
+    private var capsuleCardHeight = 0
     /** Agent 手势穿过胶囊时为 true：窗口不可触摸，胶囊淡出让路。 */
     private val capsuleYielded = mutableStateOf(false)
     private val restoreCapsule = Runnable { setCapsuleYielded(false) }
@@ -279,6 +284,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         removeEndPulse()
         resultCardView = null
         capsuleView = null
+        capsuleFrame.stop()
         glowView = null
         resultCardParams = null
         capsuleParams = null
@@ -1381,7 +1387,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         val snapshots = active.filterNot { isSilentScheduledRun(it.request) }.map(::notificationState)
         taskStates.value = snapshots
         AgentExecutionService.updateTasks(this, snapshots)
-        if (!capsuleExpanded.value) setCapsuleWindowHeight(CAPSULE_COLLAPSED_HEIGHT_DP)
+        if (capsuleView != null) capsuleFrame.fit()
     }
 
     private fun taskStatus(run: RuntimeRunRegistry.Run) = run.presentationStatus()
@@ -1404,7 +1410,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         bindDisplayedRun(run)
         capsuleExpanded.value = expanded
         publishExecutionState()
-        if (expanded) setCapsuleWindowHeight(CAPSULE_CONTROLS_HEIGHT_DP)
+        if (expanded) openCapsuleWindow()
     }
 
     private fun isSilentScheduledRun(request: AgentRuntimeWire.RunRequest): Boolean {
@@ -1500,6 +1506,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (!AgentExecutionService.capsuleOwnsTaskSurface(this)) {
             capsuleView?.let { runCatching { wm.removeView(it) } }
             capsuleView = null
+            capsuleFrame.stop()
             capsuleParams = null
             return
         }
@@ -1514,6 +1521,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 yielded = capsuleYielded.value,
                 onToggleExpanded = ::toggleCapsule,
                 onCollapsedSettled = ::onCapsuleCollapsedSettled,
+                onExpandedHeight = ::onCapsuleCardHeight,
                 onPause = { requestPause(controlRunId) },
                 onResume = ::requestResume,
                 onStop = { requestStop(controlRunId) },
@@ -1571,26 +1579,31 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun toggleCapsule() {
         val expand = !capsuleExpanded.value
         // 先把窗口扩到展开档再开始动画；收起由胶囊在动画结束后回调 onCollapsedSettled 缩窗。
-        if (expand) setCapsuleWindowHeight(CAPSULE_CONTROLS_HEIGHT_DP)
+        if (expand) openCapsuleWindow()
         capsuleExpanded.value = expand
     }
 
-    private fun onCapsuleCollapsedSettled() {
-        if (!capsuleExpanded.value) setCapsuleWindowHeight(CAPSULE_COLLAPSED_HEIGHT_DP)
+    private fun openCapsuleWindow() {
+        capsuleCardHeight = 0
+        capsuleFrame.open()
     }
 
-    private fun setCapsuleWindowHeight(heightDp: Int) {
+    private fun onCapsuleCollapsedSettled() {
+        if (!capsuleExpanded.value) capsuleFrame.settled()
+    }
+
+    /** 卡片停稳后的实际高度：窗口收紧到它，多出来的透明区域不再挡着下面的应用。 */
+    private fun onCapsuleCardHeight(px: Int) {
+        capsuleCardHeight = px
+        if (capsuleExpanded.value) capsuleFrame.fit()
+    }
+
+    private fun resizeCapsule(size: androidx.compose.ui.unit.IntSize) {
         val wm = windowManager ?: return
         val capsule = capsuleView ?: return
         val lp = capsuleParams ?: return
-        val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
-        val height = minOf(resources.displayMetrics.heightPixels - statusBarHeightPx(),
-            dpToPx(if (heightDp == CAPSULE_COLLAPSED_HEIGHT_DP) io.github.mangi.eta.agent.overlay.DesktopCapsuleWindow.collapsedHeightDp(fontScale)
-                else kotlin.math.ceil(heightDp * fontScale).toInt()))
-        val width = capsuleWidthPx(heightDp != CAPSULE_COLLAPSED_HEIGHT_DP)
-        if (lp.height == height && lp.width == width) return
-        lp.height = height
-        lp.width = width
+        lp.width = size.width
+        lp.height = size.height
         runCatching { wm.updateViewLayout(capsule, lp) }.onFailure { throwable ->
             AndroidAgentLogger.warnThrottled("runtime_capsule_resize_failed") {
                 "Agent runtime capsule resize failed: type=${throwable.safeLogType()}"
@@ -1719,25 +1732,28 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
 
     /**
-     * 胶囊窗口使用固定宽度与分档高度，动画只在窗口内进行。
+     * 胶囊窗口多大：收起时按那句话定宽，展开时先给够，卡片停稳后收紧到实际高度。什么时候变见 [CapsuleFrame]。
      * WRAP_CONTENT 会让每一帧的尺寸变化都触发 WindowManager 重新布局整个窗口，这是卡顿的来源；
-     * 但窗口内透明区域同样会吞掉触摸（包括 Agent 自己注入的点击），所以高度只在需要时扩大：
-     * 展开前先扩到目标档，收起动画结束后再缩回，见 [setCapsuleWindowHeight]。
+     * 但窗口内透明区域同样会吞掉触摸（包括 Agent 自己注入的点击），所以也不能一直停在大的那一档。
      */
-    private fun capsuleWidthPx(expanded: Boolean): Int {
-        val available = (resources.displayMetrics.widthPixels - dpToPx(32)).coerceAtLeast(1)
-        if (expanded) return minOf(available, dpToPx(360))
-        val paint = android.graphics.Paint().apply { textSize = 13f * resources.displayMetrics.scaledDensity }
-        val statusLabel = if (state.value.status == AgentOverlayStatus.ContinuationUnavailable)
-            getString(R.string.overlay_attention_prompt) else state.value.status.localizedText(resources)
-        val label = if (taskItems.value.size > 1) getString(R.string.overlay_task_count, taskItems.value.size, statusLabel) else statusLabel
-        return (paint.measureText(label).toInt() + dpToPx(88)).coerceIn(dpToPx(160), dpToPx(300)).coerceAtMost(available)
+    private fun capsuleSize(open: Boolean): androidx.compose.ui.unit.IntSize {
+        val metrics = resources.displayMetrics
+        val available = (metrics.widthPixels - dpToPx(16)).coerceAtLeast(1)
+        val tallest = (metrics.heightPixels - statusBarHeightPx()).coerceAtLeast(1)
+        val fontScale = resources.configuration.fontScale.coerceAtLeast(1f)
+        if (open) return androidx.compose.ui.unit.IntSize(
+            minOf(available, dpToPx(CapsuleMetrics.EXPANDED_WIDTH_DP)),
+            minOf(tallest, capsuleCardHeight.takeIf { it > 0 } ?: dpToPx((CAPSULE_CARD_ROOM_DP * fontScale).toInt())))
+        val copy = state.value.capsuleCopy(resources, taskItems.value.size)
+        return androidx.compose.ui.unit.IntSize(
+            CapsuleMetrics.collapsedWidthPx(this, copy.text, copy.trailing, available),
+            minOf(tallest, dpToPx(CapsuleMetrics.collapsedHeightDp(fontScale))))
     }
 
-    private fun capsuleLayoutParams(): WindowManager.LayoutParams =
+    private fun capsuleLayoutParams(): WindowManager.LayoutParams = capsuleFrame.start().let { size ->
         WindowManager.LayoutParams(
-            capsuleWidthPx(expanded = false),
-            dpToPx(CAPSULE_COLLAPSED_HEIGHT_DP),
+            size.width,
+            size.height,
             overlayType(),
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -1751,6 +1767,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             windowAnimations = 0
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         }
+    }
 
     private fun statusBarHeightPx(): Int {
         val metrics = (overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager)
@@ -1872,11 +1889,6 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun setCapsuleInputMode(focusable: Boolean) {
-        setCapsuleWindowHeight(
-            if (focusable) CAPSULE_SUPPLEMENT_HEIGHT_DP
-            else if (capsuleExpanded.value) CAPSULE_CONTROLS_HEIGHT_DP
-            else CAPSULE_COLLAPSED_HEIGHT_DP,
-        )
         val wm = windowManager ?: return
         val capsule = capsuleView ?: return
         val lp = capsuleParams ?: return
@@ -1935,6 +1947,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleView = null
+        capsuleFrame.stop()
         glowView = null
         capsuleParams = null
         glowParams = null
@@ -1960,6 +1973,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
         resultCardView = null
         capsuleView = null
+        capsuleFrame.stop()
         glowView = null
         resultCardParams = null
         capsuleParams = null
@@ -2033,9 +2047,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         private const val RESULT_REVIEW_DELAY_MS = 120_000L
         private const val RESULT_CARD_HEIGHT_RATIO = 0.5f
         private const val RESULT_OPEN_REQUEST_CODE = 1108
-        private const val CAPSULE_COLLAPSED_HEIGHT_DP = 52
-        private const val CAPSULE_CONTROLS_HEIGHT_DP = 280
-        private const val CAPSULE_SUPPLEMENT_HEIGHT_DP = 260
+        /** 展开动画期间先给这么高，停稳后按卡片实际高度收紧。 */
+        private const val CAPSULE_CARD_ROOM_DP = 320
         /** 注入点击只是一个点，目标控件常贴着胶囊边缘，判定范围向外多留一点。 */
         private const val CAPSULE_CLEARANCE_SLOP_DP = 8
         private const val FALLBACK_SCREEN_CORNER_DP = 28

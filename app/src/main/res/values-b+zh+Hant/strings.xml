@@ -1778,6 +1778,7 @@
     <string name="desktop_stats_rounds">輪次與步數</string>
     <string name="overlay_open_conversation_short">對話</string>
     <string name="overlay_supplement_short">補充</string>
+    <string name="overlay_supplement_prompt">補充一句…</string>
     <string name="desktop_files_too_large">檔案太大：一次最多傳約 10 MB</string>
     <string name="desktop_diag_tunnel">通道：%1$s</string>
     <string name="desktop_tunnel_connected">已連上中轉伺服器</string>
