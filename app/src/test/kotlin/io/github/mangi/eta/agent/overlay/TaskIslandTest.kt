@@ -74,12 +74,13 @@ class TaskIslandTest {
                 Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 24.dp, vertical = 14.dp)) {
                     Text("12:38", color = Color.White); Box(Modifier.weight(1f)); Text("5G 91", color = Color.White)
                 }
-                // 和系统摆窗口一样：中线固定，按窗口大小裁切。
+                // 和系统摆窗口一样：中线固定，按窗口大小裁切，而且里面的内容被要求正好撑满窗口（propagateMinConstraints）。
+                // 少了后一条，2026122208 在真机上一按就掉到窗口中间，这里却看不出来。
                 Box(Modifier.layout { measurable, constraints ->
                     val size = window.value
                     val placed = measurable.measure(Constraints.fixed(size.width, size.height))
                     layout(constraints.maxWidth, constraints.maxHeight) { placed.place(plan.windowCenterX - size.width / 2, plan.top) }
-                }.clipToBounds()) { content.value?.invoke() }
+                }.clipToBounds(), propagateMinConstraints = true) { content.value?.invoke() }
                 Canvas(Modifier.fillMaxSize()) {
                     drawCircle(Color(0xFF3A3A44), hole.width / 2f, Offset(hole.centerX.toFloat(), hole.centerY.toFloat()))
                 }
@@ -107,6 +108,9 @@ class TaskIslandTest {
         val camera = Rect(hole.centerX - hole.width / 2f, hole.centerY - hole.height / 2f, hole.centerX + hole.width / 2f, hole.centerY + hole.height / 2f)
         assertTrue("$at 岛要包住摄像头：$box", box.left <= camera.left && box.right >= camera.right && box.top <= camera.top && box.bottom >= camera.bottom)
         assertEquals("$at 左右对称", camera.center.x, box.center.x, 1f)
+        panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == tag }.takeIf { it.layoutInfo.isPlaced }?.let {
+            assertEquals("$at 岛真正所在的位置", box.top, it.positionInRoot.y, 1f)
+        }
         assertTrue("$at 不碰时间和图标：$box", box.width <= 140 * 2f)
         val drop = runCatching { drop() }.getOrElse { throw AssertionError("$at 那一滴 ${it.message}", it) }
         if (drop != null && drop.top < BAR - 8) assertTrue("$at 还在状态栏里就张开了：$drop，岛 $box", drop.left >= box.left - 1 && drop.right <= box.right + 1)
@@ -194,6 +198,28 @@ class TaskIslandTest {
         assertEquals("左右从头到尾没动过", 1, sizes.map { it.width }.distinct().size)
     }
 
+    /** 手指真的按下、停一会儿、抬起。 */
+    private fun tap(tag: String, phase: String) {
+        val at = island().center
+        val down = android.os.SystemClock.uptimeMillis()
+        panel.touch(android.view.MotionEvent.ACTION_DOWN, at.x, at.y, down)
+        walk(tag, "$phase-press", 6, listOf(6))
+        panel.touch(android.view.MotionEvent.ACTION_UP, at.x, at.y, down)
+    }
+
+    /** 2026-12-22 真机反馈（2026122208）：一按，岛掉到屏幕中间，也没展开。 */
+    @Test fun aRealTapOpensTheCardAndTheIslandStaysPut() {
+        phone()
+        walk(TASK_CAPSULE_TAG, "tap-rest", 100, emptyList())
+        tap(TASK_CAPSULE_TAG, "tap")
+        walk(TASK_CAPSULE_TAG, "tap-open", 60, listOf(10, 60))
+        assertTrue("一点就展开", open.value && drop() != null)
+        assertEquals("卡片画在哪，按钮就在哪", drop()!!.top, panel.nodes().first { it.config.getOrNull(SemanticsProperties.TestTag) == ISLAND_DROP_TAG }.positionInRoot.y, 1f)
+        tap(TASK_CAPSULE_TAG, "tap-again")
+        walk(TASK_CAPSULE_TAG, "tap-close", 90, listOf(90))
+        assertTrue("再点收起", !open.value && drop() == null)
+    }
+
     /** 按下又滑走：窗口过一会儿自己缩回去，不留一大块透明的在那儿。 */
     @Test fun aPressThatNeverOpensGivesTheSpaceBack() {
         phone()
@@ -277,7 +303,7 @@ class TaskIslandTest {
         stage()
         walk(DESKTOP_CAPSULE_TAG, "pc", 60, listOf(60))
         walk(DESKTOP_CAPSULE_TAG, "pc-rest", 200, listOf(200))
-        toggle(); walk(DESKTOP_CAPSULE_TAG, "pc-open", 60, listOf(60))
+        tap(DESKTOP_CAPSULE_TAG, "pc"); walk(DESKTOP_CAPSULE_TAG, "pc-open", 60, listOf(60))
         assertTrue("装得下卡片", window.value.height >= drop()!!.bottom - plan.top)
         assertEquals("左右不动", width, window.value.width)
         // 屏幕没变：不重建；变了：换个地方重新画，而且从收起的样子开始。

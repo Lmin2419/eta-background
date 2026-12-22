@@ -21,18 +21,24 @@ on:
       - "README_EN.md"
       - "etax/README.md"
   workflow_dispatch:
+    inputs:
+      quick:
+        description: 先出包：不等测试和巡检（同一提交的推送构建照常全跑）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: etax-build-${{ github.ref }}
+  group: etax-build-${{ github.ref }}${{ inputs.quick && '-quick' || '' }}
   cancel-in-progress: true
 
 jobs:
   check:
     name: 测试与 Lint
+    if: ${{ !inputs.quick }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -193,6 +199,7 @@ jobs:
 
   crawl:
     name: 页面巡检
+    if: ${{ !inputs.quick }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -230,7 +237,12 @@ jobs:
   build:
     name: 签名构建 APK
     needs: [check, crawl]
-    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/etax-') || github.event_name == 'workflow_dispatch'
+    # quick 只跳过等测试；main 上的正式发布永远要等测试。
+    if: >-
+      !cancelled() &&
+      ((inputs.quick && github.ref != 'refs/heads/main') ||
+      (needs.check.result == 'success' && needs.crawl.result == 'success' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/etax-') || github.event_name == 'workflow_dispatch')))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:

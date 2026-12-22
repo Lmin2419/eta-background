@@ -8,14 +8,13 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122208 · Island: no more titles popping out, no jump when it opens, smoother expansion**
+**3.3.5 · 2026122209 · Fixed: tapping the island dropped it to the middle of the screen and it never opened**
 
-- **Quiet by default**: only the small island shows. A line drops down only when something needs you.
-- **No jump, smoother opening**: the window no longer changes width, the card is laid out ahead of time, and the animation keeps running while the AI reads the screen.
-- Everything from the previous build is included: the island works with accessibility on, typing on the background screen, camera position correction, and tucking away in full screen.
-- Checked frame by frame and with tests on the dev machine; smoothness is not yet verified on a real phone.
+- **Fixed: the island could not be opened** (a bug in 2026122208; use this build instead). It now stays pinned to the camera and opens on tap.
+- Everything from the previous build is included: no more titles popping out, a card laid out ahead of time, and an animation that keeps running while the AI reads the screen.
+- Press and release were simulated on the dev machine; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122208.apk](https://github.com/Lmin2419/eta-background/actions/runs/51151321870) · [Changelog](etax/README.md#release-2026122208)
+[Changelog](etax/README.md#release-2026122209)
 
 ## What this branch adds
 

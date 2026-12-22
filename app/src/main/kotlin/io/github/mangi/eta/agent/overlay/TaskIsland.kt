@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -265,7 +266,9 @@ internal fun TaskIsland(
             fun fixed(size: IntSize) = Constraints.fixed(size.width.coerceAtLeast(0), size.height.coerceAtLeast(0))
             val islandTouch = slots[0].firstOrNull()?.measure(fixed(island.size))
             val dropTouch = drop?.let { slots[1].firstOrNull()?.measure(fixed(it.size)) }
-            layout(constraints.maxWidth, maxOf(plan.band, drop?.bottom ?: 0)) {
+            // 报的高度必须是窗口要求的高度：窗口比内容高（手指按下就先放高了）或者矮的时候，报别的数，
+            // Compose 会把内容摆到窗口正中间，岛就从摄像头掉下去了（2026122208 真机）。
+            layout(constraints.maxWidth, constraints.constrainHeight(maxOf(plan.band, drop?.bottom ?: 0))) {
                 islandTouch?.place(island.topLeft)
                 if (drop != null) dropTouch?.place(drop.topLeft)
                 // 圆环和步数一开始就停在长全以后的地方，岛从摄像头往两边长开把它们露出来，不从摄像头底下穿过去。
