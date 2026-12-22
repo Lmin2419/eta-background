@@ -34,6 +34,7 @@ import android.window.OnBackInvokedCallback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -1526,9 +1527,12 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         rotationWatcher.start()
         capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
         val island = capsulePlace.island
-        val calibrate = (::openIslandCalibration).takeIf { island != null && io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }
         val capsule = createOverlayComposeView {
             val controlRunId = displayedRun?.runId
+            // 每次点开重看一遍：任务跑着的时候校正过，提示就不再出现。
+            val calibrate = remember(capsuleExpanded.value) {
+                (::openIslandCalibration).takeIf { island != null && io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }
+            }
             AgentOverlayCapsule(
                 state = state.value,
                 expanded = capsuleExpanded.value,
@@ -2085,11 +2089,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
 
         private const val ACTION_KEEP_ALIVE = "io.github.mangi.eta.agent.runtime.KEEP_ALIVE"
-        private const val WAKE_LOCK_TAG = "Eta:AgentRun"
         private const val LEGACY_STOPPED_ERROR = "已停止"
         private const val SYNTHETIC_STOPPED_ERROR = "eta_status:stopped"
-        private const val HIDE_DELAY_MS = 2_500L
-        private const val RESULT_REVIEW_DELAY_MS = 120_000L
         private const val RESULT_CARD_HEIGHT_RATIO = 0.5f
         private const val RESULT_OPEN_REQUEST_CODE = 1108
         /** 展开动画期间先给这么高，停稳后按卡片实际高度收紧。 */

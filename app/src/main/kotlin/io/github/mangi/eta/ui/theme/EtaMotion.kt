@@ -36,8 +36,6 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     fun <T> pop(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(PopDamping, PopStiffness)
 
     // ---- 30 号第 6 节：平稳（大块的东西，不回弹） ----
-    /** 整页平移、标签换页，约 200ms。 */
-    fun <T> calmFast(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, CalmFastStiffness)
     /** 菜单和弹出层长出、提示出现，约 240ms 到 90%、400ms 收尾。 */
     fun <T> calm(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, CalmStiffness)
     /** 底部面板、侧栏松手吸附，约 400ms。 */
@@ -63,13 +61,9 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(damping, stiffness)
     /** 整页推入和返回。 */
     val page: Int get() = duration(350)
-    val alertEnter get() = duration(250)
     val alertExit get() = duration(150)
-    val menuEnter get() = duration(200)
     val toastEnter get() = duration(300)
     val toastExit get() = duration(200)
-    val barCollapse get() = duration(250)
-    val sheet get() = duration(450)
     val activityPulse = 820
     val breathing = 900
     val skeletonPulse = 600
@@ -85,7 +79,6 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         const val FollowStiffness = 420f
         const val PopDamping = 0.6f
         const val PopStiffness = 800f
-        const val CalmFastStiffness = 700f
         const val CalmStiffness = 550f
         const val SettleStiffness = 380f
         const val MorphDamping = 0.95f

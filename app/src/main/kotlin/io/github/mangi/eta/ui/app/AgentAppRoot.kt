@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -195,6 +196,7 @@ fun AgentAppRoot(
             isLoading = !appViewModel.conversationStartupFailed,
             failed = appViewModel.conversationStartupFailed,
             onRetry = appViewModel::loadInitialConversations,
+            modifier = Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas),
         )
         return
     }
@@ -611,14 +613,6 @@ fun AgentAppRoot(
             focusNewDraft = composeReply
             onNewChatOpened()
         }
-    }
-
-    /** 对话里按返回：回到工作台。这次不记来处，工作台上再按返回就退出，不会来回打转。 */
-    fun backToWorkbench() {
-        workbenchReturnId = null
-        focusManager.clearFocus()
-        agentState.createConversation()
-        conversationPaneOpen = false
     }
 
     fun openConversationBrowser() {

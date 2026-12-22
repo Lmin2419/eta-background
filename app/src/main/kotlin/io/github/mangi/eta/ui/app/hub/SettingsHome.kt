@@ -84,12 +84,6 @@ private fun SettingsHomeRows(state: SettingsHomeState, actions: SettingsHomeActi
     }
 }
 
-/** 上手引导前四步（模型、无障碍、悬浮窗、后台引擎）都好了；第五步「试一个任务」不记状态。 */
-internal fun onboardingDone(state: SettingsHomeState): Boolean {
-    fun ok(id: String) = state.permissions.items.firstOrNull { it.id == id }?.status == io.github.mangi.eta.ui.model.PermissionStatusUi.Available
-    return state.modelLabel != null && ok("accessibility") && ok("overlay") && ok("root")
-}
-
 @Composable
 private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (String) -> Unit, onTasks: () -> Unit = {}) {
     // 点卡片弹出模型列表直接换默认模型（模型少时贴着卡片的小菜单，多时是带搜索的小框）；没有可选模型时去模型页。

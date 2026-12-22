@@ -59,6 +59,23 @@ class SettingsSearchTest {
         assertTrue(search("tooltips").isEmpty())
     }
 
+    /** 二级页里的设置、平常的叫法也搜得到（2026122210 复核）。 */
+    @Test fun everydayWordsFindTheRowThatHoldsThem() {
+        val app = RuntimeEnvironment.getApplication()
+        val groups = io.github.mangi.eta.ui.SettingsCategory.entries.map { category ->
+            SettingsGroup(category.name, category.title, category.sections.flatMap { it.rows.toList() }.associateWith { {} })
+        }
+        fun hits(word: String) = groups.matchingSettings(word, app::getString).flatMap { it.rows.keys }
+        mapOf(
+            "灵动岛" to R.string.appearance_title, "胶囊" to R.string.run_indicators_title, "流光" to R.string.appearance_title,
+            "无线调试" to R.string.ui_permission_health_3048bb, "一键" to R.string.ui_permission_health_3048bb, "shizuku" to R.string.ui_permission_health_3048bb,
+            "侧键" to R.string.native_assistant_title, "听写" to R.string.speech_settings_title, "密钥" to R.string.ui_model_provider_e8c7f5,
+            "支付" to R.string.safety_title, "换手机" to R.string.data_backup_title, "闪退" to R.string.local_crashes_title, "深色" to R.string.appearance_title,
+        ).forEach { (word, row) -> assertTrue("$word -> ${hits(word).map(app::getString)}", row in hits(word)) }
+        val rows = groups.flatMap { it.rows.keys }
+        assertTrue("登记的行都还在", io.github.mangi.eta.ui.SettingsWords.keys.all { it in rows })
+    }
+
     private fun Stage3TestPanel.texts() = nodes().flatMap { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
     }

@@ -79,6 +79,12 @@ internal object EtaToastCenter {
     fun show(context: android.content.Context, @androidx.annotation.StringRes res: Int, duration: Int = android.widget.Toast.LENGTH_SHORT) =
         show(context, context.getString(res), duration)
 
+    /** 只对某一页有用的提示：返回编号，离开那一页时用 [dismiss] 一起收走；界面不在前台时返回 0。 */
+    internal fun showTip(context: android.content.Context, @androidx.annotation.StringRes res: Int): Long {
+        show(context, res, android.widget.Toast.LENGTH_LONG)
+        return if (visibleHosts.get() > 0) state.value?.id ?: 0L else 0L
+    }
+
     fun showAction(text: String, label: String, action: () -> Unit) {
         state.value = Item(ids.incrementAndGet(), text, false, label, action)
     }

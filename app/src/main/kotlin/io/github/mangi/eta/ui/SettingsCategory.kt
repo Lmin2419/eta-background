@@ -65,7 +65,7 @@ internal enum class SettingsCategory(
     About(R.string.settings_cat_about, R.string.settings_cat_about_summary, EtaHue.Slate, { EtaSymbols.InfoFilled }, listOf(
         SettingsSection(R.string.settings_sec_data, R.string.data_backup_title, R.string.task_evidence_storage),
         SettingsSection(R.string.settings_sec_diagnostics, R.string.local_crashes_title, R.string.background_diagnostics_title, R.string.appearance_render_diagnostics),
-        SettingsSection(R.string.ui_about_bed172, R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_feedback_title, R.string.ui_about_github_star_title),
+        SettingsSection(R.string.ui_about_bed172, R.string.ui_about_version_title, R.string.ui_about_update_title, R.string.ui_about_github_star_title),
     )),
     ;
 

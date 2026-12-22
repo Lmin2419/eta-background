@@ -6,7 +6,7 @@
     <string name="native_assistant_off">Hold the power key to open PANG directly. Your current assistant settings are backed up first and can be restored anytime.</string>
     <string name="native_assistant_busy">Checking or updating configuration…</string>
     <string name="native_assistant_pending">Hold the power key once. When the PANG panel appears, come back and confirm.</string>
-    <string name="native_assistant_confirmed">Confirmed for this boot: holding the power key opens PANG.</string>
+    <string name="native_assistant_confirmed">Confirmed: holding the power key opens PANG.</string>
     <string name="native_assistant_confirm">It worked, confirm</string>
     <string name="native_assistant_test_instruction">Hold the power key, then come back when PANG appears</string>
     <string name="native_assistant_restore">Restore original settings</string>

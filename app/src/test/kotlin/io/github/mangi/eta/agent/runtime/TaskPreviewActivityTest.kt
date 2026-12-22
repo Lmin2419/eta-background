@@ -197,6 +197,9 @@ class TaskPreviewActivityTest {
             view.stopTyping()
             assertFalse(view.previewUi.typing); assertFalse("收起后不再占着输入焦点", focusable())
             assertTrue(field("autoTyping").getBoolean(view))
+            view.startTyping(); view.previewUi.draft = "写到一半"; view.stopTyping()
+            assertTrue("写了没发就收起，不算「不想用」", field("autoTyping").getBoolean(view))
+            view.previewUi.draft = ""
             view.startTyping(); view.stopTyping()
             assertFalse("什么都没写就收起：之后点输入框不再自动弹出", field("autoTyping").getBoolean(view))
             view.displayFrame(null, null, "clear")

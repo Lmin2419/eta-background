@@ -693,18 +693,6 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
     }
 
-    private fun cancelCurrentRun() {
-        playback.stop()
-        speechInput.cancel()
-        speechState = EtaSpeechState()
-        val runId = activeRunId ?: return
-        flushPendingDelta(runId)
-        activeRunId = null
-        requestRuntimeCancellation(runId)
-        runJob?.cancel()
-        runJob = null
-    }
-
     private fun requestRuntimeCancellation(runId: String) {
         runCatching {
             cancellationExecutor.execute { runtimeClient.cancelRun(runId) }

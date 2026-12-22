@@ -91,13 +91,15 @@ internal fun EtaEffortSlider(
     var dragging by remember { mutableStateOf(false) }
     var width by remember { mutableFloatStateOf(0f) }
     val currentSelect by rememberUpdatedState(onSelect)
+    // 手势协程活得比一次重组久，比较时要拿最新的选中值，不然「拖走再拖回原来那档」会被当成没变。
+    val currentSelected by rememberUpdatedState(selected)
     LaunchedEffect(current, levels) { if (!dragging) { shown = current; position.animateTo(current.toFloat(), motion.follow()) } }
 
     fun commit(index: Int) {
         val target = index.coerceIn(0, last)
         shown = target
         scope.launch { position.animateTo(target.toFloat(), motion.follow()) }
-        if (levels[target] != selected) currentSelect(levels[target])
+        if (levels[target] != currentSelected) currentSelect(levels[target])
     }
 
     val title = stringResource(R.string.hig_reasoning)

@@ -3,11 +3,18 @@ package io.github.mangi.eta.ui.screens.permissions
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,6 +102,8 @@ internal fun OneTapGrantCard(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    // 从下拉栏开关 Wi-Fi 不会让页面重新 resume：跟着网络变化重看一遍前提，不然按钮一直灰着。
+    WifiChanges { precheck = WirelessAdb.precheck(context) }
     val channel = OneTapGrants.channel(rootReady, adb.paired, shizuku == ShizukuStatus.READY)
     // 只有真要走无线调试（或还在配对）时，才管它的前提和进度。
     val wireless = channel == null || channel == OneTapGrants.Channel.WIRELESS_ADB
@@ -106,6 +116,7 @@ internal fun OneTapGrantCard(
         wasWorking = working
     }
     if (rootReady && missing == 0 && !working && results.isEmpty()) return
+    val requestLocalNetwork = rememberLocalNetworkPermissionRequest { precheck = WirelessAdb.precheck(context) }
 
     EtaCard(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -141,7 +152,7 @@ internal fun OneTapGrantCard(
             }
 
             if (channel == null) PairingButtons(adb, precheck, onOpenRoot) { precheck = WirelessAdb.precheck(context) }
-            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val blocked = wireless && precheck != null
                 if (missing > 0) EtaButton(stringResource(if (working) R.string.one_tap_running else R.string.one_tap_action), {
                     if (!OneTapGrants.start(context, channel)) EtaToastCenter.show(context, R.string.one_tap_failed, android.widget.Toast.LENGTH_SHORT)
@@ -149,6 +160,9 @@ internal fun OneTapGrantCard(
                 if (wireless) {
                     if (precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF) {
                         EtaButton(stringResource(R.string.wireless_adb_action_fix_dev), { openAboutPhone(context) },
+                            kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
+                    } else if (precheck == WirelessAdb.Problem.LOCAL_NETWORK_DENIED) {
+                        EtaButton(stringResource(R.string.wireless_adb_action_allow_network), requestLocalNetwork,
                             kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
                     } else if (adb.problem == WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF) {
                         EtaButton(stringResource(R.string.wireless_adb_action_open_debugging), { openWirelessDebugging(context) },
@@ -160,6 +174,25 @@ internal fun OneTapGrantCard(
                 }
             }
         }
+    }
+}
+
+/** Wi-Fi 连上、断开时在主线程叫一次 [onChange]；页面不在了就不再听。 */
+@Composable
+private fun WifiChanges(onChange: () -> Unit) {
+    val context = LocalContext.current
+    val current by rememberUpdatedState(onChange)
+    DisposableEffect(context) {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val main = Handler(Looper.getMainLooper())
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            // 刚连上时会先来一次；onAvailable 那一刻还读不到网络类型，所以不用它。
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = current()
+            override fun onLost(network: Network) = current()
+        }
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        val registered = runCatching { manager.registerNetworkCallback(request, callback, main) }.isSuccess
+        onDispose { if (registered) runCatching { manager.unregisterNetworkCallback(callback) } }
     }
 }
 
@@ -199,7 +232,7 @@ private fun PairingButtons(adb: WirelessAdb.State, precheck: WirelessAdb.Problem
     val busy = adb.phase in WORKING_PHASES
     val searching = adb.phase == WirelessAdb.Phase.SEARCHING || adb.phase == WirelessAdb.Phase.CODE_NEEDED
     val requestLocalNetwork = rememberLocalNetworkPermissionRequest(onNetworkAnswered)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (precheck) {
             WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF ->
                 EtaButton(stringResource(R.string.wireless_adb_action_fix_dev), { openAboutPhone(context) },
@@ -230,8 +263,10 @@ internal fun ShellEngineSection(paired: Boolean, checked: Boolean, onChange: (Bo
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(title, Modifier.weight(1f, fill = false), style = EtaTheme.type.body)
+                // 放得下就跟在标题后面，放不下整个换到下一行，不夹在两行标题旁边。
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = EtaTheme.type.body)
                     StatusChip(stringResource(R.string.shell_engine_badge), good = false)
                 }
                 Text(stringResource(R.string.shell_engine_summary), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)

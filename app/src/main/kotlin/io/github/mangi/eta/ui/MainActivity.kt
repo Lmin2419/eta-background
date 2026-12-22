@@ -246,7 +246,7 @@ class MainActivity : ComponentActivity() {
         latestResolvedDarkMode = isDark
         // 不重建就不会重新套主题，窗口底色要自己跟着换（转场、键盘动画时露出来的那一圈）。
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(
-            if (isDark) 0xFF161616.toInt() else android.graphics.Color.WHITE))
+            if (isDark) 0xFF1F1E1D.toInt() else android.graphics.Color.WHITE))
         val style = if (isDark) {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         } else {
@@ -266,13 +266,6 @@ class MainActivity : ComponentActivity() {
                 isAppearanceLightNavigationBars = !isDark
             }
         }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun recreateWithoutTransition() {
-        overridePendingTransition(0, 0)
-        recreate()
-        overridePendingTransition(0, 0)
     }
 
     companion object {

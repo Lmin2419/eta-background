@@ -2,10 +2,10 @@
 <resources>
   <!-- 33 号方案第 5 节：一键全部开启权限。 -->
   <string name="one_tap_title">一键全部开启</string>
-  <string name="one_tap_summary">点一下，PANG 要用的都打开：无障碍、悬浮窗、通知、后台运行、所有文件、使用情况、麦克风、位置、日历等。不想给哪项，以后在系统设置里单独关掉</string>
-  <string name="one_tap_summary_pair">有 Root 点一下就行。没有 Root，用手机自带的「无线调试」配对一次，不用装别的 App。之后点一下全部打开，不用一项项去系统设置里找</string>
+  <string name="one_tap_summary">点一下，PANG 要用的都打开：无障碍、悬浮窗、通知、后台运行、所有文件、使用情况、麦克风、位置、日历等。不想给哪项，以后在系统设置里单独关掉。</string>
+  <string name="one_tap_summary_pair">有 Root 点一下就行。没有 Root，用手机自带的「无线调试」配对一次，不用装别的 App。之后点一下全部打开，不用一项项去系统设置里找。</string>
   <string name="one_tap_summary_all_on">全部开好了</string>
-  <string name="one_tap_summary_all_on_adb">全部开好了。蓝牙、深色模式、省电这些系统开关，AI 也能经无线调试直接切</string>
+  <string name="one_tap_summary_all_on_adb">全部开好了。蓝牙、深色模式、省电这些系统开关，AI 也能经无线调试直接切。</string>
   <string name="one_tap_action">全部开启</string>
   <string name="one_tap_running">正在开启…</string>
   <string name="one_tap_have_root">我有 Root</string>

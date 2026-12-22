@@ -390,7 +390,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         rotationWatcher.start()
         val calibrate = { runCatching { startActivity(MainActivity.islandCalibrationIntent(this)) }; Unit }
         capsule = DesktopCapsuleWindow(context, wm, type, ::overlayView, onOpen = ::openFromCapsule,
-            onCalibrate = calibrate.takeIf { io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }).also { it.update(tasks) }
+            onCalibrate = calibrate).also { it.update(tasks) }
     }
 
     /** 打开某个电脑会话；[sessionId] 为空时打开电脑会话列表。 */

@@ -322,6 +322,21 @@ class Stage5PermissionHealthTest {
             p.advance(10)
             assertNotNull(findNode(activity.getString(R.string.one_tap_channel_adb), p))
 
+            // 从下拉栏打开 Wi-Fi 不会让页面重新 resume：按钮也要跟着亮起来。
+            fun ready() = p.nodes().first { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == activity.getString(R.string.wireless_adb_action_repair) } == true }
+                .let { generateSequence(it) { n -> n.parent }.none { n -> n.config.contains(SemanticsProperties.Disabled) } }
+            val connectivity = activity.getSystemService(android.net.ConnectivityManager::class.java)
+            val shadow = org.robolectric.Shadows.shadowOf(connectivity)
+            fun wifi(on: Boolean) {
+                val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
+                if (on) org.robolectric.Shadows.shadowOf(caps).addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                (connectivity.allNetworks.toList() + connectivity.activeNetwork!!).forEach { shadow.setNetworkCapabilities(it, caps) }
+                shadow.networkCallbacks.toList().forEach { it.onCapabilitiesChanged(connectivity.activeNetwork!!, caps) }
+                p.advance(10)
+            }
+            wifi(false); assertFalse("没连 Wi-Fi 时灰着", ready())
+            wifi(true); assertTrue("连上就能点", ready())
+
             // Shizuku 备选：开关关着时不给下一步，打开后没装 → 下载。
             val fallback = activity.getString(R.string.wireless_adb_fallback_title)
             assertNotNull(scrollToText(p, fallback))

@@ -61,7 +61,12 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
             }
         }) {
         item {
-            EtaListGroup { ExportDiagnosticsPreference() }
+            EtaListGroup {
+                ExportDiagnosticsPreference()
+                EtaPreferenceDivider(hasLeading = false)
+                // 开发用：看模拟器跑出来的引擎测试报告；原来放在权限页最下面，和权限没关系。
+                io.github.mangi.eta.ui.screens.permissions.EngineSmokeReportPreference()
+            }
             // 清除是破坏性操作：单独一组、红字、不带图标（苹果设置页「清除历史记录」的写法）。
             EtaListGroup {
                 EtaPreference(title = stringResource(R.string.local_crashes_clear),

@@ -6,26 +6,26 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONObject
+import org.json.JSONArray
 
-/** GitHub 最新 Release 信息，[version] 已去掉 tag 的 v 前缀。 */
+/** PANG 自己仓库里的一个安装包 Release；[versionCode] 从标签 `etax-<versionCode>-<提交号>` 里取。 */
 internal data class AppLatestRelease(
-    val version: String,
+    val versionCode: Int,
     val url: String,
 )
 
 /**
- * 应用更新检查：读取 GitHub 最新 Release 并与当前版本比较。
+ * 应用更新检查：读 PANG 仓库的 Release 列表，和当前安装的 versionCode 比。
  *
- * 版本号遵循发版流程的 v 前缀 + 点分数字约定（v3.0.6），比较按段进行：两段都是数字时
- * 按数值比较，否则按字符串比较。当前版本的构建类型后缀（-debug）与 CI 构建元数据（+提交号）不参与比较。
- * 所有网络与响应错误统一抛 [IOException]，由调用方提示。
+ * 不查上游 Eta 的 Release：那是包名不同的另一个应用，装上也不是更新。PANG 的 Release 都标成预发布，
+ * `/releases/latest` 查不到，所以取列表自己挑。所有网络与响应错误统一抛 [IOException]，由调用方提示。
  */
 internal object AppUpdateChecker {
 
-    fun fetchLatest(): AppLatestRelease {
+    /** 最新的安装包；仓库里还没有可用的 Release 时返回 null。 */
+    fun fetchLatest(): AppLatestRelease? {
         val request = Request.Builder()
-            .url(LATEST_RELEASE_URL)
+            .url(RELEASES_URL)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", USER_AGENT)
             .build()
@@ -39,47 +39,23 @@ internal object AppUpdateChecker {
                     ),
                 )
             }
-            val json = runCatching { JSONObject(response.body.string()) }
-                .getOrElse {
-                    throw IOException(
-                        AppStrings.get(
-                            R.string.update_err_github_release_invalid_json,
-                            "GitHub Release 响应不是有效 JSON",
-                        ),
-                        it,
-                    )
-                }
-            val tag = json.optString("tag_name").trim()
-            val url = json.optString("html_url").trim()
-            if (tag.isEmpty() || url.isEmpty()) {
-                throw IOException(
-                    AppStrings.get(
-                        R.string.update_err_github_release_missing_fields,
-                        "GitHub Release 响应缺少 tag_name/html_url",
-                    ),
-                )
-            }
-            return AppLatestRelease(version = tag.removePrefix("v"), url = url)
+            return parse(response.body.string())
         }
     }
 
-    fun isNewer(latest: String, current: String): Boolean {
-        val latestParts = latest.removePrefix("v").split('.')
-        val currentParts =
-            current.removePrefix("v").substringBefore('+').substringBefore('-').split('.')
-        for (index in 0 until maxOf(latestParts.size, currentParts.size)) {
-            val latestPart = latestParts.getOrNull(index) ?: "0"
-            val currentPart = currentParts.getOrNull(index) ?: "0"
-            val latestNumber = latestPart.toIntOrNull()
-            val currentNumber = currentPart.toIntOrNull()
-            if (latestNumber != null && currentNumber != null) {
-                if (latestNumber != currentNumber) return latestNumber > currentNumber
-            } else {
-                val compared = latestPart.compareTo(currentPart)
-                if (compared != 0) return compared > 0
-            }
+    /** 从 Release 列表里挑 versionCode 最大的那个；草稿、别的标签（插件等）都跳过。 */
+    internal fun parse(body: String): AppLatestRelease? {
+        val releases = runCatching { JSONArray(body) }.getOrElse {
+            throw IOException(
+                AppStrings.get(R.string.update_err_github_release_invalid_json, "GitHub Release 响应不是有效 JSON"), it,
+            )
         }
-        return false
+        return (0 until releases.length()).mapNotNull { index ->
+            val release = releases.optJSONObject(index)?.takeUnless { it.optBoolean("draft") } ?: return@mapNotNull null
+            val code = TAG.matchEntire(release.optString("tag_name").trim())?.groupValues?.get(1)?.toIntOrNull()
+            val url = release.optString("html_url").trim()
+            if (code == null || !url.startsWith(SOURCE_URL)) null else AppLatestRelease(code, url)
+        }.maxByOrNull { it.versionCode }
     }
 
     private val client = OkHttpClient.Builder()
@@ -87,6 +63,10 @@ internal object AppUpdateChecker {
         .readTimeout(8, TimeUnit.SECONDS)
         .build()
 
-    private const val LATEST_RELEASE_URL = "https://api.github.com/repos/Mangi-11/Eta/releases/latest"
-    private const val USER_AGENT = "Eta-Update-Checker"
+    private val TAG = Regex("etax-(\\d{10})-[0-9a-f]+")
+
+    /** PANG 的源代码（GPL-3.0）。 */
+    const val SOURCE_URL = "https://github.com/Lmin2419/eta-background"
+    private const val RELEASES_URL = "https://api.github.com/repos/Lmin2419/eta-background/releases?per_page=10"
+    private const val USER_AGENT = "PANG-Update-Checker"
 }

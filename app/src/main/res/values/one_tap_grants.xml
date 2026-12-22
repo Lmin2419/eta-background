@@ -2,10 +2,10 @@
 <resources>
   <!-- 33 号方案第 5 节：一键全部开启权限。 -->
   <string name="one_tap_title">Turn everything on</string>
-  <string name="one_tap_summary">One tap turns on everything PANG needs: accessibility, overlay, notifications, background running, all files, usage access, microphone, location, calendar and more. You can switch any of them off later in system settings</string>
-  <string name="one_tap_summary_pair">With root it takes one tap. Without root, pair once with the phone\'s built-in Wireless debugging; no extra app needed. After that everything turns on in one tap</string>
+  <string name="one_tap_summary">One tap turns on everything PANG needs: accessibility, overlay, notifications, background running, all files, usage access, microphone, location, calendar and more. You can switch any of them off later in system settings.</string>
+  <string name="one_tap_summary_pair">With root it takes one tap. Without root, pair once with the phone\'s built-in Wireless debugging; no extra app needed. After that everything turns on in one tap.</string>
   <string name="one_tap_summary_all_on">Everything is on</string>
-  <string name="one_tap_summary_all_on_adb">Everything is on. AI can also flip system switches such as Bluetooth, dark mode and battery saver through Wireless debugging</string>
+  <string name="one_tap_summary_all_on_adb">Everything is on. AI can also flip system switches such as Bluetooth, dark mode and battery saver through Wireless debugging.</string>
   <string name="one_tap_action">Turn all on</string>
   <string name="one_tap_running">Turning on…</string>
   <string name="one_tap_have_root">I have root</string>

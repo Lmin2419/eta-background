@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -132,10 +133,12 @@ class WirelessAdbService : Service() {
         }
     }
 
-    private fun startWork(block: suspend () -> Unit) {
+    internal fun startWork(block: suspend () -> Unit) {
         if (workJob?.isActive == true) return
         workJob = scope.launch {
             runCatching { block() }.onFailure {
+                // 点了「取消」或服务被收掉：不是失败，不改状态、也不再弹通知。
+                if (!isActive) throw it
                 AndroidAgentLogger.warn("Wireless ADB work failed: ${it.javaClass.simpleName}")
                 fail(WirelessAdb.Problem.FAILED)
             }

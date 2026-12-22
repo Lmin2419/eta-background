@@ -130,7 +130,6 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
         if (!rootReady) item(key = "shizuku") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
-        item(key = "engine_smoke_report") { EngineSmokeReportPreference() }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -241,16 +241,17 @@ private fun StepRow(
 ) {
     val colors = EtaTheme.colors
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // 大字号时圆跟着字变大，不让数字顶出去。
-        val badge = Modifier.defaultMinSize(24.dp, 24.dp)
+        // 大字号时圆跟着字变大，而且始终是正圆。
+        val side = with(LocalDensity.current) { maxOf(24.dp, EtaTheme.type.caption.lineHeight.toDp() + 6.dp) }
+        val badge = Modifier.size(side)
         when {
             done -> Box(badge.background(colors.success, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(EtaSymbols.Check, null, Modifier.size(16.dp), tint = colors.statusGlyph)
+                Icon(EtaSymbols.Check, null, Modifier.size(side - 8.dp), tint = colors.statusGlyph)
             }
-            active -> Box(badge.background(colors.primaryButton, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
+            active -> Box(badge.background(colors.primaryButton, CircleShape), contentAlignment = Alignment.Center) {
                 Text("$number", style = EtaTheme.type.caption, color = colors.onPrimaryButton)
             }
-            else -> Box(badge.border(1.dp, colors.outlineStrong, CircleShape).padding(4.dp), contentAlignment = Alignment.Center) {
+            else -> Box(badge.border(1.dp, colors.outlineStrong, CircleShape), contentAlignment = Alignment.Center) {
                 Text("$number", style = EtaTheme.type.caption, color = colors.textTertiary)
             }
         }

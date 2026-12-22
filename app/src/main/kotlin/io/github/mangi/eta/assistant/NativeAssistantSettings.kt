@@ -89,6 +89,15 @@ internal object NativeAssistantWakeEvidence {
     )
 }
 
+/**
+ * 实际长按成功过一次，这份确认现在还算不算数。设置读回来没变（调用前已核对）就一直算，不必每次重启手机都再按一遍；
+ * 只有 HyperOS 例外：系统开机时会把长按通道改回去，所以只认这次开机里的确认。ColorOS 的确认要晚于那次按键适配。
+ */
+internal fun wakeStillConfirmed(
+    confirmed: AssistantTick, currentBoot: Int, needsHyper: Boolean, needsOplus: Boolean, oplusApplied: AssistantTick?,
+): Boolean = confirmed.boot >= 0 && (!needsHyper || confirmed.boot == currentBoot) &&
+    (!needsOplus || (oplusApplied != null && (confirmed.follows(oplusApplied) || confirmed.boot > oplusApplied.boot)))
+
 internal fun AssistantTick.toJson() = JSONObject().put("boot", boot).put("elapsed", elapsed)
 internal fun JSONObject.tick(key: String): AssistantTick? = if (isNull(key)) null else getJSONObject(key).let {
     AssistantTick(it.getInt("boot"), it.getLong("elapsed"))
@@ -422,9 +431,7 @@ internal object NativeAssistantSettings {
             val configured = baseConfigured && (estimated || ((!needsOplus || oplusSnapshot?.let(oplus::configured) == true) &&
                 (!needsHyper || hyperSnapshot?.let(hyper::configured) == true)))
             val confirmed = configured && backup.confirmedAt?.let {
-                val applied = oplusBackup?.appliedAt
-                it.boot >= 0 && it.boot == NativeAssistantWakeEvidence.tick(app).boot &&
-                    (!needsOplus || (applied != null && (it.follows(applied) || it.boot > applied.boot)))
+                wakeStillConfirmed(it, NativeAssistantWakeEvidence.tick(app).boot, needsHyper, needsOplus, oplusBackup?.appliedAt)
             } == true
             val status = when {
                 !anyBackup -> "OFF"

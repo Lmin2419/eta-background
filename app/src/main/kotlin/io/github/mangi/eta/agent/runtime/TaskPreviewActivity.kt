@@ -518,7 +518,7 @@ internal class TaskPreviewActivity : ComponentActivity() {
     internal fun stopTyping() {
         if (!previewUi.typing) return
         previewUi.typing = false
-        if (!typedThisTime) autoTyping = false
+        if (!typedThisTime && previewUi.draft.isEmpty()) autoTyping = false
         window.insetsController?.hide(WindowInsets.Type.ime())
         window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
     }

@@ -3,14 +3,13 @@ package io.github.mangi.eta.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,7 +47,7 @@ internal fun SafeModeContent(crashes: Int, onContinue: () -> Unit, onShowDiagnos
                         style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
                     Text(stringResource(R.string.safe_mode_paused),
                         style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         EtaButton(stringResource(R.string.safe_mode_continue), onContinue, kind = EtaButtonKind.Primary)
                         EtaButton(stringResource(R.string.safe_mode_diagnostics), onShowDiagnostics, kind = EtaButtonKind.Tonal)
                     }

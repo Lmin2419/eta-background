@@ -187,5 +187,4 @@
   <!-- AppUpdateChecker -->
   <string name="update_err_github_release_http">GitHub Release request failed (HTTP %1$d)</string>
   <string name="update_err_github_release_invalid_json">GitHub Release response is not valid JSON</string>
-  <string name="update_err_github_release_missing_fields">GitHub Release response is missing tag_name/html_url</string>
 </resources>

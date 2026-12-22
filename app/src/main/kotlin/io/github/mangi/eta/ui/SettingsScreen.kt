@@ -172,7 +172,6 @@ internal fun SettingsPageContent(
     }
     var accessibilityProtectionPending by remember { mutableStateOf(false) }
     // 关于组：版本信息与更新检查。结果对话框在列表外渲染，状态需要页面级 owner。
-    val appVersionName = io.github.mangi.eta.BuildConfig.VERSION_NAME
     val appVersionSummary = "${io.github.mangi.eta.BuildConfig.VERSION_NAME} (${io.github.mangi.eta.BuildConfig.VERSION_CODE})"
     val openUrl: (String) -> Unit = { url ->
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -183,17 +182,18 @@ internal fun SettingsPageContent(
         if (!checkingUpdate) {
             checkingUpdate = true
             coroutineScope.launch {
-                val release = runCatching {
+                val result = runCatching {
                     withContext(Dispatchers.IO) { AppUpdateChecker.fetchLatest() }
-                }.getOrNull()
+                }
                 checkingUpdate = false
+                val release = result.getOrNull()
                 when {
-                    release == null -> io.github.mangi.eta.ui.components.EtaToastCenter.show(
+                    result.isFailure -> io.github.mangi.eta.ui.components.EtaToastCenter.show(
                         context.applicationContext,
                         context.getString(R.string.ui_update_check_failed),
                         Toast.LENGTH_SHORT,
                     )
-                    AppUpdateChecker.isNewer(release.version, appVersionName) -> availableUpdate = release
+                    release != null && release.versionCode > io.github.mangi.eta.BuildConfig.VERSION_CODE -> availableUpdate = release
                     else -> io.github.mangi.eta.ui.components.EtaToastCenter.show(
                         context.applicationContext,
                         context.getString(R.string.ui_update_already_latest),
@@ -1115,18 +1115,6 @@ internal fun SettingsPageContent(
                         onClick = checkForUpdate,
                     )
                 }
-                put(R.string.ui_about_feedback_title) { title ->
-                    EtaArrowPreference(
-                        title = title,
-                        startAction = {
-                            EtaPreferenceIcon(
-                                icon = EtaSymbols.Feedback,
-                                tint = EtaPreferenceColors.Slate,
-                            )
-                        },
-                        onClick = { openUrl("https://github.com/Mangi-11/Eta/issues") },
-                    )
-                }
                 put(R.string.ui_about_github_star_title) { title ->
                     EtaArrowPreference(
                         title = title,
@@ -1137,7 +1125,7 @@ internal fun SettingsPageContent(
                                 tint = EtaPreferenceColors.Slate,
                             )
                         },
-                        onClick = { openUrl("https://github.com/Mangi-11/Eta") },
+                        onClick = { openUrl(AppUpdateChecker.SOURCE_URL) },
                     )
                 }
             }
@@ -1231,7 +1219,8 @@ internal fun SettingsPageContent(
             EtaWindowDialog(
                 show = true,
                 title = stringResource(R.string.ui_update_available_title),
-                summary = stringResource(R.string.ui_update_available_message, update.version, appVersionName),
+                summary = stringResource(R.string.ui_update_available_message,
+                    update.versionCode.toString(), io.github.mangi.eta.BuildConfig.VERSION_CODE.toString()),
                 onDismissRequest = { availableUpdate = null },
             ) {
                 MiuixDialogActions(

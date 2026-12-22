@@ -50,6 +50,13 @@ class EtaEffortSliderTest {
             assertEquals("dragging only previews the level", 2, picked.size); level(R.string.eta_effort_off)
             panel.touch(MotionEvent.ACTION_UP, x(0), y, down); panel.advance(30)
             assertEquals(ReasoningEffort.OFF, picked.last()); assertEquals(3, picked.size)
+
+            // 再拖回手势第一次组合时就选着的那一档：也要通知外面，不能拿旧的选中值比。
+            down = SystemClock.uptimeMillis()
+            panel.touch(MotionEvent.ACTION_DOWN, x(0), y, down); panel.advance(2)
+            for (step in 1..10) { panel.touch(MotionEvent.ACTION_MOVE, x(0) + (x(1) - x(0)) * step / 10, y, down); panel.advance(1) }
+            panel.touch(MotionEvent.ACTION_UP, x(1), y, down); panel.advance(30)
+            assertEquals(ReasoningEffort.DEFAULT, picked.last()); assertEquals(4, picked.size)
         } finally { panel.close(); controller.pause().stop().destroy() }
     }
 }

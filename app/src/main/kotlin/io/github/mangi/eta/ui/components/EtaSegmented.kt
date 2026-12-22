@@ -39,7 +39,8 @@ internal fun EtaSegmented(
         if (motion.reduceMotion) androidx.compose.animation.core.snap() else spring(dampingRatio = motion.dampingRatio, stiffness = motion.stiffness),
         label = "segmentPosition")
     val shape = EtaTheme.shapes.radiusFull
-    Layout(modifier = modifier.fillMaxWidth().heightIn(min = 44.dp).clip(shape)
+    // 外框圆角固定 28：一行时就是胶囊，大字号分成几行时四角也不会切到选中的那格。
+    Layout(modifier = modifier.fillMaxWidth().heightIn(min = 44.dp).clip(EtaTheme.shapes.radiusXl)
         .background(EtaTheme.colors.controlFill).padding(3.dp).selectableGroup(),
         content = {
             Box(Modifier.etaElevation(EtaElevation.E1, shape).background(EtaTheme.colors.surfaceRaised, shape))
@@ -53,13 +54,22 @@ internal fun EtaSegmented(
                 }
             }
         }) { measurables, constraints ->
-        val cellWidth = constraints.maxWidth / items.size
-        val cells = measurables.drop(1).map { it.measure(constraints.copy(minWidth = cellWidth, maxWidth = cellWidth, minHeight = constraints.minHeight)) }
-        val height = cells.maxOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        // 一格放不下最长的那个词（大字号下的 ColorOS）时，宁可分成几行，也不把词从中间拆开。
+        val widest = measurables.drop(1).maxOf { it.minIntrinsicWidth(Constraints.Infinity) }
+        val columns = (items.size downTo 1).firstOrNull { items.size % it == 0 && constraints.maxWidth / it >= widest } ?: 1
+        val rows = items.size / columns
+        val cellWidth = constraints.maxWidth / columns
+        val cells = measurables.drop(1).map { it.measure(Constraints(minWidth = cellWidth, maxWidth = cellWidth)) }
+        val height = maxOf(cells.maxOf { it.height }, if (rows == 1) constraints.minHeight else 0)
         val indicator = measurables.first().measure(Constraints.fixed(cellWidth, height))
-        layout(constraints.maxWidth, height) {
-            indicator.placeRelative((cellWidth * position.value).toInt(), 0)
-            cells.forEachIndexed { i, cell -> cell.placeRelative(i * cellWidth, (height - cell.height) / 2) }
+        layout(constraints.maxWidth, (height * rows).coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            val from = position.value.toInt().coerceIn(items.indices)
+            val to = (from + 1).coerceAtMost(items.lastIndex)
+            val t = position.value - from
+            fun x(index: Int) = index % columns * cellWidth
+            fun y(index: Int) = index / columns * height
+            indicator.placeRelative((x(from) + (x(to) - x(from)) * t).toInt(), (y(from) + (y(to) - y(from)) * t).toInt())
+            cells.forEachIndexed { i, cell -> cell.placeRelative(x(i), y(i) + (height - cell.height) / 2) }
         }
     }
 }

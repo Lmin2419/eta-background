@@ -49,6 +49,24 @@ internal fun MutableList<SettingsGroup>.settingGroup(
     add(SettingsGroup(key, title, buildMap(build)))
 }
 
+/**
+ * 设置行 → 搜索词：这一行点进去的页面里有哪些设置、用户平常怎么叫它。首页只登记了行标题，
+ * 不加这些词的话「灵动岛」「无线调试」「一键授权」都搜不到。
+ */
+internal val SettingsWords: Map<Int, Int> = mapOf(
+    R.string.appearance_title to R.string.settings_words_appearance,
+    R.string.run_indicators_title to R.string.settings_words_run_indicators,
+    R.string.ui_permission_health_3048bb to R.string.settings_words_permissions,
+    R.string.native_assistant_title to R.string.settings_words_power_key,
+    R.string.desktop_title to R.string.settings_words_computer,
+    R.string.speech_settings_title to R.string.settings_words_speech,
+    R.string.ui_model_provider_e8c7f5 to R.string.settings_words_models,
+    R.string.route_scheduled_tasks to R.string.settings_words_scheduled,
+    R.string.safety_title to R.string.settings_words_safety,
+    R.string.data_backup_title to R.string.settings_words_backup,
+    R.string.local_crashes_title to R.string.settings_words_diagnostics,
+)
+
 internal fun List<SettingsGroup>.matchingSettings(query: String, text: (Int) -> String): List<SettingsGroup> {
     fun normalize(value: String) = value.filterNot(Char::isWhitespace).lowercase()
     val term = normalize(query)
@@ -57,8 +75,9 @@ internal fun List<SettingsGroup>.matchingSettings(query: String, text: (Int) -> 
     val sectionHits = mutableListOf<SettingsGroup>()
     for (group in this) {
         val matchingRows = group.rows.filterKeys { id ->
-            term in normalize(text(id)) || (id == R.string.appearance_preset_title &&
-                AppearanceThemePreset.entries.any { term in normalize(text(it.label)) })
+            term in normalize(text(id)) || SettingsWords[id]?.let { term in normalize(text(it)) } == true ||
+                (id == R.string.appearance_preset_title &&
+                    AppearanceThemePreset.entries.any { term in normalize(text(it.label)) })
         }
         val sectionMatches = term in normalize(text(group.title))
         if (matchingRows.isNotEmpty()) {

@@ -46,7 +46,6 @@ object EtaTypography {
     val greeting = TextStyle(fontFamily = EtaSerif, fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal)
     /** 侧栏顶部的品牌字「PANG」：衬线 28 中粗。 */
     val brandTitle = TextStyle(fontFamily = EtaSerif, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium)
-    val inlineCode = mono
     val markdownH1 = title2
     val markdownH2 = title3
     val markdownH3 = headline

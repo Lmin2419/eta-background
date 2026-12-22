@@ -180,6 +180,20 @@ class NativeAssistantSetupTest {
         assertEquals(writes, device.writes)
     }
 
+    /** 确认过一次，重启手机后不用再按一遍；HyperOS 开机会把通道改回去，只认这次开机的确认。 */
+    @Test fun aConfirmedWakeSurvivesARebootExceptOnHyperOs() {
+        val confirmed = AssistantTick(7, 200)
+        assertTrue(wakeStillConfirmed(confirmed, 7, needsHyper = false, needsOplus = false, oplusApplied = null))
+        assertTrue(wakeStillConfirmed(confirmed, 9, needsHyper = false, needsOplus = false, oplusApplied = null))
+        assertTrue(wakeStillConfirmed(confirmed, 7, needsHyper = true, needsOplus = false, oplusApplied = null))
+        assertFalse(wakeStillConfirmed(confirmed, 8, needsHyper = true, needsOplus = false, oplusApplied = null))
+        assertFalse("认不出是哪次开机", wakeStillConfirmed(AssistantTick(-1, 200), 7, needsHyper = false, needsOplus = false, oplusApplied = null))
+        // ColorOS：按键适配之后的确认才算。
+        assertTrue(wakeStillConfirmed(confirmed, 9, needsHyper = false, needsOplus = true, oplusApplied = AssistantTick(7, 150)))
+        assertFalse(wakeStillConfirmed(confirmed, 9, needsHyper = false, needsOplus = true, oplusApplied = AssistantTick(8, 10)))
+        assertFalse(wakeStillConfirmed(confirmed, 9, needsHyper = false, needsOplus = true, oplusApplied = null))
+    }
+
     @Test fun unknownBootIdentityCannotBeConfirmed() {
         time = AssistantTick(-1, 100)
         setup.enable()

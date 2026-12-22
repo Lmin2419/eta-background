@@ -54,7 +54,6 @@ data class EtaColors(
     val running: Color get() = brand
     val runningSoft: Color get() = accentSoft
     val paused: Color get() = textSecondary
-    val pausedSoft: Color get() = surfaceSunken
     val onStatus: Color get() = Color.White
     val toastBackground: Color get() = if (isDark) Color(0xFFF2F1EF) else Color(0xFF1F1F1F)
     val toastForeground: Color get() = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F3)

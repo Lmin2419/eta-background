@@ -139,6 +139,27 @@ class EtaComponentBehaviorTest {
         }
     }
 
+    /** 大字号下一格放不下「ColorOS」：分成两行，不把词从中间拆开。 */
+    @Test fun segmentedWrapsIntoRowsInsteadOfBreakingWords() {
+        val picked = mutableStateOf(0)
+        withPanel({
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density, 2f)) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width(320.dp)) {
+                    EtaSegmented(listOf("自动", "ColorOS", "HyperOS", "通用"), picked.value, { picked.value = it })
+                }
+            }
+        }) { panel ->
+            fun tabs() = panel.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.Tab }
+            val rows = tabs().map { it.boundsInRoot }.groupBy { (it.center.y / 20f).toInt() }
+            assertEquals(2, rows.size)
+            assertEquals(listOf(2, 2), rows.values.map { it.size })
+            panel.clickText("HyperOS")
+            assertEquals(2, picked.value)
+        }
+    }
+
     @Test fun segmentedControlChangesOnlyTheSelectedIndex() {
         val selected = mutableIntStateOf(0)
         val enabled = mutableStateOf(true)

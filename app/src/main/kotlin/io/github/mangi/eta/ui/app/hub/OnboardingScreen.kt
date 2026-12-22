@@ -109,12 +109,14 @@ private fun StepCard(number: Int, step: OnboardingStep, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // 字号调大时圆跟着变大，数字不会顶到边。
+        val side = with(androidx.compose.ui.platform.LocalDensity.current) { maxOf(30.dp, EtaTheme.type.subhead.lineHeight.toDp() + 6.dp) }
         Box(
-            Modifier.size(30.dp).clip(CircleShape)
+            Modifier.size(side).clip(CircleShape)
                 .background(if (step.done) EtaTheme.colors.success else EtaTheme.colors.surfaceSunken),
             contentAlignment = Alignment.Center,
         ) {
-            if (step.done) Icon(EtaSymbols.Check, stringResource(R.string.onboarding_done_step), Modifier.size(18.dp), tint = Color.White)
+            if (step.done) Icon(EtaSymbols.Check, stringResource(R.string.onboarding_done_step), Modifier.size(side - 12.dp), tint = Color.White)
             else Text(number.toString(), fontSize = EtaTypography.subhead.fontSize, fontWeight = FontWeight.SemiBold, color = EtaTheme.colors.textPrimary)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

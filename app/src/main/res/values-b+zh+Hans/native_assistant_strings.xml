@@ -6,7 +6,7 @@
     <string name="native_assistant_off">长按电源键直接呼出 PANG。原来的助手设置会先备份，随时能恢复。</string>
     <string name="native_assistant_busy">正在检查或更新配置…</string>
     <string name="native_assistant_pending">长按一次电源键，看到 PANG 面板后回来确认。</string>
-    <string name="native_assistant_confirmed">本次开机已确认：长按电源键能唤起 PANG。</string>
+    <string name="native_assistant_confirmed">已确认：长按电源键能唤起 PANG。</string>
     <string name="native_assistant_confirm">已唤起，确认</string>
     <string name="native_assistant_test_instruction">长按电源键，出现 PANG 后回来确认</string>
     <string name="native_assistant_restore">恢复原配置</string>

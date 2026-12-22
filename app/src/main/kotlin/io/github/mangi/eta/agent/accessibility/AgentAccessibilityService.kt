@@ -1179,8 +1179,6 @@ class AgentAccessibilityService : AccessibilityService() {
         }
     }
 
-    fun globalAction(name: String): Boolean = globalActionResult(name).ok
-
     fun copyToClipboard(text: String): NodeActionResult =
         runNodeActionOnMainSync {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1198,11 +1196,6 @@ class AgentAccessibilityService : AccessibilityService() {
             text = clip.getItemAt(0).coerceToText(this)?.toString().orEmpty(),
         )
     } ?: ClipboardReadResult.failure(code = "SERVICE_TIMEOUT")
-
-    fun statusJson(): JSONObject =
-        JSONObject()
-            .put("available", true)
-            .put("package", currentPackageName().orEmpty())
 
     /**
      * 截取当前屏幕，排除 TYPE_ACCESSIBILITY_OVERLAY 浮层（glow/orb/bubble/resultCard/GestureIndicator）。

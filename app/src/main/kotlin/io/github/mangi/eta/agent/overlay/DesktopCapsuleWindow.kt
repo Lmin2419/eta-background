@@ -7,6 +7,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
 import io.github.mangi.eta.R
 import kotlin.math.ceil
@@ -48,6 +49,8 @@ internal class DesktopCapsuleWindow(
         val island = place.island
         val initial = frame.start(expanded.value)
         val created = createView(context) {
+            // 每次点开重看一遍要不要提醒校正：任务跑着的时候校正过，提示就不再出现。
+            val calibrate = remember(expanded.value) { onCalibrate?.takeIf { CameraHoles.needsCheck(context) } }
             DesktopTaskCapsule(
                 tasks = tasks.value,
                 expanded = expanded.value,
@@ -60,7 +63,7 @@ internal class DesktopCapsuleWindow(
                 onIslandPress = frame::prime,
                 onExpandedHeight = { px -> cardHeight = px; if (expanded.value) frame.fit() },
                 onTucked = { hidden -> if (hidden) collapse(); frame.tuck(hidden) },
-                onCalibrate = onCalibrate?.let { open -> { collapse(); open() } },
+                onCalibrate = calibrate?.let { open -> { collapse(); open() } },
             )
         }
         created.setOnTouchListener { _, event ->

@@ -379,7 +379,6 @@ class SettingsReorganizationTest {
         context.getString(R.string.background_diagnostics_title), // 37
         context.getString(R.string.ui_about_version_title), // 38
         context.getString(R.string.ui_about_update_title), // 39
-        context.getString(R.string.ui_about_feedback_title), // 40
         context.getString(R.string.ui_about_github_star_title), // 41
     )
 }

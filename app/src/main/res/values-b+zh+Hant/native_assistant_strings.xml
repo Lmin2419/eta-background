@@ -6,7 +6,7 @@
     <string name="native_assistant_off">長按電源鍵直接呼出 PANG。原來的助理設定會先備份，隨時能還原。</string>
     <string name="native_assistant_busy">正在檢查或更新設定…</string>
     <string name="native_assistant_pending">長按一次電源鍵，看到 PANG 面板後回來確認。</string>
-    <string name="native_assistant_confirmed">本次開機已確認：長按電源鍵能喚起 PANG。</string>
+    <string name="native_assistant_confirmed">已確認：長按電源鍵能喚起 PANG。</string>
     <string name="native_assistant_confirm">已喚起，確認</string>
     <string name="native_assistant_test_instruction">長按電源鍵，出現 PANG 後回來確認</string>
     <string name="native_assistant_restore">還原原設定</string>

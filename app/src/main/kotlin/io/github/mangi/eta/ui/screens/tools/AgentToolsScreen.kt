@@ -36,11 +36,6 @@ import io.github.mangi.eta.ui.model.ToolItemUi
 import io.github.mangi.eta.ui.model.projectToolGroups
 import io.github.mangi.eta.ui.components.EtaSegmented
 
-private object ToolsMetrics {
-    val GridHorizontalPadding = 16.dp
-    val GridGap = 12.dp
-}
-
 @Composable
 fun AgentToolsScreen(
     state: AgentToolsUiState,
