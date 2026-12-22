@@ -2874,4 +2874,8 @@
   <string name="project_instructions_hint">Sent at the start of every chat in this project, together with AGENTS.md from the bound folder.</string>
   <string name="project_error_linux_path">Linux folder must be an absolute path, e.g. /workspace/my-app</string>
   <string name="project_working_dir_none_hint">No folder; the project just keeps related chats together</string>
+    <string name="tool_run_route">Follow route</string>
+    <string name="trace_arg_run_route">Follow route · %1$d steps</string>
+    <string name="trace_res_route_done">Done, %1$d steps</string>
+    <string name="trace_res_route_stopped">%1$d steps done, handed back at step %2$d</string>
 </resources>

@@ -85,6 +85,7 @@ internal object SubagentToolGuard {
             )
         }
         if (normalized == "present_to_user" || normalized.startsWith("screen_") ||
+            normalized == io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME ||
             normalized in AgentUnifiedOperationCatalog.names ||
             AgentToolRequirements.requiresGuiControl(normalized) || normalized in LEGACY_GUI_MUTATION_TOOLS
         ) {

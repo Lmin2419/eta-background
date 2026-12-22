@@ -66,6 +66,8 @@ internal class FastStepRecorder(
                 while (history.size > HISTORY) history.removeFirst()
             }
             val screen = json.takeIf { it.has("ui_nodes") } ?: json.optJSONObject("after")?.takeIf { it.has("ui_nodes") }
+                // run_route 交回的最后一屏（没有位置框）；没带屏幕时旧表已经不准。
+                ?: json.optJSONObject("screen")?.takeIf { call.name == FastRouteTool.NAME && it.has("ui_nodes") }
             when {
                 screen != null -> {
                     table = compact(screen.optJSONArray("ui_nodes"))
@@ -74,6 +76,7 @@ internal class FastStepRecorder(
                 }
                 // 动作成功了却没有带回新屏幕：旧表已经不准，下一个动作前必须有新的观察才配对。
                 call.name in ACTIONS && ok -> table = null
+                call.name == FastRouteTool.NAME -> table = null
             }
         }
     }

@@ -399,6 +399,21 @@ internal class AgentRuntimeRunExecutor(
                 },
                 runController = runController,
             )
+            // 22 号方案第 1b 期（实验）：快手层设置里打开「按路线操作」时，主会话多一个 run_route。
+            // 定时任务没开界面权限、省钱模式、改写回复和压缩不给。
+            val routeLane = savings == null && request.operation == AgentRuntimeWire.OP_CHAT &&
+                (scheduledRunContext == null || scheduledRunContext.capabilities.guiTools) &&
+                runCatching {
+                    runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().fastRouteLane }
+                }.getOrDefault(false)
+            val routeRunner = if (routeLane) io.github.mangi.eta.agent.fastlane.FastRouteRunnerFactory { subCall ->
+                // 子调用和大模型自己调用走同一条路：先按当前能力复核，再经路由（前后台、操作权、安全闸）执行。
+                val subArgs = runCatching { JSONObject(subCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
+                AgentToolCapabilities.capture(appContext).unavailableCode(subCall.name, subArgs)?.let { code ->
+                    AgentModelClient.ToolResult(JSONObject().put("ok", false).put("code", code)
+                        .put("message", "该工具当前不可用（$code），本次未执行").toString())
+                } ?: routingExecutor.execute(subCall)
+            } else null
             val runTools = buildRunTools(
                 mcpTools = mcpTools,
                 subagentAllowed = subagentAllowed(),
@@ -408,6 +423,7 @@ internal class AgentRuntimeRunExecutor(
                     supportsHistoryTool(request.operation),
                 includeScheduledSelfRunTools = scheduledRunContext != null,
                 includeImageGenTool = imageGenEnabled,
+                includeRouteTool = routeLane,
             )
             val scheduledToolFilter: ((JSONArray) -> JSONArray)? =
                 if (scheduledRunContext != null && !scheduledRunContext.capabilities.guiTools) {
@@ -491,7 +507,7 @@ internal class AgentRuntimeRunExecutor(
                 memoryContext = memoryContext,
                 roleplayContext = roleplayContext,
                 extraSystemContext = extraSystemContext,
-                additionalToolsProvider = { JSONArray(runTools.toString()) },
+                additionalToolsProvider = { withoutRouteTool(runTools) },
                 parentToolFilter = scheduledToolFilter,
                 forkHistoryProvider = { forkHistoryProviderRef.get().invoke() },
                 executionContext = executor.terminalExecutionContext,
@@ -533,6 +549,14 @@ internal class AgentRuntimeRunExecutor(
                             .put("ok", false)
                             .put("code", "GUI_DISABLED_IN_SCHEDULED_TASK")
                             .put("message", "当前定时任务未开启应用界面（GUI）操作权限，本次未执行")
+                            .toString(),
+                    )
+                } else if (call.name == io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME) {
+                    routeRunner?.run(call, runController) ?: AgentModelClient.ToolResult(
+                        JSONObject()
+                            .put("ok", false)
+                            .put("code", "TOOL_DISABLED")
+                            .put("message", "按路线操作没有打开（快手层设置），本次未执行；请逐步用 tap_element 等工具")
                             .toString(),
                     )
                 } else if (call.name in AgentSubagentToolCatalog.names) {
@@ -855,7 +879,9 @@ internal class AgentRuntimeRunExecutor(
             includeScheduledManageTool: Boolean = false,
             includeScheduledSelfRunTools: Boolean = false,
             includeImageGenTool: Boolean = false,
+            includeRouteTool: Boolean = false,
         ): JSONArray = JSONArray(mcpTools.toString()).also { tools ->
+            if (includeRouteTool) tools.put(io.github.mangi.eta.agent.fastlane.FastRouteTool.schema())
             if (subagentAllowed) AgentSubagentToolCatalog.appendSchemas(tools)
             if (includeHistoryTool) tools.put(AgentConversationToolCatalog.schema())
             if (includeScheduledManageTool) ScheduledTaskToolCatalog.appendManageTool(tools)
@@ -869,6 +895,16 @@ internal class AgentRuntimeRunExecutor(
                     if (isToolEnabled(name)) {
                         tools.put(schema)
                     }
+                }
+            }
+        }
+
+        /** 子智能体不开界面租约，不给 run_route。 */
+        internal fun withoutRouteTool(tools: JSONArray): JSONArray = JSONArray().also { out ->
+            for (index in 0 until tools.length()) {
+                val tool = tools.optJSONObject(index) ?: continue
+                if (tool.optJSONObject("function")?.optString("name") != io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME) {
+                    out.put(JSONObject(tool.toString()))
                 }
             }
         }

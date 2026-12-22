@@ -80,7 +80,7 @@ class FastLayerScreenTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             val expected = if (stats == null) listOf("还没有数据") else listOf("最近 4 次运行", "218 秒", "31 轮", "141 秒（64%）")
-            (expected + listOf("本地小模型（实验）", "记录操作步骤", "已记录 3 步")).forEach { e ->
+            (expected + listOf("快手层（实验）", "按路线操作", "记录操作步骤", "已记录 3 步")).forEach { e ->
                 assertTrue("fast-layer-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
         }

@@ -41,6 +41,8 @@ data class AppearanceSettings(
     val fastStepRecording: Boolean = false,
     /** 22 号方案第 0b 期：离线回放用哪个本地模型（`LocalModels` 的编号）；空或没下载时用第一个就绪的。 */
     val fastLayerModel: String = "",
+    /** 22 号方案第 1b 期（实验）：给主会话的大模型加 `run_route`，一次交一串步骤、手机按名字逐屏执行。默认关。 */
+    val fastRouteLane: Boolean = false,
     val topBarBlurStyle: AppearanceTopBarBlurStyle = AppearanceTopBarBlurStyle.GAUSSIAN,
     val swipeDismissEnabled: Boolean = true,
     /**

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="fast_layer_title">本地小模型（实验）</string>
-    <string name="fast_layer_entry_summary">让手机上的小模型接手常规小步</string>
-    <string name="fast_layer_intro">后台任务里的常规小步（点、滑、返回）以后可以交给手机上的小模型来选，不用每一步都问云端。这一版能下载本地模型，用记录的步骤离线回放，看它每步要多久、和 AI 选得一不一样；还不会接手真正的任务。</string>
+    <string name="fast_layer_title">快手层（实验）</string>
+    <string name="fast_layer_entry_summary">让手机按路线连续点按，少问几轮大模型</string>
+    <string name="fast_layer_intro">手机任务慢，主要慢在每点一下都要问一次大模型。打开「按路线操作」后，大模型看过屏幕可以一次交几步，手机按名字逐屏去点，每步省一轮来回。下面的本地小模型只用来离线回放测试，不接手真正的任务。</string>
     <string name="fast_layer_stats_title">最近的运行</string>
     <plurals name="fast_layer_stats_body">
-        <item quantity="other">最近 %1$d 次运行，模型一共用了 %2$d 秒；其中 %3$d 轮只是看、点、滑、按键，花了 %4$d 秒（%5$d%%），这部分以后可以交给手机上的小模型。</item>
+        <item quantity="other">最近 %1$d 次运行，模型一共用了 %2$d 秒；其中 %3$d 轮只是看、点、滑、按键，花了 %4$d 秒（%5$d%%），「按路线操作」省的就是这部分里的来回。</item>
     </plurals>
     <string name="fast_layer_stats_empty">还没有数据。用这一版跑一次手机任务后再来看。</string>
     <string name="fast_layer_record_group">回放数据</string>
@@ -73,4 +73,7 @@
     </plurals>
     <string name="fast_layer_report_copy">复制结果</string>
     <string name="fast_layer_report_copied">已复制回放结果</string>
+    <string name="fast_layer_route_group">按路线操作（实验）</string>
+    <string name="fast_layer_route_title">按路线操作</string>
+    <string name="fast_layer_route_summary">对话里的模型一次交几步，手机按名字逐屏点按，不用每一步都问它。碰到付款、发送、删除、登录，或者找不到名字时，会停下交回给它。</string>
 </resources>

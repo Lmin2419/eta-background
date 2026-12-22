@@ -111,6 +111,19 @@ internal fun FastLayerScreen(
                     style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
             }
         }
+        item(key = "route") {
+            EtaListGroup(title = stringResource(R.string.fast_layer_route_group)) {
+                EtaSwitchPreference(
+                    title = stringResource(R.string.fast_layer_route_title),
+                    summary = stringResource(R.string.fast_layer_route_summary),
+                    checked = appearance.fastRouteLane,
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Route, tint = EtaPreferenceColors.Orange) },
+                    onCheckedChange = { enabled -> scope.launch {
+                        AppearanceSettingsRepository.update { it.copy(fastRouteLane = enabled) }
+                    } },
+                )
+            }
+        }
         item(key = "record") {
             EtaListGroup(title = stringResource(R.string.fast_layer_record_group)) {
                 EtaSwitchPreference(

@@ -2850,4 +2850,8 @@
   <string name="project_instructions_hint">这个项目里的每次对话都会带上这段说明，以及绑定目录里的 AGENTS.md。</string>
   <string name="project_error_linux_path">请填写 Linux 绝对路径，例如 /workspace/my-app</string>
   <string name="project_working_dir_none_hint">不绑定文件夹，只把相关对话收在一起</string>
+    <string name="tool_run_route">按路线操作</string>
+    <string name="trace_arg_run_route">按路线操作 · %1$d 步</string>
+    <string name="trace_res_route_done">已走完 %1$d 步</string>
+    <string name="trace_res_route_stopped">做了 %1$d 步，第 %2$d 步交回</string>
 </resources>

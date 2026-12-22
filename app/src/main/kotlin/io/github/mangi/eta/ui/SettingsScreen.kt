@@ -777,7 +777,7 @@ internal fun SettingsPageContent(
                         } })
                 }
                 put(R.string.fast_layer_title) { title ->
-                    // 22 号方案：本地小模型快手层（实验），这一版是统计和记录操作步骤。
+                    // 22 号方案：快手层（实验）：按路线操作开关、统计、记录操作步骤和离线回放。
                     EtaArrowPreference(title = title,
                         summary = stringResource(R.string.fast_layer_entry_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.Bolt, tint = EtaPreferenceColors.Indigo) },

@@ -88,6 +88,18 @@ class FastStepRecorderTest {
         assertFalse(steps.toString(), "123456" in steps.toString())
     }
 
+    @Test fun theNextActionAfterARoutePairsWithTheRoutesLastScreen() {
+        recorder.observe(call("observe_screen"), ok(screen(node(1, "连接", "clickable" to true))))
+        recorder.observe(call(FastRouteTool.NAME, """{"steps":[{"tap":"连接"}]}"""), ok(JSONObject().put("completed", true)
+            .put("screen", JSONObject().put("observation_id", "o9").put("ui_nodes", JSONArray().put(node(6, "蓝牙", "clickable" to true))))))
+        recorder.observe(call("tap_element", """{"index":6,"observation_id":"o9"}"""), ok(JSONObject()))
+        assertEquals("蓝牙", steps.single().getJSONArray("nodes").getJSONObject(0).getString("t"))
+        // 路线没带屏幕：旧表作废，下一步不记。
+        recorder.observe(call(FastRouteTool.NAME, """{"steps":[{"back":true}]}"""), ok(JSONObject().put("completed", false)))
+        recorder.observe(call("tap_element", """{"index":6}"""), ok(JSONObject()))
+        assertEquals(1, steps.size)
+    }
+
     @Test fun screenResultsWithScreenshotsOrToastsAreStillRecorded() {
         // 后台屏看屏幕时带截图、动作后弹提示，结果都标了 sensitive；编号表和动作照样记，截图和提示不记。
         recorder.observe(call("observe_screen"), ok(screen(node(3, "蓝牙", "clickable" to true)), sensitive = true))
