@@ -14,7 +14,7 @@
 - **权限一键全部开启**：有 Root 用 Root，没有就用无线调试配对一次。
 - 本地小模型和快手层已删除，旧模型文件会自动清掉。
 
-[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml) · [更新记录](etax/README.md#release-2026122204)
+[下载签名 APK：PANG-3.3.5-2026122204.apk](https://github.com/Lmin2419/eta-background/actions/runs/51055668009) · [更新记录](etax/README.md#release-2026122204)
 
 ## 我们新增与改进的功能
 

@@ -16,7 +16,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - **One-tap permissions**: uses root when available, otherwise Wireless debugging after pairing once.
 - The on-device model and the Fast Layer are gone; old model files are cleaned up automatically.
 
-[Download the signed APK](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml) · [Changelog](etax/README.md#release-2026122204)
+[Download the signed APK: PANG-3.3.5-2026122204.apk](https://github.com/Lmin2419/eta-background/actions/runs/51055668009) · [Changelog](etax/README.md#release-2026122204)
 
 ## What this branch adds
 
