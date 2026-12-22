@@ -16,7 +16,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - **Camera position** can be corrected in Appearance, separately for each screen of a foldable.
 - Checked frame by frame and with tests on the dev machine; not yet verified on a real phone.
 
-[Changelog](etax/README.md#release-2026122207)
+[Download the signed APK: PANG-3.3.5-2026122207.apk](https://github.com/Lmin2419/eta-background/actions/runs/51136082618) · [Changelog](etax/README.md#release-2026122207)
 
 ## What this branch adds
 
