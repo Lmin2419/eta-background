@@ -195,8 +195,8 @@
     <string name="imagegen_client_label_siliconflow">矽基流動生圖</string>
     <string name="imagegen_client_label_doubao">豆包 Seedream</string>
     <string name="imagegen_client_label_qwen">千問 Qwen-Image</string>
-    <string name="imagegen_error_missing_api_key">未設定 AI 生圖 API Key，請前往「設定 → AI 生圖」填寫或關聯現有供應商</string>
-    <string name="imagegen_error_missing_model">未設定生圖模型 ID，請前往「設定 → AI 生圖」檢查模型設定</string>
+    <string name="imagegen_error_missing_api_key">未設定 AI 生圖 API Key，請前往「設定 › 工具與擴充 › AI 生圖」填寫或關聯現有供應商</string>
+    <string name="imagegen_error_missing_model">未設定生圖模型 ID，請前往「設定 › 工具與擴充 › AI 生圖」檢查模型設定</string>
     <string name="imagegen_error_empty_prompt">生圖提示詞不能為空</string>
     <string name="imagegen_error_edit_unsupported">目前生圖模型（%1$s）不支援以圖生圖編輯，請切換支援圖像編輯的模型</string>
     <string name="imagegen_error_too_many_reference_images">目前模型（%1$s）最多支援 %2$d 張參考圖，本次傳入了 %3$d 張</string>

@@ -1099,7 +1099,7 @@
   <string name="model_picker_title">Choose Model</string>
   <string name="model_picker_filter_all">All</string>
   <string name="context_no_previous_usage">No usage data yet</string>
-  <string name="context_no_model_limit">Context window unknown, so automatic compaction is off. You can still compact manually, or set the window in Settings → Model Providers.</string>
+  <string name="context_no_model_limit">Context window unknown, so automatic compaction is off. You can still compact manually, or set the window in Settings → Models &amp; Thinking → Model Providers.</string>
   <string name="context_usage_after_response">Measured after the first response</string>
   <string name="context_usage_previous_response">%1$s\nMeasured last turn</string>
   <string name="context_usage_description">Context usage: %1$s</string>

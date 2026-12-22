@@ -199,8 +199,8 @@
     <string name="imagegen_client_label_siliconflow">SiliconFlow Image</string>
     <string name="imagegen_client_label_doubao">Doubao Seedream</string>
     <string name="imagegen_client_label_qwen">Qwen-Image</string>
-    <string name="imagegen_error_missing_api_key">AI image generation API key is not configured. Go to Settings → AI Image Generation to enter one or link an existing provider.</string>
-    <string name="imagegen_error_missing_model">Image model ID is not configured. Check your model settings in Settings → AI Image Generation.</string>
+    <string name="imagegen_error_missing_api_key">AI image generation API key is not configured. Go to Settings → Tools &amp; Extensions → AI Image Generation to enter one or link an existing provider.</string>
+    <string name="imagegen_error_missing_model">Image model ID is not configured. Check your model settings in Settings → Tools &amp; Extensions → AI Image Generation.</string>
     <string name="imagegen_error_empty_prompt">Image prompt cannot be empty</string>
     <string name="imagegen_error_edit_unsupported">The current model (%1$s) does not support image editing. Please switch to a model that supports editing.</string>
     <string name="imagegen_error_too_many_reference_images">The current model (%1$s) supports up to %2$d reference images, but %3$d were provided.</string>

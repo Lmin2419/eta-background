@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 
 /**
- * 设置 › 模型与对话 › 模型预设（09 第三期 3.1）：列出存好的预设，点一行可以改名或删除。
+ * 设置 › 模型与思考 › 模型预设（09 第三期 3.1）：列出存好的预设，点一行可以改名或删除。
  * 新预设在标题胶囊菜单里用「存为预设…」把当前模型和思考强度存下来。
  */
 @Composable
