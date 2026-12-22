@@ -13,7 +13,7 @@
 - 上一版的内容都在：开着无障碍也能显示灵动岛、后台屏能打字、校正摄像头位置、全屏时收起。
 - 以上在开发机上逐帧看过图、跑过测试；展开顺不顺，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122208)
+[下载签名 APK：PANG-3.3.5-2026122208.apk](https://github.com/Lmin2419/eta-background/actions/runs/51151321870) · [更新记录](etax/README.md#release-2026122208)
 
 ## 我们新增与改进的功能
 

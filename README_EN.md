@@ -15,7 +15,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - Everything from the previous build is included: the island works with accessibility on, typing on the background screen, camera position correction, and tucking away in full screen.
 - Checked frame by frame and with tests on the dev machine; smoothness is not yet verified on a real phone.
 
-[Changelog](etax/README.md#release-2026122208)
+[Download the signed APK: PANG-3.3.5-2026122208.apk](https://github.com/Lmin2419/eta-background/actions/runs/51151321870) · [Changelog](etax/README.md#release-2026122208)
 
 ## What this branch adds
 
