@@ -94,6 +94,28 @@ class AgentToolRequirementsTest {
     }
 
     @Test
+    fun pairedWirelessDebuggingAllowsOnlyTheFixedSwitches() {
+        fun denied(target: String) = AgentToolRequirements.rootDenied(
+            "device_control", JSONObject().put("action", "switch").put("target", target).put("enabled", true), false, shellSwitches = true)
+        assertFalse(denied("bluetooth"))
+        assertFalse(denied("dark_mode"))
+        assertTrue("会断开无线调试自己的连接", denied("wifi"))
+        assertTrue(denied("airplane_mode"))
+        assertTrue(AgentToolRequirements.rootDenied("set_setting", JSONObject().put("target", "bluetooth"), false, shellSwitches = true))
+
+        val base = AgentToolCapabilities(rootAvailable = false)
+        assertEquals("ROOT_REQUIRED", base.unavailableCode("set_device_state"))
+        val shell = base.copy(shellSwitches = true)
+        assertEquals(null, shell.unavailableCode("set_device_state"))
+        assertEquals("ROOT_REQUIRED", shell.unavailableCode("set_setting"))
+        val control = shell.project(catalog(root = true)).properties("device_control")
+        assertEquals(ShellSwitches.targets, control.getJSONObject("target").getJSONArray("enum").let { e -> (0 until e.length()).map(e::getString).toSet() })
+        val actions = control.getJSONObject("action").getJSONArray("enum").toString()
+        assertTrue(actions, actions.contains("switch") && !actions.contains("app_state"))
+        assertFalse(base.project(catalog(root = true)).properties("device_control").getJSONObject("action").getJSONArray("enum").toString().contains("\"switch\""))
+    }
+
+    @Test
     fun frameworkConnectionDoesNotGrantRootAndRootSnapshotDoesNotRequireFramework() {
         assertEquals(LsposedRequirement.OPTIONAL, AgentToolRequirements.find("search_coloros_memories")?.lsposedRequirement)
         assertEquals("ROOT_REQUIRED", AgentToolCapabilities(rootAvailable = false, lsposedAvailable = true)

@@ -2247,8 +2247,8 @@
   <string name="wireless_adb_status_paired">已配对</string>
   <string name="wireless_adb_status_working">进行中</string>
   <string name="wireless_adb_steps">1. 打开开发者选项里的「无线调试」\n2. 点「使用配对码配对设备」\n3. 在 PANG 弹出的通知里输入 6 位配对码</string>
-  <string name="wireless_adb_paired_auto">已配对。以后补权限不用再输码；无线调试关着时会临时打开，用完关回去。无障碍被系统关掉时 PANG 会自己重新打开</string>
-  <string name="wireless_adb_paired_manual">已配对。补权限前先打开「无线调试」</string>
+  <string name="wireless_adb_paired_auto">已配对。以后补权限不用再输码；无线调试关着时会临时打开，用完关回去。无障碍被系统关掉时 PANG 会自己重新打开。蓝牙、深色模式、省电这些系统开关，AI 也能直接切，不用一屏屏去点</string>
+  <string name="wireless_adb_paired_manual">已配对。补权限前先打开「无线调试」。蓝牙、深色模式、省电这些系统开关，AI 也能直接切，不用一屏屏去点</string>
   <string name="wireless_adb_notifications_hint">配对码要在 PANG 的通知里输，先允许 PANG 发通知；或者用分屏把 PANG 和设置并排</string>
   <string name="wireless_adb_searching">正在找配对端口：在「无线调试」里点「使用配对码配对设备」</string>
   <string name="wireless_adb_working">正在处理…</string>

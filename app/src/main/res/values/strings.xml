@@ -2261,8 +2261,8 @@
   <string name="wireless_adb_status_paired">Paired</string>
   <string name="wireless_adb_status_working">Working</string>
   <string name="wireless_adb_steps">1. Turn on Wireless debugging in Developer options\n2. Tap Pair device with pairing code\n3. Enter the 6-digit code in the PANG notification</string>
-  <string name="wireless_adb_paired_auto">Paired. No code needed next time. If Wireless debugging is off, PANG turns it on just for the run and back off afterwards, and turns accessibility back on if the system switches it off</string>
-  <string name="wireless_adb_paired_manual">Paired. Turn on Wireless debugging before running setup</string>
+  <string name="wireless_adb_paired_auto">Paired. No code needed next time. If Wireless debugging is off, PANG turns it on just for the run and back off afterwards, and turns accessibility back on if the system switches it off. Paired phones can also have system switches such as Bluetooth, dark mode and battery saver flipped directly, without tapping through Settings</string>
+  <string name="wireless_adb_paired_manual">Paired. Turn on Wireless debugging before running setup. Paired phones can also have system switches such as Bluetooth, dark mode and battery saver flipped directly, without tapping through Settings</string>
   <string name="wireless_adb_notifications_hint">The pairing code is entered in a PANG notification. Allow notifications first, or use split screen to keep PANG next to Settings</string>
   <string name="wireless_adb_searching">Looking for the pairing port. In Wireless debugging, tap Pair device with pairing code</string>
   <string name="wireless_adb_working">Working…</string>

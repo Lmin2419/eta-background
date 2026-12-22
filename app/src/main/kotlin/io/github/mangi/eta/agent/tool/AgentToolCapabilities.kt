@@ -31,6 +31,8 @@ internal data class AgentToolCapabilities(
     val hotspotAvailable: Boolean = true,
     val nfcAvailable: Boolean = true,
     val nightLightAvailable: Boolean = true,
+    /** 没有 Root 但配对过内置无线调试：能直接切 [ShellSwitches.targets] 这几个系统开关。 */
+    val shellSwitches: Boolean = false,
 ) {
     fun unavailableCode(name: String): String? {
         AgentConsolidatedTools.find(name)?.let { spec ->
@@ -43,7 +45,9 @@ internal data class AgentToolCapabilities(
         if (name in setOf("get_flashlight", "set_flashlight") && !flashlightAvailable) return "DEVICE_UNSUPPORTED"
         if (name in setOf("get_hotspot", "set_hotspot") && !hotspotAvailable) return "DEVICE_UNSUPPORTED"
         val requirement = AgentToolRequirements.find(name) ?: return "UNKNOWN_TOOL"
-        if (requirement.rootRequirement == RootRequirement.REQUIRED && !rootAvailable) return "ROOT_REQUIRED"
+        if (requirement.rootRequirement == RootRequirement.REQUIRED && !rootAvailable &&
+            !(shellSwitches && name == ShellSwitches.TOOL)
+        ) return "ROOT_REQUIRED"
         if (requirement.lsposedRequirement == LsposedRequirement.REQUIRED && !lsposedAvailable) return "LSPOSED_REQUIRED"
         if (requirement.colorOs && !colorOs) return "DEVICE_UNSUPPORTED"
         if (requirement.accessibility && !accessibilityAvailable && !accessibilityRecoveryAvailable) {
@@ -74,7 +78,7 @@ internal data class AgentToolCapabilities(
     }
 
     fun project(tools: JSONArray): JSONArray {
-        val rootProjected = AgentToolRequirements.project(tools, rootAvailable)
+        val rootProjected = AgentToolRequirements.project(tools, rootAvailable, shellSwitches)
         return JSONArray().also { visible ->
             for (index in 0 until rootProjected.length()) {
                 val tool = rootProjected.getJSONObject(index)
@@ -94,7 +98,9 @@ internal data class AgentToolCapabilities(
     }
 
     private fun narrowSwitchTargetsIfNeeded(function: JSONObject, name: String) {
-        if (nfcAvailable && nightLightAvailable) return
+        // 只能用 shell 切时，能切的就那几个。
+        val shellOnly = !rootAvailable && shellSwitches && name in setOf("set_device_state", "device_control")
+        if (nfcAvailable && nightLightAvailable && !shellOnly) return
         val propertyKey = when (name) {
             "get_device_state", "set_device_state", "device_control" -> "target"
             "device_info" -> "switch_target"
@@ -108,7 +114,8 @@ internal data class AgentToolCapabilities(
             "enum",
             JSONArray(
                 SystemStateControls.targets.filterNot {
-                    it == "nfc" && !nfcAvailable || it == "night_light" && !nightLightAvailable
+                    it == "nfc" && !nfcAvailable || it == "night_light" && !nightLightAvailable ||
+                        shellOnly && it !in ShellSwitches.targets
                 },
             ),
         )
@@ -146,6 +153,7 @@ internal data class AgentToolCapabilities(
                 hotspotAvailable = Build.VERSION.SDK_INT >= 36,
                 nfcAvailable = context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC),
                 nightLightAvailable = context.resources.getIdentifier("config_nightDisplayAvailable", "bool", "android").let { it != 0 && context.resources.getBoolean(it) },
+                shellSwitches = !root.isGranted && ShellSwitches.available(),
             )
         }
     }

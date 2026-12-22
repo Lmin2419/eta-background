@@ -2143,8 +2143,8 @@
   <string name="wireless_adb_status_paired">已配對</string>
   <string name="wireless_adb_status_working">進行中</string>
   <string name="wireless_adb_steps">1. 打開開發人員選項裡的「無線偵錯」\n2. 點「使用配對碼配對裝置」\n3. 在 PANG 彈出的通知裡輸入 6 位配對碼</string>
-  <string name="wireless_adb_paired_auto">已配對。以後補權限不用再輸碼；無線偵錯關著時會臨時打開，用完關回去。無障礙被系統關掉時 PANG 會自己重新打開</string>
-  <string name="wireless_adb_paired_manual">已配對。補權限前先打開「無線偵錯」</string>
+  <string name="wireless_adb_paired_auto">已配對。以後補權限不用再輸碼；無線偵錯關著時會臨時打開，用完關回去。無障礙被系統關掉時 PANG 會自己重新打開。藍牙、深色模式、省電這些系統開關，AI 也能直接切，不用一屏屏去點</string>
+  <string name="wireless_adb_paired_manual">已配對。補權限前先打開「無線偵錯」。藍牙、深色模式、省電這些系統開關，AI 也能直接切，不用一屏屏去點</string>
   <string name="wireless_adb_notifications_hint">配對碼要在 PANG 的通知裡輸，先允許 PANG 發通知；或者用分割畫面把 PANG 和設定並排</string>
   <string name="wireless_adb_searching">正在找配對連接埠：在「無線偵錯」裡點「使用配對碼配對裝置」</string>
   <string name="wireless_adb_working">正在處理…</string>

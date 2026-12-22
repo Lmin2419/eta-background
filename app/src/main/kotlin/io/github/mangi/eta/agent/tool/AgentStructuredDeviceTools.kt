@@ -157,7 +157,9 @@ internal class AgentStructuredDeviceTools(
                     "get_logcat" -> sensitive(logcatQuery.execute(args).toString())
                     "set_setting" -> sensitive(stateMutations.setSetting(args))
                     "set_device_state" ->
-                        if (args.optString("target") in setOf("mobile_data", "night_light"))
+                        if (!rootAvailable() && ShellSwitches.available() && ShellSwitches.allows(canonical, args))
+                            text(ShellSwitches.set(context, logger, args))
+                        else if (args.optString("target") in setOf("mobile_data", "night_light"))
                             sensitive(
                                 phoneApps
                                     .execute(

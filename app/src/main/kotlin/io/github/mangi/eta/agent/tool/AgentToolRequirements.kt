@@ -146,15 +146,17 @@ internal object AgentToolRequirements {
 
     fun hasForegroundIntentFallback(name: String?): Boolean = name == "set_alarm" || name == "set_timer"
 
-    fun rootDenied(name: String, arguments: JSONObject, rootAvailable: Boolean): Boolean {
+    /** [shellSwitches]：没有 Root 但能用内置无线调试直接切系统开关（[ShellSwitches]）。 */
+    fun rootDenied(name: String, arguments: JSONObject, rootAvailable: Boolean, shellSwitches: Boolean = false): Boolean {
         if (rootAvailable) return false
         if (AgentConsolidatedTools.find(name) != null) {
             return when (val resolved = AgentConsolidatedTools.resolve(name, arguments)) {
                 is AgentConsolidatedTools.Resolution.Matched ->
-                    rootDenied(resolved.legacyName, resolved.legacyArgs, false)
+                    rootDenied(resolved.legacyName, resolved.legacyArgs, false, shellSwitches)
                 is AgentConsolidatedTools.Resolution.InvalidSelector -> false
             }
         }
+        if (shellSwitches && ShellSwitches.allows(name, arguments)) return false
         if (rootRequirement(name) == RootRequirement.REQUIRED) return true
         return when (name) {
             "press_key" -> arguments.optString("button").equals("PASTE", ignoreCase = true)
@@ -163,15 +165,17 @@ internal object AgentToolRequirements {
     }
 
     /** 复制后收窄，不能修改下一轮或另一个 run 共用的原始 Schema。 */
-    fun project(tools: JSONArray, rootAvailable: Boolean): JSONArray = JSONArray().also { result ->
+    fun project(tools: JSONArray, rootAvailable: Boolean, shellSwitches: Boolean = false): JSONArray = JSONArray().also { result ->
+        fun hidden(tool: String) = rootRequirement(tool) == RootRequirement.REQUIRED && !(shellSwitches && tool == ShellSwitches.TOOL)
         for (index in 0 until tools.length()) {
             val original = tools.getJSONObject(index)
             val name = original.getJSONObject("function").getString("name")
-            val requirement = rootRequirement(name)
-            if (!rootAvailable && requirement == RootRequirement.REQUIRED) continue
+            // 先查登记：没登记的工具在这里就抛错，有没有 Root 都一样。
+            val hidden = hidden(name)
+            if (!rootAvailable && hidden) continue
             val tool = if (!rootAvailable && AgentConsolidatedTools.find(name) != null) {
                 AgentConsolidatedTools.filterTool(original) { member ->
-                    rootRequirement(member.legacyName) != RootRequirement.REQUIRED
+                    !hidden(member.legacyName)
                 } ?: continue
             } else {
                 JSONObject(original.toString())

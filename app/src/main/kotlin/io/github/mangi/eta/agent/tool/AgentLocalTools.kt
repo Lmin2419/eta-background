@@ -257,7 +257,7 @@ internal class AgentLocalTools(
             val effectiveName = resolved.legacyName
             val args = resolved.legacyArgs
             if (AgentToolRequirements.find(effectiveName) != null &&
-                AgentToolRequirements.rootDenied(effectiveName, args, rootAvailable())
+                AgentToolRequirements.rootDenied(effectiveName, args, rootAvailable(), ShellSwitches.available())
             ) {
                 return@runCatching textResult(errorResult("ROOT_REQUIRED", "此操作需要 Root 授权，本次未执行"))
             }
