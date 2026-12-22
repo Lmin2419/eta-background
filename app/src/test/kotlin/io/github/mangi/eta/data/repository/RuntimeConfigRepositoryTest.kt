@@ -22,6 +22,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class RuntimeConfigRepositoryTest {
+    /** 33 号方案第 4 节：主模型只认文字时，借同一服务商里能看图的；有小而快的先用小的，没有就不借。 */
+    @Test
+    fun pictureModelIsBorrowedFromTheSameProvider() {
+        fun model(id: String, sees: Boolean, enabled: Boolean = true) =
+            Model(id = id, modelId = id, displayName = id, attachment = sees, isEnabled = enabled)
+        val provider = OpenAiCompatibleProviderSetting(id = "p", name = "P", baseUrl = "https://example.invalid/v1",
+            models = listOf(model("text-pro", false), model("big-vision", true), model("tiny-flash", true)))
+        assertEquals("tiny-flash", RuntimeConfigRepository.pictureModel(provider, "text-pro")?.modelId)
+        assertEquals("big-vision", RuntimeConfigRepository.pictureModel(
+            provider.copy(models = provider.models.map { if (it.modelId == "tiny-flash") it.copy(isEnabled = false) else it }), "text-pro")?.modelId)
+        assertEquals(null, RuntimeConfigRepository.pictureModel(provider.copy(models = listOf(model("text-pro", false))), "text-pro"))
+    }
+
     @Test
     fun emptyProviderPromptStaysEmptyAcrossRuntimeSerialization() {
         val provider = OpenAiCompatibleProviderSetting(

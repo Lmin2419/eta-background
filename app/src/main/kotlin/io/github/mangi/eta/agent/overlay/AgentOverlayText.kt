@@ -87,7 +87,7 @@ internal fun toolDisplayNameResource(name: String): Int? = when (name) {
     "release_gui" -> R.string.tool_release_gui
     "tap" -> R.string.tool_tap
     "tap_element" -> R.string.tool_tap_element
-    io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME -> R.string.tool_run_route
+    io.github.mangi.eta.agent.operate.ScreenOperator.NAME -> R.string.tool_operate_screen
     "tap_area" -> R.string.tool_tap_area
     "long_press" -> R.string.tool_long_press
     "long_press_element" -> R.string.tool_long_press_element

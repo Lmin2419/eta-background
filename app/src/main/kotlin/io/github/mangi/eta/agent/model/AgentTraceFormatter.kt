@@ -71,10 +71,9 @@ internal class AgentTraceFormatter {
             io.github.mangi.eta.agent.tool.PlanTool.NAME -> io.github.mangi.eta.agent.tool.PlanTool.summarize(toolCall.argumentsJson)
             "get_current_context" -> AppStrings.get(R.string.trace_arg_get_current_context, "读取时间与位置")
             "observe_screen" -> summarizeObservationArguments(toolCall.argumentsJson)
-            io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME -> AppStrings.get(
-                R.string.trace_arg_run_route, "按路线操作 · %1\$d 步",
-                runCatching { JSONObject(toolCall.argumentsJson).optJSONArray("steps")?.length() ?: 0 }.getOrDefault(0),
-            )
+            io.github.mangi.eta.agent.operate.ScreenOperator.NAME -> AppStrings.get(R.string.trace_arg_operate_screen, "操作手机") +
+                runCatching { JSONObject(toolCall.argumentsJson).optString("goal").trim() }.getOrDefault("")
+                    .let { goal -> if (goal.isEmpty()) "" else " · " + goal.take(OPERATE_GOAL_CHARS) }
             "tap" -> summarizePointArguments(
                 AppStrings.get(R.string.trace_arg_tap, "点击屏幕"),
                 toolCall.argumentsJson,
@@ -458,12 +457,11 @@ internal class AgentTraceFormatter {
                 AppStrings.get(R.string.trace_res_ui_captured, "已获取当前界面")
             }
             "tap", "tap_element", "tap_area" -> AppStrings.get(R.string.trace_res_tapped, "已点击")
-            io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME -> when {
+            io.github.mangi.eta.agent.operate.ScreenOperator.NAME -> when {
                 json == null || json.has("code") && !json.optBoolean("ok") -> json?.let { summarizeGenericResult(it, result) } ?: done
                 json.optBoolean("completed") ->
-                    AppStrings.get(R.string.trace_res_route_done, "已走完 %1\$d 步", json.optInt("steps_done"))
-                else -> AppStrings.get(R.string.trace_res_route_stopped, "做了 %1\$d 步，第 %2\$d 步交回",
-                    json.optInt("steps_done"), json.optInt("stopped_at"))
+                    AppStrings.get(R.string.trace_res_operate_done, "已做完，共 %1\$d 步", json.optJSONArray("steps")?.length() ?: 0)
+                else -> AppStrings.get(R.string.trace_res_operate_stopped, "做了 %1\$d 步，接着由 AI 处理", json.optJSONArray("steps")?.length() ?: 0)
             }
             "long_press", "long_press_element" -> AppStrings.get(R.string.trace_res_long_pressed, "已长按")
             "swipe" -> AppStrings.get(R.string.trace_res_swiped, "已滑动")
@@ -1108,6 +1106,8 @@ internal class AgentTraceFormatter {
     }
 
     private companion object {
+        /** 对话里那一行只放得下目标的开头。 */
+        const val OPERATE_GOAL_CHARS = 40
         const val BROWSER_TOOL_NAME = "browser_use"
         const val MAX_DISPLAY_COMMAND_CHARS = 4_000
         const val MAX_QUERY_SUMMARY_CHARS = 30

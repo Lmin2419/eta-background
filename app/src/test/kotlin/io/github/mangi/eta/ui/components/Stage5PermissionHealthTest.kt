@@ -125,15 +125,15 @@ class Stage5PermissionHealthTest {
         val p = panel!!
         p.advance(30)
 
-        // 阶段 10：就绪卡标题改为一句状态。
-        val readinessNode = (listOf(activity.getString(R.string.eta_ready_checking_line), activity.getString(R.string.eta_ready_all_line)) +
-            (0..5).map { activity.getString(R.string.eta_ready_pending_line, it) }).firstNotNullOfOrNull { findNode(it, p) } ?: error("no readiness")
+        // 33 号方案第 5 节：最上面是「一键全部开启」，没开的紧跟在后面。
+        val oneTap = findNode(activity.getString(R.string.one_tap_title), p) ?: error("no one-tap card")
+        assertNotNull("有 Root 就能直接开", findNode(activity.getString(R.string.one_tap_action), p))
         val expected = expectedTitles(activity)
         val visibleRows = p.nodes().mapNotNull { node ->
             val texts = node.config.getOrNull(SemanticsProperties.Text) ?: return@mapNotNull null
             val title = texts.map { it.text }.firstOrNull { it in expected && it.startsWith("uid_") } ?: return@mapNotNull null
             if (node.boundsInRoot.height <= 0f || node.boundsInRoot.center.y !in 150f..1700f) return@mapNotNull null
-            if (node.boundsInRoot.center.y <= readinessNode.boundsInRoot.center.y) return@mapNotNull null
+            if (node.boundsInRoot.center.y <= oneTap.boundsInRoot.center.y) return@mapNotNull null
             title to node.boundsInRoot.center.y
         }.sortedBy { it.second }
         assertEquals("uid_location", visibleRows.first().first)
@@ -145,6 +145,12 @@ class Stage5PermissionHealthTest {
         assertEquals(listOf("location"), actions.filterIsInstance<PermissionHealthAction.OpenItemAction>().map { it.itemId })
 
         p.capture("permissions-stage5-light")
+        // 开好的收成一行，点一下才展开。
+        assertNull(findNode("uid_overlay", p))
+        val group = scrollToText(p, activity.getString(R.string.permission_group_granted, 14)) ?: error("no granted group")
+        p.tapFinger(group.boundsInRoot.center.x, group.boundsInRoot.center.y)
+        p.advance(10)
+        scrollToTop(p)
         val found = collectTitles(p, expected)
         assertTrue(found.containsAll(expected))
 
@@ -169,6 +175,9 @@ class Stage5PermissionHealthTest {
         val p = panel!!
         p.advance(30)
         p.capture("permissions-stage5-dark-200-top")
+        val group = scrollToText(p, activity.getString(R.string.permission_group_granted, 12)) ?: error("no granted group")
+        p.tapFinger(group.boundsInRoot.center.x, group.boundsInRoot.center.y)
+        p.advance(10)
         assertNotNull(scrollToText(p, "uid_root"))
         p.capture("stage5_permission_dark_200")
     }
@@ -272,7 +281,7 @@ class Stage5PermissionHealthTest {
     }
 
     /**
-     * 31.1c：没有 Root 时有「免 Root 一键授权」卡片。主路是内置无线调试：没配对时给步骤；开发者选项没开时先教怎么开；
+     * 31.1c：没有 Root 时有「一键全部开启」卡片。主路是内置无线调试：没配对时给步骤；开发者选项没开时先教怎么开；
      * 配对过就给「一键补齐」。下面收着 Shizuku 备选，打开开关后按 Shizuku 的状态给下一步。有 Root 时整张卡不出现。
      */
     @Test
@@ -293,20 +302,25 @@ class Stage5PermissionHealthTest {
         val p = panel!!
         try {
             p.advance(30)
-            val title = activity.getString(R.string.wireless_adb_title)
+            val title = activity.getString(R.string.one_tap_title)
             assertNotNull(scrollToText(p, title))
             assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_unpaired), p))
+            // 有 Root 的人在同一张卡里直接去开 Root。
+            val haveRoot = findNode(activity.getString(R.string.one_tap_have_root), p) ?: error("no root button")
+            p.tapFinger(haveRoot.boundsInRoot.center.x, haveRoot.boundsInRoot.center.y)
+            p.advance(3)
+            assertEquals(listOf("root"), actions.filterIsInstance<PermissionHealthAction.OpenItemAction>().map { it.itemId })
             // 开发者选项没开：先教怎么开，不给「开始配对」。
             assertNotNull(scrollToText(p, activity.getString(R.string.wireless_adb_action_fix_dev)))
             assertNull(findNode(activity.getString(R.string.wireless_adb_action_pair), p))
             p.capture("permissions-no-root-card")
 
-            // 配对过：给「一键补齐」和「重新配对」。
+            // 配对过：给「全部开启」和「重新配对」。
             io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(true)
             io.github.mangi.eta.agent.device.adb.WirelessAdb.refresh(activity)
             android.provider.Settings.Global.putInt(activity.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1)
             p.advance(10)
-            assertNotNull(findNode(activity.getString(R.string.wireless_adb_status_paired), p))
+            assertNotNull(findNode(activity.getString(R.string.one_tap_channel_adb), p))
 
             // Shizuku 备选：开关关着时不给下一步，打开后没装 → 下载。
             val fallback = activity.getString(R.string.wireless_adb_fallback_title)
@@ -328,7 +342,8 @@ class Stage5PermissionHealthTest {
 
             state = allIdsState(emptySet())
             p.advance(10)
-            assertNull("有 Root 时用不着免 Root 通道", findNode(title, p))
+            scrollToTop(p)
+            assertNull("有 Root、又都开好了就不用这张卡", findNode(title, p))
         } finally {
             io.github.mangi.eta.agent.device.ShizukuAccess.setEnabled(activity, false)
             io.github.mangi.eta.config.Prefs.setBuiltinAdbPaired(false)

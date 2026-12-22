@@ -71,15 +71,14 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         StartupTrace.step("safety") {
             io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
             io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
-            io.github.mangi.eta.agent.fastlane.FastStepStore.init(this)
-            io.github.mangi.eta.agent.fastlane.FastRouteStats.init(this)
-            io.github.mangi.eta.agent.fastlane.LearnedRoutes.init(this)
             AppStrings.init(this)
         }
         StartupTrace.step("prefs") { Prefs.initLocal(this) }
         if (!mainProcess) {
             return
         }
+        // 2026122204 删掉了快手层和本地小模型：把旧版留下的模型文件（可能有几百 MB 到 1GB 多）、步骤录制和路线记录清掉。
+        applicationScope.launch { runCatching { java.io.File(filesDir, "fastlane").deleteRecursively() } }
         applicationScope.launch {
             runCatching { crashLog.collectExits(this@EtaApp) }
             StartupGuard.markExitsCollected()
@@ -118,9 +117,9 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
      */
     internal fun startBackgroundRecovery() {
         if (!backgroundRecoveryStarted.compareAndSet(false, true)) return
-        // 31.1 免 Root 通道（内置无线调试配对过，或开着 Shizuku）：无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
+        // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
         val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
-        if (shizukuOn || io.github.mangi.eta.config.Prefs.builtinAdbPaired()) applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
                 if (shizukuOn) io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)

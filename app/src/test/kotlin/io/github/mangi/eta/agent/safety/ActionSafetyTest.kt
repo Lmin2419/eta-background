@@ -58,6 +58,19 @@ class ActionSafetyTest {
         assertEquals("USER_CONFIRMATION_REQUIRED", gate("run-3").check("tap_element", args("index" to 3), false, target)?.optString("code"))
     }
 
+    /** 33 号方案第 4 节：没有节点的应用看截图按位置点，屏上查不到字，用调用里写明的按钮名字判断。 */
+    @Test fun aTapByPositionIsJudgedByTheNameItCarries() {
+        val blank = { ActionTarget("", "", "com.example.game") }
+        assertEquals("USER_CONFIRMATION_REQUIRED",
+            gate("run-1").check("tap", args("x" to 800, "y" to 900, "name" to "立即支付"), true, blank)?.optString("code"))
+        assertEquals("USER_CONFIRMATION_REQUIRED",
+            gate("run-1").check("long_press", args("x" to 800, "y" to 100, "name" to "删除"), true) { null }?.optString("code"))
+        assertNull(gate("run-1").check("tap", args("x" to 1, "y" to 2, "name" to "开始游戏"), true, blank))
+        // 屏上有字时以屏上的为准，说成别的名字也拦得住。
+        assertEquals("USER_CONFIRMATION_REQUIRED", gate("run-1").check("tap", args("name" to "右下角的图标"), true) {
+            ActionTarget("发送", "", "com.example.chat") }?.optString("code"))
+    }
+
     @Test fun notificationSeesWhatIsPending() {
         val target = { ActionTarget("立即支付", "", "com.example.shop") }
         gate("run-1").check("tap_element", args(), false, target)

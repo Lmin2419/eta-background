@@ -13,6 +13,8 @@ import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.model.AgentModelExecutionException
 import io.github.mangi.eta.agent.model.AgentModelFailure
 import io.github.mangi.eta.agent.model.AgentHttpClient
+import io.github.mangi.eta.agent.operate.ScreenOperator
+import io.github.mangi.eta.agent.operate.ScreenOperatorRunner
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.imagegen.ImageGenToolExecutor
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
@@ -399,19 +401,21 @@ internal class AgentRuntimeRunExecutor(
                 },
                 runController = runController,
             )
-            // 22 号方案第 1b 期（实验）：快手层设置里打开「按路线操作」时，主会话多一个 run_route。
-            // 定时任务没开界面权限、省钱模式、改写回复和压缩不给。
-            val routeLane = savings == null && request.operation == AgentRuntimeWire.OP_CHAT &&
+            // 33 号方案「边看边点」：主会话操作界面的默认工具。定时任务没开界面权限、省钱模式、改写回复和压缩不给；
+            // 用户在工具列表里关掉看屏幕或点按时也不给。
+            val screenOperator = if (savings == null && request.operation == AgentRuntimeWire.OP_CHAT &&
                 (scheduledRunContext == null || scheduledRunContext.capabilities.guiTools) &&
-                runCatching {
-                    runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().fastRouteLane }
-                }.getOrDefault(false)
-            val routeRunner = if (routeLane) io.github.mangi.eta.agent.fastlane.FastRouteRunnerFactory(
-                onProgress = { call, position, total, step ->
-                    acceptEvent(session, AgentEvent.ToolProgress(call.round, call.id, call.name,
-                        io.github.mangi.eta.agent.fastlane.FastRouteText.step(position, total, step)),
+                Prefs.isToolEnabled("observe_screen") && Prefs.isToolEnabled("tap_element")
+            ) ScreenOperatorRunner(
+                config = request.config,
+                controller = runController,
+                onProgress = { call, text ->
+                    acceptEvent(session, AgentEvent.ToolProgress(call.round, call.id, call.name, text),
                         archivedEvents, entrySurfaceGuard, checkpointRecorder)
                 },
+                // 只进记账和运行摘要：对话里那条回复显示的仍是主会话自己的用量。
+                onUsage = { used -> usage.accept(AgentEvent.UsageReceived(round = 0, usage = used)) },
+                pictureConfig = { runBlocking { RuntimeConfigRepository.pictureModelConfig(request.config) } },
             ) { subCall ->
                 // 子调用和大模型自己调用走同一条路：先按当前能力复核，再经路由（前后台、操作权、安全闸）执行。
                 val subArgs = runCatching { JSONObject(subCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
@@ -429,7 +433,7 @@ internal class AgentRuntimeRunExecutor(
                     supportsHistoryTool(request.operation),
                 includeScheduledSelfRunTools = scheduledRunContext != null,
                 includeImageGenTool = imageGenEnabled,
-                includeRouteTool = routeLane,
+                includeScreenOperator = screenOperator != null,
             )
             val scheduledToolFilter: ((JSONArray) -> JSONArray)? =
                 if (scheduledRunContext != null && !scheduledRunContext.capabilities.guiTools) {
@@ -513,7 +517,7 @@ internal class AgentRuntimeRunExecutor(
                 memoryContext = memoryContext,
                 roleplayContext = roleplayContext,
                 extraSystemContext = extraSystemContext,
-                additionalToolsProvider = { withoutRouteTool(runTools) },
+                additionalToolsProvider = { withoutScreenOperator(runTools) },
                 parentToolFilter = scheduledToolFilter,
                 forkHistoryProvider = { forkHistoryProviderRef.get().invoke() },
                 executionContext = executor.terminalExecutionContext,
@@ -557,12 +561,12 @@ internal class AgentRuntimeRunExecutor(
                             .put("message", "当前定时任务未开启应用界面（GUI）操作权限，本次未执行")
                             .toString(),
                     )
-                } else if (call.name == io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME) {
-                    routeRunner?.run(call, runController) ?: AgentModelClient.ToolResult(
+                } else if (call.name == ScreenOperator.NAME) {
+                    screenOperator?.run(call) ?: AgentModelClient.ToolResult(
                         JSONObject()
                             .put("ok", false)
                             .put("code", "TOOL_DISABLED")
-                            .put("message", "按路线操作没有打开（快手层设置），本次未执行；请逐步用 tap_element 等工具")
+                            .put("message", "这次任务不能操作界面，本次未执行")
                             .toString(),
                     )
                 } else if (call.name in AgentSubagentToolCatalog.names) {
@@ -604,15 +608,6 @@ internal class AgentRuntimeRunExecutor(
                 }
             }
             modelStarted = true
-            // 22 号方案第 0a 期：设置里打开「记录操作步骤」时，记下每一步的屏幕编号表和大模型的选择（只存在本机）。
-            val fastRecorder = if (savings == null && request.operation != AgentRuntimeWire.OP_REWRITE_REPLY &&
-                request.operation != AgentRuntimeWire.OP_COMPACT && runCatching {
-                    runBlocking { io.github.mangi.eta.data.repository.AppearanceSettingsRepository.settings().fastStepRecording }
-                }.getOrDefault(false)
-            ) io.github.mangi.eta.agent.fastlane.FastStepRecorder(request.prompt) else null
-            // 22 号方案第 2 期：开着「按路线操作」时，做成一次就把点过的名字记成路线，下次同类任务附给大模型参考。
-            val routeTrail = if (routeLane && roleplayContext == null) io.github.mangi.eta.agent.fastlane.RouteTrail() else null
-            val recordedTools = (fastRecorder?.wrap(runToolExecutor) ?: runToolExecutor).let { routeTrail?.wrap(it) ?: it }
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
@@ -636,11 +631,8 @@ internal class AgentRuntimeRunExecutor(
                 capabilitiesProvider = { if (savings == null) AgentToolCapabilities.capture(appContext) else AgentToolCapabilities(rootAvailable = false) },
                 prompt = request.prompt,
                 assistantScreenContext = request.assistantScreenContext,
-                learnedRoutes = if (routeTrail != null) {
-                    runCatching { io.github.mangi.eta.agent.fastlane.LearnedRoutes.hint(request.prompt) }.getOrDefault("")
-                } else "",
-                // 路线工具的用法只告诉主会话（子智能体没有这个工具）。
-                extraSystemContext = if (routeLane) listOf(extraSystemContext, io.github.mangi.eta.agent.fastlane.FastRouteTool.GUIDE)
+                // 边看边点的用法只告诉主会话（子智能体没有这个工具）。
+                extraSystemContext = if (screenOperator != null) listOf(extraSystemContext, ScreenOperator.GUIDE)
                     .filter { it.isNotBlank() }.joinToString("\n\n") else extraSystemContext,
                 toolFilter = if (savings == null) scheduledToolFilter else { _ -> JSONArray() },
                 subagentsDigestProvider = {
@@ -649,7 +641,7 @@ internal class AgentRuntimeRunExecutor(
                 onForkHistoryProviderReady = { provider ->
                     forkHistoryProviderRef.set(provider)
                 },
-                toolExecutor = recordedTools,
+                toolExecutor = runToolExecutor,
                 images = request.images,
                 history = request.history,
                 runController = runController,
@@ -672,7 +664,6 @@ internal class AgentRuntimeRunExecutor(
                 }.getOrDefault(true),
             ) { event ->
                 timing.accept(event)
-                fastRecorder?.accept(event)
                 usage.accept(event)
                 acceptEvent(
                     session,
@@ -683,10 +674,6 @@ internal class AgentRuntimeRunExecutor(
                 )
             }
             response = completedResponse
-            // 正常说完话才记；中途停止、出错的不记。
-            if (!runController.isCancelled) runCatching {
-                routeTrail?.route()?.let { io.github.mangi.eta.agent.fastlane.LearnedRoutes.save(request.prompt, it) }
-            }
             AgentRuntimeWire.RunResult(
                 runId = request.runId,
                 ok = true,
@@ -897,9 +884,9 @@ internal class AgentRuntimeRunExecutor(
             includeScheduledManageTool: Boolean = false,
             includeScheduledSelfRunTools: Boolean = false,
             includeImageGenTool: Boolean = false,
-            includeRouteTool: Boolean = false,
+            includeScreenOperator: Boolean = false,
         ): JSONArray = JSONArray(mcpTools.toString()).also { tools ->
-            if (includeRouteTool) tools.put(io.github.mangi.eta.agent.fastlane.FastRouteTool.schema())
+            if (includeScreenOperator) tools.put(ScreenOperator.schema())
             if (subagentAllowed) AgentSubagentToolCatalog.appendSchemas(tools)
             if (includeHistoryTool) tools.put(AgentConversationToolCatalog.schema())
             if (includeScheduledManageTool) ScheduledTaskToolCatalog.appendManageTool(tools)
@@ -917,11 +904,11 @@ internal class AgentRuntimeRunExecutor(
             }
         }
 
-        /** 子智能体不开界面租约，不给 run_route。 */
-        internal fun withoutRouteTool(tools: JSONArray): JSONArray = JSONArray().also { out ->
+        /** 子智能体不开界面租约，不给 operate_screen。 */
+        internal fun withoutScreenOperator(tools: JSONArray): JSONArray = JSONArray().also { out ->
             for (index in 0 until tools.length()) {
                 val tool = tools.optJSONObject(index) ?: continue
-                if (tool.optJSONObject("function")?.optString("name") != io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME) {
+                if (tool.optJSONObject("function")?.optString("name") != ScreenOperator.NAME) {
                     out.put(JSONObject(tool.toString()))
                 }
             }

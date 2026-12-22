@@ -16,6 +16,10 @@ internal object AgentToolSchema {
                     "screenshot：最近一次附图的原始像素，后台使用时必须同时携带同一次观察的 frame_id。",
             )
 
+    /** 按坐标点的那个东西叫什么：没有节点时，付款、发送、删除靠它认出来先问用户。 */
+    fun spotName(): JSONObject = JSONObject().put("type", "string")
+        .put("description", "那个位置上的字，图标写它的作用（纸飞机写「发送」）；照截图点时必填，如实写。")
+
     fun function(
         name: String,
         description: String,

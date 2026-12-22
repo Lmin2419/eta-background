@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- 33 号方案第 5 节：一键全部开启权限。 -->
+  <string name="one_tap_title">一键全部开启</string>
+  <string name="one_tap_summary">点一下，PANG 要用的都打开：无障碍、悬浮窗、通知、后台运行、所有文件、使用情况、麦克风、位置、日历等。不想给哪项，以后在系统设置里单独关掉</string>
+  <string name="one_tap_summary_pair">有 Root 点一下就行。没有 Root，用手机自带的「无线调试」配对一次，不用装别的 App。之后点一下全部打开，不用一项项去系统设置里找</string>
+  <string name="one_tap_summary_all_on">全部开好了</string>
+  <string name="one_tap_summary_all_on_adb">全部开好了。蓝牙、深色模式、省电这些系统开关，AI 也能经无线调试直接切</string>
+  <string name="one_tap_action">全部开启</string>
+  <string name="one_tap_running">正在开启…</string>
+  <string name="one_tap_have_root">我有 Root</string>
+  <string name="one_tap_channel_root">用 Root</string>
+  <string name="one_tap_channel_adb">已配对</string>
+  <string name="one_tap_channel_shizuku">用 Shizuku</string>
+  <string name="one_tap_failed">没能完成，再试一次</string>
+  <string name="one_tap_refused_xiaomi">系统不让授权：到开发者选项里打开「USB 调试（安全设置）」，再点一次</string>
+  <string name="one_tap_refused_oplus">系统不让授权：到开发者选项里打开「禁止权限监控」，再点一次</string>
+  <string name="one_tap_step_microphone">麦克风</string>
+  <string name="one_tap_step_location">位置</string>
+  <string name="one_tap_step_calendar">日历</string>
+  <string name="one_tap_step_local_network">本地网络</string>
+  <string name="one_tap_step_xiaomi">自启动和后台弹出</string>
+  <string name="permission_granted_expand">展开</string>
+  <string name="permission_granted_collapse">收起</string>
+</resources>

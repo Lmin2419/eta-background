@@ -56,12 +56,13 @@ class OnboardingTest {
 
     @Test fun stepsFollowPermissionsAndEngine() {
         val none = Onboarding.steps(modelReady = false, permissions = permissions(), engineReady = null)
-        assertEquals(listOf(Onboarding.MODELS, Onboarding.ACCESSIBILITY, Onboarding.OVERLAY, Onboarding.ENGINE, Onboarding.TRY), none.map { it.key })
+        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.ENGINE, Onboarding.TRY), none.map { it.key })
         assertTrue(none.none { it.done })
         val some = Onboarding.steps(modelReady = true, permissions = permissions("accessibility", "root"), engineReady = false)
-        assertEquals(listOf(true, true, false, false, false), some.map { it.done })
+        // 无障碍和悬浮窗都开了，「开权限」才算完成。
+        assertEquals(listOf(true, false, false, false), some.map { it.done })
         val all = Onboarding.steps(modelReady = true, permissions = permissions("accessibility", "overlay", "root"), engineReady = true)
-        assertEquals(listOf(true, true, true, true, false), all.map { it.done })
+        assertEquals(listOf(true, true, true, false), all.map { it.done })
     }
 
     private fun Stage3TestPanel.texts(): List<String> = nodes().flatMap { node ->
@@ -78,7 +79,7 @@ class OnboardingTest {
             }
             assertEquals(android.view.PixelCopy.SUCCESS, shot.result)
             assertTrue("onboarding-$suffix must not be blank", shot.ink > 300)
-            listOf("Getting Started", "Choose a Model", "Turn on Accessibility").forEach { e ->
+            listOf("Getting Started", "Choose a Model", "Turn on permissions").forEach { e ->
                 assertTrue("onboarding-$suffix 缺少「$e」：$seen", seen.any { e in it })
             }
         }

@@ -18,6 +18,7 @@ internal object AgentGestureToolCatalog {
                             JSONObject()
                                 .put("x", JSONObject().put("type", "integer"))
                                 .put("y", JSONObject().put("type", "integer"))
+                                .put("name", AgentToolSchema.spotName())
                                 .put("coordinate_space", AgentToolSchema.coordinateSpace())
                         )
                         .put("required", JSONArray().put("x").put("y").put("coordinate_space"))
@@ -77,6 +78,7 @@ internal object AgentGestureToolCatalog {
                             JSONObject()
                                 .put("x", JSONObject().put("type", "integer"))
                                 .put("y", JSONObject().put("type", "integer"))
+                                .put("name", AgentToolSchema.spotName())
                                 .put(
                                     "duration_ms",
                                     JSONObject()

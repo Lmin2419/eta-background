@@ -211,7 +211,14 @@ internal class ActionSafetyGate(
             safety.appFor(runCatching { foregroundPackage() }.getOrNull())?.let { return protectedError(it) }
         }
         if (name in TARGETED_TOOLS && safety.confirmKinds.isNotEmpty()) {
-            val hit = runCatching { target() }.getOrNull() ?: return null
+            // 没有节点的地方（看截图按位置点）：用调用里写明的那个按钮的名字判断。
+            val found = runCatching { target() }.getOrNull()
+            val named = args.optString("name").trim()
+            val hit = when {
+                found != null && (found.text.isNotBlank() || found.description.isNotBlank() || named.isEmpty()) -> found
+                named.isNotEmpty() -> ActionTarget(named, "", found?.packageName)
+                else -> return null
+            }
             safety.appFor(hit.packageName)?.let { return protectedError(it) }
             val kind = CriticalActions.classify(hit.text, hit.description)?.takeIf { it in safety.confirmKinds } ?: return null
             val label = hit.text.ifBlank { hit.description }.trim()

@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /** Fixed vocabulary and numeric values only: never retains result bodies, URLs or provider labels. */
 internal object ToolTimingMetadata {
-    val keys = listOf("http", "browser_start", "navigation", "challenge", "extraction", "action_wait", "screenshot")
+    val keys = listOf("http", "browser_start", "navigation", "challenge", "extraction", "action_wait", "screenshot", "screen_model")
     private const val MAX_TOOL_MS = 10 * 60 * 1_000L
     private const val MAX_TOTAL_MS = 365 * 24 * 60 * 60 * 1_000L
 

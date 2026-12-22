@@ -22,11 +22,17 @@ class TaskScreenSessionSpeedTest {
         @Volatile var beforeDump: ((Int) -> Unit)? = null
         /** 接下来这么多次读树回 WINDOW_NOT_READY（刚打开的应用还没交出窗口）。 */
         @Volatile var windowNotReadyRemaining = 0
+        /** 引擎那边知道屏幕几何、只是无障碍读不到窗口（33 号方案第 3 节）。 */
+        @Volatile var treelessWidth: Int? = null
         private var dumps = 0
         override fun execute(name: String, arguments: String): String {
             calls += name to JSONObject(arguments)
             if (name == "screen_tap") tapReply?.let { return it }
             if (name == "screen_dump") { dumps++; beforeDump?.invoke(dumps) }
+            treelessWidth?.takeIf { name == "screen_dump" }?.let { width ->
+                return JSONObject().put("ok", false).put("code", "WINDOW_NOT_READY").put("displayId", 7)
+                    .put("geometry", JSONObject().put("displayId", 7).put("width", width).put("height", 2400).put("rotation", 0)).toString()
+            }
             if (name == "screen_dump" && windowNotReadyRemaining > 0) {
                 windowNotReadyRemaining--
                 return """{"ok":false,"code":"WINDOW_NOT_READY","reason":"OBSERVER_WINDOW_UNAVAILABLE","displayId":7,"retryable":true}"""
@@ -36,7 +42,7 @@ class TaskScreenSessionSpeedTest {
                 "screen_dump" -> JSONObject().put("ok", true).put("displayId", 7).put("package", pkg)
                     .put("geometry", JSONObject().put("displayId", 7).put("width", 1080).put("height", 2400).put("rotation", 0))
                     .put("count", nodes.size).put("nodes", JSONArray(nodes)).toString()
-                "screen_shot" -> """{"ok":true,"path":"/tmp/s.png","frameId":"f1","displayId":7,"width":540,"height":1200,
+                "screen_shot" -> """{"ok":true,"package":"app.picture","path":"/tmp/s.png","frameId":"f1","displayId":7,"width":540,"height":1200,
                     "dims":"540x1200","geometry":{"width":1080,"height":2400,"rotation":0,"displayId":7},
                     "scaleToDisplayX":2.0,"scaleToDisplayY":2.0}"""
                 else -> """{"ok":true,"accepted":true}"""
@@ -81,6 +87,32 @@ class TaskScreenSessionSpeedTest {
         assertFalse(observed.optBoolean("ok"))
         assertEquals("WINDOW_NOT_READY", observed.optString("code"))
         assertTrue("waited $waitedMs ms", waitedMs in 3_500L..8_000L)
+    }
+
+    /** 33 号方案第 3 节：节点一直读不到时改看截图，照样能点；同一块屏之后不再每次等满几秒。 */
+    @Test fun aScreenWithoutNodesIsReadFromThePictureAndStaysTappable() {
+        val backend = Backend()
+        val tools = session(backend)
+        backend.treelessWidth = 1080
+        val observed = tools.run("observe_screen")
+        assertTrue(observed.toString(), observed.optBoolean("ok"))
+        assertFalse(observed.getBoolean("ui_tree_read"))
+        assertEquals("app.picture", observed.getJSONObject("focus").getString("package"))
+        val startedAt = System.nanoTime()
+        val again = tools.run("observe_screen")
+        assertTrue(again.toString(), again.optBoolean("ok"))
+        assertTrue("第二次不该再等", (System.nanoTime() - startedAt) / 1_000_000L < 2_000L)
+        val tapped = tools.run("tap", JSONObject().put("x", 500).put("y", 500).put("coordinate_space", "normalized")
+            .put("observation_id", again.getString("observation_id")))
+        assertTrue(tapped.toString(), tapped.optBoolean("ok"))
+        assertTrue(backend.names().contains("screen_tap"))
+        // 屏幕几何变了就不点。
+        val stale = tools.run("observe_screen").getString("observation_id")
+        backend.treelessWidth = 720
+        val taps = backend.names().count { it == "screen_tap" }
+        assertEquals("OBSERVATION_STALE", tools.run("tap", JSONObject().put("x", 500).put("y", 500)
+            .put("coordinate_space", "normalized").put("observation_id", stale)).getString("code"))
+        assertEquals(taps, backend.names().count { it == "screen_tap" })
     }
 
     @Test fun actionResultCarriesAFreshObservationTheNextStepCanUse() {

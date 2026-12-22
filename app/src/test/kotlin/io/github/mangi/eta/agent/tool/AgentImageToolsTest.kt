@@ -28,6 +28,29 @@ class AgentImageToolsTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
+    /** 免 Root 后台屏：引擎的截图文件 PANG 读不到，图必须随回复直接过来，不碰文件也不要 Root。 */
+    @Test
+    fun engineShotIsReadFromTheReplyWithoutRoot() {
+        val png = createPngBytes()
+        val tools = AgentImageTools(
+            context = RuntimeEnvironment.getApplication(),
+            executeRoot = { error("不该用 Root：$it") },
+            rootAvailable = { false },
+        )
+        val shot = JSONObject().put("ok", true).put("mimeType", "image/png")
+            .put("image", java.util.Base64.getEncoder().encodeToString(png))
+        val result = tools.readEngineShot(shot)
+        assertTrue(result.content, JSONObject(result.content).getBoolean("ok"))
+        assertEquals(png.size, result.images.single().bytes)
+        assertTrue(result.images.single().preserveOriginal)
+
+        val broken = JSONObject(tools.readEngineShot(JSONObject().put("image", "AAAA")).content)
+        assertEquals("IMAGE_UNSUPPORTED", broken.getString("code"))
+        // 老引擎只给路径时照旧读文件；没有 Root 就说清楚读不了。
+        val file = JSONObject(tools.readEngineShot(JSONObject().put("path", "/data/local/tmp/eta/shots/x.jpg")).content)
+        assertEquals("IMAGE_ACCESS_DENIED", file.getString("code"))
+    }
+
     @Test
     fun rootFallbackFileReadsImageWhenAllowanceExceedsSigned32BitInt() {
         val samplePng = createPngBytes()

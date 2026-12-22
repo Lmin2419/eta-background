@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.OneTapGrants
 import io.github.mangi.eta.agent.device.ShellGrants
 import io.github.mangi.eta.agent.device.ShizukuAccess
 import io.github.mangi.eta.agent.device.ShizukuStatus
@@ -59,19 +61,22 @@ import top.yukonga.miuix.kmp.basic.Text
 internal const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
 
 /**
- * 权限页的「免 Root 一键授权」（31.1c）：主路是 PANG 内置的无线调试（配对一次，之后一键补齐），
- * 下面是「免 Root 后台屏（实验，31.1d）」开关和备选的 Shizuku 开关。只在没有 Root 时出现。
+ * 权限页最上面的「一键全部开启」（33 号方案第 5 节）：有 Root 直接用 Root；没有就用配对过的无线调试；
+ * 都没有时在这里带你配对一次。[missing] 是还没开的项数，全开好以后有 Root 的手机不再出现这张卡。
  */
 @Composable
-internal fun NoRootGrantCard(
+internal fun OneTapGrantCard(
+    rootReady: Boolean,
+    missing: Int,
     onGranted: () -> Unit,
+    onOpenRoot: () -> Unit,
     modifier: Modifier = Modifier,
-    shellEngine: Boolean = false,
-    onShellEngineChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val adb by WirelessAdb.state.collectAsState()
+    val shizuku by ShizukuAccess.status.collectAsState()
+    val run by OneTapGrants.state.collectAsState()
     var precheck by remember { mutableStateOf(WirelessAdb.precheck(context)) }
     var canAutoToggle by remember { mutableStateOf(canWriteSecureSettings(context)) }
     var notificationsOn by remember { mutableStateOf(notificationsAllowed(context)) }
@@ -89,114 +94,154 @@ internal fun NoRootGrantCard(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    // 补齐结束后刷新权限列表一次。
-    var lastPhase by remember { mutableStateOf(adb.phase) }
-    if (adb.phase != lastPhase) {
-        if (adb.phase == WirelessAdb.Phase.DONE) onGranted()
-        lastPhase = adb.phase
+    val channel = OneTapGrants.channel(rootReady, adb.paired, shizuku == ShizukuStatus.READY)
+    // 只有真要走无线调试（或还在配对）时，才管它的前提和进度。
+    val wireless = channel == null || channel == OneTapGrants.Channel.WIRELESS_ADB
+    val working = run.running || wireless && adb.phase in WORKING_PHASES
+    val results = if (wireless) adb.results.takeIf { adb.phase == WirelessAdb.Phase.DONE }.orEmpty() else run.results
+    // 每跑完一次重新读一遍各项状态。
+    var wasWorking by remember { mutableStateOf(working) }
+    LaunchedEffect(working) {
+        if (wasWorking && !working) onGranted()
+        wasWorking = working
     }
-    val requestLocalNetwork = rememberLocalNetworkPermissionRequest { precheck = WirelessAdb.precheck(context) }
-    val title = stringResource(R.string.wireless_adb_title)
-    Column(modifier) {
-    EtaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
+    if (rootReady && missing == 0 && !working && results.isEmpty()) return
+
+    EtaCard(modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 EtaHueTile(EtaSymbols.AdminPanelSettings, io.github.mangi.eta.ui.theme.EtaHue.Coral)
-                Text(title, Modifier.weight(1f), style = EtaTheme.type.headline)
-                val working = adb.phase in WORKING_PHASES
-                StatusChip(
-                    stringResource(when {
-                        working -> R.string.wireless_adb_status_working
-                        adb.paired -> R.string.wireless_adb_status_paired
-                        else -> R.string.wireless_adb_status_unpaired
-                    }),
-                    good = adb.paired && !working,
-                )
+                Text(stringResource(R.string.one_tap_title), Modifier.weight(1f), style = EtaTheme.type.headline)
+                StatusChip(stringResource(when {
+                    working -> R.string.wireless_adb_status_working
+                    channel == OneTapGrants.Channel.ROOT -> R.string.one_tap_channel_root
+                    channel == OneTapGrants.Channel.WIRELESS_ADB -> R.string.one_tap_channel_adb
+                    channel == OneTapGrants.Channel.SHIZUKU -> R.string.one_tap_channel_shizuku
+                    else -> R.string.wireless_adb_status_unpaired
+                }), good = channel != null && !working)
             }
-            // 配对好以后不再重复「这是什么」，下面直接说现在能做什么。
-            if (!adb.paired) Text(stringResource(R.string.wireless_adb_summary), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
+            Text(stringResource(when {
+                channel == null -> R.string.one_tap_summary_pair
+                missing == 0 && wireless -> R.string.one_tap_summary_all_on_adb
+                missing == 0 -> R.string.one_tap_summary_all_on
+                else -> R.string.one_tap_summary
+            }), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
 
-            val problem = precheck ?: adb.problem.takeIf { adb.phase == WirelessAdb.Phase.FAILED }
-            when {
-                adb.phase == WirelessAdb.Phase.SEARCHING -> Note(stringResource(R.string.wireless_adb_searching))
-                adb.phase == WirelessAdb.Phase.CODE_NEEDED -> CodeEntry()
-                adb.phase in WORKING_PHASES -> Note(stringResource(R.string.wireless_adb_working))
-                // 还有前提没满足（开发者选项、Wi-Fi、本地网络）时先只说那一件事，步骤等满足了再给。
-                !adb.paired && precheck != null -> Unit
-                !adb.paired -> Note(stringResource(R.string.wireless_adb_steps))
-                else -> Note(stringResource(if (canAutoToggle) R.string.wireless_adb_paired_auto else R.string.wireless_adb_paired_manual))
+            if (wireless) PairingNotes(adb, precheck, canAutoToggle, notificationsOn, missing)
+            if (!working && results.isNotEmpty()) {
+                val allDone = results.none { !it.ok && !it.optional }
+                Note(grantSummary(resources, results), color = if (allDone) EtaTheme.colors.successText else EtaTheme.colors.attentionText)
+                if (channel != OneTapGrants.Channel.ROOT && ShellGrants.refusedBySystem(results)) {
+                    systemRefusalHint(android.os.Build.MANUFACTURER)?.let { Note(stringResource(it), color = EtaTheme.colors.attentionText) }
+                }
             }
-            // 配对码要在通知里输（离开设置页，有的系统会关掉配对弹窗）；通知被关时提醒，分屏时卡片里也能输。
-            if (!adb.paired && precheck == null && !notificationsOn && adb.phase !in WORKING_PHASES) {
-                Note(stringResource(R.string.wireless_adb_notifications_hint), color = EtaTheme.colors.attentionText)
-            }
-            if (adb.phase == WirelessAdb.Phase.DONE && adb.results.isNotEmpty()) {
-                Note(grantSummary(resources, adb.results), color = EtaTheme.colors.successText)
-            }
-            if (problem != null && adb.phase !in WORKING_PHASES) {
-                Note(wirelessAdbProblemText(resources, problem), color = EtaTheme.colors.attentionText)
+            // 跑过却一项结果都没有：通道半路断了。
+            if (!working && channel != null && !wireless && results.isEmpty() && run.attempted) {
+                Note(stringResource(R.string.one_tap_failed), color = EtaTheme.colors.attentionText)
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val busy = adb.phase in WORKING_PHASES
-                when (precheck) {
-                    WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF ->
+            if (channel == null) PairingButtons(adb, precheck, onOpenRoot) { precheck = WirelessAdb.precheck(context) }
+            else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val blocked = wireless && precheck != null
+                if (missing > 0) EtaButton(stringResource(if (working) R.string.one_tap_running else R.string.one_tap_action), {
+                    if (!OneTapGrants.start(context, channel)) EtaToastCenter.show(context, R.string.one_tap_failed, android.widget.Toast.LENGTH_SHORT)
+                }, enabled = !working && !blocked, kind = EtaButtonKind.Primary, size = EtaButtonSize.Small)
+                if (wireless) {
+                    if (precheck == WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF) {
                         EtaButton(stringResource(R.string.wireless_adb_action_fix_dev), { openAboutPhone(context) },
                             kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-                    WirelessAdb.Problem.LOCAL_NETWORK_DENIED ->
-                        EtaButton(stringResource(R.string.wireless_adb_action_allow_network), requestLocalNetwork,
-                            kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-                    else -> if (adb.paired) {
-                        EtaButton(stringResource(R.string.shizuku_action_grant), {
-                            if (!busy && WirelessAdbService.start(context, WirelessAdbService.ACTION_GRANT).not()) {
-                                EtaToastCenter.show(context, R.string.wireless_adb_problem_failed, android.widget.Toast.LENGTH_SHORT)
-                            }
-                        }, enabled = !busy && precheck == null, kind = EtaButtonKind.Primary, size = EtaButtonSize.Small)
-                        if (adb.problem == WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF) {
-                            EtaButton(stringResource(R.string.wireless_adb_action_open_debugging), { openWirelessDebugging(context) },
-                                enabled = !busy, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
-                        } else {
-                            EtaButton(stringResource(R.string.wireless_adb_action_repair), { startPairing(context) },
-                                enabled = !busy && precheck == null, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
-                        }
+                    } else if (adb.problem == WirelessAdb.Problem.WIRELESS_DEBUGGING_OFF) {
+                        EtaButton(stringResource(R.string.wireless_adb_action_open_debugging), { openWirelessDebugging(context) },
+                            enabled = !working, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
                     } else {
-                        val searching = adb.phase == WirelessAdb.Phase.SEARCHING || adb.phase == WirelessAdb.Phase.CODE_NEEDED
-                        EtaButton(stringResource(if (searching) R.string.wireless_adb_action_open_debugging else R.string.wireless_adb_action_pair), {
-                            if (searching) openWirelessDebugging(context) else startPairing(context)
-                        }, enabled = !busy && precheck == null, kind = EtaButtonKind.Primary, size = EtaButtonSize.Small)
+                        EtaButton(stringResource(R.string.wireless_adb_action_repair), { startPairing(context) },
+                            enabled = !working && !blocked, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
                     }
                 }
             }
+        }
+    }
+}
 
-        }
+/** 无线调试这条路现在走到哪一步、差什么。 */
+@Composable
+private fun PairingNotes(
+    adb: WirelessAdb.State,
+    precheck: WirelessAdb.Problem?,
+    canAutoToggle: Boolean,
+    notificationsOn: Boolean,
+    missing: Int,
+) {
+    val resources = LocalResources.current
+    when {
+        adb.phase == WirelessAdb.Phase.SEARCHING -> Note(stringResource(R.string.wireless_adb_searching))
+        adb.phase == WirelessAdb.Phase.CODE_NEEDED -> CodeEntry()
+        adb.phase in WORKING_PHASES -> Note(stringResource(R.string.wireless_adb_working))
+        // 还有前提没满足（开发者选项、Wi-Fi、本地网络）时先只说那一件事，步骤等满足了再给。
+        !adb.paired && precheck != null -> Unit
+        !adb.paired -> Note(stringResource(R.string.wireless_adb_steps))
+        missing > 0 -> Note(stringResource(if (canAutoToggle) R.string.wireless_adb_paired_auto else R.string.wireless_adb_paired_manual))
     }
-    // 两个可选项另放一张卡：主卡只讲一件事。
+    // 配对码要在通知里输（离开设置页，有的系统会关掉配对弹窗）；通知被关时提醒，分屏时卡片里也能输。
+    if (!adb.paired && precheck == null && !notificationsOn && adb.phase !in WORKING_PHASES) {
+        Note(stringResource(R.string.wireless_adb_notifications_hint), color = EtaTheme.colors.attentionText)
+    }
+    val problem = precheck ?: adb.problem.takeIf { adb.phase == WirelessAdb.Phase.FAILED }
+    if (problem != null && adb.phase !in WORKING_PHASES) {
+        Note(wirelessAdbProblemText(resources, problem), color = EtaTheme.colors.attentionText)
+    }
+}
+
+/** 还没有任何通道：主按钮是配对，旁边留一个「我有 Root」。 */
+@Composable
+private fun PairingButtons(adb: WirelessAdb.State, precheck: WirelessAdb.Problem?, onOpenRoot: () -> Unit, onNetworkAnswered: () -> Unit) {
+    val context = LocalContext.current
+    val busy = adb.phase in WORKING_PHASES
+    val searching = adb.phase == WirelessAdb.Phase.SEARCHING || adb.phase == WirelessAdb.Phase.CODE_NEEDED
+    val requestLocalNetwork = rememberLocalNetworkPermissionRequest(onNetworkAnswered)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        when (precheck) {
+            WirelessAdb.Problem.DEVELOPER_OPTIONS_OFF ->
+                EtaButton(stringResource(R.string.wireless_adb_action_fix_dev), { openAboutPhone(context) },
+                    kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
+            WirelessAdb.Problem.LOCAL_NETWORK_DENIED ->
+                EtaButton(stringResource(R.string.wireless_adb_action_allow_network), requestLocalNetwork,
+                    kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
+            else -> EtaButton(stringResource(if (searching) R.string.wireless_adb_action_open_debugging else R.string.wireless_adb_action_pair), {
+                if (searching) openWirelessDebugging(context) else startPairing(context)
+            }, enabled = !busy && precheck == null, kind = EtaButtonKind.Primary, size = EtaButtonSize.Small)
+        }
+        EtaButton(stringResource(R.string.one_tap_have_root), onOpenRoot, enabled = !busy, kind = EtaButtonKind.Ghost, size = EtaButtonSize.Small)
+    }
+}
+
+/** 没有 Root 时放在页面最下面的备选：已经在用 Shizuku 的人可以打开它。 */
+@Composable
+internal fun ShizukuFallbackCard(onGranted: () -> Unit) {
     EtaCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp), insideMargin = PaddingValues(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShellEngineSection(paired = adb.paired, checked = shellEngine, onChange = onShellEngineChange)
-            ShizukuFallback(onGranted)
-        }
-    }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { ShizukuFallback(onGranted) }
     }
 }
 
 /** 31.1d：没有 Root 时经内置无线调试以 shell 身份跑后台引擎（实验）。要先配对。 */
 @Composable
-private fun ShellEngineSection(paired: Boolean, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ShellEngineSection(paired: Boolean, checked: Boolean, onChange: (Boolean) -> Unit) {
     val title = stringResource(R.string.shell_engine_title)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, Modifier.weight(1f, fill = false), style = EtaTheme.type.body)
-                StatusChip(stringResource(R.string.shell_engine_badge), good = false)
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, Modifier.weight(1f, fill = false), style = EtaTheme.type.body)
+                    StatusChip(stringResource(R.string.shell_engine_badge), good = false)
+                }
+                Text(stringResource(R.string.shell_engine_summary), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             }
-            Text(stringResource(R.string.shell_engine_summary), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            EtaSwitch(checked = checked && paired, label = title, enabled = paired, onCheckedChange = onChange)
         }
-        EtaSwitch(checked = checked && paired, label = title, enabled = paired, onCheckedChange = onChange)
-    }
-    when {
-        !paired -> Note(stringResource(R.string.shell_engine_need_pair))
-        !checked -> Note(stringResource(R.string.shell_engine_fallback))
+        when {
+            !paired -> Note(stringResource(R.string.shell_engine_need_pair))
+            !checked -> Note(stringResource(R.string.shell_engine_fallback))
+        }
     }
 }
 
@@ -233,7 +278,6 @@ private fun ShizukuFallback(onGranted: () -> Unit) {
     var enabled by remember { mutableStateOf(ShizukuAccess.enabled()) }
     var granting by remember { mutableStateOf(false) }
     val title = stringResource(R.string.wireless_adb_fallback_title)
-    top.yukonga.miuix.kmp.basic.HorizontalDivider(thickness = 0.33.dp, color = EtaTheme.colors.outline)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = EtaTheme.type.body)
@@ -334,11 +378,18 @@ internal fun wirelessAdbProblemText(resources: Resources, problem: WirelessAdb.P
     },
 )
 
-/** 「补齐了 8 项；没成功：通知读取、勿扰」。 */
+/** 系统不让无线调试授权时，按牌子说在哪儿放开。 */
+internal fun systemRefusalHint(manufacturer: String?): Int? = when {
+    ShellGrants.isXiaomi(manufacturer) -> R.string.one_tap_refused_xiaomi
+    ShellGrants.isOplus(manufacturer) -> R.string.one_tap_refused_oplus
+    else -> null
+}
+
+/** 「开好了 8 项；没成功：通知读取、勿扰」。锦上添花的几项没成功不提。 */
 internal fun grantSummary(resources: Resources, results: List<ShellGrants.Result>): String {
     if (results.isEmpty()) return resources.getString(R.string.shizuku_grant_not_ready)
-    val failed = results.filterNot { it.ok }
-    val done = resources.getString(R.string.shizuku_grant_done, results.size - failed.size)
+    val failed = results.filter { !it.ok && !it.optional }
+    val done = resources.getString(R.string.shizuku_grant_done, results.count { it.ok })
     if (failed.isEmpty()) return done
     val names = failed.joinToString(resources.getString(R.string.shizuku_grant_separator)) { resources.getString(grantStepLabel(it.id)) }
     return done + resources.getString(R.string.shizuku_grant_failed, names)
@@ -356,6 +407,11 @@ internal fun grantStepLabel(id: String): Int = when (id) {
     "notification_history" -> R.string.shizuku_step_notification_history
     "notification_policy" -> R.string.shizuku_step_notification_policy
     "exact_alarm" -> R.string.shizuku_step_exact_alarm
+    "microphone" -> R.string.one_tap_step_microphone
+    "location" -> R.string.one_tap_step_location
+    "calendar" -> R.string.one_tap_step_calendar
+    "local_network" -> R.string.one_tap_step_local_network
+    "xiaomi" -> R.string.one_tap_step_xiaomi
     else -> R.string.shizuku_step_keep_permissions
 }
 

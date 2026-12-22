@@ -34,5 +34,7 @@ internal data class AgentTokenUsage(
     companion object {
         const val REQUEST_KIND_CHAT = "chat"
         const val REQUEST_KIND_COMPACTION = "compaction"
+        /** 边看边点的小请求（33 号方案）。 */
+        const val REQUEST_KIND_SCREEN_STEP = "screen_step"
     }
 }

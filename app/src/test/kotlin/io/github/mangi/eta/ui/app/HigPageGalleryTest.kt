@@ -93,7 +93,7 @@ class HigPageGalleryTest {
 
     @Test fun capabilities() = capture(AppRoute.Tools, AppRoute.WebToolsSettings, AppRoute.McpServers, AppRoute.Subagents,
         AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety, AppRoute.ActionTimeline,
-        AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.FastLayer, AppRoute.Usage, AppRoute.DataBackup)
+        AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.Usage, AppRoute.DataBackup)
     @Test fun voiceAndDesktop() = capture(AppRoute.SpeechSettings, AppRoute.SpeechRecognition, AppRoute.SpeechSynthesis,
         AppRoute.SpeechOss, AppRoute.DesktopSessions, AppRoute.DesktopSchedules, AppRoute.DesktopBridgeSettings)
     @Test fun localWorkspacesAndBrowser() = capture(AppRoute.Terminal, AppRoute.LinuxFiles("debian"),

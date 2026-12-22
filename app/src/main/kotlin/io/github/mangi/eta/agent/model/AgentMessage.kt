@@ -24,8 +24,6 @@ internal sealed interface AgentMessage {
         val structuredContent: Boolean = false,
         /** 助理唤醒时自动采集的屏幕与应用上下文，仅投影到模型请求，不写入持久会话或摘要输入。 */
         val screenContext: String = "",
-        /** 本机记住的操作路线（22 号方案第 2 期），和 [screenContext] 一样只投影到这次请求，不写入持久会话或摘要输入。 */
-        val learnedRoutes: String = "",
         /** 标记单次运行起点，供需要原生步骤连续性的协议区分本次运行与历史记录。 */
         val isRunStart: Boolean = false,
     ) : AgentMessage {

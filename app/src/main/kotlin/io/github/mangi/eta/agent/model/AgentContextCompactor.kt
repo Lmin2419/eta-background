@@ -195,8 +195,8 @@ internal class AgentContextCompactor(
     }
 
     private fun stripScreenContext(message: AgentMessage): AgentMessage =
-        if (message is AgentMessage.User && (message.screenContext.isNotEmpty() || message.learnedRoutes.isNotEmpty())) {
-            message.copy(screenContext = "", learnedRoutes = "")
+        if (message is AgentMessage.User && message.screenContext.isNotEmpty()) {
+            message.copy(screenContext = "")
         } else {
             message
         }

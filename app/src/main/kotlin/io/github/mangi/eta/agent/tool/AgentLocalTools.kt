@@ -200,9 +200,9 @@ internal class AgentLocalTools(
         guiControl?.close()
     }
 
-    /** Existing image staging/delivery path reused by the background screen adapter. */
-    internal fun readBackgroundScreenshot(path: String): AgentModelClient.ToolResult =
-        imageTools.readImage(JSONObject().put("path", path))
+    /** 后台屏的截图：引擎把图放在回复里（e56 起），PANG 不用去读它的文件，有没有 Root 都一样。 */
+    internal fun readBackgroundScreenshot(shot: JSONObject): AgentModelClient.ToolResult =
+        imageTools.readEngineShot(shot)
 
     internal fun isRootAvailable(): Boolean = rootAvailable()
 
@@ -655,9 +655,9 @@ internal class AgentLocalTools(
                 // when the dispatch outcome is uncertain or the following observation fails.
                 publishedObservation.updateAndGet { it.copy(visualCoordinatesValid = false) }
                 result.put("screenshot_coordinates_valid", false)
-                // 快手层按路线走时要整屏、带位置的节点来对下一步的名字（省掉一次单独观察）；平时只给大模型精简的 30 个。
-                val routeNodes = args.optInt(io.github.mangi.eta.agent.fastlane.FastRouteRunner.AFTER_NODES, 0)
-                val options = if (routeNodes > 0) AFTER_ACTION_OPTIONS.copy(maxNodes = routeNodes) else AFTER_ACTION_OPTIONS
+                // 边看边点（33 号方案）要整屏、带位置的节点来决定下一步（省掉一次单独观察）；平时只给大模型精简的 30 个。
+                val fullNodes = args.optInt(io.github.mangi.eta.agent.operate.ScreenLoop.AFTER_NODES, 0)
+                val options = if (fullNodes > 0) AFTER_ACTION_OPTIONS.copy(maxNodes = fullNodes) else AFTER_ACTION_OPTIONS
                 val after = runCatching {
                     screenObservationProvider?.invoke(options) ?: deviceController.observe(
                         includeScreenshot = false, includeUiTree = true, maxNodes = options.maxNodes)
@@ -668,7 +668,7 @@ internal class AgentLocalTools(
                     val summary = AgentAfterActionSummary.build(before, elements)
                     after.content.let { runCatching { JSONObject(it).optJSONObject("keyboard") }.getOrNull() }
                         ?.let { summary.put("keyboard", it) }
-                    if (routeNodes > 0) runCatching { JSONObject(after.content) }.getOrNull()?.let { full ->
+                    if (fullNodes > 0) runCatching { JSONObject(after.content) }.getOrNull()?.let { full ->
                         listOf("ui_nodes", "focus", "coordinate_contract", "screenshot").forEach { key ->
                             full.opt(key)?.let { summary.put(key, it) }
                         }

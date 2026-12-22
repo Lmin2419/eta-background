@@ -45,7 +45,7 @@ class AgentOverlayVisibilityPolicyTest {
 
     @Test
     fun routeCountsAsForegroundWorkOnlyWhenTheOverlayWasReallyUsed() {
-        val finished = AgentEvent.ToolFinished(1, "route-1", "run_route", "已走完 3 步", 0, 0, success = true)
+        val finished = AgentEvent.ToolFinished(1, "route-1", "operate_screen", "已做完，共 3 步", 0, 0, success = true)
         assertFalse(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished, true))
         assertTrue(AgentOverlayVisibilityPolicy.shouldRecordForegroundExecution(finished, true, true))
         // 单步工具照旧，不看浮窗。

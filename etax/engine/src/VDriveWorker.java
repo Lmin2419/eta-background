@@ -27,6 +27,7 @@ import com.eta.shadow.ActionEvidence;
 
 import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
@@ -1422,6 +1423,39 @@ class VDriveWorker implements VDrive.Worker {
         }
     }
 
+    /**
+     * 建不建公开屏。安卓的无障碍服务会跳过别人的私有虚拟屏（见 {@link ObserverDisplays}），shell 身份下一律建
+     * 公开屏（scrcpy 也是）；Root 下先照旧建私有屏，查到无障碍服务看不见才换，并记住到引擎退出。
+     * 公开屏只是能被列出来：仍带 OWN_CONTENT_ONLY，不镜像主屏，也不带 PRESENTATION，别的应用不会往上投。
+     */
+    private static boolean publicDisplays() { return observerBlind || ShellContext.isShell(); }
+    /** Root 下查到过无障碍服务看不见私有屏。 */
+    private static volatile boolean observerBlind;
+    private static volatile boolean observerChecked;
+
+    private void openDisplay() {
+        // Same screen-off display policy as upstream; keep our isolated focus/IME routing.
+        int flags = (publicDisplays() ? flag("PUBLIC") : 0) | flag("OWN_CONTENT_ONLY") | flag("SUPPORTS_TOUCH")
+                | flag("TRUSTED") | flag("OWN_DISPLAY_GROUP") | flag("OWN_FOCUS")
+                | flag("STEAL_TOP_FOCUS_DISABLED") | flag("ROTATES_WITH_CONTENT")
+                | flag("DESTROY_CONTENT_ON_REMOVAL") | flag("ALWAYS_UNLOCKED");
+        vd = dm.createVirtualDisplay("eta-bg", W, H, DPI, reader.getSurface(), flags, null, work);
+        if (vd == null || vd.getDisplay() == null) throw new IllegalStateException("virtual display creation returned no display");
+        displayId = vd.getDisplay().getDisplayId();
+        log("virtual display " + displayId + " flags = 0x" + Integer.toHexString(flags));
+    }
+
+    /** 系统把新屏交给无障碍服务是异步的，名单里没有时再等几次（最多约半秒）。 */
+    private Boolean observerTracks(int id) throws Exception {
+        Boolean tracked = null;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            if (attempt > 0) sleepCancellable(120);
+            tracked = ObserverDisplays.tracks(exec("dumpsys accessibility | grep -a 'valid display'"), id);
+            if (!Boolean.FALSE.equals(tracked)) return tracked;
+        }
+        return tracked;
+    }
+
     JSONObject create(JSONObject req) throws Exception {
         // Multi-session: a live session on another display must not block creating a
         // new one. Park it (save state) and detach instead of refusing.
@@ -1471,17 +1505,20 @@ class VDriveWorker implements VDrive.Worker {
         DPI = req.has("density") && req.optInt("density", 0) > 0
                 ? req.optInt("density") : mainDensity();
         final Frame fr = createCapture();
-        // Same screen-off display policy as upstream; keep our isolated focus/IME routing.
-        int flags = flag("PRIVATE") | flag("OWN_CONTENT_ONLY") | flag("SUPPORTS_TOUCH")
-                | flag("TRUSTED") | flag("OWN_DISPLAY_GROUP") | flag("OWN_FOCUS")
-                | flag("STEAL_TOP_FOCUS_DISABLED") | flag("ROTATES_WITH_CONTENT")
-                | flag("DESTROY_CONTENT_ON_REMOVAL") | flag("ALWAYS_UNLOCKED");
         long t = SystemClock.elapsedRealtime();
         try {
-            vd = dm.createVirtualDisplay("eta-bg", W, H, DPI, reader.getSurface(), flags, null, work);
-            if (vd == null || vd.getDisplay() == null) throw new IllegalStateException("virtual display creation returned no display");
-            log("virtual display flags = 0x" + Integer.toHexString(flags));
-            displayId = vd.getDisplay().getDisplayId();
+            openDisplay();
+            if (!publicDisplays() && !observerChecked) {
+                observerChecked = true;
+                if (Boolean.FALSE.equals(observerTracks(displayId))) {
+                    // 这个系统的无障碍服务不看私有屏，节点树会一直是空的：趁还没放应用，换成公开屏。
+                    log("accessibility skips private display " + displayId + ", recreating it as public");
+                    observerBlind = true;
+                    vd.release();
+                    vd = null;
+                    openDisplay();
+                }
+            }
             frames.put(displayId, fr);
             lastDisplayGeometry = geometry(displayId);
             // Some ROMs inherit an orientation-ignore policy on secondary displays.
@@ -2096,7 +2133,9 @@ class VDriveWorker implements VDrive.Worker {
                     + req.optInt("index", -1) + "); omit it to use the only field");
         }
 
-        JSONObject q = new JSONObject().put("cmd", "settext").put("displayId", did).put("text", s);
+        // package：屏上没有输入框节点时，观察者改往当前输入连接里写，只认这个应用的输入框。
+        JSONObject q = new JSONObject().put("cmd", "settext").put("displayId", did).put("text", s)
+                .put("package", did == displayId ? launchedPkg : "");
         if (req.has("viewId")) q.put("viewId", req.optString("viewId", ""));
         if (req.has("index")) q.put("index", req.optInt("index", -1));
         JSONObject a = proxyA11y(q);
@@ -2171,6 +2210,7 @@ class VDriveWorker implements VDrive.Worker {
 
     /** Capture the main display (used when working on-screen, no virtual display). */
     JSONObject shotMain(JSONObject req) throws Exception {
+        boolean inline = req.optBoolean("inline", false);
         if (!ensureShotDir()) return fail("PATH_NOT_ALLOWED", "cannot create " + SHOT_DIR);
         JSONObject bad = checkShotPath(req);
         if (bad != null) return bad;
@@ -2195,23 +2235,23 @@ class VDriveWorker implements VDrive.Worker {
                     Math.max(1, Math.round(b.getHeight() * scale)), true);
         }
         int outW = out.getWidth(), outH = out.getHeight();
-        try (FileOutputStream fo = new FileOutputStream(path)) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (OutputStream target = inline ? bytes : new FileOutputStream(path)) {
             out.compress(jpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG,
-                    jpeg ? quality : 100, fo);
+                    jpeg ? quality : 100, target);
         } finally {
             if (out != b) out.recycle();
             b.recycle();
         }
-        publishShot(new java.io.File(path));
+        if (!inline) publishShot(new java.io.File(path));
         lastScreenshot = new JSONObject().put("frameId", "0:" + SystemClock.elapsedRealtimeNanos()).put("displayId", 0)
                 .put("width", outW).put("height", outH).put("geometry", geometry.json()).put("capturedAt", t);
-        return new JSONObject().put("ok", true).put("path", path).put("display", "main")
+        return deliver(new JSONObject().put("ok", true).put("display", "main")
                 .put("format", jpeg ? "jpeg" : "png")
                 .put("dims", outW + "x" + outH)
                 .put("geometry", geometry.json()).put("frameId", lastScreenshot.getString("frameId"))
                 .put("scaleToDisplayX", (double) geometry.width / outW).put("scaleToDisplayY", (double) geometry.height / outH)
-                .put("convertMs", SystemClock.elapsedRealtime() - t)
-                .put("read_with", readHint(path));
+                .put("convertMs", SystemClock.elapsedRealtime() - t), inline ? bytes : null, jpeg, path);
     }
 
     /**
@@ -2233,7 +2273,8 @@ class VDriveWorker implements VDrive.Worker {
             return fail("NO_FRAME", "display " + sdid
                     + " has no capture surface (released, or never created)");
         }
-        if (!ensureShotDir()) return fail("PATH_NOT_ALLOWED", "cannot create " + SHOT_DIR);
+        boolean inline = req.optBoolean("inline", false);
+        if (!inline && !ensureShotDir()) return fail("PATH_NOT_ALLOWED", "cannot create " + SHOT_DIR);
         JSONObject bad = checkShotPath(req);
         if (bad != null) return bad;
         boolean jpeg = req.optString("format", "jpeg").equalsIgnoreCase("jpeg");
@@ -2275,19 +2316,20 @@ class VDriveWorker implements VDrive.Worker {
         int scaledH = Math.max(1, Math.round(geometry.height * scale));
         Bitmap out = work;
         if (scale < 0.99f) out = Bitmap.createScaledBitmap(work, scaledW, scaledH, true);
-        try (FileOutputStream fo = new FileOutputStream(path)) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (OutputStream target = inline ? bytes : new FileOutputStream(path)) {
             out.compress(jpeg ? Bitmap.CompressFormat.JPEG : Bitmap.CompressFormat.PNG,
-                    jpeg ? quality : 100, fo);
+                    jpeg ? quality : 100, target);
         } finally {
             if (out != work) out.recycle();     // scaled copy
             if (work != bmp) work.recycle();    // stride crop
         }
-        publishShot(new java.io.File(path));
+        if (!inline) publishShot(new java.io.File(path));
         lastScreenshot = new JSONObject().put("frameId", sdid + ":" + fr.receivedAt + ":" + frameOk)
                 .put("displayId", sdid).put("width", scale < 0.99f ? scaledW : geometry.width)
                 .put("height", scale < 0.99f ? scaledH : geometry.height).put("geometry", geometry.json()).put("capturedAt", fr.receivedAt);
-        return new JSONObject().put("ok", true).put("path", path)
-                .put("displayId", sdid)
+        return deliver(new JSONObject().put("ok", true)
+                .put("displayId", sdid).put("package", sdid == displayId ? launchedPkg : "")
                 .put("format", jpeg ? "jpeg" : "png")
                 .put("convertMs", SystemClock.elapsedRealtime() - t)
                 .put("dims", lastScreenshot.getInt("width") + "x" + lastScreenshot.getInt("height"))
@@ -2296,9 +2338,7 @@ class VDriveWorker implements VDrive.Worker {
                 .put("scaleToDisplayY", (double) geometry.height / lastScreenshot.getInt("height"))
                 .put("frameAgeMs", SystemClock.elapsedRealtime() - fr.receivedAt)
                 .put("frameAgeChecked", false)
-                .put("inputHint", "截图坐标请传 coordinate_space=screenshot 与本次 frame_id；节点 bounds 使用 display 坐标。旋转后重新观察。")
-                // ready-to-copy next call: models kept dropping the required path argument
-                .put("read_with", readHint(path));
+                .put("inputHint", "截图坐标请传 coordinate_space=screenshot 与本次 frame_id；节点 bounds 使用 display 坐标。旋转后重新观察。"), inline ? bytes : null, jpeg, path);
     }
 
     /** UI frames stay in memory and never publish/replace the model's screenshot contract. */
@@ -2406,6 +2446,17 @@ class VDriveWorker implements VDrive.Worker {
         root.setReadable(true, false);
         root.setExecutable(true, false);
         return true;
+    }
+
+    /**
+     * 截图怎么交出去。inline 时图随回复走内存，不落文件：引擎目录是 0700，PANG 没有 Root 就读不到里面的文件
+     * （2026-12-22 免 Root 后台屏「截图读取被拒」就是这个原因），有 Root 时也省掉一次搬文件。
+     */
+    private JSONObject deliver(JSONObject result, ByteArrayOutputStream inline, boolean jpeg, String path) throws Exception {
+        if (inline != null) return result.put("mimeType", jpeg ? "image/jpeg" : "image/png")
+                .put("image", android.util.Base64.encodeToString(inline.toByteArray(), android.util.Base64.NO_WRAP));
+        // ready-to-copy next call: models kept dropping the required path argument
+        return result.put("path", path).put("read_with", readHint(path));
     }
 
     /** Make a shot readable by the app and tell the model exactly how to read it. */

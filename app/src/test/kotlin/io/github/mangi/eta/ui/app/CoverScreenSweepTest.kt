@@ -83,7 +83,7 @@ class CoverScreenSweepTest {
 
     @Test fun capabilities() = sweep("capabilities", pages(AppRoute.Tools, AppRoute.WebToolsSettings, AppRoute.McpServers,
         AppRoute.McpServerHost, AppRoute.Subagents, AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety,
-        AppRoute.ActionTimeline, AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.FastLayer, AppRoute.Usage,
+        AppRoute.ActionTimeline, AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.Usage,
         AppRoute.DataBackup))
 
     @Test fun voiceDesktopWorkspaces() = sweep("voice-desktop", pages(AppRoute.SpeechSettings, AppRoute.SpeechRecognition,

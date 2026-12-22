@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
-import io.github.mangi.eta.agent.fastlane.FastRouteTool
+import io.github.mangi.eta.agent.operate.ScreenOperator
 import io.github.mangi.eta.agent.runtime.AgentEvent
 import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
 import io.github.mangi.eta.agent.runtime.GuiControlStatus
@@ -20,7 +20,7 @@ internal object AgentOverlayVisibilityPolicy {
         event is AgentEvent.GuiControlChanged && event.status == GuiControlStatus.Acquired
 
     internal fun isForegroundOperationTool(name: String?): Boolean =
-        AgentToolRequirements.requiresGuiControl(name) || name == FastRouteTool.NAME
+        AgentToolRequirements.requiresGuiControl(name) || name == ScreenOperator.NAME
 
     internal fun requiresEntrySurfaceDismissal(name: String?): Boolean =
         AgentToolRequirements.requiresGuiControl(name) || AgentToolRequirements.hasForegroundIntentFallback(name)
@@ -34,10 +34,10 @@ internal object AgentOverlayVisibilityPolicy {
         (requiresEntrySurfaceDismissal(event.name) || (usedGuiOverlay && event.name in OVERLAY_ONLY_TOOLS))
 
     /**
-     * 真的亮过操作浮窗才算前台做过事的：闹钟、按路线操作。路线的每一步各自拿操作权，工具名本身不在能力表里；
-     * 不算进来的话，任务全靠路线做完时不弹结果卡片。在后台屏走的路线不亮浮窗，照旧不算。
+     * 真的亮过操作浮窗才算前台做过事的：闹钟、边看边点。它的每一步各自拿操作权，工具名本身不在能力表里；
+     * 不算进来的话，任务全靠它做完时不弹结果卡片。在后台屏做的不亮浮窗，照旧不算。
      */
-    private val OVERLAY_ONLY_TOOLS = setOf(AgentConsolidatedTools.ALARM.name, FastRouteTool.NAME)
+    private val OVERLAY_ONLY_TOOLS = setOf(AgentConsolidatedTools.ALARM.name, ScreenOperator.NAME)
 
     /**
      * App 自身聊天页发起的任务，当用户仍停留在 Eta 前台时不再叠加系统浮窗或结果卡片，

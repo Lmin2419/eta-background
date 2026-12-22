@@ -208,13 +208,13 @@ class AgentRunMessageProjectorTest {
         val projector = AgentRunMessageProjector(nowElapsedRealtime = { 1_000L })
         val runId = "run-route"
         var messages: List<AgentChatMessageUi> = listOf(UserMessageUi(id = "user-$runId", content = "关蓝牙"))
-        messages = projector.startTool(runId, AgentEvent.ToolStarted(1, "call-1", "run_route", "按路线操作 · 3 步"), messages)
-        messages = projector.updateToolProgress(runId, AgentEvent.ToolProgress(1, "call-1", "run_route", "第 2/3 步 · 点「连接」"), messages)
-        assertEquals("第 2/3 步 · 点「连接」", messages.filterIsInstance<ToolActivityMessageUi>().single().argumentsSummary)
-        messages = projector.finishTool(runId, AgentEvent.ToolFinished(1, "call-1", "run_route", "已走完 3 步", 0, 0, success = true), messages)
+        messages = projector.startTool(runId, AgentEvent.ToolStarted(1, "call-1", "operate_screen", "操作手机 · 关掉蓝牙"), messages)
+        messages = projector.updateToolProgress(runId, AgentEvent.ToolProgress(1, "call-1", "operate_screen", "第 2 步 · 点「连接」"), messages)
+        assertEquals("第 2 步 · 点「连接」", messages.filterIsInstance<ToolActivityMessageUi>().single().argumentsSummary)
+        messages = projector.finishTool(runId, AgentEvent.ToolFinished(1, "call-1", "operate_screen", "已做完，共 3 步", 0, 0, success = true), messages)
         val finished = messages
         // 做完之后迟到的进度不再改那一行。
-        assertEquals(finished, projector.updateToolProgress(runId, AgentEvent.ToolProgress(1, "call-1", "run_route", "迟到"), messages))
+        assertEquals(finished, projector.updateToolProgress(runId, AgentEvent.ToolProgress(1, "call-1", "operate_screen", "迟到"), messages))
     }
 
     @Test

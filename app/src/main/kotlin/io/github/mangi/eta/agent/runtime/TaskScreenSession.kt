@@ -27,7 +27,7 @@ internal class TaskScreenSession(
     private val runId: String,
     private val controller: AgentRunController,
     private val backend: ScreenToolBackend,
-    private val readScreenshot: (String) -> AgentModelClient.ToolResult,
+    private val readScreenshot: (JSONObject) -> AgentModelClient.ToolResult,
     private val rootAvailable: () -> Boolean = { true },
     /** 主屏关闭或锁定（前台操作会被拒绝）。 */
     private val mainDisplayLocked: () -> Boolean = { false },
@@ -133,6 +133,8 @@ internal class TaskScreenSession(
     private val observationSequence = AtomicLong(0)
     @Volatile private var location = TaskExecutionLocation.FOREGROUND
     private var observation: Observation? = null
+    /** 等满过一次仍读不到窗口的那块后台屏：之后直接看截图。 */
+    @Volatile private var treelessDisplay: Int? = null
 
     fun currentLocation(): TaskExecutionLocation = location
 
@@ -345,18 +347,26 @@ internal class TaskScreenSession(
         var dump: JSONObject? = null
         var displayGeometry: Geometry? = null
         val dumpArgs = JSONObject().put("limit", maxNodes)
-        val shotArgs = JSONObject().put("scale", 0.5)
+        val shotArgs = JSONObject().put("scale", 0.5).put("inline", true)
         // The node read goes to the observer and the capture to Root; when both are wanted they
         // run together. The geometry checks below still reject a pair from different screens.
         val concurrent = if (options.includeUiTree && options.includeScreenshot) {
             backendResults(listOf("screen_dump" to dumpArgs, "screen_shot" to shotArgs))
         } else null
         var treeWaitedForWindow = false
+        var treeMissing = false
         if (options.includeUiTree) {
             val firstDump = concurrent?.get(0) ?: backendResult("screen_dump", dumpArgs)
             dump = dumpWhenWindowReady(dumpArgs, firstDump)
             treeWaitedForWindow = dump !== firstDump
-            if (!dump.optBoolean("ok", false)) {
+            // 无障碍服务一直没给出窗口（这个系统或这个应用读不到节点）：节点没有就没有，改看截图，不整个报失败。
+            if (!dump.optBoolean("ok", false) && dump.optString("code") == WINDOW_NOT_READY && geometryOf(dump) != null &&
+                (autoScreenshot || options.includeScreenshot)
+            ) {
+                treeMissing = true
+                treelessDisplay = geometryOf(dump)?.displayId
+            }
+            if (!dump.optBoolean("ok", false) && !treeMissing) {
                 invalidateObservation()
                 return failed(resultWithLocation(requireNotNull(dump), "observe_screen"))
             }
@@ -389,7 +399,7 @@ internal class TaskScreenSession(
                 val backendFailure = shot
                 screenshotError = shot.optString("error").ifBlank { shot.optString("code", "SCREENSHOT_FAILED") }
                 shot = null
-                if (!options.includeUiTree) {
+                if (!options.includeUiTree || treeMissing) {
                     invalidateObservation()
                     return failed(resultWithLocation(backendFailure, "observe_screen"))
                 }
@@ -414,7 +424,7 @@ internal class TaskScreenSession(
             return failed(error("BACKGROUND_GEOMETRY_UNAVAILABLE", "观察必须包含节点树或截图；本次没有生成观察", "observe_screen"))
         }
         val nodes = dump?.let(::parseNodes).orEmpty()
-        val packageName = packageOf(dump ?: JSONObject())
+        val packageName = packageOf(dump ?: JSONObject()).ifBlank { shot?.optString("package").orEmpty() }
         val screenshotWidth = shot?.let(::screenshotWidth)
         val screenshotHeight = shot?.let(::screenshotHeight)
         if (shot != null && (screenshotWidth == null || screenshotHeight == null)) {
@@ -434,7 +444,7 @@ internal class TaskScreenSession(
             id = id,
             generation = controller.resumeGeneration,
             nodes = nodes,
-            treeRead = options.includeUiTree,
+            treeRead = options.includeUiTree && !treeMissing,
             screenshotRead = shot != null,
             fingerprint = fingerprint,
             limit = maxNodes,
@@ -457,11 +467,9 @@ internal class TaskScreenSession(
 
         var screenshotAttachment: AgentModelClient.ToolResult? = null
         if (shot != null) {
-            shot.optString("path").takeIf { it.isNotBlank() }?.let { path ->
-                screenshotAttachment = runCatching { readScreenshot(path) }.getOrElse { throwable ->
-                    screenshotError = throwable.javaClass.simpleName
-                    null
-                }
+            screenshotAttachment = runCatching { readScreenshot(shot) }.getOrElse { throwable ->
+                screenshotError = throwable.javaClass.simpleName
+                null
             }
         }
 
@@ -908,7 +916,9 @@ internal class TaskScreenSession(
     private fun locateLive(snapshot: Observation, toolName: String, target: Node?, point: Pair<Int, Int>? = null): Live {
         val nodeLimit = if (snapshot.treeRead) snapshot.limit else 0
         val current = backendResult("screen_dump", JSONObject().put("limit", nodeLimit))
-        if (!current.optBoolean("ok", false)) {
+        // 上次就是没有节点、只看截图的：现在照样读不到窗口不算拒绝，核对屏幕几何就够。
+        val treeless = !snapshot.treeRead && current.optString("code") == WINDOW_NOT_READY
+        if (!current.optBoolean("ok", false) && !treeless) {
             invalidateObservation()
             return Live.Rejected(resultWithLocation(current, toolName))
         }
@@ -1151,6 +1161,8 @@ internal class TaskScreenSession(
      */
     private fun dumpWhenWindowReady(args: JSONObject, first: JSONObject): JSONObject {
         var dump = first
+        // 这块屏已经等过一次、确定读不到窗口：不再每看一次都等满。
+        if (geometryOf(first)?.displayId?.let { it == treelessDisplay } == true) return dump
         val startedAt = System.nanoTime()
         while (!dump.optBoolean("ok", false) && dump.optString("code") == WINDOW_NOT_READY &&
             (System.nanoTime() - startedAt) / 1_000_000L < WINDOW_READY_WAIT_MS

@@ -47,42 +47,16 @@ class RunDigestTest {
         assertEquals(finished.failureCodes, RunPerformanceSummary.fromJson(finished.toJson())!!.failureCodes)
     }
 
-    /** 22 号方案第 0a 期：只看、点、滑、按键的轮数和这些轮的模型耗时。 */
-    @Test fun timingCountsFastLayerRoundsAndTheirModelTime() {
-        var clock = 0L
-        val timing = AgentRunTiming(io.github.mangi.eta.core.AndroidAgentLogger) { clock }
-        fun round(round: Int, modelMs: Long, vararg tools: String) {
-            timing.accept(AgentEvent.ProviderRequestStarted(round))
-            clock += modelMs
-            timing.accept(AgentEvent.AssistantReceived(round, 0, "", tools.toList()))
-            tools.forEachIndexed { i, name ->
-                timing.accept(AgentEvent.ToolStarted(round, "$round-$i", name, ""))
-                clock += 5
-                timing.accept(AgentEvent.ToolFinished(round, "$round-$i", name, "", 0, 0, success = true))
-            }
-        }
-        round(1, 6_000, "launch_app")
-        round(2, 4_000, "tap_element")
-        round(3, 3_000, "observe_screen", "scroll")
-        round(4, 5_000, "type_text")
-        round(5, 2_000, "press_key")
-        round(6, 7_000)
+    /** 33 号方案：边看边点花在小请求上的时间进运行摘要和诊断。 */
+    @Test fun screenStepModelTimeIsCounted() {
+        val timing = AgentRunTiming(io.github.mangi.eta.core.AndroidAgentLogger) { 0L }
+        timing.accept(AgentEvent.ToolStarted(1, "a", "operate_screen", ""))
+        timing.accept(AgentEvent.ToolFinished(1, "a", "operate_screen", "", 0, 0, success = true, timingMs = mapOf("screen_model" to 4_200L)))
         val finished = timing.finish()
-        assertEquals(3, finished.fastRounds)
-        assertEquals(9_000, finished.fastModelMs)
-        val digest = RuntimeDiagnostics.runDigest(finished, "ok", gaveUp = false, atMillis = 0)
-        assertEquals(3, digest.getInt("fast_rounds"))
-        assertEquals(9_000, digest.getLong("fast_model_ms"))
-        assertEquals(9_000, RunPerformanceSummary.fromJson(finished.toJson())!!.fastModelMs)
-
-        // 设置页的合计只算带了这两项的记录（旧版本的运行不算）。
-        val runs = JSONArray().put(digest).put(digest).put(org.json.JSONObject().put("model_ms", 50_000))
-        val totals = RuntimeDiagnostics.fastTotals(runs)!!
-        assertEquals(2, totals.runs)
-        assertEquals(6, totals.fastRounds)
-        assertEquals(18_000, totals.fastModelMs)
-        assertEquals(33, totals.percent)
-        assertEquals(null, RuntimeDiagnostics.fastTotals(JSONArray().put(org.json.JSONObject().put("model_ms", 1))))
+        assertEquals(1, finished.guiRounds)
+        assertEquals(0, finished.observeOnlyRounds)
+        assertEquals(4_200, RuntimeDiagnostics.runDigest(finished, "ok", gaveUp = false, atMillis = 0).getLong("screen_model_ms"))
+        assertTrue("边看边点的判断" in finished.details(chinese = true))
     }
 
     /** 11 号方案第四期：每轮发来的用量是本轮请求的累计值，用户中途补充指令时从零重计。 */

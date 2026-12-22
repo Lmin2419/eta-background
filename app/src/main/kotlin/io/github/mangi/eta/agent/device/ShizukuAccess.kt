@@ -84,26 +84,16 @@ internal object ShizukuAccess {
     /** 一键补齐。只在 [ShizukuStatus.READY] 时跑；在后台线程调用（每条命令最多等 15 秒）。 */
     fun grantAll(context: Context): List<ShellGrants.Result> {
         if (refresh(context) != ShizukuStatus.READY) return emptyList()
-        val steps = ShellGrants.steps(
-            packageName = context.packageName,
-            accessibilityComponent = accessibilityComponent(context),
-            notificationListener = ComponentName(context, AgentNotificationHistoryService::class.java).flattenToString(),
-            enabledServices = runCatching {
-                Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            }.getOrNull(),
-        )
-        val results = ShellGrants.run(steps, ::runShell)
+        val results = ShellGrants.run(ShellGrants.stepsFor(context), ::runShell)
         AndroidAgentLogger.info("Shizuku grants: " + results.joinToString { "${it.id}=${if (it.ok) "ok" else "fail"}" })
         return results
     }
 
     /**
-     * 自愈（31.1）：拿到过 WRITE_SECURE_SETTINGS（一键补齐授予过一次就一直有，重启也在）、用着免 Root 通道
-     * （内置无线调试配对过，或开着 Shizuku）、无障碍却被系统关掉了（三星省电、更新后常见），就自己写回去。
-     * 不需要无线调试或 Shizuku 正开着。
+     * 自愈（31.1）：拿到过 WRITE_SECURE_SETTINGS（一键全部开启授予过一次就一直有，重启也在）、无障碍却被系统
+     * 关掉了（三星省电、更新后常见），就自己写回去。不需要 Root、无线调试或 Shizuku 正开着。
      */
     fun healAccessibility(context: Context): Boolean {
-        if (!enabled() && !Prefs.builtinAdbPaired()) return false
         if (context.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS") != PackageManager.PERMISSION_GRANTED) return false
         val resolver = context.contentResolver
         val current = runCatching { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull()

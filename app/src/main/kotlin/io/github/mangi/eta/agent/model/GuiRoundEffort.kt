@@ -10,12 +10,12 @@ import io.github.mangi.eta.data.model.ReasoningEffort
  * 避免工具链中途切换思考模式被服务商拒绝。已经是低档或没开思考时原样返回。
  */
 internal object GuiRoundEffort {
-    /** 这一轮的界面动作全都顺利：都成功、效果没有存疑、路线也走完了。 */
+    /** 这一轮的界面动作全都顺利：都成功、效果没有存疑、交给手机做的事也做完了。 */
     fun smooth(summaries: List<ToolOutcomeSummary>, contents: List<String>): Boolean =
-        summaries.all { it.ok && !it.unconfirmed } && contents.none { ROUTE_STOPPED in it }
+        summaries.all { it.ok && !it.unconfirmed } && contents.none { NOT_COMPLETED in it }
 
-    /** `run_route` 走到一半交回时结果里才有这一项。 */
-    private const val ROUTE_STOPPED = "\"stopped_at\":"
+    /** `operate_screen` 做到一半交回。 */
+    private const val NOT_COMPLETED = "\"completed\":false"
 
     fun lower(config: AgentModelClient.ModelConfig): AgentModelClient.ModelConfig {
         val current = config.effectiveReasoningEffort

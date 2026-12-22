@@ -575,7 +575,6 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
             // 和 EtaApp.onCreate 一样：这些设置存储在 Application 里初始化，测试用的普通 Application 不会做。
             io.github.mangi.eta.agent.safety.ActionSafetySettings.init(app)
             io.github.mangi.eta.agent.safety.ActionTimeline.init(app)
-            io.github.mangi.eta.agent.fastlane.FastStepStore.init(app)
             io.github.mangi.eta.core.AppStrings.init(app)
             // Robolectric 默认没有外部存储目录，Environment.isExternalStorageManager() 会越界（真机不会）。
             org.robolectric.shadows.ShadowEnvironment.addExternalDir("crawl-external")

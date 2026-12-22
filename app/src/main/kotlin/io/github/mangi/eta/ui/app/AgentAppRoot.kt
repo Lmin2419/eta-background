@@ -1474,9 +1474,6 @@ fun AgentAppRoot(
             entry<AppRoute.ActionTimeline>(swipeDismiss = swipeDismiss) {
                 io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen(onBack = ::popRoute)
             }
-            entry<AppRoute.FastLayer>(swipeDismiss = swipeDismiss) {
-                io.github.mangi.eta.ui.screens.fastlane.FastLayerScreen(onBack = ::popRoute)
-            }
             entry<AppRoute.Onboarding>(swipeDismiss = swipeDismiss) {
                 val onboardingLifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
                 val resumed = onboardingLifecycle.isAtLeast(Lifecycle.State.RESUMED)
@@ -1489,9 +1486,7 @@ fun AgentAppRoot(
                     onStep = { key ->
                         when (key) {
                             io.github.mangi.eta.ui.app.hub.Onboarding.MODELS -> pushRoute(AppRoute.ModelProviders)
-                            io.github.mangi.eta.ui.app.hub.Onboarding.ACCESSIBILITY ->
-                                runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                            io.github.mangi.eta.ui.app.hub.Onboarding.OVERLAY -> OverlayPermissionSettings.open(context)
+                            io.github.mangi.eta.ui.app.hub.Onboarding.PERMISSIONS,
                             io.github.mangi.eta.ui.app.hub.Onboarding.ENGINE -> pushRoute(AppRoute.Permissions)
                             io.github.mangi.eta.ui.app.hub.Onboarding.TRY -> runSampleTask()
                         }

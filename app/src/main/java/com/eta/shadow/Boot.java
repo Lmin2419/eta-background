@@ -432,6 +432,17 @@ public final class Boot {
                 .put("keyboard", new JSONObject().put("known", true).put("visible", keyboardVisible));
     }
 
+    private static JSONObject typeIntoEditor(String text, String pkg) throws Exception {
+        if (pkg.isEmpty() || !(service instanceof io.github.mangi.eta.agent.accessibility.AgentAccessibilityService)) return null;
+        io.github.mangi.eta.agent.accessibility.AgentAccessibilityService.NodeActionResult result =
+                ((io.github.mangi.eta.agent.accessibility.AgentAccessibilityService) service).writeToEditor(text, true, pkg);
+        if (!result.getOk()) return null;
+        boolean verified = Boolean.TRUE.equals(result.getVerified());
+        JSONObject out = new JSONObject().put("ok", true).put("verified", verified).put("via", "input_connection");
+        if (!verified) out.put("readback", "").put("warning", "文字已提交给当前输入框，这个应用不让读回，请看截图核对");
+        return out;
+    }
+
     /**
      * D1: a text field is picked deliberately, not "the first one we found".
      *
@@ -452,6 +463,11 @@ public final class Boot {
                 if (v == null || !v.contains(viewId)) continue;
             }
             fields.add(n);
+        }
+        if (fields.isEmpty() && viewId.isEmpty() && index < 0) {
+            // 屏上一个输入框节点都没有（应用不给节点树）：点过输入框以后，直接往当前输入连接里写。
+            JSONObject typed = typeIntoEditor(text, req.optString("package"));
+            if (typed != null) return typed;
         }
         if (fields.isEmpty()) {
             // C: 不只回一句 NO_EDITABLE——把屏上可点/有文字的节点作为候选返回，

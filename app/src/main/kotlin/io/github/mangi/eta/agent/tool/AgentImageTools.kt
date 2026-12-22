@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.tool
 
 import android.content.Context
 import android.net.Uri
+import android.util.Base64
 import io.github.mangi.eta.agent.device.BoundedFileCopy
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.device.RootAccess
@@ -38,6 +39,26 @@ internal class AgentImageTools internal constructor(
         rootAvailable = rootAvailable,
         imageBudgetProvider = imageBudgetProvider,
     )
+
+    /**
+     * 后台引擎的截图：图随回复走内存（`image`，base64），原样交给模型，不落文件，
+     * 所以不用去读引擎目录，没有 Root 也一样。回复里没有图时按老办法读文件。
+     */
+    fun readEngineShot(shot: JSONObject): AgentModelClient.ToolResult {
+        val encoded = shot.optString("image")
+        if (encoded.isBlank()) return readImage(JSONObject().put("path", shot.optString("path")))
+        val image = runCatching {
+            AgentImageCodec.fromScreenBytes(
+                bytes = Base64.decode(encoded, Base64.DEFAULT),
+                source = "screen",
+                mimeHint = shot.optString("mimeType").ifBlank { "image/jpeg" },
+            )
+        }.getOrNull()?.takeIf { it.width != null } ?: return sensitive(error("IMAGE_UNSUPPORTED", "后台引擎交回的截图无法识别"))
+        return sensitive(
+            content = JSONObject().put("ok", true).put("tool", "screen_shot").put("image_attached", true).toString(),
+            images = listOf(image),
+        )
+    }
 
     fun readImage(args: JSONObject): AgentModelClient.ToolResult {
         val source = args.getString("path").removePrefix("file://")

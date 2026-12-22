@@ -783,13 +783,6 @@ internal fun SettingsPageContent(
                             AppearanceSettingsRepository.update { it.copy(lightGuiRoundEffort = enabled) }
                         } })
                 }
-                put(R.string.fast_layer_title) { title ->
-                    // 22 号方案：快手层（实验）：按路线操作开关、统计、记录操作步骤和离线回放。
-                    EtaArrowPreference(title = title,
-                        summary = stringResource(R.string.fast_layer_entry_summary),
-                        startAction = { EtaPreferenceIcon(EtaSymbols.Bolt, tint = EtaPreferenceColors.Indigo) },
-                        onClick = { onNavigate(AppRoute.FastLayer) })
-                }
                 put(R.string.background_diagnostics_title) {
                     ExportDiagnosticsPreference()
                 }

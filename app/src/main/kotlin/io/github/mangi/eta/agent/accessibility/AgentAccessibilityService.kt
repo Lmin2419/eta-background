@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.accessibility
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.accessibilityservice.InputMethod
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -22,11 +23,14 @@ import android.os.HandlerThread
 import android.os.Looper
 import android.os.PersistableBundle
 import android.os.SystemClock
+import android.text.InputType
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inputmethod.EditorInfo
 import io.github.mangi.eta.agent.device.ScrollAxis
 import io.github.mangi.eta.agent.device.ScrollAxisContract
 import io.github.mangi.eta.agent.device.ScrollAmount
@@ -874,11 +878,7 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     fun inputTextFocused(text: String): NodeActionResult = runNodeActionOnMainSync {
-        val node = findFocusedEditableNode()
-            ?: return@runNodeActionOnMainSync NodeActionResult.failure(
-                "NO_FOCUSED_EDITABLE",
-                "没有获得输入焦点的可编辑节点",
-            )
+        val node = findFocusedEditableNode() ?: return@runNodeActionOnMainSync editorWrite(text, replace = false)
         node.incrementalTextValidationError()?.let { error ->
             return@runNodeActionOnMainSync error
         }
@@ -911,18 +911,15 @@ class AgentAccessibilityService : AccessibilityService() {
             }
         }
         return runNodeActionOnMainSync {
-            val node = findFocusedEditableNode()
-                ?: return@runNodeActionOnMainSync NodeActionResult.failure(
-                    "NO_FOCUSED_EDITABLE",
-                    "没有获得输入焦点的可编辑节点",
-                )
+            val node = findFocusedEditableNode() ?: return@runNodeActionOnMainSync editorWrite(text, replace = true)
             setNodeText(node, text, text.length)
         }
     }
 
     /** Re-resolve the same node from a fresh root after the widget has settled. Read only. */
     fun verifySettledText(snapshot: NodeSnapshot?, index: Int?, expected: String, result: NodeActionResult): NodeActionResult {
-        if (!result.ok || result.verified != true) return result
+        // 直接往输入连接里写的：已经从同一个连接读回核对过，屏上没有节点可以再查。
+        if (!result.ok || result.verified != true || result.method == INPUT_CONNECTION) return result
         val original = snapshot?.indexedNodes?.firstOrNull { it.index == index }
             ?: return NodeActionResult.outcomeUnknown()
         val verified = runOnMainSync {
@@ -940,7 +937,7 @@ class AgentAccessibilityService : AccessibilityService() {
 
     /** Append/paste must also survive a fresh-root read, not only the widget's optimistic echo. */
     fun verifySettledText(result: NodeActionResult): NodeActionResult {
-        if (!result.ok || result.verified != true) return result.copy(textVerification = null)
+        if (!result.ok || result.verified != true || result.method == INPUT_CONNECTION) return result.copy(textVerification = null)
         val proof = result.textVerification
         val verified = proof != null && runOnMainSync {
             if (proof.serviceToken != serviceToken) return@runOnMainSync false
@@ -1047,12 +1044,52 @@ class AgentAccessibilityService : AccessibilityService() {
         }.isSuccess
     }
 
-    fun imeEnter(): NodeActionResult = runNodeActionOnMainSync {
-        val node = findFocusedEditableNode()
-            ?: return@runNodeActionOnMainSync NodeActionResult.failure(
-                "NO_FOCUSED_EDITABLE",
-                "没有获得输入焦点的可编辑节点",
+    /**
+     * 往当前输入连接里写字：和输入法一样，不需要节点，给不提供节点树的应用（画布、部分 Flutter 和网页）用。
+     * 要先点过那个输入框。[expectedPackage] 非空时只写进这个应用的输入框。
+     */
+    fun writeToEditor(text: String, replace: Boolean, expectedPackage: String = ""): NodeActionResult =
+        runNodeActionOnMainSync { editorWrite(text, replace, expectedPackage) }
+
+    private fun currentEditor(expectedPackage: String): Pair<InputMethod.AccessibilityInputConnection, EditorInfo>? {
+        val method = inputMethod?.takeIf { it.currentInputStarted } ?: return null
+        val info = method.currentInputEditorInfo?.takeIf { it.inputType != InputType.TYPE_NULL } ?: return null
+        if (expectedPackage.isNotBlank() && info.packageName != expectedPackage) return null
+        return method.currentInputConnection?.let { it to info }
+    }
+
+    private fun editorWrite(text: String, replace: Boolean, expectedPackage: String = ""): NodeActionResult {
+        val (connection, info) = currentEditor(expectedPackage)
+            ?: return NodeActionResult.failure("NO_FOCUSED_EDITABLE", "没有获得输入焦点的输入框，先点一下要写的输入框")
+        if (replace) {
+            val old = connection.getSurroundingText(EDITOR_READ_CHARS, EDITOR_READ_CHARS, 0)
+            if (old == null) connection.performContextMenuAction(android.R.id.selectAll)
+            else connection.deleteSurroundingText(
+                minOf(old.selectionStart, old.selectionEnd).coerceAtLeast(0),
+                (old.text.length - maxOf(old.selectionStart, old.selectionEnd)).coerceAtLeast(0),
             )
+        }
+        // 提交空字就是把选中的删掉。
+        connection.commitText(text, 1, null)
+        val password = info.inputType and InputType.TYPE_MASK_VARIATION in PASSWORD_VARIATIONS
+        val now = if (password) null else connection.getSurroundingText(EDITOR_READ_CHARS, EDITOR_READ_CHARS, 0)?.text?.toString()
+        val verified = now?.let { if (replace) it == text else text in it }
+        return NodeActionResult.success(method = INPUT_CONNECTION, verified = verified)
+    }
+
+    private fun editorEnter(): NodeActionResult {
+        val (connection, info) = currentEditor("")
+            ?: return NodeActionResult.failure("NO_FOCUSED_EDITABLE", "没有获得输入焦点的输入框")
+        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
+        if (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION == 0 &&
+            action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED
+        ) connection.performEditorAction(action)
+        else for (kind in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) connection.sendKeyEvent(KeyEvent(kind, KeyEvent.KEYCODE_ENTER))
+        return NodeActionResult.success(method = "INPUT_CONNECTION_ENTER")
+    }
+
+    fun imeEnter(): NodeActionResult = runNodeActionOnMainSync {
+        val node = findFocusedEditableNode() ?: return@runNodeActionOnMainSync editorEnter()
         if (node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) {
             NodeActionResult.success(method = "ACTION_IME_ENTER")
         } else {
@@ -2628,6 +2665,12 @@ class AgentAccessibilityService : AccessibilityService() {
                 GESTURE_CALLBACK_GRACE_MS +
                 SCROLL_VERIFY_TIMEOUT_MS
         private const val SCROLL_EVENT_QUEUE_CAPACITY = 1
+        /** 直接往输入连接里写字时，光标前后各读这么多字。 */
+        private const val EDITOR_READ_CHARS = 4_000
+        private const val INPUT_CONNECTION = "INPUT_CONNECTION"
+        private val PASSWORD_VARIATIONS = setOf(InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_NUMBER_VARIATION_PASSWORD)
         private const val MAX_SCROLL_SIGNALS = 64
 
         private val GESTURE_CALLBACK_THREAD = HandlerThread("agent-gesture-callback").apply {

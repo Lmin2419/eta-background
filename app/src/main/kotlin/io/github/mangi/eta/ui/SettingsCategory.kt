@@ -42,7 +42,7 @@ internal enum class SettingsCategory(
     )),
     PhoneTasks(R.string.settings_cat_phone, R.string.settings_cat_phone_summary, EtaHue.Teal, { EtaSymbols.SmartphoneFilled }, listOf(
         SettingsSection(null, R.string.ui_enable_device_direct_tools_e2d595, R.string.route_scheduled_tasks),
-        SettingsSection(R.string.settings_sec_speed, R.string.light_gui_round_effort_setting, R.string.fast_layer_title),
+        SettingsSection(R.string.settings_sec_speed, R.string.light_gui_round_effort_setting),
         SettingsSection(R.string.settings_sec_running, R.string.run_indicators_title, R.string.settings_keep_screen_on, R.string.bg_screen_main_wake_title),
         SettingsSection(R.string.settings_sec_notify, R.string.background_notifications_title, R.string.appearance_task_completion_alerts),
     )),

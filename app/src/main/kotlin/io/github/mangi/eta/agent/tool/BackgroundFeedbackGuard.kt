@@ -22,7 +22,10 @@ class BackgroundFeedbackGuard {
 
     @Synchronized fun record(name: String, result: JSONObject) {
         if (name == "screen_dump" && result.optBoolean("ok") && result.has("nodes")) dump = JSONObject(result.toString())
-        if (name == "screen_shot" && result.optBoolean("ok")) shot = JSONObject(result.toString())
+        // 图本身不留（一张几百 KB），这里只比几何和 frameId。
+        if (name == "screen_shot" && result.optBoolean("ok")) {
+            shot = JSONObject().apply { result.keys().forEach { if (it != "image") put(it, result.get(it)) } }
+        }
         if (name == "screen_finish") { if (result.optBoolean("ok")) clear(); return }
         if (name == "screen_open") {
             if (result.optBoolean("ok") && result.optInt("displayId", result.optInt("display", -1)) != dump?.optInt("displayId")) clear()

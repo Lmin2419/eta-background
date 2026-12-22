@@ -8,13 +8,15 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122203 · Faster phone tasks, two-level settings, smooth desktop capsule**
+**3.3.5 · 2026122204 · Watch and tap, apps without a node tree, visible background screens, one-tap permissions**
 
-- **Faster phone tasks**: after a screen action goes smoothly, the model thinks less on the next round (on by default). Tasks that worked are remembered as routes made of button names and followed next time you ask for something similar (turn on Follow routes in the experimental Fast Layer page under Settings). System switches such as Bluetooth, location and dark mode can be set and checked directly without root. In the dev-machine simulation, repeating the same 32 tasks took 72 model rounds instead of 123, with no wrong taps; not yet verified on a real phone.
-- **Interface**: the settings home is now nine categories with the options one level down, entry icons are colored, and the permissions page is split into "not yet on" and "ready".
-- **Fixed**: the desktop task capsule stuttered and showed ghosted text while expanding.
+- **Watch and tap**: the main model states the goal once, then the phone reads and taps screen by screen with one small request per step, using the model you already selected. Pay, send and delete buttons are never pressed for you. On the dev machine with a real model, ten tasks run twice all succeeded and the median task dropped from 13.5 to 10.5 seconds; not yet verified on a real phone.
+- **Apps without a node tree**: PANG works from the screenshot and taps by position. If your model can't read images, it borrows one from the same provider.
+- **Blank background screens**: background displays are now visible to the accessibility service, and screenshots are no longer refused without root.
+- **One-tap permissions**: uses root when available, otherwise Wireless debugging after pairing once.
+- The on-device model and the Fast Layer are gone; old model files are cleaned up automatically.
 
-[Download the signed APK: PANG-3.3.5-2026122203.apk](https://github.com/Lmin2419/eta-background/actions/runs/51031151891) · [Changelog](etax/README.md#release-2026122203)
+[Download the signed APK](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml) · [Changelog](etax/README.md#release-2026122204)
 
 ## What this branch adds
 

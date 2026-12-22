@@ -24,16 +24,47 @@ class ShellGrantsTest {
     }
 
     @Test
-    fun commandsOnlyTouchThisAppAndNeverPrivacyPrompts() {
-        val all = steps().flatMap { it.commands }
+    fun commandsOnlyTouchThisAppAndOnlyDeclaredPermissions() {
+        val all = ShellGrants.steps("io.github.mangi.etax", a11y, listener, null, localNetwork = true, xiaomi = true).flatMap { it.commands }
         // 除了无障碍总开关，每条命令都只针对这个 App。
         assertEquals(listOf("settings put secure accessibility_enabled 1"), all.filterNot { "io.github.mangi.etax" in it })
-        listOf("RECORD_AUDIO", "LOCATION", "CALENDAR", "CAMERA", "CONTACTS", "READ_SMS").forEach { forbidden ->
-            assertFalse(forbidden, all.any { forbidden in it })
-        }
-        assertTrue(all.contains("pm grant 'io.github.mangi.etax' android.permission.WRITE_SECURE_SETTINGS"))
+        // 「全部开启」只开清单里声明过的；相机、通讯录、短信没声明，也不去要。
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        val granted = all.filter { it.startsWith("pm grant") }.map { it.substringAfterLast(' ') }
+        granted.forEach { assertTrue(it, "\"$it\"" in manifest) }
+        assertTrue(granted.containsAll(listOf("RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "READ_CALENDAR",
+            "WRITE_CALENDAR", "ACCESS_LOCAL_NETWORK", "POST_NOTIFICATIONS", "WRITE_SECURE_SETTINGS").map { "android.permission.$it" }))
+        assertTrue("后台位置在前台位置之后", granted.indexOf("android.permission.ACCESS_BACKGROUND_LOCATION") >
+            granted.indexOf("android.permission.ACCESS_FINE_LOCATION"))
         assertTrue(all.contains("appops set 'io.github.mangi.etax' SYSTEM_ALERT_WINDOW allow"))
         assertTrue(all.contains("cmd notification allow_listener '$listener'"))
+    }
+
+    @Test
+    fun vendorAndSystemVersionStepsOnlyWhereTheyApply() {
+        assertFalse(steps().any { it.id == "local_network" || it.id == "xiaomi" })
+        assertTrue(ShellGrants.isXiaomi("Xiaomi") && ShellGrants.isXiaomi("Redmi") && !ShellGrants.isXiaomi("samsung"))
+        assertTrue(ShellGrants.isOplus("OnePlus") && !ShellGrants.isOplus(null))
+        // 小米那几项是锦上添花：一条不认接着试下一条，也不算没成功。
+        val ran = mutableListOf<String>()
+        val results = ShellGrants.run(ShellGrants.steps("p", a11y, listener, null, xiaomi = true)) { command ->
+            ran += command
+            if ("10008" in command) ShellGrants.ShellOutput(255, stderr = "java.lang.SecurityException: op") else ShellGrants.ShellOutput(0)
+        }
+        assertTrue(ran.any { "10022" in it })
+        assertTrue(results.single { it.id == "xiaomi" }.run { !ok && optional })
+        assertFalse(ShellGrants.refusedBySystem(results))
+        assertTrue(ShellGrants.refusedBySystem(listOf(ShellGrants.Result("microphone", false,
+            "java.lang.SecurityException: Neither user 2000 nor current process has android.permission.GRANT_RUNTIME_PERMISSIONS."))))
+    }
+
+    /** 有 Root 就用 Root，没有就用配对过的无线调试，再没有才是 Shizuku。 */
+    @Test
+    fun channelPrefersRootThenWirelessDebuggingThenShizuku() {
+        assertEquals(OneTapGrants.Channel.ROOT, OneTapGrants.channel(root = true, adbPaired = true, shizukuReady = true))
+        assertEquals(OneTapGrants.Channel.WIRELESS_ADB, OneTapGrants.channel(root = false, adbPaired = true, shizukuReady = true))
+        assertEquals(OneTapGrants.Channel.SHIZUKU, OneTapGrants.channel(root = false, adbPaired = false, shizukuReady = true))
+        assertEquals(null, OneTapGrants.channel(root = false, adbPaired = false, shizukuReady = false))
     }
 
     @Test

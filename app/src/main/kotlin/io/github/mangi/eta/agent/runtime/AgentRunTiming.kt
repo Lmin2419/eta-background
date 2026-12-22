@@ -44,8 +44,6 @@ internal class AgentRunTiming(
     private var segmentInput = 0L
     private var segmentCached = 0L
     private val roundTools = linkedMapOf<Int, MutableSet<String>>()
-    // 22 号方案第 0a 期：每轮的模型耗时，用来算「快手层能接的轮」一共花了多少模型时间。
-    private val roundModelMs = linkedMapOf<Int, Long>()
     private var finished: RunPerformanceSummary? = null
 
     private fun commitUsageSegment() {
@@ -89,14 +87,7 @@ internal class AgentRunTiming(
             is AgentEvent.AssistantBlockDelta -> if (event.deltaChars > 0) firstOutput()
             is AgentEvent.AssistantBlockStart -> if (event.kind == AgentEvent.AssistantBlockKind.TOOL_CALL &&
                 !event.name.isNullOrBlank()) firstOutput()
-            is AgentEvent.AssistantReceived -> {
-                requestAt?.let { started ->
-                    if (event.round in roundModelMs || roundModelMs.size < 512) {
-                        roundModelMs[event.round] = (roundModelMs[event.round] ?: 0L) + (lastAt - started)
-                    }
-                }
-                requestAt = null
-            }
+            is AgentEvent.AssistantReceived -> requestAt = null
             is AgentEvent.ModelRetryScheduled -> { retries++; requestAt = null }
             is AgentEvent.ToolStarted -> {
                 toolCalls++
@@ -165,9 +156,6 @@ internal class AgentRunTiming(
             observeOnlyRounds = roundTools.values.count { tools ->
                 tools.any(GuiRounds::isScreenTool) && tools.filter(GuiRounds::isScreenTool).all(GuiRounds::isLookOnly)
             },
-            fastRounds = roundTools.values.count(GuiRounds::isFastLayerRound),
-            fastModelMs = roundTools.entries.filter { GuiRounds.isFastLayerRound(it.value) }
-                .sumOf { roundModelMs[it.key] ?: 0L },
         ).also { finished = it; activeTools.clear() }
     }
 
@@ -197,15 +185,9 @@ internal class AgentRunTiming(
 internal object GuiRounds {
     private val lookOnly = setOf("observe_screen", "wait", "wait_for_text", "wait_for_package")
     fun isScreenTool(name: String): Boolean =
-        name in lookOnly || name == io.github.mangi.eta.agent.fastlane.FastRouteTool.NAME ||
+        name in lookOnly || name == io.github.mangi.eta.agent.operate.ScreenOperator.NAME ||
             io.github.mangi.eta.agent.tool.AgentToolRequirements.requiresGuiControl(name)
     fun isLookOnly(name: String): Boolean = name in lookOnly
-
-    /** 22 号方案：这些工具组成的一轮，本地快手层原则上能接（看、等、按编号点 / 长按、滑、按键）。 */
-    private val fastLayer = setOf(
-        "observe_screen", "wait", "wait_for_text", "tap_element", "long_press_element", "scroll", "scroll_element", "press_key",
-    )
-    fun isFastLayerRound(tools: Set<String>): Boolean = tools.isNotEmpty() && tools.all { it in fastLayer }
     fun isStale(code: String): Boolean = code.startsWith("OBSERVATION_") || code.endsWith("_STALE") ||
         code == "OBSERVE_AFTER_RESUME" || code == "BACKGROUND_OBSERVATION_REQUIRED" || code == "BACKGROUND_OBSERVATION_CHANGED"
 }

@@ -1,14 +1,11 @@
 package io.github.mangi.eta.agent.device.adb
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.provider.Settings
-import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
-import io.github.mangi.eta.agent.device.AgentNotificationHistoryService
 import io.github.mangi.eta.agent.device.LocalNetworkPermission
 import io.github.mangi.eta.agent.device.ShellGrants
 import io.github.mangi.eta.config.Prefs
@@ -28,7 +25,7 @@ import kotlinx.coroutines.withContext
  *
  * 第一次：打开「无线调试」→「使用配对码配对设备」→ 在 PANG 的通知里输 6 位码。之后再补就不用码了；
  * 第一次补齐时拿到了 WRITE_SECURE_SETTINGS，以后无线调试关着也能自己临时打开、用完关回去。
- * 只补 [ShellGrants] 里那几项系统设置类权限；shell 不是 Root，不能跑后台虚拟屏引擎。
+ * 开哪些权限见 [ShellGrants]。
  */
 internal object WirelessAdb {
     enum class Phase { IDLE, SEARCHING, CODE_NEEDED, PAIRING, CONNECTING, DONE, FAILED }
@@ -126,7 +123,7 @@ internal object WirelessAdb {
                 open = { port -> AdbShellSession(AdbConnection.connect(LOOPBACK, port, key)) },
                 wirelessSwitch = WirelessDebuggingSwitch.from(app),
             )
-            val outcome = runner.run(steps(app))
+            val outcome = runner.run(ShellGrants.stepsFor(app))
             when (outcome) {
                 is AdbGrantRunner.Outcome.Done -> {
                     AndroidAgentLogger.info("Wireless ADB grants: " + outcome.results.joinToString { "${it.id}=${if (it.ok) "ok" else "fail"}" })
@@ -176,15 +173,6 @@ internal object WirelessAdb {
                 outcome
             }
         }
-
-    fun steps(context: Context): List<ShellGrants.Step> = ShellGrants.steps(
-        packageName = context.packageName,
-        accessibilityComponent = ComponentName(context, AgentAccessibilityService::class.java).flattenToString(),
-        notificationListener = ComponentName(context, AgentNotificationHistoryService::class.java).flattenToString(),
-        enabledServices = runCatching {
-            Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        }.getOrNull(),
-    )
 
     private const val LOOPBACK = "127.0.0.1"
 

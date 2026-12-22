@@ -28,7 +28,7 @@ class HigSweepTest {
         AppRoute.ModelPresets, AppRoute.ConversationTitleSettings, AppRoute.ContextCompactionSettings,
         AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings, AppRoute.Tools, AppRoute.WebToolsSettings,
         AppRoute.McpServers, AppRoute.Subagents, AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety,
-        AppRoute.ActionTimeline, AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.FastLayer, AppRoute.Usage,
+        AppRoute.ActionTimeline, AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.Usage,
         AppRoute.DataBackup, AppRoute.SpeechSettings, AppRoute.SpeechRecognition, AppRoute.SpeechSynthesis,
         AppRoute.SpeechOss, AppRoute.DesktopSessions, AppRoute.DesktopSchedules, AppRoute.DesktopBridgeSettings,
         AppRoute.DesktopChat("crawl"), AppRoute.Terminal, AppRoute.CommonTasks, AppRoute.Tasks(), AppRoute.ScheduledTasks,

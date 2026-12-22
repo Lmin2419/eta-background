@@ -46,7 +46,7 @@ internal data class OnboardingStep(
 )
 
 /**
- * 17.1「装上就能用」：五步引导（模型密钥 → 无障碍 → 悬浮窗 → Root 与后台屏 → 试跑示例任务）。
+ * 17.1「装上就能用」：四步引导（模型密钥 → 一键开权限 → Root 与后台屏 → 试跑示例任务）。
  * 新装（没看过引导、也没有可用模型）时自动打开一次；之后在「我」里随时回来。每一步都能跳过。
  */
 internal object Onboarding {
@@ -55,8 +55,7 @@ internal object Onboarding {
     /** 本机测试（Robolectric）不自动弹引导，免得打乱其他页面的测试。 */
     val autoShowEnabled: Boolean get() = android.os.Build.FINGERPRINT != "robolectric"
     const val MODELS = "models"
-    const val ACCESSIBILITY = "accessibility"
-    const val OVERLAY = "overlay"
+    const val PERMISSIONS = "permissions"
     const val ENGINE = "engine"
     const val TRY = "try"
 
@@ -72,10 +71,9 @@ internal object Onboarding {
         return listOf(
             OnboardingStep(MODELS, R.string.onboarding_step_model_title, R.string.onboarding_step_model_summary,
                 R.string.onboarding_action_setup, modelReady),
-            OnboardingStep(ACCESSIBILITY, R.string.onboarding_step_accessibility_title, R.string.onboarding_step_accessibility_summary,
-                R.string.onboarding_action_open, ok("accessibility")),
-            OnboardingStep(OVERLAY, R.string.onboarding_step_overlay_title, R.string.onboarding_step_overlay_summary,
-                R.string.onboarding_action_open, ok("overlay")),
+            // 33 号方案第 5 节：无障碍、悬浮窗不再各跳一次系统设置，权限页里一键全部开启。
+            OnboardingStep(PERMISSIONS, R.string.onboarding_step_permissions_title, R.string.onboarding_step_permissions_summary,
+                R.string.onboarding_action_open, ok("accessibility") && ok("overlay")),
             OnboardingStep(ENGINE, R.string.onboarding_step_engine_title, R.string.onboarding_step_engine_summary,
                 R.string.onboarding_action_open, ok("root") && engineReady == true),
             OnboardingStep(TRY, R.string.onboarding_step_try_title, R.string.onboarding_step_try_summary,

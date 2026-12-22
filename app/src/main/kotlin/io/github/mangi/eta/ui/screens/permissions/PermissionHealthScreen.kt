@@ -64,46 +64,72 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             else -> startEngine()
         }
     }
-    // Stable priority sorting retains all original permission IDs and action routing.
-    val (granted, missing) = state.items.filterNot { it.id == "engine" }.partition { it.status == PermissionStatusUi.Available }
+    // 引擎是 App 自己的后台程序，不是一项权限；没有 Root 时 Root 也只是可选项（引擎那一行就能去开），都不算进「还没开」的数。
+    val (granted, missing) = state.items.filterNot { it.id == "engine" || it.id == "root" && !rootReady }.partition { it.status == PermissionStatusUi.Available }
+    var showGranted by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
         onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
-        item(key = "readiness") { PermissionHealthCard(state, null, engineReady = engineReady) }
-        // 31.1c：没有 Root 时的「免 Root 一键授权」（内置无线调试，Shizuku 备选），补齐权限后重新读一遍各项状态。
-        if (!rootReady) item(key = "no_root_grant") {
-            NoRootGrantCard(
+        // 33 号方案第 5 节：最上面一个「一键全部开启」，有 Root 用 Root，没有就用无线调试。
+        item(key = "one_tap") {
+            OneTapGrantCard(
+                rootReady = rootReady,
+                missing = missing.size,
                 onGranted = { onAction(PermissionHealthAction.Refresh) },
-                shellEngine = shellSwitch,
-                onShellEngineChange = { next ->
-                    if (io.github.mangi.eta.config.Prefs.setShellEngineEnabled(next)) {
-                        shellSwitch = next
-                        // 打开就顺手启动一次，结果用提示告诉用户；关掉不停引擎（下次重启手机自然停）。
-                        if (next) startEngine() else refreshEngine++
-                    } else {
-                        EtaToastCenter.show(context, R.string.settings_write_failed, android.widget.Toast.LENGTH_SHORT)
-                    }
-                },
+                onOpenRoot = { onAction(PermissionHealthAction.OpenItemAction("root")) },
             )
         }
-        // 32 号方案：没开的排前面、带说明和按钮；开好的收成一行一项。
-        // 引擎是 App 自己的后台程序，不是一项权限，单独一组，不算进「还没开」的数。
+        // 没开的一项一行、带说明和按钮；要单独开某一项时用。
+        if (missing.isNotEmpty()) {
+            item(key = "group-missing") { EtaPreferenceGroupTitle(stringResource(R.string.permission_group_missing, missing.size)) }
+            itemsIndexed(missing, key = { _, it -> it.id }) { index, item ->
+                EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == missing.lastIndex, hasLeading = true) {
+                    PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
+                }
+            }
+            item(key = "group-missing-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
+        }
         item(key = "engine") {
             EtaListGroup(title = stringResource(R.string.permission_group_engine)) {
                 PermissionRow(engine, checking = engineReady == null || startingEngine,
                     busyLabel = if (startingEngine) stringResource(R.string.eta_engine_starting) else null, onActionClick = { onEngine() })
+                if (!rootReady) {
+                    EtaPreferenceDivider(hasLeading = false)
+                    ShellEngineSection(paired = adb.paired, checked = shellSwitch, onChange = { next ->
+                        if (io.github.mangi.eta.config.Prefs.setShellEngineEnabled(next)) {
+                            shellSwitch = next
+                            // 打开就顺手启动一次，结果用提示告诉用户；关掉不停引擎（下次重启手机自然停）。
+                            if (next) startEngine() else refreshEngine++
+                        } else {
+                            EtaToastCenter.show(context, R.string.settings_write_failed, android.widget.Toast.LENGTH_SHORT)
+                        }
+                    })
+                }
             }
         }
-        for ((title, rows) in listOf(R.string.permission_group_missing to missing, R.string.permission_group_granted to granted)) {
-            if (rows.isEmpty()) continue
-            item(key = "group-$title") { EtaPreferenceGroupTitle(stringResource(title, rows.size)) }
-            itemsIndexed(rows, key = { _, it -> it.id }) { index, item ->
-                EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == rows.lastIndex, hasLeading = true) {
+        // 开好的收成一行，点一下才展开。
+        if (granted.isNotEmpty()) {
+            item(key = "group-granted") {
+                EtaPreferenceGroupItem(isFirst = true, isLast = !showGranted) {
+                    EtaPreference(
+                        title = stringResource(R.string.permission_group_granted, granted.size),
+                        onClick = { showGranted = !showGranted },
+                        endActions = {
+                            top.yukonga.miuix.kmp.basic.Icon(if (showGranted) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
+                                stringResource(if (showGranted) R.string.permission_granted_collapse else R.string.permission_granted_expand),
+                                Modifier.size(20.dp), tint = EtaTheme.colors.textTertiary)
+                        },
+                    )
+                }
+            }
+            if (showGranted) itemsIndexed(granted, key = { _, it -> it.id }) { index, item ->
+                EtaPreferenceGroupItem(isFirst = false, isLast = index == granted.lastIndex, hasLeading = true) {
                     PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
                 }
             }
-            item(key = "group-$title-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
+            item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
+        if (!rootReady) item(key = "shizuku") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
         item(key = "engine_smoke_report") { EngineSmokeReportPreference() }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }

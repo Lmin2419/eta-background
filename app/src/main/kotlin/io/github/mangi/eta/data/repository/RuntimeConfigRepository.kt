@@ -32,6 +32,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal object RuntimeConfigRepository {
+    private val QUICK_NAMES = listOf("flash", "mini", "lite", "haiku", "turbo", "fast", "nano")
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -221,6 +223,20 @@ internal object RuntimeConfigRepository {
      * - 工具能力开关继承父请求，子分身的递归与写边界由执行器层拦截，保持系统提示与工具 Schema 前缀稳定。
      */
     suspend fun subagentSettings(): SubagentSettings = SettingsDataStore.subagentSettings()
+
+    /**
+     * 33 号方案第 4 节：主会话的模型只认文字时，借同一服务商里能看图的模型看截图。
+     * 只在 [config] 自己的服务商里找（截图不发给用户这次没选的服务商），没有为 null。
+     */
+    suspend fun pictureModelConfig(config: AgentModelClient.ModelConfig): AgentModelClient.ModelConfig? {
+        val provider = ProviderRepository.providerById(config.providerId)?.takeIf { it.isEnabled } ?: return null
+        return pictureModel(provider, config.model)?.let { buildRuntimeConfig(provider, it) }
+    }
+
+    /** 明确标着能看图的里面挑名字像快的那档；看屏幕点哪里不需要大模型。 */
+    internal fun pictureModel(provider: ProviderSetting, current: String): Model? = provider.models
+        .filter { it.isEnabled && it.supportsVision && !it.isKnownTextOnly && it.modelId != current }
+        .minByOrNull { model -> if (QUICK_NAMES.any { it in model.modelId.lowercase() }) 0 else 1 }
 
     suspend fun subagentRuntimeConfig(
         primaryConfig: AgentModelClient.ModelConfig,
