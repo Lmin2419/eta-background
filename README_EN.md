@@ -8,15 +8,16 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122204 · Watch and tap, apps without a node tree, visible background screens, one-tap permissions**
+**3.3.5 · 2026122205 · No more flash when the capsule collapses; redesigned capsule, power-button assistant, chat page and panels**
 
-- **Watch and tap**: the main model states the goal once, then the phone reads and taps screen by screen with one small request per step, using the model you already selected. Pay, send and delete buttons are never pressed for you. On the dev machine with a real model, ten tasks run twice all succeeded and the median task dropped from 13.5 to 10.5 seconds; not yet verified on a real phone.
-- **Apps without a node tree**: PANG works from the screenshot and taps by position. If your model can't read images, it borrows one from the same provider.
-- **Blank background screens**: background displays are now visible to the accessibility service, and screenshots are no longer refused without root.
-- **One-tap permissions**: uses root when available, otherwise Wireless debugging after pairing once.
-- The on-device model and the Fast Layer are gone; old model files are cleaned up automatically.
+- **Fixed: the floating capsule flashed at full size when it collapsed.**
+- **Floating capsule**: a small light pill that hugs its text instead of a fixed-width black bar; tap it and it grows into a card in place.
+- **Long-press power**: a soft light falls from the power button, spreads along the bottom, and the panel rises out of it.
+- **Chat page**: the composer is one piece, and sent messages fly up from it. Thinking level is now a slider, and "+" opens a panel with large icons.
+- **Colors**: buttons, fields and selections are black, white and gray. Coral is kept for links, checkmarks and the running ring.
+- Checked frame by frame on the dev machine; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122204.apk](https://github.com/Lmin2419/eta-background/actions/runs/51055668009) · [Changelog](etax/README.md#release-2026122204)
+[Download the signed APK: PANG-3.3.5-2026122205.apk](https://github.com/Lmin2419/eta-background/actions/runs/51096514336) · [Changelog](etax/README.md#release-2026122205)
 
 ## What this branch adds
 
