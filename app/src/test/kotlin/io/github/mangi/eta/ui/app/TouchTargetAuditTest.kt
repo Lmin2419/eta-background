@@ -49,7 +49,20 @@ class TouchTargetAuditTest {
     @Test fun home() = audit("home") { DeviceModeScreens.HomeWorkbench() }
     @Test fun conversation() = audit("chat") { DeviceModeScreens.Home(DeviceModeScreens.sampleMessages, title = "对话") }
     @Test fun desktop() = audit("desktop") { DeviceModeScreens.DesktopChat() }
-    @Test fun settings() = audit("settings", setOf("模型提供商", "常用")) { DeviceModeScreens.Settings() }
+    @Test fun settings() = audit("settings") { DeviceModeScreens.Settings() }
+    /** 32 号：行都在二级页，逐页量；有组名的页面查组名仍是标题。 */
+    @Test fun settingsCategories() = io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.forEach { category ->
+        val titles = when (category) {
+            io.github.mangi.eta.ui.SettingsCategory.PhoneTasks -> setOf("提速", "运行时")
+            io.github.mangi.eta.ui.SettingsCategory.Tools -> setOf("上网与图片", "扩展")
+            else -> emptySet()
+        }
+        audit("settings-${category.name}", titles) {
+            DeviceModeScreens.SettingsProviders {
+                io.github.mangi.eta.ui.SettingsCategoryScreen(androidx.compose.ui.platform.LocalContext.current, category, {}, {})
+            }
+        }
+    }
     @Test fun appearance() = audit("appearance", setOf("颜色与主题")) { DeviceModeScreens.Appearance() }
     @Test fun onboarding() = audit("onboarding") {
         val steps = listOf(
