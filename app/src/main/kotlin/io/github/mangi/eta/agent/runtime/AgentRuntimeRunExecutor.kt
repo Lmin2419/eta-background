@@ -595,6 +595,8 @@ internal class AgentRuntimeRunExecutor(
                     } else {
                         characterMemoryTools.execute(call)
                     }
+                } else if (call.name == "observe_screen" && screenOperator != null) {
+                    screenOperator.inWords(call, routingExecutor.execute(call))
                 } else routingExecutor.execute(call).also { result ->
                     if (call.name == "write_file" || call.name == "edit_file") {
                         runCatching { evidence.recordFile(request.runId, evidenceEpoch, call, result) }

@@ -31,7 +31,7 @@ internal object ScreenOperator {
     /** 主会话系统提示里的用法。 */
     const val GUIDE =
         "要在手机界面上做的事（开应用、进设置、搜索、填写、翻找、切换），直接用 operate_screen 把整件事一次交出去，手机会自己边看边点，比逐步 tap_element 快；" +
-            "不用先查包名、打开应用、拉快捷面板或看屏幕。goal 用一句短话写清对象、要写的原文、做到哪里停，它看不到聊天记录；不写怎么点。几件互不相干的事分几次交。" +
+            "不用先查包名、打开应用、拉快捷面板或看屏幕。goal 用一句短话写清对象、要写的原文、做到哪里停，它看不到聊天记录；不写怎么点。发送、付款也照原话写进 goal，它做到那个按钮会停下，把按钮放在 next 里交给你按。几件互不相干的事分几次交。" +
             "交回时带着当前屏幕和做过的步骤：completed=true 就看 screen 核对后直接回答；没做完的看 reason，该你决定的一两下用 tap_element 等单步工具补上，" +
             "补完还有不少步再交一次，goal 只写剩下的，不要从头重来。" +
             "只有一两下、或者交回后细调时才直接用单步工具。"
@@ -90,16 +90,36 @@ internal class ScreenOperatorRunner(
     private val onUsage: (AgentTokenUsage) -> Unit = {},
     /** 主会话的模型不能看图时，借来看截图的模型；没有为 null。 */
     private val pictureConfig: () -> AgentModelClient.ModelConfig? = { null },
+    private val clientFor: (AgentModelClient.ModelConfig) -> AgentProviderClient = ProviderClientFactory::getClient,
     private val tools: AgentModelClient.ToolExecutor,
 ) {
     private val borrowed by lazy { if (config.supportsImageInput) null else runCatching(pictureConfig).getOrNull()?.takeIf { it.supportsImageInput } }
+
+    /**
+     * 主会话的模型看不了图、又自己去看屏幕时：读不出节点（或者要了截图）的那一屏，让借来的模型读成文字放进结果。
+     * 没有这一步，它看到的是空的，会一遍遍重看、猜着位置点。
+     */
+    fun inWords(call: AgentModelClient.ToolCall, result: AgentModelClient.ToolResult): AgentModelClient.ToolResult {
+        val nodes = runCatching { JSONObject(result.content) }.getOrNull()?.takeIf { it.optBoolean("ok", true) }?.optJSONArray("ui_nodes")
+        if (nodes == null && result.images.isEmpty()) return result
+        if (result.images.isEmpty() && !ScreenLoop.unreadable(requireNotNull(nodes))) return result
+        val viewer = borrowed ?: return result
+        val shown = if (result.images.isNotEmpty()) result else {
+            val args = runCatching { JSONObject(call.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
+            tools.execute(call.copy(id = "${call.id}-picture", argumentsJson = args.put("include_screenshot", true).toString()))
+                .takeIf { it.images.isNotEmpty() } ?: return result
+        }
+        val json = runCatching { JSONObject(shown.content) }.getOrNull() ?: return result
+        val model = QuickScreenModel(viewer, clientFor(viewer), controller, ScreenStepMeter(onUsage))
+        return shown.copy(content = json.put("picture_text", ScreenPicture.inWords(shown.images.first(), model::ask)).toString(), images = emptyList())
+    }
 
     fun run(call: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
         val sees = config.supportsImageInput || borrowed != null
         val meter = ScreenStepMeter(onUsage)
         val model = QuickScreenModel(config, provider, controller, meter)
         // 只有带截图的那几步用借来的模型，看得到节点的照旧用主会话的。
-        val viewer = borrowed?.let { QuickScreenModel(it, ProviderClientFactory.getClient(it), controller, meter) } ?: model
+        val viewer = borrowed?.let { QuickScreenModel(it, clientFor(it), controller, meter) } ?: model
         return ScreenLoop(
             tools = tools,
             ask = { system, user, images -> (if (images.isEmpty()) model else viewer).ask(system, user, images) },

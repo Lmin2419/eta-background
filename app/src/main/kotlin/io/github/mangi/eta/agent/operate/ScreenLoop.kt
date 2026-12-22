@@ -38,7 +38,7 @@ internal class ScreenLoop(
         val rows: List<ScreenRow> = ScreenTable.rows(nodes)
         val app: String = json.optJSONObject("focus")?.optString("package").orEmpty().ifBlank { json.optString("package") }
         /** 有字的行太少：多半在加载，或者是网页、小程序这类读不出内容的页面。 */
-        val sparse: Boolean = rows.count { it.name.isNotBlank() } < MIN_READABLE
+        val sparse: Boolean = unreadable(nodes)
         /** 看得见的内容和状态，用来判断动作之后屏幕变没变。 */
         val signature: String by lazy { app + "\n" + rows.joinToString("\n") { "${it.top},${it.left} ${it.line}" } }
         /** 没有节点、只能看截图的一屏。 */
@@ -602,10 +602,18 @@ internal class ScreenLoop(
         json.put("steps", JSONArray(history.takeLast(MAX_STEPS)))
         if (notes.isNotEmpty()) json.put("notes", JSONArray(notes))
         if (feedback.isNotEmpty()) json.put("feedback", JSONArray(feedback))
+        if (screen != null) json.put("screen", project(screen).apply {
+            // 主会话的模型看不了图：这一屏对它是空的，会猜着点。请求刚失败过就不再试。
+            if (screen.visual && sees && !attachImages && json.optString("stopped") != MODEL_FAILED) {
+                val at = now()
+                requests++
+                put("picture_text", ScreenPicture.inWords(screen.images.first(), ask))
+                modelMs += now() - at
+            }
+        })
         json.put("elapsed_ms", now() - started)
         json.put("timing_ms", JSONObject().put("screen_model", modelMs))
         json.put("requests", requests)
-        if (screen != null) json.put("screen", project(screen))
         return AgentModelClient.ToolResult(content = json.toString(), images = screen?.images.orEmpty().takeIf { attachImages }.orEmpty(), sensitive = sensitive)
     }
 
@@ -680,6 +688,8 @@ internal class ScreenLoop(
         private const val LOOK_TRIES = 3
         private const val LOOK_RETRY_MS = 300L
         private const val MIN_READABLE = 3
+        /** 读不出几个字的一屏。 */
+        fun unreadable(nodes: JSONArray): Boolean = ScreenTable.rows(nodes).count { it.name.isNotBlank() } < MIN_READABLE
         private const val MAX_NOTES = 12
         private const val MAX_FEEDBACK = 8
         private const val LINE_CHARS = 60

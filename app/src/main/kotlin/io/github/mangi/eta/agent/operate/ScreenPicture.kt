@@ -7,7 +7,10 @@ import android.graphics.Color
 import android.util.Base64
 import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.runtime.AgentRunCancelledException
 import java.io.ByteArrayOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -120,6 +123,27 @@ internal object ScreenPicture {
         source.recycle()
         Sent(AgentImageCodec.fromScreenBytes(bytes, image.source, "image/jpeg"), across, down)
     }.getOrDefault(Sent(image))
+
+    /**
+     * 给看不到图的主模型：让看图的模型把截图读成文字和位置（位置换成屏幕上的）。读不出就直说，免得它猜着点。
+     */
+    fun inWords(image: AgentModelClient.ModelImage, ask: (system: String, user: String, images: List<AgentModelClient.ModelImage>) -> String): JSONObject {
+        val sent = light(image)
+        val reading = try {
+            ScreenAsk.reading(ask(ScreenAsk.READ, "就是后面这张截图。", listOf(sent.image)))
+        } catch (cancelled: AgentRunCancelledException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } ?: return JSONObject().put("ok", false).put("note", "这一屏只有截图，你看不到，也没读出文字。不要猜位置点：用 observe_screen 再看一次，或者用 operate_screen 接着做")
+        return JSONObject().put("page", reading.page)
+            .put("items", JSONArray().also { list ->
+                reading.items.forEach { item ->
+                    sent.toScreen(item.x, item.y)?.let { (x, y) -> list.put(JSONObject().put("name", item.name).put("x", x).put("y", y)) }
+                }
+            })
+            .put("note", "这一屏读不出节点，这是看图模型替你从截图读的。要点就用 tap，coordinate_space=normalized，x、y、name 照抄；想知道点完的样子就 observe_screen")
+    }
 
     /** 解码到短边不小于 [target] 的一半左右，够用就行。 */
     private fun decode(image: AgentModelClient.ModelImage, target: Int): Bitmap? {

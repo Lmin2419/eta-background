@@ -55,6 +55,8 @@ class ScreenOperatorLiveTest {
         )
     }
 
+    private val limits = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
+
     private fun run(task: Task, new: Boolean, options: JSONObject): JSONObject {
         // 真机上量到的量级：点一下等界面稳定再读树约 0.7 秒，单独看一次屏约 0.3 秒，开应用约 1.5 秒。
         val phone = FakePhone(actionMs = 700, lookMs = 300, launchMs = 1_500, blind = options.optString("blind").let { chosen ->
@@ -71,6 +73,8 @@ class ScreenOperatorLiveTest {
             onUsage = { small.accept(AgentEvent.UsageReceived(0, it)) },
             pictureConfig = { config(options, "deepseek-flash") }, tools = phone)
         val started = System.currentTimeMillis()
+        // 一件事最多两分半，卡住的算没做成，不拖着整组等。
+        val limit = limits.schedule({ controller.cancel() }, 150, TimeUnit.SECONDS)
         val answer = runCatching {
             AgentModelClient.complete(
                 config = config, prompt = task.prompt, runController = controller,
@@ -81,7 +85,7 @@ class ScreenOperatorLiveTest {
                         smallMs += json.optJSONObject("timing_ms")?.optLong("screen_model") ?: 0
                         smallRequests += json.optInt("requests")
                         log += "← " + JSONObject(result.content).apply { remove("screen") }.toString().take(700)
-                    } else phone.execute(call)
+                    } else phone.execute(call).let { if (new && call.name == "observe_screen") operator.inWords(call, it) else it }
                 },
                 capabilitiesProvider = { AgentToolCapabilities(rootAvailable = false) },
                 toolFilter = { all ->
@@ -101,6 +105,7 @@ class ScreenOperatorLiveTest {
                 if (options.optBoolean("events") && event !is AgentEvent.AssistantBlockDelta) log += "  · ${System.currentTimeMillis() - started} $event".take(300)
             }.content
         }.getOrElse { "出错：${it.message}" }
+        limit.cancel(false)
         val ms = System.currentTimeMillis() - started
         val total = usage.total()
         val extra = small.total()
