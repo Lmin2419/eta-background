@@ -141,18 +141,23 @@ internal class FieldAlignmentProbe(private val panel: () -> Stage3TestPanel) {
         }
         try {
             // 0. 先看是不是浮动标签：同一段标签文字，空框时在框中间，有字时换到上面（缩小）。
+            //    EtaTextField 的标签缩上去时只留冒号、括号前面的名字，这种也算同一段。
             //    两份都得在这个框里（别的框可能有一模一样的占位文字），有字时那份在上面。
             //    位置要当场记下：SemanticsNode 的 boundsInRoot 读的是现在的布局，状态一变就跟着变。
+            //    两次都和输入框自己的位置比：底部面板会随报错那行字变高变矮，整个框跟着上下挪，直接比绝对位置会认错。
             set(INVISIBLE)
             val filledTexts = texts().mapValues { it.value.boundsInRoot }
+            val filledField = node()?.boundsInRoot ?: Rect.Zero
             set("")
             val emptyTexts = texts().mapValues { it.value.boundsInRoot }
-            val fieldBounds = node()?.boundsInRoot?.inflate(8 * density) ?: Rect.Zero
-            val floating = (emptyTexts.keys - filledTexts.keys).any { key ->
-                val text = key.substringBefore('@')
-                val resting = emptyTexts[key]?.takeIf { it.overlaps(fieldBounds) } ?: return@any false
-                filledTexts.any { (k, b) -> k != key && k.substringBefore('@') == text &&
-                    b.overlaps(fieldBounds) && b.center.y < resting.center.y - 2 * density }
+            val emptyField = node()?.boundsInRoot ?: Rect.Zero
+            val margin = 8 * density
+            val floating = emptyTexts.any { (key, resting) ->
+                resting.overlaps(emptyField.inflate(margin)) && filledTexts.any { (k, lifted) ->
+                    sameLabel(resting = key.substringBefore('@'), lifted = k.substringBefore('@')) &&
+                        lifted.overlaps(filledField.inflate(margin)) &&
+                        lifted.center.y - filledField.center.y < resting.center.y - emptyField.center.y - 2 * density
+                }
             }
             // 1. 输入的字
             for (sample in listOf("国国国", "888", "Ag")) {
@@ -194,6 +199,9 @@ internal class FieldAlignmentProbe(private val panel: () -> Stage3TestPanel) {
             set(original)
         }
     }
+
+    private fun sameLabel(resting: String, lifted: String): Boolean = resting == lifted ||
+        (lifted.isNotEmpty() && resting.startsWith(lifted) && resting.drop(lifted.length).trimStart().firstOrNull() in setOf('：', '（', ':', '('))
 
     private fun layoutOf(n: SemanticsNode): TextLayoutResult? {
         val results = mutableListOf<TextLayoutResult>()

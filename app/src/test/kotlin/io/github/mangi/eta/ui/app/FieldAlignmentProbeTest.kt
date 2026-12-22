@@ -75,4 +75,25 @@ class FieldAlignmentProbeTest {
             assertTrue(top.line(), top.bad && top.offsetDp < -2f)
         }
     }
+
+    /** 带例子的长标签：有字时缩到上面、只留名字（34 号第 4 节），正文在它下面，不能当成没居中。 */
+    @Test fun shortenedFloatingLabelIsRecognised() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val panel = Stage3TestPanel(controller.get()) {
+            val text = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+            // 灰底是半透明的，量具靠颜色找框边，下面要垫一层页面底色。
+            Box(Modifier.fillMaxWidth().background(EtaTheme.colors.canvas).padding(16.dp)) {
+                io.github.mangi.eta.ui.components.EtaTextField(text.value, { text.value = it }, Modifier.fillMaxWidth(),
+                    label = "任务名称（如：每日晚间简报）", singleLine = true)
+            }
+        }
+        val probe = FieldAlignmentProbe { panel }
+        try {
+            panel.advance(5)
+            probe.measureVisible("自检") { "长标签" }
+        } finally { panel.close(); controller.pause().stop().destroy() }
+        val typed = probe.results().singleOrNull { it.raw.kind == "输入" } ?: error(probe.notes.joinToString("\n"))
+        assertTrue(typed.line(), typed.raw.floating)
+        assertFalse(typed.line(), typed.bad)
+    }
 }
