@@ -401,9 +401,11 @@ internal class AgentRuntimeRunExecutor(
                 },
                 runController = runController,
             )
-            // 33 号方案「边看边点」：主会话操作界面的默认工具。定时任务没开界面权限、省钱模式、改写回复和压缩不给；
-            // 用户在工具列表里关掉看屏幕或点按时也不给。
-            val screenOperator = if (savings == null && request.operation == AgentRuntimeWire.OP_CHAT &&
+            // 33 号方案「边看边点」：主会话操作界面的默认工具。定时任务没开界面权限、省钱模式、改写回复不给；
+            // 用户在工具列表里关掉看屏幕或点按时也不给。手动压缩不会用到它，但工具清单和提示词要和对话时一模一样，
+            // 否则服务商那边的缓存全部作废。
+            val screenOperator = if (savings == null &&
+                (request.operation == AgentRuntimeWire.OP_CHAT || request.operation == AgentRuntimeWire.OP_COMPACT) &&
                 (scheduledRunContext == null || scheduledRunContext.capabilities.guiTools) &&
                 Prefs.isToolEnabled("observe_screen") && Prefs.isToolEnabled("tap_element")
             ) ScreenOperatorRunner(
