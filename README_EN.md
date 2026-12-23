@@ -15,7 +15,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - **The long-press menu on conversations** now has a border and shadow; **the island and its card are one connected shape** that still leaves the clock and icons clear; the running ring is redrawn.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Changelog](etax/README.md#release-2026122301)
+[Download the signed APK: PANG-3.3.5-2026122301.apk](https://github.com/Lmin2419/eta-background/actions/runs/51374066934) · [Changelog](etax/README.md#release-2026122301)
 
 ## What this branch adds
 

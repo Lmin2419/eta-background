@@ -13,7 +13,7 @@
 - **长按会话的菜单**有了边框和阴影；**灵动岛和展开的大窗连成一块**，仍不挡时间和图标；运行中的圆圈重做。
 - 以上都有自动测试，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122301)
+[下载签名 APK：PANG-3.3.5-2026122301.apk](https://github.com/Lmin2419/eta-background/actions/runs/51374066934) · [更新记录](etax/README.md#release-2026122301)
 
 ## 我们新增与改进的功能
 
