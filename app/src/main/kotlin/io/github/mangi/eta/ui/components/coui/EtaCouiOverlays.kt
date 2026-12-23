@@ -259,7 +259,8 @@ internal class EtaMenuAnchor {
         }
         val window = coordinates?.takeIf { it.isAttached }?.let { root(it).size }
         val centerX = bounds?.center?.x
-        alignEnd = if (window != null && centerX != null) centerX > window.width / 2f else true
+        // 占满整行的（设置里的下拉行）值写在右边，菜单也靠右，离值近。
+        alignEnd = if (window != null && centerX != null) centerX > window.width / 2f - 1f else true
         touch = null
         show()
     }

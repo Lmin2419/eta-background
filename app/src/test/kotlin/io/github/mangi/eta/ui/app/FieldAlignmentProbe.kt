@@ -66,13 +66,26 @@ internal class FieldAlignmentProbe(private val panel: () -> Stage3TestPanel) {
         for (root in roots) {
             runCatching { root.measureAndLayoutForTest() }
             val view = (root as? ViewRootForTest)?.view ?: continue
+            val menus = menus(root)
             for (node in editables(root, view.width, view.height)) {
                 val label = labelOf(node)
+                // 打开的菜单盖着它：只露出半行字，量不准。先不记，等菜单收起、完整露出来再量。
+                if (menus.any { it.overlaps(node.boundsInRoot) }) continue
                 if (!done.add(label)) continue
                 runCatching { measureOne(root, view, node.id, label, where) }
                     .onFailure { notes += "  FIELD 跳过 $label：${it.toString().take(120)}" }
             }
         }
+    }
+
+    private fun menus(root: RootForTest): List<Rect> {
+        val out = mutableListOf<Rect>()
+        fun visit(n: SemanticsNode) {
+            if (n.config.getOrNull(SemanticsProperties.TestTag) == io.github.mangi.eta.ui.components.coui.ETA_MENU_TAG) out += n.boundsInRoot
+            n.children.forEach(::visit)
+        }
+        visit(root.semanticsOwner.unmergedRootSemanticsNode)
+        return out
     }
 
     private fun editables(root: RootForTest, width: Int, height: Int): List<SemanticsNode> {

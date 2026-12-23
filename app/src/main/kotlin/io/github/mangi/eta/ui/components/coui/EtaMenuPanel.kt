@@ -35,16 +35,23 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import io.github.mangi.eta.ui.components.EtaOverlayBackHandler
 import io.github.mangi.eta.ui.components.glass.EtaGlassTokens
 import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlin.math.max
 import kotlin.math.min
+
+internal const val ETA_MENU_TAG = "eta_menu"
 
 /**
  * 菜单的底板（2026122301）：实色抬升面 + 一圈细边 + 阴影，深浅色都看得出边界。
@@ -76,8 +83,11 @@ internal fun EtaMenuPanel(
     val insets = WindowInsets.safeDrawing
     val shape = RoundedCornerShape(EtaGlassTokens.MenuCorner)
     var below by remember { mutableStateOf(true) }
+    // [anchor] 是窗口里的位置；小窗、DeX 的窗口上面有标题栏，这一层不从窗口左上角开始，要换算过来。
+    var origin by remember { mutableStateOf(IntOffset.Zero) }
     Box(
         Modifier.fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInWindow().round() }
             .drawBehind { if (dim) drawRect(Color.Black, alpha = EtaMotion.ScrimAlpha * progress.value.coerceIn(0f, 1f)) }
             // 收起动画期间不再拦触摸，点按直接落到背后的页面。
             .then(if (show) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
@@ -99,6 +109,7 @@ internal fun EtaMenuPanel(
                     .background(colors.surfaceRaised, shape)
                     .border(1.dp, colors.outlineStrong, shape)
                     .clip(shape)
+                    .testTag(ETA_MENU_TAG)
                     .semantics { isTraversalGroup = true }
                     .pointerInput(Unit) { detectTapGestures { } },
             ) {
@@ -109,6 +120,7 @@ internal fun EtaMenuPanel(
                 )
             }
         }) { measurables, constraints ->
+            val at = anchor.translate(-origin.x.toFloat(), -origin.y.toFloat())
             val room = EtaGlassTokens.MenuShadowRoom.roundToPx()
             val edge = 8.dp.roundToPx()
             val gap = 6.dp.roundToPx()
@@ -122,11 +134,11 @@ internal fun EtaMenuPanel(
                 maxWidth = (right - left).coerceAtLeast(0) + room * 2, maxHeight = tallest + room * 2))
             val width = card.width - room * 2
             val height = card.height - room * 2
-            val spaceBelow = bottom - anchor.bottom - gap
-            below = height <= spaceBelow || spaceBelow >= anchor.top - gap - top
-            val x = (if (alignEnd) anchor.right.toInt() - width else anchor.left.toInt())
+            val spaceBelow = bottom - at.bottom - gap
+            below = height <= spaceBelow || spaceBelow >= at.top - gap - top
+            val x = (if (alignEnd) at.right.toInt() - width else at.left.toInt())
                 .coerceIn(left, (right - width).coerceAtLeast(left))
-            val y = (if (below) anchor.bottom.toInt() + gap else anchor.top.toInt() - gap - height)
+            val y = (if (below) at.bottom.toInt() + gap else at.top.toInt() - gap - height)
                 .coerceIn(top, (bottom - height).coerceAtLeast(top))
             layout(constraints.maxWidth, constraints.maxHeight) { card.place(x - room, y - room) }
         }

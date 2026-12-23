@@ -455,6 +455,8 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         pick.second.config[SemanticsActions.OnClick].action!!.invoke()
         settle(::shows)
         if (!shows()) return Effect.PICK_FAILED to "选了「$chosen」，行上没变"
+        // 换了选项才露出来的输入框，等菜单收起、完整露出来再量。
+        fields.measureVisible("选「$chosen」后", ::label)
         if (!persist) return effect.first to "选「$chosen」行上已变"
         reopen()
         return if (shows()) effect.first to "选「$chosen」已保存" else Effect.NOT_SAVED to "选了「$chosen」，重开后没了"
