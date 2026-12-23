@@ -172,6 +172,53 @@ class AgentAppStateConversationLoadingTest {
         assertTrue(state.homeState.messages.filterIsInstance<AgentMessageUi>().any { it.content == "Result" })
     }
 
+    /**
+     * 2026122301：独立会话的定时任务一直留在归档里。以前每次打开都把它们整批读回来，攒多了就内存用完闪退。
+     * 这里把那些归档的正文全弄坏：只要读到其中一条就会报错，后面那条正常的也就导不进来。
+     */
+    @Test
+    fun openingTheAppLeavesIsolatedScheduledArchivesUnread() {
+        val source = AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE
+        fun payload(key: String, mode: io.github.mangi.eta.data.model.ScheduledTaskSessionMode) =
+            io.github.mangi.eta.agent.runtime.AgentExternalArchivePayload("看新闻", key, "新闻",
+                adapterPayload = io.github.mangi.eta.agent.scheduler.ScheduledTaskRunContext(
+                    taskId = "news", taskName = "新闻", runId = key,
+                    triggerSource = io.github.mangi.eta.data.model.ScheduledTaskTriggerSource.SCHEDULE,
+                    deliveryMode = io.github.mangi.eta.data.model.ScheduledTaskDeliveryMode.SILENT, sessionMode = mode,
+                    capabilities = io.github.mangi.eta.data.model.ScheduledTaskCapabilities(), memo = "",
+                    scheduledForAt = null, startedAt = 1L).toAdapterPayload()).toJson()
+        fun archive(key: String, mode: io.github.mangi.eta.data.model.ScheduledTaskSessionMode, text: String, at: Long) =
+            io.github.mangi.eta.agent.runtime.AgentRunArchiveStore.add(context,
+                io.github.mangi.eta.agent.runtime.AgentRunArchiveStore.ArchivedRun(
+                    AgentRuntimeWire.EntryHandoff(key, source, payload(key, mode)), emptyList(),
+                    AgentRuntimeWire.RunResult(key, true, text), at))
+        val isolated = io.github.mangi.eta.data.model.ScheduledTaskSessionMode.entries.first {
+            it != io.github.mangi.eta.data.model.ScheduledTaskSessionMode.DEDICATED }
+        repeat(5) { archive("old-$it", isolated, "旧".repeat(40_000), it.toLong()) }
+        EtaDatabase.get(context).openHelper.writableDatabase.execSQL("DELETE FROM agent_text_chunks")
+        archive("kept", isolated, "昨天的新闻", 10L)
+        archive("daily", io.github.mangi.eta.data.model.ScheduledTaskSessionMode.DEDICATED, "今天的新闻", 20L)
+
+        val state = AgentAppState(context, scope)
+        val daily = io.github.mangi.eta.agent.runtime.AgentConversationIdentity.archiveConversationId(source, "daily")
+        val kept = io.github.mangi.eta.agent.runtime.AgentConversationIdentity.archiveConversationId(source, "kept")
+        var opened: Boolean? = null
+        scope.launch { opened = state.openConversationById(daily) }
+        awaitCondition { opened != null }
+        assertTrue(opened == true)
+        assertTrue(state.homeState.messages.filterIsInstance<AgentMessageUi>().any { it.content == "今天的新闻" })
+        fun left() = runBlocking { io.github.mangi.eta.agent.runtime.AgentRunArchiveStore.headers(context).map { it.archiveRunId } }
+        assertEquals(List(5) { "old-$it" } + "kept", left())
+
+        opened = null
+        scope.launch { opened = state.openScheduledTaskRun("kept", "kept", "新闻", "看新闻", isRunning = false) }
+        awaitCondition { opened != null }
+        assertTrue(opened == true)
+        awaitLoaded(state, kept)
+        assertTrue(state.homeState.messages.filterIsInstance<AgentMessageUi>().any { it.content == "昨天的新闻" })
+        assertEquals(List(5) { "old-$it" }, left())
+    }
+
     @Test
     fun startupExposesNoWritableStateUntilTheSnapshotLoadsAndAllowsRetry() {
         seed("saved" to conversation("saved"))

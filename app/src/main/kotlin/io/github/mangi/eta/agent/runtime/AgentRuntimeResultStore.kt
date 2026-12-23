@@ -35,12 +35,13 @@ internal object AgentRuntimeResultStore {
         }
     }
 
-    fun list(context: Context): List<AgentRuntimeWire.CompletedRun> {
+    /** 带正文的待交付结果，最早的 [limit] 条；先看头部再逐条读，不先把整张表读进内存。 */
+    fun list(context: Context, limit: Int = Int.MAX_VALUE): List<AgentRuntimeWire.CompletedRun> {
         val appContext = context.applicationContext
         return synchronized(deliveryLock) {
             runBlocking(Dispatchers.IO) {
-                EtaDatabase.get(appContext).runtimeRunDao().runtimeResults()
-                    .map { it.toDomain() }
+                val dao = EtaDatabase.get(appContext).runtimeRunDao()
+                dao.pendingResultHeaders(limit).mapNotNull { dao.runtimeResult(it.runId)?.toDomain() }
             }
         }
     }

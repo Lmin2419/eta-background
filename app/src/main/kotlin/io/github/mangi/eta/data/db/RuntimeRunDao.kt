@@ -78,11 +78,12 @@ internal interface RuntimeRunDao : ChunkedTextDao {
         updateContextSnapshotRow(runId, storeText("runtime_inflight_runs", runId, "contextSnapshotJson", snapshot))
     }
 
-    @Query("SELECT * FROM runtime_results ORDER BY created_at ASC")
-    suspend fun runtimeResultRows(): List<RuntimeResultEntity>
+    @Query("SELECT * FROM runtime_results WHERE run_id = :runId")
+    suspend fun runtimeResultRow(runId: String): RuntimeResultEntity?
 
+    /** 一次只读一条：正文、模型上下文合起来可以有几兆，几条一起读就可能把内存用完。 */
     @Transaction
-    suspend fun runtimeResults(): List<RuntimeResultEntity> = runtimeResultRows().map { restoreRuntimeResult(it) }
+    suspend fun runtimeResult(runId: String): RuntimeResultEntity? = runtimeResultRow(runId)?.let { restoreRuntimeResult(it) }
 
     @Upsert
     suspend fun upsertRuntimeResultRow(result: RuntimeResultEntity)
@@ -100,39 +101,29 @@ internal interface RuntimeRunDao : ChunkedTextDao {
     @Query("DELETE FROM runtime_results WHERE run_id = :runId")
     suspend fun deleteRuntimeResult(runId: String)
 
-    @Query("DELETE FROM runtime_results")
-    suspend fun deleteRuntimeResults()
+    /**
+     * 归档只先列头部（归谁、什么时候），要导入哪条再用 [archivedRun] 读哪条。
+     * 定时任务的独立会话会一直留在这张表里，整批读回来就是 2026122301 查出来的「一打开就内存用完」。
+     */
+    @Query("SELECT archive_run_id, run_id, handoff_id, handoff_source, handoff_payload, ok, created_at FROM runtime_archive_runs ORDER BY created_at ASC")
+    suspend fun archivedRunHeaders(): List<RuntimeArchiveHeader>
+
+    @Query("SELECT archive_run_id, run_id, handoff_id, handoff_source, handoff_payload, ok, created_at FROM runtime_archive_runs ORDER BY created_at DESC LIMIT :limit")
+    suspend fun recentArchivedRunHeaders(limit: Int): List<RuntimeArchiveHeader>
+
+    /** 任务页只要最后一次用时，不把整条事件记录读回来。 */
+    @Query("SELECT event_json FROM runtime_archive_events WHERE archive_run_id = :archiveRunId AND instr(event_json, :marker) > 0 ORDER BY sort_index DESC LIMIT 1")
+    suspend fun lastArchivedEvent(archiveRunId: String, marker: String): String?
+
+    @Query("SELECT * FROM runtime_archive_runs WHERE archive_run_id = :archiveRunId")
+    suspend fun archivedRunRow(archiveRunId: String): RuntimeArchiveRunEntity?
+
+    @Query("SELECT * FROM runtime_archive_events WHERE archive_run_id = :archiveRunId ORDER BY sort_index ASC")
+    suspend fun archivedEventRows(archiveRunId: String): List<RuntimeArchiveEventEntity>
 
     @Transaction
-    suspend fun insertRuntimeResults(results: List<RuntimeResultEntity>) {
-        results.forEach { upsertRuntimeResult(it) }
-    }
-
-    @Transaction
-    suspend fun replaceRuntimeResults(results: List<RuntimeResultEntity>) {
-        val retainedRunIds = results.mapTo(mutableSetOf()) { it.runId }
-        val removedRunIds = runtimeResults()
-            .map { it.runId }
-            .filterNot { it in retainedRunIds }
-        deleteRuntimeResults()
-        if (results.isNotEmpty()) {
-            insertRuntimeResults(results)
-        }
-        removedRunIds.forEach { runId -> deleteInFlightRun(runId) }
-    }
-
-    @Transaction
-    @Query("SELECT * FROM runtime_archive_runs ORDER BY created_at ASC")
-    suspend fun archivedRunRows(): List<RuntimeArchiveRunWithEvents>
-
-    /** Task-center read only: bounded rows, without restoring transcript/image chunks. */
-    @Transaction
-    @Query("SELECT * FROM runtime_archive_runs ORDER BY created_at DESC LIMIT :limit")
-    suspend fun recentTaskArchiveRows(limit: Int): List<RuntimeArchiveRunWithEvents>
-
-    @Transaction
-    suspend fun archivedRuns(): List<RuntimeArchiveRunWithEvents> = archivedRunRows().map { stored ->
-        stored.copy(run = restoreArchivedRun(stored.run), events = stored.events.map { event ->
+    suspend fun archivedRun(archiveRunId: String): RuntimeArchiveRunWithEvents? = archivedRunRow(archiveRunId)?.let { row ->
+        RuntimeArchiveRunWithEvents(restoreArchivedRun(row), archivedEventRows(archiveRunId).map { event ->
             event.copy(eventJson = restoreText("runtime_archive_runs", event.archiveRunId, "event:${event.sortIndex}", event.eventJson))
         })
     }
@@ -172,12 +163,6 @@ internal interface RuntimeRunDao : ChunkedTextDao {
     @Query("DELETE FROM runtime_archive_runs WHERE run_id = :runId OR handoff_id = :runId")
     suspend fun deleteArchivedRun(runId: String)
 
-    @Query("DELETE FROM runtime_archive_events")
-    suspend fun deleteAllArchivedEvents()
-
-    @Query("DELETE FROM runtime_archive_runs")
-    suspend fun deleteAllArchivedRuns()
-
     @Transaction
     suspend fun replaceArchivedRun(
         run: RuntimeArchiveRunEntity,
@@ -187,18 +172,6 @@ internal interface RuntimeRunDao : ChunkedTextDao {
         upsertArchivedRun(run)
         if (events.isNotEmpty()) {
             insertArchivedEvents(events)
-        }
-    }
-
-    @Transaction
-    suspend fun replaceArchivedRuns(runs: List<RuntimeArchiveRunWithEventsSeed>) {
-        deleteAllArchivedEvents()
-        deleteAllArchivedRuns()
-        runs.forEach { seed ->
-            upsertArchivedRun(seed.run)
-            if (seed.events.isNotEmpty()) {
-                insertArchivedEvents(seed.events)
-            }
         }
     }
 
@@ -250,8 +223,3 @@ internal interface RuntimeRunDao : ChunkedTextDao {
         touchInFlightRun(event.runId, updatedAt)
     }
 }
-
-internal data class RuntimeArchiveRunWithEventsSeed(
-    val run: RuntimeArchiveRunEntity,
-    val events: List<RuntimeArchiveEventEntity>,
-)

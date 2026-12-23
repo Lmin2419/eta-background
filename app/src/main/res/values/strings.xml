@@ -1893,6 +1893,7 @@
     <string name="overlay_open_conversation_short">Chat</string>
     <string name="overlay_supplement_short">Add</string>
     <string name="overlay_supplement_prompt">Add a note…</string>
+    <string name="overlay_supplement_prompt_paused">Send a note to continue…</string>
     <string name="desktop_files_too_large">Files are too large: send up to about 10 MB at a time</string>
     <string name="desktop_diag_tunnel">Tunnel: %1$s</string>
     <string name="desktop_tunnel_connected">connected to the relay server</string>

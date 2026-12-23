@@ -3,7 +3,11 @@ package io.github.mangi.eta.agent.overlay
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -30,13 +34,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -64,7 +69,9 @@ import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.etaElevation
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import top.yukonga.miuix.kmp.basic.Icon
@@ -223,7 +230,8 @@ internal fun CapsuleHeader(
                 role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
     ) { (ringSlot, titleSlot, textSlot, tailSlot, arrowSlot), constraints ->
-        val open = progress().coerceIn(0f, 1f)
+        // 不限宽就是在问「药丸要多宽」：只按收起时算。算进箭头的话，收起时宽度要追着变，会比高度慢半拍。
+        val open = if (constraints.hasBoundedWidth) progress().coerceIn(0f, 1f) else 0f
         val loose = Constraints()
         val ringPlaced = ringSlot.first().measure(loose)
         val tail = tailSlot.firstOrNull()?.measure(loose)
@@ -273,23 +281,56 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
         if (fraction == null) {
             StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, contentDescription = null)
         } else {
-            val swept by animateFloatAsState(fraction.coerceIn(0f, 1f), EtaTheme.motion.morph(), label = "capsule_steps")
-            val track = colors.controlFill
-            val aurora = colors.aurora
-            Box(Modifier.fillMaxSize().drawBehind {
-                val stroke = 2.dp.toPx()
-                val box = Size(size.width - stroke, size.height - stroke)
-                val origin = Offset(stroke / 2, stroke / 2)
-                drawArc(track, 0f, 360f, false, origin, box, style = Stroke(stroke))
-                rotate(-90f) {
-                    drawArc(Brush.sweepGradient(listOf(aurora.peach, aurora.rose, aurora.rose, aurora.peach)), 0f, 360f * swept, false,
-                        origin, box, style = Stroke(stroke, cap = StrokeCap.Round))
-                }
-            })
+            StepRing(fraction)
         }
         Icon(glyph, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(11.dp))
     }
 }
+
+/**
+ * 有步数时：走过的一段是实的，换步时平滑地走过去；一道柔光沿着走过的这段从头滑到尾，到头淡掉，隔一会儿再来一次，
+ * 看得出还在做。每一帧只重画，不重组。
+ */
+@Composable
+private fun StepRing(fraction: Float) {
+    val colors = EtaTheme.colors
+    val motion = EtaTheme.motion
+    val swept = animateFloatAsState(fraction.coerceIn(0f, 1f), motion.morph(), label = "capsule_steps")
+    val glide = if (motion.reduceMotion) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
+        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "capsule_glide")
+    val track = colors.textPrimary.copy(alpha = 0.12f)
+    val aurora = colors.aurora
+    // 浅色底上用浅橘：纯白会和背景混在一起，看着像断了一截。
+    val shine = if (colors.isDark) Color.White.copy(alpha = 0.85f) else aurora.honey
+    Box(Modifier.fillMaxSize().drawWithCache {
+        val width = 2.dp.toPx()
+        val round = Stroke(width, cap = StrokeCap.Round)
+        val box = Size(size.width - width, size.height - width)
+        val origin = Offset(width / 2, width / 2)
+        val done = Brush.sweepGradient(0f to aurora.rose, 0.75f to aurora.peach, 1f to aurora.rose)
+        // 柔光以 180 度为中心，两边淡出去。
+        val half = GLIDE_DEGREES / 2
+        val light = Brush.sweepGradient(0f to shine.copy(alpha = 0f), (180f - half) / 360f to shine.copy(alpha = 0f),
+            0.5f to shine, (180f + half) / 360f to shine.copy(alpha = 0f), 1f to shine.copy(alpha = 0f))
+        onDrawBehind {
+            // 刚开始也露出一小点，看得出从哪走起。
+            val end = (360f * swept.value).coerceIn(8f, 360f)
+            drawArc(track, 0f, 360f, false, origin, box, style = Stroke(width))
+            rotate(-90f) { drawArc(done, 0f, end, false, origin, box, style = round) }
+            // 前七成时间滑过去，后面三成歇着。
+            val at = glide?.value?.div(0.7f)?.takeIf { it < 1f } ?: return@onDrawBehind
+            val eased = at * at * (3 - 2 * at)
+            val middle = eased * end
+            val from = (middle - half).coerceAtLeast(0f)
+            val to = (middle + half).coerceAtMost(end)
+            if (to > from) rotate(middle - 180f - 90f) {
+                drawArc(light, from - middle + 180f, to - from, false, origin, box, alpha = sin(at * PI).toFloat(), style = Stroke(width))
+            }
+        }
+    })
+}
+
+private const val GLIDE_DEGREES = 90f
 
 /** 出现：先是一个小圆点从上面落下来，再向右展开。返回（展开成药丸的进度，落下的进度）。 */
 @Composable

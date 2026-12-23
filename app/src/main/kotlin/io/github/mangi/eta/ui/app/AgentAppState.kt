@@ -810,22 +810,21 @@ internal class AgentAppState(
     private suspend fun importArchivedExternalRuns(
         includeIsolatedScheduledKey: String? = null,
     ) {
-        val archivedRuns = withContext(Dispatchers.IO) {
-            AgentRunArchiveStore.list(appContext)
-                .filter { run ->
-                    val payload = AgentExternalArchivePayload.from(run.handoff.payload) ?: return@filter false
-                    if (run.handoff.source != AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE) return@filter true
-                    val scheduled = ScheduledTaskRunContext.fromAdapterPayload(payload.adapterPayload)
-                    scheduled?.sessionMode == ScheduledTaskSessionMode.DEDICATED ||
-                        (includeIsolatedScheduledKey != null && payload.conversationKey == includeIsolatedScheduledKey)
-                }
+        // 先只看头部：独立会话的定时任务不导入，会一直留着，几十条完整记录一起读能把内存用完。
+        val pending = withContext(Dispatchers.IO) {
+            AgentRunArchiveStore.headers(appContext).mapNotNull { header ->
+                val payload = AgentExternalArchivePayload.from(header.handoffPayload) ?: return@mapNotNull null
+                val wanted = header.handoffSource != AgentRuntimeWire.SCHEDULED_TASK_HANDOFF_SOURCE ||
+                    ScheduledTaskRunContext.fromAdapterPayload(payload.adapterPayload)?.sessionMode == ScheduledTaskSessionMode.DEDICATED ||
+                    (includeIsolatedScheduledKey != null && payload.conversationKey == includeIsolatedScheduledKey)
+                if (wanted) header.archiveRunId to archiveConversationId(header.handoffSource, payload.conversationKey) else null
+            }
         }
-        if (archivedRuns.isEmpty()) return
-
-        for (archivedRun in archivedRuns) {
-            val payload = AgentExternalArchivePayload.from(archivedRun.handoff.payload) ?: continue
-            val conversationId = archiveConversationId(archivedRun.handoff.source, payload.conversationKey)
+        for ((archiveRunId, conversationId) in pending) {
+            // 每条单独读、单独存，上一条的内容这时已经可以回收。
             val saved = withLoadedConversations(setOf(conversationId)) {
+                val archivedRun = withContext(Dispatchers.IO) { AgentRunArchiveStore.read(appContext, archiveRunId) }
+                    ?: return@withLoadedConversations true
                 val importedRunId = withContext(Dispatchers.Main) {
                     importExternalRun(archivedRun).also { refreshConversationSummaries() }
                 } ?: return@withLoadedConversations true
@@ -2002,14 +2001,17 @@ internal class AgentAppState(
         }
 
         if (homeState.isStreaming) {
+            // 任务暂停着的时候发一句，就是让它带着这句话接着做；排在后面等它做完是等不到的。
+            val paused = runStore.activeRunId(selectedConversationId)
+                ?.let(AgentExecutionService::task)?.takeIf { it.paused && !it.completed }
             val queued = QueuedMessageUi(
                 id = "queue-${UUID.randomUUID()}",
                 content = prompt,
                 pendingImages = pendingImages,
                 pendingFileReferences = pendingFileReferences,
-                immediateInterrupt = immediateInterrupt && pendingImages.isEmpty(),
+                immediateInterrupt = (immediateInterrupt || paused != null) && pendingImages.isEmpty(),
             )
-            if (immediateInterrupt && pendingImages.isNotEmpty()) {
+            if ((immediateInterrupt || paused != null) && pendingImages.isNotEmpty()) {
                 updateCurrentConversation(
                     state = AgentMessageQueueReducer.enqueueAtHead(homeState, queued),
                     updateTimestamp = false,
@@ -2019,13 +2021,14 @@ internal class AgentAppState(
                     appContext.getString(R.string.chat_queue_steer_images_deferred),
                     Toast.LENGTH_SHORT,
                 )
+                paused?.let { AgentRuntimeService.dispatchNotificationAction(AgentExecutionService.ACTION_RESUME_RUN, it.runId) }
                 return
             }
             updateCurrentConversation(
                 state = AgentMessageQueueReducer.enqueue(homeState, queued),
                 updateTimestamp = false,
             )
-            if (immediateInterrupt) {
+            if (immediateInterrupt || paused != null) {
                 steerToActiveRun(selectedConversationId, queued)
             }
             return

@@ -70,7 +70,9 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val imagePulse = 1200
     val shimmerPeriod = 1300
     val pawPeriod = 1400
-    val ringRotationMillis: Int get() = 1_100
+    /** 运行中圆环：转一圈，和一伸一缩一次（2026122301）。两个周期不成倍数，看不出在重复。 */
+    val ringRotationMillis: Int get() = 1_700
+    val ringBreathMillis: Int get() = 2_600
     val auroraMillis: Int get() = 2_400
 
     companion object {

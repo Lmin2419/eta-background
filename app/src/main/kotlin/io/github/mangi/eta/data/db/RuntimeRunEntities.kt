@@ -98,12 +98,19 @@ internal data class RuntimeArchiveEventEntity(
     @ColumnInfo(name = "event_json") val eventJson: String,
 )
 
+/** 归档的头部：归哪个入口、哪个会话、成没成，不带正文和事件。 */
+internal data class RuntimeArchiveHeader(
+    @ColumnInfo(name = "archive_run_id") val archiveRunId: String,
+    @ColumnInfo(name = "run_id") val runId: String,
+    @ColumnInfo(name = "handoff_id") val handoffId: String,
+    @ColumnInfo(name = "handoff_source") val handoffSource: String,
+    @ColumnInfo(name = "handoff_payload") val handoffPayload: String,
+    val ok: Boolean,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+)
+
 internal data class RuntimeArchiveRunWithEvents(
-    @Embedded val run: RuntimeArchiveRunEntity,
-    @Relation(
-        parentColumn = "archive_run_id",
-        entityColumn = "archive_run_id",
-    )
+    val run: RuntimeArchiveRunEntity,
     val events: List<RuntimeArchiveEventEntity>,
 )
 

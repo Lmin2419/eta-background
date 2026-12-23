@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -43,11 +42,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -100,7 +101,7 @@ internal data class IslandCopy(
  * - 平时：状态栏里一颗纯黑小岛，围着摄像头左右对称，左边圆环、右边步数，不写多余的字；
  * - 换步骤、来了新任务都不出声，看圆环和步数；只有需要用户处理时才滴下一句话，停在状态栏下面，一直留到处理完
  *   （2026-12-22 用户反馈自己冒出来的标题碍事；iPhone 也只在提醒时才自己展开）；
- * - 点开：同一滴张成一张卡片，也在状态栏下面。岛和时间、系统图标都不动。
+ * - 点开：岛往下伸过状态栏，化开成一张卡片，和岛始终是同一块（2026122301）。时间、系统图标都不动。
  *
  * 底色永远是黑的（和孔一样），里面的字按深色配色来。位置来自 [IslandPlan]，每一帧的形状见 [shape]，窗口的三档大小见 [windowSize]。
  *
@@ -198,6 +199,7 @@ internal fun TaskIsland(
             }
         }
         val scratch = remember { Path() }
+        val edge = remember(colors) { Color.White.copy(alpha = 0.12f).compositeOver(colors.island) }
         val bodyLimit = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
         val ink = if (attention) colors.attentionText else colors.textPrimary
         Layout(
@@ -235,7 +237,7 @@ internal fun TaskIsland(
                     if (!motion.reduceMotion) { scaleX = 1f - 0.08f * away; scaleY = 1f - 0.08f * away }
                     transformOrigin = TransformOrigin(0.5f + plan.holeX / size.width.coerceAtLeast(1f), 0f)
                 }
-                .drawBehind { drawIsland(shape.value, size.width / 2, colors.island, Color.White.copy(alpha = 0.12f), scratch) },
+                .drawBehind { drawIsland(shape.value, size.width / 2, colors.island, edge, scratch) },
         ) { slots, constraints ->
             // 这里和下面的 layout 都不能读动画的值：读了就每一帧重排一遍。只在 placeWithLayer 和 drawBehind 里读。
             val loose = Constraints()
@@ -259,8 +261,9 @@ internal fun TaskIsland(
             val drop = if (showing && content != null) below(card) else if (sentence != null) below(spoken) else null
             val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
             // 触摸的范围按停稳以后算，动画里不跟着变：每变一次系统都要重新登记一遍窗口。
-            val wantedTouch = if (tucked) emptyList() else listOfNotNull(island,
-                drop?.takeIf { if (expanded) content != null else attention && sentence != null }?.let { if (expanded) it else below(spoken) })
+            val hanging = drop?.takeIf { if (expanded) content != null else attention && sentence != null }?.let { if (expanded) it else below(spoken) }
+            // 岛和下面那块之间连着的一截也算：点在黑色上，不该点到后面的应用。
+            val wantedTouch = if (tucked) emptyList() else listOfNotNull(if (hanging != null) island.copy(bottom = plan.dropTop) else island, hanging)
             if (touch.value != wantedTouch) touch.value = wantedTouch
 
             fun fixed(size: IntSize) = Constraints.fixed(size.width.coerceAtLeast(0), size.height.coerceAtLeast(0))
@@ -298,20 +301,22 @@ internal fun TaskIsland(
                     }
                 }
                 if (showing) content?.let {
-                    // 整张内容跟着卡片一起放大（只改绘制，不重排），半路上不会切掉半个字；快到头了才浮现。
+                    // 整张内容跟着卡片一起放大（只改绘制，不重排），半路上不会切掉半个字；张开一半才浮现，下面多出来的裁掉。
                     // 先画成一张图再放大：直接放大的话，每一帧每个字都要按新的大小重画。
                     val at = below(card)
                     it.placeWithLayer(at.topLeft) {
-                        val bounds = shape.value.drop
-                        alpha = if (bounds == null) 0f else ((expansion.value - 0.6f) / 0.35f).coerceIn(0f, 1f)
+                        val now = shape.value
+                        val bounds = now.drop
+                        alpha = if (bounds == null) 0f else ((expansion.value - 0.5f) / 0.4f).coerceIn(0f, 1f)
+                        clip = true
                         if (bounds != null) {
                             val grown = (bounds.width / card.width).coerceIn(0.1f, 1f)
+                            val pivot = middle + bounds.center.x - at.left
                             scaleX = grown; scaleY = grown
-                            translationY = bounds.top - at.top
-                            transformOrigin = TransformOrigin(((middle + bounds.center.x - at.left) / card.width).coerceIn(0f, 1f), 0f)
+                            transformOrigin = TransformOrigin((pivot / card.width).coerceIn(0f, 1f), 0f)
+                            // 裁剪按放大之前的坐标算。
+                            this.shape = DropClip(Rect(0f, 0f, card.width.toFloat(), (bounds.height / grown).coerceAtMost(card.height.toFloat())), now.radius / grown)
                         }
-                        clip = true
-                        this.shape = CardShape
                         compositingStrategy = CompositingStrategy.Offscreen
                     }
                 }
@@ -393,4 +398,3 @@ private const val WARM_UP_MS = 600L
 internal val IslandShapeKey = SemanticsPropertyKey<() -> IslandShape>("IslandShape")
 internal const val ISLAND_DROP_TAG = "island_drop"
 private const val CARD_RADIUS_DP = 28
-private val CardShape = RoundedCornerShape(CARD_RADIUS_DP.dp)

@@ -83,7 +83,7 @@ class NotificationReplyRequestTest {
         AgentRuntimeResultStore.add(context, AgentRuntimeWire.CompletedRun(
             handoff.copy(id = alreadyAppliedId), AgentRuntimeWire.RunResult(alreadyAppliedId, true, "已写入"), 0L,
         ))
-        val appliedRow = dao.runtimeResultRows().single { it.runId == alreadyAppliedId }
+        val appliedRow = checkNotNull(dao.runtimeResultRow(alreadyAppliedId))
         dao.upsertRuntimeResultRow(appliedRow.copy(transcriptJson = missingChunk))
         val state = AgentChatHomeUiState(messages = emptyList(), input = "", isStreaming = false,
             thinkingEnabled = false, history = history.take(1), appliedRuntimeRunIds = listOf(alreadyAppliedId))
@@ -157,14 +157,11 @@ class NotificationReplyRequestTest {
             other, emptyList(), AgentRuntimeWire.RunResult(other.id, true, "其他归档"), 4L,
         ))
         val dao = EtaDatabase.get(context).runtimeRunDao()
-        val unrelatedPending = dao.runtimeResultRows().single { it.runId == other.id }
+        val unrelatedPending = checkNotNull(dao.runtimeResultRow(other.id))
         dao.upsertRuntimeResultRow(unrelatedPending.copy(transcriptJson = missingChunk))
-        val archives = dao.archivedRunRows()
-        val unrelatedArchive = archives.single { it.run.archiveRunId == other.id }
-        dao.upsertArchivedRunRow(unrelatedArchive.run.copy(transcriptJson = missingChunk))
-        val duplicateArchive = archives.single { it.run.archiveRunId == latest.id }
-        dao.upsertArchivedRunRow(duplicateArchive.run.copy(transcriptJson = missingChunk))
-        val unusedEvent = archives.single { it.run.archiveRunId == older.id }.events.single()
+        dao.upsertArchivedRunRow(checkNotNull(dao.archivedRunRow(other.id)).copy(transcriptJson = missingChunk))
+        dao.upsertArchivedRunRow(checkNotNull(dao.archivedRunRow(latest.id)).copy(transcriptJson = missingChunk))
+        val unusedEvent = dao.archivedEventRows(older.id).single()
         dao.insertArchivedEventRow(unusedEvent.copy(eventJson = missingChunk))
 
         val conversation = AgentConversationIdentity.fromHandoff(older, older.id)

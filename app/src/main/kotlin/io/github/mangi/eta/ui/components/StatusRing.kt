@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -45,7 +44,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun TaskVisualStatus.color(): Color = when (this) {
@@ -135,27 +133,21 @@ private fun StatusGlyph(status: TaskVisualStatus, animate: Boolean, monochrome: 
     val transition = if (animate) rememberInfiniteTransition(label = "eta_status_running") else null
     val rotation = transition?.animateFloat(0f, 360f,
         infiniteRepeatable(tween(motion.ringRotationMillis, easing = LinearEasing)), label = "eta_status_rotation")
-    val aurora = transition?.animateFloat(0f, 360f,
-        infiniteRepeatable(tween(motion.auroraMillis, easing = LinearEasing)), label = "eta_status_aurora")
+    val breath = transition?.animateFloat(0f, 1f,
+        infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "eta_status_breath")
     Box(Modifier.fillMaxSize().drawWithCache {
         val stroke = 2.dp.toPx().coerceAtMost(size.minDimension / 6f)
         val radius = (size.minDimension - stroke) / 2f
         val center = Offset(size.width / 2f, size.height / 2f)
         val origin = center - Offset(radius, radius)
         val arcSize = Size(radius * 2, radius * 2)
-        val radians = Math.toRadians(colors.aurora.angleDegrees.toDouble())
-        val direction = Offset(sin(radians).toFloat(), -cos(radians).toFloat()) * radius
-        val brush = monochrome?.let { SolidColor(it) } ?: Brush.linearGradient(*colors.aurora.stops,
-            start = center - direction, end = center + direction)
+        // 头要比尾巴显眼：深色底上头更亮，浅色底上头更深。
+        val (bright, deep) = colors.aurora.honey to colors.aurora.rose
+        val comet = CometRing(monochrome ?: if (colors.isDark) deep else bright, monochrome ?: if (colors.isDark) bright else deep,
+            (monochrome ?: colors.textPrimary).copy(alpha = 0.10f), center, radius, stroke)
         onDrawBehind {
             when (status) {
-                TaskVisualStatus.Running -> {
-                    val phase = aurora?.value ?: 0f
-                    rotate(phase) {
-                        drawArc(brush, (rotation?.value ?: 0f) - phase - 90f, 270f, false,
-                            origin, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                    }
-                }
+                TaskVisualStatus.Running -> with(comet) { draw(rotation?.value ?: 0f, breath?.value ?: CometRing.STILL) }
                 TaskVisualStatus.Queued -> repeat(8) { index ->
                     drawArc(color, index * 45f, 24f, false, origin, arcSize,
                         style = Stroke(stroke, cap = StrokeCap.Round))
@@ -185,6 +177,41 @@ private fun StatusGlyph(status: TaskVisualStatus, animate: Boolean, monochrome: 
             }
         }
     })
+}
+
+/**
+ * 运行中的圆环（2026122301 重做）：一圈很淡的轨道，上面一颗拖着尾巴的光——头亮尾淡，转着的同时慢慢伸长、收短。
+ * 伸长时头往前赶、尾巴拖后，收短时尾巴追上来，快慢是连着变的，不会一顿一顿。
+ * 颜色只建一次，每一帧只改转多少度、画多长。
+ */
+internal class CometRing(tail: Color, head: Color, private val track: Color, private val center: Offset, private val radius: Float,
+    private val width: Float) {
+    // 渐变从尾巴（透明）到头（最亮）绕一圈；头停在 HEAD 度，留一点给圆头，接缝藏在头的前面。
+    private val brush = Brush.sweepGradient(0f to tail.copy(alpha = 0f), 0.22f to tail.copy(alpha = 0f), 0.62f to tail.copy(alpha = tail.alpha * 0.75f),
+        HEAD / 360f to head, 0.985f to head, 1f to head.copy(alpha = 0f), center = center)
+    private val stroke = Stroke(width, cap = StrokeCap.Round)
+    private val line = Stroke(width)
+    private val origin = center - Offset(radius, radius)
+    private val arc = Size(radius * 2, radius * 2)
+
+    /** [turn] 转到多少度，[breath] 一伸一缩走到哪（0 到 1 是一个来回）。 */
+    fun DrawScope.draw(turn: Float, breath: Float) {
+        val wave = (1f - cos(breath * 2 * Math.PI).toFloat()) / 2
+        val length = SHORT + (LONG - SHORT) * wave
+        drawCircle(track, radius, center, style = line)
+        // 以这段弧的中点为准匀速转：伸长时两头各让一半，头和尾的快慢自然错开。
+        rotate(turn - 90f + length / 2 - HEAD, center) {
+            drawArc(brush, HEAD - length, length, false, origin, arc, style = stroke)
+        }
+    }
+
+    companion object {
+        /** 减弱动效时停在伸到最长的样子。 */
+        const val STILL = 0.5f
+        private const val HEAD = 336f
+        private const val SHORT = 70f
+        private const val LONG = 250f
+    }
 }
 
 private fun DrawScope.glyphLine(color: Color, width: Float, x1: Float, y1: Float, x2: Float, y2: Float) {

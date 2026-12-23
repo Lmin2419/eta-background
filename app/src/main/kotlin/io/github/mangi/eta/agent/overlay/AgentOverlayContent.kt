@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.ComposerButtonFace
+import io.github.mangi.eta.ui.components.ComposerButtonTone
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -22,6 +24,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +45,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -83,6 +89,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -262,13 +271,17 @@ internal fun screenEdgePath(width: Float, height: Float, corners: ScreenCornerRa
     }.asAndroidPath()
 }
 
-/** 补充一句：和「补充」那条入口同一个位置、同一副样子，右端就是发送；左边 ✕ 退出。 */
+/**
+ * 补充一句：和「补充」那条入口同一个位置、同一副样子；左边 ✕ 退出，右边是和对话页同一颗发送键（2026122301）。
+ * 键盘上也有发送键。[paused] 时提示写明发出去就接着做。
+ */
 @Composable
 internal fun OverlaySupplementInput(
     value: String,
     onValueChange: (String) -> Unit,
     onCancel: () -> Unit,
     onSend: () -> Unit,
+    paused: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -281,31 +294,38 @@ internal fun OverlaySupplementInput(
         keyboard?.show()
     }
 
+    val ready = value.isNotBlank()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         EtaIconButton(onClick = onCancel) {
             Icon(EtaSymbols.Close, stringResource(R.string.action_cancel), Modifier.size(20.dp), tint = colors.textSecondary)
         }
         Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(colors.controlFill).padding(start = 16.dp),
+            Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(colors.controlFill).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             Box(Modifier.weight(1f).heightIn(min = 48.dp, max = 112.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                 if (value.isBlank()) {
-                    Text(stringResource(R.string.overlay_supplement_prompt), color = colors.textSecondary, style = type, maxLines = 1)
+                    Text(stringResource(if (paused) R.string.overlay_supplement_prompt_paused else R.string.overlay_supplement_prompt), color = colors.textSecondary, style = type, maxLines = 1)
                 }
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                     textStyle = type.copy(color = colors.textPrimary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (ready) onSend() }),
                     cursorBrush = SolidColor(colors.accent),
                     maxLines = 4,
                 )
             }
-            EtaIconButton(onClick = onSend, enabled = value.isNotBlank(), backgroundColor = colors.primaryButton) {
-                Icon(EtaSymbols.Send, stringResource(R.string.overlay_send), Modifier.size(20.dp), tint = colors.onPrimaryButton)
-            }
+        }
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val send = stringResource(R.string.overlay_send)
+        Box(Modifier.padding(start = 4.dp).size(48.dp).semantics { contentDescription = send }
+            .clickable(interaction, indication = null, enabled = ready, role = Role.Button, onClick = onSend),
+            contentAlignment = Alignment.Center) {
+            ComposerButtonFace(EtaSymbols.ArrowUpward, if (ready) ComposerButtonTone.Primary else ComposerButtonTone.Disabled, pressed)
         }
     }
 }

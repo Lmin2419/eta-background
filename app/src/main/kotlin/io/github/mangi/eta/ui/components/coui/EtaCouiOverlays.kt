@@ -38,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
@@ -82,19 +81,16 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
 /*
- * 15 号方案第 0–1 期：菜单、对话框、输入对话框换成 Miuix 液态玻璃（GlassPopup / GlassDialog）。
+ * 15 号方案第 0–1 期：对话框、输入对话框用 Miuix 的 GlassDialog；菜单 2026122301 起自己画实色底板（[EtaMenuPanel]）。
  *
  * [EtaCouiOverlayRoot] 放在应用最外层：它是根上的 Miuix Scaffold（Miuix 弹窗画在它的弹层宿主上），
- * 整页内容的采样源按需录制——只有弹窗、菜单正在取用时才录（[EtaDemandSceneBackdrop]），平时不多录一遍整屏。
+ * 整页内容的采样源按需录制——只有弹窗正在取用时才录（[EtaDemandSceneBackdrop]），平时不多录一遍整屏。
  * 菜单在调用处不放任何布局节点，由宿主里的菜单层画出来（在弹窗之上，弹窗里打开的下拉菜单也看得见）。
  *
  * 名字沿用 14.4 的 `EtaCoui*`，调用处不用改；COUI 2.1.0 的弹层已全部退役。
@@ -132,11 +128,11 @@ internal fun EtaCouiOverlayRoot(blurEnabled: Boolean, content: @Composable (page
     val popups = remember { EtaPopupActivity() }
     val menuHost = remember { EtaCouiMenuHost() }
     if (scene != null) {
-        val capture = popups.active || menuHost.requests.isNotEmpty() || demand.users > 0 || scene.isActive
+        val capture = popups.active || demand.users > 0 || scene.isActive
         SideEffect { scene.setDelegateAttached(capture) }
         LaunchedEffect(scene, scene.isActive, capture) {
             // 弹层都收起后，采样源再空闲一会儿（没人取用）就停止录制。
-            while (scene.isActive && !popups.active && menuHost.requests.isEmpty() && demand.users == 0) {
+            while (scene.isActive && !popups.active && demand.users == 0) {
                 delay(250L)
                 scene.refreshIdleState()
             }
@@ -161,7 +157,7 @@ internal fun EtaCouiOverlayRoot(blurEnabled: Boolean, content: @Composable (page
             LocalEtaCouiMenuHost provides menuHost,
         ) {
             content(if (delegate != null && scene != null) Modifier.recordWhen(delegate) {
-                popups.active || menuHost.requests.isNotEmpty() || demand.users > 0 || scene.isActive
+                popups.active || demand.users > 0 || scene.isActive
             } else Modifier)
         }
     }
@@ -323,7 +319,7 @@ internal class EtaCouiMenuHost {
 }
 
 /**
- * 玻璃弹出菜单：从 [anchor] 处弹出，背后的页面透过玻璃；危险项用警示色。
+ * 弹出菜单：从 [anchor] 处弹出，底板见 [EtaMenuPanel]；危险项用警示色。
  * 调用处不放任何布局节点（有的父布局按子节点顺序摆放），菜单由根上的菜单层画出来。
  */
 @Composable
@@ -361,7 +357,6 @@ internal fun EtaCouiMenu(
 @Composable
 private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
     if (host.requests.isEmpty()) return
-    val backdrop = etaOverlayBackdrop()
     Box(Modifier.fillMaxSize()) {
         for (request in host.requests) key(request) {
             LaunchedEffect(request.show) {
@@ -371,17 +366,12 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
                 }
             }
             val anchor = request.anchor
-            GlassPopup(
+            EtaMenuPanel(
                 show = request.show,
-                onDismissRequest = { request.onDismiss() },
-                anchorBounds = anchor?.bounds ?: Rect.Zero,
-                backdrop = backdrop,
-                // 本机测试（软件绘制）画不了玻璃的阴影和边缘高光着色器，退回实色面板。
-                visuals = if (EtaCouiSupport.liquidControls && !EtaTheme.colors.increasedContrast) GlassPopupDefaults.visuals()
-                    else GlassPopupDefaults.visuals(stroke = null, shadow = null, material = null),
-                horizontalAlignment = if (anchor?.alignEnd != false) Alignment.End else Alignment.Start,
-                // 2026120401：默认 200–288 宽对两三个字的菜单太大，收成 160–240。
-                sizing = GlassPopupSizing(minWidth = EtaGlassTokens.MenuMinWidth, maxWidth = EtaGlassTokens.MenuMaxWidth),
+                anchor = anchor?.bounds ?: Rect.Zero,
+                alignEnd = anchor?.alignEnd != false,
+                dim = remember(anchor) { anchor?.touchedLargeItem == true },
+                onDismiss = { request.onDismiss() },
             ) {
                 // Miuix 的条目字号取 body1（16）/body2（14），菜单里换成小一号的 menuItem（15）/menuSummary（12）。
                 val styles = MiuixTheme.textStyles

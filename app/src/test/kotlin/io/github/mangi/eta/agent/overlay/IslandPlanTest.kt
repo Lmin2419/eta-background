@@ -71,11 +71,10 @@ class IslandPlanTest {
                     val drop = shape.drop ?: continue
                     if (drop.top + plan.top < 126 - 6) assertTrue("还在状态栏里时不比岛宽 $t $drop",
                         drop.left >= small.left && drop.right <= small.right)
-                    assertTrue(shape.neck in 0f..1f)
+                    assertTrue("和岛连着 $t", drop.top <= maxOf(shape.island.bottom, plan.dropTop.toFloat()) && drop.left <= shape.island.left && drop.right >= shape.island.right)
                 }
             }
             val card = plan.shape(wing, 1f, IntSize.Zero, 0f, IntSize(plan.cardWidth, 700), 1f, 70f)
-            assertEquals("落稳后和岛断开", 0f, card.neck)
             assertEquals(androidx.compose.ui.geometry.Rect(plan.card.left.toFloat(), plan.dropTop.toFloat(), plan.card.right.toFloat(), plan.dropTop + 700f), card.drop)
         }
     }

@@ -229,6 +229,7 @@ internal fun AgentOverlayCapsule(
                         val text = supplementText.trim()
                         if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
                     },
+                    paused = phase == AgentOverlayPhase.PAUSED,
                 )
             } else {
                 // 只有一件事时标题已经写着它了，不再列一遍。

@@ -815,6 +815,51 @@ class AgentRuntimeScreenOnTest {
         }
     }
 
+    /** 2026-12-23 用户反馈：悬浮窗里暂停，又输入一句话，发不出去——话其实收下了，任务却一直停着，卡片也不变。 */
+    @Test
+    fun aNoteSentWhilePausedResumesTheTaskAndSaysSo() {
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            for (ownsGui in listOf(true, false)) {
+                val run = service.registerRun("paused-$ownsGui", ownsGui)
+                service.setField("displayedRun", run)
+                service.invokeForRun("requestPause", run.runId)
+                assertTrue(run.session.controller.isPaused)
+                service.supplement(run.runId, " 改成热的 ")
+                assertFalse("接着做", run.session.controller.isPaused)
+                assertEquals(AgentOverlayPhase.RUNNING, run.overlayState.phase)
+                assertEquals(AgentOverlayStatus.SupplementReceived, run.overlayState.status)
+                assertEquals(AgentOverlayStatus.SupplementReceived, service.field<MutableState<AgentOverlayState>>("state").value.status)
+                assertEquals("改成热的", run.session.controller.pollSteeringMessage())
+                guiRuns.forEach { it.close() }
+                run.session.controller.cancel()
+                service.field<RuntimeRunRegistry>("runs").finish(run.runId, run.session)
+            }
+        } finally { controller.destroy() }
+    }
+
+    /** 正在收尾、这一轮已经收不下的话要留着，做完接着用它跑，不能丢。 */
+    @Test
+    fun aNoteThatComesTooLateIsKeptForTheNextTurn() {
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            val run = service.registerRun("late-note", ownsGui = false)
+            service.setField("displayedRun", run)
+            assertNull(run.session.controller.pollSteeringOrSeal())
+            service.supplement(run.runId, "再加一份")
+            service.supplement(run.runId, "少糖")
+            assertEquals("再加一份\n少糖", run.takeNextTurn())
+            assertNull(run.takeNextTurn())
+        } finally { controller.destroy() }
+    }
+
+    private fun AgentRuntimeService.supplement(runId: String, text: String) {
+        AgentRuntimeService::class.java.getDeclaredMethod("requestSupplement", String::class.java, String::class.java)
+            .apply { isAccessible = true }.invoke(this, runId, text)
+    }
+
     private fun AgentRuntimeService.assertTaskStatuses(expected: Map<String, AgentOverlayStatus>) {
         invoke("publishExecutionState")
         shadowOf(Looper.getMainLooper()).idle()

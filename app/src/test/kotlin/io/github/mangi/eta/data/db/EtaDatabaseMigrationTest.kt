@@ -73,12 +73,12 @@ class EtaDatabaseMigrationTest {
             .build()
         try {
             val result = runBlocking(Dispatchers.IO) {
-                database.runtimeRunDao().runtimeResults().single()
+                database.runtimeRunDao().run { runtimeResult(pendingResultHeaders(8).single().runId)!! }
             }
             assertEquals("", result.contextSnapshotJson)
             assertEquals("chat", result.operation)
             val archive = runBlocking(Dispatchers.IO) {
-                database.runtimeRunDao().archivedRuns().single().run
+                database.runtimeRunDao().run { archivedRun(archivedRunHeaders().single().archiveRunId)!!.run }
             }
             val conversations = runBlocking(Dispatchers.IO) {
                 database.conversationDao().conversations()

@@ -172,4 +172,45 @@ class AgentRunArchiveStoreTest {
 
         assertEquals(emptyList<AgentRunArchiveStore.ArchivedRun>(), AgentRunArchiveStore.list(context))
     }
+
+    /** 2026122301：头部里没有正文和事件；某一条坏了也不影响列出来，要读到那一条才知道。 */
+    @Test
+    fun headersDoNotTouchTheStoredText() = kotlinx.coroutines.runBlocking {
+        val payload = AgentExternalArchivePayload("请求", "session", "外部入口").toJson()
+        repeat(3) { index ->
+            AgentRunArchiveStore.add(context, AgentRunArchiveStore.ArchivedRun(
+                AgentRuntimeWire.EntryHandoff("run-$index", "external_test", payload),
+                listOf(AgentEvent.RunFinished(round = 1, contentChars = 4)),
+                AgentRuntimeWire.RunResult("run-$index", true, "长".repeat(40_000)), createdAt = index.toLong()))
+        }
+        EtaDatabase.get(context).openHelper.writableDatabase.execSQL("DELETE FROM agent_text_chunks WHERE owner_id = 'run-1'")
+
+        val headers = AgentRunArchiveStore.headers(context)
+        assertEquals(listOf("run-0", "run-1", "run-2"), headers.map { it.archiveRunId })
+        assertEquals(payload, headers.first().handoffPayload)
+        assertEquals(40_000, AgentRunArchiveStore.read(context, "run-2")?.result?.content?.length)
+        assertEquals(1, AgentRunArchiveStore.read(context, "run-2")?.events?.size)
+        assertNull(AgentRunArchiveStore.read(context, "gone"))
+        assertEquals("History payload chunk missing", runCatching { AgentRunArchiveStore.read(context, "run-1") }.exceptionOrNull()?.message)
+    }
+
+    /** 任务页列完成的任务：用时照样写得出来，但不读回正文（这里正文已经坏了也不影响）。 */
+    @Test
+    fun taskListReadsTimingWithoutTheTranscript() = kotlinx.coroutines.runBlocking {
+        val summary = AgentRunTiming(object : io.github.mangi.eta.core.AgentLogger {
+            override fun debug(message: () -> String) = Unit
+            override fun info(message: String) = Unit
+            override fun warn(message: String) = Unit
+            override fun error(message: String, throwable: Throwable?) = Unit
+        }).finish()
+        AgentRunArchiveStore.add(context, AgentRunArchiveStore.ArchivedRun(
+            AgentRuntimeWire.EntryHandoff("timed", "external_test", AgentExternalArchivePayload("请求", "session", "每天的新闻").toJson()),
+            listOf(AgentEvent.RunPerformance(summary), AgentEvent.RunFinished(round = 1, contentChars = 4)),
+            AgentRuntimeWire.RunResult("timed", true, "长".repeat(40_000)), createdAt = 5L))
+        EtaDatabase.get(context).openHelper.writableDatabase.execSQL("DELETE FROM agent_text_chunks")
+        val row = io.github.mangi.eta.ui.screens.tasks.loadCompletedTasks(context).single()
+        assertEquals("每天的新闻", row.title)
+        assertEquals(summary.elapsedMs, row.durationMs)
+        assertEquals("session", row.archiveConversationKey)
+    }
 }

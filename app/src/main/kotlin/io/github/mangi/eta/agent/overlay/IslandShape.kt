@@ -1,7 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -10,26 +9,26 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.lerp
 
 /**
- * 某一刻岛的样子，横坐标从窗口中线量起。
+ * 某一刻岛的样子，横坐标从窗口中线量起。岛和它长出来的那一块始终是同一块黑，中间不断开。
  *
- * @param drop 滴下来的那一块；还缩在岛里时为 null
- * @param neck 岛和它之间还连着多少：1 完全连着，0 已经断开
+ * @param drop 从岛的下沿长出来的那一块；还缩在岛里时为 null。它的上边在状态栏里时一定和岛一样宽
+ * @param radius [drop] 下面两个角的圆角
  */
-internal data class IslandShape(val island: Rect, val drop: Rect?, val neck: Float, val radius: Float)
+internal data class IslandShape(val island: Rect, val drop: Rect?, val radius: Float)
 
 /**
- * [born] 岛从摄像头里往两边长出来；[said] 滴出一句话；[open] 滴出整张卡片。都是 0 到 1，弹簧可以冲过一点。
+ * [born] 岛从摄像头里往两边长出来；[said] 长出一句话；[open] 长出整张卡片。都是 0 到 1，弹簧可以冲过一点。
  * [bulge] 手指按着时岛鼓起来一点。
  *
- * 滴下来分三段，中间没有停顿：先从岛的下沿鼓出来（还和岛一样窄），越过状态栏时细脖子断开，落稳了才往两边张开。
- * 顺序不能换——在状态栏里就张开，会盖住时间和图标（2026-12-22 用户反馈）。
+ * 2026122301 起岛和卡片连成一块（用户反馈「大窗和悬浮窗分开了，不优雅」）：岛先原样往下伸，伸过状态栏以后往两边化开，
+ * 高和宽一起长；收起时原路缩回去。状态栏那一截永远只有岛那么宽，时间和图标盖不到（2026-12-22 用户反馈）。
  */
 internal fun IslandPlan.shape(wing: Int, born: Float, line: IntSize, said: Float, card: IntSize, open: Float, radius: Float,
     bulge: Float = 0f): IslandShape {
@@ -37,77 +36,98 @@ internal fun IslandPlan.shape(wing: Int, born: Float, line: IntSize, said: Float
     val swell = bulge * 3 * density
     val island = Rect(lerp(seed.left, small.left, born) - swell, 0f, lerp(seed.right, small.right, born) + swell, band + swell / 2)
     val drops = listOfNotNull(
-        dropOf(small, line, said).takeIf { said > 0f && line.height > 0 },
-        dropOf(small, card, open).takeIf { open > 0f && card.height > 0 },
+        dropOf(island, line, said).takeIf { said > 0f && line.height > 0 },
+        dropOf(island, card, open).takeIf { open > 0f && card.height > 0 },
     )
-    if (drops.isEmpty()) return IslandShape(island, null, 0f, 0f)
-    // 正说着话时点开：两滴并成一滴，从那句话的大小长成卡片，不先缩回去。
+    if (drops.isEmpty()) return IslandShape(island, null, 0f)
+    // 正说着话时点开：从那句话的大小接着长成卡片，不先缩回去。
     val drop = Rect(drops.minOf { it.left }, drops.maxOf { it.top }, drops.maxOf { it.right }, drops.maxOf { it.bottom })
-    val neck = 1f - ((drop.top - band) / (dropTop - band)).coerceIn(0f, 1f)
-    return IslandShape(island, drop, neck, minOf(radius, drop.height / 2))
+    // 刚伸出来时下面还是岛自己的圆头，长高了再过渡到卡片的圆角。
+    return IslandShape(island, drop, minOf(radius, maxOf(island.height / 2, drop.height / 2)))
 }
 
-private fun IslandPlan.dropOf(small: IslandSpan, size: IntSize, progress: Float): Rect {
-    val fall = smooth((progress - 0.05f) / 0.45f)
-    val grow = ((progress - 0.28f) / 0.72f).coerceAtLeast(0f)
-    val spread = ((progress - 0.45f) / 0.55f).coerceAtLeast(0f)
-    val top = lerp(band * 0.1f, dropTop.toFloat(), fall)
-    val height = lerp(band * 0.8f, size.height.toFloat(), grow)
+private fun IslandPlan.dropOf(island: Rect, size: IntSize, progress: Float): Rect {
+    val bottom = lerp(island.bottom, (dropTop + size.height).toFloat(), progress)
+    // 露出状态栏的部分够放下岛的圆头了，才往两边化开。
+    val head = dropTop + island.height / 2
+    val start = ((head - island.bottom) / (dropTop + size.height - island.bottom)).coerceIn(0f, 0.95f)
+    val spread = ((progress - start) / (1 - start)).coerceAtLeast(0f)
+    if (bottom <= dropTop) return Rect(island.left, island.bottom, island.right, bottom)
     val end = under(size.width)
-    val narrow = small.width * NARROW
-    val width = lerp(narrow, end.width.toFloat(), spread)
-    val center = lerp(holeX.toFloat(), (end.left + end.right) / 2f, spread)
-    return Rect(center - width / 2, top, center + width / 2, top + height)
+    return Rect(lerp(island.left, end.left.toFloat(), spread), dropTop.toFloat(), lerp(island.right, end.right.toFloat(), spread), bottom)
 }
 
-/** 刚鼓出来时占岛的几成宽：两边落在岛下沿的平直段上，接缝才圆得起来。 */
-private const val NARROW = 0.58f
-
-private fun smooth(value: Float): Float = value.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
-
-/** [middle] 是窗口中线在画布上的位置。 */
+/** [middle] 是窗口中线在画布上的位置。[edge] 是张开以后沿着整块轮廓的一道细边，后面的应用也是黑底时还看得出它在哪。 */
 internal fun DrawScope.drawIsland(shape: IslandShape, middle: Float, fill: Color, edge: Color, scratch: Path) {
     val island = shape.island.translate(middle, 0f)
-    drawRoundRect(fill, island.topLeft, island.size, CornerRadius(island.height / 2))
-    val drop = shape.drop?.translate(middle, 0f) ?: return
-    val x = (island.center.x + drop.center.x) / 2
-    val foot = island.bottom - 0.5f
-    if (drop.top <= island.bottom) {
-        // 还没离开岛：从下沿鼓出一个水滴，两边平滑接回岛上，没有接缝。
-        if (drop.bottom <= foot) return
-        val half = drop.width / 2 + 6 * density
-        scratch.reset()
-        scratch.moveTo(x - half, foot)
-        scratch.cubicTo(x - half * 0.55f, foot, x - half * 0.8f, drop.bottom, x, drop.bottom)
-        scratch.cubicTo(x + half * 0.8f, drop.bottom, x + half * 0.55f, foot, x + half, foot)
-        scratch.close()
-        drawPath(scratch, fill)
+    val drop = shape.drop?.translate(middle, 0f)
+    if (drop == null) {
+        drawRoundRect(fill, island.topLeft, island.size, CornerRadius(island.height / 2))
         return
     }
-    drawRoundRect(fill, drop.topLeft, drop.size, CornerRadius(shape.radius))
-    if (shape.neck > 0.12f) {
-        // 刚离开：一根细脖子连着，两头张开，越拉越细，最后断掉。
-        val reach = drop.width / 2 * 0.7f
-        val waist = reach * shape.neck * shape.neck
-        val middleY = (foot + drop.top) / 2
-        val end = drop.top + shape.radius * 0.3f
-        scratch.reset()
-        scratch.moveTo(x - waist - 5 * density, foot)
-        scratch.quadraticTo(x - waist, foot, x - waist, middleY)
-        scratch.quadraticTo(x - waist, drop.top, x - reach, end)
-        scratch.lineTo(x + reach, end)
-        scratch.quadraticTo(x + waist, drop.top, x + waist, middleY)
-        scratch.quadraticTo(x + waist, foot, x + waist + 5 * density, foot)
-        scratch.close()
-        drawPath(scratch, fill)
-    }
-    // 断开以后描一道很淡的边：后面的应用也是黑底时还看得出卡片在哪。
-    val line = 0.75f * density
-    if (shape.neck < 0.5f) drawRoundRect(edge.copy(alpha = edge.alpha * (1f - 2 * shape.neck)), drop.topLeft + Offset(line / 2, line / 2),
-        Size((drop.width - line).coerceAtLeast(0f), (drop.height - line).coerceAtLeast(0f)), CornerRadius(shape.radius), Stroke(line))
+    val shown = (maxOf(drop.right - island.right, island.left - drop.left) / (32 * density)).coerceIn(0f, 1f)
+    // 先用边的颜色画一遍，再缩进一点用黑色盖住：两遍都是实色，几块拼在一起也没有接缝。
+    if (shown > 0f) {
+        drawJoined(island, drop, shape.radius, 0f, lerp(fill, edge, shown), scratch)
+        drawJoined(island, drop, shape.radius, 0.75f * density, fill, scratch)
+    } else drawJoined(island, drop, shape.radius, 0f, fill, scratch)
 }
 
-/** 里面的字按水滴这会儿的样子裁：还没张开时不会露到外面。 */
+/**
+ * 一整块：上面是岛（圆头朝上、直着往下），下面是卡片，相接的两个内角用一段弧化开。[inset] 往里缩多少。
+ * 拆成几个圆角矩形和两小块弧来画，不画一条大路径：圆角矩形显卡直接画，大路径每一帧都要先在处理器上描一遍。
+ */
+private fun DrawScope.drawJoined(island: Rect, drop: Rect, radius: Float, inset: Float, fill: Color, scratch: Path) {
+    val head = island.height / 2 - inset
+    val stemLeft = island.left + inset
+    val stemRight = island.right - inset
+    val left = minOf(drop.left + inset, stemLeft)
+    val right = maxOf(drop.right - inset, stemRight)
+    val bottom = drop.bottom - inset
+    val reachLeft = stemLeft - left
+    val reachRight = right - stemRight
+    if (reachLeft <= 0.5f && reachRight <= 0.5f) {
+        // 还没往两边张开：就是岛被拉长了一截。
+        drawRoundRect(fill, androidx.compose.ui.geometry.Offset(stemLeft, inset), Size(stemRight - stemLeft, bottom - inset), CornerRadius(head))
+        return
+    }
+    val top = drop.top + inset
+    val low = (radius - inset).coerceIn(0f, bottom - top)
+    // 肩膀的圆角跟着张开的宽度长大，和下面那段弧各占一份，谁也不压谁。
+    fun shoulder(reach: Float) = minOf(radius - inset, reach * 0.6f, bottom - top - low).coerceAtLeast(0f)
+    fun flare(reach: Float) = minOf(FLARE_DP * density, reach * 0.4f) + inset
+    drawBlock(fill, scratch, RoundRect(stemLeft, inset, stemRight, top + 1f, CornerRadius(head), CornerRadius(head), CornerRadius.Zero, CornerRadius.Zero))
+    drawBlock(fill, scratch, RoundRect(left, top, right, bottom,
+        CornerRadius(shoulder(reachLeft)), CornerRadius(shoulder(reachRight)), CornerRadius(low), CornerRadius(low)))
+    val rise = minOf(RISE_DP * density + inset, top - head - inset).coerceAtLeast(0f)
+    drawFlare(fill, scratch, stemRight, top, flare(reachRight), rise, 1f)
+    drawFlare(fill, scratch, stemLeft, top, flare(reachLeft), rise, -1f)
+}
+
+private fun DrawScope.drawBlock(fill: Color, scratch: Path, block: RoundRect) {
+    scratch.reset()
+    scratch.addRoundRect(block)
+    drawPath(scratch, fill)
+}
+
+/** 岛的侧边和卡片上沿之间的内角：竖着离开、横着到达，像水滴化开。 */
+private fun DrawScope.drawFlare(fill: Color, scratch: Path, x: Float, y: Float, reach: Float, rise: Float, side: Float) {
+    if (reach <= 0.5f || rise <= 0.5f) return
+    scratch.reset()
+    scratch.moveTo(x - side, y - rise)
+    scratch.lineTo(x, y - rise)
+    scratch.cubicTo(x, y - rise * 0.38f, x + side * reach * 0.38f, y, x + side * reach, y)
+    scratch.lineTo(x + side * reach, y + 1f)
+    scratch.lineTo(x - side, y + 1f)
+    scratch.close()
+    drawPath(scratch, fill)
+}
+
+/** 内角那段弧往外伸多远、往上爬多高：最高也只到状态栏最下面那一点，碰不到时间和图标。 */
+private const val FLARE_DP = 18
+private const val RISE_DP = 11
+
+/** 里面的字按这一块这会儿的样子裁：还没张开时不会露到外面。 */
 internal data class DropClip(val bounds: Rect, val radius: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Rounded(RoundRect(bounds, CornerRadius(radius)))

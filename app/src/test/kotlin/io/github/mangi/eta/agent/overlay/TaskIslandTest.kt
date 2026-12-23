@@ -138,6 +138,8 @@ class TaskIslandTest {
 
     private val state = mutableStateOf(AgentOverlayState.Initial)
     private val open = mutableStateOf(false)
+    /** 从卡片里发出去的话。 */
+    private val sent = mutableListOf<String>()
     private val fullscreen = mutableStateOf(false)
     private val tasks = listOf(OverlayTaskItem("a", "帮我点一杯冰拿铁送到公司"))
 
@@ -154,7 +156,7 @@ class TaskIslandTest {
         press = frame::prime
         content.value = {
             AgentOverlayCapsule(state.value, open.value, false, { if (!open.value) frame.open(); open.value = !open.value },
-                { if (!open.value) frame.settled() }, {}, {}, {}, {}, {}, tasks = tasks, selectedTaskId = "a",
+                { if (!open.value) frame.settled() }, {}, {}, {}, {}, { sent += it }, tasks = tasks, selectedTaskId = "a",
                 onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandPress = frame::prime, onIslandTouchable = { touch.value = it }, onCalibrate = {},
                 fullscreen = fullscreen.value, onTucked = { hidden -> if (hidden) open.value = false; frame.tuck(hidden) })
         }
@@ -190,12 +192,28 @@ class TaskIslandTest {
         assertTrue("装得下卡片", window.value.height >= card.bottom - plan.top)
         assertEquals("接触摸的只有岛和卡片", 2, touch.value.size)
         assertTrue("卡片能用了", stop() != null)
+        joined("展开以后")
+        assertEquals("相连的那一截也点得到", card.top, (touch.value.first().bottom + plan.top).toFloat(), 1f)
         toggle()
+        panel.advance(4)
+        joined("收到一半")
         walk(TASK_CAPSULE_TAG, "e-close", 90, listOf(4, 8, 12, 90))
         assertEquals(null, drop())
         assertEquals(rest.height, window.value.height.toFloat(), 5f)
         assertEquals("收起后只有岛接触摸", 1, touch.value.size)
         assertEquals("左右从头到尾没动过", 1, sizes.map { it.width }.distinct().size)
+    }
+
+    /** 2026-12-23 用户反馈「大窗和悬浮窗分开了」：从岛一直黑到卡片，中间不能露出后面的画面。 */
+    private fun joined(at: String) {
+        val box = island()
+        val card = drop()!!
+        val image = panel.bitmap().also(panel::draw)
+        for (x in listOf(box.left + 8, box.center.x + 40, box.right - 8)) for (y in (box.bottom - 4).toInt()..(card.top + 6).toInt()) {
+            val pixel = image.getPixel(x.toInt(), y)
+            val light = android.graphics.Color.red(pixel) + android.graphics.Color.green(pixel) + android.graphics.Color.blue(pixel)
+            assertTrue("$at 岛和卡片断开了：($x, $y) 亮度 $light", light < 60)
+        }
     }
 
     /** 手指真的按下、停一会儿、抬起。 */
@@ -218,6 +236,48 @@ class TaskIslandTest {
         tap(TASK_CAPSULE_TAG, "tap-again")
         walk(TASK_CAPSULE_TAG, "tap-close", 90, listOf(90))
         assertTrue("再点收起", !open.value && drop() == null)
+    }
+
+    @Test fun aSentenceTypedWhilePausedCanBeSent() {
+        phone()
+        panel.advance(100)
+        toggle(); panel.advance(80)
+        state.value = state.value.copy(phase = AgentOverlayPhase.PAUSED, status = AgentOverlayStatus.Paused)
+        panel.advance(20)
+        panel.capture("island-paused")
+        panel.nodes().first { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { "补充" in it } }
+            .config[SemanticsActions.OnClick].action!!.invoke()
+        panel.advance(40)
+        panel.capture("island-paused-typing-empty")
+        panel.nodes().first { it.config.getOrNull(SemanticsActions.SetText) != null }.config[SemanticsActions.SetText].action!!
+            .invoke(androidx.compose.ui.text.AnnotatedString("改成热的，少糖"))
+        panel.advance(40)
+        panel.capture("island-paused-typing")
+        val send = panel.nodes().first { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() == listOf("发送") }
+        assertTrue("够大，好点", send.boundsInRoot.width >= 48 * 2f - 1 && send.boundsInRoot.height >= 48 * 2f - 1)
+        send.config[SemanticsActions.OnClick].action!!.invoke()
+        panel.advance(40)
+        assertEquals(listOf("改成热的，少糖"), sent)
+        assertTrue("发完回到按钮那一排", panel.nodes().none { it.config.getOrNull(SemanticsActions.SetText) != null })
+    }
+
+    /** 键盘上的发送键也能发；没字时按了不算。 */
+    @Test fun theKeyboardSendKeyWorksToo() {
+        phone()
+        panel.advance(100)
+        toggle(); panel.advance(80)
+        panel.nodes().first { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { "补充" in it } }
+            .config[SemanticsActions.OnClick].action!!.invoke()
+        panel.advance(40)
+        fun field() = panel.nodes().first { it.config.getOrNull(SemanticsActions.SetText) != null }
+        field().config[SemanticsActions.OnImeAction].action!!.invoke()
+        panel.advance(20)
+        assertTrue(sent.isEmpty())
+        field().config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("快一点"))
+        panel.advance(10)
+        field().config[SemanticsActions.OnImeAction].action!!.invoke()
+        panel.advance(40)
+        assertEquals(listOf("快一点"), sent)
     }
 
     /** 按下又滑走：窗口过一会儿自己缩回去，不留一大块透明的在那儿。 */

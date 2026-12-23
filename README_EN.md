@@ -8,14 +8,14 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122210 · A full pass over the recent features: 20 small fixes**
+**3.3.5 · 2026122301 · Crash on launch fixed, talk to a paused task, island and card in one piece**
 
-- **Fixed**: dragging the reasoning slider back to its original stop was ignored; cancelling one-tap permissions reported a failure; the permission card stayed disabled after turning on Wi-Fi from quick settings; power-key wake asked to be confirmed again after every restart; the typing bar stopped appearing after being closed with an unsent draft.
-- **Update checks now look only at PANG's own builds**, not upstream Eta.
-- **Settings search** finds items inside second-level pages ("island", "wireless debugging", "side key"); several layouts at 200% font size are fixed.
+- **Crash fixed**: every launch used to load the full record of every past background task at once and could run out of memory; records are now read one at a time.
+- **A message sent while a task is paused resumes it with that message**; the floating card has a send button, and messages sent while a task is wrapping up are no longer lost.
+- **The long-press menu on conversations** now has a border and shadow; **the island and its card are one connected shape** that still leaves the clock and icons clear; the running ring is redrawn.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122210.apk](https://github.com/Lmin2419/eta-background/actions/runs/51174330686) · [Changelog](etax/README.md#release-2026122210)
+[Changelog](etax/README.md#release-2026122301)
 
 ## What this branch adds
 

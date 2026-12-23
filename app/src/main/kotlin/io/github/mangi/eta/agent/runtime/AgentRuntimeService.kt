@@ -837,6 +837,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         mainHandler.post {
             if (destroyed) return@post
             run.completedContext = completedContext
+            run.takeNextTurn()?.takeIf { result.ok && completedContext != null }?.let { text ->
+                continueCompleted(run, text)
+                return@post
+            }
             if (runs.all().any { !it.session.isTerminal }) {
                 publishExecutionState()
                 return@post
@@ -973,7 +977,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         runCatching {
             val msg = Message.obtain(null, AgentRuntimeWire.MSG_DRAIN_RESULTS_RESPONSE)
             msg.data = AgentRuntimeWire.completedRunsToBundle(
-                if (referencesOnly) AgentRuntimeResultStore.pendingPage(this) else AgentRuntimeResultStore.list(this).take(8)
+                if (referencesOnly) AgentRuntimeResultStore.pendingPage(this) else AgentRuntimeResultStore.list(this, 8)
             )
             replyTo?.send(msg)
         }.onFailure { throwable ->
@@ -1141,6 +1145,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
         val run = runId.takeIf(String::isNotBlank)?.let(runs::get)
         val event = if (run != null && text.isNotBlank()) run.supplement(text) else null
+        // 暂停时又说了一句，就是让它接着做；这一轮收不下也要先跑完，后面的消息才轮得到。
+        if (run != null && text.isNotBlank()) resumeIfPaused(run)
         if (run == null || event == null) {
             sendSteerResponse(runId, replyTo, accepted = false)
             return
@@ -1180,9 +1186,15 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         publishExecutionState()
     }
 
-    private fun requestResume() {
+    private fun requestResume() = resume(displayedRun?.takeIf { runs.contains(it) })
+
+    /** 用户在暂停时补充了一句：先把话交给任务，再恢复。用户自己正操作着屏幕时仍不抢（[resume] 会提醒）。 */
+    private fun resumeIfPaused(run: RuntimeRunRegistry.Run) {
+        if (!run.session.isTerminal && run.session.controller.isPaused) resume(run)
+    }
+
+    private fun resume(run: RuntimeRunRegistry.Run?) {
         if (!isMainDisplayOn() || getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
-        val run = displayedRun?.takeIf { runs.contains(it) }
         if (run == null || run.session.controller.isCancelled || guiControl.state.value.ownerRunId == run.runId) guiControl.resumeForUser()
         // A preview pauses the run directly. Retaining a GUI lease does not imply
         // GuiControlCoordinator owns that pause, so both authorities must be resumed.
@@ -1217,27 +1229,29 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun requestSupplement(runId: String?, text: String) {
         val supplementText = text.trim()
         if (supplementText.isBlank()) return
-        val run = displayedRun?.takeIf { it.runId == runId } ?: return
         setCapsuleInputMode(focusable = false)
-        runs.get(run.runId)?.let { active ->
+        // 只给说话时对着的那个任务：它已经结束移走了，也不能落到别的任务上。
+        val run = runId?.let(runs::get) ?: displayedRun?.takeIf { it.runId == runId } ?: return
+        runs.get(run.runId)?.takeUnless { it.session.isTerminal }?.let { active ->
             val event = active.supplement(supplementText)
-            if (event == null) {
-                if (!active.session.isTerminal) {
-                    state.value = state.value.copy(
-                        status = AgentOverlayStatus.Finishing,
-                    )
-                    return
-                }
-            } else {
-                AndroidAgentLogger.info(
-                    "Agent runtime supplement received: index=${event.index}, chars=${event.text.length}"
-                )
-                active.overlayState = active.overlayState.applyEvent(event)
-                state.value = active.overlayState
-                return
-            }
+            if (event == null) active.keepForNextTurn(supplementText)
+            else AndroidAgentLogger.info(
+                "Agent runtime supplement received: index=${event.index}, chars=${event.text.length}"
+            )
+            resumeIfPaused(active)
+            // 恢复被拒（用户正自己操作着）时仍是「已暂停」，话已经留下，继续后就会看到。
+            active.overlayState = active.overlayState.applyEvent(
+                event ?: AgentEvent.UserSupplementReceived(0, supplementText))
+            if (displayedRun === active) state.value = active.overlayState
+            return
         }
+        // 刚结束、收尾还没走完：留给收尾时接着跑。
+        if (run.completedContext == null) run.keepForNextTurn(supplementText)
+        else continueCompleted(run, supplementText)
+    }
 
+    /** 用刚做完的那一轮接着跑下一轮；不是 App 里的对话时没法接，卡片上会说明。 */
+    private fun continueCompleted(run: RuntimeRunRegistry.Run, supplementText: String) {
         val completed = run.completedContext ?: return
         if (completed.request.operation != AgentRuntimeWire.OP_CHAT ||
             completed.request.handoff?.source != AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE) {

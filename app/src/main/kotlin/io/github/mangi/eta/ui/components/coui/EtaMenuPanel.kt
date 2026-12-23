@@ -1,0 +1,134 @@
+package io.github.mangi.eta.ui.components.coui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.ui.components.EtaOverlayBackHandler
+import io.github.mangi.eta.ui.components.glass.EtaGlassTokens
+import io.github.mangi.eta.ui.theme.EtaMotion
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * 菜单的底板（2026122301）：实色抬升面 + 一圈细边 + 阴影，深浅色都看得出边界。
+ *
+ * 以前画在 Miuix 的 `GlassPopup` 上，玻璃退役后描边、阴影、材质都传了空，真机上就剩一块和页面同色的底，
+ * 看不出菜单在哪（用户反馈「没有框，和背景重复了」）。现在自己画，本机测试和真机是同一套画法。
+ *
+ * 从 [anchor] 处展开（0.92 → 1，变换原点在锚点一侧），收起原路返回；优先在锚点下方，放不下翻到上方。
+ * [dim] 为真时（长按一整行、一个气泡）背后压暗一点，点按钮弹出的下拉不压暗。
+ */
+@Composable
+internal fun EtaMenuPanel(
+    show: Boolean,
+    anchor: Rect,
+    alignEnd: Boolean,
+    dim: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val motion = EtaTheme.motion
+    val colors = EtaTheme.colors
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(show) {
+        if (show) progress.animateTo(1f, if (motion.reduceMotion) tween(motion.short) else motion.calm())
+        else progress.animateTo(0f, tween(motion.exitDuration(motion.short), easing = motion.accelerate))
+    }
+    val dismiss by rememberUpdatedState(onDismiss)
+    EtaOverlayBackHandler(show) { dismiss() }
+    val insets = WindowInsets.safeDrawing
+    val shape = RoundedCornerShape(EtaGlassTokens.MenuCorner)
+    var below by remember { mutableStateOf(true) }
+    Box(
+        Modifier.fillMaxSize()
+            .drawBehind { if (dim) drawRect(Color.Black, alpha = EtaMotion.ScrimAlpha * progress.value.coerceIn(0f, 1f)) }
+            // 收起动画期间不再拦触摸，点按直接落到背后的页面。
+            .then(if (show) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
+    ) {
+        Layout(content = {
+            Box(
+                Modifier.graphicsLayer {
+                    val p = progress.value.coerceIn(0f, 1f)
+                    alpha = p
+                    val scale = if (motion.reduceMotion) 1f else 0.92f + 0.08f * p
+                    scaleX = scale; scaleY = scale
+                    transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, if (below) 0f else 1f)
+                }
+                    // 阴影画在这圈留白里：半透明的图层会按自己的大小裁一刀，不留就在淡入时看到阴影被切掉。
+                    .padding(EtaGlassTokens.MenuShadowRoom)
+                    .shadow(16.dp, shape, clip = false,
+                        ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.6f else 0.18f),
+                        spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.6f else 0.22f))
+                    .background(colors.surfaceRaised, shape)
+                    .border(1.dp, colors.outlineStrong, shape)
+                    .clip(shape)
+                    .semantics { isTraversalGroup = true }
+                    .pointerInput(Unit) { detectTapGestures { } },
+            ) {
+                Column(
+                    Modifier.widthIn(EtaGlassTokens.MenuMinWidth, EtaGlassTokens.MenuMaxWidth).width(IntrinsicSize.Max)
+                        .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                    content = content,
+                )
+            }
+        }) { measurables, constraints ->
+            val room = EtaGlassTokens.MenuShadowRoom.roundToPx()
+            val edge = 8.dp.roundToPx()
+            val gap = 6.dp.roundToPx()
+            val left = insets.getLeft(this, layoutDirection) + edge
+            val top = insets.getTop(this) + edge
+            val right = constraints.maxWidth - insets.getRight(this, layoutDirection) - edge
+            val bottom = constraints.maxHeight - insets.getBottom(this) - edge
+            val space = (bottom - top).coerceAtLeast(0)
+            val tallest = max((space * 0.7f).toInt(), min(space, 320.dp.roundToPx()))
+            val card = measurables.single().measure(Constraints(
+                maxWidth = (right - left).coerceAtLeast(0) + room * 2, maxHeight = tallest + room * 2))
+            val width = card.width - room * 2
+            val height = card.height - room * 2
+            val spaceBelow = bottom - anchor.bottom - gap
+            below = height <= spaceBelow || spaceBelow >= anchor.top - gap - top
+            val x = (if (alignEnd) anchor.right.toInt() - width else anchor.left.toInt())
+                .coerceIn(left, (right - width).coerceAtLeast(left))
+            val y = (if (below) anchor.bottom.toInt() + gap else anchor.top.toInt() - gap - height)
+                .coerceIn(top, (bottom - height).coerceAtLeast(top))
+            layout(constraints.maxWidth, constraints.maxHeight) { card.place(x - room, y - room) }
+        }
+    }
+}

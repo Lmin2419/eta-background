@@ -35,6 +35,8 @@ class LocalCrashLogTest {
         assertEquals(":voice", record.getString("process"))
         assertEquals("IllegalStateException", record.getString("error"))
         assertEquals("ui:12", record.getJSONArray("frames").getString(0))
+        // 2026122301：带上当时堆用了多少、上限多少，内存用完时能看出是慢慢涨满还是一下撑爆。
+        assertTrue(record.getInt("heapUsedMb") in 0..record.getInt("heapMaxMb"))
         assertFalse(records.toString().contains("private"))
     }
 

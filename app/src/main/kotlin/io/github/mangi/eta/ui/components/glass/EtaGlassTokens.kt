@@ -25,8 +25,12 @@ internal object EtaGlassTokens {
     val MenuMinWidth = 160.dp
     val MenuMaxWidth = 320.dp
 
-    /** 菜单收起动画的时长（GlassPopup 的弹簧大约 350ms 内停稳），收起后再移出组合。 */
-    const val MenuExitMillis = 450L
+    /** 菜单底板的圆角，和四周留给阴影的地方。 */
+    val MenuCorner = 20.dp
+    val MenuShadowRoom = 32.dp
+
+    /** 菜单收起动画的时长（约 130ms），收起后再移出组合。 */
+    const val MenuExitMillis = 200L
 
     /** 采样源超过这么久没有被弹层取用就停止录制整页。 */
     const val SceneIdleNanos = 350_000_000L

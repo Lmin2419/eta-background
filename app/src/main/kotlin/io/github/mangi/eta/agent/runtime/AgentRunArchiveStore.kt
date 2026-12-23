@@ -6,6 +6,7 @@ import io.github.mangi.eta.agent.model.AgentConversationCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.RuntimeArchiveEventEntity
+import io.github.mangi.eta.data.db.RuntimeArchiveHeader
 import io.github.mangi.eta.data.db.RuntimeArchiveRunEntity
 import io.github.mangi.eta.data.db.RuntimeArchiveRunWithEvents
 import io.github.mangi.eta.data.db.RuntimeRunDao
@@ -50,13 +51,12 @@ internal object AgentRunArchiveStore {
         }
     }
 
-    fun list(context: Context): List<ArchivedRun> {
-        val appContext = context.applicationContext
-        return runBlocking(Dispatchers.IO) {
-            EtaDatabase.get(appContext).runtimeRunDao().archivedRuns()
-                .mapNotNull { it.toDomain() }
-        }
-    }
+    /** 等着导入的归档，只有头部。正文、模型上下文和事件用 [read] 一条一条取，别一次全读进内存。 */
+    suspend fun headers(context: Context): List<RuntimeArchiveHeader> =
+        EtaDatabase.get(context.applicationContext).runtimeRunDao().archivedRunHeaders()
+
+    suspend fun read(context: Context, archiveRunId: String): ArchivedRun? =
+        EtaDatabase.get(context.applicationContext).runtimeRunDao().archivedRun(archiveRunId)?.toDomain()
 
     suspend fun readReplyRun(dao: RuntimeRunDao, archiveRunId: String): AgentRuntimeWire.CompletedRun? {
         val row = dao.archivedReplyRow(archiveRunId) ?: return null

@@ -40,6 +40,8 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
         /** 这次运行拿过前台操作权（接管过手机屏幕）。闹钟归并成 alarm 后，靠它判断是不是走了前台兜底。 */
         @Volatile var hasUsedGuiOverlay: Boolean = false
         var completedContext: CompletedContext? = null
+        /** 这一轮已经收不下的补充（正在收尾）：做完接着用它跑下一轮，不丢字。只在主线程读写。 */
+        private var followUp: String? = null
         internal var predecessors: List<Run> = emptyList()
         private val terminal = CountDownLatch(1)
 
@@ -104,6 +106,10 @@ internal class RuntimeRunRegistry(private val capacity: Int = MAX_ACTIVE_RUNS) {
                 }
             }
         }
+
+        fun keepForNextTurn(text: String) { followUp = listOfNotNull(followUp, text).joinToString("\n") }
+
+        fun takeNextTurn(): String? = followUp.also { followUp = null }
 
         fun snapshotRequest(request: AgentRuntimeWire.RunRequest = this.request): AgentRuntimeWire.RunRequest {
             val handoff = request.handoff ?: return request

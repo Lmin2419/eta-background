@@ -25,9 +25,13 @@ internal data class CrashRecord(
     val uptimeMs: Long = -1,
     /** 31.2：崩在哪个版本；老记录和系统导入的记录没有，是 0。 */
     val versionCode: Long = 0,
+    /** 2026122301：崩的时候堆用了多少、最多能用多少（MB）；老记录和系统导入的记录没有，是 -1。 */
+    val heapUsedMb: Int = -1,
+    val heapMaxMb: Int = -1,
 ) {
     fun json(): JSONObject = JSONObject().put("time", time).put("process", process).put("kind", kind)
         .put("error", error).put("frames", JSONArray(frames)).put("uptimeMs", uptimeMs).put("versionCode", versionCode)
+        .put("heapUsedMb", heapUsedMb).put("heapMaxMb", heapMaxMb)
 }
 
 internal class LocalCrashLog(context: Context) {
@@ -74,8 +78,10 @@ internal class LocalCrashLog(context: Context) {
                 }
                 val uptime = (android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis())
                     .coerceAtLeast(0)
+                val runtime = Runtime.getRuntime()
                 append(listOf(CrashRecord(System.currentTimeMillis(), processLabel(process), "java", type, frames,
-                    uptime, io.github.mangi.eta.BuildConfig.VERSION_CODE.toLong())), fatal = true)
+                    uptime, io.github.mangi.eta.BuildConfig.VERSION_CODE.toLong(),
+                    ((runtime.totalMemory() - runtime.freeMemory()) shr 20).toInt(), (runtime.maxMemory() shr 20).toInt())), fatal = true)
             } catch (_: Throwable) {
                 // Recording is best effort on a dying process.
             } finally {
@@ -130,7 +136,8 @@ internal class LocalCrashLog(context: Context) {
             val frames = row.getJSONArray("frames")
             CrashRecord(row.getLong("time"), row.getString("process"), row.getString("kind"),
                 row.getString("error"), List(frames.length()) { frames.getString(it) },
-                row.optLong("uptimeMs", -1), row.optLong("versionCode", 0))
+                row.optLong("uptimeMs", -1), row.optLong("versionCode", 0),
+                row.optInt("heapUsedMb", -1), row.optInt("heapMaxMb", -1))
         })
     }
 
