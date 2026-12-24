@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
+import subprocess
 import xml.etree.ElementTree as ET
 
 
@@ -27,6 +28,17 @@ def stage(home, dest):
                     shutil.copyfile(path, target / file)
                     found += 1
                     break
+            else:
+                relative = (target / file).relative_to(dest).as_posix()
+                blob = subprocess.check_output([
+                    "curl", "-fsSL", "--connect-timeout", "15", "--max-time", "60",
+                    "https://plugins.gradle.org/m2/" + relative,
+                ])
+                if hashlib.sha256(blob).hexdigest() not in acceptable:
+                    raise ValueError("Unexpected plugin checksum")
+                target.mkdir(exist_ok=True, parents=True)
+                (target / file).write_bytes(blob)
+                found += 1
     print("Staged verified plugin files:", found)
 
 

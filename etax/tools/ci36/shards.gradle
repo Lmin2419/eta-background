@@ -1,6 +1,15 @@
 // Local Gradle build cache is seeded once and shared only inside this workflow run.
 beforeSettings { settings ->
     def seed = new File(System.getenv("RUNNER_TEMP"), "compile-cache/plugin-seed")
+    settings.pluginManagement.repositories.maven {
+        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+        content {
+            excludeGroupByRegex("org[.]gradle[.]toolchains.*")
+            excludeGroupByRegex("com[.]android.*")
+            excludeGroupByRegex("androidx.*")
+            excludeGroupByRegex("com[.]google.*")
+        }
+    }
     if (seed.isDirectory()) {
         settings.pluginManagement.repositories.maven {
             url = seed.toURI()

@@ -77,8 +77,8 @@ jobs:
 
       - name: 编译单测与应用
         run: |
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:compileDebugUnitTestJavaWithJavac :app:packageDebugUnitTestForUnitTest
           python3 etax/tools/ci36/plugin_seed.py "$RUNNER_TEMP/compile-cache/plugin-seed"
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:compileDebugUnitTestJavaWithJavac :app:packageDebugUnitTestForUnitTest
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: compile-cache
