@@ -27,3 +27,10 @@
 - detekt 1.23.8 命令行使用固定 SHA-256，在 1040 个文件实际生成基线，现有 13 个指纹。CI 针对新增问题保留文件行号。review.py 识别直接遗弃的文件流，正反例通过。
 - 337 处匿名 catch 的首轮启发式分类为特定异常回退 214、宽泛回退 72、重新抛错 50、空块 1。分类不是逐条人工审核。未将所有异常吞咽都改为抛出，以免破坏既有降级。依赖类型解析的协程规则尚未覆盖全部调用。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G5 检查 Lint 分类、行号和重复新增 — 部分
+
+- 提交 [f74ab45](https://github.com/Lmin2419/eta-background/commit/f74ab4558a386cb33a34829072c11e903a0e902a)
+- 新增 lint_delta.py，按规则和出现次数比较文件、消息、源码指纹，只允许手动生成无错误的基线。四个夹具验证原有警告可过、纯行号移动可过、同一处新增重复会失败、升级为错误会失败。
+- :app:lintDebug 尚在运行，未将旧验证目录的报告当成本版。实际基线及 CI 接线等当前报告生成再补。G4 带基线第二次实跑通过。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
