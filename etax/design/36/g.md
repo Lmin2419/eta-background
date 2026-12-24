@@ -80,3 +80,10 @@
 - [7a1a65e](https://github.com/Lmin2419/eta-background/actions/runs/51530158709) 三个单测分片 3936 项、巡检 11 组，汇总无漏计和跨片重复，Lint 通过。汇总机没有 mksh 导致 15 个引擎测试中 14 个报错。最慢分片光装 Shell 就用时 305 秒。把原命令和依赖并列于共享编译，失败仍阻断 check。YAML 和签名发布段逐字对照通过。
 - 此轮未达到 15 分钟。Debug 账单 39641881 B，dex 31498292、字体 1482000、原生库 1698177、资源 2971268。未经 release 缩减不能用作正式包大小。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G6-4 锁定依赖及元数据的 SHA-256 — 部分
+
+- 提交 [cf6e0f0](https://github.com/Lmin2419/eta-background/commit/cf6e0f0cb682a116eae1ed227eb14d0fa45c5fb9)
+- Gradle 生成的依赖清单与实际缓存逐件比对，含插件、KSP、Kover、Linux / Windows / macOS 的 AAPT2。共 599 个组件、1324 份文件，开启元数据检查，没有忽略项。旧依赖不放行，回退组件需同步回退相应锁定项。
+- XML 与摘要格式逐个校验，配置阶段严格离线 dry-run 通过。本地测试变体跨项目解析中有 5 个变体匹配提示，完整构建和其他平台仍待验证。没有动版本号、签名或发布条件。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
