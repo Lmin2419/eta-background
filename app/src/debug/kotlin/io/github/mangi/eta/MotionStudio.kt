@@ -53,6 +53,7 @@ internal class Scene(
 }
 
 internal val scenes = listOf(
+    Scene("lift") { p -> Box(Modifier.size(180.dp,52.dp).graphicsLayer { listLift(p()) }.background(EtaTheme.colors.surfaceRaised)) },
     Scene("panel") { p -> val m = EtaTheme.motion; Box(Modifier.size(128.dp,80.dp).graphicsLayer { scaleX = m.panelScale(p(), true); scaleY = scaleX; alpha = p() }.background(EtaTheme.colors.surfaceRaised, RoundedCornerShape(22.dp))) },
     Scene("island-ask") { p -> IslandSample(3, p) },
     Scene("island-close") { p -> IslandSample(2, p) },

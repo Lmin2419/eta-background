@@ -247,8 +247,9 @@ internal fun ConversationPanePanel(
                         }
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
-                        Icon(EtaSymbols.ChevronRight, null,
-                            Modifier.size(24.dp).rotate(if (group.collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
+                        GroupHandle(group.collapsed, listState, section.key, { management.reorderGroup(group.id, it) }) {
+                            Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+                        }
                     }
                 } else section.timeSection?.let { timeSection ->
                     item(key = section.key) {
@@ -448,7 +449,11 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         .onGloballyPositioned { source.coords = it; bounds = it.boundsInWindow() }
         .etaTouchScale().combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (selecting) ConversationSelectionMarker(selected)
+        val selectionMotion = EtaTheme.motion
+        androidx.compose.animation.AnimatedVisibility(selecting,
+            enter = androidx.compose.animation.expandHorizontally(selectionMotion.calm(), expandFrom = Alignment.Start),
+            exit = androidx.compose.animation.shrinkHorizontally(selectionMotion.calm(), shrinkTowards = Alignment.Start)
+        ) { ConversationSelectionMarker(selected) }
         else if (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
             if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
