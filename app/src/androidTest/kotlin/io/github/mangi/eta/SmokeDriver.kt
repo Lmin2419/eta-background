@@ -36,6 +36,17 @@ class SmokeDriver : Instrumentation() {
         super.callActivityOnResume(activity)
         if (activity is MainActivity) host = activity
     }
+    private fun resumePageHost() {
+        waitForIdleSync()
+        if (host.isDestroyed || host.isFinishing || !host.lifecycle.currentState
+                .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            host = startActivitySync(Intent(targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
+            waitForIdleSync()
+        }
+        check(!host.isDestroyed && !host.isFinishing)
+    }
+
     private fun awaitScaledHost(old: MainActivity) {
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (SystemClock.uptimeMillis() < deadline) {
@@ -203,6 +214,10 @@ class SmokeDriver : Instrumentation() {
             io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }
         check(pages.size >= 57)
         for ((i, route) in pages.withIndex()) {
+            // A previous root destination can exit the activity on Back. Start the next
+            // independent probe only after the new host is resumed, never on a dead view.
+            resumePageHost()
+            sendStatus(1, Bundle().apply { putString("page", "$i " + route.javaClass.simpleName) })
             when (i) {
                 10 -> command("cmd uimode night yes")
                 20 -> {
@@ -226,7 +241,11 @@ class SmokeDriver : Instrumentation() {
             SystemClock.sleep(1300)
             check(!host.isFinishing && !host.isDestroyed)
             snap("page-$i-" + route.javaClass.simpleName)
-            if (route != AppRoute.Home) runOnMainSync { host.onBackPressedDispatcher.onBackPressed() }
+            if (route != AppRoute.Home) {
+                runOnMainSync { host.onBackPressedDispatcher.onBackPressed() }
+                waitForIdleSync()
+                sendStatus(1, Bundle().apply { putString("back", "$i finishing=" + host.isFinishing) })
+            }
             SystemClock.sleep(500)
         }
     }
