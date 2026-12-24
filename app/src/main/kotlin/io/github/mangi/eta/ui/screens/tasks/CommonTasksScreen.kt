@@ -113,8 +113,8 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
     val taskContent: LazyListScope.() -> Unit = {
         item(key = "description") {
             Text(stringResource(R.string.common_tasks_description),
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-                style = EtaTheme.type.subhead, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         }
         if (store.loadFailed) {
             item(key = "error") {
@@ -128,7 +128,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
             item(key = "empty") {
                 ListEmptyState(title = stringResource(if (store.busy) R.string.common_tasks_loading else R.string.common_tasks_empty),
                     summary = stringResource(R.string.common_tasks_empty_hint), icon = EtaSymbols.Bookmark,
-                    action = { EtaButton(stringResource(R.string.common_tasks_create), { edit(null) }, enabled = editable) })
+                    action = { EtaButton(stringResource(R.string.common_tasks_create), { edit(null) }, enabled = editable, kind = EtaButtonKind.Primary) })
             }
         }
         items(store.tasks, key = { it.id }) { task ->
