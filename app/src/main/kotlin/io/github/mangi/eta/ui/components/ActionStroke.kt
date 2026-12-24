@@ -23,7 +23,7 @@ internal fun ActionStroke(kind: StrokeKind, color: Color, modifier: Modifier, la
         val p = progress().coerceIn(0f,1f)
         val s = size.minDimension / 24f
         fun point(x: Int, y: Int, u: Int, v: Int) = Offset((x+(u-x)*p)*s, (y+(v-y)*p)*s)
-        fun trace(vararg xy: Offset, fill: Boolean = false) {
+        fun trace(xy: List<Offset>, fill: Boolean = false) {
             val path = Path().apply {
                 moveTo(xy.first().x, xy.first().y)
                 for (i in 1..xy.lastIndex) lineTo(xy[i].x, xy[i].y)
@@ -32,16 +32,16 @@ internal fun ActionStroke(kind: StrokeKind, color: Color, modifier: Modifier, la
             drawPath(path, color, style = if (fill) Fill else Stroke(2*s, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         when (kind) {
-            StrokeKind.Send -> trace(point(12,3,12,5),point(21,12,19,5),point(19,14,19,12),
+            StrokeKind.Send -> trace(listOf(point(12,3,12,5),point(21,12,19,5),point(19,14,19,12),
                 point(13,8,19,12),point(13,21,19,19),point(11,21,5,19),point(11,8,5,12),
-                point(5,14,5,12),point(3,12,5,5),fill=true)
+                point(5,14,5,12),point(3,12,5,5)),fill=true)
             StrokeKind.Copy -> {
-                trace(point(5,16,4,12),point(4,16,4,12),point(4,3,4,12),point(15,3,10,18))
-                trace(point(8,7,4,12),point(8,21,10,18),point(20,21,20,6),point(20,7,20,6),point(8,7,20,6))
+                trace(listOf(point(5,16,4,12),point(4,16,4,12),point(4,3,4,12),point(15,3,10,18)))
+                trace(listOf(point(8,7,4,12),point(8,21,10,18),point(20,21,20,6),point(20,7,20,6),point(8,7,20,6)))
             }
             StrokeKind.Play -> {
-                trace(point(5,3,5,4), point(12,7,10,4), point(12,17,10,20), point(5,21,5,20),fill=true)
-                trace(point(12,7,14,4),point(21,12,19,4),point(21,12,19,20),point(12,17,14,20),fill=true)
+                trace(listOf(point(5,3,5,4), point(12,7,10,4), point(12,17,10,20), point(5,21,5,20)),fill=true)
+                trace(listOf(point(12,7,14,4),point(21,12,19,4),point(21,12,19,20),point(12,17,14,20)),fill=true)
             }
         }
     }

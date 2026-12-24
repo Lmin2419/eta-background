@@ -454,7 +454,7 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
             enter = androidx.compose.animation.expandHorizontally(selectionMotion.calm(), expandFrom = Alignment.Start),
             exit = androidx.compose.animation.shrinkHorizontally(selectionMotion.calm(), shrinkTowards = Alignment.Start)
         ) { ConversationSelectionMarker(selected) }
-        else if (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        if (!selecting && (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE)) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
             if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
             else Icon(EtaSymbols.Chat, null, Modifier.size(22.dp), tint = colors.textSecondary)
