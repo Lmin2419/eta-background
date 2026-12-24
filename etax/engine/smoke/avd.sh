@@ -77,10 +77,19 @@ case "$SUITE" in
     for dim in 1080x2280 1768x2208 832x2268; do
       adb shell wm size "$dim"
       hole=yes
-      if [[ "$dim" == 1080* ]]; then hole=no; fi
+      if [[ "$dim" == 1080* ]]; then
+        hole=no
+      else
+        stage "system-hole-$dim"
+        adb shell cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.hole
+        adb shell cmd overlay list | grep -F '[x] com.android.internal.display.cutout.emulation.hole'
+      fi
+      adb shell wm size
+      sleep 2
       dest="$report/$dim"
       mkdir -p "$dest"
-      adb shell screenrecord --time-limit 24 /sdcard/clip.mp4 &
+      adb shell rm -f /sdcard/clip.mp4
+      adb shell screenrecord --time-limit 32 /sdcard/clip.mp4 &
       recorder=$!
       adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
       if ! grep -q 'result=OK' "$dest/result.txt"; then
@@ -91,10 +100,15 @@ case "$SUITE" in
       ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
       for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
         for ext in txt png; do
-          adb exec-out run-as "$pkg" cat "files/$label.$ext" > "$dest/$label.$ext"
+          if adb shell run-as "$pkg" test -f "files/$label.$ext"; then
+            adb exec-out run-as "$pkg" cat "files/$label.$ext" > "$dest/$label.$ext"
+          fi
         done
       done
       grep -q 'result=OK' "$dest/result.txt"
+      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+        test -s "$dest/$label.png" && test -s "$dest/$label.txt" || exit 1
+      done
     done ;;
   pages)
     adb install -t "$1"

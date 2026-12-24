@@ -1,6 +1,7 @@
 package io.github.mangi.eta
 
 import android.app.*
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
 import io.github.mangi.eta.ui.navigation.*
 import io.github.mangi.eta.ui.app.hub.Onboarding
 import androidx.compose.runtime.key
@@ -67,13 +68,15 @@ class SmokeDriver : Instrumentation() {
             })
         }
     }
+    // Instrumentation otherwise disables the accessibility overlay we are testing.
+    private val driver by lazy { getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES) }
     private fun snap(label: String) {
-        val bitmap = checkNotNull(uiAutomation.takeScreenshot())
+        val bitmap = checkNotNull(driver.takeScreenshot())
         File(targetContext.filesDir, "$label.png").outputStream().use {
             check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))
         }
         bitmap.recycle()
-        uiAutomation.executeShellCommand("dumpsys window windows").let {
+        driver.executeShellCommand("dumpsys window windows").let {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().useLines { lines ->
                 File(targetContext.filesDir, "$label.txt").writeText(lines.filter { l ->
                     l.contains("mFrame=") || l.contains(" mWindowFrames=") || l.contains("Frames: parent=")
@@ -82,7 +85,7 @@ class SmokeDriver : Instrumentation() {
         }
     }
     private fun command(cmd: String) {
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(cmd)).use { it.readBytes() }
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(driver.executeShellCommand(cmd)).use { it.readBytes() }
     }
     private fun seedConversations() {
         val app = host.application
@@ -230,25 +233,38 @@ class SmokeDriver : Instrumentation() {
     private fun overlay() {
         lateinit var view: ComposeView
         lateinit var capsule: DesktopCapsuleWindow
-        var taps = 0
+        val taps = java.util.concurrent.atomic.AtomicInteger()
         val island = args.getString("cutout") == "yes"
-        val inset = host.windowManager.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
+        if (island) {
+            command("settings put secure enabled_accessibility_services " +
+                targetContext.packageName + "/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService")
+            command("settings put secure accessibility_enabled 1")
+            val until = SystemClock.uptimeMillis() + 12000
+            while (AgentAccessibilityService.current() == null && SystemClock.uptimeMillis() < until) {
+                SystemClock.sleep(100)
+            }
+        }
+        val windowHost = if (island) checkNotNull(AgentAccessibilityService.current()) else host
+        val wm = checkNotNull(windowHost.getSystemService(WindowManager::class.java))
+        val type = if (island) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        var tapOffset = 0
         runOnMainSync {
-            host.setContentView(View(host).apply { setBackgroundColor(Color.WHITE); setOnClickListener { taps++ } })
-            capsule = DesktopCapsuleWindow(host, host.windowManager, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                createView = { _, body ->
-                    ComposeView(host).also {
+            host.setContentView(View(host).apply { setBackgroundColor(Color.WHITE); setOnClickListener { taps.incrementAndGet() } })
+            if (island) {
+                val plan = checkNotNull(CapsulePlacement.resolve(windowHost, wm, type).island)
+                // Aim for the left wing, never the physical camera or the transparent window margin.
+                tapOffset = plan.holeX - plan.gap / 2 - plan.wing(0) / 2
+            }
+            capsule = DesktopCapsuleWindow(windowHost, wm, type,
+                createView = { context, body ->
+                    ComposeView(context).also {
                         view = it
                         it.setViewTreeLifecycleOwner(host)
                         it.setViewTreeViewModelStoreOwner(host)
                         it.setViewTreeSavedStateRegistryOwner(host)
                         it.setContent { AgentAppTheme(AppearanceSettings(),false) { body() } }
                     }
-                }, placement = {
-                    val dm = host.resources.displayMetrics
-                    val r = (10 * dm.density).toInt()
-                    val plan = if (island) IslandPlan.of(CameraHole(dm.widthPixels/2,2*r,2*r,2*r),dm.widthPixels,dm.density,inset) else null
-                    CapsulePlacement(plan,0,plan?.top ?: (inset + r))
                 }, onOpen = {})
             capsule.update(listOf(DesktopCapsuleTask("demo","Offline task")))
         }
@@ -270,11 +286,11 @@ class SmokeDriver : Instrumentation() {
         val start = at("appear")
         val point = IntArray(2)
         runOnMainSync { view.getLocationOnScreen(point) }
-        fun tap() = command("input tap " + (point[0]+view.width/2) + " " + (point[1]+start/2))
+        fun tap() = command("input tap " + (point[0]+view.width/2+tapOffset) + " " + (point[1]+start/2))
         tap()
         check(at("expanded") > start)
         command("input tap 15 " + host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4)
-        check(at("collapsed") <= start && taps == 1)
+        check(at("collapsed") <= start && taps.get() == 1)
         runOnMainSync { host.window.insetsController?.hide(WindowInsets.Type.statusBars()) }
         SystemClock.sleep(900)
         snap("fullscreen")
