@@ -1106,6 +1106,10 @@ fun AgentAppRoot(
     }
     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalEtaChrome provides chatChrome,
         LocalModelSettings37 provides { pushRoute(AppRoute.ModelProviders) },
+        LocalReviewModelFailure37 provides { id ->
+            agentState.homeState.roleplay == null &&
+                AgentConversationRevisionReducer.reviewBeforeRetry(agentState.homeState.messages, id)
+        },
         LocalSendWaiting37 provides agentState::confirmWaitingMessage37,
         LocalContinueInterrupted37 provides agentState::continueInterrupted37,
         io.github.mangi.eta.ui.components.LocalMessageSelection provides messageSelection) {

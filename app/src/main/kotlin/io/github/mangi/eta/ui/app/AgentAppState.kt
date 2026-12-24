@@ -2457,8 +2457,11 @@ internal class AgentAppState(
     fun continueInterrupted37(id: String) {
         if (!homeState.isConversationLoaded || homeState.isStreaming || homeState.messageEdit != null ||
             homeState.pendingImages.isNotEmpty() || homeState.pendingFileReferences.isNotEmpty()) return
-        val latest = homeState.messages.lastOrNull { it is UserMessageUi || it is SystemNoticeMessageUi && it.code == SystemNoticeCode.Interrupted }
-        if (latest !is SystemNoticeMessageUi || latest.id != id || latest.code != SystemNoticeCode.Interrupted) return
+        val latest = homeState.messages.lastOrNull { it is UserMessageUi || it is SystemNoticeMessageUi &&
+            (it.code == SystemNoticeCode.Interrupted || it.code == SystemNoticeCode.RuntimeFailed) }
+        if (latest !is SystemNoticeMessageUi || latest.id != id) return
+        if (latest.code != SystemNoticeCode.Interrupted &&
+            !AgentConversationRevisionReducer.reviewBeforeRetry(homeState.messages, id)) return
         val conversationId = selectedConversationId ?: return
         val state = homeState
         if (isBranchingCurrentConversation || state.roleplay != null || conversationId.isReadOnlyExternalArchiveConversation()) return
@@ -2492,6 +2495,11 @@ internal class AgentAppState(
     }
 
     fun regenerateMessage(messageId: String) {
+        if (homeState.roleplay == null &&
+            AgentConversationRevisionReducer.reviewBeforeRetry(homeState.messages, messageId)) {
+            continueInterrupted37(messageId)
+            return
+        }
         if (homeState.isStreaming || homeState.messageEdit != null || isBranchingCurrentConversation) return
         val conversationId = selectedConversationId ?: return
         // 角色扮演里点的是角色回复：只改写这一条。点的是停止 / 报错提示（不是回复）：和普通对话一样整轮重发。

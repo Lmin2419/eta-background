@@ -19,10 +19,12 @@ import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
 
+internal val LocalReviewModelFailure37 = staticCompositionLocalOf<(String) -> Boolean> { { false } }
 internal val LocalModelSettings37 = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
-internal fun ModelIssueCard37(text: String, modifier: Modifier, retry: (() -> Unit)?) {
+internal fun ModelIssueCard37(id: String, text: String, modifier: Modifier, retry: (() -> Unit)?) {
+    val needsReview = LocalReviewModelFailure37.current(id)
     val issue = ModelIssue37.fromNotice(text)
     val detail = remember(text) { ModelIssue37.safe(text) }
     val settings = LocalModelSettings37.current
@@ -43,7 +45,7 @@ internal fun ModelIssueCard37(text: String, modifier: Modifier, retry: (() -> Un
         if (issue?.configure == true && settings != null) {
             EtaButton(stringResource(R.string.refine37_config), { expanded = false; settings() })
         } else if (retry != null) {
-            EtaButton(stringResource(R.string.action_retry), { expanded = false; retry() })
+            EtaButton(stringResource(if (needsReview) R.string.refine37_continue else R.string.action_retry), { expanded = false; retry() })
         }
     }
 }

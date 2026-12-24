@@ -14,6 +14,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentConversationRevisionReducerTest {
+    @Test fun transportFailureAfterProgressCannotReplayTheOriginalTurn() {
+        val user = UserMessageUi("a", "查看进度")
+        val call = ToolActivityMessageUi(id = "tool", toolName = "test",
+            status = ToolActivityStatusUi.Success, argumentsSummary = "{}")
+        val error = io.github.mangi.eta.ui.model.SystemNoticeMessageUi(id = "failure",
+            code = io.github.mangi.eta.ui.model.SystemNoticeCode.RuntimeFailed)
+        fun review(vararg rows: io.github.mangi.eta.ui.model.AgentChatMessageUi) =
+            AgentConversationRevisionReducer.reviewBeforeRetry(rows.toList(), error.id)
+        assertFalse(review(user, error))
+        assertTrue(review(user, call, error))
+        assertTrue(review(user, AgentMessageUi("reply", "半句话"), error))
+        assertTrue(review(error))
+        assertFalse(review(user, call, UserMessageUi("b", "另一个请求"), error))
+    }
+
+
     @Test fun editingAndDeletingQueuedTurnsDoNotTrimSentHistory() {
         val queued = UserMessageUi("b", "尚未发送")
         val transcript = listOf(AgentModelClient.ConversationMessage("user", "问题"),

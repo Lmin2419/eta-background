@@ -4,6 +4,10 @@ import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentChatUiState
 import io.github.mangi.eta.ui.model.UserMessageUi
+import io.github.mangi.eta.ui.model.ToolActivityMessageUi
+import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
+import io.github.mangi.eta.ui.model.SystemNoticeCode
 
 /** 以用户轮次为边界同步裁剪展示消息与模型上下文。 */
 internal object AgentConversationRevisionReducer {
@@ -15,6 +19,22 @@ internal object AgentConversationRevisionReducer {
         val laterTurnCount: Int,
         val contextWasCompacted: Boolean,
     )
+
+    /** A transport failure is not permission to replay an earlier operation. */
+    fun reviewBeforeRetry(messages: List<AgentChatMessageUi>, id: String): Boolean {
+        val at = messages.indexOfLast { it.id == id }
+        val notice = messages.getOrNull(at) as? SystemNoticeMessageUi ?: return false
+        if (notice.code != SystemNoticeCode.RuntimeFailed) return false
+        for (i in at - 1 downTo 0) {
+            when (val row = messages[i]) {
+                is UserMessageUi -> return false
+                is ToolActivityMessageUi -> return true
+                is AgentMessageUi -> if (row.content.isNotBlank()) return true
+                else -> Unit
+            }
+        }
+        return true // Page boundary before the user turn. No proof that it is safe to replay.
+    }
 
     fun boundary(state: AgentChatUiState, targetMessageId: String): Boundary? {
         val targetIndex = state.messages.indexOfFirst { it.id == targetMessageId }

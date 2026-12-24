@@ -353,7 +353,7 @@ internal fun ChatMessageItem(
             }
         } else if (message.code == SystemNoticeCode.RuntimeFailed &&
             io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
-            ModelIssueCard37(message.detail.orEmpty(), modifier,
+            ModelIssueCard37(message.id, message.detail.orEmpty(), modifier,
                 if (messageActionsEnabled && showMessageActions) ({ onRegenerateMessage(message.id) }) else null)
         } else if (message.code == SystemNoticeCode.Marker) {
             InfoMarker(message = message, modifier = modifier)
