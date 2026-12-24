@@ -252,3 +252,11 @@
 - 新建 BrowserBarLayoutTest。渲染真实地址栏，检查输入区不与两边控件重叠且空历史下点返回会退出。浅色、深色、双倍字体、300dp 外屏、780dp 展开屏本地 5/5 通过。图在 ui-component-previews 的 eta-stage3/browser，窄屏长网址只露开头，未改地址显示策略。非整页真机验证。无越界。
 - [上轮完整 CI](https://github.com/Lmin2419/eta-background/actions/runs/51532983311) 3932 条、6 跳过、0 失败和 11 组巡检通过。[32 张动效拼图](https://github.com/Lmin2419/eta-background/actions/runs/51532983311/artifacts/17748126535) 在 eta-stage3/motion。其余九页尚缺每页五种完整对照。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K7-sheet 收藏星沿原轮廓填实并生成明暗图标总表 — 部分
+
+- 提交 [de70231](https://github.com/Lmin2419/eta-background/commit/de70231961d68afd21668ab52807db1c38495a9f)
+- 角色库和角色详情的星标共享一条轮廓，选中由中心向外填充，撤销可中断。保留原语义、热区、颜色和触感。陈列室收藏、发送、播放、复制与应用共用 EtaMotion 的 CalmDamping 1 和 CalmStiffness 550，便于只调一处，30 号同步。
+- 本地编译通过。MotionStudioTest 2、MotionTokenSourceTest 2、SettingsIconConsistencyTest 1、CharacterImportPreviewTest 20 全部通过。实看收藏 12 帧和深色总表。eta-stage3/motion 内有 17 场 × 明暗两套 12 帧图，另有 icons-false.png、icons-true.png 和 icon-index.txt。210 个 EtaSymbols 在明暗下逐一检查有效笔画。上轮 [K 全量](https://github.com/Lmin2419/eta-background/actions/runs/51541672978) 为 3937 条含 6 跳过和 11 组巡检，本轮新增总表测试另计。
+- 留给合并核对图标视觉重量和两处星标连点，底栏与系统开关的完整变形仍缺。未改依赖及触感。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
