@@ -19,6 +19,16 @@ class Mutation:
 
 
 CASES = (
+    Mutation("agent/subagent/SubagentActivitySnapshot.kt",
+             "Character.isHighSurrogate(this[maxChars - 1])", "false", "CommercialBoundaryTest"),
+    Mutation("agent/imagegen/GeneratedImageStore.kt",
+             "if (sniffed != null) return sniffed", "if (sniffed != null) return mimeType", "CommercialBoundaryTest"),
+    Mutation("agent/phone/PhoneOperation.kt", "if (value !in min..max)",
+             "if (value !in min..max + 1)", "CommercialBoundaryTest"),
+    Mutation("ui/screens/terminal/TerminalAutoFollow.kt", "!enabled || !layout.viewportMeasured",
+             "!enabled", "CommercialBoundaryTest"),
+    Mutation("ui/screens/characters/CharacterReaderDialog.kt", "offset - 1 else offset",
+             "offset else offset", "CommercialBoundaryTest"),
     Mutation("agent/safety/ActionTimeline.kt", ".take(limit).toList()", ".take(0).toList()", "ActionTimelineTest"),
     Mutation("agent/scheduler/ScheduledTaskChains.kt", "after.size > ScheduledTask.MAX_CHAIN_STEPS",
              "after.size >= ScheduledTask.MAX_CHAIN_STEPS", "ScheduledTaskEventsAndChainsTest"),
@@ -60,8 +70,8 @@ def check(tree, cases, log):
     if results.exists():
         shutil.rmtree(results)
     command = ["bash", "gradlew", "--no-configuration-cache", "--max-workers=2", ":app:testDebugUnitTest"]
-    for case in cases:
-        command.extend(["--tests", "*" + case.tests])
+    for tests in sorted({case.tests for case in cases}):
+        command.extend(["--tests", "*" + tests])
     with log.open("w") as stream:
         proc = subprocess.run(command, cwd=tree, stdout=stream, stderr=subprocess.STDOUT)
     suites = [ET.parse(xml).getroot() for xml in results.glob("TEST-*.xml")]

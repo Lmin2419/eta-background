@@ -9,6 +9,10 @@ plugins {
 // Opt-in. Timing tests and ordinary builds must not pay instrumentation overhead.
 if (providers.gradleProperty("coverageReport").isPresent) {
     apply(plugin = "org.jetbrains.kotlinx.kover")
+    // Instrument the two application namespaces, not the framework loaded by Robolectric.
+    extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
+        currentProject.instrumentation.includedClasses.addAll("io.github.mangi.*", "com.eta.*")
+    }
 }
 
 ksp {
