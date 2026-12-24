@@ -132,6 +132,7 @@ internal fun TaskIsland(
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
     pageSwipe: Modifier = Modifier,
+    taskInk: Modifier = Modifier,
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
@@ -217,7 +218,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { IslandTail(copy.tail, ink, busy && !tucked) },
+                { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
@@ -225,7 +226,7 @@ internal fun TaskIsland(
                 {
                     // 收着时只排好、不画，读屏也读不到。
                     if (showing || warm) Column(if (showing) Modifier else Modifier.clearAndSetSemantics { }) {
-                        IslandCardHead(copy, attention, swipe) { toggle() }
+                        IslandCardHead(copy, attention, swipe, taskInk) { toggle() }
                         body()
                     }
                 },
@@ -356,14 +357,14 @@ private fun IslandDots(ink: Color, moving: Boolean) {
 
 /** 卡片的头：标题和说明，右边一个收起。点这一行就收回去。 */
 @Composable
-private fun IslandCardHead(copy: IslandCopy, attention: Boolean, swipe: Modifier, onCollapse: () -> Unit) {
+private fun IslandCardHead(copy: IslandCopy, attention: Boolean, swipe: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
     val colors = EtaTheme.colors
     Row(
         Modifier.fillMaxWidth().then(swipe).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
             .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f).then(taskInk), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(copy.title, color = colors.textPrimary, style = EtaTypography.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (copy.detail != null) Text(copy.detail, color = if (attention) colors.attentionText else colors.textSecondary,
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
