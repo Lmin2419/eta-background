@@ -176,3 +176,10 @@
 - 旧产物 device-mode-screens #17740466595，page-ModelProviders.png。目录入口和服务商列表密集，地址和模型行难区分。增加搜索下留白，分开模型摘要和地址。ModelProviderListScreen.kt 为选中页（实际在 ui/pages/providers，按 §3 限于本页），未改入口与行为。
 - 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10.7 模型设置排版 — 部分
+
+- 提交 [25ad0b9](https://github.com/Lmin2419/eta-background/commit/25ad0b9cb10405b1c506f8a7abba71e5b6930f5b)
+- 旧产物 device-mode-screens #17740466595，page-ModelProviderDetail.png。分段栏紧贴连接表单，末组贴底。增大分段栏上下间隔并给表单底部留 24dp。ModelProviderDetailScreen.kt 为选中页（实际在 ui/pages/providers，按 §3 限于本页），未改入口与行为。
+- 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
