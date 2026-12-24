@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.*
@@ -71,6 +72,8 @@ internal fun EtaSheet(
     val resize = stringResource(if (expanded) R.string.hig_sheet_half else R.string.hig_sheet_expand)
     val closeLabel = stringResource(R.string.action_close)
     val backdrop = etaOverlayBackdrop()
+    val pull = remember { mutableFloatStateOf(0f) }
+    val rebound = androidx.compose.animation.core.animateFloatAsState(pull.floatValue, motion.pressDown(), label = "sheetDrag")
     val currentDismiss by rememberUpdatedState(dismiss)
     GlassBottomSheet(show = show, onDismissRequest = dismiss, onDismissFinished = onDismissFinished,
         backdrop = backdrop, title = null, allowDismiss = allowDismiss,
@@ -79,7 +82,7 @@ internal fun EtaSheet(
         stroke = null, cornerRadius = radius,
         modifier = modifier.padding(horizontal = if (expanded) 0.dp else 8.dp)
             .padding(bottom = if (expanded) 0.dp else 8.dp).clip(shape)
-            .then(if (motion.reduceMotion) Modifier else Modifier.animateContentSize(motion.follow()))
+            .then(if (motion.reduceMotion || WindowInsets.ime.getBottom(density) > 0) Modifier else Modifier.animateContentSize(motion.follow()))
             // 2026-12-09：原来固定半屏高，内容高过半屏就被截掉又不能滚（新会话的工作模式、模型列表拉不到底）。
             .heightIn(max = available).then(if (expanded) Modifier.fillMaxHeight() else Modifier)
             .semantics {
@@ -88,7 +91,8 @@ internal fun EtaSheet(
             }
             .pointerInput(allowDismiss, expanded) {
                 // Claim vertical drags on the handle only; fields, lists and header buttons keep their gestures.
-                awaitEachGesture {
+                try { awaitEachGesture {
+                    pull.floatValue = 0f
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     if (down.position.y > 38.dp.toPx() || down.position.x !in size.width * .25f..size.width * .75f) return@awaitEachGesture
                     val tracker = VelocityTracker()
@@ -97,13 +101,17 @@ internal fun EtaSheet(
                     var dy: Float
                     do {
                         val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-                            ?: return@awaitEachGesture
-                        if (change.isConsumed) return@awaitEachGesture
+                            ?: run { pull.floatValue = 0f; return@awaitEachGesture }
+                        if (change.isConsumed) { pull.floatValue = 0f; return@awaitEachGesture }
                         dy = change.position.y - down.position.y
                         tracker.addPosition(change.uptimeMillis, change.position)
                         if (!dragging && kotlin.math.abs(dy) > viewConfiguration.touchSlop) dragging = true
-                        if (dragging) change.consume()
+                        if (dragging) {
+                            if (allowDismiss && !motion.reduceMotion) pull.floatValue = dy.coerceIn(0f, size.height * .7f)
+                            change.consume()
+                        }
                     } while (change.pressed)
+                    pull.floatValue = 0f
                     if (dragging) {
                         val speed = tracker.calculateVelocity().y
                         when {
@@ -112,8 +120,8 @@ internal fun EtaSheet(
                             expanded && dy > 48.dp.toPx() -> expanded = false
                         }
                     }
-                }
-            },
+                } } finally { pull.floatValue = 0f }
+            }.graphicsLayer { translationY = rebound.value },
         outsideMargin = DpSize(0.dp, 0.dp), insideMargin = insideMargin,
         // 整个头部一行放进起始槽（占满宽度），标题和两侧按钮自己排，长标题不会压到按钮上。
         startAction = {

@@ -131,6 +131,7 @@ internal fun TaskIsland(
     onTouchable: (List<IntRect>) -> Unit = {},
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
+    pageSwipe: Modifier = Modifier,
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
@@ -139,15 +140,15 @@ internal fun TaskIsland(
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
     val showing by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
-    val birth = remember { Animatable(if (motion.reduceMotion || expanded) 1f else 0f) }
-    LaunchedEffect(tucked) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
+    val birth = remember(plan) { Animatable(if (motion.reduceMotion || expanded) 1f else 0f) }
+    LaunchedEffect(tucked, plan, motion) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val bulge = animateFloatAsState(if (pressed && !motion.reduceMotion) 1f else 0f, if (pressed) motion.pressDown() else motion.pressRelease(), label = "island_press")
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。
-    val swipe = Modifier.islandSwipe(expanded) { toggle() }
+    val swipe = pageSwipe.islandSwipe(expanded) { toggle() }
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
@@ -216,7 +217,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { IslandTail(copy.tail, ink, busy) },
+                { IslandTail(copy.tail, ink, busy && !tucked) },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
@@ -307,7 +308,7 @@ internal fun TaskIsland(
                     it.placeWithLayer(at.topLeft) {
                         val now = shape.value
                         val bounds = now.drop
-                        alpha = if (bounds == null) 0f else ((expansion.value - 0.5f) / 0.4f).coerceIn(0f, 1f)
+                        alpha = if (bounds == null) 0f else motion.islandContent(expansion.value)
                         clip = true
                         if (bounds != null) {
                             val grown = (bounds.width / card.width).coerceIn(0.1f, 1f)

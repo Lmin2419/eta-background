@@ -75,7 +75,7 @@ internal fun BrowserAddressBar(
     val colors = MiuixTheme.colorScheme
     val addressLabel = stringResource(R.string.browser_search_or_address)
     Row(
-        modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 6.dp),
+        modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedVisibility(
@@ -104,7 +104,7 @@ internal fun BrowserAddressBar(
                 .padding(horizontal = 4.dp)
                 .height(44.dp)
                 .squircleSurface(color = colors.surfaceContainerHigh, cornerRadius = 20.dp)
-                .padding(start = 12.dp, end = 2.dp),
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

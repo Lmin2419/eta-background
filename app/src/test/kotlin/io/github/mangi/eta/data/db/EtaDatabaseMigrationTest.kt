@@ -441,6 +441,42 @@ class EtaDatabaseMigrationTest {
     }
 
     @Test
+    fun migration39RollbackKeepsRowsAndAllowsSecondOpen() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val name = "interrupted-${UUID.randomUUID()}.db"
+        createVersion6Database(context,name)
+        val chain = historicalChain()
+        fun helper(to: Int, fail: Boolean) = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(to) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = error("Expected v6 fixture")
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        chain.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }.forEach {
+                            it.migrate(db)
+                        }
+                        if (fail) throw android.database.sqlite.SQLiteFullException("simulated storage full")
+                    }
+                }).build())
+        try {
+            helper(39,false).use { it.writableDatabase.execSQL("UPDATE provider_models SET max_output_tokens = 8192") }
+            val failure = runCatching { helper(40,true).use { it.writableDatabase.version } }.exceptionOrNull()
+            assertTrue(generateSequence(failure) { it.cause }.any { it is android.database.sqlite.SQLiteFullException })
+            helper(39,false).use {
+                val db = it.writableDatabase
+                assertEquals(39,db.version)
+                db.query("SELECT * FROM provider_models LIMIT 1").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(-1,c.getColumnIndex("max_output_tokens_override"))
+                    assertEquals(8192,c.getInt(c.getColumnIndexOrThrow("max_output_tokens")))
+                }
+            }
+            EtaDatabase.openForTests(context,name)
+            try { assertEquals(40,EtaDatabase.get(context).openHelper.writableDatabase.version) }
+            finally { EtaDatabase.closeForTests(context) }
+        } finally { context.deleteDatabase(name) }
+    }
+
+    @Test
     fun migration38To39KeepsGroupsAndAddsEmptyProjectFields() {
         val context = RuntimeEnvironment.getApplication() as Context
         val name = "project-migration-${UUID.randomUUID()}.db"
@@ -486,6 +522,97 @@ class EtaDatabaseMigrationTest {
                 assertEquals(false, project?.hasWorkingDirectory)
             }
         } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    private fun historicalChain() = listOf(
+            EtaDatabase.MIGRATION_6_7,
+            EtaDatabase.MIGRATION_7_8,
+            EtaDatabase.MIGRATION_8_9,
+            EtaDatabase.MIGRATION_9_10,
+            EtaDatabase.MIGRATION_10_11,
+            EtaDatabase.MIGRATION_11_12,
+            EtaDatabase.MIGRATION_12_13,
+            EtaDatabase.MIGRATION_13_14,
+            EtaDatabase.MIGRATION_14_15,
+            EtaDatabase.MIGRATION_15_16,
+            EtaDatabase.MIGRATION_16_17,
+            EtaDatabase.MIGRATION_17_18,
+            EtaDatabase.MIGRATION_18_19,
+            EtaDatabase.MIGRATION_19_20,
+            EtaDatabase.MIGRATION_20_21,
+            EtaDatabase.MIGRATION_21_22,
+            EtaDatabase.MIGRATION_22_23,
+            EtaDatabase.MIGRATION_23_24,
+            EtaDatabase.MIGRATION_24_25,
+            EtaDatabase.MIGRATION_25_26,
+            EtaDatabase.MIGRATION_26_27,
+            EtaDatabase.MIGRATION_27_28,
+            EtaDatabase.MIGRATION_28_29,
+            EtaDatabase.MIGRATION_29_30,
+            EtaDatabase.MIGRATION_30_31,
+            EtaDatabase.MIGRATION_31_32,
+            EtaDatabase.MIGRATION_32_33,
+            EtaDatabase.MIGRATION_33_34,
+            EtaDatabase.MIGRATION_34_35,
+            EtaDatabase.MIGRATION_35_36,
+            EtaDatabase.MIGRATION_36_37,
+            EtaDatabase.MIGRATION_37_38,
+            EtaDatabase.MIGRATION_38_39,
+            EtaDatabase.MIGRATION_39_40,
+        )
+
+    @Test
+    fun everyReleasedStartingVersionOpensThroughTheProductionBuilder() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val chain = historicalChain()
+        assertEquals((6 until 40).toList(), chain.map { it.startVersion })
+        for (source in 6 until 40) {
+            val name = "migration-$source-${UUID.randomUUID()}.db"
+            try {
+                createVersion6Database(context, name)
+                // Build and close a physical file at the requested version. Room, not
+                // this helper, has to find and validate every subsequent migration.
+                val config = SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                    .callback(object : SupportSQLiteOpenHelper.Callback(source) {
+                        override fun onCreate(db: SupportSQLiteDatabase) = error("Expected existing v6 fixture")
+                        override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                            assertEquals(6, oldVersion)
+                            assertEquals(source, newVersion)
+                            for (migration in chain.take(source - 6)) migration.migrate(db)
+                        }
+                    }).build()
+                val marker = "第 $source 版 🐾"
+                FrameworkSQLiteOpenHelperFactory().create(config).use { helper ->
+                    val db = helper.writableDatabase
+                    assertEquals(source, db.version)
+                    db.execSQL("UPDATE conversations SET title = ? WHERE id = 'conv-1'", arrayOf(marker))
+                }
+                EtaDatabase.openForTests(context, name)
+                try {
+                    val db = EtaDatabase.get(context).openHelper.writableDatabase
+                    assertEquals("v$source", 40, db.version)
+                    fun scalar(sql: String): String = db.query(sql).use {
+                        assertTrue("v$source missing row", it.moveToFirst())
+                        val value = it.getString(0)
+                        assertTrue("v$source duplicate row", !it.moveToNext())
+                        value
+                    }
+                    assertEquals(marker, scalar("SELECT title FROM conversations WHERE id='conv-1'"))
+                    assertEquals("旧消息", scalar("SELECT content FROM conversation_messages " +
+                        "WHERE id='message-1' AND conversation_id='conv-1'"))
+                    assertEquals("Provider", scalar("SELECT name FROM model_providers WHERE id='provider-1'"))
+                    // The production migration drops the third fixture row with an empty model ID.
+                    assertEquals("built-in,manual", scalar("SELECT group_concat(model_id, ',') FROM " +
+                        "(SELECT model_id FROM provider_models WHERE provider_id='provider-1' ORDER BY sort_order)"))
+                    assertEquals("ok", scalar("PRAGMA quick_check"))
+                    db.query("PRAGMA foreign_key_check").use { assertEquals("v$source", 0, it.count) }
+                } finally {
+                    EtaDatabase.closeForTests(context)
+                }
+            } finally {
+                context.deleteDatabase(name)
+            }
+        }
     }
 
     private fun createVersion6Database(
