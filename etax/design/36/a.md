@@ -199,3 +199,10 @@
 - [两组 03-launch](https://github.com/Lmin2419/eta-background/actions/runs/51543048169) Root display 3 和 Shell display 2 都有首帧，但输入窗口检测持续 blocked，尚不能断言哪个系统标记导致。此前碰到首个同名层即退出，无法判断同屏是否另有就绪内容窗口。
 - 按 display 和包名检查所有层，仍要求连续两个可触样本并拦截可见 DROP_INPUT。未就绪保留具体受限标记组合、初始帧和系统计数。10 个状态样例通过。未修改引擎或绕过操作权。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A3-cases 分别保存三种尺寸的失败阶段和系统退出分类 — 部分
+
+- 提交 [62187c4](https://github.com/Lmin2419/eta-background/commit/62187c4bffe1393cc810bf718f0ff95f29b78b94)
+- [上轮](https://github.com/Lmin2419/eta-background/actions/runs/51543821049) 首个 instrumentation 在加载测试界面前报 Process crashed，已抽看录像，未进入有效交互。仅为几何实验预编译两个测试包，冷启动和 A7 性能路径不动。增加仅含枚举的退出分类。
+- 第一个尺寸无响应、断言失败或缺图时保留红灯并继续其余尺寸，不重新执行同一尺寸。bash -n、判定三处失败均令汇总失败、其他套件脚本字节一致。真实原因待系统复验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
