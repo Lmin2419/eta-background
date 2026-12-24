@@ -21,3 +21,10 @@
 - 输入框与新用户行同根坐标，发送时仅冻结矩形，不存文字。脚印接光标，步骤圆弧接完成勾或失败提示，保留原折叠和手动滚动策略，离底时保留未读点。复用 pawPeriod 1400、calm 550。无跨线。
 - MotionStudioTest 加 reply、done、failed。首次构建还在处理依赖，长对话、3 万字尾段重组和混排拼图未验，未改阈值。停止没有单独终态信号，未伪造。真机看输入法展开时发送、上翻中完成、回底消点。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K4 岛与药丸横滑切任务和环形收尾 — 部分
+
+- 提交 [44e518a](https://github.com/Lmin2419/eta-background/commit/44e518aeec164eb071f8d3bb4a2a3b5763b31128)
+- 手机任务共用横划选择，保留竖划与现有触摸区域。岛在几何变化时重新出生，内容淡入延后，完成驻留 1200ms 后收起。复用数字滚动和进度环，成功、失败使用连续轨迹。新增 4 个原轮廓样本及共用终态轨迹。
+- 非归属列表仅 30 号令牌表。TaskIslandTest、CapsuleMotionFramesTest、StatusRingTest 尚待构建。真机看极窄展开、全屏和快速双向切换。宿主若先销毁则不能保证驻留，未改服务生命周期，横滑尚未连带文字色彩插值。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
