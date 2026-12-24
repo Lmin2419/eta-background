@@ -157,3 +157,10 @@
 - [前次](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270745979) connectedBenchmarkAndroidTest 失败，仅返回已销毁机器的 HTML 路径，不能确认夹具、进程、页面或系统原因。失败时现在收集 JUnit 异常类型、源码位置和预定义阶段，无页面数据，测试仍失败退出。
 - bash -n、合成 JUnit 解析并移除任意消息内容通过。没有生成可交付 B 线的实测规则，没有报告性能提升。无越界。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-stage 等五个引擎文件全部就绪再部署 — 部分
+
+- 提交 [da73644](https://github.com/Lmin2419/eta-background/commit/da7364479dfe2b8b0ad95593b073692bd8e15ad6)
+- [Shell 冷启动](https://github.com/Lmin2419/eta-background/actions/runs/51539369018/job/159284348887) 实际因缺安装脚本失败。Engine.java:267 在复制文件前就初始化凭据，原 shell 只判断此时序过早的标志。两种身份均改成等五个安装文件，按清单拷贝并复核公开 dex 摘要。保留配对，未改产品或权限。
+- Python 语法和 PAYLOAD 五项一致性检查通过。此前 [Root](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278541024) 与 [Shell](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540985) 另有第 4 步 INPUT_REJECTED。更早 Shell 第 6 步只看到 wm_task_moved，未收到 to_front 和接管，主屏对照正常。没有证据表明部署修复能解决后两项，仍留给合并前复验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
