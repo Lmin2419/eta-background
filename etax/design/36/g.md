@@ -101,3 +101,10 @@
 - [上一次运行](https://github.com/Lmin2419/eta-background/actions/runs/51534324880/job/159270803558) detekt 下载收到 HTTP 429，同机 Gradle 未解析到 foojay。前者用 Google 托管的 Central 镜像加原地址备用，下载后仍按原 SHA-256 校验。实取镜像 JAR 校验一致且 bash -n 通过。Gradle 插件下载单独处理。
 - 严格依赖检查下的共享编译与引擎回归已通过。本地在隔离副本上使用三项升级依赖的 assembleDebug 成功，不能代替全部分片通过。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G1-plugin 分片共用本次已校验的工具链插件 — 部分
+
+- 提交 [61f00f9](https://github.com/Lmin2419/eta-background/commit/61f00f9b6c06287abc221660de8bba2fffff2b90)
+- [上轮 Lint](https://github.com/Lmin2419/eta-background/actions/runs/51534324880/job/159270803558) 在 Settings 初始化时找不到 Foojay 插件。同一次编译已成功解析。仅复制此插件和标记的 POM、module 与 jar，SHA-256 与清单一致才纳入本次共享目录。原始 Gradle 源保留，Debug 体积任务也复用编译。
+- 本地从缓存识别并核对四份文件，未上传用户目录。YAML 与原签名发布段对照通过，待 Actions 验证。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
