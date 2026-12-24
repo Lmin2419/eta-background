@@ -94,3 +94,10 @@
 - [冷缓存](https://github.com/Lmin2419/eta-background/actions/runs/51533937086/job/159266754532) 在配置阶段报告 Guava 33.4.0-jre 父 POM 和 coroutines 1.8.0 BOM 未登记。复查同类依赖，补 7 个 POM，全部从 Maven Central 下载与实际缓存逐字节比对一致。共 606 组件 1331 文件，不添加旧二进制或通配豁免。
 - [独立引擎回归](https://github.com/Lmin2419/eta-background/actions/runs/51533937086/job/159266755118) 通过，编译与分片待新一轮核验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G4-source 为 detekt 使用同摘要的 Central 镜像 — 部分
+
+- 提交 [182cacc](https://github.com/Lmin2419/eta-background/commit/182cacccdd05ac762673212d8046ff9acae143a3)
+- [上一次运行](https://github.com/Lmin2419/eta-background/actions/runs/51534324880/job/159270803558) detekt 下载收到 HTTP 429，同机 Gradle 未解析到 foojay。前者用 Google 托管的 Central 镜像加原地址备用，下载后仍按原 SHA-256 校验。实取镜像 JAR 校验一致且 bash -n 通过。Gradle 插件下载单独处理。
+- 严格依赖检查下的共享编译与引擎回归已通过。本地在隔离副本上使用三项升级依赖的 assembleDebug 成功，不能代替全部分片通过。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
