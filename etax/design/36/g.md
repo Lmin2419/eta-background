@@ -138,3 +138,10 @@
 - [前一轮](https://github.com/Lmin2419/eta-background/actions/runs/51540141356) 三片单测、三片巡检、Lint 和体积账单全绿。复核 A7 时发现启用 eta.benchmark 后还需要另一组依赖。仅增补 210 个 SHA-256，旧 1331 项逐一比对未改变，未扩充信任范围。
 - 在独立副本解析 benchmark 的编译和运行配置，新增项逐个核对 Gradle 缓存文件字节。移除写入参数，严格离线重跑解析 24 和 43 个文件，0 缺失。未启动模拟器，未动宏基准源码。首次校验值来自解析到的依赖，未独立核对厂商签名。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G2-isolation 角色导入的每条用例使用独立 Room 数据库 — 部分
+
+- 提交 [cf7ab6e](https://github.com/Lmin2419/eta-background/commit/cf7ab6e5d767033482b970b193058563785eddf3)
+- 上一轮 [分片、巡检和 Lint 全过](https://github.com/Lmin2419/eta-background/actions/runs/51542698897)。本机重载下曾在确认角色导入后等待 importedCharacterId 超时，原测试在共享 eta.db 上删除、重建，与仓库的测试隔离要求冲突。改为 TestDatabaseRule 单独创建并关闭每个测试库，原断言、20 秒上限和协程取消保持不变。仅涉及 G2 指定的测试文件，无业务改动。
+- JDK 25 重新编译测试类，Robolectric 单 JVM 内独立运行 importedCardsStartWithTheirOwnDefaultGreeting 20 次，20/20 通过。不能据此确认历史超时全由锁库造成，未将单例重复视同分片全套前后各 20 遍。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
