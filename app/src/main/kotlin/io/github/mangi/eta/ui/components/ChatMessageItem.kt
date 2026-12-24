@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.app.ContinueInterrupted37
+import io.github.mangi.eta.ui.app.ModelIssueCard37
+import io.github.mangi.eta.ui.app.RetryCountdown37
+import io.github.mangi.eta.ui.app.WaitingForNetwork37
+import io.github.mangi.eta.ui.app.OfflineTurn37
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -339,6 +345,16 @@ internal fun ChatMessageItem(
             } else {
                 RunPerformanceMarker(message = message, modifier = modifier)
             }
+        } else if (message.code == SystemNoticeCode.Marker && message.id.startsWith(OfflineTurn37.PREFIX)) {
+            WaitingForNetwork37(message.id, modifier)
+        } else if (message.code == SystemNoticeCode.ModelRetry) {
+            RetryCountdown37(message.id, modifier) {
+                Text(stringResource(R.string.system_notice_model_retry), modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            }
+        } else if (message.code == SystemNoticeCode.RuntimeFailed &&
+            io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
+            ModelIssueCard37(message.detail.orEmpty(), modifier,
+                if (messageActionsEnabled && showMessageActions) ({ onRegenerateMessage(message.id) }) else null)
         } else if (message.code == SystemNoticeCode.Marker) {
             InfoMarker(message = message, modifier = modifier)
         } else {
@@ -380,6 +396,9 @@ internal fun ChatMessageItem(
                 regenerateLabel = stringResource(R.string.action_retry),
                 modifier = modifier,
             )
+            if (message.code == SystemNoticeCode.Interrupted && messageActionsEnabled && showMessageActions) {
+                ContinueInterrupted37(message.id)
+            }
         }
         is ThinkingMessageUi -> ThinkingRow(
             message = message,
@@ -445,7 +464,7 @@ private fun UserMessageBubble(
     val focus = !assistantOverlay && preset == io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON
     val quoteInk = EtaTheme.colors.textSecondary
     val article = journal || board
-    val shape = EtaTheme.shapes.messageBubble(preset)
+    val shape = EtaTheme.shapes.userBubble
     BoxWithConstraints(modifier.fillMaxWidth().selectionHighlight(isSelected)
         .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) } else Modifier)
         .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
@@ -961,7 +980,7 @@ internal fun AnswerActionButton(
     Box(
         modifier = Modifier
             .size(AnswerActionSize)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(EtaShapes.radiusXs)
             .etaPressScale(interactionSource, enabled, pressedScale = 0.88f)
             .clickable(
                 interactionSource = interactionSource,
@@ -1086,7 +1105,7 @@ internal fun ThinkingRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(EtaShapes.radiusSm)
                 .clickable {
                     // 尾部窗口下点击视为要看全文，保持展开并放开高度限制。
                     manualExpanded = (tailWindow && expanded) || !expanded
@@ -1311,12 +1330,12 @@ private fun ToolSummaryInline(
         message.tools.forEach { tool ->
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(EtaShapes.radiusSm)
                     .background(MiuixTheme.colorScheme.surface)
                     .border(
                         0.5.dp,
                         MiuixTheme.colorScheme.outline.copy(alpha = 0.5f),
-                        RoundedCornerShape(10.dp),
+                        EtaShapes.radiusSm,
                     )
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1357,12 +1376,12 @@ private fun SuggestionChipsRow(
         message.prompts.forEach { prompt ->
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(EtaShapes.radiusSm)
                     .background(MiuixTheme.colorScheme.surface)
                     .border(
                         0.5.dp,
                         MiuixTheme.colorScheme.outline.copy(alpha = 0.55f),
-                        RoundedCornerShape(10.dp),
+                        EtaShapes.radiusSm,
                     )
                     .clickable { onSuggestionClick(prompt) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),

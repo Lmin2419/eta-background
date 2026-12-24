@@ -1,12 +1,12 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -78,7 +78,7 @@ internal fun PreviewTypingBar(ui: PreviewPresentation, actions: PreviewTypingAct
             EtaIconButton(onClick = actions.onClose, modifier = Modifier.testTag("preview_typing_close")) {
                 Icon(EtaSymbols.KeyboardHide, stringResource(R.string.preview_type_hide), Modifier.size(22.dp), tint = colors.textSecondary)
             }
-            Row(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(colors.controlFill).padding(start = 16.dp),
+            Row(Modifier.weight(1f).clip(EtaShapes.radiusXl).background(colors.controlFill).padding(start = 16.dp),
                 verticalAlignment = Alignment.Bottom) {
                 Box(Modifier.weight(1f).heightIn(min = 48.dp, max = 96.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
                     if (ui.draft.isEmpty()) Text(stringResource(R.string.preview_type_prompt), color = colors.textSecondary,

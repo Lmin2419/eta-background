@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -412,7 +413,7 @@ internal class InputPopupPositionProvider(
 @Composable
 private fun AttachmentTile(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = EtaShapes.radiusMd
     Column(
         modifier
             .heightIn(min = 76.dp)

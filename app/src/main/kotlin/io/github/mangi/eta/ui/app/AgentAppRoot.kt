@@ -1105,6 +1105,9 @@ fun AgentAppRoot(
         if (imagePreviewer?.request != null) imagePreviewer.closeImmediately()
     }
     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalEtaChrome provides chatChrome,
+        LocalModelSettings37 provides { pushRoute(AppRoute.ModelProviders) },
+        LocalSendWaiting37 provides agentState::confirmWaitingMessage37,
+        LocalContinueInterrupted37 provides agentState::continueInterrupted37,
         io.github.mangi.eta.ui.components.LocalMessageSelection provides messageSelection) {
     // 所有路由的页面内容只定义一次：整页导航与玻璃窗口里的导航共用。
     val routeMotion = io.github.mangi.eta.ui.theme.EtaTheme.motion

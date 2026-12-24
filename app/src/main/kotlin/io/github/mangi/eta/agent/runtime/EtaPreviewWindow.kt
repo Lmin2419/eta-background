@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.graphics.drawable.Drawable
@@ -7,7 +8,6 @@ import android.widget.ImageView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -117,8 +117,8 @@ internal fun EtaPreviewWindow(ui: PreviewPresentation, picture: TaskPreviewImage
                 Icon(EtaSymbols.Close, stringResource(R.string.action_close), tint = colors.textPrimary, modifier = Modifier.size(20.dp))
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp))
-            .border(if (ui.manual) 2.dp else 1.dp, if (ui.manual) colors.accent else colors.outline, RoundedCornerShape(16.dp))) {
+        Box(Modifier.fillMaxWidth().weight(1f).clip(EtaShapes.radiusMd)
+            .border(if (ui.manual) 2.dp else 1.dp, if (ui.manual) colors.accent else colors.outline, EtaShapes.radiusMd)) {
             // This is the very same view, listener and FIT_CENTER geometry as before Compose.
             AndroidView(factory = { picture }, modifier = Modifier.fillMaxSize().testTag("preview_frame"))
             if (pageReleased) {

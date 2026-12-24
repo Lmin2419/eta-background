@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.coui.EtaMenuAnchor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -164,7 +165,7 @@ internal fun EtaMenuItem(
         else -> EtaTheme.colors.textPrimary
     }
     // 小窗圆角 24、内边距 8 → 条目圆角 16（同心圆角）。
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    val shape = EtaShapes.radiusMd
     androidx.compose.foundation.layout.Row(
         Modifier
             .fillMaxWidth()

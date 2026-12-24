@@ -3,7 +3,6 @@ package io.github.mangi.eta.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.data.model.AppearanceThemePreset
 
 /** The five fixed radii. Use percent rounding only for full pills. */
 object EtaShapes {
@@ -26,9 +25,4 @@ object EtaShapes {
     internal fun insetRadius(outer: Dp, inset: Dp): Dp = (outer - inset.coerceAtLeast(0.dp)).coerceAtLeast(0.dp)
     val insetCard = RoundedCornerShape(insetRadius(lg, sm))
     val insetPanel = RoundedCornerShape(insetRadius(xl, md))
-
-    // Preset arguments remain until the other branches migrate the call sites.
-    internal fun composerRadius(@Suppress("UNUSED_PARAMETER") preset: AppearanceThemePreset) = xl
-    internal fun cardRadius(@Suppress("UNUSED_PARAMETER") preset: AppearanceThemePreset) = lg
-    internal fun messageBubble(@Suppress("UNUSED_PARAMETER") preset: AppearanceThemePreset) = userBubble
 }

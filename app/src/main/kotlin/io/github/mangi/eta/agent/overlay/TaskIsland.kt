@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.EtaRollingNumber
 import android.graphics.Region
 import android.view.View
 import androidx.compose.animation.AnimatedContent
@@ -332,12 +333,12 @@ internal fun TaskIsland(
 @Composable
 private fun IslandTail(text: String?, ink: Color, busy: Boolean) {
     val motion = EtaTheme.motion
-    AnimatedContent(text, transitionSpec = {
+    AnimatedContent(text != null, transitionSpec = {
         (slideInVertically(tween(motion.short, motion.micro)) { it / 2 } + fadeIn(tween(motion.short, motion.micro))) togetherWith
             (slideOutVertically(motion.morph()) { -it / 2 } + fadeOut(tween(motion.micro))) using SizeTransform(clip = false) { _, _ -> motion.morph() }
     }, contentAlignment = Alignment.Center, label = "island_tail") { shown ->
-        if (shown != null) Text(shown, color = ink, maxLines = 1, softWrap = false, style = EtaTypography.tabular(EtaTypography.footnote),
-            fontWeight = FontWeight.SemiBold, overflow = TextOverflow.Clip)
+        if (shown) EtaRollingNumber(text.orEmpty(), color = ink, timer = ':' in text.orEmpty(),
+            style = EtaTypography.tabular(EtaTypography.footnote).copy(fontWeight = FontWeight.SemiBold))
         else IslandDots(ink, busy && !motion.reduceMotion)
     }
 }

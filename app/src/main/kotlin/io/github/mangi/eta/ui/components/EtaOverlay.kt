@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalContext
@@ -197,7 +197,7 @@ private fun EtaPopoverSurface(
 ) {
     val motion = EtaTheme.motion
     EtaOverlayBackHandler(active, onDismiss)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = EtaShapes.radiusXl
     // 收回动画期间不再拦截触摸：点按直接落到背后的页面。
     Box(
         Modifier

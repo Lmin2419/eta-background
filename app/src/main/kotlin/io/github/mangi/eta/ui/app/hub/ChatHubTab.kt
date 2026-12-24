@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.ui.semantics.heading
@@ -190,7 +191,7 @@ private fun LazyListScope.chatHubHeader(state: ConversationPaneUiState, modelLab
 /** 输入卡片：看起来是输入框，点一下进入新对话并弹出键盘；麦克风直接语音输入。 */
 @Composable
 private fun ComposeCard(modelLabel: String?, actions: ChatHubActions) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = EtaShapes.radiusXl
     Column(
         Modifier.fillMaxWidth().padding(bottom = 10.dp).etaGlass(shape, tint = EtaTheme.colors.surfaceRaised)
             .clip(shape).clickable(role = Role.Button, onClick = actions.onCompose).padding(14.dp),
@@ -216,7 +217,7 @@ internal fun RunningStrip(onOpenTasks: () -> Unit) {
     val running = remember(snapshots) { snapshots.filter { !it.completed } }
     val first = running.firstOrNull() ?: return
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surfaceRaised)
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(EtaShapes.radiusLg).background(EtaTheme.colors.surfaceRaised)
             .clickable(role = Role.Button, onClick = onOpenTasks).heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.StrokeKind
+import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.ComposerButtonFace
 import io.github.mangi.eta.ui.components.ComposerButtonTone
 import io.github.mangi.eta.ui.components.EtaButton
@@ -300,7 +303,7 @@ internal fun OverlaySupplementInput(
             Icon(EtaSymbols.Close, stringResource(R.string.action_cancel), Modifier.size(20.dp), tint = colors.textSecondary)
         }
         Row(
-            Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(colors.controlFill).padding(horizontal = 16.dp),
+            Modifier.weight(1f).clip(EtaShapes.radiusXl).background(colors.controlFill).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             Box(Modifier.weight(1f).heightIn(min = 48.dp, max = 112.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
@@ -513,12 +516,7 @@ private fun ResultCardActions(content: String, onOpenEta: () -> Unit, onDone: ()
             minHeight = 44.dp,
             cornerRadius = 22.dp,
         ) {
-            Icon(
-                imageVector = if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
-                contentDescription = stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d),
-                modifier = Modifier.size(18.dp),
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-            )
+            ActionGlyph(StrokeKind.Copy, copied, MiuixTheme.colorScheme.onSurfaceVariantActions, Modifier.size(18.dp), stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d))
         }
         EtaButton(
             text = stringResource(R.string.overlay_result_done),

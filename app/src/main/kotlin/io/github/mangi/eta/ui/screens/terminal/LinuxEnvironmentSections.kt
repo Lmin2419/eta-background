@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.components.EtaProgressTrack
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.text.selection.SelectionContainer
 
@@ -60,7 +61,7 @@ internal fun LinuxEnvironmentStatusCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (busy && fraction == null) InfiniteProgressIndicator(size = 20.dp)
+                if (busy || fraction != null) EtaProgressTrack(fraction, Modifier.size(20.dp), ring = true)
                 Text(
                     text = summary,
                     style = MiuixTheme.textStyles.body2,
@@ -68,7 +69,7 @@ internal fun LinuxEnvironmentStatusCard(
                     modifier = Modifier.weight(1f),
                 )
             }
-            if (fraction != null) top.yukonga.miuix.kmp.basic.LinearProgressIndicator(progress = { fraction })
+            if (fraction != null) EtaProgressTrack(fraction)
             message?.let {
                 SelectionContainer {
                     Text(

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.backup
 
+import io.github.mangi.eta.ui.components.EtaProgressTrack
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.Context
@@ -166,7 +167,7 @@ internal fun DataBackupScreen(
         if (busy) item(key = "transfer-progress") {
             // The backup provider does not expose a total for a compressed/encrypted stream.
             Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                top.yukonga.miuix.kmp.basic.LinearProgressIndicator()
+                EtaProgressTrack(null)
                 Text(stringResource(R.string.data_backup_working), style = MiuixTheme.textStyles.footnote1)
             }
         }

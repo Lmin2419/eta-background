@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -456,7 +456,7 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
                 icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
         else if (danger) {
             val text = stringResource(label)
-            Box(Modifier.size(13.dp).background(ink, RoundedCornerShape(3.dp)).semantics { contentDescription = text })
+            Box(Modifier.size(13.dp).background(ink, EtaShapes.radiusXs).semantics { contentDescription = text })
         } else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }

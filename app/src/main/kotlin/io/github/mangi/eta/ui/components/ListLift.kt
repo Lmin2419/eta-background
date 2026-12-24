@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +56,7 @@ internal fun Modifier.groupLift(drag: GroupDrag): Modifier {
     val motion = EtaTheme.motion
     val active = drag.active
     val lift = animateFloatAsState(if (active && !motion.reduceMotion) 1f else 0f, motion.calm(), label = "lift")
-    val shape = RoundedCornerShape(12.dp)
+    val shape = EtaShapes.radiusMd
     return fillMaxWidth().zIndex(if (active) 1f else 0f)
         .graphicsLayer {
             translationY = drag.translation

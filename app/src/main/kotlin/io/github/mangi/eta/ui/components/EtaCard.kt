@@ -17,7 +17,7 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 internal object EtaCardDefaults {
     val CornerRadius: androidx.compose.ui.unit.Dp
-        @Composable get() = EtaTheme.shapes.cardRadius(io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.themePreset)
+        @Composable get() = EtaTheme.shapes.lg
 }
 
 @Composable

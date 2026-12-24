@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.etaPageScroll
@@ -105,7 +106,7 @@ internal fun LazyListScope.journalDayEntries(dayEntries: List<ConversationSummar
         items(dayEntries, key = { "entry-" + it.id }) { entry ->
             val longPress = LocalThemeConversationLongPress.current
             val moreLabel = stringResource(R.string.action_more)
-            Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
+            Column(etaAnimateItem().fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp).clip(EtaTheme.shapes.radiusXs)
                 .themeConversationClick(entry, open, longPress, moreLabel).padding(vertical = 10.dp)) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(EtaTheme.colors.outline))
                 Text(entry.title, modifier = Modifier.padding(top = 10.dp), style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)

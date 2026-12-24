@@ -148,9 +148,8 @@ internal fun ComposerButtonFace(icon: ImageVector, tone: ComposerButtonTone, pre
     }
     Box(Modifier.requiredSize(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }, contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().graphicsLayer { scaleX = disc; scaleY = disc }.background(fill, CircleShape))
-        // 图标变形：旧图标缩小淡出，新图标带一点回弹地放大出现（麦克风 → 箭头 → 停止）。
-        if (icon == EtaSymbols.Stop || icon == EtaSymbols.ArrowUpward) {
-            ActionGlyph(StrokeKind.Send, icon == EtaSymbols.Stop, tint, Modifier.size(22.dp))
+        if (icon == EtaSymbols.Mic || icon == EtaSymbols.Stop || icon == EtaSymbols.ArrowUpward) {
+            ComposerStroke(icon == EtaSymbols.Mic, icon == EtaSymbols.Stop, tint, Modifier.size(22.dp))
         } else AnimatedContent(icon, transitionSpec = {
             if (motion.reduceMotion) fadeIn(tween(motion.micro)) togetherWith fadeOut(tween(motion.micro))
             else (fadeIn(tween(motion.short)) + scaleIn(motion.pop(), initialScale = 0.5f)) togetherWith

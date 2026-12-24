@@ -746,6 +746,7 @@ internal fun SettingsPageContent(
                         onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(taskCompletionAlertsEnabled = enabled) }
                         } })
+                    io.github.mangi.eta.ui.notifications.TaskLockScreenPreference()
                 }
                 put(R.string.settings_keep_screen_on) {
                     // 14.1：上游的常亮开关拆成三档，默认「前台操作和对话时」。

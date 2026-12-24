@@ -1,6 +1,6 @@
 package io.github.mangi.eta.ui.components.coui
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
@@ -279,7 +279,7 @@ internal fun rememberEtaMenuAnchor(): EtaMenuAnchor = remember { EtaMenuAnchor()
 internal fun Modifier.etaMenuAnchor(anchor: EtaMenuAnchor): Modifier =
     composed {
         if (!anchor.previewing) Modifier else {
-            val shape = RoundedCornerShape(14.dp)
+            val shape = EtaShapes.radiusMd
             val scale = if (EtaTheme.motion.reduceMotion) 1f else 1.025f
             Modifier.zIndex(1f).shadow(6.dp, shape).graphicsLayer { scaleX = scale; scaleY = scale }
                 .background(EtaTheme.colors.surfaceRaised, shape)

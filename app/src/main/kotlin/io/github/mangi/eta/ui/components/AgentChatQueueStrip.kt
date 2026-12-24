@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.components
 
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,7 +97,7 @@ internal fun AgentChatQueueStrip(
         ) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(EtaShapes.radiusXs)
                     .then(
                         if (hasMultiple) {
                             Modifier.clickable { expanded = !expanded }
@@ -120,7 +120,7 @@ internal fun AgentChatQueueStrip(
                     fontWeight = FontWeight.Medium,
                     color = EtaTheme.colors.textSecondary,
                 )
-                if (hasMultiple) Text(queuedMessages.size.toString(),
+                if (hasMultiple) EtaRollingNumber(queuedMessages.size.toString(),
                     Modifier.padding(start = 6.dp).background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
                     style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
                 if (hasMultiple) {
@@ -222,7 +222,7 @@ private fun QueuedMessagePreviewText(
     }
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(EtaShapes.radiusXs)
             .clickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

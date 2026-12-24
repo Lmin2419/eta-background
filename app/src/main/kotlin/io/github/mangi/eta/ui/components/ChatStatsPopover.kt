@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.core.AppStrings
 import androidx.compose.ui.res.pluralStringResource
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,7 +108,7 @@ internal fun TurnStatsLine(
         modifier = modifier
             .padding(top = 8.dp)
             .onGloballyPositioned { anchor = it.boundsInWindow() }
-            .clip(RoundedCornerShape(6.dp))
+            .clip(EtaShapes.radiusXs)
             .clickable(onClickLabel = description, role = Role.Button) { open = true }
             .padding(vertical = 4.dp),
     )

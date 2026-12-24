@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
@@ -646,12 +647,12 @@ private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().then(if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.forEach { tile ->
-            Column((if (scrolls) Modifier.width(PaneTileWidth) else Modifier.weight(1f)).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).etaTouchScale(0.94f)
+            Column((if (scrolls) Modifier.width(PaneTileWidth) else Modifier.weight(1f)).clip(EtaShapes.radiusMd).etaTouchScale(0.94f)
                 .combinedClickable(onClickLabel = tile.label, onClick = tile.onClick,
                     onLongClick = tile.onLongClick?.let { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); stopTarget = tile } }),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+                val shape = EtaShapes.radiusMd
                 // 扁平：实色白块 + 一条细边，不加投影（2026121001 起）。
                 Box(Modifier.fillMaxWidth().aspectRatio(1f)
                     .background(colors.surfaceRaised, shape)

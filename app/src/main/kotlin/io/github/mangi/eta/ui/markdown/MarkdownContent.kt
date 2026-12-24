@@ -1,11 +1,13 @@
 package io.github.mangi.eta.ui.markdown
 
+import io.github.mangi.eta.ui.components.StrokeKind
+import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -243,7 +245,7 @@ private fun MarkdownText(
 @Composable
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     val style = scope.style
-    val shape = RoundedCornerShape(12.dp)
+    val shape = EtaShapes.radiusMd
     // 代码块：浅灰标题栏（左语言名、右复制）+ 细分隔线 + 代码区，整体一圈极细描边。
     Column(
         modifier = Modifier
@@ -299,7 +301,7 @@ private fun CopyButton(text: String, tint: Color) {
     val color = if (copied) EtaTheme.colors.accent else tint
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(EtaShapes.radiusXs)
             .clickable {
                 @Suppress("DEPRECATION")
                 clipboard.setText(AnnotatedString(text))
@@ -310,6 +312,7 @@ private fun CopyButton(text: String, tint: Color) {
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        ActionGlyph(StrokeKind.Copy, copied, color, Modifier.size(14.dp))
         io.github.mangi.eta.ui.components.EtaAnimatedContent(
             targetState = copied,
             transitionSpec = {
@@ -319,20 +322,12 @@ private fun CopyButton(text: String, tint: Color) {
             },
             label = "codeCopy",
         ) { done ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (done) EtaSymbols.Check else EtaSymbols.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = color,
-                )
                 Text(
                     text = stringResource(if (done) R.string.copy_copied else R.string.ui_copy_4edd1d),
                     style = EtaTheme.type.caption,
                     color = color,
                     modifier = Modifier.padding(start = 4.dp),
                 )
-            }
         }
     }
 }

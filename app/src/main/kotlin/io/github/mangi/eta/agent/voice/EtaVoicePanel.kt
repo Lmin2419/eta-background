@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.ui.layout.tabletopInputArea
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -719,7 +720,7 @@ private fun BoxScope.AssistantPanel(
             onInputChange = onInputChange,
             onSubmit = onSubmit,
             onStop = onStop,
-            modifier = Modifier.fillMaxWidth().onSizeChanged { onComposerMeasured(it.height) }
+            modifier = Modifier.fillMaxWidth().tabletopInputArea().onSizeChanged { onComposerMeasured(it.height) }
                 .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         )
     }

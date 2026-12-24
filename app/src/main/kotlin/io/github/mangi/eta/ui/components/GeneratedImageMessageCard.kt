@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.EtaTheme
 import android.widget.Toast
@@ -35,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -188,7 +188,7 @@ private fun GeneratingPlaceholderCard(
     val titleColor = if (isCoui) io.github.mangi.eta.ui.components.coui.etaCouiPageColors(couiDark).title else MiuixTheme.colorScheme.onSurface
     val summaryColor = if (isCoui) io.github.mangi.eta.ui.components.coui.etaCouiPageColors(couiDark).summary else MiuixTheme.colorScheme.onSurfaceVariantSummary
     val maxCardWidth = if (assistantOverlay) 260.dp else 300.dp
-    val cornerShape = RoundedCornerShape(18.dp)
+    val cornerShape = EtaShapes.radiusLg
 
     Column(
         modifier = Modifier
@@ -494,7 +494,7 @@ private fun GeneratedImagesGalleryCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(EtaShapes.radiusMd)
                         .background(surfaceBg)
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -549,7 +549,7 @@ private fun GeneratedImageTile(
     val timeout = LocalAccessibilityManager.current
     val scope = rememberCoroutineScope()
     var menu by remember(image.id) { mutableStateOf(false) }
-    val cornerShape = RoundedCornerShape(16.dp)
+    val cornerShape = EtaShapes.radiusMd
 
     Box(
         modifier = modifier
@@ -704,7 +704,7 @@ private fun GeneratedImageStatusNotice(
         modifier = Modifier
             .widthIn(max = 324.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(EtaShapes.radiusMd)
             .background(bg)
             .padding(horizontal = 13.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

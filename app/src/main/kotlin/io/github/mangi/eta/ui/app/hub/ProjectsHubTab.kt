@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,11 +93,13 @@ internal fun ProjectsHubTab(state: ConversationPaneUiState, onConversationSelect
             item(key = "project:" + group.id) {
                 val rows = byGroup[group.id].orEmpty()
                 val open = group.id in expanded
-                ProjectCard(group, rows, open,
+                Box(etaAnimateItem()) {
+                    ProjectCard(group, rows, open,
                     onToggle = { expanded = if (open) expanded - group.id else expanded + group.id },
                     onNew = { actions.newConversationInProject(group.id) },
                     onMenu = { dialogs.menuId = group.id },
-                    onOpen = onConversationSelected)
+                        onOpen = onConversationSelected)
+                }
             }
         }
     }
@@ -106,7 +109,7 @@ internal fun ProjectsHubTab(state: ConversationPaneUiState, onConversationSelect
 private fun ProjectsEmpty(onCreate: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 48.dp, start = 24.dp, end = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surface), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(56.dp).clip(EtaShapes.radiusLg).background(EtaTheme.colors.surface), contentAlignment = Alignment.Center) {
             Icon(EtaSymbols.Folder, null, Modifier.size(26.dp), tint = EtaTheme.colors.textSecondary)
         }
         Text(stringResource(R.string.projects_empty_title), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
@@ -122,10 +125,10 @@ private fun ProjectCard(
     group: ConversationGroupUi, rows: List<ConversationSummaryUi>, expanded: Boolean,
     onToggle: () -> Unit, onNew: () -> Unit, onMenu: () -> Unit, onOpen: (String) -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = EtaShapes.radiusMd
     Column(Modifier.fillMaxWidth().clip(shape).background(EtaTheme.colors.surface).testTag("project-card-" + group.id)) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
                 Icon(EtaSymbols.Folder, null, Modifier.size(20.dp), tint = EtaTheme.colors.textPrimary)
             }
             Spacer(Modifier.width(12.dp))

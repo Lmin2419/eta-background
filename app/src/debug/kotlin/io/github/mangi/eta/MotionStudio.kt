@@ -78,7 +78,7 @@ internal val scenes = listOf(
         Box(Modifier.size(96.dp, 48.dp).pressSurface { 1f + (EtaMotion.PressScale - 1f) * p() }
             .background(EtaTheme.colors.primaryButton, RoundedCornerShape(24.dp)))
     },
-) + motionScenes1 + motionScenes2 + motionScenes3
+) + motionScenes1 + motionScenes2 + motionScenes3 + motionScenes37_2
 
 @Composable
 internal fun SampleFrame(scene: Scene, position: () -> Float) {

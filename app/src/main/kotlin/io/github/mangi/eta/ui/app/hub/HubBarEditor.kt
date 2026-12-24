@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,14 +93,14 @@ internal fun HubBarEditorDialog(
 @Composable
 private fun BarPreview(tabs: List<HubTab>, slots: List<HubTab?>) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(EtaTheme.colors.surfaceSunken).padding(4.dp),
+        Modifier.fillMaxWidth().clip(EtaShapes.radiusLg).background(EtaTheme.colors.surfaceSunken).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { tab ->
             val custom = tab in slots
             val color = if (custom) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                Modifier.weight(1f).clip(EtaShapes.radiusMd)
                     .then(if (custom) Modifier.background(EtaTheme.colors.canvas) else Modifier)
                     .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

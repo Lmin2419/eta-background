@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.components.EtaRollingNumber
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,7 +133,7 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
                     stats.forEachIndexed { index, (value, label) ->
                         if (index > 0) Spacer(Modifier.width(1.dp).height(28.dp).background(EtaTheme.colors.outline))
                         Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
+                            EtaRollingNumber(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
                             Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -149,7 +150,7 @@ private fun StatLine(value: Int, label: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-        Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary,
+        EtaRollingNumber(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary,
             modifier = Modifier.padding(start = 12.dp))
     }
 }

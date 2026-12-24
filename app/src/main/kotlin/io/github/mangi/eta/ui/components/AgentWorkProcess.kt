@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.components
 
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -28,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -185,7 +185,7 @@ private fun AgentWorkHeader(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = WorkHeaderHeight)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(EtaShapes.radiusXs)
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -249,7 +249,7 @@ internal fun TurnProcessRow(summary: TurnProcessSummary, expanded: Boolean, onCl
     Row(
         // 与 AgentWorkProcess 同样的左右留白，图标和「已完成 · N 步」对齐。
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = WorkHeaderHeight)
-            .clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick),
+            .clip(EtaShapes.radiusXs).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = Modifier.width(WorkGutterWidth), contentAlignment = Alignment.Center) {

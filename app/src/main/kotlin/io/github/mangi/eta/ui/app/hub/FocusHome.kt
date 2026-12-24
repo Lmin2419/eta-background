@@ -72,7 +72,7 @@ internal fun FocusHome(
     var focused by remember { mutableStateOf(false) }
     val expanded = focused || draft.isNotEmpty()
     val sendInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val radius = EtaTheme.shapes.composerRadius(io.github.mangi.eta.data.model.AppearanceThemePreset.CELADON)
+    val radius = EtaTheme.shapes.xl
     val shape = RoundedCornerShape(radius)
     val submit: () -> Unit = {
         val typed = draft.trim()

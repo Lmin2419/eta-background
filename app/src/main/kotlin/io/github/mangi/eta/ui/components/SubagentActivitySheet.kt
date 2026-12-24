@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTheme
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -148,7 +148,7 @@ internal fun SubagentActivityRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = WorkRowHeight)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(EtaShapes.radiusSm)
                 .clickable { showInspector = true }
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -581,7 +581,7 @@ private fun SubagentStepRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = WorkRowHeight)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(EtaShapes.radiusXs)
                 .then(if (hasDetail) Modifier.clickable { expanded = !expanded } else Modifier)
                 .padding(vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,

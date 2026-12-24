@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.compose.foundation.layout.size
+import io.github.mangi.eta.ui.components.StrokeKind
+import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.ClipboardManager
@@ -99,11 +102,7 @@ internal fun DesktopBridgeSettingsScreen(onBack: () -> Unit, onOpenIndicators: (
                         title = stringResource(R.string.desktop_advanced),
                         summary = stringResource(R.string.desktop_advanced_summary),
                         endActions = {
-                            Icon(
-                                if (advanced) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = EtaTheme.colors.textTertiary,
-                            )
+                            ActionGlyph(StrokeKind.Expand, advanced, EtaTheme.colors.textTertiary, Modifier.size(20.dp))
                         },
                         onClick = { advanced = !advanced },
                     )

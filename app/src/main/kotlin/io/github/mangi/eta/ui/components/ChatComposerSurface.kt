@@ -1,9 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +19,7 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.etaElevation
 
 /** 输入卡的圆角：单行时正好是一枚胶囊，里面的圆钮和它同心（28 = 8 边距 + 20 半径）。 */
-private val ComposerCardShape = RoundedCornerShape(28.dp)
+private val ComposerCardShape = EtaShapes.radiusXl
 
 /**
  * 首页和对话页的输入卡是同一块（34 号第 3 节）：实色浮起的底、一根细边、一层很淡的投影。

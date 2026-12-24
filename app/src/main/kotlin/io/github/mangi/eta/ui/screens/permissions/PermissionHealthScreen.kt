@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.permissions
 
+import io.github.mangi.eta.ui.components.StrokeKind
+import io.github.mangi.eta.ui.components.ActionGlyph
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.*
@@ -131,9 +133,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                         title = stringResource(R.string.permission_group_granted, granted.size),
                         onClick = { showGranted = !showGranted },
                         endActions = {
-                            top.yukonga.miuix.kmp.basic.Icon(if (showGranted) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
-                                stringResource(if (showGranted) R.string.permission_granted_collapse else R.string.permission_granted_expand),
-                                Modifier.size(20.dp), tint = EtaTheme.colors.textTertiary)
+                            ActionGlyph(StrokeKind.Expand, showGranted, EtaTheme.colors.textTertiary, Modifier.size(20.dp),
+                                stringResource(if (showGranted) R.string.permission_granted_collapse else R.string.permission_granted_expand))
                         },
                     )
                 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -95,7 +95,7 @@ internal fun MessageSelectionBar(count: Int, onCopy: () -> Unit, onShare: () -> 
     io.github.mangi.eta.ui.components.coui.EtaFloatingSurface(
         // 高度定死：底部栏给的是整屏的高度约束，不定高时玻璃面会铺满（真机模式截图里发现）。
         modifier = modifier.fillMaxWidth().height(56.dp),
-        shape = RoundedCornerShape(28.dp), capsule = false, onClick = null, cornerRadius = 28.dp, fillAlpha = 0.6f,
+        shape = EtaShapes.radiusXl, capsule = false, onClick = null, cornerRadius = 28.dp, fillAlpha = 0.6f,
     ) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 18.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

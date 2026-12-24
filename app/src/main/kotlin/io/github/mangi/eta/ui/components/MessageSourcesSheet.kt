@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -118,7 +119,7 @@ private fun MessageSourcesSheetContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .clip(EtaShapes.radiusMd)
                 .background(MiuixTheme.colorScheme.surfaceContainer),
         ) {
             sources.forEachIndexed { index, source ->

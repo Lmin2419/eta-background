@@ -279,14 +279,9 @@ internal fun FileActivityInlineCard(
                     minWidth = 44.dp,
                     minHeight = 44.dp,
                 ) {
-                    Icon(
-                        imageVector = if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
-                        contentDescription = stringResource(
+                    ActionGlyph(StrokeKind.Copy, copied, if (copied) colors.primary else colors.onSurfaceVariantActions, Modifier.size(14.dp), stringResource(
                             if (copied) R.string.copy_copied else R.string.file_activity_copy_content,
-                        ),
-                        modifier = Modifier.size(14.dp),
-                        tint = if (copied) colors.primary else colors.onSurfaceVariantActions,
-                    )
+                        ))
                 }
             }
         }
@@ -533,12 +528,7 @@ private fun FileActivitySheetContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Icon(
-                                imageVector = if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
-                                contentDescription = null,
-                                modifier = Modifier.size(13.dp),
-                                tint = if (copied) colors.primary else colors.onSurfaceSecondary,
-                            )
+                            ActionGlyph(StrokeKind.Copy, copied, if (copied) colors.primary else colors.onSurfaceSecondary, Modifier.size(13.dp), null)
                             Text(
                                 text = stringResource(if (copied) R.string.copy_copied else R.string.ui_copy_4edd1d),
                                 style = EtaTheme.type.footnote,

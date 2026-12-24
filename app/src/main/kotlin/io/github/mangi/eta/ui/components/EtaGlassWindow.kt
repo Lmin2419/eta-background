@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -124,7 +125,7 @@ private fun EtaGlassWindowFrame(
         // 背后：点空白处关闭（不另加遮罩，变暗由宿主对页面层做）。
         Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onRequestClose))
         val shape = if (wide) EtaTheme.shapes.radiusWindow
-            else RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+            else RoundedCornerShape(topStart = EtaShapes.xl, topEnd = EtaShapes.xl)
         Column(
             Modifier
                 .align(if (wide) Alignment.Center else Alignment.BottomCenter)

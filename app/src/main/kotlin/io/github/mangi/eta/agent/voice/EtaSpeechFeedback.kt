@@ -1,12 +1,12 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaButton
 import android.speech.SpeechRecognizer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +69,7 @@ internal fun EtaSpeechFeedback(speech: EtaSpeechState, onDownloadModel: () -> Un
                 .weight(1f, fill = false)
                 .background(
                     colors.surfaceSunken,
-                    RoundedCornerShape(12.dp),
+                    EtaShapes.radiusMd,
                 )
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         )

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.overlay
 
+import io.github.mangi.eta.ui.components.EtaRollingNumber
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -236,8 +237,8 @@ internal fun CapsuleHeader(
                 }
             },
             {
-                if (trailing != null) Text(trailing, color = if (attention) ink else colors.textSecondary,
-                    style = EtaTypography.tabular(EtaTypography.footnote), maxLines = 1, softWrap = false)
+                if (trailing != null) EtaRollingNumber(trailing, color = if (attention) ink else colors.textSecondary,
+                    timer = ':' in trailing, style = EtaTypography.tabular(EtaTypography.footnote))
             },
             {
                 Box(Modifier.graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }) {
