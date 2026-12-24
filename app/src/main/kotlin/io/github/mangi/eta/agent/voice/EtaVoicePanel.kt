@@ -435,7 +435,11 @@ private fun BoxScope.AssistantPanel(
                     settledHeightPx < maxContentHeightPx - autoSettleTolerancePx -> maxContentHeightPx
                     else -> null
                 }
-                if (nextHeight != null && settledHeightPx < readingLimit) settledHeightPx = minOf(nextHeight, readingLimit)
+                if (nextHeight != null) {
+                    // Cap only streaming growth. The finished reply must fit the same anchors as manual drag.
+                    val limit = if (state.phase == EtaVoicePhase.PROCESSING) readingLimit else maxContentHeightPx
+                    if (settledHeightPx < limit) settledHeightPx = minOf(nextHeight, limit)
+                }
             }
     }
     // 完成排版后本轮只拟合一次；列表的旧滚动偏移不能把它再次推回高档。
@@ -449,7 +453,7 @@ private fun BoxScope.AssistantPanel(
             ) return@snapshotFlow null
             val contentHeightPx = measuredConversationHeightPx(listState) ?: return@snapshotFlow null
             (dragHandleHeightPx + contentHeightPx + contentFitSlackPx)
-                .coerceIn(minimumContentHeightPx, maxOf(minimumContentHeightPx, readingLimit))
+                .coerceIn(minimumContentHeightPx, maxContentHeightPx)
         }
             .distinctUntilChanged()
             .collectLatest { fittedHeightPx ->
