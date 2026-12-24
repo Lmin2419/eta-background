@@ -152,7 +152,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                removeAmbientWindows()
+                if (finishingCapsule != null) dismissAndStop() else removeAmbientWindows()
             }
             publishExecutionState() // Screen-on never resumes work without the user's action.
         }
@@ -195,6 +195,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         override fun cancelRestore() = mainHandler.removeCallbacks(restoreCapsule)
     }
     private val hideToken = Any()
+    private var finishingCapsule: ComposeView? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -286,6 +287,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         // 暂停只由本服务发起，而操作权协调器是进程级的：遗留的暂停会让 Eta MCP 服务的屏幕操作一直等待
         guiControl.resumeForUser()
         displayedRun = null
+        finishingCapsule?.animate()?.cancel()
+        finishingCapsule = null
         serviceScope.cancel()
         AgentExecutionService.updateTasks(this, emptyList())
         resultIo.shutdownNow()
@@ -1291,6 +1294,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             handoffSource = run.request.handoff?.source,
             etaUiInForeground = MainActivity.isInForeground,
         )
+        if (suppress && finishingCapsule != null) {
+            dismissAndStop()
+            return
+        }
         if (resultCardView != null) {
             if (suppress) dismissResult(run)
             return
@@ -1330,6 +1337,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun applyGuiControlState(guiState: GuiControlCoordinator.State) {
         if (destroyed) return
+        if (guiState.userPaused && finishingCapsule != null) removeCapsuleWindow()
         val owner = guiState.ownerRunId?.let(runs::get)
         if (owner != null && (displayedRun == null || displayedRun?.let(runs::contains) != true)) {
             bindDisplayedRun(owner)
@@ -1356,7 +1364,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 state.value = owner.overlayState
                 syncActiveRunOverlayVisibility(owner)
             }
-            else -> if (runs.all().isEmpty()) removeAmbientWindows()
+            // The projection below owns the final capsule and glow teardown.
+            else -> Unit
         }
         updateKeepScreenOn()
         publishExecutionState()
@@ -1406,7 +1415,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             glowView?.let { view -> runCatching { windowManager?.removeView(view) } }
             glowView = null
             glowParams = null
-            if (!guiControl.state.value.userPaused) {
+            if (!guiControl.state.value.userPaused && !holdCompletedCapsule()) {
                 removeAmbientWindows()
                 if (displayedRun?.hasExecutedForegroundTool != true) displayedRun = null
             }
@@ -1599,6 +1608,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
      * 恢复时先淡入再收回触摸，两者顺序无关紧要，因为恢复发生在手势结束之后。
      */
     private fun setCapsuleYielded(yielded: Boolean) {
+        if (finishingCapsule != null) return
         if (!yielded) mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = yielded
         val wm = windowManager ?: return
@@ -1637,6 +1647,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     /** 拆掉胶囊窗口。连「已展开」一起清掉：下次重建时从收起的样子开始，窗口和界面才对得上。 */
     private fun removeCapsuleWindow() {
+        finishingCapsule?.let {
+            mainHandler.removeCallbacksAndMessages(hideToken)
+            it.animate().cancel()
+            finishingCapsule = null
+        }
         capsuleView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleView = null
         capsuleParams = null
@@ -1648,6 +1663,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     /** 屏幕转了方向、折叠或展开以后，摄像头不在原来的位置了：换个地方重新画。 */
     private fun refitCapsule() {
         val wm = windowManager ?: return
+        if (finishingCapsule != null) return
         if (capsuleView == null || CapsulePlacement.resolve(this, wm, overlayType()) == capsulePlace) return
         removeCapsuleWindow()
         publishExecutionState()
@@ -1981,10 +1997,42 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun dpToPx(dp: Int): Int =
         (dp * resources.displayMetrics.density).toInt()
 
+    /** Only an existing compact capsule may linger. Never keep input or a wake lock. */
+    private fun holdCompletedCapsule(): Boolean {
+        val run = displayedRun ?: return false
+        val view = capsuleView ?: return false
+        if (!taskCompletionAlertsEnabled || run.session.result?.ok != true ||
+            capsuleExpanded.value || capsuleYielded.value || guiControl.state.value.userPaused ||
+            !isMainDisplayOn() || runs.all().any { it !== run } ||
+            AgentOverlayVisibilityPolicy.shouldSuppressOverlayInEtaUi(run.request.handoff?.source, MainActivity.isInForeground)
+        ) return false
+        if (finishingCapsule === view) return true
+        val params = capsuleParams ?: return false
+        val wm = windowManager ?: return false
+        mainHandler.removeCallbacks(restoreCapsule)
+        view.keepScreenOn = false
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        if (runCatching { wm.updateViewLayout(view, params) }.isFailure) return false
+        finishingCapsule = view
+        state.value = AgentOverlayState(phase = AgentOverlayPhase.FINISHED, status = AgentOverlayStatus.ResultReady)
+        val motion = io.github.mangi.eta.ui.theme.EtaMotion.Default
+        fun current() = !destroyed && displayedRun === run && capsuleView === view && finishingCapsule === view
+        mainHandler.postDelayed({
+            if (current()) view.animate().alpha(0f).setDuration(motion.toastExit.toLong()).start()
+        }, hideToken, motion.islandHoldMillis)
+        // A detached view may not finish an animation. Release on the service clock.
+        mainHandler.postDelayed({
+            if (current() && !guiControl.state.value.userPaused) dismissAndStop()
+        }, hideToken, motion.islandHoldMillis + motion.toastExit)
+        return true
+    }
+
     private fun enterFinalState(finalState: AgentOverlayState) {
         state.value = finalState
 
         if (!taskCompletionAlertsEnabled || AgentExecutionService.taskNotificationsEnabled(this)) {
+            if (finalState.phase == AgentOverlayPhase.FINISHED && holdCompletedCapsule()) return
             dismissAndStop()
             return
         }
