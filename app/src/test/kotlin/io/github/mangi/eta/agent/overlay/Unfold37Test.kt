@@ -57,4 +57,29 @@ class Unfold37Test {
         assertEquals(1f, CapsuleGrowth.width(.45f), 0f)
         assertEquals(0f, CapsuleGrowth.height(.15f), 0f)
     }
+
+    @Test fun quickFlickWinsOverPosition() {
+        val state = CapsuleDrag(false)
+        state.move(10f, 200f)
+        assertTrue(state.target(800f))
+        state.move(170f, 200f)
+        assertTrue(!state.target(-700f))
+    }
+
+    @Test fun slowDragAndHoldHaveNoInertia() {
+        val state = CapsuleDrag(false)
+        state.move(91f, 200f)
+        repeat(60) { state.move(0f, 200f); assertEquals(.455f, state.value, .0001f) }
+        assertTrue(!state.target(120f))
+        state.move(30f, 200f)
+        assertTrue(state.target(70f))
+    }
+
+    @Test fun reverseMidGestureDoesNotWaitForASpring() {
+        val state = CapsuleDrag(true)
+        state.move(-120f, 180f)
+        assertTrue(!state.target(0f))
+        state.move(50f, 180f)
+        assertTrue(state.target(0f))
+    }
 }

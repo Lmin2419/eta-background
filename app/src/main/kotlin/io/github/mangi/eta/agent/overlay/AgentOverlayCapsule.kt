@@ -202,12 +202,7 @@ internal fun AgentOverlayCapsule(
     val spoken = if (plan != null) stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
     val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
 
-    val expansion = animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = motion.unfold(expanded),
-        label = "capsule_expansion",
-        finishedListener = { value -> if (value == 0f && island == null) onCollapsedSettled() },
-    )
+    val expansion = rememberCapsuleDrag(expanded, onIslandPress) { if (island == null) onCollapsedSettled() }
     // 点开那一下和收完那一下各变一次，中间不变。
     val wantOpen by rememberUpdatedState(expanded)
     val live by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
@@ -317,12 +312,13 @@ internal fun AgentOverlayCapsule(
                 }
                 .capsuleMargin().then(pageSwipe)
                 .testTag(TASK_CAPSULE_TAG)
+                .pillTouches()
                 .capsuleSurface(attention) { expansion.value },
             header = { opened ->
                 CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
-                    progress = { expansion.value }, description = description, opened = opened, modifier = taskInk, onClick = onToggleExpanded,
+                    progress = { expansion.value }, description = description, opened = opened, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
                 )
             },
             body = {

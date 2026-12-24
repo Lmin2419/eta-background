@@ -193,6 +193,7 @@ internal fun CapsuleHeader(
     progress: () -> Float,
     description: String,
     opened: CapsuleOpenedHeight,
+    handle: Modifier,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -239,7 +240,7 @@ internal fun CapsuleHeader(
                     modifier = Modifier.size(20.dp).graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) })
             },
         ),
-        modifier = Modifier
+        modifier = handle
             .fillMaxWidth()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                 role = Role.Button, onClick = onClick)

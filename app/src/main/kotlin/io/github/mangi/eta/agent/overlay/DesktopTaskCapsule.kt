@@ -82,12 +82,7 @@ internal fun DesktopTaskCapsule(
         }
         return
     }
-    val expansion = animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = EtaTheme.motion.unfold(expanded),
-        label = "desktop_capsule_expansion",
-        finishedListener = { value -> if (value == 0f) onCollapsedSettled() },
-    )
+    val expansion = rememberCapsuleDrag(expanded, onIslandPress) { onCollapsedSettled() }
     val opening by remember { derivedStateOf { expansion.value > 0f } }
     val (birth, drop) = rememberCapsuleBirth()
     val gone = animateFloatAsState(if (fullscreen) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_capsule_fullscreen")
@@ -101,6 +96,7 @@ internal fun DesktopTaskCapsule(
                 .capsuleDrop { drop.value }
                 .capsuleMargin()
                 .testTag(DESKTOP_CAPSULE_TAG)
+                .pillTouches()
                 .capsuleSurface(attention = false) { expansion.value },
             header = { opened ->
                 CapsuleHeader(
@@ -108,7 +104,7 @@ internal fun DesktopTaskCapsule(
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),
-                    opened = opened, modifier = Modifier, onClick = onToggleExpanded,
+                    opened = opened, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = Modifier, onClick = onToggleExpanded,
                 )
             },
             body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },

@@ -18,7 +18,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -136,8 +134,7 @@ internal fun TaskIsland(
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
-    val expansion = animateFloatAsState(if (expanded) 1f else 0f, motion.unfold(expanded), label = "island_expansion",
-        finishedListener = { value -> if (value == 0f) onCollapsedSettled() })
+    val expansion = rememberCapsuleDrag(expanded, onPress, onCollapsedSettled)
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
     val showing by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
@@ -149,7 +146,7 @@ internal fun TaskIsland(
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。
-    val swipe = modifier.islandSwipe(expanded) { toggle() }
+    val swipe = modifier.dragCapsule(expansion, expanded) { toggle() }
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
@@ -372,17 +369,6 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
-    }
-}
-
-/** 收着时往下划、开着时往上划，过了 20dp 就算数，一次手势只算一次。 */
-private fun Modifier.islandSwipe(expanded: Boolean, onSwipe: () -> Unit): Modifier = pointerInput(expanded) {
-    var moved = 0f
-    var done = false
-    detectVerticalDragGestures(onDragStart = { moved = 0f; done = false }) { change, amount ->
-        change.consume()
-        moved += if (expanded) -amount else amount
-        if (!done && moved > 20.dp.toPx()) { done = true; onSwipe() }
     }
 }
 
