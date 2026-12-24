@@ -485,12 +485,7 @@ private fun GeneratedImagesGalleryCard(
                             fontSize = EtaTypography.micro.fontSize,
                             color = summaryColor,
                         )
-                        Icon(
-                            imageVector = if (promptExpanded) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = summaryColor,
-                            modifier = Modifier.size(14.dp),
-                        )
+                        ActionGlyph(StrokeKind.Expand, promptExpanded, summaryColor, Modifier.size(14.dp))
                     }
                 }
             }

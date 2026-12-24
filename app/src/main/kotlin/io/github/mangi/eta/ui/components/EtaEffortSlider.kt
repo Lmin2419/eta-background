@@ -93,15 +93,19 @@ internal fun EtaEffortSlider(
     val currentSelect by rememberUpdatedState(onSelect)
     // 手势协程活得比一次重组久，比较时要拿最新的选中值，不然「拖走再拖回原来那档」会被当成没变。
     val currentSelected by rememberUpdatedState(selected)
-    LaunchedEffect(current, levels) { if (!dragging) { shown = current; position.animateTo(current.toFloat(), motion.follow()) } }
+    LaunchedEffect(current, levels) { if (!dragging) { shown = current; position.animateTo(current.toFloat(), motion.settle()) } }
 
     fun commit(index: Int) {
         val target = index.coerceIn(0, last)
         shown = target
-        scope.launch { position.animateTo(target.toFloat(), motion.follow()) }
+        scope.launch { position.animateTo(target.toFloat(), motion.settle()) }
         if (levels[target] != currentSelected) currentSelect(levels[target])
     }
 
+    val thumbScale = androidx.compose.animation.core.animateFloatAsState(
+        if (dragging && !motion.reduceMotion) motion.sliderPressScale else 1f,
+        if (dragging) motion.pressDown() else motion.settle(), label = "effortThumb",
+    )
     val title = stringResource(R.string.hig_reasoning)
     val name = stringResource(levels[shown].labelRes())
     val ink = if (enabled) colors.textPrimary else colors.textQuiet
@@ -164,7 +168,7 @@ internal fun EtaEffortSlider(
         ) {
             Box(Modifier
                 .offset { IntOffset(((width - ThumbSize.toPx()) * position.value / last).roundToInt(), 0) }
-                .graphicsLayer { val scale = if (dragging) 1.12f else 1f; scaleX = scale; scaleY = scale }
+                .graphicsLayer { val scale = thumbScale.value; scaleX = scale; scaleY = scale }
                 .size(ThumbSize)
                 .etaElevation(EtaElevation.E2, EtaTheme.shapes.radiusFull)
                 .background(if (colors.isDark) colors.primaryButton else colors.surfaceRaised, EtaTheme.shapes.radiusFull))

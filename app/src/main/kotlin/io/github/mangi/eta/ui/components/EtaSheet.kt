@@ -73,7 +73,9 @@ internal fun EtaSheet(
     val closeLabel = stringResource(R.string.action_close)
     val backdrop = etaOverlayBackdrop()
     val pull = remember { mutableFloatStateOf(0f) }
-    val rebound = androidx.compose.animation.core.animateFloatAsState(pull.floatValue, motion.pressDown(), label = "sheetDrag")
+    val rebound = androidx.compose.animation.core.animateFloatAsState(
+        pull.floatValue, if (pull.floatValue > 0f) snap() else motion.calm(), label = "sheetDrag",
+    )
     val currentDismiss by rememberUpdatedState(dismiss)
     GlassBottomSheet(show = show, onDismissRequest = dismiss, onDismissFinished = onDismissFinished,
         backdrop = backdrop, title = null, allowDismiss = allowDismiss,
@@ -82,14 +84,14 @@ internal fun EtaSheet(
         stroke = null, cornerRadius = radius,
         modifier = modifier.padding(horizontal = if (expanded) 0.dp else 8.dp)
             .padding(bottom = if (expanded) 0.dp else 8.dp).clip(shape)
-            .then(if (motion.reduceMotion || WindowInsets.ime.getBottom(density) > 0) Modifier else Modifier.animateContentSize(motion.follow()))
+            .then(if (motion.reduceMotion || WindowInsets.ime.getBottom(density) > 0) Modifier else Modifier.animateContentSize(motion.calm()))
             // 2026-12-09：原来固定半屏高，内容高过半屏就被截掉又不能滚（新会话的工作模式、模型列表拉不到底）。
             .heightIn(max = available).then(if (expanded) Modifier.fillMaxHeight() else Modifier)
             .semantics {
                 title?.let { paneTitle = it }
                 customActions = listOf(CustomAccessibilityAction(resize) { expanded = !expanded; true })
             }
-            .pointerInput(allowDismiss, expanded) {
+            .pointerInput(allowDismiss, expanded, motion.reduceMotion) {
                 // Claim vertical drags on the handle only; fields, lists and header buttons keep their gestures.
                 try { awaitEachGesture {
                     pull.floatValue = 0f
@@ -116,12 +118,12 @@ internal fun EtaSheet(
                         val speed = tracker.calculateVelocity().y
                         when {
                             dy < -viewConfiguration.touchSlop && (dy < -48.dp.toPx() || speed < -600.dp.toPx()) -> expanded = true
-                            dy > viewConfiguration.touchSlop && (dy > size.height * .25f || speed > 800.dp.toPx()) -> currentDismiss()
+                            allowDismiss && dy > viewConfiguration.touchSlop && speed >= 0f && (dy > size.height * .25f || speed > 800.dp.toPx()) -> currentDismiss()
                             expanded && dy > 48.dp.toPx() -> expanded = false
                         }
                     }
                 } } finally { pull.floatValue = 0f }
-            }.graphicsLayer { translationY = rebound.value },
+            }.graphicsLayer { translationY = if (pull.floatValue > 0f) pull.floatValue else rebound.value },
         outsideMargin = DpSize(0.dp, 0.dp), insideMargin = insideMargin,
         // 整个头部一行放进起始槽（占满宽度），标题和两侧按钮自己排，长标题不会压到按钮上。
         startAction = {

@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -352,8 +351,9 @@ private sealed interface ChangesLoad {
 internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Modifier = Modifier) {
     val actions = LocalDesktopChatActions.current
     var expanded by rememberSaveable(id) { mutableStateOf(false) }
-    var load by remember(id) { mutableStateOf<ChangesLoad>(ChangesLoad.Loading) }
     val seq = changes.seq
+    var load by remember(id, seq) { mutableStateOf<ChangesLoad>(ChangesLoad.Loading) }
+    var limit by rememberSaveable(id, seq) { mutableStateOf(ChangeBatch) }
     if (expanded) {
         LaunchedEffect(id, seq) {
             if (load != ChangesLoad.Loading) return@LaunchedEffect
@@ -391,9 +391,7 @@ internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Mod
             )
             Spacer(Modifier.width(8.dp))
             DiffStat(added, deleted, Modifier.weight(1f))
-            Icon(EtaSymbols.ChevronRight, null,
-                Modifier.padding(start = 4.dp).size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
-                tint = colors.textTertiary)
+            ActionGlyph(StrokeKind.Disclose, expanded, colors.textTertiary, Modifier.padding(start = 4.dp).size(16.dp))
         }
         EtaAnimatedVisibility(visible = expanded) {
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -401,9 +399,11 @@ internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Mod
                     ChangesLoad.Loading -> Text(stringResource(R.string.desktop_changes_loading), style = EtaTheme.type.footnote,
                         color = colors.textTertiary)
                     is ChangesLoad.Ready -> {
-                        state.summary.files.forEachIndexed { index, file ->
+                        val files = state.summary.files
+                        for (index in 0 until minOf(files.size, limit)) {
+                            val file = files[index]
                             ChangedFileRow(
-                                key = "$id/$index",
+                                key = "$id/$seq/$index",
                                 title = file.display,
                                 added = file.added,
                                 deleted = file.deleted,
@@ -414,24 +414,40 @@ internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Mod
                                 },
                             ) { RemoteFileDiff(seq = seq ?: return@ChangedFileRow, index = index, path = file.path) }
                         }
-                        val more = state.summary.total - state.summary.files.size
+                        MoreChangedFiles(limit, files.size) { limit = it }
+                        val more = state.summary.total - files.size
                         if (more > 0) Text(stringResource(R.string.desktop_changes_more, more), style = EtaTheme.type.caption,
                             color = colors.textTertiary)
                     }
                     ChangesLoad.Fallback -> {
                         if (seq != null && actions != null) Text(stringResource(R.string.desktop_changes_fallback),
                             style = EtaTheme.type.caption, color = colors.textTertiary)
-                        changes.files.forEachIndexed { index, file ->
-                            ChangedFileRow(key = "$id/f$index", title = file.path, added = file.added, deleted = file.deleted, note = null) {
+                        for (index in 0 until minOf(changes.files.size, limit)) {
+                            val file = changes.files[index]
+                            ChangedFileRow(key = "$id/$seq/f$index", title = file.path, added = file.added, deleted = file.deleted, note = null) {
                                 val diff = remember(file) { DesktopToolPresentation.fileDiffs(file.hunks).firstOrNull() }
                                 if (diff != null) DiffBlockBody(diff)
                             }
                         }
+                        MoreChangedFiles(limit, changes.files.size) { limit = it }
                     }
                 }
             }
         }
     }
+}
+
+private const val ChangeBatch = 40
+
+/** Always reveal an ordered prefix. The remote diff endpoint expects an absolute file index. */
+internal fun nextFileLimit(limit: Int, total: Int): Int =
+    limit.coerceIn(0, total).let { it + minOf(total - it, ChangeBatch) }
+
+@Composable
+private fun MoreChangedFiles(limit: Int, total: Int, reveal: (Int) -> Unit) {
+    if (limit >= total) return
+    EtaButton(stringResource(R.string.desktop_files_more_lines), { reveal(nextFileLimit(limit, total)) },
+        modifier = Modifier.fillMaxWidth(), kind = EtaButtonKind.Tonal)
 }
 
 @Composable

@@ -144,11 +144,7 @@ internal fun WorkflowRunCard(id: String, run: WorkflowRunView, modifier: Modifie
                 )
             }
             StatusTail(run.status)
-            Icon(
-                EtaSymbols.ChevronRight, null,
-                Modifier.padding(start = 4.dp).size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
-                tint = colors.textTertiary,
-            )
+            ActionGlyph(StrokeKind.Disclose, expanded, colors.textTertiary, Modifier.padding(start = 4.dp).size(16.dp))
         }
         AnimatedVisibility(visible = expanded) {
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
@@ -177,11 +173,7 @@ private fun PhaseBlock(key: String, phase: WorkflowPhaseView) {
             .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            EtaSymbols.ChevronRight, null,
-            Modifier.size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
-            tint = colors.textTertiary,
-        )
+        ActionGlyph(StrokeKind.Disclose, expanded, colors.textTertiary, Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
         Text(
             when {

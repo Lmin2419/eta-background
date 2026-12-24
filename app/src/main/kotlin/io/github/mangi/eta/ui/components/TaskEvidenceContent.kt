@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -177,13 +179,18 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
         val title = stringResource(R.string.task_evidence_screenshot)
         io.github.mangi.eta.ui.components.EtaFormPage(show = true, title = title, onDismissRequest = { photo = false }) {
             when (val result = preview) {
-                ScreenshotPreview.Loading -> top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(size = 24.dp)
+                ScreenshotPreview.Loading -> EtaListSkeleton(Modifier.height(420.dp), rows = 6)
                 ScreenshotPreview.Unavailable -> {
                     Text(stringResource(R.string.task_evidence_screenshot_unreadable))
                     CardAction(R.string.action_retry, true) { attempt++ }
                 }
-                is ScreenshotPreview.Ready -> Image(result.bitmap.asImageBitmap(), title,
-                    Modifier.fillMaxWidth().heightIn(max = 420.dp))
+                is ScreenshotPreview.Ready -> {
+                    val motion = EtaTheme.motion
+                    val ink = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(motion.reduceMotion) { ink.animateTo(1f, motion.calm()) }
+                    Image(result.bitmap.asImageBitmap(), title,
+                        Modifier.fillMaxWidth().height(420.dp).graphicsLayer { alpha = ink.value })
+                }
             }
         }
     }
