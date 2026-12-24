@@ -53,6 +53,7 @@ internal class Scene(
 }
 
 internal val scenes = listOf(
+    Scene("empty") { p -> ReplyMark(Modifier.size(64.dp).graphicsLayer { scaleX = p(); scaleY = scaleX }, p, { 0f }) },
     Scene("play") { p -> ActionStroke(StrokeKind.Play, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
     Scene("send") { p -> ActionStroke(StrokeKind.Send, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
     Scene("copy") { p -> ActionStroke(StrokeKind.Copy, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
