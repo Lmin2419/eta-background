@@ -1149,14 +1149,16 @@ internal fun AgentConversationMessages(
                 key = { _, entry -> entry.key },
                 contentType = { _, entry -> entry.contentType() },
             ) { index, entry ->
-                val startsTurn = index > 0 && (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi
+                val sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi
+                val fresh = remember(entry.key) { entry.key in freshTimelineKeys }
+                val startsTurn = index > 0 && sent
                 val itemModifier = Modifier.padding(top = if (startsTurn) 12.dp else 0.dp).animateItem(
-                    fadeInSpec = tween(durationMillis = io.github.mangi.eta.ui.theme.EtaTheme.motion.medium, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.emphasizedDecelerate),
+                    fadeInSpec = if (sent && fresh) null else tween(durationMillis = io.github.mangi.eta.ui.theme.EtaTheme.motion.medium, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.emphasizedDecelerate),
                     placementSpec = null,
                     // 历史轮次被编辑、删除或重新生成时必须立即退出；退出动画会让已从
                     // 状态中裁掉的旧消息继续绘制，并与同位置的新流式消息短暂重叠。
                     fadeOutSpec = null,
-                ).etaRiseIn(remember { entry.key in freshTimelineKeys }, sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi).then(
+                ).etaRiseIn(fresh && !sent).then(
                     if (find?.highlight == entry.key) Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
                     else Modifier
                 )
@@ -1165,6 +1167,7 @@ internal fun AgentConversationMessages(
                         val message = entry.message
                         ChatMessageItem(
                             message = message,
+                            sentFromComposer = fresh && sent,
                             completionAnswer = if (message is SystemNoticeMessageUi && message.code == SystemNoticeCode.RunPerformance) {
                                 val answerId = remember(message.detail) {
                                     runCatching { org.json.JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()

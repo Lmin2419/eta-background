@@ -298,9 +298,11 @@ internal fun ChatMessageItem(
     onSelectReplyCandidate: (String, Int) -> Unit = { _, _ -> },
     onEditGeneratedImage: ((String) -> Unit)? = null,
     completionAnswer: AgentChatMessageUi? = null,
+    sentFromComposer: Boolean = false,
 ) {
     when (message) {
         is UserMessageUi -> UserMessageBubble(
+            sentFromComposer = sentFromComposer,
             message = message,
             assistantOverlay = assistantOverlay,
             actionsEnabled = messageActionsEnabled,
@@ -411,6 +413,7 @@ internal fun ChatMessageItem(
 
 @Composable
 private fun UserMessageBubble(
+    sentFromComposer: Boolean,
     message: UserMessageUi,
     assistantOverlay: Boolean,
     actionsEnabled: Boolean,
@@ -451,7 +454,7 @@ private fun UserMessageBubble(
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
             if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-            Column(Modifier.etaMenuAnchor(couiAnchor)
+            Column(Modifier.etaRiseIn(sentFromComposer, sent = true).etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)

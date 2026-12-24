@@ -5,8 +5,18 @@ import io.github.mangi.eta.ui.markdown.smoothRevealSpeed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import androidx.compose.ui.geometry.Offset
 
 class ChatCadence37Test {
+    @Test fun sendStartsAtTextAndFollowsTheImeToTheNewDestination() {
+        val origin = Offset(18f, 500f)
+        val target = Offset(200f, 160f)
+        val shifted = Offset(200f, 300f)
+        assertEquals(origin, target + sentTextDelta(origin, target, 1f))
+        assertEquals(Offset(109f, 400f), shifted + sentTextDelta(origin, shifted, .5f))
+        assertEquals(shifted, shifted + sentTextDelta(origin, shifted, 0f))
+    }
+
     @Test fun onePacketHasOnePaceAndNextBurstCanAccelerate() {
         val pulse = RevealCadence()
         val frame = 1f / 60f
