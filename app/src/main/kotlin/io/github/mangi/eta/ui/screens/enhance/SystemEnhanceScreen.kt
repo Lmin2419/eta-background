@@ -42,13 +42,14 @@ fun SystemEnhanceScreen(
                     title = "Root",
                     summary = capabilities.root.description(context),
                     startAction = { EtaPreferenceIcon(EtaSymbols.Key, tint = EtaPreferenceColors.Yellow) },
-                    endActions = {
+                    bottomAction = {
                         EtaButton(
                             text = stringResource(
                                 if (canRequestRoot) R.string.capability_root_request
                                 else R.string.capability_root_refresh,
                             ),
                             enabled = !capabilities.root.isChecking,
+                            minHeight = 48.dp,
                             onClick = {
                                 onAction(
                                     if (canRequestRoot) AgentSystemEnhanceAction.RequestRoot

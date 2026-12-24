@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -463,53 +464,38 @@ private fun ProviderListItem(
     onDelete: (() -> Unit)?,
     onSelect: () -> Unit,
 ) {
-    val opacity = if (provider.isEnabled) 1f else 0.6f
+    val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f ||
+        with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
+        }
+    val select: @Composable () -> Unit = {
+        io.github.mangi.eta.ui.components.EtaButton(
+            text = stringResource(if (isSelected) R.string.provider_selected else R.string.provider_set_current),
+            onClick = onSelect,
+            minWidth = 48.dp, minHeight = 48.dp,
+            size = io.github.mangi.eta.ui.components.EtaButtonSize.Small,
+            kind = if (isSelected) io.github.mangi.eta.ui.components.EtaButtonKind.Primary
+                else io.github.mangi.eta.ui.components.EtaButtonKind.Tonal,
+        )
+    }
     EtaPreferenceRow(
         title = null,
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onOpen, onLongClick = onDelete)
-            .graphicsLayer { alpha = opacity },
+        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onDelete),
         startAction = { ProviderIcon(provider) },
         titleContent = {
-            Text(
-                text = displayName,
-                style = MiuixTheme.textStyles.headline1,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = provider.baseUrl,
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-            Text(
-                text = listOfNotNull(
-                    provider.effectiveProtocol().listLabel,
-                    pluralStringResource(R.plurals.provider_models_count, provider.models.size, provider.models.size),
-                    stringResource(R.string.ui_built_in_09ceea).takeIf { provider.isBuiltIn },
-                ).joinToString(" · "),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(top = 6.dp),
-            )
+            Text(displayName, style = EtaTheme.type.rowTitle,
+                color = if (provider.isEnabled) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Detailed endpoints live in the connection form. Keep custom hosts distinct in this list.
+            val host = remember(provider.baseUrl) { provider.baseUrl.toUri().host }
+            val protocol = provider.effectiveProtocol().listLabel
+            val count = pluralStringResource(R.plurals.provider_models_count, provider.models.size, provider.models.size)
+            val label = if (provider.isBuiltIn) stringResource(R.string.ui_built_in_09ceea) else host
+            Text(listOfNotNull(protocol, count, label).joinToString(" · "),
+                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.padding(top = 2.dp))
+            if (compact) Box(Modifier.padding(top = 6.dp)) { select() }
         },
-        endActions = {
-            EtaIconButton(onClick = onSelect) {
-                Icon(
-                    imageVector = if (isSelected) EtaSymbols.Check else EtaSymbols.RadioButtonUnchecked,
-                    contentDescription = if (isSelected) {
-                        stringResource(R.string.provider_selected)
-                    } else {
-                        stringResource(R.string.provider_set_current)
-                    },
-                    tint = if (isSelected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantActions,
-                )
-            }
-        },
+        endActions = { if (!compact) select() },
     )
 }

@@ -305,7 +305,7 @@ internal fun DesktopSessionsContent(
     MiuixScaffoldPage(
         title = (connection as? DesktopBridgeClient.State.Connected)?.host?.takeIf { it.isNotBlank() } ?: stringResource(R.string.desktop_title),
         onBack = onBack,
-        compactTitle = true,
+        compactTitle = false,
         // 已连上电脑时可下拉刷新会话列表。
         refreshing = sessions.loading,
         onRefresh = onRefresh.takeIf { connected && ready },

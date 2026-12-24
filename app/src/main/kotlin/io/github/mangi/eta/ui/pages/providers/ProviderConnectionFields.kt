@@ -124,10 +124,10 @@ internal fun ProviderConnectionFields(
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
             EtaFormField(
                 value = draft.baseUrl,
-                onValueChange = { onDraftChange(draft.copy(baseUrl = it)) },
+                onValueChange = { onDraftChange(draft.copy(baseUrl = it.filterNot { c -> c == '\r' || c == '\n' })) },
                 label = "Base URL",
                 placeholder = "https://",
-                singleLine = true,
+                singleLine = false,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
