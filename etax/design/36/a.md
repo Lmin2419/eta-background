@@ -143,3 +143,10 @@
 - [逐页](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278541132) 与 [压力](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540980) 均在设备返回键发出后的等待阶段超时，不能推断一定是浏览器泄漏。改用已获取焦点的浏览器自身返回分发器，与宿主巡检同一规则。保留实际销毁、宿主焦点、总窗口数三项断言，分别记录超时位置。无越界。
 - 自检检查销毁断言和差异。上轮 70 页完成过路由遍历，但新脚本的全量截图、退出与重复 30 次仍待 Actions 验证。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A6-isolation 隔离离线种子并记录每次乱点的有效时间 — 部分
+
+- 提交 [2b24c75](https://github.com/Lmin2419/eta-background/commit/2b24c75777c8c5d79b4f4abcdac7be3a5d1f4454)
+- [实测](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540980) 第 1 轮 Home、浏览器、终端结束均为 1 个窗口。第二轮浏览器未确认退出。种子 361 在 95 秒 ADB 掉线，362 还未执行即终止。保留原种子和测试失败，在下一种子开始前检查连接，掉线仅为后续种子从无用户数据快照另起设备。短跑、异常退出、未执行仍红，不重放。
+- 乱点限应用内触摸，屏蔽全局按键及应用切换。五分钟由宿主计时。bash -n、10 个种子及超时检查通过，实际矩阵待云端。无越界。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
