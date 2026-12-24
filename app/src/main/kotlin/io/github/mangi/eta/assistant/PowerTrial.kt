@@ -35,7 +35,7 @@ class PowerTrialWorker(app: Context, params: WorkerParameters) : Worker(app, par
                 OplusPowerRoute(OplusPowerRootDevice(app), store) { NativeAssistantWakeEvidence.tick(app) }.restore()
                 if (!inputData.getBoolean("preserveBase", true)) {
                     NativeAssistantSetup(app.packageName, base.original.userId, NativeAssistantRootDevice(app),
-                        NativeAssistantBackupFile(app)) { NativeAssistantWakeEvidence.tick(app) }.restore()
+                        NativeAssistantBackupFile(app), deviceId = PowerKeyAdapterSettings.deviceId()) { NativeAssistantWakeEvidence.tick(app) }.restore()
                 }
                 true
             }

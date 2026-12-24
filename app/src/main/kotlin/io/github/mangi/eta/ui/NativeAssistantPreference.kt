@@ -245,6 +245,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
         }
 
         PowerComparisonPanel()
+        if (!confirmed) OtherWakeMethods()
         // 说明
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (state.backupExists) Footnote(stringResource(R.string.native_assistant_restore_summary))
@@ -498,5 +499,41 @@ private fun PowerComparisonPanel() {
             partial = false
             failed = false
         }, kind = EtaButtonKind.Tonal)
+    }
+}
+
+@Composable
+private fun OtherWakeMethods() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var fallback by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.quick_tile_voice_label)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.wake37_other), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        EtaButton(stringResource(R.string.wake37_tile), {
+            fallback = runCatching {
+                val manager = checkNotNull(context.getSystemService(android.app.StatusBarManager::class.java))
+                val tile = android.content.ComponentName(context, io.github.mangi.eta.agent.voice.VoiceAssistantTileService::class.java)
+                manager.requestAddTileService(tile, title,
+                    android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_assistant_voice),
+                    context.mainExecutor) { result ->
+                    fallback = result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED &&
+                        result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                }
+            }.isFailure
+        }, kind = EtaButtonKind.Tonal)
+        EtaButton(stringResource(R.string.wake37_widget), {
+            fallback = !runCatching {
+                val manager = android.appwidget.AppWidgetManager.getInstance(context)
+                val receiver = android.content.ComponentName(context, io.github.mangi.eta.ui.widget.ChatWidgetReceiver::class.java)
+                manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(receiver, null, null)
+            }.getOrDefault(false)
+        }, kind = EtaButtonKind.Tonal)
+        EtaButton(stringResource(R.string.wake37_key), {
+            fallback = runCatching {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }.isFailure
+        }, kind = EtaButtonKind.Tonal)
+        Footnote(stringResource(R.string.wake37_volume))
+        if (fallback) Footnote(stringResource(R.string.wake37_other_path))
     }
 }

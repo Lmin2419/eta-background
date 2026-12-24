@@ -22,4 +22,10 @@
     <string name="wake37_limited">The system restricts access to some settings. Results may be incomplete.</string>
     <string name="wake37_clear">Clear comparison</string>
     <string name="wake37_cannot_share">No sharing app available.</string>
+    <string name="wake37_other">Other ways to open PANG</string>
+    <string name="wake37_tile">Add voice tile to Quick Settings</string>
+    <string name="wake37_widget">Add the home screen widget</string>
+    <string name="wake37_key">Accessibility shortcuts</string>
+    <string name="wake37_volume">If available, choose a shortcut for holding both volume keys. Some phones only toggle the accessibility service.</string>
+    <string name="wake37_other_path">Edit Quick Settings, long press the home screen for Widgets, or open Settings › Accessibility.</string>
 </resources>

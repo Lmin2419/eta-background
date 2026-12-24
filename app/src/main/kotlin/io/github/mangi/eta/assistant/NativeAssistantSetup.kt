@@ -129,6 +129,7 @@ internal class NativeAssistantSetup(
 
     fun restore() {
         val backup = store.load() ?: return
+        if (deviceId != null && backup.device != null && backup.device != deviceId) throw AssistantSetupFailure("CONFIGURATION_CHANGED")
         if (backup.original.userId != userId) throw AssistantSetupFailure("USER_CHANGED")
         var live = readCurrentUser()
         checkOwned(live, backup)

@@ -22,4 +22,10 @@
     <string name="wake37_limited">系统限制了部分设置的读取，结果可能不完整。</string>
     <string name="wake37_clear">清除本次记录</string>
     <string name="wake37_cannot_share">没有可用的分享应用。</string>
+    <string name="wake37_other">换个办法叫出 PANG</string>
+    <string name="wake37_tile">添加下拉语音开关</string>
+    <string name="wake37_widget">添加桌面小组件</string>
+    <string name="wake37_key">无障碍快捷键</string>
+    <string name="wake37_volume">如有选项，可设置同时长按两个音量键的快捷方式。部分手机只能切换无障碍服务。</string>
+    <string name="wake37_other_path">可手动编辑下拉开关，长按桌面添加小组件，或前往设置 › 无障碍。</string>
 </resources>

@@ -22,4 +22,10 @@
     <string name="wake37_limited">系統限制了部分設定的讀取，結果可能不完整。</string>
     <string name="wake37_clear">清除這次記錄</string>
     <string name="wake37_cannot_share">沒有可用的分享應用程式。</string>
+    <string name="wake37_other">換個方法叫出 PANG</string>
+    <string name="wake37_tile">新增快速設定語音磚</string>
+    <string name="wake37_widget">加入桌面小工具</string>
+    <string name="wake37_key">無障礙快捷鍵</string>
+    <string name="wake37_volume">若有選項，可設定同時長按兩個音量鍵的快速鍵。部分手機只能切換無障礙服務。</string>
+    <string name="wake37_other_path">可手動編輯快速設定，長按桌面加入小工具，或前往設定 › 無障礙。</string>
 </resources>
