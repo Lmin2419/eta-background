@@ -96,19 +96,22 @@ internal fun CharacterDetailScreen(
                 EtaArrowPreference(title = stringResource(R.string.character_detail_edit_persona), onClick = { onNavigate(AppRoute.CharacterPersona) })
             }
         }
-        item(key = "greetings-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_section_greetings)) }
-        item(key = "greetings") {
-            // 预览与开始对话后看到的文本一致：宏按当前是否使用人设展开。
-            val greetings = remember(profile.card, userName) {
-                (listOf(profile.card.firstMessage) + profile.card.alternateGreetings)
-                    .map { CharacterMacros.expand(it, profile.card, userName) }
+        // 没有开场白时不留空的分组和卡片。多条中即便第一条为空也保留原索引和选择能力。
+        if (profile.card.firstMessage.isNotBlank() || profile.card.alternateGreetings.isNotEmpty()) {
+            item(key = "greetings-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_section_greetings)) }
+            item(key = "greetings") {
+                // 预览与开始对话后看到的文本一致：宏按当前是否使用人设展开。
+                val greetings = remember(profile.card, userName) {
+                    (listOf(profile.card.firstMessage) + profile.card.alternateGreetings)
+                        .map { CharacterMacros.expand(it, profile.card, userName) }
+                }
+                GreetingPager(
+                    greetings = greetings,
+                    selected = store.greetingIndex,
+                    onSelect = { store.greetingIndex = it },
+                    onRead = { index -> readingField = index },
+                )
             }
-            GreetingPager(
-                greetings = greetings,
-                selected = store.greetingIndex,
-                onSelect = { store.greetingIndex = it },
-                onRead = { index -> readingField = index },
-            )
         }
         item(key = "management-title") { EtaPreferenceGroupTitle(stringResource(R.string.character_detail_section_manage)) }
         item(key = "management") {

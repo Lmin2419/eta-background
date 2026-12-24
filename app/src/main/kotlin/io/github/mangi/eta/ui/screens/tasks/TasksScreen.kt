@@ -88,15 +88,23 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     Column(Modifier.fillMaxSize().then(if (inWindow) Modifier else Modifier.background(EtaTheme.colors.canvas).statusBarsPadding())
         .navigationBarsPadding()) {
         val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
+        // 独立页顶栏留给返回与操作，标题另起一行。嵌入主页或横屏时保留紧凑布局。
+        val separateTitle = hubPage == null && !io.github.mangi.eta.ui.layout.rememberIsWideScreen() &&
+            !io.github.mangi.eta.ui.layout.rememberIsShortWindow()
         Row(Modifier.fillMaxWidth().padding(horizontal = if (hubPage != null) 20.dp else 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
             if (hubPage == null) MiuixBackButton(onClick = onBack)
-            Text(stringResource(R.string.eta_tasks), Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.largeTitle)
+            if (separateTitle) Spacer(Modifier.weight(1f))
+            else Text(stringResource(R.string.eta_tasks), Modifier.weight(1f).semantics { heading() },
+                style = if (hubPage == null) EtaTheme.type.headline else EtaTheme.type.largeTitle,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (tab == 2) CommonTaskCreateAction(store) { createRequests++ }
             EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
                 Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))
             }
         }
+        if (separateTitle) Text(stringResource(R.string.eta_tasks),
+            Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = EtaTheme.type.largeTitle)
         val order = TasksTabOrder
         EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
             stringResource(R.string.eta_tasks_completed)),

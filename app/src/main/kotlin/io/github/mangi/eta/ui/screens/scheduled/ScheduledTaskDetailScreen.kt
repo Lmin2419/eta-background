@@ -117,6 +117,7 @@ internal fun ScheduledTaskDetailScreen(
     val title = currentTask?.name?.ifBlank { null } ?: stringResource(R.string.route_scheduled_task_detail)
     MiuixScaffoldPage(
         title = title,
+        compactTitle = true,
         onBack = onBack,
         actions = {
             if (currentTask != null) {
@@ -201,7 +202,7 @@ internal fun ScheduledTaskDetailScreen(
                     summary = nextText,
                     checked = currentTask.enabled,
                     onCheckedChange = onToggleEnabled,
-                    startAction = { EtaPreferenceIcon(EtaSymbols.Tune, tint = EtaPreferenceColors.Blue) },
+                    startAction = { EtaPreferenceIcon(if (currentTask.schedule.kind.isEvent) EtaSymbols.Notifications else EtaSymbols.Schedule, tint = EtaPreferenceColors.Blue) },
                 )
                 val nextTaskName by androidx.compose.runtime.produceState<String?>(null, currentTask.thenTaskId) {
                     value = currentTask.thenTaskId?.let { id ->
