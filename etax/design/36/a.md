@@ -121,3 +121,10 @@
 - [页面](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270745873) 驱动已完成 70 个路由，导出失败是多层 shell 引号导致。改为 run-as 读取白名单文件，按实际路由逐个检查 PNG 头。返回时唯一 finishing=true 是 39 Browser。
 - [压力](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270746036) 每进 Browser 多 1 个 DecorView，30 轮后 31 个。AgentAppRoot.kt:1285 会启动独立 Activity，原驱动清空主界面没有关闭它。改为等真实浏览器获焦、系统返回、确认其销毁且主界面复焦。不能据此归因产品泄漏。已对照报告 70 条路由并通过脚本语法检查，保留结束数量断言。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A5-loss 只对 Actions 一次性模拟器里的调试主进程模拟意外退出 — 部分
+
+- 提交 [4247d9f](https://github.com/Lmin2419/eta-background/commit/4247d9f933ad7592fb82d6296386a1444c29dd74)
+- [升级回归](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270745831) 旧包造数和覆盖安装后核对均为 result=OK，但 am kill 后 PID 未按期改变，不能算进程丢失。改用已校验模拟器、单一 PID、包名且仅同应用 UID 的 run-as 发信号，记录退出、异常重生和重新打开阶段。没有用强停代替。
+- bash -n 和 3 条分流断言通过。选择器按 avd.sh 子命令挑选受影响的任务，共享部分变更仍跑全部。还需三种运行中断现场与幽灵通知验证。无越界文件。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
