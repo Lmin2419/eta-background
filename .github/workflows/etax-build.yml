@@ -132,6 +132,49 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  full_trials:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex36/2-8' && contains(github.event.head_commit.message, '[full20]')
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    env:
+      ETA_SHARD: unit-${{ matrix.part }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+
+      - name: 从源码编译 root 引擎并内嵌
+        run: bash etax/embed_engine.sh
+
+      - name: 下载同次运行的编译缓存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+
+      - name: 三个分片各跑二十轮，记录每次失败及测试集合差异
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+        run: python3 etax/tools/ci36/repeat_suite.py
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: repeat-${{ env.ETA_SHARD }}
+          path: build/repeated/
+          if-no-files-found: error
+          retention-days: 7
+
   unit_parts:
     if: ${{ !inputs.quick }}
     needs: compile
