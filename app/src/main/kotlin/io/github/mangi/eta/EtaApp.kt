@@ -86,7 +86,10 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             return
         }
         // 2026122204 删掉了快手层和本地小模型：把旧版留下的模型文件（可能有几百 MB 到 1GB 多）、步骤录制和路线记录清掉。
-        applicationScope.launch { runCatching { java.io.File(filesDir, "fastlane").deleteRecursively() } }
+        applicationScope.launch {
+            StartupTrace.awaitFirstFrameOrTimeout()
+            runCatching { java.io.File(filesDir, "fastlane").deleteRecursively() }
+        }
         applicationScope.launch {
             runCatching { crashLog.collectExits(this@EtaApp) }
             StartupGuard.markExitsCollected()
@@ -130,9 +133,9 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             catch (_: IllegalStateException) { AndroidAgentLogger.warn("Maintenance unavailable") }
         }
         // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
-        val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
+                val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
                 io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
                 if (shizukuOn) io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)
             }
