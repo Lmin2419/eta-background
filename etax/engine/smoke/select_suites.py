@@ -38,6 +38,8 @@ def select(paths, base=None):
                 return ALL
         elif path.startswith("macrobenchmark/") or path.endswith("/profile_failure.py"):
             selected.add("profile")
+        elif path == "app/src/test/java/VDriveAcceptedNodeTest.java":
+            selected.update(("root", "shell"))
         elif path.startswith("app/src/androidTest/"):
             selected.update(DRIVER)
         elif path.endswith("/LegacySeed.kt"):
