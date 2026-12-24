@@ -150,6 +150,7 @@ internal fun ConversationPanePanel(
     }
     val visibleIds = remember(visibleConversations) { visibleConversations.mapTo(linkedSetOf()) { it.id } }
     LaunchedEffect(visibleIds) { selectedIds = selectedIds.intersect(visibleIds) }
+    LaunchedEffect(selecting) { if (!selecting) showMore = false }
     LaunchedEffect(active) { if (!active) { selectedIds = emptySet(); showMore = false; showTrash = false; groupDialogs.dismiss() } }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = active && (selecting || archived),
         onBackCompleted = { if (selecting) selectedIds = emptySet() else { archived = false; onSearchChange("") } })
@@ -345,21 +346,43 @@ internal fun ConversationPanePanel(
         else Spacer(Modifier.height(0.dp))
     }
     }
-    EtaSheet(showMore, title = stringResource(R.string.eta_more), onDismissRequest = { showMore = false }, scrollContent = true) {
-        val target = visibleConversations.singleOrNull { it.id in selectedIds }
-        Column {
-            val targets = visibleConversations.filter { it.id in selectedIds }
-            val unpin = targets.isNotEmpty() && targets.all { it.isPinned }
-            EtaArrowPreference(stringResource(if (unpin) R.string.eta_unpin else R.string.eta_pin),
-                enabled = targets.any { it.archivedAt == null }, onClick = {
-                    management.pin(selectedIds, !unpin); showMore = false; selectedIds = emptySet()
-                })
-            EtaArrowPreference(stringResource(R.string.eta_move_to_group), onClick = {
-                groupDialogs.moveIds = selectedIds; showMore = false
-            })
-            if (target == null) Text(stringResource(R.string.eta_single_only), Modifier.padding(16.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-            EtaArrowPreference(stringResource(R.string.action_rename), enabled = target != null, onClick = { target?.let(onConversationRename); showMore = false })
-            EtaArrowPreference(stringResource(R.string.action_export), enabled = target != null, onClick = { target?.let(onConversationExport); showMore = false })
+    var choosingGroup by remember(showMore) { mutableStateOf(false) }
+    // Keep the same sheet, position, and selected IDs when moving between the two levels.
+    EtaSheet(
+        showMore && selecting,
+        title = stringResource(if (choosingGroup) R.string.eta_move_to_group else R.string.eta_more),
+        startAction = if (choosingGroup) ({
+            EtaSheetTextAction(stringResource(R.string.action_back), { choosingGroup = false })
+        }) else null,
+        onDismissRequest = { showMore = false },
+        scrollContent = true,
+    ) {
+        AnimatedContent(choosingGroup, transitionSpec = {
+            val direction = if (targetState) 1 else -1
+            val enter = slideInHorizontally(motion.calm()) { direction * it / 3 } + fadeIn(motion.calm())
+            val exit = slideOutHorizontally(motion.calm()) { -direction * it / 3 } + fadeOut(motion.calm())
+            (enter togetherWith exit).using(null) // EtaSheet owns the resize spring.
+        }, label = "groupPicker") { picking ->
+            if (picking) Column(Modifier.fillMaxWidth()) {
+                ConversationGroupPicker(state, management, groupDialogs, selectedIds,
+                    close = { showMore = false }, onMoved = { selectedIds = emptySet() })
+            } else {
+                val target = visibleConversations.singleOrNull { it.id in selectedIds }
+                Column {
+                    val targets = visibleConversations.filter { it.id in selectedIds }
+                    val unpin = targets.isNotEmpty() && targets.all { it.isPinned }
+                    EtaArrowPreference(stringResource(if (unpin) R.string.eta_unpin else R.string.eta_pin),
+                        enabled = targets.any { it.archivedAt == null }, onClick = {
+                            management.pin(selectedIds, !unpin); showMore = false; selectedIds = emptySet()
+                        })
+                    EtaArrowPreference(stringResource(R.string.eta_move_to_group), onClick = {
+                        choosingGroup = true
+                    })
+                    if (target == null) Text(stringResource(R.string.eta_single_only), Modifier.padding(16.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                    EtaArrowPreference(stringResource(R.string.action_rename), enabled = target != null, onClick = { target?.let(onConversationRename); showMore = false })
+                    EtaArrowPreference(stringResource(R.string.action_export), enabled = target != null, onClick = { target?.let(onConversationExport); showMore = false })
+                }
+            }
         }
     }
     // 长按对话：从这一行展开玻璃小窗（置顶 / 移到分组 / 改名 / 导出 / 多选 / 删除）；三套主题首页也弹这一个（20 号方案 L2）。

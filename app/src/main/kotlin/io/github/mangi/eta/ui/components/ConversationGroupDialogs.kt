@@ -27,19 +27,8 @@ internal fun ConversationGroupDialogs(state: ConversationPaneUiState, actions: P
     val groups = state.groups.sortedWith(compareBy({ it.sortOrder }, { it.id }))
     val moving = dialogs.moveIds
     EtaSheet(moving != null, title = stringResource(R.string.eta_move_to_group), onDismissRequest = { dialogs.moveIds = null }) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            groups.forEach { group ->
-                EtaArrowPreference(stringResource(R.string.eta_group_count, group.name, group.conversationCount),
-                    onClick = { moving?.let { actions.moveToGroup(it, group.id) }; dialogs.moveIds = null; onMoved() })
-            }
-            EtaArrowPreference(stringResource(R.string.eta_new_group), onClick = {
-                dialogs.edit = ConversationGroupEdit(null, "", moving.orEmpty()); dialogs.moveIds = null
-            })
-            if (state.conversations.any { it.id in moving.orEmpty() && it.groupId != null }) {
-                EtaArrowPreference(stringResource(R.string.eta_remove_from_group), onClick = {
-                    moving?.let { actions.moveToGroup(it, null) }; dialogs.moveIds = null; onMoved()
-                })
-            }
+        if (moving != null) Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            ConversationGroupPicker(state, actions, dialogs, moving, close = { dialogs.moveIds = null }, onMoved = onMoved)
         }
     }
     val group = groups.firstOrNull { it.id == dialogs.menuId }
@@ -87,5 +76,33 @@ internal fun ConversationGroupDialogs(state: ConversationPaneUiState, actions: P
         summary = stringResource(R.string.eta_delete_group_body, deleting.conversationCount), onDismissRequest = { dialogs.deleteId = null }) {
         MiuixDialogActions(confirmText = stringResource(R.string.action_delete), destructive = true,
             onCancel = { dialogs.deleteId = null }, onConfirm = { actions.deleteGroup(deleting.id); dialogs.deleteId = null })
+    }
+}
+
+/** A single picker body, shared by the row menu and the second page of the multi-select sheet. */
+@Composable
+internal fun ConversationGroupPicker(
+    state: ConversationPaneUiState,
+    actions: PaneManagementActions,
+    dialogs: ConversationGroupDialogState,
+    moving: Set<String>,
+    close: () -> Unit,
+    onMoved: () -> Unit,
+) {
+    val groups = remember(state.groups) { state.groups.sortedWith(compareBy({ it.sortOrder }, { it.id })) }
+    groups.forEach { group ->
+        EtaArrowPreference(stringResource(R.string.eta_group_count, group.name, group.conversationCount),
+            onClick = { actions.moveToGroup(moving, group.id); close(); onMoved() })
+    }
+    EtaArrowPreference(stringResource(R.string.eta_new_group), onClick = {
+        dialogs.edit = ConversationGroupEdit(null, "", moving)
+        close()
+    })
+    if (state.conversations.any { it.id in moving && it.groupId != null }) {
+        EtaArrowPreference(stringResource(R.string.eta_remove_from_group), onClick = {
+            actions.moveToGroup(moving, null)
+            close()
+            onMoved()
+        })
     }
 }
