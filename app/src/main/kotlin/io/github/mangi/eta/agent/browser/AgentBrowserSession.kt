@@ -423,6 +423,10 @@ internal class AgentBrowserSession(
                 liveSurfaceHost.presentationContext?.let { displayCtx ->
                     contextWrapper?.baseContext = displayCtx
                 }
+            } else {
+                // A failed surface replacement can leave a wrapper for a released display.
+                appContext?.let { contextWrapper?.baseContext = it }
+                layoutOffscreenOnMain(view)
             }
             publishSnapshotOnMain()
             ok
