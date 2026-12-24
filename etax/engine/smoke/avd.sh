@@ -242,11 +242,17 @@ PYTHON
     for mode in collect none bundled; do
       class=ChatBenchmark
       if [[ "$mode" == collect ]]; then class=ChatBaselineProfile; fi
-      ./gradlew -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
+      stage "profile-$mode"
+      mkdir -p "$report/$mode"
+      if ! ./gradlew -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
         "-Pandroid.testInstrumentationRunnerArguments.profile=$mode" \
         -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR \
-        :macrobenchmark:connectedBenchmarkAndroidTest
-      mkdir -p "$report/$mode"
+        :macrobenchmark:connectedBenchmarkAndroidTest; then
+        # The runner only prints a link to a transient HTML file. Preserve class and frame, never page data.
+        python3 etax/engine/smoke/profile_failure.py macrobenchmark/build/outputs \
+          | tee "$report/$mode/failure.txt"
+        exit 1
+      fi
       find macrobenchmark/build/outputs/connected_android_test_additional_output -type f \
         \( -name '*baseline-prof.txt' -o -name '*benchmarkData.json' \) -exec cp {} "$report/$mode/" \;
       test -n "$(ls -A "$report/$mode")"

@@ -36,7 +36,7 @@ def select(paths, base=None):
                 selected.update(suites_for_avd(base))
             except subprocess.CalledProcessError:
                 return ALL
-        elif path.startswith("macrobenchmark/"):
+        elif path.startswith("macrobenchmark/") or path.endswith("/profile_failure.py"):
             selected.add("profile")
         elif path.startswith("app/src/androidTest/"):
             selected.update(DRIVER)

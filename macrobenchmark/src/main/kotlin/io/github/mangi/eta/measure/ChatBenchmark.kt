@@ -29,7 +29,7 @@ private fun prepareFixture() {
     val intent = Intent().setClassName(target, "io.github.mangi.eta.measure.ChatFixtureActivity")
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     instrumentation.context.startActivity(intent)
-    check(device.wait(Until.hasObject(By.text("500 fixture messages ready")), waitMs))
+    check(device.wait(Until.hasObject(By.text("500 fixture messages ready")), waitMs)) { "SEED_MISSING" }
     device.pressHome()
 }
 
@@ -39,7 +39,7 @@ private fun MacrobenchmarkScope.openConversation() {
         putExtra("io.github.mangi.eta.extra.CONVERSATION_ID", "benchmark-500")
     }
     startActivityAndWait(intent)
-    check(device.wait(Until.hasObject(By.textContains("Benchmark message 499")), waitMs))
+    check(device.wait(Until.hasObject(By.textContains("Benchmark message 499")), waitMs)) { "CHAT_MISSING" }
 }
 
 private fun MacrobenchmarkScope.scrollHistory() {
@@ -89,7 +89,7 @@ class ChatBaselineProfile {
             if (drawer != null) drawer.click()
             val entry = device.wait(Until.findObject(By.text(name)), 3000)
                 ?: device.wait(Until.findObject(By.desc(name)), 3000)
-            checkNotNull(entry) { "Missing navigation entry: $name" }.click()
+            checkNotNull(entry) { if (name == "Settings") "SETTINGS_MISSING" else "TASKS_MISSING" }.click()
             device.waitForIdle()
             device.pressBack()
             device.waitForIdle()
