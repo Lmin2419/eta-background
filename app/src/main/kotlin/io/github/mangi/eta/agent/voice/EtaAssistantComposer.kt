@@ -106,7 +106,7 @@ internal fun AssistantComposer(
         }
         Row(
             Modifier.fillMaxWidth()
-                .background(if (colors.isDark) colors.controlFill else colors.surfaceSunken, EtaTheme.shapes.radiusXl)
+                .background(if (colors.isDark) colors.controlFill else colors.surfaceSunken, EtaTheme.shapes.radiusLg)
                 .padding(4.dp),
             verticalAlignment = Alignment.Bottom,
         ) {

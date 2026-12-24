@@ -1,0 +1,95 @@
+package io.github.mangi.eta.agent.overlay
+
+import androidx.compose.animation.core.TargetBasedAnimation
+import androidx.compose.animation.core.VectorConverter
+import io.github.mangi.eta.ui.theme.EtaMotion
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class Unfold37Test {
+    private val motion = EtaMotion()
+
+    @Test fun rowsFollowEdgeAtAllDensitiesAndNeverLeave48Dp() {
+        for (density in listOf(1f, 2.625f, 3f)) for (font in listOf(1f, 1.35f, 2f)) {
+            val rows = listOf(4f, 20f * font, 48f, 48f, 52f, 44f * font).map { it * density }
+            val body = rows.sum() + (14 + 12 * (rows.size - 1)) * density
+            for (n in 0..1000) {
+                val edge = body * CapsuleGrowth.height(n / 1000f)
+                var top = 0f
+                var ink = 0f
+                for (row in rows) {
+                    val fit = CapsuleGrowth.fit(edge, top, row)
+                    if (CapsuleGrowth.opacity(fit) > 0f) {
+                        assertTrue(ink <= top)
+                        ink = top + row * fit
+                        assertTrue(ink <= edge + .001f)
+                    }
+                    top += row + 12 * density
+                }
+                assertTrue(edge - ink <= 48 * density)
+            }
+        }
+    }
+
+    @Test fun titleAppearsOnlyOnceTheExistingLineClearsIt() {
+        for (i in 0..1000) {
+            val h = CapsuleGrowth.height(i / 1000f)
+            if (motion.capsuleInk(h) > 0f) assertEquals(1f, motion.capsuleLineDown(h), 0f)
+        }
+    }
+
+    @Test fun reversedSpringStartsWithinOnePixelNoBounce() {
+        fun travel(from: Float, to: Float) = TargetBasedAnimation(
+            motion.unfold<Float>(to > from), Float.VectorConverter, from, to)
+        val opening = travel(0f, 1f)
+        val turn = opening.getValueFromNanos(110_000_000L)
+        val reverse = travel(turn, 0f)
+        val first = reverse.getValueFromNanos(0)
+        assertEquals(CapsuleGrowth.height(turn) * 2200, CapsuleGrowth.height(first) * 2200, 1f)
+        assertEquals(CapsuleGrowth.width(turn) * 1080, CapsuleGrowth.width(first) * 1080, 1f)
+        var previous = turn
+        for (n in 0..120) {
+            val now = reverse.getValueFromNanos(n * 8_000_000L)
+            assertTrue(now in 0f..previous)
+            previous = now
+        }
+        assertEquals(1f, CapsuleGrowth.width(.45f), 0f)
+        assertEquals(0f, CapsuleGrowth.height(.15f), 0f)
+    }
+
+    @Test fun quickFlickWinsOverPosition() {
+        val state = CapsuleDrag(false)
+        state.move(10f, 200f)
+        assertTrue(state.target(800f))
+        state.move(170f, 200f)
+        assertTrue(!state.target(-700f))
+    }
+
+    @Test fun slowDragAndHoldHaveNoInertia() {
+        val state = CapsuleDrag(false)
+        state.move(91f, 200f)
+        repeat(60) { state.move(0f, 200f); assertEquals(.455f, state.value, .0001f) }
+        assertTrue(!state.target(120f))
+        state.move(30f, 200f)
+        assertTrue(state.target(70f))
+    }
+
+    @Test fun reverseMidGestureDoesNotWaitForASpring() {
+        val state = CapsuleDrag(true)
+        state.move(-120f, 180f)
+        assertTrue(!state.target(0f))
+        state.move(50f, 180f)
+        assertTrue(state.target(0f))
+    }
+
+    @Test fun aReversedSwipeChangesTheNeighbourWithoutChangingTheSelectedTask() {
+        val pager = CapsulePager(listOf(OverlayTaskItem("a", "A"), OverlayTaskItem("b", "B"), OverlayTaskItem("c", "C")), 0)
+        pager.move(-.48f)
+        assertEquals("b", pager.adjacent.id)
+        pager.move(.3f)
+        assertEquals("c", pager.adjacent.id)
+        pager.move(0f)
+        assertEquals(0, pager.direction)
+    }
+}

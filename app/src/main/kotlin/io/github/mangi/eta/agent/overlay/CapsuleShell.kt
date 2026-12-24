@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -92,23 +91,30 @@ import top.yukonga.miuix.kmp.basic.Text
  * 出现时先落下一个小圆点（圆环），再向右展开出文字。
  */
 
-/** 圆角跟着高度走：一行高时是药丸，长高以后停在 26dp，不用另外做圆角动画。 */
-internal object CapsuleShape : Shape {
+/** 圆角沿整条展开路径走，收起时完全对称。 */
+private class CapsuleShape(val progress: () -> Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val radius = minOf(size.height / 2f, with(density) { 26.dp.toPx() })
+        val radius = minOf(size.height / 2f, with(density) {
+            lerp(CapsuleMetrics.headerHeightDp(fontScale).dp.toPx() / 2, 28.dp.toPx(), progress().coerceIn(0f, 1f))
+        })
         return Outline.Rounded(RoundRect(size.toRect(), CornerRadius(radius)))
     }
 }
 
 /** 壳的底：浅色靠投影、深色靠描边，需要用户处理时换成蓝底。 */
 @Composable
-internal fun Modifier.capsuleSurface(attention: Boolean): Modifier {
+internal fun Modifier.capsuleSurface(attention: Boolean, progress: () -> Float = { 1f }): Modifier {
+    val shape = remember(progress) { CapsuleShape(progress) }
     val colors = EtaTheme.colors
-    return etaElevation(EtaElevation.E2, CapsuleShape)
-        .clip(CapsuleShape)
-        .background(colors.surfaceRaised)
-        .background(if (attention) colors.attentionSoft else androidx.compose.ui.graphics.Color.Transparent)
-        .border(0.75.dp, if (attention) colors.attention.copy(alpha = 0.28f) else colors.outline, CapsuleShape)
+    val motion = EtaTheme.motion
+    val wash = animateColorAsState(if (attention) colors.attentionSoft else colors.surfaceRaised,
+        tween(motion.attentionWashMillis, easing = motion.standard), label = "attention_wash")
+    val edge by animateColorAsState(if (attention) colors.attention.copy(alpha = .28f) else colors.outline,
+        tween(motion.attentionWashMillis, easing = motion.standard), label = "attention_edge")
+    return etaElevation(EtaElevation.E2, shape)
+        .clip(shape)
+        .background(wash.value)
+        .border(0.75.dp, edge, shape)
 }
 
 /** 药丸四周留给投影的空。 */
@@ -127,6 +133,7 @@ internal fun CapsuleReveal(
     progress: () -> Float,
     birth: () -> Float,
     modifier: Modifier,
+    anchorBody: Boolean = false,
     header: @Composable (CapsuleOpenedHeight) -> Unit,
     body: @Composable () -> Unit,
 ) {
@@ -141,7 +148,11 @@ internal fun CapsuleReveal(
         }
     }
     val bodyLimit = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
-    Layout(contents = listOf({ header(opened) }, body), modifier = modifier) { (headerSlot, bodySlot), constraints ->
+    Layout(contents = listOf({ header(opened) }, {
+        RevealRegion({ h -> h * CapsuleGrowth.height(progress()) }) { anchor ->
+            Box(anchor) { body() }
+        }
+    }), modifier = modifier) { (headerSlot, bodySlot), constraints ->
         val open = progress().coerceIn(0f, 1f)
         val full = constraints.maxWidth
         val wanted = headerSlot.first().maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(full)
@@ -150,17 +161,19 @@ internal fun CapsuleReveal(
         val dot = headerSlot.first().minIntrinsicHeight(wanted)
         val collapsed = lerp(dot.coerceAtMost(settled), settled, birth().coerceIn(0f, 1f))
         // 和窗口宽度差成偶数：居中时两边一样多，不会因为取整左右抖 1 像素。
-        val width = lerp(collapsed, full, open).let { it + (full - it) % 2 }
+        val width = lerp(collapsed, full, CapsuleGrowth.width(open)).let { it + (full - it) % 2 }
         // 长出来的过程里按终点宽度排字，只是还没露出来，免得字先挤成「…」再展开。
         val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f) wanted else 0)))
         val content = bodySlot.firstOrNull()?.measure(
             Constraints(minWidth = full, maxWidth = full, maxHeight = bodyLimit.roundToPx()))
-        val height = top.height + ((content?.height ?: 0) * open).roundToInt()
+        val growth = CapsuleGrowth.height(open)
+        val bodyTop = if (anchorBody) opened.px else top.height
+        val height = lerp(top.height, bodyTop + (content?.height ?: 0), growth)
         layout(width, height) {
             top.place(0, 0)
-            // 以窗口为准居中：宽度变化时内容在屏幕上不动，也不缩放；拉到两边盖得住字了才淡入，不露出被切掉半截的字。
-            content?.placeWithLayer((width - full) / 2, opened.px) {
-                alpha = motion.capsuleBody(progress())
+            // 桌面列表始终在终点上排版，窗口居中时 (width - full) 必为偶数。
+            content?.placeWithLayer((width - full) / 2, bodyTop) {
+                if (!anchorBody) scaleX = width.toFloat() / full.coerceAtLeast(1)
             }
         }
     }
@@ -183,6 +196,8 @@ internal fun CapsuleHeader(
     progress: () -> Float,
     description: String,
     opened: CapsuleOpenedHeight,
+    handle: Modifier = Modifier,
+    links: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -208,11 +223,11 @@ internal fun CapsuleHeader(
                     targetState = text,
                     transitionSpec = {
                         // 旧的先走、新的后到，两句话不叠在一起。
-                        (slideInVertically(tween(motion.short, motion.micro * 2 / 3, motion.standard)) { it / 3 } +
-                            fadeIn(tween(motion.short, motion.micro * 2 / 3, motion.standard))) togetherWith
+                        (slideInVertically(tween(motion.short, motion.micro, motion.standard)) { it / 3 } +
+                            fadeIn(tween(motion.short, motion.micro, motion.standard))) togetherWith
                             (slideOutVertically(tween(motion.micro, easing = motion.accelerate)) { -it / 3 } +
                                 fadeOut(tween(motion.micro, easing = motion.accelerate))) using
-                            SizeTransform(clip = false) { _, _ -> snap() }
+                            SizeTransform(clip = false) { _, _ -> motion.calm() }
                     },
                     label = "capsule_text",
                 ) { shown ->
@@ -225,11 +240,13 @@ internal fun CapsuleHeader(
                     style = EtaTypography.tabular(EtaTypography.footnote), maxLines = 1, softWrap = false)
             },
             {
-                Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textSecondary,
-                    modifier = Modifier.size(20.dp).graphicsLayer { alpha = motion.capsuleInk(progress()) })
+                Box(Modifier.graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }) {
+                    if (links != null) links()
+                    else Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+                }
             },
         ),
-        modifier = Modifier
+        modifier = handle
             .fillMaxWidth()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                 role = Role.Button, onClick = onClick)
@@ -245,7 +262,7 @@ internal fun CapsuleHeader(
         val start = lerp(inset, 16.dp.toPx(), open).roundToInt()
         val end = lerp(14.dp.toPx(), 16.dp.toPx(), open).roundToInt()
         val gap = lerp(8.dp.toPx(), 12.dp.toPx(), open).roundToInt()
-        val arrowWidth = ((arrow.width + 6.dp.toPx()) * open).roundToInt()
+        val arrowWidth = ((arrow.width + 6.dp.toPx()) * CapsuleGrowth.width(open)).roundToInt()
         val tailWidth = tail?.let { it.width + 10.dp.roundToPx() } ?: 0
         val left = start + ringPlaced.width + gap
         val taken = left + tailWidth + arrowWidth + end
@@ -253,20 +270,21 @@ internal fun CapsuleHeader(
         val line = textSlot.first().measure(Constraints(maxWidth = room))
         val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = room))
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else taken + line.width
-        val headHeight = ((head?.height ?: 0) * open).roundToInt()
+        val rise = motion.capsuleLineDown(CapsuleGrowth.height(open))
+        val headHeight = ((head?.height ?: 0) * rise).roundToInt()
         val block = headHeight + line.height
         val minimum = CapsuleMetrics.headerHeightDp(fontScale).dp.toPx()
         fun heightAt(open: Float, block: Int) = maxOf(lerp(minimum, minimum + 8.dp.toPx(), open), block + 2 * inset * open).roundToInt()
-        val height = heightAt(open, block)
+        val height = heightAt(rise, block)
         opened.px = heightAt(1f, (head?.height ?: 0) + line.height)
         layout(width, height) {
             ringPlaced.place(start, (height - ringPlaced.height) / 2)
             // 说明那行前半程就让到终点，标题再在它上面浮现：两行字任何一刻都不叠在一起。
             val headTop = (opened.px - (head?.height ?: 0) - line.height) / 2
-            head?.placeWithLayer(left, headTop) { alpha = motion.capsuleInk(progress()) }
-            line.place(left, lerp((minimum - line.height) / 2, (headTop + (head?.height ?: 0)).toFloat(), motion.capsuleLineDown(open)).roundToInt())
+            head?.placeWithLayer(left, headTop) { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }
+            line.place(left, lerp((minimum - line.height) / 2, (headTop + (head?.height ?: 0)).toFloat(), rise).roundToInt())
             tail?.place(width - end - arrowWidth - tail.width, (height - tail.height) / 2)
-            arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
+            if (motion.capsuleInk(CapsuleGrowth.height(open)) > 0f) arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
         }
     }
 }
@@ -278,13 +296,41 @@ internal fun CapsuleHeader(
 @Composable
 internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
     val colors = EtaTheme.colors
+    val lastFraction = remember { androidx.compose.runtime.mutableFloatStateOf(.74f) }
+    if (status == TaskVisualStatus.Running) {
+        androidx.compose.runtime.SideEffect { lastFraction.floatValue = fraction?.coerceIn(.03f, 1f) ?: .74f }
+    }
     if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
         val motion = EtaTheme.motion
-        val finish = remember(status) { androidx.compose.animation.core.Animatable(if (motion.reduceMotion) 1f else 0f) }
-        androidx.compose.runtime.LaunchedEffect(finish) { finish.animateTo(1f, motion.calm()) }
-        io.github.mangi.eta.ui.components.StepTrack(Modifier.size(18.dp),
-            if (status == TaskVisualStatus.Success) colors.textPrimary else colors.danger,
-            status == TaskVisualStatus.Failed, { 0f }, { finish.value })
+        val success = status == TaskVisualStatus.Success
+        val arc = remember(status) { Animatable(if (motion.reduceMotion) 1f else lastFraction.floatValue) }
+        val mark = remember(status) { Animatable(if (motion.reduceMotion) 1f else 0f) }
+        LaunchedEffect(status) {
+            if (success && !motion.reduceMotion) arc.animateTo(1f, tween(motion.short, easing = motion.standard))
+            mark.animateTo(1f, if (success) motion.pop() else motion.calm())
+        }
+        val tint = if (success) colors.textPrimary else colors.danger
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val p = mark.value.coerceIn(0f, 1f)
+            val stroke = 1.8.dp.toPx()
+            val box = Size(size.width - stroke, size.height - stroke)
+            drawArc(tint, -90f, 360f * arc.value, false, Offset(stroke / 2, stroke / 2), box,
+                alpha = 1f - p, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (p > 0f) {
+                fun point(x: Float, y: Float) = center + Offset(size.width * x, size.height * y) *
+                    mark.value.coerceAtLeast(.8f)
+                if (success) {
+                    val start = point(-.29f, 0f)
+                    val joint = point(-.085f, .2f)
+                    val end = point(.3f, -.2f)
+                    drawLine(tint, start, start + (joint - start) * (p * 3).coerceAtMost(1f), stroke, StrokeCap.Round)
+                    if (p > 1f / 3) drawLine(tint, joint, joint + (end - joint) * ((3 * p - 1) / 2), stroke, StrokeCap.Round)
+                } else {
+                    drawLine(tint, point(0f, -.27f), point(0f, -.27f + .34f * p), stroke, StrokeCap.Round)
+                    if (p > .65f) drawCircle(tint, stroke * .62f, point(0f, .25f))
+                }
+            }
+        }
         return
     }
     if (status != TaskVisualStatus.Running) {
@@ -358,7 +404,7 @@ internal fun rememberCapsuleBirth(): Pair<Animatable<Float, *>, Animatable<Float
     val drop = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         if (motion.reduceMotion) drop.animateTo(1f, tween(motion.short, easing = motion.standard))
-        else drop.animateTo(1f, motion.lively())
+        else drop.animateTo(1f, motion.calm())
     }
     LaunchedEffect(Unit) {
         if (!motion.reduceMotion) {
@@ -369,7 +415,7 @@ internal fun rememberCapsuleBirth(): Pair<Animatable<Float, *>, Animatable<Float
     return grow to drop
 }
 
-/** 落下：缩着、略高一点进来，落定时有一点点回弹。 */
+/** 落下：缩着、略高一点进来，落定时不回弹。 */
 @Composable
 internal fun Modifier.capsuleDrop(drop: () -> Float): Modifier {
     val still = EtaTheme.motion.reduceMotion

@@ -18,7 +18,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -133,11 +131,12 @@ internal fun TaskIsland(
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
     taskInk: Modifier = Modifier,
+    pages: CapsulePager? = null,
+    links: (@Composable () -> Unit)? = null,
+    expansion: CapsuleDrag = rememberCapsuleDrag(expanded, onPress, onCollapsedSettled),
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
-    val expansion = animateFloatAsState(if (expanded) 1f else 0f, if (expanded) motion.drop() else motion.calm(), label = "island_expansion",
-        finishedListener = { value -> if (value == 0f) onCollapsedSettled() })
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
     val showing by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
@@ -149,7 +148,7 @@ internal fun TaskIsland(
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。
-    val swipe = modifier.islandSwipe(expanded) { toggle() }
+    val swipe = modifier.dragCapsule(expansion, expanded) { toggle() }
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
@@ -225,9 +224,11 @@ internal fun TaskIsland(
                 },
                 {
                     // 收着时只排好、不画，读屏也读不到。
-                    if (showing || warm) Column(if (showing) Modifier else Modifier.clearAndSetSemantics { }) {
-                        IslandCardHead(copy, attention, swipe, taskInk) { toggle() }
-                        body()
+                    if (showing || warm) RevealRegion({ h -> h * CapsuleGrowth.height(expansion.value) }) { anchor ->
+                        Column(if (showing) anchor else anchor.clearAndSetSemantics { }) {
+                            PageHeader(pages) { IslandCardHead(copy, attention, swipe, taskInk, links) { toggle() } }
+                            body()
+                        }
                     }
                 },
             ),
@@ -284,8 +285,8 @@ internal fun TaskIsland(
                 /** 步数变宽变窄时，两边跟着岛的边缘挪。 */
                 fun shift() = (wing.value - fullWing) / 2
                 fun centered(at: Float, width: Int) = (middle + plan.holeX + at - width / 2f).roundToInt()
-                ringPlaced.placeWithLayer(centered(-reach, ringPlaced.width), middle(ringPlaced.height)) { alpha = shown(); translationX = -shift() }
-                tail.placeWithLayer(centered(reach, tail.width), middle(tail.height)) { alpha = shown(); translationX = shift() }
+                ringPlaced.placeWithLayer(centered(-reach, ringPlaced.width), middle(ringPlaced.height)) { alpha = shown(); translationX = -shift() + (pages?.offset ?: 0f) * inset; alpha *= 1f - kotlin.math.abs(pages?.offset ?: 0f) }
+                tail.placeWithLayer(centered(reach, tail.width), middle(tail.height)) { alpha = shown(); translationX = shift() + (pages?.offset ?: 0f) * inset; alpha *= 1f - kotlin.math.abs(pages?.offset ?: 0f) }
                 sentence?.let {
                     val at = below(spoken)
                     val x = at.left + side
@@ -297,7 +298,7 @@ internal fun TaskIsland(
                         val dy = if (bounds == null) 0f else bounds.top + (minOf(bounds.height, spoken.height.toFloat()) - spoken.height) / 2 - at.top
                         translationY = dy
                         alpha = if (bounds == null) 0f else
-                            ((lineShown.value - 0.6f) / 0.35f).coerceIn(0f, 1f) * (1f - expansion.value * 3f).coerceIn(0f, 1f)
+                            ((lineShown.value - 0.6f) / 0.35f).coerceIn(0f, 1f) * (1f - expansion.value * 6f).coerceIn(0f, 1f)
                         clip = true
                         this.shape = if (bounds == null) RectangleShape else DropClip(bounds.translate((middle - x).toFloat(), -y - dy), now.radius)
                     }
@@ -309,7 +310,7 @@ internal fun TaskIsland(
                     it.placeWithLayer(at.topLeft) {
                         val now = shape.value
                         val bounds = now.drop
-                        alpha = if (bounds == null) 0f else motion.islandContent(expansion.value)
+                        alpha = if (bounds == null || expansion.value == 0f) 0f else 1f
                         clip = true
                         if (bounds != null) {
                             val grown = (bounds.width / card.width).coerceIn(0.1f, 1f)
@@ -332,7 +333,7 @@ internal fun TaskIsland(
 private fun IslandTail(text: String?, ink: Color, busy: Boolean) {
     val motion = EtaTheme.motion
     AnimatedContent(text, transitionSpec = {
-        (slideInVertically(motion.morph()) { it / 2 } + fadeIn(tween(motion.short))) togetherWith
+        (slideInVertically(tween(motion.short, motion.micro)) { it / 2 } + fadeIn(tween(motion.short, motion.micro))) togetherWith
             (slideOutVertically(motion.morph()) { -it / 2 } + fadeOut(tween(motion.micro))) using SizeTransform(clip = false) { _, _ -> motion.morph() }
     }, contentAlignment = Alignment.Center, label = "island_tail") { shown ->
         if (shown != null) Text(shown, color = ink, maxLines = 1, softWrap = false, style = EtaTypography.tabular(EtaTypography.footnote),
@@ -357,10 +358,10 @@ private fun IslandDots(ink: Color, moving: Boolean) {
 
 /** 卡片的头：标题和说明，右边一个收起。点这一行就收回去。 */
 @Composable
-private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
+private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, links: (@Composable () -> Unit)?, onCollapse: () -> Unit) {
     val colors = EtaTheme.colors
     Row(
-        Modifier.fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
+        Modifier.revealRow().fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
             .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -369,18 +370,7 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
             if (copy.detail != null) Text(copy.detail, color = if (attention) colors.attentionText else colors.textSecondary,
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
-    }
-}
-
-/** 收着时往下划、开着时往上划，过了 20dp 就算数，一次手势只算一次。 */
-private fun Modifier.islandSwipe(expanded: Boolean, onSwipe: () -> Unit): Modifier = pointerInput(expanded) {
-    var moved = 0f
-    var done = false
-    detectVerticalDragGestures(onDragStart = { moved = 0f; done = false }) { change, amount ->
-        change.consume()
-        moved += if (expanded) -amount else amount
-        if (!done && moved > 20.dp.toPx()) { done = true; onSwipe() }
+        if (links != null) links() else Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
     }
 }
 

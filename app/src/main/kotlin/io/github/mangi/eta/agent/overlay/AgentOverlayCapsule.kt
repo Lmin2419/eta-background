@@ -3,8 +3,6 @@ package io.github.mangi.eta.agent.overlay
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -185,8 +183,15 @@ internal fun AgentOverlayCapsule(
     val visualStatus = state.status.toTaskVisualStatus()
     val attention = visualStatus == TaskVisualStatus.Attention
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(attention, selectedTaskId) {
+    var previous by remember(selectedTaskId) { mutableStateOf(visualStatus) }
+    LaunchedEffect(visualStatus, selectedTaskId) {
+        val justFinished = previous != TaskVisualStatus.Success && visualStatus == TaskVisualStatus.Success
+        previous = visualStatus
         if (attention) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (justFinished && !fullscreen && !yielded) {
+            if (!motion.reduceMotion) delay(motion.short.toLong())
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
     }
     val resources = LocalResources.current
     val copy = remember(state, tasks.size, resources) { state.capsuleCopy(resources, tasks.size) }
@@ -195,12 +200,7 @@ internal fun AgentOverlayCapsule(
     val spoken = if (plan != null) stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
     val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
 
-    val expansion = animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = motion.calm(),
-        label = "capsule_expansion",
-        finishedListener = { value -> if (value == 0f && island == null) onCollapsedSettled() },
-    )
+    val expansion = rememberCapsuleDrag(expanded, onIslandPress, onCollapsedSettled)
     // 点开那一下和收完那一下各变一次，中间不变。
     val wantOpen by rememberUpdatedState(expanded)
     val live by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
@@ -224,7 +224,7 @@ internal fun AgentOverlayCapsule(
             if (plan != null) PlanSteps(plan.current, plan.total)
             ThoughtLine(thought)
             if (supplementMode) {
-                OverlaySupplementInput(
+                Box(Modifier.revealRow()) { OverlaySupplementInput(
                     value = supplementText,
                     onValueChange = { supplementText = it },
                     onCancel = { leaveSupplementMode() },
@@ -233,39 +233,30 @@ internal fun AgentOverlayCapsule(
                         if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
                     },
                     paused = phase == AgentOverlayPhase.PAUSED,
-                )
+                ) }
             } else {
                 // 只有一件事时标题已经写着它了，不再列一遍。
                 if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
                 // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.revealRow().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
                     if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
                         val pause = phase == AgentOverlayPhase.RUNNING
                         RoundAction(if (pause) EtaSymbols.Pause else EtaSymbols.PlayArrow,
                             if (pause) R.string.overlay_pause else R.string.overlay_resume,
-                            if (pause) onPause else onResume, primary = !pause)
+                            if (pause) onPause else onResume, primary = true)
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LinkAction(EtaSymbols.Chat, R.string.overlay_open_conversation_short, onOpenConversation)
-                    LinkAction(EtaSymbols.Visibility, R.string.task_notice_view, onOpenPreview)
                 }
                 if (onCalibrate != null) CalibrateHint(onCalibrate)
             }
         }
     }
-    val selectTask by rememberUpdatedState(onSelectTask)
-    val pageSwipe = if (tasks.size < 2 || supplementMode) Modifier else Modifier.pointerInput(tasks, selectedTaskId) {
-        var dx = 0f
-        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-            if (kotlin.math.abs(dx) >= 24.dp.toPx()) {
-                val current = tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0)
-                selectTask(tasks[(current + if (dx < 0) 1 else -1).mod(tasks.size)].id)
-            }
-        }) { change, delta -> dx += delta; change.consume() }
+    val pages = remember(tasks, selectedTaskId, supplementMode) {
+        if (tasks.size < 2 || supplementMode) null else
+            CapsulePager(tasks, tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0))
     }
+    val pageSwipe = Modifier.pageCapsule(pages, onSelectTask)
     var retired by androidx.compose.runtime.remember(selectedTaskId, visualStatus, island) { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(visualStatus, expanded, selectedTaskId, island) {
         if (visualStatus == TaskVisualStatus.Success && !expanded) {
@@ -281,13 +272,16 @@ internal fun AgentOverlayCapsule(
             }
         }
     }
+    val links: (@Composable () -> Unit)? = if (!supplementMode) {
+        { HeaderDestinations(onOpenConversation, onOpenPreview) }
+    } else null
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk,
-            onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
+            expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
 
@@ -310,13 +304,14 @@ internal fun AgentOverlayCapsule(
                 }
                 .capsuleMargin().then(pageSwipe)
                 .testTag(TASK_CAPSULE_TAG)
-                .capsuleSurface(attention),
+                .pillTouches()
+                .capsuleSurface(attention) { expansion.value },
             header = { opened ->
-                CapsuleHeader(
+                PageHeader(pages) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
-                    progress = { expansion.value }, description = description, opened = opened, modifier = taskInk, onClick = onToggleExpanded,
-                )
+                    progress = { expansion.value }, description = description, opened = opened, links = links, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
+                ) }
             },
             body = {
                 if (live) controls()
@@ -366,7 +361,7 @@ private fun <T> heldUnless(live: Boolean, value: T): T {
 internal fun CalibrateHint(onClick: () -> Unit) {
     Text(stringResource(R.string.island_calibrate_hint), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
+        modifier = Modifier.revealRow().fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
 }
 
 /** 计划走到第几步：一格一步，走过的填满，正在走的那格半填。步数太多时画成一条。 */
@@ -374,7 +369,7 @@ internal fun CalibrateHint(onClick: () -> Unit) {
 private fun PlanSteps(current: Int, total: Int) {
     val colors = EtaTheme.colors
     val gap = if (total <= 12) 3.dp else 0.dp
-    Row(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
+    Row(Modifier.revealRow().fillMaxWidth().height(4.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
         repeat(total.coerceAtMost(48)) { index ->
             val step = if (total <= 48) index + 1 else (index + 1) * total / 48
             Box(Modifier.weight(1f).height(4.dp).clip(if (gap > 0.dp) CircleShape else androidx.compose.ui.graphics.RectangleShape)
@@ -406,7 +401,7 @@ private fun ThoughtLine(thought: String) {
         maxLines = 1,
         // 起始端省略：保留尾部最新的推理，像滚动字幕一样向前推进。
         overflow = TextOverflow.StartEllipsis,
-        modifier = Modifier.graphicsLayer { this.alpha = alpha },
+        modifier = Modifier.revealRow().graphicsLayer { this.alpha = alpha },
     )
 }
 
@@ -418,7 +413,7 @@ private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, 
         tasks.forEach { task ->
             val chosen = task.id == selectedTaskId
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.RadioButton) { onSelectTask(task.id) }
+                Modifier.revealRow().fillMaxWidth().clickable(role = Role.RadioButton) { onSelectTask(task.id) }
                     .semantics { selected = chosen }
                     .heightIn(min = 48.dp).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -452,28 +447,37 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
     val colors = EtaTheme.colors
     val (fill, ink) = when {
         primary -> colors.primaryButton to colors.onPrimaryButton
-        danger -> colors.dangerSoft to colors.danger
+        danger -> Color.Transparent to colors.danger
         else -> colors.controlFill to colors.textPrimary
     }
     EtaIconButton(onClick = onClick, modifier = Modifier.offset(x = 4.dp), backgroundColor = fill) {
         if (icon == EtaSymbols.Pause || icon == EtaSymbols.PlayArrow)
             io.github.mangi.eta.ui.components.ActionGlyph(io.github.mangi.eta.ui.components.StrokeKind.Play,
                 icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
-        else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
+        else if (danger) {
+            val text = stringResource(label)
+            Box(Modifier.size(13.dp).background(ink, RoundedCornerShape(3.dp)).semantics { contentDescription = text })
+        } else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }
 
 @Composable
-private fun RowScope.LinkAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
+private fun HeaderDestinations(openChat: () -> Unit, openPreview: () -> Unit) {
     val colors = EtaTheme.colors
+    // 一个紧凑入口保留两个独立的触摸和读屏目标，不多点一次菜单。
+    Row(Modifier.clip(CircleShape).background(colors.controlFill), verticalAlignment = Alignment.CenterVertically) {
+        Destination(EtaSymbols.Chat, R.string.overlay_open_conversation_short, openChat)
+        Box(Modifier.size(1.dp, 14.dp).background(colors.outline))
+        Destination(EtaSymbols.Visibility, R.string.task_notice_view, openPreview)
+    }
+}
+
+@Composable
+private fun Destination(icon: ImageVector, label: Int, open: () -> Unit) {
     val text = stringResource(label)
-    Row(
-        Modifier.weight(1f).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = text }.heightIn(min = 40.dp),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp), tint = colors.textSecondary)
-        Text(text, color = colors.textSecondary, style = EtaTypography.footnote, fontWeight = FontWeight.Medium, maxLines = 1)
+    Box(Modifier.size(42.dp).clip(CircleShape).clickable(role = Role.Button, onClick = open)
+        .semantics { contentDescription = text }, contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
     }
 }
 

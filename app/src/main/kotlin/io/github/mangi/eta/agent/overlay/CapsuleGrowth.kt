@@ -1,0 +1,74 @@
+package io.github.mangi.eta.agent.overlay
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+
+/** One reversible path. Distances below are local to the fully laid out card, in pixels. */
+internal object CapsuleGrowth {
+    fun width(progress: Float): Float {
+        val t = (progress / .45f).coerceIn(0f, 1f)
+        return t * t * (3 - 2 * t)
+    }
+
+    fun height(progress: Float) = ((progress - .15f) / .85f).coerceIn(0f, 1f)
+
+    fun fit(edge: Float, top: Float, height: Float): Float =
+        ((edge - top).coerceAtLeast(0f) / height.coerceAtLeast(1f)).coerceAtMost(1f)
+
+    fun opacity(fit: Float) = ((fit - .32f) / .68f).coerceIn(0f, 1f)
+}
+
+private class Reveal(val edge: () -> Float) {
+    var origin: LayoutCoordinates? = null
+    var height by mutableFloatStateOf(0f)
+}
+
+private val LocalReveal = staticCompositionLocalOf<Reveal?> { null }
+
+@Composable
+internal fun RevealRegion(
+    edge: (Float) -> Float,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val latest = androidx.compose.runtime.rememberUpdatedState(edge)
+    val region = remember {
+        lateinit var reveal: Reveal
+        reveal = Reveal { latest.value(reveal.height) }
+        reveal
+    }
+    CompositionLocalProvider(LocalReveal provides region) {
+        content(Modifier.onPlaced { region.origin = it; region.height = it.size.height.toFloat() })
+    }
+}
+
+/** Store the offset at placement. Only layers read the moving edge, never measure or layout. */
+@Composable
+internal fun Modifier.revealRow(anchored: Boolean = false): Modifier {
+    val region = LocalReveal.current ?: return this
+    var top by remember(region) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    return onPlaced { row ->
+        region.origin?.takeIf { it.isAttached }?.let { top = it.localPositionOf(row, Offset.Zero).y }
+    }.graphicsLayer {
+        val fit = CapsuleGrowth.fit(region.edge(), top, size.height)
+        if (anchored) {
+            // Reveal a centred line after its baseline and descenders fit. Never move its semantics or ink.
+            alpha = ((fit - .84f) / .16f).coerceIn(0f, 1f)
+        } else {
+            alpha = CapsuleGrowth.opacity(fit)
+            transformOrigin = TransformOrigin(.5f, 0f)
+            scaleX = fit
+            scaleY = fit
+        }
+    }
+}

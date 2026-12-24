@@ -82,18 +82,14 @@ internal fun DesktopTaskCapsule(
         }
         return
     }
-    val expansion = animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = EtaTheme.motion.calm(),
-        label = "desktop_capsule_expansion",
-        finishedListener = { value -> if (value == 0f) onCollapsedSettled() },
-    )
+    val expansion = rememberCapsuleDrag(expanded, onIslandPress) { onCollapsedSettled() }
     val opening by remember { derivedStateOf { expansion.value > 0f } }
     val (birth, drop) = rememberCapsuleBirth()
     val gone = animateFloatAsState(if (fullscreen) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_capsule_fullscreen")
     val text = tasks.singleOrNull()?.title ?: label
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         CapsuleReveal(
+            anchorBody = true,
             progress = { expansion.value },
             birth = { birth.value },
             modifier = Modifier
@@ -101,14 +97,15 @@ internal fun DesktopTaskCapsule(
                 .capsuleDrop { drop.value }
                 .capsuleMargin()
                 .testTag(DESKTOP_CAPSULE_TAG)
-                .capsuleSurface(attention = false),
+                .pillTouches()
+                .capsuleSurface(attention = false) { expansion.value },
             header = { opened ->
                 CapsuleHeader(
                     ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph) },
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),
-                    opened = opened, modifier = Modifier, onClick = onToggleExpanded,
+                    opened = opened, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = Modifier, onClick = onToggleExpanded,
                 )
             },
             body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },
@@ -123,7 +120,7 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
         Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
             tasks.take(DESKTOP_CAPSULE_MAX_ROWS).forEach { task ->
                 Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenTask(task.id) }
+                    Modifier.revealRow().fillMaxWidth().clickable(role = Role.Button) { onOpenTask(task.id) }
                         .heightIn(min = CAPSULE_ROW_DP.dp).padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -137,7 +134,7 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
             }
         }
         Box(
-            Modifier.padding(top = 4.dp).fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onOpenList)
+            Modifier.revealRow(anchored = true).padding(top = 4.dp).fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onOpenList)
                 .heightIn(min = CAPSULE_ROW_DP.dp),
             contentAlignment = Alignment.Center,
         ) {

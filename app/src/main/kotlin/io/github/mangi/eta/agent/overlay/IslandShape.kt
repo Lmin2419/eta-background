@@ -37,13 +37,24 @@ internal fun IslandPlan.shape(wing: Int, born: Float, line: IntSize, said: Float
     val island = Rect(lerp(seed.left, small.left, born) - swell, 0f, lerp(seed.right, small.right, born) + swell, band + swell / 2)
     val drops = listOfNotNull(
         dropOf(island, line, said).takeIf { said > 0f && line.height > 0 },
-        dropOf(island, card, open).takeIf { open > 0f && card.height > 0 },
+        cardOf(island, card, open).takeIf { open > 0f && card.height > 0 },
     )
     if (drops.isEmpty()) return IslandShape(island, null, 0f)
     // 正说着话时点开：从那句话的大小接着长成卡片，不先缩回去。
     val drop = Rect(drops.minOf { it.left }, drops.maxOf { it.top }, drops.maxOf { it.right }, drops.maxOf { it.bottom })
     // 刚伸出来时下面还是岛自己的圆头，长高了再过渡到卡片的圆角。
-    return IslandShape(island, drop, minOf(radius, maxOf(island.height / 2, drop.height / 2)))
+    val rounded = if (open > 0f) lerp(island.height / 2f, radius, open.coerceIn(0f, 1f))
+        else minOf(radius, maxOf(island.height / 2, drop.height / 2))
+    return IslandShape(island, drop, rounded)
+}
+
+private fun IslandPlan.cardOf(island: Rect, size: IntSize, progress: Float): Rect {
+    val end = under(size.width)
+    if (progress <= .15f) return Rect(island.left, island.bottom, island.right,
+        lerp(island.bottom, dropTop.toFloat(), progress / .15f))
+    val spread = CapsuleGrowth.width((progress - .15f) * 1.5f)
+    return Rect(lerp(island.left, end.left.toFloat(), spread), dropTop.toFloat(),
+        lerp(island.right, end.right.toFloat(), spread), dropTop + size.height * CapsuleGrowth.height(progress))
 }
 
 private fun IslandPlan.dropOf(island: Rect, size: IntSize, progress: Float): Rect {
