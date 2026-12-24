@@ -38,20 +38,24 @@ def wait_for(read, description, seconds=12):
 
 
 def fixture_input(dump, display):
-    # InputDispatcher can publish a newly drawn window after its first Surface frame.
-    # A stack with no matching window must not count as a ready target.
-    matched = False
+    # Only windows on this particular synthetic display. A splash/transition layer can
+    # have the same task name as its content but no input channel of its own.
+    states = []
     for line in dump.splitlines():
         if PKG + "/" not in line or "touchableRegion=" not in line:
             continue
         if not re.search(rf"\bdisplayId={display}\b", line):
             continue
-        if re.search(r"DROP_INPUT|NOT_TOUCHABLE|NOT_VISIBLE|NO_INPUT_CHANNEL", line):
-            return "blocked"
+        flags = re.findall(r"\b(?:DROP_INPUT(?:_IF_OBSCURED)?|NOT_TOUCHABLE|NOT_VISIBLE|NO_INPUT_CHANNEL)\b", line)
         if re.search(r"touchableRegion=(?:<empty>|empty|\[\]|,)", line, re.I):
-            return "empty"
-        matched = True
-    return "ready" if matched else "absent"
+            flags.append("EMPTY_REGION")
+        states.append("+".join(sorted(set(flags))) or "ready")
+    if not states:
+        return "absent"
+    # A second *visible* window that drops input must still prevent delivery.
+    if "ready" in states and not any("DROP_INPUT" in state and "NOT_VISIBLE" not in state for state in states):
+        return "ready"
+    return "blocked:" + ",".join(states)
 
 
 class Smoke:
@@ -416,7 +420,13 @@ class Smoke:
             ready_samples = ready_samples + 1 if state == "ready" else 0
             return ready_samples >= 2
 
-        wait_for(settled, "fixture not dropping touches")
+        try:
+            wait_for(settled, "fixture not dropping touches")
+        except RuntimeError:
+            self.input_diagnosis(display)
+            self.record_window_state("launch-before-input", opened.get("inputState", {}))
+            self.hidden_frame("03-blocked", display, "initial")
+            raise
         frame, (w, h) = self.hidden_frame("04-before-click", display, "initial")
         self.begin("04-input")
         # A pre-dispatch refusal leaves the fixture pristine, so handoff and Overview
