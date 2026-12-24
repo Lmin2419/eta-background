@@ -51,6 +51,8 @@
 
 ### 1.1 分支
 
+> **2026-12-24 起作废**：`main` 已经落后 260 多个提交。现在从 `claude/deepseek-mobile-sync-j54ub0` 的最新提交开始，分支规矩见 [36 号](36-commercial-sprint.md) 第 3 节。下面是当时的记录。
+
 - 2026-12-01 用户同意把开发分支 `claude/deepseek-mobile-sync-j54ub0`（2026111643–1657 + 本交接文档）合进 `main`。
   **从 `main` 开始干**。开工前先 `git log --oneline origin/main -3` 确认最上面是「合并 2026111657」那次；
   如果不是（合并没成功），就从开发分支开始，不要从旧的 `main` 开始（会丢 15 个版本）。
