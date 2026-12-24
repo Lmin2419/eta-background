@@ -68,6 +68,7 @@ internal fun CharacterLibraryScreen(
     store: CharacterLibraryStore,
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
+    routeSource: Boolean = false,
 ) {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) store.previewImport(uri)
@@ -203,7 +204,10 @@ internal fun CharacterLibraryScreen(
                             profile = profile,
                             onClick = { if (!store.busy) onNavigate(AppRoute.CharacterDetail(profile.id)) },
                             onToggleFavorite = { store.toggleFavorite(profile.id) },
-                            modifier = Modifier.weight(1f).navTransitionSource(AppRoute.CharacterDetail(profile.id)),
+                            modifier = Modifier.weight(1f).then(
+                                if (routeSource) Modifier.navTransitionSource(AppRoute.CharacterDetail(profile.id))
+                                else Modifier
+                            ),
                         )
                     }
                 }

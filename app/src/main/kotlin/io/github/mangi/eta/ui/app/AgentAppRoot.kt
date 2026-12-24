@@ -1440,7 +1440,7 @@ fun AgentAppRoot(
                 LaunchedEffect(navigator.current() == AppRoute.Characters) {
                     if (navigator.current() == AppRoute.Characters) characterStore.loadLibrary()
                 }
-                CharacterLibraryScreen(characterStore, { if (navigator.current() == AppRoute.Characters) pushRoute(it) }, ::popRoute)
+                CharacterLibraryScreen(characterStore, { if (navigator.current() == AppRoute.Characters) pushRoute(it) }, ::popRoute, routeSource = true)
             }
             entry<AppRoute.CharacterDetail>(transition = portraitTransition, swipeDismiss = swipeDismiss) { route ->
                 LaunchedEffect(route.characterId, navigator.current() == route) {
