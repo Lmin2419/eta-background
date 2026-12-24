@@ -26,7 +26,11 @@ export ANDROID_SERIAL=emulator-5554
   -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/eta-emulator.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
-timeout 200 adb -s "$ANDROID_SERIAL" wait-for-device
+if ! timeout 200 adb -s "$ANDROID_SERIAL" wait-for-device; then
+  grep -Ei 'ERROR|FATAL|snapshot|Not enough space' "$RUNNER_TEMP/eta-emulator.log" | tail -15 || true
+  df -h "$RUNNER_TEMP"
+  exit 1
+fi
 for attempt in {1..100}; do
   [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
   kill -0 "$pid" || { tail -15 "$RUNNER_TEMP/eta-emulator.log"; exit 1; }
@@ -37,13 +41,15 @@ adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
 if [[ ${snap[0]} == -no-snapshot-load ]]; then
   adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
-  adb -s "$ANDROID_SERIAL" emu kill
-  wait "$pid" || true
-  trap - EXIT
   test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
-  mv "$cache" "$RUNNER_TEMP/empty-avd"
-  mv "$ANDROID_AVD_HOME" "$cache"
-  exec bash "$0" "$@"
+  # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
+  adb -s "$ANDROID_SERIAL" emu avd stop | grep -q OK
+  cp -a --sparse=always --reflink=auto "$ANDROID_AVD_HOME/." "$cache/"
+  find "$cache" -name '*.lock' -prune -exec rm -rf -- {} +
+  sed -i "s|$ANDROID_AVD_HOME|$cache|g" "$cache/eta_smoke.ini"
+  adb -s "$ANDROID_SERIAL" emu avd start | grep -q OK
+  stage clean-snapshot
+
 fi
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
