@@ -4,21 +4,21 @@
 > 做的人：Codex。审核、合并、出包：Claude。拍板：用户。
 > 起点：分支 `claude/deepseek-mobile-sync-j54ub0` 的最新提交（2026122301 之后），**不是 `main`**（`main` 停在 2026111657，落后 260 多个提交）。
 
-「商用级」在这里的意思是：**装上就能用、不崩、不丢东西、任务做得成、出错说人话、花了多少钱看得见、密钥放得安全、每次改动有机器替我们验。**
-不包括：收费、会员、广告、账号系统、自建后台、数据上报。这些一样都不要加。
+「商用级」在这里的意思是：**装上就能用、不崩、不丢东西、任务做得成、出错说人话、动起来顺、密钥放得安全、每次改动有机器替我们验。**
+不包括：收费、会员、广告、账号系统、自建后台、数据上报、费用估算（用户 2026-12-24：没必要）。这些一样都不要加。
 
 ---
 
 ## 0. 怎么用这份文件
 
 1. 先读完第 1–4 节和自己那条线，再动手。`AGENTS.md` 一并读；两边冲突时以本文为准。
-2. 任务分十条线（A–J），**一个 Codex 任务只领一条线**，可以同时开很多个。每条线有自己的分支和自己能改的文件，互不踩。
+2. 任务分十一条线（A–K），**一个 Codex 任务只领一条线**，可以同时开很多个。每条线有自己的分支和自己能改的文件，互不踩。
 3. 线内按编号顺序做。每个任务包都是独立能交付的：做完就提交、推送、记一段，再做下一个。**额度可能随时用完，不要把几个包攒在一起。**
 4. 一条线做完还有额度，做第 6 节「还有额度就继续」。
 5. 中途不要停下来问。拿不准的按第 7 节自己定，写进记录。
 
-只能开一个任务时，按这个顺序领：**A → B → C → D → E → G → F → I → H → J**。
-能开几个就从左往右开几个。A、B、C、D 是最值钱的四条。
+只能开一个任务时，按这个顺序领：**A → B → C → K → D → E → G → F → I → H → J**。
+能开几个就从左往右开几个。A、B、C、K 是最值钱的四条。
 
 ---
 
@@ -36,7 +36,6 @@
 | 数据库 | Room v40，`exportSchema = false` | 没有表结构快照；任务归档表没有数量上限 |
 | 模型密钥 | `model_providers.api_key` 存的是原文 | 语音、网页、MCP、生图、无线调试的密钥都已用系统钥匙串加密，只剩这一处 |
 | 明文 HTTP | `network_security_config.xml` 对所有域名放行 | 为了支持局域网模型服务，但没有分公网和局域网 |
-| 费用 | 只记 token，不算钱 | 内置模型目录里有 7810 条价格数据，App 没有用 |
 | 没走三语资源的中文 | 约 2800 行、265 个文件 | 大部分是写给模型看的，**有一部分会显示给英文用户**，没有分过类 |
 | 引擎启动 | 装引擎那一步最多等 90 秒，超时只记一个 `TIMEOUT` | 真机上还出现过「重启后第一次说没有 Root，过一会儿自己好」 |
 | 模拟器 | 分支 `etax-a1-engine-smoke` 做到一半（2026-12-01） | 六步过了四步。第 4 步失败的原因（私有虚拟屏被无障碍服务跳过）在 33 号方案里已经修了，没有回去复测 |
@@ -60,15 +59,16 @@
 **流程**
 
 - 只推自己那条线的分支。不推 `claude/deepseek-mobile-sync-j54ub0`，不推 `main`，不开 PR，不发 Release，不强推，不改别人的分支。
-- **不改 `versionCode`，不改 `README.md`、`README_EN.md`、`etax/README.md`、`AGENTS.md`、`etax/design/README.md`**。版本和这些说明由合并的人统一改，不然十条线全冲突。
+- **不改 `versionCode`，不改 `README.md`、`README_EN.md`、`etax/README.md`、`AGENTS.md`、`etax/design/README.md`**。版本和这些说明由合并的人统一改，不然十一条线全冲突。
 - 只有 B 线可以升数据库版本（40 → 41），并且只升一次。别的线要存东西用 DataStore 或文件。原因：用户装过新版库就退不回旧版。
 - 不跳过、不删、不放宽已有测试来换绿灯；不用 `@Ignore`、不加重试掩盖。真要改断言，在记录里写清旧断言错在哪。
 - 依赖只有 G 线能动。
 
 **界面**
 
-- 视觉由 Claude 定（30–35 号方案），**这一轮不重新设计任何界面**。不碰 `ui/theme/**`、`agent/overlay/**` 的样子、电源键助手动画、图标、配色、圆角、弹簧参数。
-- 需要新界面时只用现成组件：`EtaCouiScaffold`、`EtaButton`（黑 / 灰 / 无底三档）、`EtaSheet`、`EtaMenuPanel`、设置分组和行。颜色只读 `EtaColors` / `EtaHue`，动效只读 `EtaMotion`。
+- 界面和动效由 **K 线**做，做到能用、好看、顺，Claude 合并时再微调。别的线不改样子，只用现成组件。
+- 所有线都守：颜色只读 `EtaColors` / `EtaHue`，弹簧和时长只读 `EtaMotion`（K 线可以往里加新的）；按钮只有黑、灰、无底三档；灵动岛纯黑、平时不自己冒字、展开内容在状态栏下面、岛和卡片始终连成一块；不抄别家的标志、名字、字体、插画和文案。
+- K 以外的线需要新界面时只用现成组件：`EtaCouiScaffold`、`EtaButton`（黑 / 灰 / 无底三档）、`EtaSheet`、`EtaMenuPanel`、设置分组和行。
 - 新页面要：浅色、深色、200% 字号、英文四张截图，放进 `build/` 产物，不提交图片进仓库。
 - 新文案三语齐（`values/`、`values-b+zh+Hans/`、`values-b+zh+Hant/`）。**每条线用自己的文案文件** `codex36_<线>.xml`，不往 `strings.xml` 里加，避免冲突。文字用平常人的话，短。
 
@@ -84,14 +84,15 @@
 | --- | --- | --- |
 | **A 真系统** | 模拟器上验证 App、悬浮窗、引擎 | 新建 `.github/workflows/emulator.yml`、`etax/engine/smoke/**`、`app/src/androidTest/**`、`macrobenchmark/**`；引擎有错才改 `etax/engine/src/**`（同时升 `BUILD`） |
 | **B 快和稳** | 启动、内存、数据库、长对话 | `EtaApp.kt`、`data/db/**`、`agent/runtime/` 里的 `AgentRunArchiveStore`、`AgentRunCheckpointStore`、`AgentRuntimeResultStore`、`ui/components/AgentChatBody.kt`、`ChatMessageItem.kt`、`ui/markdown/**`、`baseline-prof.txt` |
-| **C 做得成** | 任务成功率、模型接口容错、引擎启动、定时任务 | `agent/operate/**`、`agent/model/**`、`agent/runtime/**`（除 B 的三个和 `UsageLedger.kt`）、`agent/scheduler/**`、`app/src/main/java/com/eta/shadow/**` |
+| **C 做得成** | 任务成功率、模型接口容错、引擎启动、定时任务 | `agent/operate/**`、`agent/model/**`、`agent/runtime/**`（除 B 的三个）、`agent/scheduler/**`、`app/src/main/java/com/eta/shadow/**` |
 | **D 安全** | 密钥、网络、外部输入、导出组件 | `AndroidManifest.xml`、`res/xml/**`、`agent/safety/**`、`agent/auth/**`、`agent/mcp/**`、`data/repository/` 里的 Provider、凭据、密钥、备份几个文件 |
-| **E 产品** | 费用、错误说人话、引导、导出、自动备份 | `ui/screens/usage/**`、`UsageLedger.kt`、`OnboardingScreen.kt`、`ui/screens/permissions/**`、`ui/screens/backup/**`、`ConversationMarkdownExporter.kt`、`ui/screens/safety/**`、`data/update/**` |
+| **E 产品** | 错误说人话、引导、导出、自动备份 | `OnboardingScreen.kt`、`ui/screens/permissions/**`、`ui/screens/backup/**`、`ConversationMarkdownExporter.kt`、`ui/screens/safety/**`、`data/update/**` |
 | **F 拆大文件** | 纯搬家，不改行为 | `AgentAppState.kt`、`AgentAppRoot.kt`、`AgentAccessibilityService.kt`、`AgentBrowserSession.kt`、`RootShellDeviceController.kt`、`AgentLocalTools.kt`、`ui/SettingsScreen.kt`、`ProviderModelsTab.kt` |
 | **G 流水线** | CI 提速、静态检查、依赖、测试质量 | `.github/workflows/etax-build.yml`、`.github/actions/**`、`gradle/**`、`app/build.gradle.kts`（除 `versionCode`）、`etax/tools/**`、`app/lint*` |
 | **H 三语和无障碍** | 漏翻、读屏、大字号、大屏 | 已有的 `res/values*/**`、`agent/browser/**`（除 F 的文件）、`agent/phone/**`、`agent/web/**`、`ui/screens/characters/**`、`ui/screens/tasks/**`、`ui/screens/scheduled/**` |
 | **I 电脑互联** | 弱网、重连、协议测试 | `dsh-bridge/**`、`agent/remote/**`、`ui/screens/desktop/**`、`deploy/desktop/**` |
 | **J 文档和上架材料** | 用户手册、隐私说明、第三方许可 | 新建 `docs/manual/**`、`docs/legal/**`、`docs/store/**`、`docs/TECHNICAL.md` |
+| **K 动效和界面** | 过渡、消息、灵动岛、菜单面板、图标、页面打磨 | `ui/theme/**`、`ui/components/**`（除 B 的两个）、`agent/overlay/**`、`ui/voice/**`、`ui/navigation/**`、`ui/app/hub/**`（除 `OnboardingScreen.kt`）、`ui/screens/home/**` |
 
 - 必须碰别人的文件时：只加接线，一处不超过 20 行，在记录里列出「文件 + 为什么」。超过就把补丁写进记录的「留给合并」里，不要硬改。
 - 测试文件跟着被测代码走；新测试尽量新建文件，不往别人正在改的测试类里加。
@@ -138,7 +139,7 @@ python3 etax/tools/check_translations.py
 - 为什么：最近几版的问题（点开跳动、收起闪大块、留白框、三星上不显示、挡住标题）全在这里，而且电脑上的测试一条都没拦住。
 - 做什么：写仪器测试，用一个假任务驱动 `TaskIsland` 和 `AgentOverlayCapsule`：出现 → 点开 → 收起 → 全屏应用打开 → 退出全屏 → 横屏 → 任务结束。每个阶段用 `dumpsys window` 取窗口位置和大小，录屏后逐帧取图。
 - 验收（写成断言）：任何一帧窗口都不越出屏幕；收起动画过程中面积只减不增；收起后 500 毫秒内没有残留窗口；展开内容的上沿不高于状态栏下沿；全屏时窗口不可见；岛和卡片之间没有断开的行。至少覆盖三种屏幕：普通手机、折叠屏展开（方屏）、窄外屏。
-- 发现问题只记录并附帧图，**不要改样子**，交给 Claude 修。
+- 发现问题只记录并附帧图，写进「留给合并」，由 K 线或 Claude 修。
 
 **A4 真系统逐页打开**
 - 做什么：把 `PageCrawlTest` 的 57 个页面清单拿到模拟器上，逐页打开、截图、返回；中途切深色、切字号 200%、转屏、折叠展开。
@@ -255,10 +256,7 @@ python3 etax/tools/check_translations.py
 
 ### E 线 · 产品完整度
 
-**E1 花了多少钱**
-- 为什么：用户只看得到 token，看不出钱。价格数据已经在内置目录里，没用上。
-- 做什么：用量页加估算金额（今天、7 天、按模型），分开算输入、输出、缓存命中；服务商没有价格的允许自己填单价；币种按价格原币种显示，不自己换汇率；订阅登录（不按量计费）的不算钱并写明。每日提醒线可以按钱设。完成卡片上带一句「约 ¥0.03」。凡是估算都写「约」。
-- 验收：缓存、思考、分段计价、价格缺失各有测试；老记录不会因为换价格表而变；四张截图。
+**E1** 已取消（费用估算，用户说没必要）。编号保留，直接从 E2 开始。
 
 **E2 出错说人话，并给下一步**
 - 做什么：把所有用户看得到的失败收成一张目录：发生了什么 + 怎么办 + 一个按钮（去填密钥、换模型、重试、开权限、看详情）。没网、密钥错、余额不足、限流、模型不存在、图片太大、上下文太长、服务商挂了必须能区分。原始错误收在「详情」里可以复制。
@@ -341,6 +339,29 @@ python3 etax/tools/check_translations.py
 **J4 技术文档翻新**：`docs/TECHNICAL.md`、`AGENT_RUNTIME.md` 等逐篇对代码，过时的改掉；加一张总架构图（Mermaid）和「我想改某个功能该看哪个文件」的索引。
 **J5 真机检查单**：从 `etax/README.md` 的历次说明和 `device-matrix.md` 整理出「只有真机能验」的清单，标出哪些已经被 A 线覆盖，剩下的压到 15 条以内，每条写清怎么点、看到什么算对。
 
+### K 线 · 动效和界面
+
+底子：弹簧和时长令牌在 `ui/theme/EtaMotion.kt`（`follow`、`pop`、`calm`、`settle`、`morph`、`lively`、`drop`）；全 App 有 170 处 `tween`、14 处直接写的 `spring`；**没有一处共享元素过渡**。先读 [30 号](30-pang-redesign.md) 第 5、6 节、[34 号](34-quiet-interface.md)、[35 号](35-island-and-typing.md)、[20 号](20-motion-and-flow.md) 第 5 节。
+
+气质：安静、跟手、利落。东西从哪里来就回哪里去；大块的不回弹，小东西可以弹一点；一次只有一个主角在动；不做为了炫的动画。
+
+所有 K 任务包都要：
+- 能打断：动到一半再点、再滑，从当前位置和速度接着走，不跳、不等它播完。
+- 跟手的位移和缩放在绘制阶段改（`graphicsLayer` / `offset {}`），不逐帧重组、不逐帧重排。
+- 系统关掉动画时直接到位；屏幕关了、页面看不见了就停。
+- 每个动作交一条逐帧拼图（至少 12 帧）和一句「为什么这样动」，放构建产物。参数集中写在 `EtaMotion`，不散在页面里，方便 Claude 微调。
+
+**K1 动效陈列室**：只在调试版里有的一页，把每个动作单独摆出来，能重播、能放慢到 1/5、能调参数、能一键存逐帧图。后面每个包都往里加。验收：正式版里没有这页；每个动作都能在这里单独看。
+**K2 页面之间**：对话列表的一行展开成对话页，任务卡展开成任务详情，图片展开成看图页，返回时收回原位（共享元素）；返回手势拖到哪动到哪。验收：连点、快速返回、列表已滚动、那一行已被删掉，四种情况都不闪不跳。
+**K3 对话里**：发出去的话从输入框长成气泡；回答逐段浮现，不抖、不推着整页跳；思考过程展开和收起；工具步骤一条条接上；停止、完成、失败各有收尾。`AgentChatBody.kt` 和 `ChatMessageItem.kt` 归 B 线，要改的写成补丁。验收：3 万字回答流式时不掉帧；用户往上翻时画面不被拽走。
+**K4 灵动岛和悬浮窗**：出现、有新进展、点开、收起、切换任务、暂停、完成打勾、失败、全屏收起、横屏。规矩在 35 号，不能破。验收：收起过程没有大块一闪而过；岛和卡片全程连成一块；圆环放慢看也没有接缝。
+**K5 菜单、面板、弹窗**：从按下的地方长出来，收回原处；底部面板跟手下拉，按松手速度决定关还是弹回；菜单一级到二级在原地变形。验收：每个都有清楚的边框和压暗；不超出屏幕；键盘弹出时不跳。
+**K6 列表**：新增、删除、拖动排序、左滑操作、多选进出、撤销删除；分组展开收起。验收：连着删 10 条不乱；拖到边缘会自动滚；1000 行的列表里照样顺。
+**K7 图标和按钮**：发送变停止、播放变暂停、复制变对勾、开关、收藏、底栏图标选中、录音音量条；和触感配在同一帧。验收：图标线宽、大小、对齐统一，截图拼成一张总表。
+**K8 等待、空页面、出错**：骨架屏换成内容时不跳动；空页面有一句话、一个按钮和一个安静的小脚印动画；下拉刷新、进度、重试。验收：57 个页面逐个查，没有整页转圈，没有空白页。
+**K9 长按电源键的助手**：唤起、聆听（跟着音量动）、思考、边说边出字、交给后台任务时收成灵动岛。验收：从按下到看见第一帧的耗时写进记录；全程一个连续的形状，不是几个画面切来切去。
+**K10 页面打磨**：对着截图把最不好看的 10 页挑出来（先看首页、任务页、角色库、服务商、工具页、终端），每页交「改前 / 改后 / 改了什么」。只改排版、层次、间距、图标，不删功能、不挪入口。验收：浅色、深色、200% 字号、折叠屏展开四种截图都站得住。
+
 ---
 
 ## 6. 还有额度就继续
@@ -384,7 +405,7 @@ python3 etax/tools/check_translations.py
 
 如实写。没跑过就写没跑过，失败就贴失败。「应该没问题」不算结果。
 
-**合并（Claude 做）**：逐线看差异和 CI → 按 B、D、C、I、E、H、F、G、A、J 的顺序合进 `claude/deepseek-mobile-sync-j54ub0` → 全量测试和巡检 → 升版本号、写更新说明 → 出签名包给用户。看不懂、没测试、越界的提交不合。
+**合并（Claude 做）**：逐线看差异和 CI → 按 B、D、C、I、E、K、H、F、G、A、J 的顺序合进 `claude/deepseek-mobile-sync-j54ub0` → 全量测试和巡检 → 升版本号、写更新说明 → 出签名包给用户。看不懂、没测试、越界的提交不合。
 
 ---
 
@@ -398,4 +419,5 @@ python3 etax/tools/check_translations.py
 4. 60 个任务加十种捣乱，结局全在预料之中，付款和发送从不被代按。
 5. 五种模型协议、二十种故障，没有一种会让用户看不懂或丢内容。
 6. 手机上的密钥没有一处是原文。
-7. 用户知道今天花了多少钱、出错该点哪里、数据怎么带走。
+7. 用户知道出错该点哪里、数据怎么带走。
+8. 每个常用动作都有连贯的过渡，随时能打断，120Hz 下不掉帧。
