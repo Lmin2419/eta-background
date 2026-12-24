@@ -108,3 +108,10 @@
 - [上轮 Lint](https://github.com/Lmin2419/eta-background/actions/runs/51534324880/job/159270803558) 在 Settings 初始化时找不到 Foojay 插件。同一次编译已成功解析。仅复制此插件和标记的 POM、module 与 jar，SHA-256 与清单一致才纳入本次共享目录。原始 Gradle 源保留，Debug 体积任务也复用编译。
 - 本地从缓存识别并核对四份文件，未上传用户目录。YAML 与原签名发布段对照通过，待 Actions 验证。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G1-cold 在首次编译前准备已锁定的插件 — 部分
+
+- 提交 [95bfb09](https://github.com/Lmin2419/eta-background/commit/95bfb095a4188c73e4bb01bf568704b83568b75f)
+- [8bd45e0](https://github.com/Lmin2419/eta-background/actions/runs/51536195773/job/159274096972) 共享编译在创建缓存之前便未能解析工具链。改到 Gradle 初始化之前：本地没有已锁定内容时只向官方插件库读取对应文件，验证后写入临时目录。CI 初始化脚本为 Maven Central 插件依赖配置镜像，生产构建不使用该脚本。
+- 空缓存从官方渠道取得 4 个文件，逐个验证并与已用缓存的原件逐字节比较一致。未加入凭据、未关闭校验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
