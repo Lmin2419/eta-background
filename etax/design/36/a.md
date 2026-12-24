@@ -230,3 +230,10 @@
 - 无预编译 → 随包规则。冷启动中位 1672.223 → 1593.393 ms，打开 500 条对话首显 1519.773 → 1471.667 ms，滚动 CPU 帧 P50 42.250 → 39.177 ms，打开对话 CPU 帧 P50 41.746 → 64.865 ms（变差）。只可作模拟器相对比较，不能推出每项更快或新采集规则已生效。
 - 留给合并及 B 线。[采集产物](https://github.com/Lmin2419/eta-background/actions/runs/51542882519/artifacts/17750999857) 的 collect/ChatBaselineProfile_startupAndHistory-baseline-prof.txt，13786 行，SHA-256 f1c2600822dcc0b4ca4718f8289d2091c0ef7066aa81a0d6b037d7a410e3097a。审核后放 app/src/main/generated/baselineProfiles/baseline-prof.txt 并执行 :app:mergeReleaseArtProfile。A 未改 B 文件。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-control 让最近任务对照等到主屏桌面获焦再打开卡片 — 部分
+
+- 提交 [c9367ac](https://github.com/Lmin2419/eta-background/commit/c9367acbcdec5e7cfb928e5c8ef16ecf701cede0)
+- [e58 首轮 Root](https://github.com/Lmin2419/eta-background/actions/runs/51547355359/job/159310747431) 下载核对第 4 步红→绿→蓝及第 5 步主屏蓝色，已真实通过点击、输入和原任务交还。第 6 步仍失败，两次卡片点击分别产生一次 wm_task_moved、零次 wm_task_to_front，task 8 留在 display 4。shell 在插件解析时失败。
+- 主屏对照没有保存到卡片，原来 HOME 和 APP_SWITCH 连续发送。两条路径现明确指定模拟器主屏，等 launcher 窗口获焦再打开最近任务，补充打开前、中、对照截图。用模拟命令流验证按键顺序，实测前不认定已解决。不能只因任务移动事件就把用户没有选中的后台 App 拉到前台。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
