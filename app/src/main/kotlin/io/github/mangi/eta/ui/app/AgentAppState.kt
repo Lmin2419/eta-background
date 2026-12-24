@@ -2221,6 +2221,19 @@ internal class AgentAppState(
         if (selectedConversationId == conversationId) {
             conversationPaneState = conversationPaneState.copy(selectedConversationId = conversationId)
         }
+        val endpoint = providers.enabledModel(state.effectiveModelId)?.provider?.baseUrl
+        if (editBoundary == null && !preserveCurrentDraft && state.roleplay == null &&
+            OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) {
+            val waiting = OfflineTurn37.marker(userMessage, appContext.getString(R.string.refine37_wait_net))
+            updateConversation(conversationId, state.copy(
+                input = "", inputSyncVersion = state.inputSyncVersion + 1,
+                pendingImages = emptyList(), pendingFileReferences = emptyList(),
+                archivedAt = null, messages = messages + waiting,
+            ))
+            refreshConversationSummaries()
+            persistConversations()
+            return
+        }
         launchConversationRun(
             conversationId = conversationId,
             runId = runId,
@@ -2437,6 +2450,20 @@ internal class AgentAppState(
     /** 角色扮演里点的是角色回复（只改写这一条，不影响后面的轮次）；点的是停止 / 报错提示则按普通整轮重发处理。 */
     fun isRoleplayReplyRewrite(messageId: String): Boolean =
         homeState.roleplay != null && homeState.messages.any { it.id == messageId && it is AgentMessageUi }
+
+    fun confirmWaitingMessage37(id: String) {
+        val conversationId = selectedConversationId ?: return
+        val state = homeState
+        if (!state.isConversationLoaded || state.isStreaming || state.messageEdit != null ||
+            state.roleplay != null || isBranchingCurrentConversation || OfflineTurn37.disconnected(appContext)) return
+        val message = OfflineTurn37.pending(state.messages, id) ?: return
+        val images = message.images.mapIndexed { index, url ->
+            PendingImageUi("waiting-${message.id}-$index", url, url, url.imageMimeType())
+        }
+        val remaining = state.messages.filterNot { it.id == message.id || it.id == id }
+        dispatchMessageToConversation(conversationId, state.copy(messages = remaining),
+            message.content, images, emptyList(), editBoundary = null, preserveCurrentDraft = true)
+    }
 
     fun regenerateMessage(messageId: String) {
         if (homeState.isStreaming || homeState.messageEdit != null || isBranchingCurrentConversation) return

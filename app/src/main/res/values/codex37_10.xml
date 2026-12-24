@@ -16,4 +16,7 @@
     <string name="refine37_details">Details</string>
     <string name="refine37_config">Model settings</string>
     <string name="refine37_copy">Copy details</string>
+    <string name="refine37_wait_net">Waiting for network · Not sent</string>
+    <string name="refine37_send_question">Network restored. Send this message?</string>
+    <string name="refine37_send">Send now</string>
 </resources>

@@ -16,4 +16,7 @@
     <string name="refine37_details">详情</string>
     <string name="refine37_config">模型设置</string>
     <string name="refine37_copy">复制详情</string>
+    <string name="refine37_wait_net">等网络，尚未发送</string>
+    <string name="refine37_send_question">网络已恢复，发送这条消息吗？</string>
+    <string name="refine37_send">确认发送</string>
 </resources>
