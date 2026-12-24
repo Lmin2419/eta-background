@@ -58,11 +58,11 @@ fun AgentToolsScreen(
                 items = listOf(stringResource(R.string.capability_current_device), stringResource(R.string.capability_all)),
                 selectedIndex = if (showAll) 1 else 0,
                 onSelectedIndexChange = { showAll = it == 1 },
-                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding, vertical = 12.dp),
             )
         }
         item(key = "capability-discovery") {
-            EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(bottom = 12.dp)) {
                 EtaArrowPreference(
                     title = stringResource(R.string.capability_enhancements),
                     summary = stringResource(R.string.capability_enhancements_summary),

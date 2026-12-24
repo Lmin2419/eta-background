@@ -1,0 +1,8 @@
+<resources>
+    <string name="k_studio">動效陳列室</string>
+    <string name="k_replay">重播</string>
+    <string name="k_loop">往返</string>
+    <string name="k_damping">阻尼</string>
+    <string name="k_stiffness">剛度</string>
+    <string name="k_position">進度</string>
+</resources>

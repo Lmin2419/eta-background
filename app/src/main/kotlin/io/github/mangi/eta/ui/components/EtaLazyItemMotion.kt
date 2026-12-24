@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,7 +39,20 @@ internal fun Modifier.etaRiseIn(active: Boolean, sent: Boolean = false): Modifie
     val progress = remember { Animatable(1f) }
     LaunchedEffect(progress) { progress.animateTo(0f, if (sent) motion.morph() else motion.follow()) }
     val distance = with(LocalDensity.current) { (if (sent) 72.dp else 24.dp).toPx() }
-    return graphicsLayer {
+    val anchor = LocalDraftAnchor.current
+    val origin = remember { if (sent) anchor?.origin else null }
+    androidx.compose.runtime.SideEffect { if (sent && anchor?.origin === origin) anchor?.origin = null }
+    val target = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    return onGloballyPositioned { if (origin != null && target.value == null) target.value = it.boundsInRoot() }.graphicsLayer {
+        val to = target.value
+        if (origin != null && to != null && !origin.isEmpty && !to.isEmpty) {
+            transformOrigin = TransformOrigin(0f, 0f)
+            translationY = (origin.top - to.top) * progress.value
+            translationX = (origin.left - to.left) * progress.value
+            scaleX = 1f + (origin.width / to.width - 1f) * progress.value
+            scaleY = 1f + (origin.height / to.height - 1f) * progress.value
+            return@graphicsLayer
+        }
         translationY = progress.value * distance
         if (sent) {
             scaleX = 1f - 0.08f * progress.value

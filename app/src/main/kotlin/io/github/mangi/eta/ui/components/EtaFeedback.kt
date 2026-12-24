@@ -108,7 +108,12 @@ internal fun Modifier.etaPressScale(interactionSource: InteractionSource, enable
         if (down) motion.pressDown() else motion.pressRelease(),
         label = "pressScale",
     )
-    graphicsLayer { scaleX = scale; scaleY = scale }
+    pressSurface { scale }
+}
+
+internal fun Modifier.pressSurface(scale: () -> Float) = graphicsLayer {
+    scaleX = scale()
+    scaleY = scaleX
 }
 
 /**
