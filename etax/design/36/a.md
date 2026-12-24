@@ -185,3 +185,10 @@
 - [Root 和 Shell](https://github.com/Lmin2419/eta-background/actions/runs/51540805990) 都在 04-input 返回 INPUT_REJECTED，Root 的无障碍检测 VISIBLE_TARGET_WINDOW 已成功。旧夹具在 dumpsys input 完全找不到窗口时也返回 ready。现要求目标屏有可触摸窗口且连续两个采样稳定。拒绝时只保留分组计数，不保存原始日志。若全新色块仍保持初始状态，独立检查 05、06，04 和整个作业仍失败，不重放。
 - Python 7 个窗口状态样例通过，覆盖无窗口、错屏、空区域和不可触摸等情况。未修改引擎，尚待系统结果。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A3-anr 单列灵动岛测试中的应用无响应，降低并行录制负载 — 部分
+
+- 提交 [3411f1f](https://github.com/Lmin2419/eta-background/commit/3411f1fc235834aab791774c8040d8f178af9700)
+- [普通屏失败录像](https://github.com/Lmin2419/eta-background/actions/runs/51541277652/artifacts/17750148884) appear.png 和 expanded.png 均已有 PANG 无响应系统对话框，首次点击前就存在，故不能判断是展开动作造成。保留之前失败，新增前后 am_anr 分类比较，发现新增事件即失败，不点掉对话框。
+- 仅将同步录屏宽高减半，逐步截图与几何仍原分辨率。bash -n 和脱敏样本验证通过，过滤掉第三方事件，仅保留时间和类别。实际 ANR 是否与冷启动负载有关仍未确认。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
