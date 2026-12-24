@@ -1,6 +1,14 @@
 package io.github.mangi.eta.agent.voice
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import io.github.mangi.eta.ui.components.StatusRing
+import io.github.mangi.eta.ui.model.TaskVisualStatus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,20 +30,30 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** 每过这么久，波形往左走一根。 */
-
-
 /**
  * 听写时输入条里的波形：说的话从右边进来、往左走，静音时是一排小圆点。
- * 识别中（[listening] 为假）不再收音，圆点上走一道缓慢的波。减弱动效时画一排固定高低的竖条，不动。
+ * 识别或处理时，波形沿圆周聚拢，交给与灵动岛相同的状态环并停止采样。
  * 音量一秒只报几次，这里逐帧抹平；只在绘制时读，不引起重组。
  */
 @Composable
 internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier: Modifier = Modifier) {
     val motion = EtaTheme.motion
-    val still = motion.reduceMotion
+    val started by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val still = motion.reduceMotion || !started.isAtLeast(Lifecycle.State.STARTED)
     val period = motion.voiceColumnNanos
     val collapse = androidx.compose.animation.core.animateFloatAsState(if (listening) 0f else 1f, motion.morph(), label = "wave-ring")
+    val folded by remember { androidx.compose.runtime.derivedStateOf { collapse.value >= .999f } }
+    val mixed by remember { androidx.compose.runtime.derivedStateOf { collapse.value >= .8f } }
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (!folded) WaveBars(listening, level, still, period) { collapse.value }
+        if (mixed) StatusRing(TaskVisualStatus.Running, Modifier.graphicsLayer {
+            alpha = ((collapse.value - .80f) * 5f).coerceIn(0f, 1f)
+        }, size = 22.dp)
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.WaveBars(listening: Boolean, level: () -> Float, still: Boolean, period: Long, collapse: () -> Float) {
     val latestLevel by rememberUpdatedState(level)
     val hears by rememberUpdatedState(listening)
     val history = remember { FloatArray(96) }
@@ -58,7 +76,7 @@ internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier:
             now = time
         }
     }
-    Canvas(modifier) {
+    Canvas(Modifier.matchParentSize()) {
         val stops = EtaGlow.stops
         val bar = 3.dp.toPx()
         val step = 6.dp.toPx()
@@ -76,7 +94,7 @@ internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier:
                 column < 0 -> 0f
                 else -> history[(column % history.size).toInt()]
             }
-            val p = collapse.value.coerceIn(0f, 1f)
+            val p = collapse().coerceIn(0f, 1f)
             val height = bar + (size.height - bar) * loud.coerceIn(0f, 1f) * (1f - p)
             val ring = wavePosition(x, size.width, size.height, p, seconds)
             // 往左越走越淡，最后两根像消失在边上。
@@ -86,7 +104,7 @@ internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier:
                 topLeft = Offset(ring.x - bar/2, ring.y - height/2),
                 size = Size(bar, height),
                 cornerRadius = CornerRadius(bar / 2f),
-                alpha = (0.25f + 0.75f * age) * (x / (step * 2)).coerceIn(0f, 1f),
+                alpha = (1f - ((p - .80f) * 5f).coerceIn(0f, 1f)) * (0.25f + 0.75f * age) * (x / (step * 2)).coerceIn(0f, 1f),
             )
         }
     }
