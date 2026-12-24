@@ -131,3 +131,10 @@
 - 4/4 被现有测试抓到，无存活项。修正脚本对备份失败的分类，仅匹配实际测试名、异常类及验证器栈帧。4 条判别正反检查通过。无越界。留给合并时再完整跑归档重建模式。
 - [此前全量](https://github.com/Lmin2419/eta-background/actions/runs/51536553166) 07:30:58Z 至 07:45:19Z，14 分 21 秒，单测 3936、巡检 11，签名和发布跳过。G2 单独的 importedCardsStartWithTheirOwnDefaultGreeting 本机重载下发生过 1 次超时，隔离后手动建立新 JUnit 实例连跑 20 次，20/20 通过。尚未完成 CI 全量连续 20 轮。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G6-benchmark 补齐可选性能模块的严格依赖校验 — 部分
+
+- 提交 [453d958](https://github.com/Lmin2419/eta-background/commit/453d9587a98daa51f18d66ca7888578acaa0be95)
+- [前一轮](https://github.com/Lmin2419/eta-background/actions/runs/51540141356) 三片单测、三片巡检、Lint 和体积账单全绿。复核 A7 时发现启用 eta.benchmark 后还需要另一组依赖。仅增补 210 个 SHA-256，旧 1331 项逐一比对未改变，未扩充信任范围。
+- 在独立副本解析 benchmark 的编译和运行配置，新增项逐个核对 Gradle 缓存文件字节。移除写入参数，严格离线重跑解析 24 和 43 个文件，0 缺失。未启动模拟器，未动宏基准源码。首次校验值来自解析到的依赖，未独立核对厂商签名。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
