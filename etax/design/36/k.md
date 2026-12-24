@@ -162,3 +162,10 @@
 - 旧产物 device-mode-screens #17740466595，page-Characters.png。加载占位为普通细线，与肖像格比例不符。改为两列卡片骨架，标题占位独立留白。CharacterLibraryScreen.kt 为选中页，未改入口与行为。
 - 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10.5 角色详情排版 — 部分
+
+- 提交 [8352c14](https://github.com/Lmin2419/eta-background/commit/8352c141c6e913895a6629a4371060d78c21b6bd)
+- 旧产物 device-mode-screens #17740466595，page-CharacterDetail.png。没有开场白仍占整张高卡片。单条空开场白按内容收高，长文本与分页保留原高度。CharacterHero.kt 为选中页，未改入口与行为。
+- 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
