@@ -268,7 +268,12 @@ class Smoke:
         top, bottom = min(y for _, y in points), max(y for _, y in points)
         w, h = right - left + 1, bottom - top + 1
         if edge_only:
-            if not (10 <= w < 25 and (left == 0 or right == 99)):
+            # API 36 shows a 64px sliver on a 720px display (9 of 100 cells).
+            # A clipped card may only guide a carousel swipe, never a click.
+            side = 0 if left == 0 else 99
+            if not (0 < w < 25 and (left == 0 or right == 99) and len(points) >= 150):
+                return None
+            if not all(matches(grid.getpixel((side, y)), COLORS[color]) for y in range(top + 2, bottom - 1)):
                 return None
         elif not 25 <= w <= 90:
             return None
@@ -370,11 +375,15 @@ class Smoke:
             self.shell("input", "-d", "0", "swipe", start, height // 2, end, height // 2, 250)
             card = wait_for(lambda: self.overview_card("clicked", "control-overview", require_swatch=True),
                             "full green control fixture card after carousel swipe")
+        signals = self.task_signals(task)
         self.record(f"CONTROL main task={task} card tap x={card[0]} y={card[1]}")
         self.shell("input", "-d", "0", "tap", *card)
         wait_for(lambda: self.fixture_visible(0, task) and self.main_fixture_button(),
                  "same control task and its live button after Overview tap")
         check(self.dimensions(self.main_frame("control-returned"), "clicked"), "control lost its state")
+        delta = self.task_signals(task) - signals
+        for event in ("wm_task_moved", "wm_task_to_front", "wm_task_display_changed"):
+            self.record(f"CONTROL {event} count={sum(event in line for line in delta)}")
         self.record(f"PASS CONTROL main: original task {task} and live fixture restored")
 
     def recents_counts(self, task, display):
