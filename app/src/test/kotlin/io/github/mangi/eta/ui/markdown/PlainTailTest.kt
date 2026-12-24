@@ -3,6 +3,8 @@ package io.github.mangi.eta.ui.markdown
 import org.junit.Test
 import org.junit.Assert.*
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [36], application = android.app.Application::class)
 class PlainTailTest {
     @Test fun appendingToPlainParagraphReusesPrefixAndReparsesTail() {
         val prefix = ("界".repeat(98) + "\n\n").repeat(300)
