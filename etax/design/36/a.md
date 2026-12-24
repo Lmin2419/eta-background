@@ -86,3 +86,10 @@
 - [上轮](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243736) 普通屏可开合，1768px 宽时状态栏 y=3–39 的窗口点后仍高 36px。IslandPlan.kt 的 CapsulePlacement 明确要求状态栏上方使用无障碍浮层，烟测却强制普通浮层。现在用 Android 的 hole 模拟挖孔、实际无障碍服务与产品窗口解析器，点击可触摸的翼，保留外部点按和边界断言。
 - 仅影响一次性 AVD，缺失系统挖孔包或服务连接即失败，不回退假几何。bash -n 与差异检查通过，尚待设备验证。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A4-lifetime 对独立巡检页面使用恢复后的宿主并保留失败前截图 — 部分
+
+- 提交 [15da19f](https://github.com/Lmin2419/eta-background/commit/15da19fab599d9c5dcfcd43a919ca07b6b019cf8)
+- [上一轮](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243861) 在第 224 行发现宿主失效，此处发生在每次绘制后。现在各用例开始前检查前一次返回是否退出宿主，若已退出则为下一个独立用例启动新 Activity，不重放失败页面。绘制后检查与 57 页下限原样保留，输出路由名、返回结果及中断前快照。
+- bash -n 通过。此改动不证明切换中状态完整，需进一步校验草稿、列表及面板。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
