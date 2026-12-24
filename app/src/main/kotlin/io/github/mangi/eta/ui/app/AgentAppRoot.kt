@@ -1178,16 +1178,7 @@ fun AgentAppRoot(
                         io.github.mangi.eta.ui.components.LocalMessageDelete provides requestDelete,
                         io.github.mangi.eta.ui.components.LocalChatFind provides findMessages) {
 
-                    val host = androidx.activity.compose.LocalActivity.current as? io.github.mangi.eta.ui.MainActivity
                     val currentProject = agentState.currentConversationProject
-                    val keyboardActions = buildMap {
-                        if (selectedId != null && agentState.homeState.roleplay == null && !agentState.homeState.isStreaming)
-                            put(android.view.KeyEvent.KEYCODE_F, resources.getString(R.string.find_chat_messages) to { findMessages.open = true })
-                        put(android.view.KeyEvent.KEYCODE_N, resources.getString(R.string.action_new_conversation) to { createConversation() })
-                        put(android.view.KeyEvent.KEYCODE_K, resources.getString(R.string.hub_settings_search) to { pushRoute(AppRoute.SettingsSearch) })
-                    }
-                    androidx.compose.runtime.SideEffect { host?.chatKeyboardActions = keyboardActions }
-                    androidx.compose.runtime.DisposableEffect(host) { onDispose { host?.chatKeyboardActions = emptyMap() } }
                     AgentHomeScreen(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,
@@ -1849,6 +1840,24 @@ fun AgentAppRoot(
             }
     }
     val activeRoute = navigator.current()
+    val keyboardHost = androidx.activity.compose.LocalActivity.current as? io.github.mangi.eta.ui.MainActivity
+    SideEffect {
+        keyboardHost?.chatKeyboardActions = if (activeRoute != AppRoute.Home) emptyMap() else buildMap {
+            if (!showHub && agentState.conversationPaneState.selectedConversationId != null &&
+                agentState.homeState.roleplay == null && !agentState.homeState.isStreaming) {
+                put(android.view.KeyEvent.KEYCODE_F, resources.getString(R.string.find_chat_messages) to { findMessages.open = true })
+            }
+            put(android.view.KeyEvent.KEYCODE_N, resources.getString(R.string.action_new_conversation) to {
+                hubDrawerOpen = false
+                createConversation()
+            })
+            put(android.view.KeyEvent.KEYCODE_K, resources.getString(R.string.hub_settings_search) to {
+                hubDrawerOpen = false
+                pushRoute(AppRoute.SettingsSearch)
+            })
+        }
+    }
+    DisposableEffect(keyboardHost) { onDispose { keyboardHost?.chatKeyboardActions = emptyMap() } }
     val page = when {
         activeRoute == AppRoute.Settings || activeRoute is AppRoute.SettingsCategory -> WorkspacePage.Settings
         activeRoute is AppRoute.Tasks || activeRoute == AppRoute.ScheduledTasks || activeRoute is AppRoute.ScheduledTaskDetail -> WorkspacePage.Tasks

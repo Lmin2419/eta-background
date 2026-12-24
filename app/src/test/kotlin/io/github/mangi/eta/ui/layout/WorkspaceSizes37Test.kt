@@ -22,4 +22,11 @@ class WorkspaceSizes37Test {
         assertEquals(0, lowerReserve(490, 395, 415, 152))
         assertEquals(0, lowerReserve(810, 0, 10, 152))
     }
+    @Test fun hardwareEnterRespectsModifiersAndImeComposition() {
+        val enter = android.view.KeyEvent.KEYCODE_ENTER
+        assertTrue(io.github.mangi.eta.ui.app.hub.submitOnEnter(enter, true, 0, false))
+        assertFalse(io.github.mangi.eta.ui.app.hub.submitOnEnter(enter, false, 0, false))
+        assertFalse(io.github.mangi.eta.ui.app.hub.submitOnEnter(enter, true, 0, true))
+        assertFalse(io.github.mangi.eta.ui.app.hub.submitOnEnter(enter, true, android.view.KeyEvent.FLAG_SOFT_KEYBOARD, false))
+    }
 }

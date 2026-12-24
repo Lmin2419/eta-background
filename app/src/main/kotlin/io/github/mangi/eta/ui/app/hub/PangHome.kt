@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -126,7 +127,15 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
     Column(modifier.fillMaxWidth().composerCard().testTag("home-composer")) {
         BasicTextField(
             value = draft, onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp).testTag("home-composer-field"),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp).testTag("home-composer-field")
+                .onPreviewKeyEvent { event ->
+                    val key = event.nativeKeyEvent
+                    if (!submitOnEnter(key.keyCode, key.hasNoModifiers(), key.flags, draft.composition != null)) false
+                    else {
+                        if (event.type == KeyEventType.KeyDown && key.repeatCount == 0) submit()
+                        true
+                    }
+                },
             textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.textPrimary),
             minLines = 1, maxLines = 6,
@@ -162,3 +171,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
         }
     }
 }
+
+internal fun submitOnEnter(key: Int, plain: Boolean, flags: Int, composing: Boolean): Boolean =
+    (key == android.view.KeyEvent.KEYCODE_ENTER || key == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+        plain && !composing && flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0
