@@ -260,3 +260,10 @@
 - 本地编译通过。MotionStudioTest 2、MotionTokenSourceTest 2、SettingsIconConsistencyTest 1、CharacterImportPreviewTest 20 全部通过。实看收藏 12 帧和深色总表。eta-stage3/motion 内有 17 场 × 明暗两套 12 帧图，另有 icons-false.png、icons-true.png 和 icon-index.txt。210 个 EtaSymbols 在明暗下逐一检查有效笔画。上轮 [K 全量](https://github.com/Lmin2419/eta-background/actions/runs/51541672978) 为 3937 条含 6 跳过和 11 组巡检，本轮新增总表测试另计。
 - 留给合并核对图标视觉重量和两处星标连点，底栏与系统开关的完整变形仍缺。未改依赖及触感。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10-matrix 用五种配置核对首页、角色和设置等十个界面 — 部分
+
+- 提交 [0cea359](https://github.com/Lmin2419/eta-background/commit/0cea3595f3c4da46b0cedaaea1b92ab21bcf5824)
+- SprintLayoutTest 走生产组件和独立测试库，PageCrawler 保持默认字号，允许指定字号。原来有控件、有颜色的截图也会捕获“无法读取角色”。改为加载测试角色并断言两个页面都出现其名字后截图。只动测试文件，无生产越界。
+- 本地编译与 SprintLayoutTest、BrowserBarLayoutTest 各 5/5，耗时 1 分 42 秒。浅、深、200% 字号、300dp、780dp，前九页 45 张在 device-mode-screens 的 k10-*.png，浏览器 5 张为 eta-stage3/browser/address-*.png，覆盖地址栏而非网页。人工核过窄屏和大字拼图，模型的长地址在大字下换行，部分行尾缩略。未把截图数量当作逐页无障碍或折叠转场验收，合并后仍需真机确认。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
