@@ -110,12 +110,14 @@ internal fun AssistantComposer(
                 .padding(4.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            if (speech.active) {
-                EtaIconButton(onKeyboard) {
+            // 话音结束后保持同一个波形，收拢成任务环。文字输入时仍保留已写的草稿。
+            val thinking = processing && input.isBlank() && !speech.active
+            if (speech.active || thinking) {
+                if (speech.active) EtaIconButton(onKeyboard) {
                     Icon(EtaSymbols.Keyboard, stringResource(R.string.voice_use_keyboard), Modifier.size(22.dp), tint = colors.textSecondary)
                 }
                 Box(Modifier.weight(1f).height(48.dp).padding(start = 4.dp, end = 10.dp), contentAlignment = Alignment.Center) {
-                    AssistantWaveform(speech.phase != EtaSpeechPhase.RECOGNIZING, speechLevel, Modifier.fillMaxWidth().height(28.dp))
+                    AssistantWaveform(speech.active && speech.phase != EtaSpeechPhase.RECOGNIZING, speechLevel, Modifier.fillMaxWidth().height(28.dp))
                 }
             } else {
                 AssistantTextField(input, onInputChange, enabled = !processing, inputFocusRequestKey, onInputFocus,
