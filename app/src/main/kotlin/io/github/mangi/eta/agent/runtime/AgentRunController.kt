@@ -9,6 +9,8 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 internal class AgentRunController {
+    @Volatile internal var retryWindow: RetryWindows.Window? = null
+    @Volatile internal var runtimeRunId: String? = null
     private val resources = CopyOnWriteArraySet<CancellableResource>()
     private val pauseListeners = CopyOnWriteArraySet<(Boolean) -> Unit>()
 
@@ -200,7 +202,7 @@ internal class AgentRunController {
 
     fun awaitRetryDelay(delayMs: Long) {
         throwIfCancelled()
-        val cancelledLatch = CountDownLatch(1)
+        val cancelledLatch = retryWindow?.latch ?: CountDownLatch(1)
         val binding = register { cancelledLatch.countDown() }
         try {
             cancelledLatch.await(delayMs, TimeUnit.MILLISECONDS)

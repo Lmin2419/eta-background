@@ -14,6 +14,7 @@ internal class AgentModelFailure(
     val retryable: Boolean,
     message: String,
     cause: Throwable? = null,
+    val retryAfterMs: Long? = null,
 ) : IllegalStateException(message, cause) {
     companion object {
         private val transientStatus = setOf(408, 429, 500, 502, 503, 504, 524, 529)
@@ -28,7 +29,7 @@ internal class AgentModelFailure(
 
         private val invalidApiKeyReasons = setOf("API_KEY_INVALID", "API_KEY_EXPIRED")
 
-        fun http(status: Int, body: String, includeParameterDetails: Boolean = false): AgentModelFailure {
+        fun http(status: Int, body: String, includeParameterDetails: Boolean = false, retryAfter: String? = null): AgentModelFailure {
             val error = try {
                 JSONObject(body).optJSONObject("error")
             } catch (_: org.json.JSONException) {
@@ -57,6 +58,7 @@ internal class AgentModelFailure(
             return AgentModelFailure(
                 code = "HTTP_$status",
                 retryable = status in transientStatus && !permanent,
+                retryAfterMs = RetryAfter37.millis(retryAfter),
                 message = if (permanent) {
                     AppStrings.get(
                         R.string.model_err_http_quota,

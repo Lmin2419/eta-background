@@ -1,3 +1,7 @@
 <resources>
     <string name="refine37_bad_frame">服務傳回的資料不完整，請檢查模型介面再重試。</string>
+    <string name="refine37_retry_later">%1$d 秒後再試，已保留先前的工具結果。</string>
+    <string name="refine37_exhausted">%1$s 已重試 %2$d 次仍未恢復，已保留先前完成的工具結果。</string>
+    <string name="refine37_now">立即重試</string>
+    <string name="refine37_countdown">%1$d 秒後重試</string>
 </resources>

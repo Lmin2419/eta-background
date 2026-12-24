@@ -52,7 +52,7 @@ internal object VertexGenerateContentProvider : AgentProviderClient {
                 runController.throwIfCancelled()
                 onEvent(ProviderEvent.ResponseHeaders(response.code))
                 if (!response.isSuccessful) {
-                    throw AgentModelFailure.http(response.code, response.peekBody(16_384).string(), includeParameterDetails = true)
+                    throw AgentModelFailure.http(response.code, response.peekBody(16_384).string(), retryAfter = response.header("Retry-After"), includeParameterDetails = true)
                 }
                 val assistant = VertexGenerateContentStream(
                     onEvent = onEvent,

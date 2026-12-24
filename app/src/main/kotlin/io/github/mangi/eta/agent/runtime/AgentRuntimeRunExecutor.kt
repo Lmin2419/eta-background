@@ -91,6 +91,7 @@ internal class AgentRuntimeRunExecutor(
         request: AgentRuntimeWire.RunRequest,
     ): Outcome {
         val runController = session.controller
+        runController.runtimeRunId = session.runId
         val archivedEvents = AgentRunArchiveStore.createEventBuffer(request.handoff)
         val evidence = TaskEvidenceStore.get(appContext)
         val evidenceEpoch = evidence.generation()

@@ -85,7 +85,7 @@ internal object OpenAiChatCompletionsProvider : AgentProviderClient {
             onEvent = onEvent,
         ) { response, report ->
             if (!response.isSuccessful) {
-                throw AgentModelFailure.http(response.code, response.peekBody(16_384).string())
+                throw AgentModelFailure.http(response.code, response.peekBody(16_384).string(), retryAfter = response.header("Retry-After"))
             }
             val assistantMessage = OpenAiChatCompletionsStream.read(
                 stream = response.body.byteStream(),

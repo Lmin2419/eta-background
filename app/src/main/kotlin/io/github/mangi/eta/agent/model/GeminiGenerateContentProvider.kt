@@ -63,6 +63,7 @@ internal object GeminiGenerateContentProvider : AgentProviderClient {
                         response.code,
                         response.peekBody(16_384).string(),
                         includeParameterDetails = true,
+                        retryAfter = response.header("Retry-After"),
                     )
                 }
                 val assistant = VertexGenerateContentStream(

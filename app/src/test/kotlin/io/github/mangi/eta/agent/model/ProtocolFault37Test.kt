@@ -111,6 +111,7 @@ class ProtocolFault37Test(private val endpoint: String, private val fault: Strin
                 assertNotNull(error.toString(), failure)
                 assertFalse(failure!!.message.isNullOrBlank())
                 fault.toIntOrNull()?.let { assertEquals("HTTP_$it", failure.code) }
+                if (fault == "429" || fault == "503") assertEquals(7000L, failure.retryAfterMs)
             }
         } finally {
             release.countDown()

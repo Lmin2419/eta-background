@@ -1,3 +1,7 @@
 <resources>
     <string name="refine37_bad_frame">The model response was incomplete. Check the endpoint and try again.</string>
+    <string name="refine37_retry_later">Try again in %1$d seconds. Earlier tool results are saved.</string>
+    <string name="refine37_exhausted">%1$s No response after %2$d retries. Earlier tool results are saved.</string>
+    <string name="refine37_now">Retry now</string>
+    <string name="refine37_countdown">Retrying in %1$d s</string>
 </resources>
