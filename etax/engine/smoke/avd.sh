@@ -48,6 +48,10 @@ fi
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
+  root|shell)
+    stage "six-$SUITE"
+    /usr/bin/python3 etax/engine/smoke/run.py --identity "$SUITE" --serial "$ANDROID_SERIAL" \
+      --apk "$1" --fixture build/fixture.apk --out "$report/$SUITE" ;;
   launch)
     stage install
     adb install -t "$1"

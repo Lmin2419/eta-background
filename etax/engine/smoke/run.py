@@ -55,6 +55,9 @@ class Smoke:
         return self.adb("shell", shlex.join(map(str, args))).decode().strip()
 
     def begin(self, name):
+        if self.verified_avd and self.stage[:2].isdigit() and self.stage != "00-emulator":
+            self.record_events()
+            (self.out / (self.stage + "-events.txt")).write_bytes((self.out / "vdrive.log").read_bytes())
         self.stage = name
         self.record("STEP " + name)
 
@@ -143,9 +146,10 @@ class Smoke:
         check(self.adb("emu", "avd", "name").decode().splitlines()[0] == "eta_smoke", "expected the disposable eta_smoke AVD")
         check(self.shell("getprop", "ro.kernel.qemu") == "1" and self.shell("getprop", "ro.build.type") == "userdebug",
               "requires a userdebug emulator")
-        self.adb("root")
+        root = self.args.identity == "root"
+        self.adb("root" if root else "unroot")
         self.adb("wait-for-device")
-        check(self.shell("id", "-u") == "0", "adb root failed")
+        check(self.shell("id", "-u") == ("0" if root else "2000"), "unexpected adb identity")
         check(self.shell("sh", "-c", "test ! -e " + ENGINE + " && echo clean") == "clean", "wipe the disposable AVD first")
         self.verified_avd = True
         self.begin("01-install")
@@ -166,11 +170,24 @@ class Smoke:
         with zipfile.ZipFile(self.args.apk) as apk:
             build = apk.read("assets/vdrive.version").decode().strip()
             digest = hashlib.sha256(apk.read("assets/vdrive.dex")).hexdigest()
+        if not root:
+            # Only this synthetic debuggable package. Stage locally on the disposable AVD.
+            stage = "/data/local/tmp/eta-smoke-stage"
+            self.shell("mkdir", "-m", "700", stage)
         def staged():
+            if not root:
+                return self.shell("sh", "-c", "run-as " + APP +
+                    " test -s files/eta-engine-stage/engine.token && echo ready || true")
             return self.shell("sh", "-c", "test -s " + stage + "/install_vdrive.sh && test -s " +
                               stage + "/check_pair.sh && test -s " + stage + "/vdrive.version && echo ready || true")
         wait_for(staged, "debug app observer to stage its packaged engine", seconds=35)
+        if not root:
+            self.shell("sh", "-c", "umask 077; run-as " + APP +
+                       " tar -C files/eta-engine-stage -cf - . | tar -C " + stage + " -xf -")
+        self.record("deploy uid=" + self.shell("id", "-u"))
         self.shell("sh", stage + "/install_vdrive.sh", stage)
+        if not root:
+            self.shell("rm", "-rf", stage)
         status = self.rpc("status")
         check(status.get("healthy") and status["build"] == build and status["dexSha256"] == digest,
               "installed dex or BUILD differs from debug APK")
@@ -400,6 +417,7 @@ class Smoke:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--identity", choices=["root", "shell"], required=True)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--apk", required=True, type=Path)
     parser.add_argument("--fixture", required=True, type=Path)
@@ -413,10 +431,12 @@ def main():
                 smoke.main_frame("failed-" + smoke.stage)
             except (OSError, subprocess.SubprocessError):
                 pass
-        smoke.begin("FAIL " + smoke.stage + " " + str(error))
+        smoke.begin("FAIL " + smoke.stage + " " + type(error).__name__)
         raise
     finally:
         smoke.record_events()
+        if smoke.verified_avd:
+            (smoke.out / "06-final-events.txt").write_bytes((smoke.out / "vdrive.log").read_bytes())
         if smoke.recents_task is not None:
             try:
                 smoke.main_overview_control()

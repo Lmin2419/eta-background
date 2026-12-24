@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [launch]
+        suite: [launch, root, shell]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -36,6 +36,11 @@ jobs:
             ${{ env.SDK }}/system-images/android-36/google_apis/x86_64
             ${{ runner.temp }}/eta-smoke-avd
           key: smoke-36-v2-${{ runner.os }}-${{ hashFiles('etax/engine/smoke/avd.sh') }}
+      - name: Build synthetic offline fixture
+        if: matrix.suite == 'root' || matrix.suite == 'shell'
+        run: |
+          sudo apt-get install -y python3-pil
+          python3 etax/engine/smoke/build_fixture.py build/fixture.apk
       - name: Boot and run ${{ matrix.suite }}
         env:
           SUITE: ${{ matrix.suite }}
