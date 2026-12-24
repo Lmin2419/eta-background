@@ -215,7 +215,7 @@ internal fun AgentOverlayCapsule(
     val thought = heldUnless(live, (if (state.status == AgentOverlayStatus.GeneratingAnswer) state.detailText.takeLast(96) else state.thought)
         .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
     val phase = heldUnless(live, state.phase)
-    val taskInk = rememberTaskInk(selectedTaskId, tasks, motion)
+    val taskInk = Modifier.rememberTaskInk(selectedTaskId, tasks, motion)
     val controls: @Composable () -> Unit = {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
@@ -326,7 +326,7 @@ internal fun AgentOverlayCapsule(
 }
 
 @Composable
-private fun rememberTaskInk(
+private fun Modifier.rememberTaskInk(
     selected: String?,
     tasks: List<OverlayTaskItem>,
     motion: io.github.mangi.eta.ui.theme.EtaMotion,
@@ -345,10 +345,10 @@ private fun rememberTaskInk(
             slide.animateTo(0f, motion.calm(), initialVelocity = velocity)
         }
     }
-    return Modifier.graphicsLayer {
+    return graphicsLayer {
         val p = slide.value
-        translationX = 5.dp.toPx() * p
-        alpha = 1f - .68f * kotlin.math.abs(p).coerceAtMost(1f)
+        translationX = motion.taskInkShiftDp.dp.toPx() * p
+        alpha = motion.taskInkAlpha(p)
     }
 }
 

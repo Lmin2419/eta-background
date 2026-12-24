@@ -84,3 +84,5 @@
 - [b0d7893 编译](https://github.com/Lmin2419/eta-background/actions/runs/51561933042/job/159359043137) 拦下了三个未登记的传递 POM。已逐份核对 Google Maven 与独立镜像的原始字节、坐标和 SHA-256，补齐 lifecycle-livedata、lifecycle-service、sqlite 的 2.1.0 描述文件。编译期 Startup 对齐 APK 已选的 1.2.0，未关闭依赖校验。离线编译已通过依赖解析与 KSP。
 - [A4 首屏超时](https://github.com/Lmin2419/eta-background/actions/runs/51560147947/job/159354651829) 发生在设置巡检内容之前。旧图的第 0、1、2 页都显示问候页，第 36 页仍处于旋转中。改为启动前布置已看引导、拒绝通知的合成状态，不授予权限；同压力用例预编译测试包。先挂载首页再验焦点、尺寸和可见输入提示，窗口超时保存尺寸、焦点和实图，继续核对设置、外观、终端各自的可见内容。没有把旧 70 张当作 70 页通过。
 - 本次静态自检通过，含 12 项引擎接线、三语、脚本语法和 XML 解析。2-3、2-6 在 CI 分别报相同四条新增警告，对应上面的整合修复。以整合版重新核对为准。
+- [7eaff48 严格校验](https://github.com/Lmin2419/eta-background/actions/runs/51563482118/job/159364211531) 又报告 tracing 1.0.0 的 module 描述缺失。Google 与镜像逐字节相同后单项补登，目前 726 组件、1545 个摘要。Kotlin 主程序、Java、Android 巡检驱动已在本机编译通过。
+- 第 2 块 Lint XML 另有 ModifierFactoryExtensionFunction，改为从传入的 Modifier 继续叠加效果，切任务的位移和透明度归入 EtaMotion，附双方向、超出进度与减少动效的检查。同步 30 号令牌表。接线、三语与 diff 自检通过，等待整合复测。

@@ -188,6 +188,7 @@ PANG 按这个分两档，见第 6 节。
 | `sheet` | `spring(1f, 380f)` | 底部面板、侧栏松手吸附，约 400ms |
 | `morph` | `spring(0.95f, 500f)` | 发送变形、面板 ↔ 菜单变形，约 370ms |
 | `sharedPage`、`bodyDelayFraction` | 1 / 500 → 1000，正文晚 60 / 370 | 行、任务与图片，起点以实际内容栏为准 |
+| `taskInkShiftDp`、`taskInkAlpha` | 5dp，起始不透明度 32% | 切任务时标题和圆环同层滑入，减少动效时保持原位和不透明 |
 | `islandContent` | 32% 后淡入，90% 到位 | 岛的内容随外形一起出现 |
 | `islandHoldMillis`、`toastExit` | 1200ms + 200ms | 已收起的胶囊成功后先让触摸穿透，停留再淡出，关闭完成提醒时直接移除 |
 | `calm`、`CalmDamping / CalmStiffness` | 1 / 550 | 岛的标题、状态环和选中标记一起切换，菜单、列表抬起共用此曲线 |
