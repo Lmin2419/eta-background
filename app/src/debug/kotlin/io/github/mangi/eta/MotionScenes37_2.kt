@@ -24,4 +24,5 @@ internal val motionScenes37_2 = listOf(
             ActionStroke(StrokeKind.Disclose, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
         }
     },
+    motionScenes3.first { it.name == "panel" },
 )

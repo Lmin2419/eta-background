@@ -58,7 +58,7 @@ internal const val ETA_MENU_TAG = "eta_menu"
  * 以前画在 Miuix 的 `GlassPopup` 上，玻璃退役后描边、阴影、材质都传了空，真机上就剩一块和页面同色的底，
  * 看不出菜单在哪（用户反馈「没有框，和背景重复了」）。现在自己画，本机测试和真机是同一套画法。
  *
- * 从 [anchor] 处展开（0.92 → 1，变换原点在锚点一侧），收起原路返回；优先在锚点下方，放不下翻到上方。
+ * 从 [anchor] 处展开（0.64 → 1，变换原点在锚点一侧），收起原路返回；优先在锚点下方，放不下翻到上方。
  * [dim] 为真时（长按一整行、一个气泡）背后压暗一点，点按钮弹出的下拉不压暗。
  */
 @Composable
@@ -80,16 +80,19 @@ internal fun EtaMenuPanel(
     dim: Boolean,
     onDismiss: () -> Unit,
     replay: (() -> Float)?,
+    onClosed: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = EtaTheme.motion
     val colors = EtaTheme.colors
     val progress = remember { Animatable(0f) }
     val reduced = motion.reduceMotion
+    val closed by rememberUpdatedState(onClosed)
     if (replay == null) LaunchedEffect(show, reduced) {
         if (reduced) progress.snapTo(if (show) 1f else 0f)
         else if (show) progress.animateTo(1f, motion.calm())
         else progress.animateTo(0f, tween(motion.exitDuration(motion.short), easing = motion.accelerate))
+        if (!show) closed()
     }
     fun fraction() = (replay?.invoke() ?: progress.value).coerceIn(0f, 1f)
     val dismiss by rememberUpdatedState(onDismiss)
@@ -112,7 +115,7 @@ internal fun EtaMenuPanel(
                 Modifier.graphicsLayer {
                     val p = fraction()
                     alpha = motion.panelAlpha(p)
-                    val scale = motion.panelScale(p, show)
+                    val scale = motion.menuGrowth(p)
                     scaleX = scale; scaleY = scale
                     transformOrigin = pivot
                 }

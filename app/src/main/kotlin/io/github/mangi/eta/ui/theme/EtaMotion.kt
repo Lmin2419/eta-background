@@ -90,6 +90,8 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     fun panelScale(p: Float, opening: Boolean): Float =
         if (reduceMotion) 1f else 1f - (if (opening) .06f else .03f) * (1f - p.coerceIn(0f, 1f))
     /** 菜单、中框的底先盖实，再出字：半透明的时间越短，底下的字和菜单的字就越不会叠在一起（2026122401）。 */
+    fun menuGrowth(p: Float) = if (reduceMotion) 1f else .64f + .36f * p.coerceIn(0f, 1f)
+
     fun panelAlpha(p: Float): Float = if (reduceMotion) p else (p / .3f).coerceIn(0f, 1f)
     fun panelInk(p: Float): Float = if (reduceMotion) 1f else ((p - .3f) / .45f).coerceIn(0f, 1f)
 

@@ -360,7 +360,13 @@ internal fun EtaCouiMenu(
         onDispose { if (visible) anchor?.previewing = false }
     }
     LaunchedEffect(visible) {
-        if (visible && host.requests.none { it === request }) host.requests.add(request)
+        if (visible) {
+            // Keep the outgoing menu mounted until its own animation completes. Only queue the newest.
+            val replaced = host.requests.filter { it !== request && it.show }
+            host.requests.remove(request)
+            host.requests.add(request)
+            replaced.forEach { it.onDismiss() }
+        }
     }
     DisposableEffect(host) {
         onDispose { host.requests.remove(request) }
@@ -371,20 +377,17 @@ internal fun EtaCouiMenu(
 private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
     if (host.requests.isEmpty()) return
     Box(Modifier.fillMaxSize()) {
-        for (request in host.requests) key(request) {
-            LaunchedEffect(request.show) {
-                if (!request.show) {
-                    delay(EtaGlassTokens.MenuExitMillis)
-                    host.requests.remove(request)
-                }
-            }
+        val request = host.requests.first()
+        key(request) {
             val anchor = request.anchor
             EtaMenuPanel(
-                show = request.show,
+                show = request.show && host.requests.size == 1,
                 anchor = anchor?.bounds ?: Rect.Zero,
                 alignEnd = anchor?.alignEnd != false,
                 dim = remember(anchor) { anchor?.touchedLargeItem == true },
                 onDismiss = { request.onDismiss() },
+                replay = null,
+                onClosed = { host.requests.remove(request) },
             ) {
                 // Miuix 的条目字号取 body1（16）/body2（14），菜单里换成小一号的 menuItem（15）/menuSummary（12）。
                 val styles = MiuixTheme.textStyles
