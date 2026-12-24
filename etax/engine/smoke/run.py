@@ -37,6 +37,23 @@ def wait_for(read, description, seconds=12):
     raise RuntimeError("timed out waiting for " + description)
 
 
+def fixture_input(dump, display):
+    # InputDispatcher can publish a newly drawn window after its first Surface frame.
+    # A stack with no matching window must not count as a ready target.
+    matched = False
+    for line in dump.splitlines():
+        if PKG + "/" not in line or "touchableRegion=" not in line:
+            continue
+        if not re.search(rf"\bdisplayId={display}\b", line):
+            continue
+        if re.search(r"DROP_INPUT|NOT_TOUCHABLE|NOT_VISIBLE|NO_INPUT_CHANNEL", line):
+            return "blocked"
+        if re.search(r"touchableRegion=(?:<empty>|empty|\[\]|,)", line, re.I):
+            return "empty"
+        matched = True
+    return "ready" if matched else "absent"
+
+
 class Smoke:
     def __init__(self, args):
         self.args = args
@@ -86,8 +103,29 @@ class Smoke:
             if str(reply.get("error", "")).startswith("IllegalStateException: INPUT_REJECTED"):
                 category = "INPUT_REJECTED"
             self.record(f"{command} failed: {category}, elapsed={int(reply.get('ms', -1))}")
+            if category == "INPUT_REJECTED" and command == "tap" and self.stage == "04-input":
+                self.input_diagnosis(args["displayId"])
+                # No replay. Exercise subsequent stages only if observation proves that
+                # this isolated fixture is still in its initial state. Stage 4 remains red.
+                return {"ok": False, "rejected": True}
             raise RuntimeError(f"{command}: {reply.get('code', 'failed')}")
         return reply
+
+    def input_diagnosis(self, display):
+        dump = self.shell("dumpsys", "input")
+        self.record(f"InputDispatcher display={display} fixture={fixture_input(dump, display)}")
+        logs = self.shell("logcat", "-d", "-t", "500", "-s", "InputDispatcher", "EtaBackgroundInput")
+        for signal, pattern in {
+            "NO_TARGET": r"no touchable window|no touched window|no touchable target",
+            "TOUCH_OCCLUDED": r"occlusion|untrusted touch",
+            "DROP": r"dropping|drop_input",
+            "PERMISSION": r"permission denied|permission violation",
+            "STREAM": r"already down|invalid motion",
+            "REJECTED_DOWN": rf"DOWN rejected on display {display}\b",
+            "REJECTED_UP": r"release after cancel failed",
+        }.items():
+            count = len(re.findall(pattern, logs, re.I))
+            self.record(f"dispatcher_recent {signal} count={count}")
 
     def record_window_state(self, label, state):
         # Window titles, node text and arbitrary engine messages never enter artifacts.
@@ -366,19 +404,17 @@ class Smoke:
         frame, (w, h) = self.hidden_frame(self.stage, display, "initial")
         # An initial frame can be visible during a transition that still drops
         # touches. No dispatch until the same task and picture survive the transition.
+        ready_samples = 0
+        previous = None
         def settled():
-            if not self.fixture_visible(display, task):
-                return False
-            dump = self.shell("dumpsys", "input")
-            for line in dump.splitlines():
-                if PKG not in line or "touchableRegion=" not in line:
-                    continue
-                number = re.search(r"displayId=(\d+)", line)
-                if number and int(number.group(1)) != display:
-                    continue
-                if "DROP_INPUT" in line or "NOT_TOUCHABLE" in line:
-                    return False
-            return True
+            nonlocal ready_samples, previous
+            state = (fixture_input(self.shell("dumpsys", "input"), display)
+                     if self.fixture_visible(display, task) else "task_missing")
+            if state != previous:
+                self.record(f"InputDispatcher display={display} fixture={state}")
+                previous = state
+            ready_samples = ready_samples + 1 if state == "ready" else 0
+            return ready_samples >= 2
 
         wait_for(settled, "fixture not dropping touches")
         frame, (w, h) = self.hidden_frame("04-before-click", display, "initial")
@@ -394,6 +430,9 @@ class Smoke:
             if result.get("ok"):
                 input_accepted = True
                 break
+            if result.get("rejected"):
+                self.hidden_frame("04-rejected", display, "initial")
+                break
             self.record_window_state("tap", result.get("inputState", {}))
             check(result.get("operationMayHaveRun") is False, "input outcome ambiguous")
             frame, (w, h) = self.hidden_frame("04-before-click", display, "initial")
@@ -403,7 +442,7 @@ class Smoke:
             self.hidden_frame("04-typed", display, "typed")
             expected = "typed"
         else:
-            self.record("FAIL 04-input: fixture stayed visible but observer refused input before dispatch")
+            self.record("FAIL 04-input: input unconfirmed, fixture still in initial state")
             expected = "initial"
 
         self.begin("05-handoff")
@@ -455,6 +494,10 @@ class Smoke:
         lines = []
         for line in raw.splitlines():
             event = re.search(r"\bevent=([a-zA-Z0-9_]+)\b", line)
+            if "DOWN rejected on display" in line:
+                lines.append("input=down_rejected")
+            if "release after cancel failed" in line:
+                lines.append("input=release_failed")
             if event:
                 fields = re.findall(r"\b(?:task|display|from|to|parked|busy|sinceSelf)=(?:-?\d+|true|false)\b", line)
                 if "reason=main_screen_in_app" in line:
