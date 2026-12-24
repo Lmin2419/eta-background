@@ -237,3 +237,10 @@
 - [e58 首轮 Root](https://github.com/Lmin2419/eta-background/actions/runs/51547355359/job/159310747431) 下载核对第 4 步红→绿→蓝及第 5 步主屏蓝色，已真实通过点击、输入和原任务交还。第 6 步仍失败，两次卡片点击分别产生一次 wm_task_moved、零次 wm_task_to_front，task 8 留在 display 4。shell 在插件解析时失败。
 - 主屏对照没有保存到卡片，原来 HOME 和 APP_SWITCH 连续发送。两条路径现明确指定模拟器主屏，等 launcher 窗口获焦再打开最近任务，补充打开前、中、对照截图。用模拟命令流验证按键顺序，实测前不认定已解决。不能只因任务移动事件就把用户没有选中的后台 App 拉到前台。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A1-bootstrap 在云端安卓任务构建前核实工具链插件 — 部分
+
+- 提交 [cf3542f](https://github.com/Lmin2419/eta-background/commit/cf3542f997cb768d7c9448adc2a4ab793e090284)
+- [shell](https://github.com/Lmin2419/eta-background/actions/runs/51547355359/job/159310747637) 和 [stress](https://github.com/Lmin2419/eta-background/actions/runs/51548455106/job/159314371660) 都在解析 Foojay 1.0.0 时中止。为模拟器作业预备同一插件的四个文件。只信任匹配 G6 清单的 SHA-256，本次运行临时目录只供这两个 group，缺失时使用 HTTPS 官方源。没有增加重试、改业务构建或依赖版本。
+- YAML 与脚本语法通过，提取工作流的准备步骤在独立临时目录实跑，四个摘要均匹配。已确认 A5 旧版本也声明相同插件。模拟器只在 GitHub 托管机运行，改及全部模拟器作业，留给合并核对各套结果。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
