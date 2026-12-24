@@ -1,0 +1,19 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>SwallowedException:AdbPairingClient.kt$AdbPairingClient$e: AEADBadTagException</ID>
+    <ID>SwallowedException:AdbPairingClient.kt$AdbPairingClient$e: SocketTimeoutException</ID>
+    <ID>SwallowedException:AgentContextSession.kt$AgentContextSession$failure: Exception</ID>
+    <ID>SwallowedException:DesktopBridgeClient.kt$DesktopBridgeClient$error: Exception</ID>
+    <ID>SwallowedException:ImageGenClients.kt$ImageGenClient$e: IOException</ID>
+    <ID>SwallowedException:McpHttpClient.kt$McpHttpClient$failure: McpProtocolCompatibilityException</ID>
+    <ID>SwallowedException:McpOAuthClient.kt$McpOAuthClient$error: ProviderAuthException</ID>
+    <ID>SwallowedException:NativeAssistantSettings.kt$AdbAssistantChannel$e: io.github.mangi.eta.agent.device.adb.AdbException</ID>
+    <ID>SwallowedException:NativeAssistantSettings.kt$failure: Exception</ID>
+    <ID>SwallowedException:PermissionHealthStore.kt$e: Exception</ID>
+    <ID>SwallowedException:SkillMutationLock.kt$error: java.nio.file.FileAlreadyExistsException</ID>
+    <ID>SwallowedException:SkillPackageInstaller.kt$SkillPackageInstaller$error: Exception</ID>
+    <ID>SwallowedException:SpeechSynthesis.kt$error: java.io.EOFException</ID>
+  </CurrentIssues>
+</SmellBaseline>

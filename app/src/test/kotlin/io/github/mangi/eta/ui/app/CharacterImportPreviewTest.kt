@@ -24,7 +24,7 @@ import io.github.mangi.eta.agent.roleplay.CharacterQr
 import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
-import io.github.mangi.eta.data.db.EtaDatabase
+import io.github.mangi.eta.data.db.TestDatabaseRule
 import io.github.mangi.eta.data.repository.CharacterRepository
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.screens.characters.CharacterImportDialog
@@ -45,6 +45,7 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -56,6 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CharacterImportPreviewTest {
+    @get:Rule val isolatedDatabase = TestDatabaseRule()
     private val app = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val store = CharacterLibraryStore(app, scope)
@@ -64,22 +66,21 @@ class CharacterImportPreviewTest {
 
     @Before fun setUp() {
         DeviceModeScreens.initEnvironment()
-        EtaDatabase.closeForTests()
-        app.deleteDatabase("eta.db")
         CharacterRepository.initialize(app)
     }
 
     @After fun tearDown() {
         scope.cancel()
-        EtaDatabase.closeForTests()
     }
 
     private fun waitUntil(condition: () -> Boolean) {
         val start = System.nanoTime()
         while (!condition()) {
             check(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(20)) { "Timed out waiting for character library" }
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
+            // Progress delayed Compose callbacks as well as work already on the main queue.
+            // IO still runs on real workers. Keep the original deadline and yield to them.
+            shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+            Thread.yield()
         }
     }
 

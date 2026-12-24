@@ -1,6 +1,6 @@
 name: Etax Build
 
-# 后台版唯一的 CI。四个 job：
+# 后台版唯一的 CI。编译后分片，以下为汇总和发布任务：
 #   check   每次推送都跑：接线、引擎部署测试、全量单元测试、lint
 #   crawl   每次推送都跑，和 check 并行：57 个页面逐个打开、每个控件点一遍（PageCrawlTest）
 #   build   check 和 crawl 都通过后，仅 main / etax-* / 手动运行：Release 构建、签名、上传 APK
@@ -36,8 +36,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: 测试与 Lint
+  engine_tests:
+    name: 引擎部署与接线
+    if: ${{ !inputs.quick }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 安装真实 Shell 和 Toybox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mksh busybox toybox
+      - name: 校验 etax 接线完整
+        run: bash etax/check_hooks.sh
+
+      - name: 引擎部署回归
+        run: python3 -m unittest discover -s etax/engine/tests -v
+
+  compile:
+    name: 共享编译缓存
     if: ${{ !inputs.quick }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -48,37 +67,106 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: 检查三语文案与格式参数
-        run: python3 etax/tools/check_translations.py --unused-report build/i18n/unused.txt
-
-      - name: 校验 etax 接线完整
-        run: bash etax/check_hooks.sh
-
       - name: 配置构建环境
         uses: ./.github/actions/setup-build
-
-      - name: 引擎部署回归
-        run: python3 -m unittest discover -s etax/engine/tests -v
+        with:
+          shell-tools: 'false'
 
       - name: 从源码编译 root 引擎并内嵌
         run: bash etax/embed_engine.sh
 
+      - name: 编译单测与应用
+        run: |
+          python3 etax/tools/ci36/plugin_seed.py "$RUNNER_TEMP/compile-cache/plugin-seed"
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:compileDebugUnitTestJavaWithJavac :app:packageDebugUnitTestForUnitTest
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: compile-cache
+          path: ${{ runner.temp }}/compile-cache/
+          if-no-files-found: error
+          retention-days: 1
+
+  character_trials:
+    # One explicit comparison push only. No dispatch, signing or changes to the regular test shards.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex36/g' && contains(github.event.head_commit.message, 'docs(G2-trials)')
+    runs-on: ubuntu-latest
+    needs: compile
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: matrix.variant == 'before'
+        with:
+          ref: 05d30ed23e8abf07577a35f994ae4a2303c9dfeb
+          path: comparison
+          persist-credentials: false
+          sparse-checkout: app/src/test/kotlin/io/github/mangi/eta/ui/app
+      - uses: ./.github/actions/setup-build
+      - name: 只在隔离对照组替换测试驱动
+        if: matrix.variant == 'before'
+        run: |
+          file=app/src/test/kotlin/io/github/mangi/eta/ui/app/CharacterImportPreviewTest.kt
+          echo "eabe1190cbdb003228928e2321ce9fed711328eb9e41f8af2383fcd8bc90f99f  comparison/$file" | sha256sum -c -
+          cp "comparison/$file" "$file"
+      - name: 准备同一提交的编译缓存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash etax/embed_engine.sh
+          gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+      - name: 角色导入整类连续独立执行二十次
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+        run: python3 etax/tools/ci36/flakes.py "${{ matrix.variant }}"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: character-trials-${{ matrix.variant }}
+          path: build/flake-results/
+          if-no-files-found: error
+          retention-days: 7
+
+  unit_parts:
+    if: ${{ !inputs.quick }}
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    env:
+      ETA_SHARD: unit-${{ matrix.part }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+
+      - name: 从源码编译 root 引擎并内嵌
+        run: bash etax/embed_engine.sh
+
+      - name: 下载同次运行的编译缓存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
       - name: 后台任务回归与静态检查
         env:
           # Only the Robolectric test JVM reads this property. Use the Google-hosted Central mirror for Android jars.
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
         run: |
-          # Keep a stalled host test identifiable before the runner's 45-minute cutoff.
-          cat > "$RUNNER_TEMP/etax-unit.gradle" <<'GRADLE'
-          allprojects {
-              tasks.withType(Test).configureEach {
-                  // Recreate the test JVM between batches of 50 classes.
-                  forkEvery = 50
-                  def lastTest = new File(System.getenv("RUNNER_TEMP"), "etax-current-test")
-                  beforeTest { test -> lastTest.text = test.className + "." + test.name }
-              }
-          }
-          GRADLE
           (
             last_reported=0
             while sleep 60; do
@@ -96,31 +184,181 @@ jobs:
           ) &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          ./gradlew --init-script "$RUNNER_TEMP/etax-unit.gradle" --no-daemon --no-configuration-cache --max-workers=2 \
-            "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-            :app:testDebugUnitTest
-          kill "$watcher" 2>/dev/null || true
-          trap - EXIT
-          # Keep CPU-heavy lint away from time-bounded Robolectric UI recovery tests.
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 \
-            "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-            :app:lintDebug
-          python3 - <<'PY'
-          import pathlib, xml.etree.ElementTree as ET
-          totals = {key: 0 for key in ("tests", "failures", "errors", "skipped")}
-          for path in pathlib.Path("app/build/test-results/testDebugUnitTest").glob("TEST-*.xml"):
-              report = ET.parse(path).getroot()
-              for key in totals:
-                  totals[key] += int(report.attrib[key])
-          assert totals["tests"] > 0 and totals["failures"] == totals["errors"] == 0, totals
-          print("Regression results:", totals)
-          lint = ET.parse("app/build/reports/lint-results-debug.xml").getroot()
-          severities = {}
-          for issue in lint.findall("issue"):
-              severity = issue.attrib["severity"]
-              severities[severity] = severities.get(severity, 0) + 1
-          print("Lint results:", severities)
-          PY
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:testDebugUnitTest
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: ${{ env.ETA_SHARD }}
+          retention-days: 2
+          if-no-files-found: error
+          path: |
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/reports/eta-*
+            app/build/reports/device-mode/
+
+  crawl_parts:
+    if: ${{ !inputs.quick }}
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    env:
+      ETA_SHARD: crawl-${{ matrix.part }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+
+      - name: 从源码编译 root 引擎并内嵌
+        run: bash etax/embed_engine.sh
+
+      - name: 下载同次运行的编译缓存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+      - name: 逐页点击巡检
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -PpageCrawl :app:testDebugUnitTest --tests '*.PageCrawlTest'
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: ${{ env.ETA_SHARD }}
+          retention-days: 2
+          if-no-files-found: error
+          path: |
+            app/build/test-results/testDebugUnitTest/*.xml
+            app/build/reports/page-crawl/
+
+  lint_parts:
+    if: ${{ !inputs.quick }}
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+
+      - name: 从源码编译 root 引擎并内嵌
+        run: bash etax/embed_engine.sh
+
+      - name: 下载同次运行的编译缓存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+      - name: 新增异常与协程问题
+        run: |
+          result=0
+          bash etax/tools/ci36/detekt.sh || result=$?
+          python3 etax/tools/ci36/review.py
+          exit "$result"
+      - name: Lint
+        if: always()
+        run: ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:lintDebug
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: lint-report
+          retention-days: 2
+          if-no-files-found: error
+          path: app/build/reports/lint-results-debug.*
+
+  size_report:
+    if: ${{ !inputs.quick }}
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+      - name: 下载同次运行的编译缓存
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+      - name: 编译 Debug，不上传安装包
+        run: |
+          bash etax/embed_engine.sh
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle :app:assembleDebug
+      - name: 比对同分支上次 Debug 体积
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name=debug-size -F per_page=100 \
+            --jq '.artifacts[] | select(.expired == false) | [.workflow_run.id, .workflow_run.head_branch] | @tsv' > "$RUNNER_TEMP/history"
+          while read -r run branch; do
+            if [[ "$branch" == "$GITHUB_REF_NAME" && "$run" -lt "$GITHUB_RUN_ID" ]]; then
+              gh run download "$run" -n debug-size -D "$RUNNER_TEMP/previous"
+              break
+            fi
+          done < "$RUNNER_TEMP/history"
+          python3 etax/tools/ci36/apk_size.py app/build/outputs/apk/debug/*.apk --variant debug --previous "$RUNNER_TEMP/previous/size.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: debug-size
+          path: build/apk-totals
+          retention-days: 30
+
+  check:
+    needs: [unit_parts, lint_parts, engine_tests]
+    name: 测试与 Lint
+    if: ${{ !cancelled() && !inputs.quick }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 收集分片和计数
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -p "unit-*" -D parts
+          mkdir -p app/build/reports
+          for dir in parts/*/reports; do
+            if [[ -d "$dir" ]]; then cp -r "$dir"/. app/build/reports/; fi
+          done
+          python3 etax/tools/ci36/collect.py unit 3936
+      - name: 核对每个上游任务
+        if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))
+        run: exit 1
+      - name: 收集 Lint
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n lint-report -D app/build/reports
+          test -s app/build/reports/lint-results-debug.xml
+          python3 etax/tools/ci36/lint_delta.py
+      - name: 检查三语文案与格式参数
+        run: python3 etax/tools/check_translations.py --unused-report build/i18n/unused.txt
+
+
 
       - name: 保存 UI 组件渲染
         if: always()
@@ -192,37 +430,38 @@ jobs:
         with:
           name: validation-reports
           path: |
-            app/build/test-results/testDebugUnitTest/*.xml
+            parts/unit-*/test-results/testDebugUnitTest/*.xml
+            unit.xml
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
           retention-days: 7
 
-  crawl:
-    name: 页面巡检
-    if: ${{ !inputs.quick }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
 
+  crawl:
+    needs: [crawl_parts]
+    name: 页面巡检
+    if: ${{ !cancelled() && !inputs.quick }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: 检出代码
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
-      - name: 配置构建环境
-        uses: ./.github/actions/setup-build
-
-      - name: 从源码编译 root 引擎并内嵌
-        run: bash etax/embed_engine.sh
-
-      - name: 逐页点击巡检
+      - name: 收集分片和计数
         env:
-          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
+          GH_TOKEN: ${{ github.token }}
         run: |
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 \
-            "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-            -PpageCrawl :app:testDebugUnitTest --tests '*.PageCrawlTest'
-
+          gh run download "$GITHUB_RUN_ID" -p "crawl-*" -D parts
+          mkdir -p app/build/reports
+          for dir in parts/*/reports; do
+            if [[ -d "$dir" ]]; then cp -r "$dir"/. app/build/reports/; fi
+          done
+          python3 etax/tools/ci36/collect.py crawl 11
+      - name: 核对每个上游任务
+        if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))
+        run: exit 1
       - name: 保存巡检报告
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -230,7 +469,8 @@ jobs:
           name: page-crawl
           path: |
             app/build/reports/page-crawl/
-            app/build/test-results/testDebugUnitTest/*.xml
+            parts/crawl-*/test-results/testDebugUnitTest/*.xml
+            crawl.xml
           if-no-files-found: ignore
           retention-days: 14
 
