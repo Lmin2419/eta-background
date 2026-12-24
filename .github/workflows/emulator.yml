@@ -36,10 +36,52 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
+      # The ephemeral emulator jobs build independently. Resolve exactly the plugin already
+      # declared in settings. Neither a missing file nor a digest mismatch may be ignored.
+      - name: Verify toolchain plugin for the emulator runner
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/eta-plugin"
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$root"
+          stage_plugin() {
+            local group=$1 name=$2 extension=$3 digest=$4
+            local file="$name-1.0.0.$extension"
+            local rel="${group//.//}/$name/1.0.0/$file"
+            local dest="$root/$rel"
+            mkdir -p "$(dirname "$dest")"
+            for cached in "$home/caches/modules-2/files-2.1/$group/$name/1.0.0/"*/"$file"; do
+              if [[ -f "$cached" ]] && echo "$digest  $cached" | sha256sum -c --status; then
+                cp "$cached" "$dest"
+                break
+              fi
+            done
+            if [[ ! -f "$dest" ]]; then
+              curl --fail --silent --show-error --location --proto '=https' --max-time 90 \
+                "https://plugins.gradle.org/m2/$rel" -o "$dest"
+            fi
+            echo "$digest  $dest" | sha256sum -c -
+          }
+          plugin=org.gradle.toolchains.foojay-resolver-convention
+          stage_plugin "$plugin" "$plugin.gradle.plugin" pom f133249a18754ae6a1d2701d00d849b1afba7b0683ddb5fc1b18a70071cec2fa
+          stage_plugin org.gradle.toolchains foojay-resolver pom 9bc48b49e422d9edabc396ac18d8b041dfc22212d7fae8e35667d285d481029a
+          stage_plugin org.gradle.toolchains foojay-resolver module 6190cf0e42e664c11e1ac0a785699ab02b549cea34392c679f36d8a2c550fcb9
+          stage_plugin org.gradle.toolchains foojay-resolver jar 78b86a47dfdf7697c9bd15da78983fd80da7247d6e02fc106bdf07e0388b60a8
+          cat > "$RUNNER_TEMP/eta-plugin.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories.maven {
+                  url = new File(System.getenv("RUNNER_TEMP"), "eta-plugin").toURI()
+                  content {
+                      includeGroup("org.gradle.toolchains")
+                      includeGroup("org.gradle.toolchains.foojay-resolver-convention")
+                  }
+              }
+          }
+          GRADLE
       - name: Build debug
         run: |
           bash etax/embed_engine.sh
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew -I "$RUNNER_TEMP/eta-plugin.gradle" --no-daemon :app:assembleDebug
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         if: matrix.suite == 'recovery'
         with:
@@ -54,12 +96,12 @@ jobs:
           mkdir -p app/src/androidTest/kotlin/io/github/mangi/eta
           cp ../app/src/androidTest/AndroidManifest.xml app/src/androidTest/
           cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+          ./gradlew -I "$RUNNER_TEMP/eta-plugin.gradle" :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
         if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery'
         run: |
           sudo apt-get install -y ffmpeg
-          ./gradlew :app:assembleDebugAndroidTest
+          ./gradlew -I "$RUNNER_TEMP/eta-plugin.gradle" :app:assembleDebugAndroidTest
       - name: Enable hosted KVM
         run: |
           test -c /dev/kvm
