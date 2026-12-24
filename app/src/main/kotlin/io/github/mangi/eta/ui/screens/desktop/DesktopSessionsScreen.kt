@@ -100,9 +100,12 @@ internal fun DesktopSessionsScreen(
     onOpenSettings: () -> Unit,
     onOpenSchedules: () -> Unit = {},
 ) {
-    io.github.mangi.eta.ui.components.EtaFirstVisitTip("desktop", R.string.hig_desktop_tip)
     val context = LocalContext.current
     val resources = LocalResources.current
+    // Keep the existing once-per-install marker, but the tip must never cover toolbar actions.
+    val tips = remember(context) { context.getSharedPreferences("screen_tips", android.content.Context.MODE_PRIVATE) }
+    var firstVisit by rememberSaveable { mutableStateOf(!tips.getBoolean("desktop", false)) }
+    LaunchedEffect(tips) { if (firstVisit) tips.edit().putBoolean("desktop", true).apply() }
     DisposableEffect(Unit) {
         DesktopBridge.acquire(context)
         onDispose { DesktopBridge.release() }
@@ -217,6 +220,8 @@ internal fun DesktopSessionsScreen(
     var answering by remember { mutableStateOf(emptySet<String>()) }
     DesktopSessionsContent(
         configured = config?.isComplete == true,
+        firstVisit = firstVisit,
+        onDismissTip = { firstVisit = false },
         enabled = prefs.enabled,
         connection = connection,
         sessions = sessions,
@@ -305,6 +310,8 @@ internal fun DesktopSessionsContent(
     /** 定时任务入口行的摘要；为空时不显示（未连接或插件太旧）。 */
     schedulesSummary: String? = null,
     upgradeSchedule: Boolean = false,
+    firstVisit: Boolean = false,
+    onDismissTip: () -> Unit = {},
     onOpenSchedules: () -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -338,6 +345,22 @@ internal fun DesktopSessionsContent(
         },
         overlay = overlay,
     ) {
+        item(key = "desktop-tip") {
+            io.github.mangi.eta.ui.components.EtaAnimatedVisibility(firstVisit) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        .background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd)
+                        .padding(start = 14.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.hig_desktop_tip), modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                    EtaIconButton(onClick = onDismissTip, modifier = Modifier.size(44.dp)) {
+                        Icon(EtaSymbols.Close, stringResource(R.string.action_close), tint = EtaTheme.colors.textSecondary)
+                    }
+                }
+            }
+        }
         if (configured && !enabled) {
             item(key = "disabled") {
                 ListEmptyState(
