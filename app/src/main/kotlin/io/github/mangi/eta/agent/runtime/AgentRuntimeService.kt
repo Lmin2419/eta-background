@@ -699,6 +699,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (!runs.contains(run)) return
         val screenOnBinding = run.session.controller.register { mainHandler.post(::updateKeepScreenOn) }
         val pauseBinding = run.session.controller.observePause {
+            InterruptedStage37.rememberPause(applicationContext, run.session.runId, it)
             mainHandler.post { if (!destroyed) { publishExecutionState(); updateKeepScreenOn() } }
         }
         thread(name = "agent-runtime") {

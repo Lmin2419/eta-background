@@ -733,7 +733,7 @@ internal class AgentAppState(
                     runId = runId,
                     messages = interruptedTools,
                     pendingUsage = pendingInterruptedUsage,
-                    reason = exitReason,
+                    reason = io.github.mangi.eta.agent.runtime.InterruptedStage37.describe(appContext, runId, checkpoint.events, exitReason),
                 )
             } else {
                 runMessageProjector.finalizeRun(runId, finalizedText)
@@ -2450,6 +2450,14 @@ internal class AgentAppState(
     /** 角色扮演里点的是角色回复（只改写这一条，不影响后面的轮次）；点的是停止 / 报错提示则按普通整轮重发处理。 */
     fun isRoleplayReplyRewrite(messageId: String): Boolean =
         homeState.roleplay != null && homeState.messages.any { it.id == messageId && it is AgentMessageUi }
+
+    fun continueInterrupted37(id: String) {
+        if (!homeState.isConversationLoaded || homeState.isStreaming || homeState.messageEdit != null ||
+            homeState.pendingImages.isNotEmpty() || homeState.pendingFileReferences.isNotEmpty()) return
+        val latest = homeState.messages.lastOrNull { it is UserMessageUi || it is SystemNoticeMessageUi && it.code == SystemNoticeCode.Interrupted }
+        if (latest !is SystemNoticeMessageUi || latest.id != id || latest.code != SystemNoticeCode.Interrupted) return
+        sendCurrentMessage(appContext.getString(R.string.refine37_resume_prompt))
+    }
 
     fun confirmWaitingMessage37(id: String) {
         val conversationId = selectedConversationId ?: return

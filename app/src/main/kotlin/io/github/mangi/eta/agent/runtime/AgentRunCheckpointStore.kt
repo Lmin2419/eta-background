@@ -125,6 +125,7 @@ internal object AgentRunCheckpointStore {
     }
 
     fun remove(context: Context, runId: String) {
+        InterruptedStage37.rememberPause(context, runId, false)
         if (runId.isBlank()) return
         runBlocking(Dispatchers.IO) {
             EtaDatabase.get(context.applicationContext)

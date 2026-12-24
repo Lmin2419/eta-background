@@ -73,3 +73,11 @@ internal fun WaitingForNetwork37(id: String, modifier: Modifier) {
         if (send != null) EtaButton(stringResource(R.string.refine37_send), { send(id) }, enabled = !offline)
     }
 }
+
+internal val LocalContinueInterrupted37 = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+@Composable
+internal fun ContinueInterrupted37(id: String) {
+    val review = LocalContinueInterrupted37.current ?: return
+    EtaButton(stringResource(R.string.refine37_continue), { review(id) })
+}
