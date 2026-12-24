@@ -68,6 +68,14 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         }
         // 31.2：读这一次要不要进安全模式（主进程才看）。要赶在其它初始化之前，安全模式下后台恢复整段不跑。
         val safeMode = mainProcess && StartupTrace.step("guard") { StartupGuard.begin(this) }
+        if (BuildConfig.DEBUG && mainProcess) {
+            val previous = android.os.StrictMode.getThreadPolicy()
+            android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder(previous)
+                .detectDiskReads().detectDiskWrites().detectNetwork().detectCustomSlowCalls()
+                .penaltyListener(mainExecutor) { violation ->
+                    android.util.Log.d("EtaStrict", violation.javaClass.simpleName)
+                }.build())
+        }
         StartupTrace.step("safety") {
             io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
             io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
