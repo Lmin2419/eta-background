@@ -197,7 +197,7 @@ internal fun AgentOverlayCapsule(
 
     val expansion = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
-        animationSpec = motion.calm(),
+        animationSpec = motion.unfold(expanded),
         label = "capsule_expansion",
         finishedListener = { value -> if (value == 0f && island == null) onCollapsedSettled() },
     )
@@ -224,7 +224,7 @@ internal fun AgentOverlayCapsule(
             if (plan != null) PlanSteps(plan.current, plan.total)
             ThoughtLine(thought)
             if (supplementMode) {
-                OverlaySupplementInput(
+                Box(Modifier.revealRow()) { OverlaySupplementInput(
                     value = supplementText,
                     onValueChange = { supplementText = it },
                     onCancel = { leaveSupplementMode() },
@@ -233,12 +233,12 @@ internal fun AgentOverlayCapsule(
                         if (text.isNotBlank()) leaveSupplementMode { onSupplement(text) }
                     },
                     paused = phase == AgentOverlayPhase.PAUSED,
-                )
+                ) }
             } else {
                 // 只有一件事时标题已经写着它了，不再列一遍。
                 if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
                 // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.revealRow().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
                     if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
                         val pause = phase == AgentOverlayPhase.RUNNING
@@ -248,7 +248,7 @@ internal fun AgentOverlayCapsule(
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LinkAction(EtaSymbols.Chat, R.string.overlay_open_conversation_short, onOpenConversation)
                     LinkAction(EtaSymbols.Visibility, R.string.task_notice_view, onOpenPreview)
                 }
@@ -310,7 +310,7 @@ internal fun AgentOverlayCapsule(
                 }
                 .capsuleMargin().then(pageSwipe)
                 .testTag(TASK_CAPSULE_TAG)
-                .capsuleSurface(attention),
+                .capsuleSurface(attention) { expansion.value },
             header = { opened ->
                 CapsuleHeader(
                     ring = ring,
@@ -366,7 +366,7 @@ private fun <T> heldUnless(live: Boolean, value: T): T {
 internal fun CalibrateHint(onClick: () -> Unit) {
     Text(stringResource(R.string.island_calibrate_hint), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
+        modifier = Modifier.revealRow().fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
 }
 
 /** 计划走到第几步：一格一步，走过的填满，正在走的那格半填。步数太多时画成一条。 */
@@ -374,7 +374,7 @@ internal fun CalibrateHint(onClick: () -> Unit) {
 private fun PlanSteps(current: Int, total: Int) {
     val colors = EtaTheme.colors
     val gap = if (total <= 12) 3.dp else 0.dp
-    Row(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
+    Row(Modifier.revealRow().fillMaxWidth().height(4.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
         repeat(total.coerceAtMost(48)) { index ->
             val step = if (total <= 48) index + 1 else (index + 1) * total / 48
             Box(Modifier.weight(1f).height(4.dp).clip(if (gap > 0.dp) CircleShape else androidx.compose.ui.graphics.RectangleShape)
@@ -406,7 +406,7 @@ private fun ThoughtLine(thought: String) {
         maxLines = 1,
         // 起始端省略：保留尾部最新的推理，像滚动字幕一样向前推进。
         overflow = TextOverflow.StartEllipsis,
-        modifier = Modifier.graphicsLayer { this.alpha = alpha },
+        modifier = Modifier.revealRow().graphicsLayer { this.alpha = alpha },
     )
 }
 
@@ -418,7 +418,7 @@ private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, 
         tasks.forEach { task ->
             val chosen = task.id == selectedTaskId
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.RadioButton) { onSelectTask(task.id) }
+                Modifier.revealRow().fillMaxWidth().clickable(role = Role.RadioButton) { onSelectTask(task.id) }
                     .semantics { selected = chosen }
                     .heightIn(min = 48.dp).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,

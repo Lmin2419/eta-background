@@ -136,7 +136,7 @@ internal fun TaskIsland(
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
-    val expansion = animateFloatAsState(if (expanded) 1f else 0f, if (expanded) motion.drop() else motion.calm(), label = "island_expansion",
+    val expansion = animateFloatAsState(if (expanded) 1f else 0f, motion.unfold(expanded), label = "island_expansion",
         finishedListener = { value -> if (value == 0f) onCollapsedSettled() })
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
@@ -225,9 +225,11 @@ internal fun TaskIsland(
                 },
                 {
                     // 收着时只排好、不画，读屏也读不到。
-                    if (showing || warm) Column(if (showing) Modifier else Modifier.clearAndSetSemantics { }) {
-                        IslandCardHead(copy, attention, swipe, taskInk) { toggle() }
-                        body()
+                    if (showing || warm) RevealRegion({ h -> h * CapsuleGrowth.height(expansion.value) }) { anchor ->
+                        Column(if (showing) anchor else anchor.clearAndSetSemantics { }) {
+                            IslandCardHead(copy, attention, swipe, taskInk) { toggle() }
+                            body()
+                        }
                     }
                 },
             ),
@@ -297,7 +299,7 @@ internal fun TaskIsland(
                         val dy = if (bounds == null) 0f else bounds.top + (minOf(bounds.height, spoken.height.toFloat()) - spoken.height) / 2 - at.top
                         translationY = dy
                         alpha = if (bounds == null) 0f else
-                            ((lineShown.value - 0.6f) / 0.35f).coerceIn(0f, 1f) * (1f - expansion.value * 3f).coerceIn(0f, 1f)
+                            ((lineShown.value - 0.6f) / 0.35f).coerceIn(0f, 1f) * (1f - expansion.value * 6f).coerceIn(0f, 1f)
                         clip = true
                         this.shape = if (bounds == null) RectangleShape else DropClip(bounds.translate((middle - x).toFloat(), -y - dy), now.radius)
                     }
@@ -309,7 +311,7 @@ internal fun TaskIsland(
                     it.placeWithLayer(at.topLeft) {
                         val now = shape.value
                         val bounds = now.drop
-                        alpha = if (bounds == null) 0f else motion.islandContent(expansion.value)
+                        alpha = if (bounds == null || expansion.value == 0f) 0f else 1f
                         clip = true
                         if (bounds != null) {
                             val grown = (bounds.width / card.width).coerceIn(0.1f, 1f)
@@ -360,7 +362,7 @@ private fun IslandDots(ink: Color, moving: Boolean) {
 private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
     val colors = EtaTheme.colors
     Row(
-        Modifier.fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
+        Modifier.revealRow().fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
             .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
