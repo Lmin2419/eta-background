@@ -40,3 +40,10 @@
 - 10 个种子分别限时 300 秒，只跑离线测试包。会话、终端和浏览器各反复进出 30 次，记录 PSS、native 和窗口数。出于隐私不上传原始堆，预览窗及对象留存尚未补全。
 - YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A7 在模拟器上采样启动与长对话 Profile — 部分
+
+- 提交 [95a250e](https://github.com/Lmin2419/eta-background/commit/95a250e8a8c51d39003680463ecbc4280cf2e15d)
+- 独立 benchmark 变体采启动、500 条会话、滚动和设置/任务入口，再比较 None 与 Require 已打包规则。只作模拟器相对比较。留给 B 合并时审核 android36-profile 的规则再放 app/src/main/generated/baselineProfiles/baseline-prof.txt，当前没有可认领的新实测规则。
+- YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
