@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -119,41 +121,37 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
             state.tasksRunning to stringResource(R.string.hub_me_tasks_running),
             state.desktopToday to stringResource(R.string.hub_me_today_desktop),
         )
-        // 大字号时三格并排放不下，说明会被从词中间拆开（21 号 C1）：改成一格一行，数字在前、说明在后。
-        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                stats.forEach { (value, label) -> StatLine(value, label) }
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                stats.forEach { (value, label) -> Stat(value, label, Modifier.weight(1f)) }
+        // One continuous inset. On a narrow cover display keep the numbers in a single column.
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken)) {
+            if (maxWidth < 284.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    stats.forEach { (value, label) -> StatLine(value, label) }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    stats.forEachIndexed { index, (value, label) ->
+                        if (index > 0) Spacer(Modifier.width(1.dp).height(28.dp).background(EtaTheme.colors.outline))
+                        Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
+                            Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Stat(value: Int, label: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
-    Column(modifier.clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken)
-        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-        .padding(horizontal = 10.dp, vertical = 8.dp)) {
-        Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
-        Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
 private fun StatLine(value: Int, label: String) {
     Row(
-        Modifier.fillMaxWidth().clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, modifier = Modifier.weight(1f))
         Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary,
-            modifier = Modifier.padding(end = 12.dp))
-        Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+            modifier = Modifier.padding(start = 12.dp))
     }
 }
 
-/** 系统字号调到这个倍数以上按「大字号」排版。 */
 private const val LARGE_FONT_SCALE = 1.3f
