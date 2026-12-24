@@ -1,0 +1,48 @@
+name: Eta disposable Android
+on:
+  push:
+    branches: [codex36/a]
+permissions:
+  contents: read
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [launch]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Build debug
+        run: |
+          bash etax/embed_engine.sh
+          ./gradlew --no-daemon :app:assembleDebug
+      - name: Enable hosted KVM
+        run: |
+          test -c /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          sudo setfacl -m u:"$(whoami)":rw /dev/kvm
+          echo "SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.SDK }}/system-images/android-36/google_apis/x86_64
+            ${{ runner.temp }}/eta-smoke-avd
+          key: smoke-36-v2-${{ runner.os }}-${{ hashFiles('etax/engine/smoke/avd.sh') }}
+      - name: Boot and run ${{ matrix.suite }}
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: bash etax/engine/smoke/avd.sh app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: android36-${{ matrix.suite }}-${{ github.run_attempt }}
+          path: build/engine-smoke
+          retention-days: 7
