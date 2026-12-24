@@ -273,6 +273,15 @@ internal fun CapsuleHeader(
 @Composable
 internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
     val colors = EtaTheme.colors
+    if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
+        val motion = EtaTheme.motion
+        val finish = remember(status) { androidx.compose.animation.core.Animatable(if (motion.reduceMotion) 1f else 0f) }
+        androidx.compose.runtime.LaunchedEffect(finish) { finish.animateTo(1f, motion.calm()) }
+        io.github.mangi.eta.ui.components.StepTrack(Modifier.size(18.dp),
+            if (status == TaskVisualStatus.Success) colors.textPrimary else colors.danger,
+            status == TaskVisualStatus.Failed, { 0f }, { finish.value })
+        return
+    }
     if (status != TaskVisualStatus.Running) {
         StatusRing(status, Modifier.semantics { }, size = 18.dp, contentDescription = null)
         return

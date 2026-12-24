@@ -170,7 +170,7 @@ internal fun ModelProviderDetailScreen(
                     onSelectedIndexChange = { currentTab = it },
                     modifier = Modifier.padding(
                         horizontal = sidePadding + EtaPreferenceDefaults.SidePadding,
-                        vertical = 8.dp,
+                        vertical = 12.dp,
                     ),
                 )
             }
@@ -317,6 +317,7 @@ private fun ProviderConfigTab(
             contentPadding = PaddingValues(
                 start = contentSidePadding,
                 end = contentSidePadding,
+                bottom = 24.dp,
             ),
             overscrollEffect = null,
         ) {

@@ -43,7 +43,6 @@ import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -103,7 +102,7 @@ internal object AgentConversationStore {
     }
 
     fun load(context: Context, initialSelection: InitialSelection = InitialSelection.Persisted): Snapshot =
-        runBlocking { loadAsync(context, initialSelection) }
+        io.github.mangi.eta.data.db.LegacySnapshotRead.await { loadAsync(context, initialSelection) }
 
     suspend fun loadAsync(
         context: Context,
