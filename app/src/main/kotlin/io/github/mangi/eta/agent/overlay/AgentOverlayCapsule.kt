@@ -3,6 +3,8 @@ package io.github.mangi.eta.agent.overlay
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -252,15 +254,31 @@ internal fun AgentOverlayCapsule(
             }
         }
     }
+    val pageSwipe = if (tasks.size < 2) Modifier else Modifier.pointerInput(tasks, selectedTaskId) {
+        var dx = 0f
+        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+            if (kotlin.math.abs(dx) >= 24.dp.toPx()) {
+                val current = tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0)
+                onSelectTask(tasks[(current + if (dx < 0) 1 else -1).mod(tasks.size)].id)
+            }
+        }) { change, delta -> dx += delta; change.consume() }
+    }
+    var retired by androidx.compose.runtime.remember(selectedTaskId, visualStatus, island) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(visualStatus, expanded, selectedTaskId) {
+        if (visualStatus == TaskVisualStatus.Success && !expanded) {
+            kotlinx.coroutines.delay(motion.islandHoldMillis)
+            retired = island != null
+        }
+    }
     val ring: @Composable () -> Unit = {
-        CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+        if (!fullscreen && !retired) CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
     }
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen || retired, pageSwipe = pageSwipe,
             onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -282,7 +300,7 @@ internal fun AgentOverlayCapsule(
                     }
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }
-                .capsuleMargin()
+                .capsuleMargin().then(pageSwipe)
                 .testTag(TASK_CAPSULE_TAG)
                 .capsuleSurface(attention),
             header = { opened ->

@@ -3,6 +3,7 @@ package io.github.mangi.eta
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.mangi.eta.ui.navigation.rowFrame
 import android.os.Bundle
+import io.github.mangi.eta.agent.overlay.*
 import android.widget.SeekBar
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,6 +53,10 @@ internal class Scene(
 }
 
 internal val scenes = listOf(
+    Scene("island-ask") { p -> IslandSample(3, p) },
+    Scene("island-close") { p -> IslandSample(2, p) },
+    Scene("island-open") { p -> IslandSample(1, p) },
+    Scene("island-birth") { p -> IslandSample(0, p) },
     Scene("failed") { p -> StepTrack(Modifier.size(44.dp), EtaTheme.colors.textPrimary, true, p, p) },
     Scene("done") { p -> StepTrack(Modifier.size(44.dp), EtaTheme.colors.textPrimary, false, p, p) },
     Scene("reply") { p -> ReplyMark(Modifier.size(42.dp), p, p) },
@@ -140,5 +145,20 @@ private fun Scrub(label: Int, read: () -> Float, change: (Float) -> Unit) {
             }
         }, update = { it.contentDescription = name; it.progress = (1000 * read()).toInt() },
             modifier = Modifier.weight(1f).height(44.dp))
+    }
+}
+
+@Composable
+private fun IslandSample(index: Int, read: () -> Float) {
+    val colors = EtaTheme.colors
+    val path = remember { androidx.compose.ui.graphics.Path() }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val p = read().coerceIn(0f,1f)
+        val w = (size.width * .8f).toInt()
+        val plan = IslandPlan(0,0,0,12,24,24,34,w,1f)
+        val card = androidx.compose.ui.unit.IntSize(w, (size.height - 40f).toInt().coerceAtLeast(1))
+        val form = plan.shape(36, if (index == 0) p else 1f, card.copy(width = w/2, height = 30),
+            if (index == 3) p else 0f, card, when(index) { 1 -> p; 2 -> 1-p; else -> 0f }, 20f)
+        drawIsland(form, center.x, colors.island, colors.outline, path)
     }
 }

@@ -80,6 +80,9 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val bodyDelayFraction get() = 60f / 370f
     val pageOpenMillis get() = if (reduceMotion) 0 else 370
 
+    val islandHoldMillis get() = 1200L
+    fun islandContent(p: Float) = if (reduceMotion) p else ((p - .32f) / .58f).coerceIn(0f, 1f)
+
     companion object {
         const val PageReturn = 1000f
         val Default = EtaMotion()
