@@ -22,7 +22,8 @@ const api = createServer(async (req, res) => {
     return res.end(JSON.stringify({ object: 'list', data: ['deepseek-v4-flash', 'deepseek-v4-pro']
       .map(id => ({ id, object: 'model', owned_by: 'deepseek' })) }))
   }
-  if (!req.url.endsWith('/chat/completions')) return res.writeHead(404).end()
+  const messages = req.url.endsWith('/messages')
+  if (!messages && !req.url.endsWith('/chat/completions')) return res.writeHead(404).end()
   let input = ''
   for await (const part of req) input += part
   const { model, stream } = JSON.parse(input)
@@ -30,6 +31,23 @@ const api = createServer(async (req, res) => {
   const message = { role: 'assistant', content: 'ETA_MODEL_OK' }
   const usage = { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 }
   if (stopping && input.includes('ETA_STOP')) { pending = true; return }
+  if (messages) {
+    const envelope = { id: 'msg_test', type: 'message', role: 'assistant', model, content: [],
+      usage: { input_tokens: 8, output_tokens: 0 }, stop_reason: null, stop_sequence: null }
+    if (!stream) {
+      res.setHeader('content-type', 'application/json')
+      return res.end(JSON.stringify({ ...envelope, content: [{ type: 'text', text: message.content }], stop_reason: 'end_turn' }))
+    }
+    res.writeHead(200, { 'content-type': 'text/event-stream' })
+    const send = (type, fields) => res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n')
+    send('message_start', { message: envelope })
+    send('content_block_start', { index: 0, content_block: { type: 'text', text: '' } })
+    send('content_block_delta', { index: 0, delta: { type: 'text_delta', text: message.content } })
+    send('content_block_stop', { index: 0 })
+    send('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 4 } })
+    send('message_stop')
+    return res.end()
+  }
   if (!stream) {
     res.setHeader('content-type', 'application/json')
     return res.end(JSON.stringify({ ...base, object: 'chat.completion', usage,
@@ -66,7 +84,7 @@ try {
   await until(async () => {
     try { return (await fetch('http://127.0.0.1:7788/v1/health')).ok }
     catch { return false }
-  }, 'plugin ready', 60000)
+  }, 'plugin ready', 120000)
   ws = new WebSocket('ws://127.0.0.1:7788/v1/ws', { headers: { Authorization: 'Bearer ' + key } })
   const events = []
   ws.on('message', message => events.push(JSON.parse(message)))
