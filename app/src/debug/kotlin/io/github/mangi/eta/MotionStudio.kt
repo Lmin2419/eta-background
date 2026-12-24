@@ -23,6 +23,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.ui.app.AgentAppTheme
+import io.github.mangi.eta.ui.app.hub.HubTab
+import io.github.mangi.eta.ui.app.hub.TabInk
 import io.github.mangi.eta.ui.components.*
 import io.github.mangi.eta.ui.theme.*
 import top.yukonga.miuix.kmp.basic.Text
@@ -59,6 +61,12 @@ internal val scenes = listOf(
                 size.width*i/32f, size.width, size.height, p(), 0f)) }
         } },
     Scene("empty") { p -> ReplyMark(Modifier.size(64.dp).graphicsLayer { scaleX = p(); scaleY = scaleX }, p, { 0f }) },
+    Scene("tab", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TabInk(HubTab.Chat, Modifier.size(36.dp)) { 1f - p() }
+            TabInk(HubTab.Tasks, Modifier.size(36.dp), p)
+        }
+    },
     Scene("favorite", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
         ActionStroke(StrokeKind.Favorite, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
     },
