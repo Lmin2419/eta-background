@@ -52,6 +52,9 @@ internal class Scene(
 }
 
 internal val scenes = listOf(
+    Scene("failed") { p -> StepTrack(Modifier.size(44.dp), EtaTheme.colors.textPrimary, true, p, p) },
+    Scene("done") { p -> StepTrack(Modifier.size(44.dp), EtaTheme.colors.textPrimary, false, p, p) },
+    Scene("reply") { p -> ReplyMark(Modifier.size(42.dp), p, p) },
     Scene("conversation") { p ->
         Box(Modifier.fillMaxSize().graphicsLayer {
             rowFrame(androidx.compose.ui.geometry.Rect(16f, size.height * .6f, size.width - 16f, size.height * .85f), p())

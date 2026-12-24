@@ -763,39 +763,36 @@ private fun AgentMessageBlock(
             ),
     ) {
         if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-        when {
-            message.content.isBlank() && message.isStreaming -> {
-                AITypingIndicator(
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            streamingState != null && !revealComplete -> {
-                StreamingMarkdown(
-                    state = streamingState,
-                    content = message.content,
-                    isStreaming = message.isStreaming,
-                    tone = MarkdownTone.Answer,
-                    onRevealCompleteChange = { streamingRevealComplete = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            message.renderMarkdown -> {
-                AnswerTextSelection(enabled = !showMessageActions) {
-                    StaticMarkdown(
+        FirstWord(message.content.isBlank() && message.isStreaming) {
+            when {
+                streamingState != null && !revealComplete -> {
+                    StreamingMarkdown(
+                        state = streamingState,
                         content = message.content,
+                        isStreaming = message.isStreaming,
                         tone = MarkdownTone.Answer,
-                        parsed = completedDocument,
+                        onRevealCompleteChange = { streamingRevealComplete = it },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-            }
-            message.content.isNotBlank() -> {
-                AnswerTextSelection(enabled = !showMessageActions) {
-                    Text(
-                        text = message.content,
-                        style = if (assistantOverlay) EtaTheme.type.body.copy(fontSize = EtaTypography.subhead.fontSize, lineHeight = EtaTypography.body.lineHeight) else MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
+                message.renderMarkdown -> {
+                    AnswerTextSelection(enabled = !showMessageActions) {
+                        StaticMarkdown(
+                            content = message.content,
+                            tone = MarkdownTone.Answer,
+                            parsed = completedDocument,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                message.content.isNotBlank() -> {
+                    AnswerTextSelection(enabled = !showMessageActions) {
+                        Text(
+                            text = message.content,
+                            style = if (assistantOverlay) EtaTheme.type.body.copy(fontSize = EtaTypography.subhead.fontSize, lineHeight = EtaTypography.body.lineHeight) else MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
