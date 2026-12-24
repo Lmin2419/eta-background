@@ -7,4 +7,5 @@
     <string name="desk37_search">Session search is disabled on the computer. Titles still work.</string>
     <string name="desk37_details">Computer response</string>
     <string name="desk37_copy">Copy details</string>
+    <string name="desk37_plugin">Update dsh-bridge on the computer to use this feature. Quit DSH, run the desktop plugin installer, then reopen DSH.</string>
 </resources>

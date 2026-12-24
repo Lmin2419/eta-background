@@ -7,4 +7,5 @@
     <string name="desk37_search">电脑上没有开启会话搜索，仍可按标题查找。</string>
     <string name="desk37_details">电脑返回的详情</string>
     <string name="desk37_copy">复制详情</string>
+    <string name="desk37_plugin">电脑上的插件要更新。退出 DSH，运行桌面端插件安装脚本后重新打开 DSH。</string>
 </resources>

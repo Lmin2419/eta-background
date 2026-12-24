@@ -245,6 +245,7 @@ internal fun DesktopSessionsScreen(
         onOpenSession = onOpenSession,
         onOpenSettings = onOpenSettings,
         schedulesSummary = schedulesSummary,
+        upgradeSchedule = connected && desktopNeedsDeskUpgrade(server?.version) && server?.supports("schedule") != true,
         onOpenSchedules = onOpenSchedules,
         onCreate = ::create,
         onRetry = DesktopBridge::retry,
@@ -303,6 +304,7 @@ internal fun DesktopSessionsContent(
     onMore: (DesktopSessionRow) -> Unit = {},
     /** 定时任务入口行的摘要；为空时不显示（未连接或插件太旧）。 */
     schedulesSummary: String? = null,
+    upgradeSchedule: Boolean = false,
     onOpenSchedules: () -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -381,12 +383,13 @@ internal fun DesktopSessionsContent(
                 DesktopFailureDetails(searchFailure)
             }
         }
-        if (schedulesSummary != null && query.isEmpty()) {
+        if ((schedulesSummary != null || upgradeSchedule) && query.isEmpty()) {
             item(key = "schedules") {
                 io.github.mangi.eta.ui.components.EtaPreferenceGroup {
                     io.github.mangi.eta.ui.components.EtaArrowPreference(
                         title = stringResource(R.string.desktop_schedule_title),
-                        summary = schedulesSummary,
+                        summary = if (upgradeSchedule) stringResource(R.string.desk37_plugin) else schedulesSummary,
+                        enabled = !upgradeSchedule,
                         startAction = {
                             Icon(EtaSymbols.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),
                                 tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)

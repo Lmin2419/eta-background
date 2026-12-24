@@ -5,6 +5,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DesktopFailure37Test {
+    @Test fun missingHostServicesDoNotImplyAnOutdatedPlugin() {
+        assertTrue(desktopNeedsDeskUpgrade("0.9.0"))
+        assertFalse(desktopNeedsDeskUpgrade("1.1.1"))
+        assertFalse(desktopNeedsDeskUpgrade(null))
+    }
+
     @Test fun serverSearchAndSanitizedErrorAreActionable() {
         assertEquals(DesktopFailureHint.Search, desktopFailureHint("gateway/internal", "session search is unavailable: missing plugin"))
         val scrub = io.github.mangi.eta.agent.remote.safeDesktopError(

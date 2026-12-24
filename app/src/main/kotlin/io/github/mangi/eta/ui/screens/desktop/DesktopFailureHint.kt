@@ -61,3 +61,8 @@ internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.Deskt
         }
     }
 }
+
+// File browsing, ledger and schedules shipped in plugin 1.0. Missing features on newer plugins
+// can be due to the host profile itself, so do not ask users to update an already current plugin.
+internal fun desktopNeedsDeskUpgrade(version: String?): Boolean =
+    version?.removePrefix("v")?.substringBefore('.')?.toIntOrNull() == 0

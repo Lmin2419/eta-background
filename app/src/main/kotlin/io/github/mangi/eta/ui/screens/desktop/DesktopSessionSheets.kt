@@ -292,12 +292,12 @@ internal fun DesktopSessionSheet(
                         }
                         controls.ledger?.let { summary ->
                             io.github.mangi.eta.ui.components.EtaArrowPreference(
-                                title = stringResource(R.string.desktop_ledger_title), summary = summary, onClick = controls.onLedger,
+                                title = stringResource(R.string.desktop_ledger_title), summary = summary, enabled = !controls.upgradeLedger, onClick = controls.onLedger,
                             )
                         }
                         controls.files?.let { summary ->
                             io.github.mangi.eta.ui.components.EtaArrowPreference(
-                                title = stringResource(R.string.desktop_files_title), summary = summary, onClick = controls.onFiles,
+                                title = stringResource(R.string.desktop_files_title), summary = summary, enabled = !controls.upgradeFiles, onClick = controls.onFiles,
                             )
                         }
                     }
@@ -408,6 +408,8 @@ internal data class DesktopControlRows(
     val onLedger: () -> Unit = {},
     val files: String? = null,
     val onFiles: () -> Unit = {},
+    val upgradeFiles: Boolean = false,
+    val upgradeLedger: Boolean = false,
 ) {
     val any: Boolean get() = permission != null || planOn != null || goal != null || jobs != null
     val anyDesk: Boolean get() = team != null || context != null || ledger != null || files != null
