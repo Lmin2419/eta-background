@@ -118,14 +118,32 @@ internal interface RuntimeRunDao : ChunkedTextDao {
     @Query("SELECT * FROM runtime_archive_runs WHERE archive_run_id = :archiveRunId")
     suspend fun archivedRunRow(archiveRunId: String): RuntimeArchiveRunEntity?
 
-    @Query("SELECT * FROM runtime_archive_events WHERE archive_run_id = :archiveRunId ORDER BY sort_index ASC")
-    suspend fun archivedEventRows(archiveRunId: String): List<RuntimeArchiveEventEntity>
+    // The unique (archive_run_id, sort_index) index also handles sparse imported histories.
+    @Query("SELECT * FROM runtime_archive_events WHERE archive_run_id = :archiveRunId AND sort_index > :after ORDER BY sort_index ASC LIMIT 32")
+    suspend fun archivedEventRowsPage(archiveRunId: String, after: Long): List<RuntimeArchiveEventEntity>
+
+    @Transaction
+    suspend fun archivedEventRows(archiveRunId: String): List<RuntimeArchiveEventEntity> =
+        readArchivedEvents(archiveRunId, restore = false)
+
+    suspend fun readArchivedEvents(archiveRunId: String, restore: Boolean): List<RuntimeArchiveEventEntity> {
+        val result = mutableListOf<RuntimeArchiveEventEntity>()
+        var after = Long.MIN_VALUE
+        while (true) {
+            val page = archivedEventRowsPage(archiveRunId, after)
+            for (event in page) {
+                result += if (restore) event.copy(eventJson = restoreText(
+                    "runtime_archive_runs", event.archiveRunId, "event:${event.sortIndex}", event.eventJson,
+                )) else event
+            }
+            if (page.size < 32) return result
+            after = page.last().sortIndex.toLong()
+        }
+    }
 
     @Transaction
     suspend fun archivedRun(archiveRunId: String): RuntimeArchiveRunWithEvents? = archivedRunRow(archiveRunId)?.let { row ->
-        RuntimeArchiveRunWithEvents(restoreArchivedRun(row), archivedEventRows(archiveRunId).map { event ->
-            event.copy(eventJson = restoreText("runtime_archive_runs", event.archiveRunId, "event:${event.sortIndex}", event.eventJson))
-        })
+        RuntimeArchiveRunWithEvents(restoreArchivedRun(row), readArchivedEvents(archiveRunId, restore = true))
     }
 
     @Upsert
