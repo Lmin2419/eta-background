@@ -18,6 +18,7 @@ git merge --no-edit origin/codex36/k origin/codex36/b origin/codex36/g
 git push -u origin codex36/2-<块号>
 ```
 
+- 合并已试过，没有冲突，但合在一起还没有编译过。**先跑一次 `./gradlew :app:compileDebugKotlin`**，编不过就按最小改动修好，写进记录，再开工。
 - **先推分支再干活，推上去就算认领。** 远端已经有 `codex36/2-<块号>`，说明有人在做，换下一个没人认领的；八块都有人做了，就从自己最熟的一块里挑第 6 节的活，分支叫 `codex36/2-<块号>b`。
 - `codex36/k`、`codex36/b`、`codex36/g` 从现在起不再推送。
 - 在一个窗口里开子代理时，每个子代理用自己的 `git worktree`，Gradle 排队跑，一次只跑一个。
