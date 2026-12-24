@@ -111,10 +111,8 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
     }
 
     val taskContent: LazyListScope.() -> Unit = {
-        item(key = "description") {
-            Text(stringResource(R.string.common_tasks_description),
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        if (store.tasks.isNotEmpty()) item(key = "description") {
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.common_tasks_description))
         }
         if (store.loadFailed) {
             item(key = "error") {
@@ -126,8 +124,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
             item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
         } else if (store.tasks.isEmpty()) {
             item(key = "empty") {
-                ListEmptyState(title = stringResource(if (store.busy) R.string.common_tasks_loading else R.string.common_tasks_empty),
-                    summary = stringResource(R.string.common_tasks_empty_hint), icon = EtaSymbols.Bookmark,
+                ListEmptyState(title = stringResource(R.string.common_tasks_empty), icon = EtaSymbols.Bookmark,
                     action = { EtaButton(stringResource(R.string.common_tasks_create), { edit(null) }, enabled = editable, kind = EtaButtonKind.Primary) })
             }
         }

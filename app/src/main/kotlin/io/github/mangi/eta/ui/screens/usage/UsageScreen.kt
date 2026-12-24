@@ -96,8 +96,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
             }
         }
         item(key = "note") {
-            Text(stringResource(R.string.usage_note), Modifier.padding(horizontal = 28.dp).padding(bottom = 24.dp),
-                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.usage_note))
         }
     }
 

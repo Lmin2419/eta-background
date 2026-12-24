@@ -134,7 +134,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
                 text = stringResource(R.string.scheduled_intro),
                 style = EtaTheme.type.subhead,
                 color = EtaTheme.colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
         }
     } else {
@@ -172,12 +172,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     }
     if (tasks.isNotEmpty()) {
         item(key = "hint") {
-            Text(
-                text = stringResource(R.string.scheduled_intro),
-                style = EtaTheme.type.caption,
-                color = EtaTheme.colors.textTertiary,
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp),
-            )
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.scheduled_intro))
         }
     }
 }

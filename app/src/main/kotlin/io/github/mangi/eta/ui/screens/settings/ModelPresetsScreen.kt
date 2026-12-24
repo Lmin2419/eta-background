@@ -84,9 +84,8 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        item(key = "hint") {
-            Text(stringResource(R.string.model_presets_hint), style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary,
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+        if (presets.isNotEmpty()) item(key = "hint") {
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.model_presets_hint))
         }
     }
 }

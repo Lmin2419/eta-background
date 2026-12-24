@@ -3,7 +3,6 @@ package io.github.mangi.eta.ui.voice
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -32,7 +30,6 @@ import io.github.mangi.eta.ui.components.StatusSuccess
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import io.github.mangi.eta.ui.components.EtaFormField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -84,12 +81,7 @@ internal fun SpeechLoadingState(failure: String?, onBack: () -> Unit) {
     if (failure != null) {
         ListEmptyState(title = failure, icon = EtaSymbols.Error, action = { EtaButton(stringResource(R.string.action_back), onBack) })
     } else {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            InfiniteProgressIndicator(size = 24.dp)
-        }
+        io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
     }
 }
 

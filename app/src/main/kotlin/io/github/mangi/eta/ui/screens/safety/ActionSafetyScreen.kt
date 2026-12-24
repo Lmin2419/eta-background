@@ -84,7 +84,7 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
             }
         }
         item(key = "confirm_note") {
-            Text(stringResource(R.string.safety_confirm_note), Modifier.padding(horizontal = 28.dp).padding(bottom = 16.dp),
+            Text(stringResource(R.string.safety_confirm_note), Modifier.padding(horizontal = 32.dp).padding(bottom = 16.dp),
                 style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         }
         item(key = "apps") {
@@ -106,7 +106,7 @@ internal fun ActionSafetyScreen(onBack: () -> Unit, installedApps: (Context) -> 
             Text(
                 listOfNotNull(stringResource(R.string.safety_apps_note),
                     hiddenDefaults.takeIf { it > 0 }?.let { stringResource(R.string.safety_apps_hidden_defaults, it) }).joinToString("\n"),
-                Modifier.padding(horizontal = 28.dp).padding(bottom = 24.dp),
+                Modifier.padding(horizontal = 32.dp).padding(bottom = 24.dp),
                 style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary,
             )
         }
