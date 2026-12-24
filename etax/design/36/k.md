@@ -204,3 +204,10 @@
 - 旧产物 device-mode-screens #17740466595，page-Browser.png。巡检截到宿主页，地址栏代码中横向留白偏少。导航区高度 52→56、命中区保持 44，地址与导航图标统一留白。BrowserAddressBar.kt 为选中页，未改入口与行为。
 - 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K复核 修正多选分支与绘图坐标容器 — 部分
+
+- 提交 [8babe52](https://github.com/Lmin2419/eta-background/commit/8babe52cb0dcec7f64fd5a3c5e7994a05ae91754)
+- 编译发现 Offset 是内联类，不能用作可变长参数，改用 List。多选标记使用动画后，原图标的 else 分支改为独立条件。无跨线。
+- 此前 K9 构建报上述两错，已启动 K 全线定向复验，最终状态以本次 CI 为准。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
