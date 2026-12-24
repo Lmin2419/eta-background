@@ -317,3 +317,11 @@
 | ui/voice/SpeechControls.kt:451 | 循环 | 需跟踪调用者 |
 | ui/voice/SpeechControls.kt:737 | 循环 | 需跟踪调用者 |
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B7 冻结 v40 结构并验证升级回滚 — 部分
+
+- 提交 [c5e8ba6](https://github.com/Lmin2419/eta-background/commit/c5e8ba6fcc1f23f33342a781bb52478c86d5c945)
+- 开启 schema 导出。用外部 Gradle init 脚本给 Room 指定输出目录，KSP 通过，21 张表，v40 identityHash 与起点一致。app/schemas 放 KSP 快照，按表换行，JSON 解析后逐字段相等。
+- EtaDatabaseMigrationTest 在原 v6 夹具上先升至 39，再模拟升 40 时磁盘满，检查回滚、旧行和重新打开。定向测试启动，未完成每档数据、系统中断与恢复提示验收。
+- 留给合并：G 线 app/build.gradle.kts 配置 room.schemaLocation，B 不动构建脚本。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
