@@ -30,6 +30,31 @@ internal fun widgetTasks(cards: List<TaskNotificationState>): WidgetTasks {
         task?.paused == true, task?.plan?.current, task?.plan?.total)
 }
 
+internal fun widgetVoiceLaunch(context: Context): Intent =
+    Intent(context, io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity::class.java)
+        .setAction(Intent.ACTION_ASSIST)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+// Limit the query at the database rather than fetching previews, archives or pinned conversations.
+// recentWidgetConversations limits results to two and recentLauncherConversations sorts by pins.
+private fun widgetHistory(context: Context): kotlinx.coroutines.flow.Flow<List<io.github.mangi.eta.data.db.LauncherConversation>> {
+    val db = io.github.mangi.eta.data.db.EtaDatabase.get(context)
+    return db.invalidationTracker.createFlow("conversations").map {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            db.openHelper.readableDatabase.query(
+                "SELECT id, substr(title, 1, 80) FROM conversations " +
+                    "WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY updated_at DESC, id LIMIT 3"
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(io.github.mangi.eta.data.db.LauncherConversation(cursor.getString(0), cursor.getString(1).orEmpty()))
+                    }
+                }
+            }
+        }
+    }.distinctUntilChanged()
+}
+
 internal fun widgetLaunch(context: Context, conversationId: String? = null): Intent =
     Intent(context, MainActivity::class.java).apply {
         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -51,7 +76,7 @@ internal object ChatWidgetUpdates {
     fun states(context: Context) = combine(
         AgentExecutionService.taskSnapshots.map(::widgetTasks).distinctUntilChanged(),
         AppearanceSettingsRepository.settingsFlow().map { widgetStyle(context, it) }.distinctUntilChanged(),
-        io.github.mangi.eta.data.db.EtaDatabase.get(context).conversationDao().recentWidgetConversations().distinctUntilChanged(),
+        widgetHistory(context),
     ) { tasks, style, recent -> tasks.copy(recent = recent) to style }
 
     suspend fun observe(context: Context) {

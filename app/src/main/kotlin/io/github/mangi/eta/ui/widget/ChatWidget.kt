@@ -67,7 +67,11 @@ internal fun widgetStyle(context: Context, appearance: AppearanceSettings): Widg
 }
 
 internal class ChatWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(DpSize(150.dp, 64.dp), DpSize(205.dp, 130.dp), DpSize(250.dp, 180.dp)))
+    // Preserve the old short strip on launchers that kept the previous minimum size.
+    override val sizeMode = SizeMode.Responsive(setOf(
+        DpSize(104.dp, 64.dp), DpSize(150.dp, 64.dp), DpSize(104.dp, 104.dp),
+        DpSize(205.dp, 112.dp), DpSize(205.dp, 130.dp), DpSize(250.dp, 180.dp), DpSize(230.dp, 248.dp),
+    ))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val states = ChatWidgetUpdates.states(context)
@@ -99,7 +103,12 @@ class ChatWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 internal fun ChatWidgetContent(tasks: WidgetTasks, style: WidgetStyle) {
     val context = LocalContext.current
-    val expanded = LocalSize.current.height >= 130.dp && LocalSize.current.width >= 205.dp
+    val size = LocalSize.current
+    val expanded = size.height >= 112.dp && size.width >= 205.dp
+    val large = expanded && size.height >= 248.dp
+    val scale = context.resources.configuration.fontScale
+    val voice = GlanceModifier.clickable(actionStartActivity(widgetVoiceLaunch(context)))
+        .semantics { contentDescription = context.getString(R.string.voice_tap_to_speak) }
     val background = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(24.dp)
         .background(ImageProvider(R.drawable.chat_widget_background), colorFilter = ColorFilter.tint(style.color { it.canvas })).padding(if (expanded) 12.dp else 8.dp)
     val compose = GlanceModifier.cornerRadius(18.dp).background(ImageProvider(R.drawable.chat_widget_input), colorFilter = ColorFilter.tint(style.color { it.input }))
@@ -107,33 +116,80 @@ internal fun ChatWidgetContent(tasks: WidgetTasks, style: WidgetStyle) {
         .semantics { contentDescription = context.getString(R.string.widget_compose) }
     if (expanded) {
         Column(background, verticalAlignment = Alignment.CenterVertically) {
-            Row(compose.fillMaxWidth().height(if (tasks.recent.isEmpty()) 48.dp else 44.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                ComposerLabel(style)
+            Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(compose.defaultWeight().fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ComposerLabel(style, iconOnly = scale >= 1.5f)
+                }
+                Spacer(GlanceModifier.width(6.dp))
+                Box(GlanceModifier.size(44.dp).cornerRadius(22.dp)
+                    .background(ImageProvider(R.drawable.chat_widget_input), colorFilter = ColorFilter.tint(style.color { it.input }))
+                    .then(voice), contentAlignment = Alignment.Center) { WidgetMic(style) }
             }
-            Spacer(GlanceModifier.height(6.dp))
+            Spacer(GlanceModifier.height(4.dp))
             TaskRow(tasks, style, compact = false, modifier = GlanceModifier.fillMaxWidth().defaultWeight())
-            if (tasks.recent.isNotEmpty()) {
+            if (large) {
+                tasks.recent.take(3).forEach { chat ->
+                    RecentWidgetRow(chat, style, GlanceModifier.fillMaxWidth().height(44.dp))
+                }
+            } else if (size.height >= 180.dp && tasks.recent.isNotEmpty() && scale < 1.5f) {
+                // Legacy 250 × 180 installation. Keep two accessible, independent touch targets.
                 Row(GlanceModifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    tasks.recent.forEach { chat ->
-                        val label = chat.title.ifBlank { context.getString(R.string.hig_widget_untitled) }
-                        Row(GlanceModifier.defaultWeight().fillMaxHeight().clickable(actionStartActivity(widgetLaunch(context, chat.id)))
-                            .semantics { contentDescription = label }.padding(horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Text(label, style = TextStyle(color = style.color { it.text }, fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
-                        }
+                    tasks.recent.take(2).forEach { chat ->
+                        RecentWidgetRow(chat, style, GlanceModifier.defaultWeight().fillMaxHeight())
                     }
                 }
             }
         }
+    } else if (size.height >= 104.dp || size.width < 150.dp) {
+        Box(background.then(voice), contentAlignment = Alignment.Center) {
+            if (tasks.count > 0) {
+                val ring = remember(tasks.currentStep, tasks.totalSteps) { progressRing(tasks.currentStep, tasks.totalSteps) }
+                Image(ImageProvider(ring), null, GlanceModifier.size(if (size.height >= 104.dp) 68.dp else 44.dp),
+                    colorFilter = ColorFilter.tint(style.color { it.accent }))
+            }
+            WidgetMic(style)
+        }
     } else {
         Row(background, verticalAlignment = Alignment.CenterVertically) {
-            val iconOnly = tasks.count > 0 || context.resources.configuration.fontScale >= 1.5f
+            val iconOnly = tasks.count > 0 || scale >= 1.5f
             Row(compose.defaultWeight().fillMaxHeight().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = if (iconOnly) Alignment.CenterHorizontally else Alignment.Start) {
                 ComposerLabel(style, iconOnly)
             }
             if (tasks.count > 0) TaskRow(tasks, style, compact = true, modifier = GlanceModifier.width(48.dp).fillMaxHeight())
         }
+    }
+}
+
+@Composable
+private fun WidgetMic(style: WidgetStyle) {
+    val microphone = remember {
+        Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).also { image ->
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                strokeWidth = 4.5f
+                strokeCap = Paint.Cap.ROUND
+                this.style = Paint.Style.STROKE
+            }
+            with(Canvas(image)) {
+                drawRoundRect(23f, 6f, 41f, 38f, 9f, 9f, paint)
+                drawArc(14f, 11f, 50f, 47f, 0f, 180f, false, paint)
+                drawLine(32f, 47f, 32f, 57f, paint)
+                drawLine(24f, 57f, 40f, 57f, paint)
+            }
+        }
+    }
+    Image(ImageProvider(microphone), null, GlanceModifier.size(26.dp), colorFilter = ColorFilter.tint(style.color { it.text }))
+}
+
+@Composable
+private fun RecentWidgetRow(chat: io.github.mangi.eta.data.db.LauncherConversation, style: WidgetStyle, modifier: GlanceModifier) {
+    val context = LocalContext.current
+    val label = chat.title.ifBlank { context.getString(R.string.hig_widget_untitled) }
+    Row(modifier.clickable(actionStartActivity(widgetLaunch(context, chat.id)))
+        .semantics { contentDescription = label }.padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = TextStyle(color = style.color { it.text }, fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
     }
 }
 
@@ -156,7 +212,9 @@ private fun TaskRow(tasks: WidgetTasks, style: WidgetStyle, compact: Boolean, mo
         tasks.currentStep != null && tasks.totalSteps != null -> context.getString(R.string.widget_step, tasks.currentStep, tasks.totalSteps)
         else -> context.getString(R.string.widget_running, tasks.count)
     }
-    val roomForDetail = LocalSize.current.height.value - 78 >= 36 * context.resources.configuration.fontScale
+    val recentSpace = if (LocalSize.current.height >= 248.dp) tasks.recent.size.coerceAtMost(3) * 44
+        else if (LocalSize.current.height >= 180.dp && tasks.recent.isNotEmpty()) 44 else 0
+    val roomForDetail = LocalSize.current.height.value - 72 - recentSpace >= 36 * context.resources.configuration.fontScale
     val title = tasks.title.ifBlank { context.getString(R.string.widget_running, tasks.count) }
     val action = tasks.conversationId?.takeIf { it.isNotBlank() }?.let {
         GlanceModifier.clickable(actionStartActivity(widgetLaunch(context, it)))
