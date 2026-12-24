@@ -15,7 +15,6 @@ internal fun recoverySmoke(app: Application, suite: String) {
     val source = AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE
     val partial = "我已经整理了第一项"
     if (suite == "lossTool" || suite == "lossText") {
-        SystemClock.sleep(3000) // Let the previous startup recovery scan finish before creating a new entry.
         val prompt = "离线恢复测试 $suite"
         val request = AgentRuntimeWire.RunRequest(
             runId = suite, prompt = prompt,

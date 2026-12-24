@@ -106,7 +106,16 @@ class SmokeDriver : Instrumentation() {
     override fun onStart() {
         try {
             check(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.MODEL.contains("sdk"))
-            if (args.getString("suite") in listOf("pages", "stress")) {
+            val suite = checkNotNull(args.getString("suite"))
+            if (suite == "lossTool" || suite == "lossText") {
+                // The synthetic writer has no registered run. A parallel MainActivity startup
+                // would consume the checkpoint before the shell could interrupt this process.
+                // Only the subsequent real relaunch should start recovery.
+                waitForIdleSync()
+                recoverySmoke(targetContext.applicationContext as Application, suite)
+                error("Checkpoint writer returned before process loss")
+            }
+            if (suite in listOf("pages", "stress")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -117,12 +126,12 @@ class SmokeDriver : Instrumentation() {
             }
             host = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
-            when (args.getString("suite")) {
+            when (suite) {
                 "overlay" -> overlay()
                 "pages" -> pages()
                 "stress" -> stress()
-                "seed", "verify" -> upgrade(args.getString("suite") == "seed")
-                "lossTool", "lossText", "lossVerify" -> recoverySmoke(host.application, args.getString("suite")!!)
+                "seed", "verify" -> upgrade(suite == "seed")
+                "lossVerify" -> recoverySmoke(host.application, suite)
                 else -> error("unknown suite")
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
