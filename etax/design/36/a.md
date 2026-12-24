@@ -114,3 +114,10 @@
 - [Shell](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243987) 第 4、5 步通过，第 6 步两次点击后 task 8 仍在 display 3，主屏对照找不到绿色卡片。旧统计混入点击前事件，改成取差集，保留点击后画面。合成事件验证 task 8 和 18 可区分。
 - [Root](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243453) 点击返回 IllegalStateException，尚不能确定是注入被拒。增加明确拒绝分类及输入前过渡期检查，获取最新帧，未放宽断言、不重放不确定动作、不动引擎。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A4-browser 向实际浏览器窗口发送返回，按文件收集逐页证据 — 部分
+
+- 提交 [2e50283](https://github.com/Lmin2419/eta-background/commit/2e50283c693528b645efb0dc98278260b8141ccb)
+- [页面](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270745873) 驱动已完成 70 个路由，导出失败是多层 shell 引号导致。改为 run-as 读取白名单文件，按实际路由逐个检查 PNG 头。返回时唯一 finishing=true 是 39 Browser。
+- [压力](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270746036) 每进 Browser 多 1 个 DecorView，30 轮后 31 个。AgentAppRoot.kt:1285 会启动独立 Activity，原驱动清空主界面没有关闭它。改为等真实浏览器获焦、系统返回、确认其销毁且主界面复焦。不能据此归因产品泄漏。已对照报告 70 条路由并通过脚本语法检查，保留结束数量断言。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
