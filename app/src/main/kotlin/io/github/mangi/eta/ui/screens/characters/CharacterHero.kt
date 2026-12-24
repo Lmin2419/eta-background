@@ -249,7 +249,7 @@ internal fun GreetingPager(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(GreetingCardHeight)
+                    .then(if (greetings.size == 1 && text.isBlank()) Modifier else Modifier.height(GreetingCardHeight))
                     .squircleSurface(colors.surfaceContainer, 20.dp)
                     .clickable(enabled = text.isNotBlank()) { onRead(page) }
                     .padding(16.dp),
