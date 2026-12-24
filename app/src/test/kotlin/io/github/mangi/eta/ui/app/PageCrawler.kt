@@ -34,7 +34,8 @@ import org.robolectric.Shadows
  */
 internal class PageCrawler(private val route: AppRoute, private val skip: (String) -> Boolean = { false },
     private val prepare: (PageCrawler) -> Unit = {}, private var persist: Boolean = true,
-    private val conversationId: String? = null) {
+    private val conversationId: String? = null,
+    private val testFontScale: Float = 1f) {
     enum class Effect { CRASH, NAVIGATED, OVERLAY, EXTERNAL, CHANGED, CLOSED, TOGGLE_STUCK, NOT_SAVED, PICK_FAILED, NONE }
     private class Inner(val parent: String, val step: Int, val keys: List<String>)
     private val inners = mutableListOf<Inner>()
@@ -79,7 +80,7 @@ internal class PageCrawler(private val route: AppRoute, private val skip: (Strin
         controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val initial = kotlinx.coroutines.runBlocking { AppearanceSettingsRepository.settings() }
         // 和 MainActivity 一样从设置仓库实时取外观：外观类开关改了要能看到。
-        panel = Stage3TestPanel(activity(), blur = false) {
+        panel = Stage3TestPanel(activity(), blur = false, fontScale = testFontScale) {
             val appearance by AppearanceSettingsRepository.settingsFlow().collectAsState(initial = initial)
             AgentAppTheme(appearance = appearance.copy(blurEnabled = false), applyInterfaceScale = true) {
                 AgentAppRoot(initialRoute = route, requestedConversationId = conversationId)

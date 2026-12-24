@@ -3,6 +3,8 @@ package io.github.mangi.eta.agent.overlay
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -237,10 +239,11 @@ internal fun AgentOverlayCapsule(
                 // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
-                    if (phase == AgentOverlayPhase.RUNNING) {
-                        RoundAction(EtaSymbols.Pause, R.string.overlay_pause, onPause)
-                    } else if (phase == AgentOverlayPhase.PAUSED) {
-                        RoundAction(EtaSymbols.PlayArrow, R.string.overlay_resume, onResume, primary = true)
+                    if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
+                        val pause = phase == AgentOverlayPhase.RUNNING
+                        RoundAction(if (pause) EtaSymbols.Pause else EtaSymbols.PlayArrow,
+                            if (pause) R.string.overlay_pause else R.string.overlay_resume,
+                            if (pause) onPause else onResume, primary = !pause)
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
                 }
@@ -252,15 +255,31 @@ internal fun AgentOverlayCapsule(
             }
         }
     }
+    val pageSwipe = if (tasks.size < 2) Modifier else Modifier.pointerInput(tasks, selectedTaskId) {
+        var dx = 0f
+        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+            if (kotlin.math.abs(dx) >= 24.dp.toPx()) {
+                val current = tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0)
+                onSelectTask(tasks[(current + if (dx < 0) 1 else -1).mod(tasks.size)].id)
+            }
+        }) { change, delta -> dx += delta; change.consume() }
+    }
+    var retired by androidx.compose.runtime.remember(selectedTaskId, visualStatus, island) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(visualStatus, expanded, selectedTaskId) {
+        if (visualStatus == TaskVisualStatus.Success && !expanded) {
+            kotlinx.coroutines.delay(motion.islandHoldMillis)
+            retired = island != null
+        }
+    }
     val ring: @Composable () -> Unit = {
-        CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+        if (!fullscreen && !retired) CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
     }
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running, tucked = fullscreen || retired, pageSwipe = pageSwipe,
             onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -282,7 +301,7 @@ internal fun AgentOverlayCapsule(
                     }
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }
-                .capsuleMargin()
+                .capsuleMargin().then(pageSwipe)
                 .testTag(TASK_CAPSULE_TAG)
                 .capsuleSurface(attention),
             header = { opened ->
@@ -403,7 +422,10 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
         else -> colors.controlFill to colors.textPrimary
     }
     EtaIconButton(onClick = onClick, modifier = Modifier.offset(x = 4.dp), backgroundColor = fill) {
-        Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
+        if (icon == EtaSymbols.Pause || icon == EtaSymbols.PlayArrow)
+            io.github.mangi.eta.ui.components.ActionGlyph(io.github.mangi.eta.ui.components.StrokeKind.Play,
+                icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
+        else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }
 

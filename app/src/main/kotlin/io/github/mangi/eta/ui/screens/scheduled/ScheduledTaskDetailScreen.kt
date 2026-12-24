@@ -235,7 +235,8 @@ internal fun ScheduledTaskDetailScreen(
         }
         item(key = "config") {
             EtaListGroup(title = stringResource(R.string.scheduled_detail_section_config)) {
-                EtaPreference(title = stringResource(R.string.scheduled_field_prompt), summary = currentTask.prompt)
+                EtaPreference(title = stringResource(R.string.scheduled_field_prompt), summary = currentTask.prompt,
+                    startAction = { EtaPreferenceIcon(EtaSymbols.Chat, tint = EtaPreferenceColors.Blue) })
                 EtaPreferenceDivider()
                 EtaPreference(
                     title = stringResource(R.string.scheduled_field_model),
