@@ -340,3 +340,10 @@
 - 同机重载下旧 SQL 探针 p99 曾到 2411ms，单次测量有波动。上述是宿主合成数据，连续执行 4096 批，不含 JobScheduler 空闲等待，不代表真机端到端或 Android 进程峰值。留给合并继续检查停止/续扫及界面延时。
 - 上轮 [完整 CI](https://github.com/Lmin2419/eta-background/actions/runs/51529612086) 3939 条、跳过 6、失败 0，巡检 11 组通过。上轮本地定向复测 13/13。本次编译及约束 256 MiB 测试堆下 ChunkMaintenanceTest、LargeHistoryPageTest、IdlePolicyTest 共 5/5 通过，含 5 万消息末条 5 MiB。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B2-pressure 受限堆验证 200 MiB 往返、全局查找和三千条任务 — 部分
+
+- 提交 [ba9baf8](https://github.com/Lmin2419/eta-background/commit/ba9baf829897cf9bff4fc2ff5821cba3e1c46063)
+- 新增 BoundedDataPathsTest，使用独立库并调用正式 loadCompletedTasks、EtaBackupRepository 和 ConversationSearchRepository。200 条各约 1 MiB，导出 209840569 字节，删掉测试消息后重新导入，逐条比较 ID、排序和全文，再查跨分块关键词和不匹配词。3000 个任务取最新 20 个，核对顺序。
+- JDK 25 + Robolectric 以 -Xmx256m、ETA_LARGE_FIXTURE=1 实跑，2/2 通过（133.212 秒）。堆上限不是整个进程的 RSS。常规 CI 同一验证用 2 条，压力复测设上面环境变量并限制 Test 堆。上一轮 [Linux CI](https://github.com/Lmin2419/eta-background/actions/runs/51540939599/job/159289484709) 3940 项、失败 0、跳过 6，Lint 0 错误。未改其他线的页面和备份实现。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
