@@ -308,6 +308,7 @@ PYTHON
       find macrobenchmark/build/outputs/connected_android_test_additional_output -type f \
         \( -name '*baseline-prof.txt' -o -name '*benchmarkData.json' \) -exec cp {} "$report/$mode/" \;
       test -n "$(ls -A "$report/$mode")"
-    done ;;
+    done
+    python3 macrobenchmark/tools/profile_summary.py "$report" | tee "$report/comparison.json" ;;
   *) exit 64 ;;
 esac
