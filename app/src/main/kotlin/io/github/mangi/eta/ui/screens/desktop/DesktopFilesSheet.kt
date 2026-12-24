@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.Context
@@ -140,6 +142,7 @@ private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory
                 items(found.first, key = { "m-${it.path}" }) { match ->
                     val isDir = match.type == "directory"
                     FileRow(
+                        modifier = etaAnimateItem(),
                         name = match.path.substringAfterLast('/'),
                         detail = DesktopDeskProtocol.parent(match.path).ifEmpty { "/" },
                         directory = isDir,
@@ -172,6 +175,7 @@ private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory
                 items(current.entries, key = { "e-${it.name}" }) { entry ->
                     val path = DesktopDeskProtocol.child(directory, entry.name)
                     FileRow(
+                        modifier = etaAnimateItem(),
                         name = entry.name,
                         detail = entry.size?.takeIf { !entry.directory }?.let { Formatter.formatShortFileSize(context, it) },
                         directory = entry.directory,
@@ -188,9 +192,9 @@ private fun DesktopFileBrowser(sessionId: String, directory: String, onDirectory
 }
 
 @Composable
-internal fun FileRow(name: String, detail: String?, directory: Boolean, kind: DesktopFileKind.Kind, onClick: () -> Unit) {
+internal fun FileRow(name: String, detail: String?, directory: Boolean, kind: DesktopFileKind.Kind, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -248,6 +252,8 @@ private fun TextPreview(sessionId: String, path: String, markdown: Boolean) {
     var loading by remember(path) { mutableStateOf(false) }
 
     suspend fun load(offset: Int) {
+        if (loading) return
+        failure = null
         loading = true
         try {
             val page = DesktopBridge.readText(sessionId, path, offset)
@@ -264,20 +270,27 @@ private fun TextPreview(sessionId: String, path: String, markdown: Boolean) {
         failure != null && list == null -> PreviewMessage(failure!!)
         list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { InfiniteProgressIndicator() }
         else -> {
-            val text = list.joinToString("\n") { it.text }
             val last = list.last()
+            val chunks = remember(list, markdown) { if (markdown) emptyList() else list.map { desktopOutputBlocks(it.text) } }
             LazyColumn(Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd).padding(10.dp)) {
-                item(key = "body") {
-                    if (markdown) {
-                        StaticMarkdown(content = text, tone = MarkdownTone.Answer)
-                    } else SelectionContainer {
-                        Text(text.ifEmpty { stringResource(R.string.desktop_files_empty_file) }, style = EtaTheme.type.mono, color = EtaTheme.colors.textSecondary,
-                            softWrap = false, modifier = Modifier.horizontalScroll(rememberScrollState()))
+                if (markdown) item(key = "body") {
+                    // Preserve fenced code blocks across page boundaries.
+                    StaticMarkdown(content = remember(list) { list.joinToString("\n") { it.text } }, tone = MarkdownTone.Answer)
+                } else {
+                    list.forEachIndexed { pageIndex, page ->
+                        val blocks = chunks[pageIndex]
+                        items(blocks.size, key = { "${page.offset}-$it" }) { index ->
+                            SelectionContainer {
+                                Text((if (index < blocks.lastIndex) blocks[index].removeSuffix("\n") else blocks[index]).ifEmpty { stringResource(R.string.desktop_files_empty_file) },
+                                    style = EtaTheme.type.mono, color = EtaTheme.colors.textSecondary,
+                                    softWrap = false, modifier = Modifier.horizontalScroll(rememberScrollState()))
+                            }
+                        }
                     }
                 }
                 if (!last.eof) item(key = "more") {
                     EtaButton(stringResource(R.string.desktop_files_more_lines), { scope.launch { load(last.offset + last.lines) } },
-                        kind = EtaButtonKind.Ghost, enabled = !loading && !last.truncated, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                        kind = EtaButtonKind.Ghost, enabled = !loading && last.lines > 0 && !last.truncated, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                     if (last.truncated) Text(stringResource(R.string.desktop_preview_too_large), style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary)
                 }
             }

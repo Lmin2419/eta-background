@@ -6,6 +6,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DesktopReconnect37Test {
+    @Test fun changeIndexMatchesTheSameFileAfterOneThousandEntries() {
+        val files = (0..999).joinToString(",") { """{"path":"part-$it.kt","added":1}""" }
+        val summary = checkNotNull(DesktopBridgeProtocol.parseChangesSummary(frame("""{"available":true,"files":[$files]}""")))
+        assertEquals(1000, summary.files.size)
+        assertEquals("part-999.kt", summary.files[999].path)
+    }
+
+    @Test fun fiveThousandEventsOverlappingAtThePageBoundaryRemainUnique() {
+        val rows = (1..5000).map { DesktopItem.TurnStart(it.toLong(), 0L, it) }
+        var items: List<DesktopItem> = emptyList()
+        for (group in rows.chunked(200).asReversed()) items = DesktopSessionState.mergeItems(items, group)
+        assertEquals(rows, DesktopSessionState.mergeItems(items, rows.takeLast(32)))
+    }
+
     private fun frame(text: String) = Json.parseToJsonElement(text).jsonObject
 
     @Test fun latePacketsAfterWakeCannotRestartACompletedTurnOrRewindCursor() {

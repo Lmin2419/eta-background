@@ -5,6 +5,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DesktopFailure37Test {
+    @Test fun outputWindowsKeepEveryCharacterAcrossFiftyThousandLines() {
+        val log = "x".repeat(4095) + "🌳" + "开始\n".repeat(50_000)
+        val blocks = desktopOutputBlocks(log)
+        assertEquals(log, blocks.joinToString(""))
+        assertTrue(blocks.all { it.length <= 4097 && !it.last().isHighSurrogate() })
+    }
+
     @Test fun missingHostServicesDoNotImplyAnOutdatedPlugin() {
         assertTrue(desktopNeedsDeskUpgrade("0.9.0"))
         assertFalse(desktopNeedsDeskUpgrade("1.1.1"))

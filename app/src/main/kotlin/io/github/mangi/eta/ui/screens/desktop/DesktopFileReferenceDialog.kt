@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,7 +53,7 @@ internal fun DesktopFileReferenceDialog(
             rows.isEmpty() -> Text(stringResource(R.string.desktop_file_empty))
             else -> LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 288.dp)) {
                 items(rows, key = { it.path }) { item ->
-                    EtaPreference(title = if (item.directory) item.path.trimEnd('/') + "/" else item.path,
+                    EtaPreference(modifier = etaAnimateItem(), title = if (item.directory) item.path.trimEnd('/') + "/" else item.path,
                         onClick = { onSelect(item) }, endActions = {
                             if (item.directory) EtaButton(text = stringResource(R.string.desktop_file_open_folder),
                                 onClick = { query = item.path.trimEnd('/') + "/" })

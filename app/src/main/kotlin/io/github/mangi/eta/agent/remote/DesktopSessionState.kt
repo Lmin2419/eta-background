@@ -317,6 +317,11 @@ internal data class DesktopSessionState(
 
         fun mergeItems(existing: List<DesktopItem>, incoming: List<DesktopItem>): List<DesktopItem> {
             if (incoming.isEmpty()) return existing
+            if (existing.isNotEmpty() && (incoming.size == 1 ||
+                    (1 until incoming.size).all { incoming[it - 1].seq < incoming[it].seq })) {
+                if (incoming.last().seq < existing.first().seq) return incoming + existing
+                if (existing.last().seq < incoming.first().seq) return existing + incoming
+            }
             val bySeq = LinkedHashMap<Long, DesktopItem>(existing.size + incoming.size)
             for (item in existing) bySeq[item.seq] = item
             for (item in incoming) bySeq[item.seq] = item

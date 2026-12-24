@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import android.content.res.Resources
@@ -466,7 +468,7 @@ internal fun DesktopSubagentSheet(
                         child.timing?.settledMs?.takeIf { it > 0 }?.let { formatDuration(res, it) },
                     ).joinToString(" · ")
                     Row(
-                        modifier = Modifier
+                        modifier = etaAnimateItem()
                             .fillMaxWidth()
                             .clickable(enabled = child.openable) { onOpen(child) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),
