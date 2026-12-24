@@ -189,17 +189,23 @@ case "$SUITE" in
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
 names = re.findall(r"page=(\d+) ([A-Za-z0-9_]+)", (root / "result.txt").read_text())
-assert len(set(names)) == len(names) >= 57
+assert len(names) >= 57
+assert [n for n, _ in names] == [str(i) for i in range(len(names))], "missing or repeated page index"
 statuses = (root / "result.txt").read_text()
 exits = re.findall(r"back=(\d+) finishing=", statuses)
 assert exits == [i for i, route in names if route != "Home"], "missing or repeated Back evidence"
 ready = re.findall(r"ready=([A-Za-z0-9_]+)", statuses)
 assert ready == ["Home", "Settings", "AppearanceSettings", "Terminal"], "missing foreground page evidence"
+foreground_frames = {}
 for number, route in names:
     image = root / "pages" / f"page-{number}-{route}.png"
     bounds = image.with_suffix(".txt")
     assert bounds.is_file() and bounds.stat().st_size > 0, bounds.name
-    assert image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), image.name
+    payload = image.read_bytes()
+    assert payload.startswith(b"\x89PNG\r\n\x1a\n") and payload.endswith(b"IEND\xaeB\x60\x82"), image.name
+    if route in ready:
+        foreground_frames[route] = payload
+assert len(set(foreground_frames.values())) == len(ready), "duplicate or missing foreground screenshots"
 print("PNG frames:", len(names))
 PYTHON
     ;;
