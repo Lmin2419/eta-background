@@ -184,16 +184,22 @@ class Smoke:
             # Only this synthetic debuggable package. Stage locally on the disposable AVD.
             stage = "/data/local/tmp/eta-smoke-stage"
             self.shell("mkdir", "-m", "700", stage)
+        # Engine.stageAssets obtains its credential *before* it atomically moves the five payloads.
+        # On a cold device the old test sometimes copied a nearly empty directory.
+        payload = ("vdrive.dex", "vdrive.version", "vd.sh", "install_vdrive.sh", "check_pair.sh")
         def staged():
-            if not root:
-                return self.shell("sh", "-c", "run-as " + APP +
-                    " test -s files/eta-engine-stage/engine.token && echo ready || true")
-            return self.shell("sh", "-c", "test -s " + stage + "/install_vdrive.sh && test -s " +
-                              stage + "/check_pair.sh && test -s " + stage + "/vdrive.version && echo ready || true")
+            prefix = "" if root else "run-as " + APP + " "
+            source = stage if root else "files/eta-engine-stage"
+            guard = " && ".join(prefix + "test -s " + source + "/" + name for name in payload)
+            return self.shell("sh", "-c", guard + " && echo ready || true") == "ready"
+
         wait_for(staged, "debug app observer to stage its packaged engine", seconds=35)
         if not root:
-            self.shell("sh", "-c", "umask 077; run-as " + APP +
-                       " tar -C files/eta-engine-stage -cf - . | tar -C " + stage + " -xf -")
+            self.shell("sh", "-c", "umask 077; set -o pipefail; run-as " + APP +
+                       " tar -C files/eta-engine-stage -cf - " + " ".join(payload) +
+                       " engine.token | tar -C " + stage + " -xf -")
+        # Double-check the public engine binary only. Credentials never leave the AVD.
+        check(self.shell("sha256sum", stage + "/vdrive.dex").split()[0] == digest, "staged dex mismatch")
         self.record("deploy uid=" + self.shell("id", "-u"))
         self.shell("sh", stage + "/install_vdrive.sh", stage)
         if not root:
