@@ -25,6 +25,11 @@ internal object ChunkMaintenance {
             .setRequiresCharging(true).setRequiresDeviceIdle(true).setMinimumLatency(60_000L).build())
     }
 
+    // Otherwise SQLite can use MULTI-INDEX OR on owner_table and rescan every
+    // owner's chunks for each page. Keep the three parent primary-key lookups.
+    internal val deleteSql = "DELETE FROM agent_text_chunks NOT INDEXED " +
+        "WHERE rowid > ? AND rowid <= ? AND ($stale)"
+
     fun sweep(db: SupportSQLiteDatabase, cursor: Long): Long? {
         // Bound the scan, not just the number of deleted rows. No payload crosses the cursor.
         val end = db.query("SELECT max(rowid) FROM (SELECT rowid FROM agent_text_chunks " +
@@ -32,7 +37,7 @@ internal object ChunkMaintenance {
             if (!it.moveToFirst() || it.isNull(0)) return null
             it.getLong(0)
         }
-        db.execSQL("DELETE FROM agent_text_chunks WHERE rowid > ? AND rowid <= ? AND ($stale)", arrayOf(cursor, end))
+        db.execSQL(deleteSql, arrayOf(cursor, end))
         return end
     }
 }
