@@ -208,6 +208,39 @@ jobs:
           if-no-files-found: error
           path: app/build/reports/lint-results-debug.*
 
+  size_report:
+    if: ${{ !inputs.quick }}
+    needs: compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: 编译 Debug，不上传安装包
+        run: |
+          bash etax/embed_engine.sh
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 :app:assembleDebug
+      - name: 比对同分支上次 Debug 体积
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name=debug-size -F per_page=100 \
+            --jq '.artifacts[] | select(.expired == false) | [.workflow_run.id, .workflow_run.head_branch] | @tsv' > "$RUNNER_TEMP/history"
+          while read -r run branch; do
+            if [[ "$branch" == "$GITHUB_REF_NAME" && "$run" -lt "$GITHUB_RUN_ID" ]]; then
+              gh run download "$run" -n debug-size -D "$RUNNER_TEMP/previous"
+              break
+            fi
+          done < "$RUNNER_TEMP/history"
+          python3 etax/tools/ci36/apk_size.py app/build/outputs/apk/debug/*.apk --variant debug --previous "$RUNNER_TEMP/previous/size.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: debug-size
+          path: build/apk-totals
+          retention-days: 30
+
   check:
     needs: [unit_parts, lint_parts]
     name: 测试与 Lint
