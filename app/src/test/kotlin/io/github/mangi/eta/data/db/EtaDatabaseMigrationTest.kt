@@ -441,6 +441,77 @@ class EtaDatabaseMigrationTest {
     }
 
     @Test
+    fun migration39RollbackKeepsRowsAndAllowsSecondOpen() {
+        val context = RuntimeEnvironment.getApplication() as Context
+        val name = "interrupted-${UUID.randomUUID()}.db"
+        createVersion6Database(context,name)
+        val chain = listOf(
+            EtaDatabase.MIGRATION_6_7,
+            EtaDatabase.MIGRATION_7_8,
+            EtaDatabase.MIGRATION_8_9,
+            EtaDatabase.MIGRATION_9_10,
+            EtaDatabase.MIGRATION_10_11,
+            EtaDatabase.MIGRATION_11_12,
+            EtaDatabase.MIGRATION_12_13,
+            EtaDatabase.MIGRATION_13_14,
+            EtaDatabase.MIGRATION_14_15,
+            EtaDatabase.MIGRATION_15_16,
+            EtaDatabase.MIGRATION_16_17,
+            EtaDatabase.MIGRATION_17_18,
+            EtaDatabase.MIGRATION_18_19,
+            EtaDatabase.MIGRATION_19_20,
+            EtaDatabase.MIGRATION_20_21,
+            EtaDatabase.MIGRATION_21_22,
+            EtaDatabase.MIGRATION_22_23,
+            EtaDatabase.MIGRATION_23_24,
+            EtaDatabase.MIGRATION_24_25,
+            EtaDatabase.MIGRATION_25_26,
+            EtaDatabase.MIGRATION_26_27,
+            EtaDatabase.MIGRATION_27_28,
+            EtaDatabase.MIGRATION_28_29,
+            EtaDatabase.MIGRATION_29_30,
+            EtaDatabase.MIGRATION_30_31,
+            EtaDatabase.MIGRATION_31_32,
+            EtaDatabase.MIGRATION_32_33,
+            EtaDatabase.MIGRATION_33_34,
+            EtaDatabase.MIGRATION_34_35,
+            EtaDatabase.MIGRATION_35_36,
+            EtaDatabase.MIGRATION_36_37,
+            EtaDatabase.MIGRATION_37_38,
+            EtaDatabase.MIGRATION_38_39,
+            EtaDatabase.MIGRATION_39_40,
+        )
+        fun helper(to: Int, fail: Boolean) = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(to) {
+                    override fun onCreate(db: SupportSQLiteDatabase) = error("Expected v6 fixture")
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+                        chain.filter { it.startVersion >= oldVersion && it.endVersion <= newVersion }.forEach {
+                            it.migrate(db)
+                        }
+                        if (fail) throw android.database.sqlite.SQLiteFullException("simulated storage full")
+                    }
+                }).build())
+        try {
+            helper(39,false).use { it.writableDatabase.execSQL("UPDATE provider_models SET max_output_tokens = 8192") }
+            val failure = runCatching { helper(40,true).use { it.writableDatabase.version } }.exceptionOrNull()
+            assertTrue(generateSequence(failure) { it.cause }.any { it is android.database.sqlite.SQLiteFullException })
+            helper(39,false).use {
+                val db = it.writableDatabase
+                assertEquals(39,db.version)
+                db.query("SELECT * FROM provider_models LIMIT 1").use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(-1,c.getColumnIndex("max_output_tokens_override"))
+                    assertEquals(8192,c.getInt(c.getColumnIndexOrThrow("max_output_tokens")))
+                }
+            }
+            EtaDatabase.openForTests(context,name)
+            try { assertEquals(40,EtaDatabase.get(context).openHelper.writableDatabase.version) }
+            finally { EtaDatabase.closeForTests(context) }
+        } finally { context.deleteDatabase(name) }
+    }
+
+    @Test
     fun migration38To39KeepsGroupsAndAddsEmptyProjectFields() {
         val context = RuntimeEnvironment.getApplication() as Context
         val name = "project-migration-${UUID.randomUUID()}.db"

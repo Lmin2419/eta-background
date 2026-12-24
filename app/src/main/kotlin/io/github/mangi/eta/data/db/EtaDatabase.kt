@@ -32,7 +32,7 @@ import androidx.room.migration.Migration
         SubagentSessionEntity::class,
     ],
     version = 40,
-    exportSchema = false,
+    exportSchema = true,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
     abstract fun conversationDao(): ConversationDao
