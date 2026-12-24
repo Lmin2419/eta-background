@@ -1,0 +1,46 @@
+// Local Gradle build cache is seeded once and shared only inside this workflow run.
+settingsEvaluated { settings ->
+    settings.buildCache.local.directory = new File(System.getenv('RUNNER_TEMP'), 'compile-cache')
+}
+allprojects {
+    tasks.withType(Test).configureEach { test ->
+        def shard = System.getenv("ETA_SHARD")
+        if (shard == null) return
+        def split = shard.split('-')
+        int slot = split[1].toInteger()
+        def weights = new groovy.json.JsonSlurper().parse(rootProject.file('etax/tools/ci36/weights.json'))
+        if (split[0] == 'crawl') {
+            def sources = rootProject.fileTree('app/src').matching { include '**/PageCrawlTest.kt' }
+            def names = (sources.singleFile.text =~ /@Test\s+fun\s+(\w+)/).collect { it[1] }
+            assert names.size() >= 11
+            def jobs = balance(names.collectEntries { [(it): weights.crawl[it] ?: 1] })
+            jobs.each { name, id ->
+                if (slot == id) test.filter.includeTestsMatching("*.PageCrawlTest." + name)
+            }
+        } else {
+            def jobs = balance(weights.unit)
+            test.exclude { entry ->
+                if (entry.directory || !entry.path.endsWith('.class')) return false
+                def name = entry.path.dropRight(6).replace('/', '.').tokenize('$').first()
+                int target = jobs.containsKey(name) ? jobs[name] : Math.floorMod(name.hashCode(), 3)
+                return slot != target
+            }
+            test.forkEvery = 50
+            def marker = new File(System.getenv('RUNNER_TEMP'), 'etax-current-test')
+            test.beforeTest { desc -> marker.text = desc.className + "." + desc.name }
+        }
+    }
+}
+
+static Map balance(Map weights) {
+    def loads = [0.0, 0.0, 0.0]
+    def plan = [:]
+    weights.entrySet().toList().sort { a, b ->
+        (b.value <=> a.value) ?: (a.key <=> b.key)
+    }.each { item ->
+        int id = loads.indexOf(loads.min())
+        loads[id] += item.value
+        plan[item.key] = id
+    }
+    return plan
+}
