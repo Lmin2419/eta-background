@@ -145,3 +145,10 @@
 - 上一轮 [分片、巡检和 Lint 全过](https://github.com/Lmin2419/eta-background/actions/runs/51542698897)。本机重载下曾在确认角色导入后等待 importedCharacterId 超时，原测试在共享 eta.db 上删除、重建，与仓库的测试隔离要求冲突。改为 TestDatabaseRule 单独创建并关闭每个测试库，原断言、20 秒上限和协程取消保持不变。仅涉及 G2 指定的测试文件，无业务改动。
 - JDK 25 重新编译测试类，Robolectric 单 JVM 内独立运行 importedCardsStartWithTheirOwnDefaultGreeting 20 次，20/20 通过。不能据此确认历史超时全由锁库造成，未将单例重复视同分片全套前后各 20 遍。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G1-network 给 Gradle 首次下载留足网络等待时间 — 部分
+
+- 提交 [c3f3a64](https://github.com/Lmin2419/eta-background/commit/c3f3a64461bcb28a53903a36235ad9ca95952cff)
+- [size_report](https://github.com/Lmin2419/eta-background/actions/runs/51545443016/job/159307456161) 在下载 Gradle 9.9.3 时精确触发 10000ms 网络超时，任务还没开始编译。只把 wrapper 的连接和读取超时提高到 60s，正常下载不额外等待。
+- 逐字比对其余属性及 build 起的整个工作流，保持 0 次重试、分发地址校验、签名和发布条件。分片、Lint、报告仍须全部通过，此改动不能保证网络可达或 15 分钟时限。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
