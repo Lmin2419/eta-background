@@ -59,3 +59,10 @@
 - 提交 [046f0c1](https://github.com/Lmin2419/eta-background/commit/046f0c1b34de577a419809a0eb885845bf617be6)
 - [第二轮](https://github.com/Lmin2419/eta-background/actions/runs/51527961831) launch 连续五次启动通过。Root 到第 4 步 tap 返回 INTERNAL，添加异常类型白名单，不输出原始消息。Shell 未解析到 foojay 插件。Overlay 两个尺寸 OK、第三个进程崩溃，仅收集本包栈位置。pages 的 IllegalStateException 曾被后续解包错误遮住，先检查执行结果，并显式准备角色、MCP、计划任务依赖。压力、恢复、profile 在本次推送前未有成功结论。脚本语法通过，原因仍待复验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-A4-fix 跟随字体切换后的新窗口，记录最近任务系统事件 — 部分
+
+- 提交 [cf43c5d](https://github.com/Lmin2419/eta-background/commit/cf43c5d4caafa4e3d877f5d877e7af9405c68fb3)
+- [9abe7f2 云端结果](https://github.com/Lmin2419/eta-background/actions/runs/51529767975) 启动通过。Root 与 Shell 皆通过操作和交还，最近任务两次点击后 takeover=0、ignored=2 不变。主屏对照通过，截图卡片在前台，尚不能归因桌面或引擎。在日志只保留数字事件计数，不调低验收要求。
+- 页面测试在 SmokeDriver:204 观察到宿主失效，fontScale 会重建，改为等 200% 对应的恢复实例。浮层两种宽度通过，第三种在 241 行越界断言，改用相同坐标系当前 WindowMetrics 校验并保留实际矩形和失败截图。Python 解析和差异检查通过。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
