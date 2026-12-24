@@ -32,6 +32,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.toList
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +49,19 @@ class ChatWidget37Test {
     private val app get() = RuntimeEnvironment.getApplication()
     private val task = TaskNotificationState("one", "chat/1", "整理购物清单", AgentOverlayStatus.Queued,
         plan = PlanTool.Progress(2, 4, "step"))
+
+    @Test fun repeatedAndStreamingStatesDoNotRequestLauncherUpdates() = runBlocking {
+        val inputs = kotlinx.coroutines.flow.flow {
+            repeat(3600) { emit(listOf(task.copy(streamPreview = "frame $it"))) }
+            emit(listOf(task.copy(paused = true)))
+            emit(listOf(task.copy(paused = true)))
+            emit(emptyList())
+        }
+        val updates = inputs.widgetChanges().toList()
+        assertEquals(3, updates.size)
+        assertTrue(updates[1].paused)
+        assertEquals(0, updates.last().count)
+    }
 
     @Test fun activeCompletedAndNoProviderAreDistinctAndVoiceIsExplicit() {
         val voice = widgetVoiceLaunch(app)

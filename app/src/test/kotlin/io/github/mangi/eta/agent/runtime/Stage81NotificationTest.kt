@@ -132,7 +132,7 @@ class Stage81NotificationTest {
     }
     /**
      * 2026121708：小米外屏锁屏拿公开版的文字配上正文的按钮，按钮文字被抹掉只剩空白小方块。
-     * 公开版带上同样的按钮（文字不含任务内容）；锁定时正文已经是简版，直接公开显示。
+     * 本轮简版和公开版都不带按钮，锁定时只公开任务状态。
      */
     @Test fun lockScreenCopyHidesCommandsAndProgressUnlessAllowed() {
         val running = task(completed = false, status = AgentOverlayStatus.Reasoning).copy(title = "给妈妈转账",

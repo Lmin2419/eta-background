@@ -75,11 +75,12 @@ internal class ChatWidget : GlanceAppWidget() {
     ))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val states = ChatWidgetUpdates.states(context)
-        val initial = states.first()
+        val latest = ChatWidgetUpdates.snapshot
+        val initial = latest.value ?: ChatWidgetUpdates.states(context).first()
         provideContent {
-            val snapshot by states.collectAsState(initial)
-            ChatWidgetContent(snapshot.first, snapshot.second)
+            val snapshot by latest.collectAsState()
+            val (tasks, style) = snapshot ?: initial
+            ChatWidgetContent(tasks, style)
         }
     }
 }

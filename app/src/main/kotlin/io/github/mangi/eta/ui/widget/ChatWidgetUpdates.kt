@@ -79,12 +79,19 @@ internal fun widgetLaunch(context: Context, conversationId: String? = null): Int
         }
     }
 
+internal fun kotlinx.coroutines.flow.Flow<List<TaskNotificationState>>.widgetChanges() =
+    map(::widgetTasks).distinctUntilChanged()
+
 internal object ChatWidgetUpdates {
+    // A Glance session may remain alive after an update. Share the projected state (not full
+    // conversation or provider objects) across sizes, without per-instance DB observers.
+    private val current = MutableStateFlow<Pair<WidgetTasks, WidgetStyle>?>(null)
+    val snapshot: kotlinx.coroutines.flow.StateFlow<Pair<WidgetTasks, WidgetStyle>?> = current
     private val installationRevision = MutableStateFlow(0L)
     fun installationChanged() = installationRevision.update { it + 1 }
 
     fun states(context: Context) = combine(
-        AgentExecutionService.taskSnapshots.map(::widgetTasks).distinctUntilChanged(),
+        AgentExecutionService.taskSnapshots.widgetChanges(),
         AppearanceSettingsRepository.settingsFlow().map { widgetStyle(context, it) }.distinctUntilChanged(),
         widgetHistory(context),
         ProviderRepository.providersFlow().map { providers ->
@@ -98,14 +105,19 @@ internal object ChatWidgetUpdates {
         }.distinctUntilChanged(),
     ) { tasks, style, recent, ready ->
         tasks.copy(recent = recent, needsSetup = !ready && tasks.count == 0 && tasks.finished == null) to style
-    }
+    }.distinctUntilChanged()
 
     suspend fun observe(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
         installationRevision.map {
             manager.getAppWidgetIds(ComponentName(context, ChatWidgetReceiver::class.java)).isNotEmpty()
         }.distinctUntilChanged().collectLatest { installed ->
-            if (installed) states(context).collect {
+            if (!installed) {
+                current.value = null
+                return@collectLatest
+            }
+            states(context).collect {
+                current.value = it
                 try {
                     ChatWidget().updateAll(context)
                 } catch (cancel: CancellationException) {
