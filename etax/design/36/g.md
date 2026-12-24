@@ -34,3 +34,9 @@
 - 新增 lint_delta.py，按规则和出现次数比较文件、消息、源码指纹，只允许手动生成无错误的基线。四个夹具验证原有警告可过、纯行号移动可过、同一处新增重复会失败、升级为错误会失败。
 - :app:lintDebug 尚在运行，未将旧验证目录的报告当成本版。实际基线及 CI 接线等当前报告生成再补。G4 带基线第二次实跑通过。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G6-1 okhttp 5.5.1 — 部分
+
+- 提交 [37b316a](https://github.com/Lmin2419/eta-background/commit/37b316aba687ad47f882baaa81ec3d49e8e5c862)
+- 对应 #7，收紧旧版证书信任，不变更业务 TLS 或固定证书逻辑。已读取 Dependabot 更新说明，核对 Maven Central 的 POM 和版本目录 TOML 解析。尚未完成该单独提交的全量、巡检与图像对比。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
