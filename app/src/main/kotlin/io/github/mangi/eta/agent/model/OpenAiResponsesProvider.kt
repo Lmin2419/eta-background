@@ -39,7 +39,7 @@ internal object OpenAiResponsesProvider : AgentProviderClient {
             onEvent = onEvent,
         ) { response, report ->
             if (!response.isSuccessful) {
-                throw AgentModelFailure.http(response.code, response.peekBody(16_384).string())
+                throw AgentModelFailure.http(response.code, response.peekBody(16_384).string(), retryAfter = response.header("Retry-After"))
             }
             val assistant = readStreamingResponse(
                 stream = response.body.byteStream(),

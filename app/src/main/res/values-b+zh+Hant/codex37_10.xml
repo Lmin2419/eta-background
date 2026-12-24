@@ -1,0 +1,32 @@
+<resources>
+    <string name="refine37_bad_frame">服務傳回的資料不完整，請檢查模型介面再重試。</string>
+    <string name="refine37_retry_later">%1$d 秒後再試，已保留先前的工具結果。</string>
+    <string name="refine37_exhausted">%1$s 已重試 %2$d 次仍未恢復，已保留先前完成的工具結果。</string>
+    <string name="refine37_now">立即重試</string>
+    <string name="refine37_countdown">%1$d 秒後重試</string>
+    <string name="refine37_network">連線中斷，請檢查網路後重試。</string>
+    <string name="refine37_key">驗證失敗，請更新服務商金鑰或登入。</string>
+    <string name="refine37_balance">服務商額度不足，請檢查餘額或換模型。</string>
+    <string name="refine37_permission">服務商拒絕存取，請檢查模型權限。</string>
+    <string name="refine37_busy">請求太頻繁，請稍後重試。</string>
+    <string name="refine37_missing">找不到模型或介面，請檢查設定。</string>
+    <string name="refine37_payload">請求過大，請縮小圖片或減少附件。</string>
+    <string name="refine37_context">對話過長，請壓縮上下文或新增對話。</string>
+    <string name="refine37_outage">服務商暫時無法使用，請稍後重試。</string>
+    <string name="refine37_details">詳細資訊</string>
+    <string name="refine37_config">模型設定</string>
+    <string name="refine37_copy">複製詳細資訊</string>
+    <string name="refine37_wait_net">等網路，尚未傳送</string>
+    <string name="refine37_send_question">網路已恢復，要傳送這則訊息嗎？</string>
+    <string name="refine37_send">確認傳送</string>
+    <string name="refine37_before">尚未儲存回覆，請先核對上個請求。</string>
+    <string name="refine37_stream">回覆中斷，已保留寫入的部分。</string>
+    <string name="refine37_tool">工具已啟動，結果未確認，請先核對。</string>
+    <string name="refine37_recorded">上一步已傳回，請核對記錄再繼續。</string>
+    <string name="refine37_saving">回覆已結束，儲存未確認，請核對對話。</string>
+    <string name="refine37_paused">任務在暫停時中斷，請核對進度。</string>
+    <string name="refine37_confirm">確認過程已中斷，請重新核對請求。</string>
+    <string name="refine37_phone">手機操作可能已生效，請先檢查畫面。</string>
+    <string name="refine37_continue">接著做</string>
+    <string name="refine37_resume_prompt">先核對上次中斷的任務，告訴我剩餘步驟。請勿重複已執行的操作，結果不明的先向我確認。</string>
+</resources>

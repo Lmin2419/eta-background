@@ -1,6 +1,9 @@
 package io.github.mangi.eta.agent.model
 
+import io.github.mangi.eta.R
+import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.agent.runtime.AgentEvent
+import io.github.mangi.eta.agent.runtime.RetryWindows
 import io.github.mangi.eta.agent.runtime.AgentRunController
 
 /** 重试只包围模型请求；完整响应返回前不提交历史或执行本地工具。 */
@@ -46,18 +49,31 @@ internal class AgentModelRetry(
                     classified.code, false, classified.message.orEmpty(), classified,
                 )
                 if (!classified.retryable) throw classified
+                val serverDelay = classified.retryAfterMs
+                if (serverDelay != null && serverDelay > RetryAfter37.LIMIT_MS) {
+                    val seconds = serverDelay / 1000 + if (serverDelay % 1000 == 0L) 0 else 1
+                    throw AgentModelFailure(classified.code, false,
+                        AppStrings.get(R.string.refine37_retry_later, "%1\$d 秒后再试，已保留此前的工具结果。", seconds),
+                        classified, serverDelay)
+                }
                 if (retries == MAX_RETRIES) {
                     throw AgentModelFailure(
                         classified.code, false,
-                        "${classified.message} 已重试 $MAX_RETRIES 次仍未恢复，已保留此前完成的工具结果。",
+                        AppStrings.get(R.string.refine37_exhausted,
+                            "%1\$s 已重试 %2\$d 次仍未恢复，已保留此前完成的工具结果。", classified.message.orEmpty(), MAX_RETRIES),
                         classified,
                     )
                 }
                 retries += 1
                 // 2、4、8、16 秒后封顶 30 秒：服务忙时多等几轮，又不至于一次等太久（上游 54378acd）。
-                val delayMs = minOf(BASE_DELAY_MS shl (retries - 1), MAX_DELAY_MS)
-                onEvent(AgentEvent.ModelRetryScheduled(round, retries, MAX_RETRIES, delayMs.toInt(), classified.code))
-                waitBeforeRetry(controller, delayMs)
+                val delayMs = serverDelay ?: minOf(BASE_DELAY_MS shl (retries - 1), MAX_DELAY_MS)
+                val window = RetryWindows.open(controller, round, delayMs)
+                try {
+                    onEvent(AgentEvent.ModelRetryScheduled(round, retries, MAX_RETRIES, delayMs.toInt(), classified.code))
+                    waitBeforeRetry(controller, delayMs)
+                } finally {
+                    window.close()
+                }
                 controller.throwIfCancelled()
                 // 展示保留失败尝试，模型上下文与最终思考摘要只接纳成功尝试。
                 discardAttemptReasoning()

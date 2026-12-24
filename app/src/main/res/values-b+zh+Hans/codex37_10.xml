@@ -1,0 +1,32 @@
+<resources>
+    <string name="refine37_bad_frame">服务返回的数据不完整，请检查模型接口再重试。</string>
+    <string name="refine37_retry_later">%1$d 秒后再试，已保留此前的工具结果。</string>
+    <string name="refine37_exhausted">%1$s 已重试 %2$d 次仍未恢复，已保留此前完成的工具结果。</string>
+    <string name="refine37_now">现在重试</string>
+    <string name="refine37_countdown">%1$d 秒后重试</string>
+    <string name="refine37_network">连接中断，请检查网络后重试。</string>
+    <string name="refine37_key">认证失败，请更新服务商密钥或登录。</string>
+    <string name="refine37_balance">服务商额度不足，请检查余额或换模型。</string>
+    <string name="refine37_permission">服务商拒绝访问，请检查模型权限。</string>
+    <string name="refine37_busy">请求太频繁，请稍后重试。</string>
+    <string name="refine37_missing">找不到模型或接口，请检查配置。</string>
+    <string name="refine37_payload">请求过大，请缩小图片或减少附件。</string>
+    <string name="refine37_context">对话过长，请压缩上下文或新建对话。</string>
+    <string name="refine37_outage">服务商暂时不可用，请稍后重试。</string>
+    <string name="refine37_details">详情</string>
+    <string name="refine37_config">模型设置</string>
+    <string name="refine37_copy">复制详情</string>
+    <string name="refine37_wait_net">等网络，尚未发送</string>
+    <string name="refine37_send_question">网络已恢复，发送这条消息吗？</string>
+    <string name="refine37_send">确认发送</string>
+    <string name="refine37_before">尚未保存回复，请先核对上条请求。</string>
+    <string name="refine37_stream">回复中断，已保留写入的部分。</string>
+    <string name="refine37_tool">工具已启动，结果未确认，请先核对。</string>
+    <string name="refine37_recorded">上一步已返回，请核对记录再继续。</string>
+    <string name="refine37_saving">回复已结束，存档未确认，请核对会话。</string>
+    <string name="refine37_paused">任务在暂停中中断，请核对进度。</string>
+    <string name="refine37_confirm">确认过程已中断，请重新核对请求。</string>
+    <string name="refine37_phone">手机操作可能已生效，请先检查画面。</string>
+    <string name="refine37_continue">接着做</string>
+    <string name="refine37_resume_prompt">先核对上次中断的任务，告诉我剩余步骤。不要重复已执行的操作，结果不明的先向我确认。</string>
+</resources>

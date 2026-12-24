@@ -39,7 +39,7 @@ internal object GeminiInteractionsProvider : AgentProviderClient {
             AgentHttpClient.modelClient(request.purpose), httpRequest, runController, onEvent,
         ) { response, report ->
             if (!response.isSuccessful) throw AgentModelFailure.http(
-                response.code, response.peekBody(16_384).string(), includeParameterDetails = true,
+                response.code, response.peekBody(16_384).string(), retryAfter = response.header("Retry-After"), includeParameterDetails = true,
             )
             val assistant = GeminiInteractionsStream(
                 onEvent = report,

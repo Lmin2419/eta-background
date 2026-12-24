@@ -124,7 +124,7 @@ internal object AnthropicMessagesStream {
         onEvent: (ProviderEvent) -> Unit,
     ): EventResult {
         if (payload == "[DONE]") return EventResult(messageStop = true)
-        val json = JSONObject(payload)
+        val json = decodeProviderFrame(payload)
         val type = json.optString("type").ifBlank { event }
 
         fun appendVisibleDelta(block: AnthropicBlock, text: String) {

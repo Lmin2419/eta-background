@@ -133,7 +133,7 @@ internal object OpenAiResponsesStream {
             val payload = data.trim()
             if (payload == "[DONE]") return@readProviderSse true
             sawEvent = true
-            val event = JSONObject(payload)
+            val event = decodeProviderFrame(payload)
             throwEventError(event)
             when (val type = event.optString("type").ifBlank { eventName }) {
                 "response.output_text.delta" -> {

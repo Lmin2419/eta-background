@@ -14,6 +14,8 @@ internal class AgentModelFailure(
     val retryable: Boolean,
     message: String,
     cause: Throwable? = null,
+    val retryAfterMs: Long? = null,
+    val billing: Boolean = false,
 ) : IllegalStateException(message, cause) {
     companion object {
         private val transientStatus = setOf(408, 429, 500, 502, 503, 504, 524, 529)
@@ -28,7 +30,7 @@ internal class AgentModelFailure(
 
         private val invalidApiKeyReasons = setOf("API_KEY_INVALID", "API_KEY_EXPIRED")
 
-        fun http(status: Int, body: String, includeParameterDetails: Boolean = false): AgentModelFailure {
+        fun http(status: Int, body: String, includeParameterDetails: Boolean = false, retryAfter: String? = null): AgentModelFailure {
             val error = try {
                 JSONObject(body).optJSONObject("error")
             } catch (_: org.json.JSONException) {
@@ -57,6 +59,8 @@ internal class AgentModelFailure(
             return AgentModelFailure(
                 code = "HTTP_$status",
                 retryable = status in transientStatus && !permanent,
+                retryAfterMs = RetryAfter37.millis(retryAfter),
+                billing = permanent,
                 message = if (permanent) {
                     AppStrings.get(
                         R.string.model_err_http_quota,
@@ -99,6 +103,10 @@ internal class AgentModelFailure(
 
         fun transport(failure: Exception): AgentModelFailure? = when (failure) {
             is AgentModelFailure -> failure
+            is java.nio.charset.CharacterCodingException -> AgentModelFailure(
+                "INVALID_PROVIDER_FRAME", false,
+                AppStrings.get(R.string.refine37_bad_frame, "服务返回的数据不完整，请检查模型接口再重试。"),
+            )
             is InterruptedIOException -> AgentModelFailure(
                 "MODEL_TIMEOUT",
                 true,

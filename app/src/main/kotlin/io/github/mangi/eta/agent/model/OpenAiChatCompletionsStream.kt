@@ -69,7 +69,7 @@ internal object OpenAiChatCompletionsStream {
                 sawDone = true
                 return@readProviderSse false
             }
-            val chunk = JSONObject(payload)
+            val chunk = decodeProviderFrame(payload)
             throwStreamingErrorIfPresent(chunk)
             parseUsage(chunk)?.let { parsedUsage ->
                 onEvent(ProviderEvent.Usage(parsedUsage))

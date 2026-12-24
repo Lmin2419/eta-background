@@ -1,0 +1,32 @@
+<resources>
+    <string name="refine37_bad_frame">The model response was incomplete. Check the endpoint and try again.</string>
+    <string name="refine37_retry_later">Try again in %1$d seconds. Earlier tool results are saved.</string>
+    <string name="refine37_exhausted">%1$s No response after %2$d retries. Earlier tool results are saved.</string>
+    <string name="refine37_now">Retry now</string>
+    <string name="refine37_countdown">Retrying in %1$d s</string>
+    <string name="refine37_network">Connection lost. Check the network and try again.</string>
+    <string name="refine37_key">Authentication failed. Check the provider key or sign in again.</string>
+    <string name="refine37_balance">Provider quota exhausted. Check billing or switch models.</string>
+    <string name="refine37_permission">Access denied. Check your model permissions.</string>
+    <string name="refine37_busy">Too many requests. Try again later.</string>
+    <string name="refine37_missing">Model or endpoint not found. Check your configuration.</string>
+    <string name="refine37_payload">Request too large. Resize images or send fewer attachments.</string>
+    <string name="refine37_context">Conversation too long. Compact it or start a new chat.</string>
+    <string name="refine37_outage">Provider unavailable. Try again later.</string>
+    <string name="refine37_details">Details</string>
+    <string name="refine37_config">Model settings</string>
+    <string name="refine37_copy">Copy details</string>
+    <string name="refine37_wait_net">Waiting for network · Not sent</string>
+    <string name="refine37_send_question">Network restored. Send this message?</string>
+    <string name="refine37_send">Send now</string>
+    <string name="refine37_before">No reply was saved. Check the last request before continuing.</string>
+    <string name="refine37_stream">A partial reply was saved. Continue from the last visible text.</string>
+    <string name="refine37_tool">A tool was started. Check its result before any further action.</string>
+    <string name="refine37_recorded">The last tool returned. Check the recorded result before continuing.</string>
+    <string name="refine37_saving">The reply ended before the save was confirmed. Check the conversation.</string>
+    <string name="refine37_paused">Interrupted while paused. Verify progress before continuing.</string>
+    <string name="refine37_confirm">Confirmation was interrupted. Review the request again.</string>
+    <string name="refine37_phone">A device action may have taken effect. Check the screen first.</string>
+    <string name="refine37_continue">Continue</string>
+    <string name="refine37_resume_prompt">Review the last interrupted task and describe the remaining steps. Do not repeat previous actions. Confirm any uncertain results with me first.</string>
+</resources>

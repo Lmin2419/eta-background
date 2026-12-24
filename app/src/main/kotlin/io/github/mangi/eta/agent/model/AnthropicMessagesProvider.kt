@@ -55,7 +55,7 @@ internal object AnthropicMessagesProvider : AgentProviderClient {
         ) { response, report ->
             if (!response.isSuccessful) {
                 val errorBody = response.peekBody(16_384).string()
-                throw AgentModelFailure.http(response.code, errorBody)
+                throw AgentModelFailure.http(response.code, errorBody, retryAfter = response.header("Retry-After"))
             }
             val compat = ProtocolCompat.anthropic(config)
             val assistant = AnthropicMessagesStream.read(
