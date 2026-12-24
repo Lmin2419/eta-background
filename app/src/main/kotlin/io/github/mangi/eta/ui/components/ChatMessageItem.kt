@@ -973,7 +973,9 @@ internal fun AnswerActionButton(
             tint != null -> tint
             else -> EtaTheme.colors.textTertiary
         }
-        io.github.mangi.eta.ui.components.EtaAnimatedContent(
+        if (icon == EtaSymbols.Check || icon == EtaSymbols.ContentCopy) {
+            ActionGlyph(StrokeKind.Copy, icon == EtaSymbols.Check, iconTint, Modifier.size(18.dp), contentDescription)
+        } else io.github.mangi.eta.ui.components.EtaAnimatedContent(
             targetState = icon,
             transitionSpec = {
                 (androidx.compose.animation.fadeIn(tween(uiMotion.short)) + androidx.compose.animation.scaleIn(uiMotion.pop(), initialScale = 0.6f))

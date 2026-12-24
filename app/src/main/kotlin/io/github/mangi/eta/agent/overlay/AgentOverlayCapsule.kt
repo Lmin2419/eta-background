@@ -239,10 +239,11 @@ internal fun AgentOverlayCapsule(
                 // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
-                    if (phase == AgentOverlayPhase.RUNNING) {
-                        RoundAction(EtaSymbols.Pause, R.string.overlay_pause, onPause)
-                    } else if (phase == AgentOverlayPhase.PAUSED) {
-                        RoundAction(EtaSymbols.PlayArrow, R.string.overlay_resume, onResume, primary = true)
+                    if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
+                        val pause = phase == AgentOverlayPhase.RUNNING
+                        RoundAction(if (pause) EtaSymbols.Pause else EtaSymbols.PlayArrow,
+                            if (pause) R.string.overlay_pause else R.string.overlay_resume,
+                            if (pause) onPause else onResume, primary = !pause)
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
                 }
@@ -421,7 +422,10 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
         else -> colors.controlFill to colors.textPrimary
     }
     EtaIconButton(onClick = onClick, modifier = Modifier.offset(x = 4.dp), backgroundColor = fill) {
-        Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
+        if (icon == EtaSymbols.Pause || icon == EtaSymbols.PlayArrow)
+            io.github.mangi.eta.ui.components.ActionGlyph(io.github.mangi.eta.ui.components.StrokeKind.Play,
+                icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
+        else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }
 
