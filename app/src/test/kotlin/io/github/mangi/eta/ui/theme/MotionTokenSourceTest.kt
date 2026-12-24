@@ -48,7 +48,7 @@ class MotionTokenSourceTest {
             if (motion.panelInk(p) > 0f) assertTrue("菜单还透着底下的字就出字了 $p", motion.panelAlpha(p) == 1f)
             if (motion.capsuleInk(p) > 0f) assertTrue("说明那行还没让开 $p", motion.capsuleLineDown(p) == 1f)
         }
-        assertTrue(motion.panelInk(1f) == 1f && motion.capsuleInk(1f) == 1f && motion.panelAlpha(0f) == 0f)
+        assertTrue(motion.panelInk(1f) == 1f && motion.capsuleInk(1f) == 1f && motion.capsuleBody(1f) == 1f && motion.panelAlpha(0f) == 0f)
     }
 
     @Test fun tokensStayOnTheScale() {

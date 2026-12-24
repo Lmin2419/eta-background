@@ -48,7 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -159,12 +158,9 @@ internal fun CapsuleReveal(
         val height = top.height + ((content?.height ?: 0) * open).roundToInt()
         layout(width, height) {
             top.place(0, 0)
-            // 以窗口为准居中：宽度变化时内容在屏幕上不动。整块跟着药丸现在的宽度缩放，两边不会切掉半截字（和灵动岛一样）。
+            // 以窗口为准居中：宽度变化时内容在屏幕上不动，也不缩放；拉到两边盖得住字了才淡入，不露出被切掉半截的字。
             content?.placeWithLayer((width - full) / 2, opened.px) {
-                val grown = (width / full.coerceAtLeast(1).toFloat()).coerceIn(0.1f, 1f)
-                scaleX = grown; scaleY = grown
-                transformOrigin = TransformOrigin(0.5f, 0f)
-                alpha = motion.capsuleInk(progress())
+                alpha = motion.capsuleBody(progress())
             }
         }
     }

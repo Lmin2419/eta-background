@@ -93,9 +93,11 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     fun panelAlpha(p: Float): Float = if (reduceMotion) p else (p / .3f).coerceIn(0f, 1f)
     fun panelInk(p: Float): Float = if (reduceMotion) 1f else ((p - .3f) / .45f).coerceIn(0f, 1f)
 
-    /** 胶囊点开：说明那行先让到下面（[capsuleLineDown]），标题和内容等它到位再出来（[capsuleInk]）。收起时倒着走。 */
+    /** 胶囊点开：说明那行先让到下面（[capsuleLineDown]），标题等它到位再出来（[capsuleInk]），
+     * 下面的内容再等药丸拉到够宽（[capsuleBody]）。收起时倒着走。 */
     fun capsuleLineDown(p: Float): Float = (p / .5f).coerceIn(0f, 1f)
     fun capsuleInk(p: Float): Float = ((p - .55f) / .35f).coerceIn(0f, 1f)
+    fun capsuleBody(p: Float): Float = ((p - .78f) / .2f).coerceIn(0f, 1f)
 
     val voiceColumnNanos get() = 70_000_000L
     val voiceAutoFraction get() = .5f
