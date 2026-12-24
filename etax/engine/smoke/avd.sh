@@ -188,18 +188,48 @@ PYTHON
     adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt"
     failed=0
     grep -q 'result=OK' "$report/rounds.txt" || failed=1
+    fresh_device() {
+      # The previous seed is already red. Never replay it, or reuse a dead device for the next.
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      export ANDROID_AVD_HOME="$RUNNER_TEMP/stress-$seed"
+      cp -a --sparse=always "$cache" "$ANDROID_AVD_HOME" || return 1
+      sed -i "s|$cache|$ANDROID_AVD_HOME|g" "$ANDROID_AVD_HOME/eta_smoke.ini" || return 1
+      "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
+        -no-boot-anim -snapshot pristine -no-snapshot-save -gpu swiftshader_indirect -accel on \
+        > "$RUNNER_TEMP/stress-$seed.log" 2>&1 &
+      pid=$!
+      timeout 180 adb wait-for-device || return 1
+      timeout 120 adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done' || return 1
+      adb shell wm dismiss-keyguard || return 1
+      adb shell cmd connectivity airplane-mode enable || return 1
+      adb install -t "$1" || return 1
+    }
     for seed in 361 362 363 364 365 366 367 368 369 370; do
       stage "monkey-$seed"
-      adb shell pm clear "$pkg"
+      dest="$report/seed-$seed.txt"
+      if ! timeout 10 adb get-state 2>/dev/null | grep -qx device; then
+        failed=1
+        stage "offline-before-$seed"
+        fresh_device "$1" || { echo "UNEXECUTED: offline" > "$dest"; continue; }
+      fi
+      adb shell pm clear "$pkg" || { failed=1; echo "UNEXECUTED: clear failed" > "$dest"; continue; }
       start=$SECONDS
       rc=0
-      adb shell "timeout 300 monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 6000" \
+      # Host timeout has a well-defined 124 exit code. Disable device-wide keys and switches.
+      timeout -k 10 300 adb shell "monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 6000" \
         > "$RUNNER_TEMP/monkey" 2>&1 || rc=$?
       elapsed=$((SECONDS - start))
-      dest="$report/seed-$seed.txt"
+      if (( rc == 124 )); then
+        timeout 10 adb shell 'for p in $(pidof com.android.commands.monkey); do kill "$p"; done' || failed=1
+      fi
       printf 'seed=%d rc=%d elapsed=%d\n' "$seed" "$rc" "$elapsed" > "$dest"
       # Keep a short run or an unexpected exit red even if there is no crash text.
-      if (( elapsed < 300 || rc != 124 )); then failed=1; fi
+      if (( elapsed < 300 || rc != 124 )); then
+        failed=1
+        echo "::error::seed $seed incomplete (rc=$rc elapsed=$elapsed)"
+        timeout 10 adb get-state 2>/dev/null | grep -Ex 'device|offline' >> "$dest" || echo "disconnected" >> "$dest"
+      fi
       if grep -Eq 'CRASH: |ANR in |NOT RESPONDING|Monkey aborted' "$RUNNER_TEMP/monkey"; then
         failed=1
         echo "CRASH_OR_ANR" >> "$dest"
