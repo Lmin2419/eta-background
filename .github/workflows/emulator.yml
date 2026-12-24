@@ -70,6 +70,13 @@ jobs:
           cat > "$RUNNER_TEMP/eta-plugin.gradle" <<'GRADLE'
           beforeSettings { settings ->
               settings.pluginManagement.repositories.maven {
+                  url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+                  content {
+                      includeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?")
+                      includeGroup("com.google.devtools.ksp")
+                  }
+              }
+              settings.pluginManagement.repositories.maven {
                   url = new File(System.getenv("RUNNER_TEMP"), "eta-plugin").toURI()
                   content {
                       includeGroup("org.gradle.toolchains")

@@ -96,12 +96,21 @@ class SettingsPages36Test {
                 fun endpointLoaded() = panel.nodes().any {
                     it.config.getOrNull(SemanticsProperties.EditableText)?.text?.contains(domain) == true
                 }
-                if (name == "endpoint") {
+                // The action only appears once at least two providers loaded. It remains in
+                // the header even when double-sized text pushes the first card below the fold.
+                fun providersLoaded() = panel.nodes().any {
+                    app.getString(R.string.provider_i18n_reorder) in
+                        it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                if (name == "providers" || name == "endpoint") {
+                    val ready = if (name == "providers") ::providersLoaded else ::endpointLoaded
                     val deadline = System.nanoTime() + 8_000_000_000L
-                    while (!endpointLoaded() && System.nanoTime() < deadline) {
-                        Thread.sleep(25); panel.advance(4)
+                    while (!ready() && System.nanoTime() < deadline) {
+                        Thread.sleep(25)
+                        panel.advance(4)
                     }
-                    check(endpointLoaded()) { "No Base URL on $mode" }
+                    check(ready()) { "$name data not loaded on $mode" }
+                    panel.advance(4)
                 }
                 if (name == "browser") check(panel.nodes().any {
                     app.getString(R.string.browser_search_or_address) in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()

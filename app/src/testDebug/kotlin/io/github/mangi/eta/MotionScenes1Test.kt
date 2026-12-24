@@ -43,7 +43,7 @@ class MotionScenes1Test {
                     EtaLevelHost(deep, destination = "one", captureRows = true, base = {
                         flight = LocalRowFlight.current
                         row = rememberFlightSource("one")
-                        Box(Modifier.offset(y = (90 - offset).dp).height(60.dp).fillMaxWidth()
+                        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, (90 - offset).dp.roundToPx()) }.height(60.dp).fillMaxWidth()
                             .onGloballyPositioned { row.coords = it })
                     }) { DisposableEffect(Unit) { entries++; onDispose {} } }
                 }

@@ -43,7 +43,10 @@ import kotlinx.coroutines.launch
  *
  * UI 侧通过 [XposedService] 写入 RemotePreferences。
  */
-class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
+class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.work.Configuration.Provider {
+    // The native orphan sweep uses job 36001. Leave it outside WorkManager's allocation.
+    override fun getWorkManagerConfiguration(): androidx.work.Configuration =
+        androidx.work.Configuration.Builder().setJobSchedulerJobIdRange(0, 35_999).build()
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

@@ -286,7 +286,7 @@ internal fun AgentOverlayCapsule(
         val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, pageSwipe = pageSwipe, taskInk = taskInk,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk,
             onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -315,7 +315,7 @@ internal fun AgentOverlayCapsule(
                 CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
-                    progress = { expansion.value }, description = description, opened = opened, taskInk = taskInk, onClick = onToggleExpanded,
+                    progress = { expansion.value }, description = description, opened = opened, modifier = taskInk, onClick = onToggleExpanded,
                 )
             },
             body = {
@@ -412,7 +412,7 @@ private fun ThoughtLine(thought: String) {
 
 /** 同时有几件事在做时，点一行换成控制那一件。 */
 @Composable
-private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, onSelectTask: (String) -> Unit, taskInk: Modifier) {
+private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, onSelectTask: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = EtaTheme.colors
     Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)) {
         tasks.forEach { task ->
@@ -426,7 +426,7 @@ private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, 
                 Text(task.title, Modifier.weight(1f), color = if (chosen) colors.textPrimary else colors.textSecondary,
                     style = EtaTypography.subhead, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (chosen) Icon(EtaSymbols.Check, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp).then(taskInk))
+                if (chosen) Icon(EtaSymbols.Check, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp).then(modifier))
             }
         }
     }

@@ -123,6 +123,7 @@ internal fun TaskIsland(
     onCollapsedSettled: () -> Unit,
     /** 卡片展开后从岛的上边量起有多高。收着的时候就知道了。 */
     onExpandedHeight: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onPress: () -> Unit = {},
     clearance: () -> Float = { 0f },
     /** 右边三个小点在动：任务在跑。 */
@@ -131,7 +132,6 @@ internal fun TaskIsland(
     onTouchable: (List<IntRect>) -> Unit = {},
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
-    pageSwipe: Modifier = Modifier,
     taskInk: Modifier = Modifier,
     body: @Composable () -> Unit,
 ) {
@@ -149,7 +149,7 @@ internal fun TaskIsland(
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。
-    val swipe = pageSwipe.islandSwipe(expanded) { toggle() }
+    val swipe = modifier.islandSwipe(expanded) { toggle() }
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
@@ -357,10 +357,10 @@ private fun IslandDots(ink: Color, moving: Boolean) {
 
 /** 卡片的头：标题和说明，右边一个收起。点这一行就收回去。 */
 @Composable
-private fun IslandCardHead(copy: IslandCopy, attention: Boolean, swipe: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
+private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
     val colors = EtaTheme.colors
     Row(
-        Modifier.fillMaxWidth().then(swipe).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
+        Modifier.fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
             .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

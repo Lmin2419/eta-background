@@ -108,7 +108,7 @@ internal fun DesktopTaskCapsule(
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),
-                    opened = opened, taskInk = Modifier, onClick = onToggleExpanded,
+                    opened = opened, modifier = Modifier, onClick = onToggleExpanded,
                 )
             },
             body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },

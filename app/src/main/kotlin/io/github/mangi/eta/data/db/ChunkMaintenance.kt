@@ -4,6 +4,7 @@ import android.app.job.*
 import android.content.ComponentName
 import android.content.Context
 import android.os.SystemClock
+import androidx.core.content.edit
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.mangi.eta.agent.runtime.StartupGuard
 import kotlinx.coroutines.*
@@ -76,7 +77,7 @@ internal class OrphanChunkJob : JobService() {
                 val prefs = getSharedPreferences("chunk-maintenance", MODE_PRIVATE)
                 val db = EtaDatabase.get(applicationContext).openHelper.writableDatabase
                 more = ChunkMaintenance.runSlice(db, prefs.getLong("cursor", 0L)) { cursor ->
-                    prefs.edit().putLong("cursor", cursor).apply()
+                    prefs.edit { putLong("cursor", cursor) }
                 }
             } catch (_: android.database.sqlite.SQLiteException) {
                 android.util.Log.w("EtaMaintenance", "Storage unavailable")
