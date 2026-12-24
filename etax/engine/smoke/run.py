@@ -323,6 +323,18 @@ class Smoke:
                     return (left + right) // 2, (top + bottom) // 2
         return None
 
+    def home_to_overview(self, name):
+        # HOME and APP_SWITCH back-to-back can arrive in the same launcher transition.
+        # Only act on the AVD's main display and wait for a real launcher window first.
+        self.shell("input", "-d", "0", "keyevent", "KEYCODE_HOME")
+        def launcher_ready():
+            return any("mCurrentFocus=" in line and "launcher" in line.lower()
+                       for line in self.shell("dumpsys", "window").splitlines())
+        wait_for(launcher_ready, "launcher focus before " + name)
+        self.main_frame(name + "-home")
+        self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
+        self.main_frame(name + "-opening")
+
     def main_overview_control(self):
         # Run last so this independent task and the launcher's first-use state
         # cannot affect any of the six acceptance stages.
@@ -338,9 +350,9 @@ class Smoke:
         self.shell("input", "-d", "0", "tap", *button)
         wait_for(lambda: self.dimensions(self.main_frame("control-main-armed"), "clicked"),
                  "control changed color on main")
-        self.shell("input", "-d", "0", "keyevent", "KEYCODE_HOME")
-        self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
+        self.home_to_overview("control")
         def locate():
+            self.main_frame("control-current")
             card = self.overview_card("clicked", "control-overview", require_swatch=True)
             if card:
                 return card, False
@@ -471,8 +483,7 @@ class Smoke:
 
         self.begin("06-recents")
         self.recents_task = task
-        self.shell("input", "keyevent", "KEYCODE_HOME")
-        self.shell("input", "keyevent", "KEYCODE_APP_SWITCH")
+        self.home_to_overview("06")
         card = wait_for(lambda: self.overview_card(expected), "Eta Smoke task card in system Overview")
         self.main_frame("06-overview")
         before = self.recents_counts(task, display)
