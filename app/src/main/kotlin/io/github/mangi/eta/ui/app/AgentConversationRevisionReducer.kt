@@ -28,8 +28,15 @@ internal object AgentConversationRevisionReducer {
         if (targetUserOrdinal < 0) return null
         val turnsFromEnd = userMessageIndices.size - targetUserOrdinal
 
-        val historySlice = sliceBeforeTurnFromTail(state.history, turnsFromEnd)
-        val journalSlice = sliceBeforeTurnFromTail(state.journal, turnsFromEnd)
+        // Waiting pairs are visible turns but were never sent to a provider.
+        val sentTurns = userMessageIndices.drop(targetUserOrdinal).count { index ->
+            state.messages.getOrNull(index + 1)?.id != OfflineTurn37.PREFIX + state.messages[index].id
+        }
+        if (sentTurns == 0) return Boundary(
+            userMessage, userMessageIndex, state.history, state.journal, turnsFromEnd - 1, false,
+        )
+        val historySlice = sliceBeforeTurnFromTail(state.history, sentTurns)
+        val journalSlice = sliceBeforeTurnFromTail(state.journal, sentTurns)
 
         // 优先保留已压缩的活跃 history；只有目标轮次已被折叠或使摘要失效时，才从原始 journal 重建。
         val (historyPrefix, compacted) = when {

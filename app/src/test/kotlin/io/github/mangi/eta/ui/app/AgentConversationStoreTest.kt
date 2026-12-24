@@ -43,6 +43,22 @@ class AgentConversationStoreTest {
 
     private lateinit var context: Context
 
+    @Test fun waitingTurnsStayOutOfModelHistoryAcrossReload() = runBlocking {
+        val a = UserMessageUi("user-first", "待发一")
+        val b = UserMessageUi("user-second", "待发二")
+        val marker = OfflineTurn37.marker(b, "waiting")
+        val state = AgentChatHomeUiState(
+            messages = listOf(a, OfflineTurn37.marker(a, "waiting"), b, marker),
+            input = "", isStreaming = false, thinkingEnabled = false,
+        )
+        AgentConversationStore.save(context, "offline", mapOf("offline" to state),
+            mapOf("offline" to "待发"), mapOf("offline" to 1L))
+        val restored = checkNotNull(AgentConversationStore.loadConversation(context, "offline"))
+        assertTrue(restored.history.isEmpty())
+        assertTrue(restored.journal.isEmpty())
+        assertEquals(b, OfflineTurn37.pending(restored.messages, marker.id))
+    }
+
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()

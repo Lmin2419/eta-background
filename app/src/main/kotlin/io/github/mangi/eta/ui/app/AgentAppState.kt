@@ -2222,12 +2222,15 @@ internal class AgentAppState(
             conversationPaneState = conversationPaneState.copy(selectedConversationId = conversationId)
         }
         val endpoint = providers.enabledModel(state.effectiveModelId)?.provider?.baseUrl
-        if (editBoundary == null && !preserveCurrentDraft && state.roleplay == null &&
+        val editingWaiting = editBoundary != null &&
+            state.messages.getOrNull(editBoundary.userMessageIndex + 1)?.id == OfflineTurn37.PREFIX + userMessage.id
+        if ((editBoundary == null || editingWaiting) && !preserveCurrentDraft && state.roleplay == null &&
             OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) {
             val waiting = OfflineTurn37.marker(userMessage, appContext.getString(R.string.refine37_wait_net))
             updateConversation(conversationId, state.copy(
                 input = "", inputSyncVersion = state.inputSyncVersion + 1,
                 pendingImages = emptyList(), pendingFileReferences = emptyList(),
+                history = history, journal = editBoundary?.journalPrefix ?: state.journal, messageEdit = null,
                 archivedAt = null, messages = messages + waiting,
             ))
             refreshConversationSummaries()

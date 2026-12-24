@@ -14,6 +14,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentConversationRevisionReducerTest {
+    @Test fun editingAndDeletingQueuedTurnsDoNotTrimSentHistory() {
+        val queued = UserMessageUi("b", "尚未发送")
+        val transcript = listOf(AgentModelClient.ConversationMessage("user", "问题"),
+            AgentModelClient.ConversationMessage("assistant", "回答"))
+        val state = AgentChatUiState(
+            messages = listOf(UserMessageUi("a", "问题"), AgentMessageUi("answer", "回答"),
+                queued, OfflineTurn37.marker(queued, "等待")),
+            history = transcript, journal = transcript,
+            input = "", isStreaming = false, thinkingEnabled = false,
+        )
+        val boundary = AgentConversationRevisionReducer.boundary(state, "b")!!
+        assertEquals(transcript, boundary.historyPrefix)
+        assertEquals(transcript, boundary.journalPrefix)
+        assertEquals(transcript, AgentConversationRevisionReducer.deleteFromTurn(state, "b")!!.history)
+        assertTrue(AgentConversationRevisionReducer.deleteFromTurn(state, "a")!!.history.isEmpty())
+    }
+
+
     @Test
     fun editingUserTurnCoveredBySummaryDropsStaleSummary() {
         val summary = AgentModelClient.ConversationMessage("assistant", "旧操作结果", contextSummary = true,

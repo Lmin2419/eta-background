@@ -576,7 +576,12 @@ internal object AgentConversationStore {
             while (true) {
                 val page = dao.legacyMessageRowsPage(conversationId, MESSAGE_LOAD_PAGE_SIZE, offset)
                     .map { dao.restoreMessage(it) }
-                addAll(page.toLegacyHistory())
+                // Legacy paging only selects user and assistant rows. Their paired UI markers
+                // might lie outside this page. Never synthesize model input for an unsent turn.
+                val candidates = page.filter { it.type == TYPE_USER }.map { OfflineTurn37.PREFIX + it.id }
+                val unsent = if (candidates.isEmpty()) emptySet() else
+                    dao.messageContents(conversationId, candidates).mapTo(hashSetOf()) { it.id.removePrefix(OfflineTurn37.PREFIX) }
+                addAll(page.filterNot { it.id in unsent }.toLegacyHistory())
                 if (page.size < MESSAGE_LOAD_PAGE_SIZE) break
                 offset += page.size
             }
