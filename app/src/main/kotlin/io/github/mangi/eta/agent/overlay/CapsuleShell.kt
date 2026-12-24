@@ -107,11 +107,15 @@ private class CapsuleShape(val progress: () -> Float) : Shape {
 internal fun Modifier.capsuleSurface(attention: Boolean, progress: () -> Float): Modifier {
     val shape = remember(progress) { CapsuleShape(progress) }
     val colors = EtaTheme.colors
+    val motion = EtaTheme.motion
+    val wash = animateColorAsState(if (attention) colors.attentionSoft else colors.surfaceRaised,
+        tween(motion.attentionWashMillis, easing = motion.standard), label = "attention_wash")
+    val edge by animateColorAsState(if (attention) colors.attention.copy(alpha = .28f) else colors.outline,
+        tween(motion.attentionWashMillis, easing = motion.standard), label = "attention_edge")
     return etaElevation(EtaElevation.E2, shape)
         .clip(shape)
-        .background(colors.surfaceRaised)
-        .background(if (attention) colors.attentionSoft else androidx.compose.ui.graphics.Color.Transparent)
-        .border(0.75.dp, if (attention) colors.attention.copy(alpha = 0.28f) else colors.outline, shape)
+        .background(wash.value)
+        .border(0.75.dp, edge, shape)
 }
 
 /** 药丸四周留给投影的空。 */
@@ -285,13 +289,41 @@ internal fun CapsuleHeader(
 @Composable
 internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
     val colors = EtaTheme.colors
+    val lastFraction = remember { androidx.compose.runtime.mutableFloatStateOf(.74f) }
+    if (status == TaskVisualStatus.Running) {
+        androidx.compose.runtime.SideEffect { lastFraction.floatValue = fraction?.coerceIn(.03f, 1f) ?: .74f }
+    }
     if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
         val motion = EtaTheme.motion
-        val finish = remember(status) { androidx.compose.animation.core.Animatable(if (motion.reduceMotion) 1f else 0f) }
-        androidx.compose.runtime.LaunchedEffect(finish) { finish.animateTo(1f, motion.calm()) }
-        io.github.mangi.eta.ui.components.StepTrack(Modifier.size(18.dp),
-            if (status == TaskVisualStatus.Success) colors.textPrimary else colors.danger,
-            status == TaskVisualStatus.Failed, { 0f }, { finish.value })
+        val success = status == TaskVisualStatus.Success
+        val arc = remember(status) { Animatable(if (motion.reduceMotion) 1f else lastFraction.floatValue) }
+        val mark = remember(status) { Animatable(if (motion.reduceMotion) 1f else 0f) }
+        LaunchedEffect(status) {
+            if (success && !motion.reduceMotion) arc.animateTo(1f, tween(motion.short, easing = motion.standard))
+            mark.animateTo(1f, if (success) motion.pop() else motion.calm())
+        }
+        val tint = if (success) colors.textPrimary else colors.danger
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val p = mark.value.coerceIn(0f, 1f)
+            val stroke = 1.8.dp.toPx()
+            val box = Size(size.width - stroke, size.height - stroke)
+            drawArc(tint, -90f, 360f * arc.value, false, Offset(stroke / 2, stroke / 2), box,
+                alpha = 1f - p, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (p > 0f) {
+                fun point(x: Float, y: Float) = center + Offset(size.width * x, size.height * y) *
+                    mark.value.coerceAtLeast(.8f)
+                if (success) {
+                    val start = point(-.29f, 0f)
+                    val joint = point(-.085f, .2f)
+                    val end = point(.3f, -.2f)
+                    drawLine(tint, start, start + (joint - start) * (p * 3).coerceAtMost(1f), stroke, StrokeCap.Round)
+                    if (p > 1f / 3) drawLine(tint, joint, joint + (end - joint) * ((3 * p - 1) / 2), stroke, StrokeCap.Round)
+                } else {
+                    drawLine(tint, point(0f, -.27f), point(0f, -.27f + .34f * p), stroke, StrokeCap.Round)
+                    if (p > .65f) drawCircle(tint, stroke * .62f, point(0f, .25f))
+                }
+            }
+        }
         return
     }
     if (status != TaskVisualStatus.Running) {

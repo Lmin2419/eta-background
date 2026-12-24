@@ -87,6 +87,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val taskInkShiftDp get() = if (reduceMotion) 0 else 5
     fun taskInkAlpha(p: Float) = if (reduceMotion) 1f else 1f - .68f * kotlin.math.abs(p).coerceAtMost(1f)
 
+    val attentionWashMillis get() = duration(200)
     val islandHoldMillis get() = 1200L
     fun islandContent(p: Float) = if (reduceMotion) p else ((p - .32f) / .58f).coerceIn(0f, 1f)
 

@@ -185,8 +185,15 @@ internal fun AgentOverlayCapsule(
     val visualStatus = state.status.toTaskVisualStatus()
     val attention = visualStatus == TaskVisualStatus.Attention
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(attention, selectedTaskId) {
+    var previous by remember(selectedTaskId) { mutableStateOf(visualStatus) }
+    LaunchedEffect(visualStatus, selectedTaskId) {
+        val justFinished = previous != TaskVisualStatus.Success && visualStatus == TaskVisualStatus.Success
+        previous = visualStatus
         if (attention) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (justFinished && !fullscreen && !yielded) {
+            if (!motion.reduceMotion) delay(motion.short.toLong())
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
     }
     val resources = LocalResources.current
     val copy = remember(state, tasks.size, resources) { state.capsuleCopy(resources, tasks.size) }
