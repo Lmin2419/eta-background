@@ -35,7 +35,10 @@ jobs:
         working-directory: old
         run: |
           bash etax/embed_engine.sh
-          ./gradlew :app:assembleDebug --no-daemon
+          mkdir -p app/src/androidTest/kotlin/io/github/mangi/eta
+          cp ../app/src/androidTest/AndroidManifest.xml app/src/androidTest/
+          cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
         if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery'
         run: |

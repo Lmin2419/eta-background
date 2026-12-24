@@ -107,13 +107,14 @@ case "$SUITE" in
   recovery)
     stage upgrade-old
     adb install -t old/app/build/outputs/apk/debug/*.apk
-    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb install -t old/app/build/outputs/apk/androidTest/debug/*.apk
     driver() {
       adb shell am instrument -w -e suite "$1" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/$1.txt" | grep 'result=OK'
     }
     driver seed
     stage upgrade-new
     adb install -r -t "$1"
+    adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
     driver verify
     stage process-loss
     adb shell am start -W -n "$component"
