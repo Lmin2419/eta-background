@@ -13,3 +13,10 @@
 - CharacterImportPreviewTest 原本已有条件检查，idle() 只消费已到期回调。改为按帧推进虚拟时钟并向真实 IO 线程让出执行权，原 20 秒硬上限、断言不变。这是可疑点，未证实为历史超时的唯一原因。
 - flakes.py 为独立 20 次复现实验保留每份 XML，任何一轮失败则实验失败。通过 Python 语法检查。未拿到前后各 20 次的真实数据，不声称消除偶发失败。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G3 按需覆盖率与五处边界回归 — 部分
+
+- 提交 [fe18ac7](https://github.com/Lmin2419/eta-background/commit/fe18ac7b9b8469094fc57e36c1f3c5e1b9c4cbef)
+- app 模块启用 -PcoverageReport :app:koverXmlReportDebug，默认不插桩，不设门槛。coverage.py 支持读取 Kover XML。inventory.md 列了源码与同路径测试行数差前 20，静态行数不能替代实测覆盖率。
+- 新 CommercialBoundaryTest 覆盖子代理截断、图片类型、手机整数边界、终端滚动和角色分块，单测汇总下限升到 3936。脚本实跑生成 20 行。编译、覆盖率实测及变异验证待完成。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
