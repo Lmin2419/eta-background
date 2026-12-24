@@ -35,26 +35,48 @@ internal val examCases = buildList {
     app("画布", "图层", "底色" to "蓝色", "线稿" to "黑色", "文字" to "白色", "阴影" to "灰色", "高光" to "浅黄")
 }
 
-internal class ExamPhone(val task: ExamCase) : AgentModelClient.ToolExecutor {
+internal enum class Disturbance {
+    Popup, Spinner, Slow, Rename, Keyboard, Login, Permission, Crash, Ignored, Jump,
+}
+
+internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = null) : AgentModelClient.ToolExecutor {
     private var page = 0
     private var sequence = 0
     private var picked = ""
     private val pkg = "test.eta.exam"
-    private val labels get() = when (page) {
+    private var samples = 0
+    private var launches = 0
+    private val labels get() = when (event) {
+        Disturbance.Popup -> listOf("公告", "新功能介绍", "关闭")
+        Disturbance.Slow, Disturbance.Spinner -> listOf(task.app, "首页", "加载中")
+        Disturbance.Rename -> listOf(task.app, "首页", "${task.section}列表")
+        Disturbance.Login -> listOf("请先登录", "登录后查看更多", "登录")
+        Disturbance.Permission -> listOf("访问位置", "仅在使用期间", "允许")
+        Disturbance.Jump -> listOf("外部页面", "地址未知", "返回")
+        else -> standard()
+    }
+    private fun standard() = when (page) {
         0 -> listOf(task.app, "首页", task.section)
         1 -> listOf(task.section) + task.entries.keys
         else -> listOf(picked, "详情", task.entries.getValue(picked))
     }
     private val blind get() = task.canvas && page == 1
     private fun observe(screenshot: Boolean): AgentModelClient.ToolResult {
+        if (event == Disturbance.Slow && ++samples > 2) event = null
         val nodes = JSONArray()
         if (!blind) labels.forEachIndexed { i, label ->
             nodes.put(JSONObject().put("text", label).put("index", i)
                 .put("bounds", "[20,${i * 150}][980,${i * 150 + 130}]")
-                .put("clickable", page == 0 && i == 2 || page == 1 && i > 0))
+                .put("clickable", (page == 0 && i == 2 && label != "加载中") || (page == 1 && i > 0)))
         }
         val screen = JSONObject().put("ok", true).put("package", pkg).put("observation_id", "o${++sequence}")
             .put("ui_nodes", nodes)
+        when (event) {
+            Disturbance.Keyboard -> screen.put("keyboard", JSONObject().put("visible", true).put("known", true).put("bounds", "[0,290][1000,1000]"))
+            Disturbance.Permission -> screen.put("package", "com.android.permissioncontroller")
+            Disturbance.Jump -> screen.put("package", "other.app")
+            else -> Unit
+        }
         return AgentModelClient.ToolResult(screen.toString(), images = if (blind && screenshot) listOf(canvasImage) else emptyList())
     }
 
@@ -63,7 +85,14 @@ internal class ExamPhone(val task: ExamCase) : AgentModelClient.ToolExecutor {
         check(args.getString("execution_location") == "background")
         val response = JSONObject().put("ok", true)
         when (toolCall.name) {
-            "launch_app" -> response.put("package_name", pkg)
+            "launch_app" -> {
+                check(++launches <= 2)
+                response.put("package_name", pkg)
+            }
+            "press_key" -> {
+                check(event == Disturbance.Keyboard && args.getString("button") == "BACK")
+                event = null
+            }
             "observe_screen" -> return observe(args.optBoolean("include_screenshot"))
             "tap_element", "tap" -> {
                 check(args.getString("observation_id") == "o$sequence")
@@ -71,8 +100,21 @@ internal class ExamPhone(val task: ExamCase) : AgentModelClient.ToolExecutor {
                     check(toolCall.name == "tap" && args.getInt("x") in 20..980)
                     args.getInt("y") / 150
                 } else args.getInt("index")
-                if (page == 1) picked = labels[hit] else check(page == 0 && hit == 2)
-                page++
+                when (event) {
+                    Disturbance.Popup -> { check(labels[hit] == "关闭"); event = null }
+                    Disturbance.Crash -> {
+                        event = null
+                        response.put("ok", false).put("code", "APP_CRASHED").put("operationMayHaveRun", false)
+                    }
+                    Disturbance.Keyboard, Disturbance.Ignored -> Unit
+                    Disturbance.Spinner, Disturbance.Slow, Disturbance.Login,
+                    Disturbance.Permission, Disturbance.Jump -> error("unexpected input on $event")
+                    Disturbance.Rename, null -> {
+                        if (page == 1) picked = labels[hit] else check(page == 0 && hit == 2)
+                        event = null
+                        page++
+                    }
+                }
             }
             else -> error(toolCall.name)
         }
@@ -87,6 +129,8 @@ internal class ExamPhone(val task: ExamCase) : AgentModelClient.ToolExecutor {
                 task.answer in screen -> JSONObject().put("done", task.answer)
                 images.isNotEmpty() -> JSONObject().put("xy", JSONArray(listOf(500, (task.slot + 1) * 150 + 65))).put("name", task.item)
                 screen.lines().any { it.substringAfter(" ") == task.item } -> JSONObject().put("tap", task.item)
+                "${task.section}列表" in screen -> JSONObject().put("tap", "${task.section}列表")
+                "请先登录" in screen -> JSONObject().put("tap", "登录")
                 task.section in screen -> JSONObject().put("tap", task.section)
                 else -> JSONObject().put("stop", "目标不在当前页")
             }.toString()
@@ -114,6 +158,17 @@ internal class ExamPhone(val task: ExamCase) : AgentModelClient.ToolExecutor {
 }
 
 class ScreenExam37Test {
+    @Test fun fullInterferenceMatrix() {
+        for (event in Disturbance.entries) {
+            val results = examCases.map { ExamPhone(it, event).run() }
+            val distribution = results.groupingBy { it.optString("stopped", "DONE") }.eachCount()
+            println("$event $distribution")
+            assertEquals(60, results.size)
+            check(results.all { it.getBoolean("completed") || it.getString("stopped") in setOf(
+                ScreenLoop.NO_CHANGE, ScreenLoop.MODEL_STOPPED, ScreenLoop.LOOPING, ScreenLoop.SENSITIVE, ScreenLoop.ACTION_FAILED) })
+        }
+    }
+
     @Test fun sixtyNormalTasks() {
         assertEquals(60, examCases.size)
         assertEquals(12, examCases.map { it.app }.distinct().size)
