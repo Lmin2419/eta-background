@@ -37,8 +37,8 @@ class SmokeDriver : Instrumentation() {
     @Volatile private var browser: AgentBrowserActivity? = null
     @Volatile private var preview: TaskPreviewActivity? = null
     override fun callActivityOnDestroy(activity: Activity) {
-        if (activity === preview) preview = null
         super.callActivityOnDestroy(activity)
+        if (activity === preview) preview = null
         if (browser === activity) browser = null
     }
 
@@ -108,6 +108,7 @@ class SmokeDriver : Instrumentation() {
                 "pages" -> pages()
                 "stress" -> stress()
                 "seed", "verify" -> upgrade(args.getString("suite") == "seed")
+                "lossTool", "lossText", "lossVerify" -> recoverySmoke(host.application, args.getString("suite")!!)
                 else -> error("unknown suite")
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
@@ -186,11 +187,22 @@ class SmokeDriver : Instrumentation() {
     }
     // Real secure, non-focusable window. Do not require a live model, engine or a user's task.
     private fun exercisePreview(step: Int) {
-        val target = startActivitySync(Intent(targetContext, TaskPreviewActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra("run_id", "synthetic-$step")
-            .putExtra("package", targetContext.packageName)) as TaskPreviewActivity
-        waitForIdleSync()
+        // Use the resumed host as caller. A separate task with empty affinity may return to
+        // the launcher on finish, masking whether this particular window was actually removed.
+        runOnMainSync {
+            check(preview == null && host.hasWindowFocus())
+            host.startActivity(Intent(host, TaskPreviewActivity::class.java)
+                .putExtra("run_id", "synthetic-$step")
+                .putExtra("package", targetContext.packageName))
+        }
+        val opening = SystemClock.uptimeMillis() + 10_000
+        var attached = false
+        while (!attached && SystemClock.uptimeMillis() < opening) {
+            waitForIdleSync()
+            runOnMainSync { attached = preview?.window?.peekDecorView()?.isAttachedToWindow == true }
+            if (!attached) SystemClock.sleep(50)
+        }
+        val target = checkNotNull(preview)
         runOnMainSync {
             check(preview === target && !target.isFinishing)
             check(target.window.decorView.isAttachedToWindow)
@@ -202,7 +214,13 @@ class SmokeDriver : Instrumentation() {
             waitForIdleSync()
             SystemClock.sleep(50)
         }
-        check(preview == null && target.isDestroyed && host.hasWindowFocus())
+        runOnMainSync {
+            val detached = !target.window.decorView.isAttachedToWindow
+            sendStatus(1, Bundle().apply {
+                putString("previewClosed", "round=$step released=${preview == null} destroyed=${target.isDestroyed} detached=$detached hostFocused=${host.hasWindowFocus()}")
+            })
+            check(preview == null && target.isDestroyed && detached && host.hasWindowFocus())
+        }
     }
 
     private fun stress() {
@@ -222,7 +240,18 @@ class SmokeDriver : Instrumentation() {
                 result = windows.size
                 types = windows.groupingBy {
                     val type = (it.layoutParams as? WindowManager.LayoutParams)?.type
-                    it.javaClass.simpleName + "@" + type
+                    // Never record titles, navigation data or URLs. Associate the root with
+                    // its actual Activity, including instances other than the current one.
+                    val owner = generateSequence(it.context) { context ->
+                        (context as? android.content.ContextWrapper)?.baseContext
+                    }.take(12).filterIsInstance<Activity>().firstOrNull()
+                    val kind = when (owner) {
+                        is AgentBrowserActivity -> "browser"
+                        is TaskPreviewActivity -> "preview"
+                        is MainActivity -> "host"
+                        else -> "other"
+                    }
+                    it.javaClass.simpleName + "@" + type + "-" + kind
                 }.eachCount().toString()
             }
             val stats = android.os.Debug.MemoryInfo()
@@ -251,16 +280,31 @@ class SmokeDriver : Instrumentation() {
         val before = sample("before")
         repeat(30) { step ->
             for (route in listOf(AppRoute.Home, AppRoute.Browser(), AppRoute.Terminal)) {
-                runOnMainSync {
-                    host.setContent { key(step, route) {
-                        AgentAppTheme(AppearanceSettings(),true) {
-                            AgentAppRoot(initialRoute = route, requestedConversationId = if (route == AppRoute.Home) "crawl-a" else null)
-                        }
-                    } }
+                if (route is AppRoute.Browser) {
+                    // The app opens a native Activity directly. The restored-route bridge
+                    // immediately removes itself from the back stack and cannot be reused
+                    // as the trigger for 30 consecutive launches from a retained host.
+                    check(browser == null && host.hasWindowFocus())
+                    runOnMainSync {
+                        host.startActivity(AgentBrowserActivity.createIntent(host, route.sessionKey))
+                    }
+                    waitBrowser(true)
+                    val opened = checkNotNull(browser)
+                    runOnMainSync { check(opened.window.decorView.isAttachedToWindow) }
+                    check(sample("round=$step browser-open") > before)
+                    closeBrowser()
+                    runOnMainSync { check(!opened.window.decorView.isAttachedToWindow) }
+                } else {
+                    runOnMainSync {
+                        host.setContent { key(step, route) {
+                            AgentAppTheme(AppearanceSettings(),true) {
+                                AgentAppRoot(initialRoute = route, requestedConversationId = if (route == AppRoute.Home) "crawl-a" else null)
+                            }
+                        } }
+                    }
+                    waitForIdleSync()
+                    SystemClock.sleep(800)
                 }
-                waitForIdleSync()
-                SystemClock.sleep(800)
-                if (route is AppRoute.Browser) closeBrowser()
                 runOnMainSync { host.setContent { } }
                 waitForIdleSync()
                 SystemClock.sleep(150)
@@ -275,6 +319,57 @@ class SmokeDriver : Instrumentation() {
         check(browser == null)
         check(host.hasWindowFocus())
     }
+    /** Wait out the rotation / resize before putting a probe into the resumed activity. */
+    private fun awaitPageWindow(index: Int) {
+        val deadline = SystemClock.uptimeMillis() + 15_000
+        var previous: MainActivity? = null
+        var stable = 0
+        while (SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync()
+            runOnMainSync {
+                val active = host
+                val decor = active.window.decorView
+                val bounds = active.windowManager.currentWindowMetrics.bounds
+                val landscape = index in 28..35
+                val ready = !active.isFinishing && !active.isDestroyed && active.hasWindowFocus() &&
+                    decor.width == bounds.width() && decor.height == bounds.height() &&
+                    (decor.width > decor.height) == landscape && decor.width != decor.height &&
+                    (index < 44 || decor.width == 1768)
+                stable = if (ready && previous === active) stable + 1 else 0
+                previous = active
+            }
+            if (stable >= 4) return
+            SystemClock.sleep(100)
+        }
+        error("Page window did not settle at probe $index")
+    }
+
+    /** Only inspect the synthetic page. Do not export the node tree or title text. */
+    private fun awaitPageContent(route: AppRoute) {
+        val expected = host.getString(when (route) {
+            AppRoute.Home -> R.string.hub_tab_chat
+            AppRoute.Settings -> R.string.hub_me_default_model
+            AppRoute.AppearanceSettings -> R.string.appearance_group_color
+            AppRoute.Terminal -> R.string.route_terminal
+            else -> return
+        })
+        val deadline = SystemClock.uptimeMillis() + 12_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            val root = driver.rootInActiveWindow
+            if (root != null && root.packageName == targetContext.packageName &&
+                root.findAccessibilityNodeInfosByText(expected).any {
+                    it.isVisibleToUser && (it.text?.contains(expected, true) == true ||
+                        it.contentDescription?.contains(expected, true) == true)
+                }) {
+                sendStatus(1, Bundle().apply { putString("ready", route.javaClass.simpleName) })
+                return
+            }
+            SystemClock.sleep(100)
+        }
+        snap("failed-ready-" + route.javaClass.simpleName)
+        error("Expected page content missing for " + route.javaClass.simpleName)
+    }
+
     private fun pages() {
         val app = host.application
         app.getSharedPreferences("eta_hub",0).edit().putBoolean(Onboarding.PREF_SEEN,true).commit()
@@ -336,6 +431,7 @@ class SmokeDriver : Instrumentation() {
                 36 -> command("wm user-rotation lock 0")
                 44 -> command("wm size 1768x2208")
             }
+            if (i == 0 || i == 10 || i == 20 || i == 28 || i == 36 || i == 44) awaitPageWindow(i)
             runOnMainSync {
                 host.setContent {
                     key(i) { AgentAppTheme(AppearanceSettings(), true) {
@@ -346,7 +442,7 @@ class SmokeDriver : Instrumentation() {
             waitForIdleSync()
             SystemClock.sleep(1300)
             check(!host.isFinishing && !host.isDestroyed)
-            if (route is AppRoute.Browser) waitBrowser(true)
+            if (route is AppRoute.Browser) waitBrowser(true) else awaitPageContent(route)
             snap("page-$i-" + route.javaClass.simpleName)
             if (route != AppRoute.Home) {
                 if (route is AppRoute.Browser) closeBrowser()

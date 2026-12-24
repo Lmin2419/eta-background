@@ -177,7 +177,7 @@ case "$SUITE" in
     adb shell run-as "$pkg" ls files | tr -d '\r' > "$RUNNER_TEMP/files"
     mkdir -p "$report/pages"
     while read -r entry; do
-      [[ "$entry" =~ ^page-[0-9]+-[A-Za-z0-9_]+\.(png|txt)$ ]] || continue
+      [[ "$entry" =~ ^(page-[0-9]+|failed-ready)-[A-Za-z0-9_]+\.(png|txt)$ ]] || continue
       adb exec-out run-as "$pkg" cat "files/$entry" > "$report/pages/$entry"
     done < "$RUNNER_TEMP/files"
     grep -q 'result=OK' "$report/result.txt"
@@ -186,8 +186,15 @@ import pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
 names = re.findall(r"page=(\d+) ([A-Za-z0-9_]+)", (root / "result.txt").read_text())
 assert len(set(names)) == len(names) >= 57
+statuses = (root / "result.txt").read_text()
+exits = re.findall(r"back=(\d+) finishing=", statuses)
+assert exits == [i for i, route in names if route != "Home"], "missing or repeated Back evidence"
+ready = re.findall(r"ready=([A-Za-z0-9_]+)", statuses)
+assert ready == ["Home", "Settings", "AppearanceSettings", "Terminal"], "missing foreground page evidence"
 for number, route in names:
     image = root / "pages" / f"page-{number}-{route}.png"
+    bounds = image.with_suffix(".txt")
+    assert bounds.is_file() and bounds.stat().st_size > 0, bounds.name
     assert image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), image.name
 print("PNG frames:", len(names))
 PYTHON
@@ -228,6 +235,32 @@ PYTHON
     adb shell am start -W -n "$component"
     sleep 3
     adb exec-out screencap -p > "$report/recovery.png"
+    driver verify
+    # Synthetic checkpoints only, on this disposable debug emulator. Require the instrumentation
+    # process to be alive with a committed event before each loss. Never kill the service or host.
+    for kind in lossTool lossText; do
+      stage "checkpoint-$kind"
+      adb shell run-as "$pkg" rm -f "files/$kind.ready"
+      adb shell am instrument -w -e suite "$kind" "$pkg.test/io.github.mangi.eta.SmokeDriver" > "$report/$kind.txt" &
+      session=$!
+      for n in {1..120}; do
+        owner=$(adb exec-out run-as "$pkg" cat "files/$kind.ready" 2>/dev/null || true)
+        [[ "$owner" =~ ^[1-9][0-9]*$ ]] && break
+        kill -0 "$session"
+        sleep 0.25
+      done
+      [[ "$owner" =~ ^[1-9][0-9]*$ && "$(adb shell pidof "$pkg" | tr -d '\r')" == "$owner" ]]
+      name=$(adb exec-out run-as "$pkg" cat "/proc/$owner/cmdline" | tr '\000' '\n' | sed -n '1p')
+      [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+      adb shell run-as "$pkg" kill -9 "$owner"
+      wait "$session" || true
+      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$owner" ]]
+      adb shell am start -W -n "$component"
+      sleep 4
+      adb exec-out screencap -p > "$report/$kind.png"
+    done
+    stage verify-checkpoints
+    driver lossVerify
     driver verify ;;
   stress)
     adb install -t "$1"
