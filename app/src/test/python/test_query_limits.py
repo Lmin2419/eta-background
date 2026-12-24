@@ -43,6 +43,47 @@ class QueryLimits(unittest.TestCase):
                             ("ui/app/AgentConversationStore.kt", "MESSAGE_LOAD_PAGE_SIZE = 128")]:
             self.assertIn(token, (ROOT / path).read_text())
 
+    def test_row_counts_at_and_above_page_boundaries(self):
+        # Ten rows beyond the largest requested page. Fill every required column from the exported
+        # DDL so a changed predicate, accidental cap or unbounded query changes the result.
+        params = dict(table="demo", owner="demo", field="demo", offset=0, limit=128, id="main",
+                      conversationId="demo", after=-1, through=138, before=138, toolName="offline",
+                      projectId="main", providerId="demo", runId="main", archiveRunId="main",
+                      taskId="demo", nowMs=200, sessionScopeKey="demo", subagentId="main")
+        single = set("characterRow personaRow latestUserMessageWithImagesRow latestSuccessfulToolMessageRow "
+                     "contextCheckpointRow state serverRowById projectById providerById ownedResultRow "
+                     "runtimeResultRow archivedRunRow observeTask getTask nextEnabledTask getRun findRow".split())
+        schemas = {table["tableName"]: table for table in DDL}
+        for name, sql in queries():
+            with self.subTest(name=name):
+                table = sql.split()[3]
+                schema = schemas[table]
+                fields = [field["columnName"] for field in schema["fields"]]
+                keys = schema["primaryKey"]["columnNames"]
+                def make_row(i):
+                    identifier = "main" if i == 0 else f"other-{i}"
+                    values = {key: identifier for key in keys}
+                    values.update(sort_index=i, chunk_index=i, type="tool" if "tool_name =" in sql else "user",
+                                  status="running", tool_name="offline", tool_status="Success", images_json="[{}]",
+                                  enabled=1, next_run_at=i, owner_id="demo", owner_table="demo", field="demo",
+                                  session_scope_key="demo", subagent_id=identifier)
+                    if table == "runtime_archive_events":
+                        values.update(id=i + 1, archive_run_id="main")
+                    return tuple(values.get(field, "demo") for field in fields)
+
+                self.db.execute("DELETE FROM " + table)
+                self.db.executemany("INSERT INTO " + table + " VALUES (" + ",".join("?" for _ in fields) + ")",
+                                    (make_row(i) for i in range(138)))
+                expected = 1 if name in single else 32 if name == "archivedEventRowsPage" else 128 if ":limit" in sql else 138
+                bindings = params.copy()
+                if table == "scheduled_tasks":
+                    bindings["taskId"] = "main"
+                if table == "conversation_context_checkpoints":
+                    bindings["conversationId"] = "main"
+                self.assertEqual(len(self.db.execute(sql, bindings).fetchall()), expected)
+                if ":limit" in sql:
+                    self.assertEqual(len(self.db.execute(sql, {**bindings, "limit": 3}).fetchall()), 3)
+
     def test_archive_keyset_pages_have_no_duplicates_or_gaps(self):
         sql = dict(queries())["archivedEventRowsPage"]
         keys = [-2147483648] + [i * 7 for i in range(3000)] + [2147483647]
