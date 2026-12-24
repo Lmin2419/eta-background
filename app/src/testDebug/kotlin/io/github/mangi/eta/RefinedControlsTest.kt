@@ -35,6 +35,7 @@ class RefinedControlsTest {
                 repeat(12) { i ->
                     p.floatValue = i / 11f
                     panel.advance(2)
+                    frame.eraseColor(if (dark) 0xff171717.toInt() else 0xfffaf9f7.toInt())
                     panel.draw(frame)
                     frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
                     fingerprints += pixels.contentHashCode()

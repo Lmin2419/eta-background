@@ -85,6 +85,7 @@ class MotionScenes37_3Test {
                             if (i == 5) visible = listOf(rows[3]) + visible
                         }
                         panel.advance(if (part == 1) 6 else 2)
+                        frame.eraseColor(if (dark) 0xff171717.toInt() else 0xfffaf9f7.toInt())
                         panel.draw(frame)
                         canvas.drawBitmap(frame, (i % 4 * frame.width).toFloat(), (i / 4 * frame.height).toFloat(), null)
                     }

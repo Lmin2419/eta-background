@@ -49,6 +49,7 @@ class DesktopTip37Test {
                 repeat(12) { index ->
                     if (index == 1) shown.value = false
                     panel.advance(3)
+                    frame.eraseColor(if (dark) 0xff171717.toInt() else 0xfffaf9f7.toInt())
                     panel.draw(frame)
                     canvas.drawBitmap(frame, (index % 4 * frame.width).toFloat(), (index / 4 * frame.height).toFloat(), null)
                 }
