@@ -347,3 +347,11 @@
 - 新增 BoundedDataPathsTest，使用独立库并调用正式 loadCompletedTasks、EtaBackupRepository 和 ConversationSearchRepository。200 条各约 1 MiB，导出 209840569 字节，删掉测试消息后重新导入，逐条比较 ID、排序和全文，再查跨分块关键词和不匹配词。3000 个任务取最新 20 个，核对顺序。
 - JDK 25 + Robolectric 以 -Xmx256m、ETA_LARGE_FIXTURE=1 实跑，2/2 通过（133.212 秒）。堆上限不是整个进程的 RSS。常规 CI 同一验证用 2 条，压力复测设上面环境变量并限制 Test 堆。上一轮 [Linux CI](https://github.com/Lmin2419/eta-background/actions/runs/51540939599/job/159289484709) 3940 项、失败 0、跳过 6，Lint 0 错误。未改其他线的页面和备份实现。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B7-every 从历史库每一档独立升级并检查可见数据 — 部分
+
+- 提交 [de013f5](https://github.com/Lmin2419/eta-background/commit/de013f5781ebf14b99d3507f5d15d66032abe7f0)
+- 从 v6 非空夹具生成 34 个独立起点，分别关闭磁盘文件后从 v6–v39 进入生产 Room 构造器升到 v40。核对每版自己的标题标记、消息与会话关联、服务商、模型 ID 与顺序、quick_check 和外键。复用磁盘满测试的旧库构造链，原断言未改。没有修改数据结构或版本号。
+- 首次新增断言预期 3 个模型，实得 2 个。核对生产迁移明确删除空白 model_id，原有测试也要求只保留 built-in、manual，改成逐一核对有效模型和顺序。重新编译，本地 JUnit + Robolectric 7/7，29.485 秒。上次 [B 分支 CI](https://github.com/Lmin2419/eta-background/actions/runs/51544780122) 3942 条、0 错误、0 失败、6 跳过，巡检通过。
+- 合成的历史库不能覆盖所有历史用户数据。实际升级中途杀进程及恢复界面仍要单独确认。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
