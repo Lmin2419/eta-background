@@ -252,7 +252,7 @@ class Smoke:
         self.main_frame(self.stage)
 
     @staticmethod
-    def swatch_in_overview(frame, color, *, edge_only=False):
+    def swatch_in_overview(frame, color):
         # Pixel Launcher may expose its Screenshot/Select actions but omit task_view
         # semantics. Identify only our synthetic card, with a swatch over a dark panel.
         with Image.open(io.BytesIO(frame)) as image:
@@ -267,15 +267,7 @@ class Smoke:
         left, right = min(x for x, _ in points), max(x for x, _ in points)
         top, bottom = min(y for _, y in points), max(y for _, y in points)
         w, h = right - left + 1, bottom - top + 1
-        if edge_only:
-            # API 36 shows a 64px sliver on a 720px display (9 of 100 cells).
-            # A clipped card may only guide a carousel swipe, never a click.
-            side = 0 if left == 0 else 99
-            if not (0 < w < 25 and (left == 0 or right == 99) and len(points) >= 150):
-                return None
-            if not all(matches(grid.getpixel((side, y)), COLORS[color]) for y in range(top + 2, bottom - 1)):
-                return None
-        elif not 25 <= w <= 90:
+        if not 25 <= w <= 90:
             return None
         if not (15 <= h <= 100 and bottom + h // 2 < 180):
             return None
@@ -286,7 +278,7 @@ class Smoke:
             return None
         return center * width // 100, (top + h // 2) * height // 180
 
-    def overview_card(self, color, name="06-overview", *, require_swatch=False, edge_only=False):
+    def overview_card(self, color, name="06-overview", *, require_swatch=False):
         result = self.shell("uiautomator", "dump", "/data/local/tmp/eta-smoke-overview.xml")
         if "dumped" not in result.lower():
             return None
@@ -302,7 +294,7 @@ class Smoke:
                 if right > x and bottom > y:
                     if not require_swatch:
                         return (x + right) // 2, (y + bottom) // 2
-                    point = self.swatch_in_overview(self.main_frame(name), color, edge_only=edge_only)
+                    point = self.swatch_in_overview(self.main_frame(name), color)
                     if point and x <= point[0] < right and y <= point[1] < bottom:
                         return point
         actions = {value.strip().lower() for n in root.iter("node")
@@ -310,7 +302,7 @@ class Smoke:
                    for value in (n.get("text", ""), n.get("content-desc", ""),
                                  n.get("resource-id", "").split("/")[-1].removeprefix("action_"))}
         if {"screenshot", "select"} <= actions:
-            return self.swatch_in_overview(self.main_frame(name), color, edge_only=edge_only)
+            return self.swatch_in_overview(self.main_frame(name), color)
         return None
 
     def main_fixture_button(self):
@@ -341,46 +333,27 @@ class Smoke:
         self.main_frame(name + "-opening")
 
     def main_overview_control(self):
-        # Run last so this independent task and the launcher's first-use state
-        # cannot affect any of the six acceptance stages.
-        self.record("CONTROL main: launching fresh fixture task on display 0")
-        # am accepts the NEW_TASK | MULTIPLE_TASK intent flags via -f.
-        self.shell("am", "start", "-W", "--display", "0", "-f", "0x18000000", "-n", COMPONENT)
-        task = wait_for(lambda: self.resumed_fixture_task(0), "control fixture on main")
-        check(task != self.recents_task, "control did not get an independent task")
-        self.record(f"CONTROL main: task {task} resumed; verifying live controls")
-        button = wait_for(self.main_fixture_button, "control fixture button on main")
-        check(self.dimensions(self.main_frame("control-main-initial"), "initial"),
-              "control did not start with fresh content")
-        self.shell("input", "-d", "0", "tap", *button)
-        wait_for(lambda: self.dimensions(self.main_frame("control-main-armed"), "clicked"),
-                 "control changed color on main")
+        # Stage 06 and its final log are already immutable. Compare the same card,
+        # not a second activity in the carousel. Never satisfy stage 06 via this RPC.
+        task, display, expected = self.recents_task
+        if self.fixture_visible(display, task):
+            self.record(f"CONTROL presenting original task {task} after evidence was saved")
+            self.rpc("finish", mode="notify")
+            self.rpc("release_session", keep=True)
+            self.rpc("present_completed", runId="eta-resume", package=PKG, accept=("HANDOFF_PENDING",))
+        wait_for(lambda: self.fixture_visible(0, task) and self.main_fixture_button(),
+                 "original fixture task on main before control")
+        wait_for(lambda: self.dimensions(self.main_frame("control-main"), expected),
+                 "original fixture color on main")
         self.home_to_overview("control")
-        def locate():
-            self.main_frame("control-current")
-            card = self.overview_card("clicked", "control-overview", require_swatch=True)
-            if card:
-                return card, False
-            edge = self.overview_card("clicked", "control-overview-edge", require_swatch=True, edge_only=True)
-            return (edge, True) if edge else None
-
-        card, at_edge = wait_for(locate, "green control fixture card in system Overview")
-        if at_edge:
-            with Image.open(self.out / "control-overview-edge.png") as evidence:
-                width, height = evidence.size
-            start, end = width // 4, width * 3 // 4
-            if card[0] > width // 2:
-                start, end = end, start
-            self.record("CONTROL main: bringing the visible green card to the center")
-            self.shell("input", "-d", "0", "swipe", start, height // 2, end, height // 2, 250)
-            card = wait_for(lambda: self.overview_card("clicked", "control-overview", require_swatch=True),
-                            "full green control fixture card after carousel swipe")
+        card = wait_for(lambda: self.overview_card(expected, "control-overview", require_swatch=True),
+                        "full original fixture card on main")
         signals = self.task_signals(task)
         self.record(f"CONTROL main task={task} card tap x={card[0]} y={card[1]}")
         self.shell("input", "-d", "0", "tap", *card)
         wait_for(lambda: self.fixture_visible(0, task) and self.main_fixture_button(),
                  "same control task and its live button after Overview tap")
-        check(self.dimensions(self.main_frame("control-returned"), "clicked"), "control lost its state")
+        check(self.dimensions(self.main_frame("control-returned"), expected), "control lost its state")
         delta = self.task_signals(task) - signals
         for event in ("wm_task_moved", "wm_task_to_front", "wm_task_display_changed"):
             self.record(f"CONTROL {event} count={sum(event in line for line in delta)}")
@@ -394,9 +367,15 @@ class Smoke:
     def task_signals(self, task):
         # Count events after the tap only. A task id can coincide with a user/display id.
         lines = self.shell("logcat", "-b", "events", "-v", "epoch", "-d", "-t", "500")
-        return {line for line in lines.splitlines() if re.search(
-            rf"\bwm_task_(?:moved|to_front|removed|created|display_changed)\s*:\s*\[(?:\d+,)?{task}(?:,|\])",
-            line)}
+        return {line for line in lines.splitlines() if self.matches_task(line, task)}
+
+    @staticmethod
+    def matches_task(line, task):
+        # Framework EventLogTags: to_front = [user,task,display], moved =
+        # [task,root,display,toTop,index]. The root and user fields are not task IDs.
+        return bool(re.search(
+            rf"\b(?:wm_task_to_front\s*:\s*\[\d+,|wm_task_(?:moved|removed|created|display_changed)\s*:\s*\[){task}(?:,|\])",
+            line))
 
     def tap_overview(self, card, task, display, attempt):
         before = self.recents_counts(task, display)
@@ -409,6 +388,10 @@ class Smoke:
                        "wm_task_display_changed"):
             count = sum(signal in line for line in changes)
             self.record(f"06-events tap={attempt} {signal} count={count}")
+        for line in sorted(changes):
+            moved = re.search(r"\bwm_task_moved\s*:\s*\[(\d+),(\d+),(\d+),([01]),(-?\d+)\]", line)
+            if moved:
+                self.record(f"06-move task={moved[1]} root={moved[2]} display={moved[3]} top={moved[4]}")
         self.main_frame(f"06-after-{attempt}")
         self.record(f"06-task after tap main={self.resumed_fixture_task(0)} hidden={self.resumed_fixture_task(display)}")
         self.record(f"06-recents tap {attempt} x={card[0]} y={card[1]} task={task} "
@@ -491,7 +474,7 @@ class Smoke:
         self.record(f"PASS 05-handoff: task {task} returned from main to display {display}")
 
         self.begin("06-recents")
-        self.recents_task = task
+        self.recents_task = task, display, expected
         self.home_to_overview("06")
         card = wait_for(lambda: self.overview_card(expected), "Eta Smoke task card in system Overview")
         self.main_frame("06-overview")
