@@ -115,3 +115,19 @@
 - [8bd45e0](https://github.com/Lmin2419/eta-background/actions/runs/51536195773/job/159274096972) 共享编译在创建缓存之前便未能解析工具链。改到 Gradle 初始化之前：本地没有已锁定内容时只向官方插件库读取对应文件，验证后写入临时目录。CI 初始化脚本为 Maven Central 插件依赖配置镜像，生产构建不使用该脚本。
 - 空缓存从官方渠道取得 4 个文件，逐个验证并与已用缓存的原件逐字节比较一致。未加入凭据、未关闭校验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G8-results 在四个隔离副本验证故意改坏的代码 — 完成
+
+- 提交 [6c99a08](https://github.com/Lmin2419/eta-background/commit/6c99a08f696498303ec0a13400f8593942714624)
+- JDK 25、Kotlin 2.5、JUnit 4.13.2，沿用 G 的编译产物并核对 4 个源文件。用脚本中的 apply_case 分别编译到临时目录，每次只在测试进程前置一个变异。Robolectric 本地默认 SDK 36，JDK 先完成自身校验初始化。首次环境缺默认 SDK 37 且初始化次序错误的结果已排除，干净基线 43/43 通过。以下为实际独立运行结果，非全套 Gradle 重建。未改产品文件。
+
+|位置|变异|失败 / 运行|结果|
+|---|---|---|---|
+|ActionTimeline|返回空列表|2 / 2|操作序列断言命中|
+|ScheduledTaskChains|最大步数边界提前 1|1 / 6|合法链被拒|
+|ScreenPicture|格子判断反转|3 / 11|识别变化与点击断言命中|
+|EtaBackupValidation|删掉修订所属会话登记|1 / 24|正常往返抛 EtaBackupException|
+
+- 4/4 被现有测试抓到，无存活项。修正脚本对备份失败的分类，仅匹配实际测试名、异常类及验证器栈帧。4 条判别正反检查通过。无越界。留给合并时再完整跑归档重建模式。
+- [此前全量](https://github.com/Lmin2419/eta-background/actions/runs/51536553166) 07:30:58Z 至 07:45:19Z，14 分 21 秒，单测 3936、巡检 11，签名和发布跳过。G2 单独的 importedCardsStartWithTheirOwnDefaultGreeting 本机重载下发生过 1 次超时，隔离后手动建立新 JUnit 实例连跑 20 次，20/20 通过。尚未完成 CI 全量连续 20 轮。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
