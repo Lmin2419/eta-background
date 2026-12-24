@@ -325,6 +325,16 @@ class Smoke:
         self.shell("input", "-d", "0", "tap", *card)
         time.sleep(2)
         after = self.recents_counts(task, display)
+        # Numeric evidence only. Check whether ActivityTaskManager saw the card at all.
+        events = self.shell("logcat", "-b", "events", "-d", "-t", "120")
+        signals = ("wm_task_moved", "wm_task_to_front", "wm_task_removed", "wm_task_created",
+                   "wm_task_activity_supports_multi_window", "wm_task_display_changed")
+        for signal in signals:
+            count = sum(1 for line in events.splitlines() if signal in line and
+                        re.search(rf"(?<!\d){task}(?!\d)", line.partition(signal)[2]))
+            if count:
+                self.record(f"06-events last120 {signal} count={count}")
+        self.record(f"06-task after tap main={self.resumed_fixture_task(0)} hidden={self.resumed_fixture_task(display)}")
         self.record(f"06-recents tap {attempt} x={card[0]} y={card[1]} task={task} "
                     f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]}")
 

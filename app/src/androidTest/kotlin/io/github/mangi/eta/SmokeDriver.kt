@@ -30,7 +30,22 @@ class SmokeDriver : Instrumentation() {
         args = arguments
         start()
     }
-    private lateinit var host: MainActivity
+    @Volatile private lateinit var host: MainActivity
+    override fun callActivityOnResume(activity: Activity) {
+        super.callActivityOnResume(activity)
+        if (activity is MainActivity) host = activity
+    }
+    private fun awaitScaledHost(old: MainActivity) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync()
+            val current = host
+            if (current !== old && !current.isDestroyed && !current.isFinishing &&
+                current.resources.configuration.fontScale == 2f) return
+            SystemClock.sleep(50)
+        }
+        error("Expected resumed activity at 200%")
+    }
     override fun onStart() {
         try {
             check(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.MODEL.contains("sdk"))
@@ -187,7 +202,12 @@ class SmokeDriver : Instrumentation() {
         for ((i, route) in pages.withIndex()) {
             when (i) {
                 10 -> command("cmd uimode night yes")
-                20 -> command("settings put system font_scale 2.0")
+                20 -> {
+                    // fontScale is intentionally absent from MainActivity.configChanges.
+                    val old = host
+                    command("settings put system font_scale 2.0")
+                    awaitScaledHost(old)
+                }
                 28 -> command("wm user-rotation lock 1")
                 36 -> command("wm user-rotation lock 0")
                 44 -> command("wm size 1768x2208")
@@ -211,7 +231,6 @@ class SmokeDriver : Instrumentation() {
         lateinit var view: ComposeView
         lateinit var capsule: DesktopCapsuleWindow
         var taps = 0
-        val dm = host.resources.displayMetrics
         val island = args.getString("cutout") == "yes"
         val inset = host.windowManager.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top
         runOnMainSync {
@@ -226,21 +245,26 @@ class SmokeDriver : Instrumentation() {
                         it.setContent { AgentAppTheme(AppearanceSettings(),false) { body() } }
                     }
                 }, placement = {
+                    val dm = host.resources.displayMetrics
                     val r = (10 * dm.density).toInt()
                     val plan = if (island) IslandPlan.of(CameraHole(dm.widthPixels/2,2*r,2*r,2*r),dm.widthPixels,dm.density,inset) else null
-                    CapsulePlacement(plan,0,inset + r)
+                    CapsulePlacement(plan,0,plan?.top ?: (inset + r))
                 }, onOpen = {})
             capsule.update(listOf(DesktopCapsuleTask("demo","Offline task")))
         }
         fun at(label: String): Int {
             SystemClock.sleep(900)
+            var fits = false
             runOnMainSync {
-                check(capsule.showing && view.isAttachedToWindow)
                 val loc = IntArray(2)
                 view.getLocationOnScreen(loc)
-                check(loc[0] >= 0 && loc[1] >= 0 && loc[0]+view.width <= dm.widthPixels && loc[1]+view.height <= dm.heightPixels)
+                val bounds = host.windowManager.currentWindowMetrics.bounds
+                val rect = android.graphics.Rect(loc[0], loc[1], loc[0] + view.width, loc[1] + view.height)
+                fits = capsule.showing && view.isAttachedToWindow && bounds.contains(rect)
+                sendStatus(1, Bundle().apply { putString("geometry", "$label $rect / $bounds") })
             }
             snap(label)
+            check(fits)
             return view.height
         }
         val start = at("appear")
@@ -249,7 +273,7 @@ class SmokeDriver : Instrumentation() {
         fun tap() = command("input tap " + (point[0]+view.width/2) + " " + (point[1]+start/2))
         tap()
         check(at("expanded") > start)
-        command("input tap 15 " + dm.heightPixels * 3 / 4)
+        command("input tap 15 " + host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4)
         check(at("collapsed") <= start && taps == 1)
         runOnMainSync { host.window.insetsController?.hide(WindowInsets.Type.statusBars()) }
         SystemClock.sleep(900)
