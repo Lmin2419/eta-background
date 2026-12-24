@@ -93,3 +93,10 @@
 - [上一轮](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243861) 在第 224 行发现宿主失效，此处发生在每次绘制后。现在各用例开始前检查前一次返回是否退出宿主，若已退出则为下一个独立用例启动新 Activity，不重放失败页面。绘制后检查与 57 页下限原样保留，输出路由名、返回结果及中断前快照。
 - bash -n 通过。此改动不证明切换中状态完整，需进一步校验草稿、列表及面板。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A5-bind 升级后先绑定数据仓库再核对旧数据 — 部分
+
+- 提交 [7f8cdd0](https://github.com/Lmin2419/eta-background/commit/7f8cdd0d30e7f7802d32b7e980667d15fffb4637)
+- [上轮](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261244051) 已在旧包写入并校验合成数据、覆盖安装成功。读取新版时 CharacterRepository.kt:48 上下文尚未绑定。新驱动只初始化仓库，不补写旧记录，保留角色、会话、任务、服务商并补查引导设置，区分升级后和进程丢失后报告，要求旧 PID 消失。
+- 脚本语法与设置键对照通过，真实数据迁移结果尚未取得。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
