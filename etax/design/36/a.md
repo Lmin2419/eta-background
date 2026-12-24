@@ -72,3 +72,10 @@
 - 提交 [18567b9](https://github.com/Lmin2419/eta-background/commit/18567b9ed610cc9fbffe9928991bfa9a37d832f2)
 - [旧版安装报告](https://github.com/Lmin2419/eta-background/actions/runs/51529767975/job/159253215869) 已验证新驱动调用旧版 AgentMessageUi 构造器产生 NoSuchMethodError。旧包和 LegacySeed 使用同一固定源码编译，覆盖后再换当前驱动，保留数据一致性断言。核对历史构造参数、YAML、bash -n 成功，仍待真实覆盖验证。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A1-select 按受影响目录选择云端设备用例 — 部分
+
+- 提交 [ce18b6e](https://github.com/Lmin2419/eta-background/commit/ce18b6e4724a71b84be31ddffdb86b6fad59877a)
+- 旧工作流每次都跑 8 台，且任何修改都会取消正在跑的压力任务。现在按套件隔离并发，同一套件仍取消过时运行。对引擎、benchmark、测试驱动、工作流四类变更做选择断言，找不到起点时全选。YAML 与 Python 验证通过。
+- [d7fa69d](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243875) 在 GitHub 云端用原 ABI 再次完成连续五次冷启动。无本地模拟器，未修改构建参数。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
