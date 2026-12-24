@@ -184,7 +184,7 @@ PANG 按这个分两档，见第 6 节。
 | 令牌 | 参数（Compose） | 用在 |
 | --- | --- | --- |
 | `calmFast` | `spring(dampingRatio = 1f, stiffness = 700f)` | 整页平移、标签换页，约 200ms |
-| `calm` | `spring(1f, 550f)` | 菜单和弹出层长出、提示出现、「+」菜单，约 240ms 到 90%，约 400ms 收尾 |
+| `calm` | `spring(1f, 550f)`，`CalmDamping / CalmStiffness` | 收藏、播放、发送和复制图标，菜单和弹出层长出、提示出现、「+」菜单，约 240ms 到 90%，约 400ms 收尾 |
 | `sheet` | `spring(1f, 380f)` | 底部面板、侧栏松手吸附，约 400ms |
 | `morph` | `spring(0.95f, 500f)` | 发送变形、面板 ↔ 菜单变形，约 370ms |
 | sharedPage | 1 / 500 → 1000，正文晚约 60ms | 行、任务与图片 |

@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.screens.characters
 
 import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.R
@@ -154,11 +156,11 @@ internal fun CharacterHero(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 44.dp, minHeight = 44.dp) {
-                    Icon(
-                        imageVector = if (card.favorite) EtaSymbols.StarFilled else EtaSymbols.Star,
-                        contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
+                    ActionGlyph(
+                        kind = StrokeKind.Favorite, end = card.favorite,
+                        label = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
                         modifier = Modifier.size(20.dp),
-                        tint = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
+                        color = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
                     )
                 }
             }

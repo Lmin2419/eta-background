@@ -15,7 +15,7 @@ import io.github.mangi.eta.ui.theme.*
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-internal enum class StrokeKind { Send, Copy, Play }
+internal enum class StrokeKind { Send, Copy, Play, Favorite }
 
 @Composable
 internal fun ActionStroke(kind: StrokeKind, color: Color, modifier: Modifier, label: String?, progress: () -> Float) {
@@ -38,6 +38,20 @@ internal fun ActionStroke(kind: StrokeKind, color: Color, modifier: Modifier, la
             StrokeKind.Copy -> {
                 trace(listOf(point(5,16,4,12),point(4,16,4,12),point(4,3,4,12),point(15,3,10,18)))
                 trace(listOf(point(8,7,4,12),point(8,21,10,18),point(20,21,20,6),point(20,7,20,6),point(8,7,20,6)))
+            }
+            StrokeKind.Favorite -> {
+                // One outline, filled from the centre. The outer contour stays in place.
+                val star = Path()
+                for (i in 0 until 10) {
+                    val angle = (i - 2.5) * Math.PI / 5.0
+                    val radius = if (i % 2 == 0) 10f else 5.1f + .6f * p
+                    val x = (12f + kotlin.math.cos(angle).toFloat() * radius) * s
+                    val y = (12.6f + kotlin.math.sin(angle).toFloat() * radius) * s
+                    if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+                }
+                star.close()
+                if (p > 0f) scale(p, p) { drawPath(star, color) }
+                drawPath(star, color, style = Stroke(2 * s, join = StrokeJoin.Round))
             }
             StrokeKind.Play -> {
                 trace(listOf(point(5,3,5,4), point(12,7,10,4), point(12,17,10,20), point(5,21,5,20)),fill=true)

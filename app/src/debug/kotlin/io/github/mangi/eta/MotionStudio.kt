@@ -59,9 +59,12 @@ internal val scenes = listOf(
                 size.width*i/32f, size.width, size.height, p(), 0f)) }
         } },
     Scene("empty") { p -> ReplyMark(Modifier.size(64.dp).graphicsLayer { scaleX = p(); scaleY = scaleX }, p, { 0f }) },
-    Scene("play") { p -> ActionStroke(StrokeKind.Play, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
-    Scene("send") { p -> ActionStroke(StrokeKind.Send, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
-    Scene("copy") { p -> ActionStroke(StrokeKind.Copy, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
+    Scene("favorite", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
+        ActionStroke(StrokeKind.Favorite, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
+    },
+    Scene("play", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p -> ActionStroke(StrokeKind.Play, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
+    Scene("send", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p -> ActionStroke(StrokeKind.Send, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
+    Scene("copy", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p -> ActionStroke(StrokeKind.Copy, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
     Scene("lift") { p -> Box(Modifier.size(180.dp,52.dp).graphicsLayer { listLift(p()) }.background(EtaTheme.colors.surfaceRaised)) },
     Scene("panel") { p -> val m = EtaTheme.motion; Box(Modifier.size(128.dp,80.dp).graphicsLayer { scaleX = m.panelScale(p(), true); scaleY = scaleX; alpha = p() }.background(EtaTheme.colors.surfaceRaised, RoundedCornerShape(22.dp))) },
     Scene("island-ask") { p -> IslandSample(3, p) },
