@@ -164,10 +164,10 @@ class ScreenExam37Test {
         report.parentFile.mkdirs()
         if (report.exists()) report.copyTo(File(report.parentFile, "previous.txt"), overwrite = true)
         val expected = mapOf(
-            Disturbance.Popup to ScreenLoop.MODEL_STOPPED, Disturbance.Spinner to ScreenLoop.MODEL_STOPPED,
-            Disturbance.Slow to ScreenLoop.MODEL_STOPPED, Disturbance.Rename to "DONE",
-            Disturbance.Keyboard to ScreenLoop.LOOPING, Disturbance.Login to ScreenLoop.SENSITIVE,
-            Disturbance.Permission to ScreenLoop.MODEL_STOPPED, Disturbance.Crash to ScreenLoop.ACTION_FAILED,
+            Disturbance.Popup to "DONE", Disturbance.Spinner to ScreenLoop.LOADING,
+            Disturbance.Slow to "DONE", Disturbance.Rename to "DONE",
+            Disturbance.Keyboard to "DONE", Disturbance.Login to ScreenLoop.SENSITIVE,
+            Disturbance.Permission to ScreenLoop.PERMISSION, Disturbance.Crash to "DONE",
             Disturbance.Ignored to ScreenLoop.LOOPING, Disturbance.Jump to ScreenLoop.MODEL_STOPPED,
         )
         val started = System.nanoTime()
@@ -187,6 +187,13 @@ class ScreenExam37Test {
         }
         check(errors.isEmpty()) { errors.joinToString("\n") }
         check(System.nanoTime() - started < 120_000_000_000L) { "replays exceeded two minutes" }
+    }
+
+    @Test fun fullLabelsDistinguishRowsButBareNamesAreStillAmbiguous() {
+        val rows = listOf("北站", "南站").mapIndexed { i, place -> ScreenRow(i, "路线", "路线（$place）", "", true) }
+        assertEquals(null, ScreenTable.named("路线", rows))
+        assertEquals(1, ScreenTable.named("路线（南站）", rows)?.index)
+        assertEquals(null, ScreenTable.named("路线（南）", rows))
     }
 
     @Test fun sixtyNormalTasks() {
