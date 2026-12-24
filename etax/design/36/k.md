@@ -14,3 +14,10 @@
 - 非归属列表内的 ui/app/AgentAppRoot.kt 用于注册角色路由与首页来源，30 号表登记共享动效。建议微调 PageReturn 1000、正文延时 60ms。陈列室新增 conversation。
 - 云端 Gradle 已进入资源阶段，MotionStudioTest、EtaLevelHostTest 尚无结论。待验收首帧、快速反向、滚动后返回和折叠双栏，未声称实测。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K3 输入条起飞、首字脚印和步骤收尾 — 部分
+
+- 提交 [5630dd6](https://github.com/Lmin2419/eta-background/commit/5630dd61a8e8d47c820aeea004a02aaefea151bb)
+- 输入框与新用户行同根坐标，发送时仅冻结矩形，不存文字。脚印接光标，步骤圆弧接完成勾或失败提示，保留原折叠和手动滚动策略，离底时保留未读点。复用 pawPeriod 1400、calm 550。无跨线。
+- MotionStudioTest 加 reply、done、failed。首次构建还在处理依赖，长对话、3 万字尾段重组和混排拼图未验，未改阈值。停止没有单独终态信号，未伪造。真机看输入法展开时发送、上翻中完成、回底消点。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
