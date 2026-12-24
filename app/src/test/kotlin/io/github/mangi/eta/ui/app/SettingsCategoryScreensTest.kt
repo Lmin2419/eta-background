@@ -43,7 +43,19 @@ class SettingsCategoryScreensTest {
     }
 
     private fun home(name: String, dark: Boolean = false, fontScale: Float = 1f) =
-        DeviceModeScreens.capture("settings-home-$name", dark, fontScale, deviceMode = false, act = { it.advance(20) }) {
+        DeviceModeScreens.capture("settings-home-$name", dark, fontScale, deviceMode = false, act = { panel ->
+            val label = RuntimeEnvironment.getApplication().getString(io.github.mangi.eta.R.string.hub_me_default_model)
+            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20)
+            fun ready() = panel.nodes().any { node ->
+                node.boundsInRoot.width > 0f && node.boundsInRoot.height > 0f &&
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+            }
+            while (!ready() && System.nanoTime() < deadline) {
+                panel.advance(3)
+                Thread.sleep(5)
+            }
+            assertTrue("settings-home-$name: default model row not visible", ready())
+        }) {
             AgentAppRoot(initialRoute = AppRoute.Settings)
         }.bitmap.recycle()
 

@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import android.view.PixelCopy
+import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
 import io.github.mangi.eta.ui.app.hub.Onboarding
 import io.github.mangi.eta.ui.navigation.AppRoute
@@ -31,18 +32,27 @@ class HigPageGalleryTest {
         app.getSharedPreferences("eta_hub", Context.MODE_PRIVATE).edit().putBoolean(Onboarding.PREF_SEEN, true).commit()
         for (route in routes) {
             val name = "page-" + route.javaClass.simpleName
-            val loading = app.getString(io.github.mangi.eta.R.string.conversation_loading)
+            val loading = app.getString(R.string.conversation_loading)
             // 详情页先显示「正在读取…」再填内容：等它读完再截，否则截到的是空页。
-            val stillLoading = setOf(loading, app.getString(io.github.mangi.eta.R.string.character_detail_loading))
+            val stillLoading = setOf(loading, app.getString(R.string.character_detail_loading))
+            // 标题和加载页可以同时出现，等当前路由独有的正文进入布局。
+            val marker = when (route) {
+                is AppRoute.CommunityCatalogProvider -> app.getString(R.string.catalog_i18n_provider_section)
+                is AppRoute.McpServerDetail -> "本地天气示例"
+                AppRoute.Settings -> app.getString(R.string.hub_me_default_model)
+                AppRoute.SpeechRecognition -> app.getString(R.string.speech_recognition_enabled)
+                AppRoute.SpeechSynthesis -> app.getString(R.string.speech_tts_service)
+                AppRoute.WebToolsSettings -> app.getString(R.string.web_tools_search_service)
+                else -> null
+            }
             val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20)
             val shot = DeviceModeScreens.capture(name, deviceMode = false, act = { panel ->
                 fun destinationVisible(): Boolean {
                     val nodes = panel.nodes()
-                    if (route is AppRoute.CommunityCatalogProvider) {
-                        val loaded = app.getString(io.github.mangi.eta.R.string.catalog_i18n_provider_section)
-                        if (nodes.none { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty()
-                                .any { it.text == loaded } }) return false
-                    }
+                    if (marker != null && nodes.none { node ->
+                            node.boundsInRoot.width > 0f && node.boundsInRoot.height > 0f &&
+                                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == marker }
+                        }) return false
                     return nodes.any { node ->
                         node.boundsInRoot.width > 0f && node.config.getOrNull(SemanticsProperties.Heading) != null
                     } && nodes.none { node ->
