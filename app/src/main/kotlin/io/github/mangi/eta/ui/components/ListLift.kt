@@ -1,23 +1,25 @@
 package io.github.mangi.eta.ui.components
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.*
-import androidx.compose.ui.geometry.*
-import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.*
-import androidx.compose.ui.layout.*
-import androidx.compose.ui.unit.dp
-import io.github.mangi.eta.ui.theme.*
-
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlin.math.sign
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 internal fun GraphicsLayerScope.listLift(p: Float) {
@@ -26,30 +28,84 @@ internal fun GraphicsLayerScope.listLift(p: Float) {
     shadowElevation = 5.dp.toPx() * p
 }
 
-/** Only the chevron is a handle. A long press on the title still opens the group menu. */
+/** Every visible header has its actual height. Do not count conversations or pinned rows. */
+internal class GroupDrag {
+    var active by mutableStateOf(false)
+        private set
+    var translation by mutableFloatStateOf(0f)
+        private set
+
+    fun begin() { active = true; translation = 0f }
+    fun advance(dy: Float) { if (active) translation += dy }
+    fun cancel() { active = false; translation = 0f }
+
+    fun finish(origin: Float, headers: List<Float>, move: (Int) -> Unit) {
+        val end = origin + translation
+        val direction = translation.sign.toInt()
+        val crossed = headers.count {
+            (it - origin) * direction > 0f && (end - it) * direction >= 0f
+        }
+        cancel()
+        // The pane callback supports adjacent moves. Keep using the same group ID for every step.
+        repeat(crossed) { move(direction) }
+    }
+}
+
 @Composable
-internal fun GroupHandle(collapsed: Boolean, list: LazyListState, key: Any, move: (Int) -> Unit, content: @Composable () -> Unit) {
+internal fun Modifier.groupLift(drag: GroupDrag): Modifier {
     val motion = EtaTheme.motion
+    val active = drag.active
+    val lift = animateFloatAsState(if (active && !motion.reduceMotion) 1f else 0f, motion.calm(), label = "lift")
+    val shape = RoundedCornerShape(12.dp)
+    return fillMaxWidth().zIndex(if (active) 1f else 0f)
+        .graphicsLayer {
+            translationY = drag.translation
+            this.shape = shape
+            listLift(lift.value)
+        }
+        .then(if (active) Modifier.background(EtaTheme.colors.surfaceRaised, shape) else Modifier)
+}
+
+/** The chevron drags the whole header. Long-pressing its title still opens the menu. */
+@Composable
+internal fun GroupHandle(collapsed: Boolean, list: LazyListState, key: Any, drag: GroupDrag,
+    move: (Int) -> Unit, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(move)
-    val turn = animateFloatAsState(if (collapsed) 0f else 90f, motion.calm(), label = "group")
-    var y by remember(key) { mutableFloatStateOf(0f) }
-    val lift = animateFloatAsState(if (y != 0f) 1f else 0f, motion.calm(), label = "lift")
-    Box(Modifier.offset { IntOffset(0, y.roundToInt()) }.graphicsLayer {
-        listLift(lift.value)
-    }.pointerInput(key, list) {
-        detectDragGesturesAfterLongPress(onDragEnd = {
-            val direction = when { y > 36.dp.toPx() -> 1; y < -36.dp.toPx() -> -1; else -> 0 }
-            y = 0f
-            if (direction != 0) latest(direction)
-        }, onDragCancel = { y = 0f }) { change, delta ->
-            change.consume()
-            y += delta.y
-            val info = list.layoutInfo
-            val pos = info.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: return@detectDragGesturesAfterLongPress
-            val edge = 48.dp.toPx()
-            if (pos + y < info.viewportStartOffset + edge || pos + y > info.viewportEndOffset - edge)
-                scope.launch { list.scrollBy(delta.y) }
-        }
-    }) { Box(Modifier.graphicsLayer { rotationZ = turn.value }) { content() } }
+    val turn = animateFloatAsState(if (collapsed) 0f else 90f, EtaTheme.motion.calm(), label = "group")
+    Box(Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp).pointerInput(key, list, drag) {
+        var scroll: Job? = null
+        fun cancel() { scroll?.cancel(); drag.cancel() }
+        try {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { drag.begin() },
+                onDragEnd = {
+                    scroll?.cancel()
+                    val visible = list.layoutInfo.visibleItemsInfo
+                    val origin = visible.firstOrNull { it.key == key }
+                    if (origin == null) drag.cancel() else {
+                        val headers = visible.mapNotNull {
+                            if ((it.key as? String)?.startsWith("group:") == true) it.offset + it.size / 2f else null
+                        }
+                        drag.finish(origin.offset + origin.size / 2f, headers, latest)
+                    }
+                },
+                onDragCancel = { cancel() },
+            ) { change, delta ->
+                change.consume()
+                drag.advance(delta.y)
+                val info = list.layoutInfo
+                val row = info.visibleItemsInfo.firstOrNull { it.key == key } ?: return@detectDragGesturesAfterLongPress
+                val center = row.offset + row.size / 2f + drag.translation
+                val edge = 48.dp.toPx()
+                val atEdge = if (delta.y < 0) center < info.viewportStartOffset + edge
+                    else center > info.viewportEndOffset - edge
+                if (atEdge && scroll?.isActive != true) {
+                    scroll = scope.launch { drag.advance(list.scrollBy(delta.y)) }
+                }
+            }
+        } finally { cancel() }
+    }, contentAlignment = Alignment.Center) {
+        Box(Modifier.graphicsLayer { rotationZ = turn.value }) { content() }
+    }
 }
