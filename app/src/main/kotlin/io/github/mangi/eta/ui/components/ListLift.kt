@@ -46,8 +46,8 @@ internal class GroupDrag {
             (it - origin) * direction > 0f && (end - it) * direction >= 0f
         }
         cancel()
-        // The pane callback supports adjacent moves. Keep using the same group ID for every step.
-        repeat(crossed) { move(direction) }
+        // Commit one permutation so observers never see transient intermediate orders.
+        if (crossed > 0) move(direction * crossed)
     }
 }
 

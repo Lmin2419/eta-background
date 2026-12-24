@@ -67,6 +67,25 @@ class AgentAppStateConversationLoadingTest {
     }
 
     @Test
+    fun draggingAcrossSeveralGroupsKeepsTheOthersInOrderAfterRestart() {
+        seed("shown" to conversation("shown"))
+        val state = AgentAppState(context, scope)
+        awaitLoaded(state, "shown")
+        val names = listOf("First", "Second", "Third", "Fourth")
+        names.forEach { assertNull(state.createConversationGroup(it)) }
+        val first = state.conversationPaneState.groups.first()
+        state.moveConversationGroup(first.id, 3)
+        val expected = names.drop(1) + names.first()
+        assertEquals(expected, state.conversationPaneState.groups.map { it.name })
+        awaitCondition {
+            runBlocking { EtaDatabase.get(context).conversationDao().conversationGroups().map { it.name } == expected }
+        }
+        assertEquals(expected, runBlocking { AgentConversationStore.loadAsync(context) }.groups.map { it.name })
+        state.moveConversationGroup(first.id, Int.MIN_VALUE)
+        assertEquals(names, state.conversationPaneState.groups.map { it.name })
+    }
+
+    @Test
     fun pinMoveCollapseRenameAndDeleteGroupsPreserveMessageDatesAcrossRestart() {
         seed("old" to conversation("old"), "other" to conversation("other"))
         val state = AgentAppState(context, scope); awaitLoaded(state, "old")

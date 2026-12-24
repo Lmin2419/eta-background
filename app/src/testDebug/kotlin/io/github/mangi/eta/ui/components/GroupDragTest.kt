@@ -16,8 +16,8 @@ class GroupDragTest {
     }
 
     @Test fun jumpsThreeActualGroupHeadersInBothDirections() {
-        assertEquals(listOf(1, 1, 1), drag(20f, 520f))
-        assertEquals(listOf(-1, -1, -1), drag(540f, -1000f))
+        assertEquals(listOf(3), drag(20f, 520f))
+        assertEquals(listOf(-3), drag(540f, -1000f))
     }
 
     @Test fun expandedContentAndDirectionReversalsDoNotCreatePhantomGroups() {
