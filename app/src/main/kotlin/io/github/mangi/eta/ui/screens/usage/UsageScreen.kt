@@ -108,8 +108,8 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
 @Composable
 private fun TodayCard(today: UsageTotals) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusLg)
-            .background(EtaTheme.colors.surface).padding(16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusXl)
+            .background(EtaTheme.colors.surface).padding(EtaShapes.md),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.usage_today), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
@@ -126,7 +126,7 @@ private fun TodayCard(today: UsageTotals) {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
-    Column(modifier.clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier.clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(value, style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary, maxLines = 1)
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

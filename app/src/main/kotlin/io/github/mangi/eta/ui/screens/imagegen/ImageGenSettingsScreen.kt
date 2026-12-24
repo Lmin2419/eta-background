@@ -451,12 +451,12 @@ private fun ImageGenFeedback(store: ImageGenSettingsStore, onPreview: (String) -
         if (record != null) {
             val bitmap = rememberChatImageBitmap(record.filePath, maxDimensionPx = 800)
             Row(
-                Modifier.fillMaxWidth().clip(EtaShapes.radiusMd).background(EtaTheme.colors.surface)
-                    .clickable { onPreview(record.filePath) }.padding(12.dp),
+                Modifier.fillMaxWidth().clip(EtaShapes.radiusLg).background(EtaTheme.colors.surface)
+                    .clickable { onPreview(record.filePath) }.padding(EtaShapes.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.size(64.dp).clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken)) {
+                Box(Modifier.size(64.dp).clip(EtaShapes.insetCard).background(EtaTheme.colors.surfaceSunken)) {
                     if (bitmap != null) {
                         Image(bitmap, contentDescription = stringResource(R.string.imagegen_test_preview_desc), contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp))
                     }
