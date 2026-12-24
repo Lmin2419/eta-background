@@ -36,6 +36,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  engine_tests:
+    name: 引擎部署与接线
+    if: ${{ !inputs.quick }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 安装真实 Shell 和 Toybox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mksh busybox toybox
+      - name: 校验 etax 接线完整
+        run: bash etax/check_hooks.sh
+
+      - name: 引擎部署回归
+        run: python3 -m unittest discover -s etax/engine/tests -v
+
   compile:
     name: 共享编译缓存
     if: ${{ !inputs.quick }}
@@ -50,6 +69,8 @@ jobs:
 
       - name: 配置构建环境
         uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
 
       - name: 从源码编译 root 引擎并内嵌
         run: bash etax/embed_engine.sh
@@ -83,6 +104,8 @@ jobs:
 
       - name: 配置构建环境
         uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
 
       - name: 从源码编译 root 引擎并内嵌
         run: bash etax/embed_engine.sh
@@ -145,6 +168,8 @@ jobs:
 
       - name: 配置构建环境
         uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
 
       - name: 从源码编译 root 引擎并内嵌
         run: bash etax/embed_engine.sh
@@ -182,6 +207,8 @@ jobs:
 
       - name: 配置构建环境
         uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
 
       - name: 从源码编译 root 引擎并内嵌
         run: bash etax/embed_engine.sh
@@ -218,6 +245,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
       - name: 编译 Debug，不上传安装包
         run: |
           bash etax/embed_engine.sh
@@ -242,7 +271,7 @@ jobs:
           retention-days: 30
 
   check:
-    needs: [unit_parts, lint_parts]
+    needs: [unit_parts, lint_parts, engine_tests]
     name: 测试与 Lint
     if: ${{ !cancelled() && !inputs.quick }}
     runs-on: ubuntu-latest
@@ -277,11 +306,7 @@ jobs:
       - name: 检查三语文案与格式参数
         run: python3 etax/tools/check_translations.py --unused-report build/i18n/unused.txt
 
-      - name: 校验 etax 接线完整
-        run: bash etax/check_hooks.sh
 
-      - name: 引擎部署回归
-        run: python3 -m unittest discover -s etax/engine/tests -v
 
       - name: 保存 UI 组件渲染
         if: always()
