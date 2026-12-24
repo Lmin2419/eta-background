@@ -176,7 +176,7 @@ internal fun ModelProviderListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = EtaPreferenceDefaults.SidePadding)
-                    .padding(top = 12.dp, bottom = 8.dp),
+                    .padding(top = 12.dp, bottom = 14.dp),
             )
         }
 
@@ -495,7 +495,7 @@ private fun ProviderListItem(
                 ).joinToString(" · "),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         },
         endActions = {
