@@ -232,6 +232,9 @@ PYTHON
   stress)
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage stress-prepare
+    adb shell cmd package compile -m speed -f "$pkg" | grep -i success
+    adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
     adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt"
     adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt"
     failed=0
@@ -264,8 +267,9 @@ PYTHON
       adb shell pm clear "$pkg" || { failed=1; echo "UNEXECUTED: clear failed" > "$dest"; continue; }
       start=$SECONDS
       rc=0
+      # Monkey counts gesture sub-events too. 6000 ran out in 153-219s even at 100ms throttle.
       # Host timeout has a well-defined 124 exit code. Disable device-wide keys and switches.
-      timeout -k 10 300 adb shell "monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 6000" \
+      timeout -k 10 300 adb shell "monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 100000" \
         > "$RUNNER_TEMP/monkey" 2>&1 || rc=$?
       elapsed=$((SECONDS - start))
       if (( rc == 124 )); then

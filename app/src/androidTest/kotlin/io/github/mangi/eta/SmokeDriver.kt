@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import io.github.mangi.eta.agent.runtime.TaskPreviewActivity
 import io.github.mangi.eta.ui.MainActivity
 import io.github.mangi.eta.ui.screens.browser.AgentBrowserActivity
 import io.github.mangi.eta.ui.app.*
@@ -34,7 +35,9 @@ class SmokeDriver : Instrumentation() {
     }
     @Volatile private lateinit var host: MainActivity
     @Volatile private var browser: AgentBrowserActivity? = null
+    @Volatile private var preview: TaskPreviewActivity? = null
     override fun callActivityOnDestroy(activity: Activity) {
+        if (activity === preview) preview = null
         super.callActivityOnDestroy(activity)
         if (browser === activity) browser = null
     }
@@ -69,6 +72,7 @@ class SmokeDriver : Instrumentation() {
 
     override fun callActivityOnResume(activity: Activity) {
         super.callActivityOnResume(activity)
+        if (activity is TaskPreviewActivity) preview = activity
         if (activity is MainActivity) host = activity
         if (activity is AgentBrowserActivity) browser = activity
     }
@@ -180,8 +184,35 @@ class SmokeDriver : Instrumentation() {
             check(AgentConversationStore.loadAllMessages(app,"crawl-b").size == 1)
         }
     }
+    // Real secure, non-focusable window. Do not require a live model, engine or a user's task.
+    private fun exercisePreview(step: Int) {
+        val target = startActivitySync(Intent(targetContext, TaskPreviewActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("run_id", "synthetic-$step")
+            .putExtra("package", targetContext.packageName)) as TaskPreviewActivity
+        waitForIdleSync()
+        runOnMainSync {
+            check(preview === target && !target.isFinishing)
+            check(target.window.decorView.isAttachedToWindow)
+            check(target.window.attributes.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
+            target.finish()
+        }
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while ((preview != null || !host.hasWindowFocus()) && SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync()
+            SystemClock.sleep(50)
+        }
+        check(preview == null && target.isDestroyed && host.hasWindowFocus())
+    }
+
     private fun stress() {
+        val app = host.application
+        check(app.getSharedPreferences("eta_hub", 0).edit().putBoolean(Onboarding.PREF_SEEN, true).commit())
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.McpServerRepository.init(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
         seedConversations()
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         fun sample(name: String): Int {
             var result = -1
             var types = ""
@@ -202,6 +233,21 @@ class SmokeDriver : Instrumentation() {
         runOnMainSync { host.setContent { } }
         waitForIdleSync()
         SystemClock.sleep(1000)
+        fun heap(label: String) {
+            // Analyze only aggregate counts here. A raw heap never leaves the sandbox.
+            val dump = File.createTempFile("synthetic-", ".hprof", targetContext.cacheDir)
+            try {
+                android.os.Debug.dumpHprofData(dump.absolutePath)
+                check(dump.length() > 0)
+                val runtime = Runtime.getRuntime()
+                val used = runtime.totalMemory() - runtime.freeMemory()
+                File(targetContext.filesDir, "retained.txt").appendText(
+                    "$label hprofBytes=" + dump.length() + " usedBytes=$used\n")
+            } finally {
+                check(dump.delete() || !dump.exists())
+            }
+        }
+        heap("before")
         val before = sample("before")
         repeat(30) { step ->
             for (route in listOf(AppRoute.Home, AppRoute.Browser(), AppRoute.Terminal)) {
@@ -220,9 +266,14 @@ class SmokeDriver : Instrumentation() {
                 SystemClock.sleep(150)
                 sample("round=$step " + route.javaClass.simpleName)
             }
+            exercisePreview(step)
+            sample("round=$step Preview")
         }
         SystemClock.sleep(1000)
+        heap("after")
         check(sample("after") == before)
+        check(browser == null)
+        check(host.hasWindowFocus())
     }
     private fun pages() {
         val app = host.application
