@@ -78,8 +78,10 @@ class CharacterImportPreviewTest {
         val start = System.nanoTime()
         while (!condition()) {
             check(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(20)) { "Timed out waiting for character library" }
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
+            // Progress delayed Compose callbacks as well as work already on the main queue.
+            // IO still runs on real workers. Keep the original deadline and yield to them.
+            shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+            Thread.yield()
         }
     }
 
