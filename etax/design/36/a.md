@@ -100,3 +100,10 @@
 - [上轮](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261244051) 已在旧包写入并校验合成数据、覆盖安装成功。读取新版时 CharacterRepository.kt:48 上下文尚未绑定。新驱动只初始化仓库，不补写旧记录，保留角色、会话、任务、服务商并补查引导设置，区分升级后和进程丢失后报告，要求旧 PID 消失。
 - 脚本语法与设置键对照通过，真实数据迁移结果尚未取得。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A6-windows 逐页面记录窗口留存并保留所有乱点种子的失败结果 — 部分
+
+- 提交 [c81e636](https://github.com/Lmin2419/eta-background/commit/c81e63655af8249b5f9fea308d386c828a0a2676)
+- [d7fa69d 实测](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243998) 30 轮后窗口从 1 变成 31，PSS 232641→255888 KiB，已有持续留存迹象。留给合并核查 BrowserLiveSurfaceHost.kt 的 Presentation 释放和会话持有，尚未证明是哪个页面。改为每轮逐页面记录类型与计数，前后同为空白宿主，绝对相等断言保留。
+- 种子 361 约 182 秒中止，原 grep 未匹配便退出，无法推断原因。每轮保存退出码、时长、脱敏栈并继续后续种子，提前退出仍算失败。bash -n 通过，未记录堆内容，完整压力数据待核。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
