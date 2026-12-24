@@ -87,3 +87,5 @@
 - [7eaff48 严格校验](https://github.com/Lmin2419/eta-background/actions/runs/51563482118/job/159364211531) 又报告 tracing 1.0.0 的 module 描述缺失。Google 与镜像逐字节相同后单项补登，目前 726 组件、1545 个摘要。Kotlin 主程序、Java、Android 巡检驱动已在本机编译通过。
 - 第 2 块 Lint XML 另有 ModifierFactoryExtensionFunction，改为从传入的 Modifier 继续叠加效果，切任务的位移和透明度归入 EtaMotion，附双方向、超出进度与减少动效的检查。同步 30 号令牌表。接线、三语与 diff 自检通过，等待整合复测。
 - K6 补两套回归。一个连续发出 10 次会话删除，在第五次后恢复，对比回调、最近删除与重读后的消息。另一个对 1000 行的真实 LazyColumn 使用 etaAnimateItem，删除中途撤销，逐帧记录绘制过的行，检查最终次序。会话用例改为每个用例独立 Room。首次编译遇到 IntRange 不是 Collection，已显式转为列表。静态自检通过，未以此代替运行结果。
+- [A 线 8ea915c 普通流水线](https://github.com/Lmin2419/eta-background/actions/runs/51560148013) 的测试与 Lint、页面巡检已成功，签名与发布跳过。[A3 新驱动三尺寸](https://github.com/Lmin2419/eta-background/actions/runs/51560147947/job/159354651893) 成功。
+- [第 5 块 capabilities](https://github.com/Lmin2419/eta-background/actions/runs/51560349290/job/159358894900) 报「去授权[Button]#5」滚不到屏内。巡检对同名控件按本屏序号区分，滚动后序号会变。为每个权限按钮提供含权限名与动作的无障碍标签，保留 48dp 触摸高度与原巡检门槛。接线、三语与 diff 自检通过，待重跑。

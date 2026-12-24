@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.*
@@ -199,7 +201,14 @@ private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyL
         with(androidx.compose.ui.platform.LocalDensity.current) {
             androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
         }
-    val button: @Composable () -> Unit = { EtaButton(actionLabel, onActionClick, minHeight = 48.dp, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small) }
+    // 名称随权限条目走。独立聚焦按钮时也知道授权对象，列表滚动不改变它的含义。
+    val button: @Composable () -> Unit = {
+        EtaButton(
+            actionLabel, onActionClick,
+            modifier = Modifier.semantics { contentDescription = "$title · $actionLabel" },
+            minHeight = 48.dp, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small,
+        )
+    }
     EtaPreference(
         title = title,
         // 开好的不再解释为什么要开；点一下仍去系统设置里改。
