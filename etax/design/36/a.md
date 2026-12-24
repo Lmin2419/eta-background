@@ -47,3 +47,9 @@
 - 独立 benchmark 变体采启动、500 条会话、滚动和设置/任务入口，再比较 None 与 Require 已打包规则。只作模拟器相对比较。留给 B 合并时审核 android36-profile 的规则再放 app/src/main/generated/baselineProfiles/baseline-prof.txt，当前没有可认领的新实测规则。
 - YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A1-fix 首次开机后在同一台云端设备继续测试 — 部分
+
+- 提交 [1daa01e](https://github.com/Lmin2419/eta-background/commit/1daa01e42132c992fb29ecf165a0602adbbef813)
+- [首轮运行](https://github.com/Lmin2419/eta-background/actions/runs/51525850263) 检查 pages 与 root 日志，首次成功走到保存快照，递归二次开机后等待 ADB 返回 124，尚未执行场景。改为暂停虚机写入，复制安装前的快照后原机继续。超时输出脱敏范围内的启动错误。bash -n 通过，待 GitHub Actions 复测。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
