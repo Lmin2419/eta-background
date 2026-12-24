@@ -4,4 +4,7 @@
     <string name="desk37_preset">Check the agent preset in DSH on the computer or choose another preset.</string>
     <string name="desk37_workspace">This folder is unavailable. Reopen the workspace on the computer and refresh the list.</string>
     <string name="desk37_choose">Choose model</string>
+    <string name="desk37_search">Session search is disabled on the computer. Titles still work.</string>
+    <string name="desk37_details">Computer response</string>
+    <string name="desk37_copy">Copy details</string>
 </resources>

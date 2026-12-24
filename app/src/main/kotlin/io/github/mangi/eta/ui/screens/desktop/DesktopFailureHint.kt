@@ -8,6 +8,7 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
     Model(R.string.desk37_model, true),
     Workspace(R.string.desk37_workspace),
     Preset(R.string.desk37_preset),
+    Search(R.string.desk37_search),
     Plugin(R.string.desktop_error_old_plugin),
 }
 
@@ -16,6 +17,7 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
 internal fun desktopFailureHint(code: String, message: String?): DesktopFailureHint? {
     val text = message.orEmpty().lowercase()
     return when {
+        "session search is unavailable" in text || "session search is disabled" in text -> DesktopFailureHint.Search
         code == "unknown-op" -> DesktopFailureHint.Plugin
         "no api key" in text || "missing api key" in text || "invalid api key" in text ||
             "api key is required" in text -> DesktopFailureHint.Key
@@ -37,5 +39,25 @@ internal fun desktopPresetAction(presets: List<DesktopAgentPreset>): DesktopPres
         usable.isEmpty() -> DesktopPresetAction.Repair
         usable.size > 1 || presets.any { it.isDefault && it.broken != null } -> DesktopPresetAction.Ask
         else -> DesktopPresetAction.Default
+    }
+}
+
+@androidx.compose.runtime.Composable
+internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.DesktopBridgeException) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val detail = io.github.mangi.eta.agent.remote.safeDesktopError(error.message.orEmpty())
+    val title = error.display(context.resources)
+    val label = androidx.compose.ui.res.stringResource(R.string.desk37_copy)
+    androidx.compose.foundation.layout.Column {
+        top.yukonga.miuix.kmp.basic.Text(title, style = io.github.mangi.eta.ui.theme.EtaTheme.type.body)
+        if (detail.isNotBlank() && detail !in title) {
+            top.yukonga.miuix.kmp.basic.Text(detail, style = io.github.mangi.eta.ui.theme.EtaTheme.type.caption)
+        }
+        if (detail.isNotBlank()) {
+            io.github.mangi.eta.ui.components.EtaButton(label, onClick = {
+                val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText(label, detail))
+            })
+        }
     }
 }

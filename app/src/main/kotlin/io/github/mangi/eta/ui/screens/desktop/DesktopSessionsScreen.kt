@@ -119,7 +119,9 @@ internal fun DesktopSessionsScreen(
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    var hits by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var hits by remember(query, connection is DesktopBridgeClient.State.Connected) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var failure by remember { mutableStateOf<DesktopBridgeException?>(null) }
+    var searchFailure by remember(query, connected) { mutableStateOf<DesktopBridgeException?>(null) }
     var menuFor by remember { mutableStateOf<DesktopSessionRow?>(null) }
     var renaming by remember { mutableStateOf<DesktopSessionRow?>(null) }
     val connected = connection is DesktopBridgeClient.State.Connected
@@ -134,11 +136,19 @@ internal fun DesktopSessionsScreen(
         val trimmed = query.trim()
         if (trimmed.length < 2 || !connected) { hits = emptyMap(); return@LaunchedEffect }
         delay(400)
-        hits = runCatching { DesktopBridge.search(trimmed).toMap() }.getOrDefault(emptyMap())
+        hits = try {
+            DesktopBridge.search(trimmed).toMap()
+        } catch (error: DesktopBridgeException) {
+            searchFailure = error
+            emptyMap()
+        }
     }
 
-    fun failed(error: DesktopBridgeException) =
-        io.github.mangi.eta.ui.components.EtaToastCenter.show(context, error.display(resources), Toast.LENGTH_SHORT)
+    fun failed(error: DesktopBridgeException) { failure = error }
+    failure?.let {
+        io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desk37_details),
+            scrollContent = true, onDismissRequest = { failure = null }) { DesktopFailureDetails(it) }
+    }
 
     // 电脑上有多个可用的 Agent 预设时，新建会话前先选一个（21 号 D9）；只有一个时直接建。
     val server by DesktopBridge.server.collectAsState()
@@ -229,6 +239,7 @@ internal fun DesktopSessionsScreen(
         creating = creating,
         query = query,
         contentHits = hits,
+        searchFailure = searchFailure,
         onQueryChange = { query = it },
         onBack = onBack,
         onOpenSession = onOpenSession,
@@ -284,6 +295,7 @@ internal fun DesktopSessionsContent(
     toggled: Set<String> = emptySet(),
     query: String = "",
     contentHits: Map<String, String> = emptyMap(),
+    searchFailure: DesktopBridgeException? = null,
     onQueryChange: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
     onToggleGroup: (String) -> Unit = {},
@@ -363,6 +375,11 @@ internal fun DesktopSessionsContent(
                 placeholder = stringResource(R.string.desktop_search_hint),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
             )
+        }
+        if (searchFailure != null) item(key = "search-failure") {
+            Column(etaAnimateItem().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                DesktopFailureDetails(searchFailure)
+            }
         }
         if (schedulesSummary != null && query.isEmpty()) {
             item(key = "schedules") {

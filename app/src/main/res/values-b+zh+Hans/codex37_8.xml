@@ -4,4 +4,7 @@
     <string name="desk37_preset">工作模式不可用。请检查电脑 DSH 的 Agent 预设或选择其他工作模式。</string>
     <string name="desk37_workspace">找不到工作区目录。请在电脑上重新打开工作区，然后刷新列表。</string>
     <string name="desk37_choose">选择模型</string>
+    <string name="desk37_search">电脑上没有开启会话搜索，仍可按标题查找。</string>
+    <string name="desk37_details">电脑返回的详情</string>
+    <string name="desk37_copy">复制详情</string>
 </resources>

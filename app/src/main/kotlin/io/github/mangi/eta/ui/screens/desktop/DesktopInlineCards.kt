@@ -140,7 +140,13 @@ internal fun DesktopRetryCard(message: String?, busy: Boolean, onModel: (() -> U
         title = stringResource(hint?.label ?: R.string.desktop_retry_title),
         body = message?.takeIf { it.isNotBlank() }?.let { text ->
             {
-                Text(text, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                var details by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
+                Text(text, Modifier.clickable { details = true }, style = EtaTheme.type.caption,
+                    color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (details) io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desk37_details),
+                    scrollContent = true, onDismissRequest = { details = false }) {
+                    DesktopFailureDetails(io.github.mangi.eta.agent.remote.DesktopBridgeException("error", text))
+                }
             }
         },
     ) {

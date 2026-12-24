@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
-internal class DesktopBridgeException(val code: String, message: String) : Exception(message)
+internal class DesktopBridgeException(val code: String, message: String) : Exception(safeDesktopError(message))
 
 /**
  * 到 dsh-bridge 的单条 WebSocket 长连接。
@@ -148,10 +148,10 @@ internal class DesktopBridgeClient(
             fatal = null
             when (val outcome = connectOnce(http, url, token)) {
                 is Outcome.Unauthorized -> {
-                    _state.value = State.Unauthorized(outcome.message)
+                    _state.value = State.Unauthorized(safeDesktopError(outcome.message))
                     return
                 }
-                is Outcome.Closed -> lastError = outcome.reason
+                is Outcome.Closed -> lastError = outcome.reason?.let(::safeDesktopError)
             }
             fatal?.let {
                 _state.value = State.Unauthorized(it)

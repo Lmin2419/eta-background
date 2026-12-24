@@ -5,6 +5,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DesktopFailure37Test {
+    @Test fun serverSearchAndSanitizedErrorAreActionable() {
+        assertEquals(DesktopFailureHint.Search, desktopFailureHint("gateway/internal", "session search is unavailable: missing plugin"))
+        val scrub = io.github.mangi.eta.agent.remote.safeDesktopError(
+            """Problem at /home/example/log C:\Users\Example Name\Desktop\temp sk-test
+                |Authorization: Bearer dummy
+                |{"access_token":"private-value"}
+                |https://me:pass@localhost/?api_key=hidden""".trimMargin())
+        for (secret in listOf("example", "sk-test", "dummy", "private-value", "me:pass", "hidden")) {
+            assertFalse(secret, scrub.contains(secret, ignoreCase = true))
+        }
+        assertTrue(scrub.contains("Problem"))
+    }
+
     @Test fun hintsKeepUnknownServerErrorsDistinctFromMissingKeys() {
         assertEquals(DesktopFailureHint.Key, desktopFailureHint("internal", "no API key for provider route"))
         assertEquals(DesktopFailureHint.Model, desktopFailureHint("error", "Default model is not available"))
