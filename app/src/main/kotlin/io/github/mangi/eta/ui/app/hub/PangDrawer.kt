@@ -245,7 +245,7 @@ private fun SidebarSection(title: String, action: String? = null, onAction: (() 
 }
 
 @Composable
-private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
+internal fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = stringResource(R.string.action_more)
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(50))

@@ -89,6 +89,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -544,6 +545,10 @@ private fun PendingImageStrip(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val previewer = LocalChatImagePreviewer.current
+    val owner = remember(images) { Any() }
+    val bounds = remember(owner) { mutableMapOf<String, androidx.compose.ui.geometry.Rect>() }
+    val viewLabel = stringResource(R.string.chat_view_image)
     var previousCount by remember { mutableIntStateOf(images.size) }
     LaunchedEffect(images.size) {
         if (images.size > previousCount && images.isNotEmpty()) {
@@ -561,17 +566,26 @@ private fun PendingImageStrip(
             items = images,
             key = { it.id },
         ) { image ->
+            val index = images.indexOfFirst { it.id == image.id }
+            androidx.compose.runtime.DisposableEffect(bounds, image.id) {
+                onDispose { bounds.remove(image.id) }
+            }
             Box(
-                modifier = Modifier
+                modifier = etaAnimateItem()
                     .size(64.dp)
+                    .onGloballyPositioned { bounds[image.id] = it.boundsInWindow() }
+                    .graphicsLayer { alpha = if (previewer?.isPresenting(owner, index) == true) 0f else 1f }
                     .clip(EtaTheme.shapes.radiusMd)
                     .background(MiuixTheme.colorScheme.surfaceContainer),
             ) {
                 rememberDataUrlBitmap(image.dataUrl)?.let { bitmap ->
                     Image(
                         bitmap = bitmap,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = stringResource(R.string.chat_image_attachment),
+                        modifier = Modifier.fillMaxSize().clickable(enabled = previewer != null, onClickLabel = viewLabel) {
+                            previewer?.open(images.map { it.dataUrl }, index, owner,
+                                { page -> images.getOrNull(page)?.let { bounds[it.id] } }, 12.dp)
+                        },
                         contentScale = ContentScale.Crop,
                     )
                 }
