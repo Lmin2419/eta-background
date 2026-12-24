@@ -89,6 +89,7 @@ internal fun DesktopTaskCapsule(
     val text = tasks.singleOrNull()?.title ?: label
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         CapsuleReveal(
+            anchorBody = true,
             progress = { expansion.value },
             birth = { birth.value },
             modifier = Modifier
@@ -133,7 +134,7 @@ private fun CapsuleTaskList(tasks: List<DesktopCapsuleTask>, onOpenTask: (String
             }
         }
         Box(
-            Modifier.revealRow().padding(top = 4.dp).fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onOpenList)
+            Modifier.revealRow(anchored = true).padding(top = 4.dp).fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onOpenList)
                 .heightIn(min = CAPSULE_ROW_DP.dp),
             contentAlignment = Alignment.Center,
         ) {

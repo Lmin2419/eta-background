@@ -54,16 +54,21 @@ internal fun RevealRegion(
 
 /** Store the offset at placement. Only layers read the moving edge, never measure or layout. */
 @Composable
-internal fun Modifier.revealRow(): Modifier {
+internal fun Modifier.revealRow(anchored: Boolean = false): Modifier {
     val region = LocalReveal.current ?: return this
     var top by remember(region) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     return onPlaced { row ->
         region.origin?.takeIf { it.isAttached }?.let { top = it.localPositionOf(row, Offset.Zero).y }
     }.graphicsLayer {
         val fit = CapsuleGrowth.fit(region.edge(), top, size.height)
-        alpha = CapsuleGrowth.opacity(fit)
-        transformOrigin = TransformOrigin(.5f, 0f)
-        scaleX = fit
-        scaleY = fit
+        if (anchored) {
+            // Reveal a centred line after its baseline and descenders fit. Never move its semantics or ink.
+            alpha = ((fit - .84f) / .16f).coerceIn(0f, 1f)
+        } else {
+            alpha = CapsuleGrowth.opacity(fit)
+            transformOrigin = TransformOrigin(.5f, 0f)
+            scaleX = fit
+            scaleY = fit
+        }
     }
 }

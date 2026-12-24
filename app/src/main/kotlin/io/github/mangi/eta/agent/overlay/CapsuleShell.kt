@@ -133,6 +133,7 @@ internal fun CapsuleReveal(
     progress: () -> Float,
     birth: () -> Float,
     modifier: Modifier,
+    anchorBody: Boolean = false,
     header: @Composable (CapsuleOpenedHeight) -> Unit,
     body: @Composable () -> Unit,
 ) {
@@ -165,11 +166,14 @@ internal fun CapsuleReveal(
         val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f) wanted else 0)))
         val content = bodySlot.firstOrNull()?.measure(
             Constraints(minWidth = full, maxWidth = full, maxHeight = bodyLimit.roundToPx()))
-        val height = top.height + ((content?.height ?: 0) * CapsuleGrowth.height(open)).roundToInt()
+        val growth = CapsuleGrowth.height(open)
+        val bodyTop = if (anchorBody) opened.px else top.height
+        val height = lerp(top.height, bodyTop + (content?.height ?: 0), growth)
         layout(width, height) {
             top.place(0, 0)
-            content?.placeWithLayer((width - full) / 2, top.height) {
-                scaleX = width.toFloat() / full.coerceAtLeast(1)
+            // 桌面列表始终在终点上排版，窗口居中时 (width - full) 必为偶数。
+            content?.placeWithLayer((width - full) / 2, bodyTop) {
+                if (!anchorBody) scaleX = width.toFloat() / full.coerceAtLeast(1)
             }
         }
     }
