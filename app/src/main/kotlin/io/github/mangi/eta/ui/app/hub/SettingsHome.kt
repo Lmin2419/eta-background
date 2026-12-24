@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -94,14 +94,14 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
         onPick = { id -> choosing = false; onPick(id) }, onDismiss = { choosing = false },
         titleOverride = stringResource(R.string.hub_me_pick_default_model))
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(EtaTheme.colors.surface)
+        Modifier.fillMaxWidth().clip(EtaShapes.radiusLg).background(EtaTheme.colors.surface)
             .then(if (models != null) Modifier.etaMenuAnchor(anchor) else Modifier)
             .clickable(role = Role.Button) { if (models != null) anchor.open { choosing = true } else onModels() }
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
                 Icon(EtaSymbols.Memory, null, Modifier.size(GlassIconSize), tint = EtaTheme.colors.textPrimary)
             }
             Spacer(Modifier.width(12.dp))
@@ -134,7 +134,7 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
 
 @Composable
 private fun Stat(value: Int, label: String, modifier: Modifier, onClick: (() -> Unit)? = null) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken)
+    Column(modifier.clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken)
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
         .padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
@@ -145,7 +145,7 @@ private fun Stat(value: Int, label: String, modifier: Modifier, onClick: (() -> 
 @Composable
 private fun StatLine(value: Int, label: String) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken)
+        Modifier.fillMaxWidth().clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

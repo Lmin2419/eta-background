@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -203,7 +203,7 @@ private fun Swatch(label: String, fill: Brush, innerColor: Color?, selected: Boo
     // 大字号时色块格子跟着变宽（每行少放几个），名字不被截成「Car…」。
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
     Column(
-        modifier = Modifier.width(56.dp * fontScale).clip(RoundedCornerShape(12.dp))
+        modifier = Modifier.width(56.dp * fontScale).clip(EtaShapes.radiusMd)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description; this.selected = selected }
             .padding(vertical = 4.dp),
@@ -260,7 +260,7 @@ private fun GlowChip(label: String, stops: GlowStops, selected: Boolean, onClick
     val colors = EtaTheme.colors
     val description = if (selected) stringResource(R.string.appearance_accent_selected, label) else label
     Column(
-        modifier = Modifier.clip(RoundedCornerShape(12.dp))
+        modifier = Modifier.clip(EtaShapes.radiusMd)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description; this.selected = selected }
             .padding(4.dp),
@@ -268,8 +268,8 @@ private fun GlowChip(label: String, stops: GlowStops, selected: Boolean, onClick
     ) {
         Box(
             Modifier.width(56.dp).height(26.dp)
-                .then(if (selected) Modifier.border(2.dp, colors.textPrimary, RoundedCornerShape(13.dp)) else Modifier)
-                .padding(4.dp).clip(RoundedCornerShape(9.dp))
+                .then(if (selected) Modifier.border(2.dp, colors.textPrimary, EtaShapes.radiusMd) else Modifier)
+                .padding(4.dp).clip(EtaShapes.radiusSm)
                 .background(Brush.horizontalGradient(stops.all)),
             contentAlignment = Alignment.Center,
         ) {
@@ -303,7 +303,7 @@ private fun CustomColorDialog(show: Boolean, initialArgb: Long, onDismiss: () ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(color))
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp))
+                Box(Modifier.weight(1f).height(10.dp).clip(EtaShapes.radiusFull)
                     .background(Brush.horizontalGradient(EtaGlowPalettes.fromSeed(color).all)))
             }
             val (h, s, l) = hsl

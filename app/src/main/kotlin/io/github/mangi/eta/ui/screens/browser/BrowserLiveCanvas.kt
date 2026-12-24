@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -414,7 +415,7 @@ internal fun BrowserMicroLens(
         animationSpec = uiMotion.follow(),
         label = "browser_micro_lens_h",
     )
-    val shape = RoundedCornerShape(if (isDesktop) 5.dp else 6.dp)
+    val shape = EtaShapes.radiusXs
     val borderColor = lerpColor(
         MiuixTheme.colorScheme.onSurface.copy(alpha = 0.14f),
         accent.copy(alpha = 0.85f),

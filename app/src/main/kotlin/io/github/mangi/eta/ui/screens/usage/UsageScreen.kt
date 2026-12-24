@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.usage
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.background
@@ -107,7 +108,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
 @Composable
 private fun TodayCard(today: UsageTotals) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusLg)
             .background(EtaTheme.colors.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -125,7 +126,7 @@ private fun TodayCard(today: UsageTotals) {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier.clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(value, style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary, maxLines = 1)
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -142,7 +143,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
     val max = days.maxOfOrNull { it.second.total }?.takeIf { it > 0 } ?: 1L
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusLg)
             .background(EtaTheme.colors.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -180,7 +181,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
                 ) {
                     if (totals.total > 0) Box(
                         Modifier.fillMaxWidth(0.62f).fillMaxHeight(fraction.coerceAtLeast(0.02f))
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .clip(RoundedCornerShape(topStart = EtaShapes.xs, topEnd = EtaShapes.xs))
                             .background(if (index == selected) EtaTheme.colors.accent else EtaTheme.colors.accent.copy(alpha = 0.45f)),
                     )
                 }
