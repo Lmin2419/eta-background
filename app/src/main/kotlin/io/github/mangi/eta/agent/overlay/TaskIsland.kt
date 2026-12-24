@@ -133,10 +133,10 @@ internal fun TaskIsland(
     taskInk: Modifier = Modifier,
     pages: CapsulePager? = null,
     links: (@Composable () -> Unit)? = null,
+    expansion: CapsuleDrag = rememberCapsuleDrag(expanded, onPress, onCollapsedSettled),
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
-    val expansion = rememberCapsuleDrag(expanded, onPress, onCollapsedSettled)
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
     val showing by remember { derivedStateOf { wantOpen || expansion.value > 0f } }

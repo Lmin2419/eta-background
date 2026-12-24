@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -199,7 +200,7 @@ internal fun AgentOverlayCapsule(
     val spoken = if (plan != null) stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
     val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
 
-    val expansion = rememberCapsuleDrag(expanded, onIslandPress) { if (island == null) onCollapsedSettled() }
+    val expansion = rememberCapsuleDrag(expanded, onIslandPress, onCollapsedSettled)
     // 点开那一下和收完那一下各变一次，中间不变。
     val wantOpen by rememberUpdatedState(expanded)
     val live by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
@@ -280,7 +281,7 @@ internal fun AgentOverlayCapsule(
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
-            onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
+            expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
 
@@ -453,7 +454,10 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
         if (icon == EtaSymbols.Pause || icon == EtaSymbols.PlayArrow)
             io.github.mangi.eta.ui.components.ActionGlyph(io.github.mangi.eta.ui.components.StrokeKind.Play,
                 icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
-        else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(if (danger) 16.dp else 20.dp), tint = ink)
+        else if (danger) {
+            val text = stringResource(label)
+            Box(Modifier.size(13.dp).background(ink, RoundedCornerShape(3.dp)).semantics { contentDescription = text })
+        } else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }
 
