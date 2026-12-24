@@ -1,0 +1,7 @@
+
+### A1 恢复 API 36 云端冷启与隔离快照 — 部分
+
+- 提交 [7b25297](https://github.com/Lmin2419/eta-background/commit/7b25297628b2e0bf54d6ae18286e9cdc63a964b8)
+- 只恢复历史烟测目录，另建独立 push 工作流。KVM 启动离线快照，复制后运行，安装后可写盘不进缓存。单次安装，5 次冷启均检查进程、前台和截图。未放宽 ABI，需查看转译。
+- YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
