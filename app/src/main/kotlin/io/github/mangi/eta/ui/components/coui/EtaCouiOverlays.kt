@@ -241,6 +241,7 @@ internal class EtaMenuAnchor {
     internal var coordinates: LayoutCoordinates? = null
     /** 最近一次按下的位置（窗口坐标）。 */
     internal var touch: Offset? = null
+    internal var release: ((Offset) -> Unit)? = null
     internal var largeAnchorPx: Float = 0f
     internal var bounds by mutableStateOf<Rect?>(null)
         private set
@@ -289,6 +290,17 @@ internal fun Modifier.etaMenuAnchor(anchor: EtaMenuAnchor): Modifier =
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 anchor.coordinates?.takeIf { it.isAttached }?.let { anchor.touch = it.localToWindow(down.position) }
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Final)
+                    if (event.changes.size != 1) break
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) {
+                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                            anchor.coordinates?.takeIf { it.isAttached }?.let { anchor.release?.invoke(it.localToWindow(change.position)) }
+                        }
+                        break
+                    }
+                }
             }
         }
 
@@ -391,6 +403,20 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
 @Composable
 private fun EtaCouiMenuItems(request: EtaCouiMenuRequest) {
     val entries = request.entries
+    val items = remember(entries) { mutableMapOf<Int, LayoutCoordinates>() }
+    val active = request.anchor
+    DisposableEffect(active, request.show, entries) {
+        if (active != null && request.show) active.release = { point ->
+            val hit = items.filterValues { it.isAttached && it.boundsInWindow().contains(point) }.keys.singleOrNull()
+            val item = hit?.let(entries::getOrNull)
+            // A slip may never confirm a destructive operation.
+            if (request.show && item != null && item.enabled && !item.destructive) {
+                item.onClick()
+                request.onDismiss()
+            }
+        }
+        onDispose { active?.release = null }
+    }
     request.header?.let {
         Text(
             it,
@@ -409,6 +435,7 @@ private fun EtaCouiMenuItems(request: EtaCouiMenuRequest) {
                 color = MiuixTheme.colorScheme.dividerLine,
             )
         }
+        Box(Modifier.onGloballyPositioned { items[index] = it }) {
         GlassPopupItem(
             text = entry.text,
             onClick = {
@@ -421,6 +448,7 @@ private fun EtaCouiMenuItems(request: EtaCouiMenuRequest) {
             selected = entry.selected,
             contentColor = if (entry.destructive) EtaTheme.colors.dangerText else MiuixTheme.colorScheme.onSurfaceContainer,
         )
+        }
     }
 }
 
@@ -533,11 +561,19 @@ internal fun EtaCouiDialog(
     val tall = with(androidx.compose.ui.platform.LocalDensity.current) {
         androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() >= EtaDialogCenteredMinHeight
     }
+    val motion = EtaTheme.motion
+    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(show, motion) { reveal.animateTo(if (show) 1f else 0f, motion.calm()) }
     GlassDialog(
         show = show,
         onDismissRequest = { if (dismissible) onDismissRequest() },
         backdrop = etaOverlayBackdrop(),
-        modifier = modifier.semantics { title?.let { paneTitle = it } },
+        modifier = modifier.graphicsLayer {
+            val p = reveal.value
+            scaleX = motion.panelScale(p, show)
+            scaleY = scaleX
+            alpha = p
+        }.semantics { title?.let { paneTitle = it } },
         largeScreen = tall,
         insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),
         stroke = if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) GlassDialogDefaults.stroke() else null,
