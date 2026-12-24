@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
@@ -174,6 +175,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
         // 三步
         Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, EtaTheme.shapes.radiusLg).padding(vertical = 4.dp)) {
             val enabled = state.configured || awaiting || confirmed
@@ -363,4 +365,35 @@ internal fun wakeMessage(resources: Resources, code: String): String {
         "ASSISTANT_SERVICE_NOT_READY" -> R.string.native_assistant_service_not_ready
         else -> R.string.native_assistant_unavailable
     })
+}
+
+@Composable
+private fun SystemKeyGuide(actions: NativeAssistantActions, sideLabel: Int) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var checks by remember { mutableStateOf(io.github.mangi.eta.assistant.GuideChecks(false, false, null)) }
+    androidx.compose.runtime.LaunchedEffect(context, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            checks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                io.github.mangi.eta.assistant.GuideChecks.read(context)
+            }
+        }
+    }
+    val steps = listOf(
+        Triple(R.string.wake37_assistant, checks.assistant, {
+            io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)
+            Unit
+        }),
+        Triple(R.string.wake37_overlay, checks.overlay, actions.onOpenOverlay),
+        Triple(sideLabel, checks.mapped, { io.github.mangi.eta.assistant.openSideKey(context) }),
+    )
+    Column(Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusLg)) {
+        steps.forEachIndexed { i, (title, checked, launch) ->
+            if (i > 0) StepDivider()
+            StepRow(i + 1, stringResource(title), done = checked, active = !checked) {
+                EtaButton(stringResource(R.string.wake37_settings), launch, kind = EtaButtonKind.Tonal)
+            }
+        }
+    }
+    Footnote(stringResource(R.string.wake37_unverified))
 }

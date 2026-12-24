@@ -1,0 +1,7 @@
+<resources>
+    <string name="wake37_assistant">Apps › Default apps › Digital assistant › PANG</string>
+    <string name="wake37_overlay">Apps › Special access › Appear on top › PANG</string>
+    <string name="wake37_side">Advanced features › Side button › Long press › Digital assistant</string>
+    <string name="wake37_unverified">Checks show readable settings only. Confirm the physical button yourself. Untested on this phone.</string>
+    <string name="wake37_settings">Open settings</string>
+</resources>

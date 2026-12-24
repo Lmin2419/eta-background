@@ -1,0 +1,7 @@
+<resources>
+    <string name="wake37_assistant">应用 › 默认应用 › 数字助理 › PANG</string>
+    <string name="wake37_overlay">应用 › 特殊访问权限 › 显示在上层 › PANG</string>
+    <string name="wake37_side">高级功能 › 侧键 › 长按 › 数字助理</string>
+    <string name="wake37_unverified">勾选只代表可读配置匹配。实际长按效果请自行确认，尚未在这台手机上验证。</string>
+    <string name="wake37_settings">打开设置</string>
+</resources>
