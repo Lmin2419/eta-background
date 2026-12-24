@@ -103,7 +103,10 @@ internal fun DesktopRunningDot(running: Boolean) {
  * 给用户看的失败说明。常见情况有明确的中文解释；电脑端内部错误多半是插件或 DSH 版本不匹配，
  * 保留原文方便排查。
  */
-internal fun DesktopBridgeException.display(resources: android.content.res.Resources): String = when (code) {
+internal fun DesktopBridgeException.display(resources: android.content.res.Resources): String =
+    desktopFailureHint(code, message)?.let { resources.getString(it.label) } ?: describe(resources)
+
+private fun DesktopBridgeException.describe(resources: android.content.res.Resources): String = when (code) {
     "not-queued" -> resources.getString(R.string.desktop_error_not_queued)
     "busy" -> resources.getString(R.string.desktop_error_busy)
     "not-live" -> resources.getString(R.string.desktop_error_not_live)

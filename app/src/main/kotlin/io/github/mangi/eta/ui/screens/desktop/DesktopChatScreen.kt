@@ -464,7 +464,7 @@ internal fun DesktopChatScreen(
             val failed = points.failedPrompt
             if (!isChild && failed != null && !state.running && state.echoes.isEmpty() && state.queue.isEmpty() && editing == null) {
                 val lastError = (state.items.lastOrNull { it is DesktopItem.TurnEnd } as? DesktopItem.TurnEnd)?.message
-                DesktopRetryCard(lastError, busy = retrying) { retryFailed(failed) }
+                DesktopRetryCard(lastError, busy = retrying, onModel = { showSettings = true }) { retryFailed(failed) }
             }
         }
     }

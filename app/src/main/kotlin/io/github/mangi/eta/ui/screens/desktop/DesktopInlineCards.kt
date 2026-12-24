@@ -134,15 +134,19 @@ internal fun DesktopAskCard(count: Int, plan: Boolean, onOpen: () -> Unit) {
 
 /** 上一轮出错：一键让电脑接着做（旧版 DSH 不能原地重试时改为重发上一条消息）。 */
 @Composable
-internal fun DesktopRetryCard(message: String?, busy: Boolean, onRetry: () -> Unit) {
+internal fun DesktopRetryCard(message: String?, busy: Boolean, onModel: (() -> Unit)? = null, onRetry: () -> Unit) {
+    val hint = desktopFailureHint("", message)
     AttentionCard(
-        title = stringResource(R.string.desktop_retry_title),
+        title = stringResource(hint?.label ?: R.string.desktop_retry_title),
         body = message?.takeIf { it.isNotBlank() }?.let { text ->
             {
                 Text(text, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         },
     ) {
+        if (hint?.chooseModel == true && onModel != null) {
+            EtaButton(stringResource(R.string.desk37_choose), onModel, enabled = !busy, modifier = Modifier.weight(1f))
+        }
         EtaButton(stringResource(R.string.desktop_retry_action), onRetry, kind = EtaButtonKind.Primary, enabled = !busy, modifier = Modifier.weight(1f))
     }
 }

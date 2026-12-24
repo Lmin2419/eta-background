@@ -1,0 +1,7 @@
+<resources>
+    <string name="desk37_need_key">此模型需要金鑰。可在電腦 DSH 的模型服務商設定中填寫，或選擇帳號可用的模型。</string>
+    <string name="desk37_model">此模型無法使用。請在本對話另選模型，或檢查電腦 DSH 的服務商設定。</string>
+    <string name="desk37_preset">工作模式無法使用。請檢查電腦 DSH 的 Agent 預設或選擇其他工作模式。</string>
+    <string name="desk37_workspace">找不到工作區目錄。請在電腦上重新開啟工作區，然後重新整理清單。</string>
+    <string name="desk37_choose">選擇模型</string>
+</resources>

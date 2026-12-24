@@ -1,0 +1,7 @@
+<resources>
+    <string name="desk37_need_key">This model needs an API key. Add one in DSH Providers on the computer or select an account model.</string>
+    <string name="desk37_model">This model is unavailable. Choose another in this session or check DSH Providers on the computer.</string>
+    <string name="desk37_preset">Check the agent preset in DSH on the computer or choose another preset.</string>
+    <string name="desk37_workspace">This folder is unavailable. Reopen the workspace on the computer and refresh the list.</string>
+    <string name="desk37_choose">Choose model</string>
+</resources>

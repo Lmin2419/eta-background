@@ -182,8 +182,11 @@ internal fun DesktopSessionsScreen(
     }
 
     fun create(workspace: DesktopWorkspace?) {
-        val usable = presets.filter { it.broken == null }
-        if (usable.size > 1) pickFor = workspace to presets else createWith(workspace, null)
+        when (desktopPresetAction(presets)) {
+            DesktopPresetAction.Ask -> pickFor = workspace to presets
+            DesktopPresetAction.Repair -> failed(DesktopBridgeException("preset", resources.getString(R.string.desk37_preset)))
+            DesktopPresetAction.Default -> createWith(workspace, null)
+        }
     }
     DesktopPresetDialog(
         presets = pickFor?.second,
