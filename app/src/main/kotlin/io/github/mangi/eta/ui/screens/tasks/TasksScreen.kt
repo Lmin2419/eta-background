@@ -103,7 +103,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
             order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
             when (tab) {
-                0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = EtaSymbols.TaskAlt,
                         action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
                     items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
@@ -111,7 +111,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
                         DesktopRunningTaskCard(row.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.desktop_untitled)) { onOpenDesktopSession(row.id) }
                     }
                 }
-                1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
                     items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
                 }
