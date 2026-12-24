@@ -146,15 +146,26 @@ class SmokeDriver : Instrumentation() {
     }
     private fun stress() {
         seedConversations()
-        fun count() = android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.isAttachedToWindow }
         fun sample(name: String): Int {
             var result = -1
-            runOnMainSync { result = count() }
+            var types = ""
+            runOnMainSync {
+                val windows = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                    .filter { it.isAttachedToWindow }
+                result = windows.size
+                types = windows.groupingBy {
+                    val type = (it.layoutParams as? WindowManager.LayoutParams)?.type
+                    it.javaClass.simpleName + "@" + type
+                }.eachCount().toString()
+            }
             val stats = android.os.Debug.MemoryInfo()
             android.os.Debug.getMemoryInfo(stats)
-            File(targetContext.filesDir, "retained.txt").appendText("$name windows=$result pssKb="+stats.totalPss+" native="+android.os.Debug.getNativeHeapAllocatedSize()+"\\n")
+            File(targetContext.filesDir, "retained.txt").appendText("$name windows=$result pssKb="+stats.totalPss+" native="+android.os.Debug.getNativeHeapAllocatedSize()+" $types\n")
             return result
         }
+        runOnMainSync { host.setContent { } }
+        waitForIdleSync()
+        SystemClock.sleep(1000)
         val before = sample("before")
         repeat(30) { step ->
             for (route in listOf(AppRoute.Home, AppRoute.Browser(), AppRoute.Terminal)) {
@@ -169,6 +180,8 @@ class SmokeDriver : Instrumentation() {
                 SystemClock.sleep(800)
                 runOnMainSync { host.setContent { } }
                 waitForIdleSync()
+                SystemClock.sleep(150)
+                sample("round=$step " + route.javaClass.simpleName)
             }
         }
         SystemClock.sleep(1000)

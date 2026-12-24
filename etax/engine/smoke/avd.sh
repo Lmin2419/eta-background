@@ -159,12 +159,20 @@ case "$SUITE" in
     for seed in 361 362 363 364 365 366 367 368 369 370; do
       stage "monkey-$seed"
       adb shell pm clear "$pkg"
-      if ! adb shell "timeout 300 monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 6000; echo rc=\$?" > "$RUNNER_TEMP/monkey"; then
+      start=$SECONDS
+      rc=0
+      adb shell "timeout 300 monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 6000" \
+        > "$RUNNER_TEMP/monkey" 2>&1 || rc=$?
+      elapsed=$((SECONDS - start))
+      dest="$report/seed-$seed.txt"
+      printf 'seed=%d rc=%d elapsed=%d\n' "$seed" "$rc" "$elapsed" > "$dest"
+      # Keep a short run or an unexpected exit red even if there is no crash text.
+      if (( elapsed < 300 || rc != 124 )); then failed=1; fi
+      if grep -Eq 'CRASH: |ANR in |NOT RESPONDING|Monkey aborted' "$RUNNER_TEMP/monkey"; then
         failed=1
+        echo "CRASH_OR_ANR" >> "$dest"
+        adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -12 >> "$dest" || true
       fi
-      grep -E 'CRASH: |ANR in |^rc=|Events injected:' "$RUNNER_TEMP/monkey" | cut -c1-96 > "$report/seed-$seed.txt"
-      grep -qx 'rc=124' "$report/seed-$seed.txt" || failed=1
-      if grep -Eq 'CRASH: |ANR in ' "$report/seed-$seed.txt"; then failed=1; fi
     done
     exit "$failed" ;;
   profile)
