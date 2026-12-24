@@ -86,6 +86,10 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     fun panelScale(p: Float, opening: Boolean): Float =
         if (reduceMotion) 1f else 1f - (if (opening) .06f else .03f) * (1f - p.coerceIn(0f, 1f))
 
+    val voiceColumnNanos get() = 70_000_000L
+    val voiceAutoFraction get() = .5f
+    val voiceFirstLight get() = .12f
+
     companion object {
         const val PageReturn = 1000f
         val Default = EtaMotion()

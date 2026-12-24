@@ -158,7 +158,7 @@ internal fun EtaVoicePanel(
     val glowEnabled = io.github.mangi.eta.ui.app.LocalAppearanceSettings.current.runtimeGlowEnabled
     val entryProgress = remember { Animatable(0f) }
     val entryAlpha = remember { Animatable(0f) }
-    val mist = remember { Animatable(0f) }
+    val mist = remember { Animatable(if (glowEnabled) motion.voiceFirstLight else 0f) }
     // 光刚落到底部，面板就从里面长出来；没有光可等时马上出来。打字模式也一样，不再等光走完。
     var risen by remember { mutableStateOf(motion.reduceMotion || !glowEnabled) }
     LaunchedEffect(Unit) { if (!risen) { delay(ASSISTANT_PANEL_RISE_MS); risen = true } }
@@ -350,6 +350,7 @@ private fun BoxScope.AssistantPanel(
     val minimumContentHeightPx = with(density) { 140.dp.toPx() }.coerceAtMost(maxContentHeightPx)
     val dragHandleHeightPx = with(density) { HEADER_HEIGHT.toPx() }
     val contentFitSlackPx = with(density) { 12.dp.toPx() }
+    val readingLimit = (maxContentHeightPx * EtaTheme.motion.voiceAutoFraction).coerceAtLeast(baseContentHeightPx)
     val mediumHeightPx = baseContentHeightPx +
         (maxContentHeightPx - baseContentHeightPx) * 0.58f
     val hasMessages = state.messages.isNotEmpty()
@@ -434,7 +435,7 @@ private fun BoxScope.AssistantPanel(
                     settledHeightPx < maxContentHeightPx - autoSettleTolerancePx -> maxContentHeightPx
                     else -> null
                 }
-                if (nextHeight != null) settledHeightPx = nextHeight
+                if (nextHeight != null && settledHeightPx < readingLimit) settledHeightPx = minOf(nextHeight, readingLimit)
             }
     }
     // 完成排版后本轮只拟合一次；列表的旧滚动偏移不能把它再次推回高档。
@@ -448,7 +449,7 @@ private fun BoxScope.AssistantPanel(
             ) return@snapshotFlow null
             val contentHeightPx = measuredConversationHeightPx(listState) ?: return@snapshotFlow null
             (dragHandleHeightPx + contentHeightPx + contentFitSlackPx)
-                .coerceIn(minimumContentHeightPx, maxContentHeightPx)
+                .coerceIn(minimumContentHeightPx, maxOf(minimumContentHeightPx, readingLimit))
         }
             .distinctUntilChanged()
             .collectLatest { fittedHeightPx ->

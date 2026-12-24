@@ -53,6 +53,11 @@ internal class Scene(
 }
 
 internal val scenes = listOf(
+    Scene("voice") { p -> val ink = EtaTheme.colors.accent
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            repeat(32) { i -> drawCircle(ink, 2.dp.toPx(), io.github.mangi.eta.agent.voice.wavePosition(
+                size.width*i/32f, size.width, size.height, p(), 0f)) }
+        } },
     Scene("empty") { p -> ReplyMark(Modifier.size(64.dp).graphicsLayer { scaleX = p(); scaleY = scaleX }, p, { 0f }) },
     Scene("play") { p -> ActionStroke(StrokeKind.Play, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
     Scene("send") { p -> ActionStroke(StrokeKind.Send, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p) },
@@ -163,7 +168,7 @@ private fun IslandSample(index: Int, read: () -> Float) {
         val w = (size.width * .8f).toInt()
         val plan = IslandPlan(0,0,0,12,24,24,34,w,1f)
         val card = androidx.compose.ui.unit.IntSize(w, (size.height - 40f).toInt().coerceAtLeast(1))
-        val form = plan.shape(36, if (index == 0) p else 1f, card.copy(width = w/2, height = 30),
+        val form = plan.shape(36, if (index == 0) p else 1f, androidx.compose.ui.unit.IntSize(w/2,30),
             if (index == 3) p else 0f, card, when(index) { 1 -> p; 2 -> 1-p; else -> 0f }, 20f)
         drawIsland(form, center.x, colors.island, colors.outline, path)
     }
