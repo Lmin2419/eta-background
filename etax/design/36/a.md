@@ -107,3 +107,10 @@
 - [d7fa69d 实测](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243998) 30 轮后窗口从 1 变成 31，PSS 232641→255888 KiB，已有持续留存迹象。留给合并核查 BrowserLiveSurfaceHost.kt 的 Presentation 释放和会话持有，尚未证明是哪个页面。改为每轮逐页面记录类型与计数，前后同为空白宿主，绝对相等断言保留。
 - 种子 361 约 182 秒中止，原 grep 未匹配便退出，无法推断原因。每轮保存退出码、时长、脱敏栈并继续后续种子，提前退出仍算失败。bash -n 通过，未记录堆内容，完整压力数据待核。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-events 区分注入被拒和最近任务点击后的系统事件 — 部分
+
+- 提交 [2e2feea](https://github.com/Lmin2419/eta-background/commit/2e2feea65579bfa60a31d0104174b0de8bbee6c3)
+- [Shell](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243987) 第 4、5 步通过，第 6 步两次点击后 task 8 仍在 display 3，主屏对照找不到绿色卡片。旧统计混入点击前事件，改成取差集，保留点击后画面。合成事件验证 task 8 和 18 可区分。
+- [Root](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243453) 点击返回 IllegalStateException，尚不能确定是注入被拒。增加明确拒绝分类及输入前过渡期检查，获取最新帧，未放宽断言、不重放不确定动作、不动引擎。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
