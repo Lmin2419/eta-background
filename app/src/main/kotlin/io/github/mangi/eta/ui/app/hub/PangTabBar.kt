@@ -2,6 +2,12 @@ package io.github.mangi.eta.ui.app.hub
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,7 +65,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.math.abs
 
@@ -189,8 +194,7 @@ internal fun PangTabBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box {
-                        Icon(if (isSelected) hubTabSelectedIcon(tab) else hubTabIcon(tab), null, Modifier.size(24.dp),
-                            tint = if (isSelected) colors.textPrimary else colors.textSecondary)
+                        AnimatedTabInk(tab, isSelected)
                         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp)) { PangBadge(badge) }
                     }
                 }
@@ -231,9 +235,36 @@ internal fun PangTabRail(tabs: List<HubTab>, selected: HubTab, onTab: (HubTab) -
                     .semantics { contentDescription = label; this.selected = isSelected },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (isSelected) hubTabSelectedIcon(tab) else hubTabIcon(tab), null, Modifier.size(24.dp), tint = if (isSelected) colors.textPrimary else colors.textSecondary)
+                AnimatedTabInk(tab, isSelected)
                 if (badge > 0) Box(Modifier.align(Alignment.TopEnd)) { PangBadge(badge) }
             }
+        }
+    }
+}
+
+@Composable
+private fun AnimatedTabInk(tab: HubTab, selected: Boolean) {
+    val motion = EtaTheme.motion
+    val goal = if (selected) 1f else 0f
+    val fill = animateFloatAsState(goal, animationSpec = motion.calm(), label = "tab-ink")
+    TabInk(tab, Modifier.size(24.dp)) { if (motion.reduceMotion) goal else fill.value }
+}
+
+/** 线稿从底部填实。两段共用一条整数像素边界，选中途反向滑回也不会叠影。 */
+@Composable
+internal fun TabInk(tab: HubTab, modifier: Modifier, progress: () -> Float) {
+    val outline = rememberVectorPainter(hubTabIcon(tab))
+    val solid = rememberVectorPainter(hubTabSelectedIcon(tab))
+    val colors = EtaTheme.colors
+    Canvas(modifier) {
+        val t = progress().coerceIn(0f, 1f)
+        val split = kotlin.math.round(size.height * (1f - t))
+        val ink = ColorFilter.tint(lerp(colors.textSecondary, colors.textPrimary, t))
+        if (split > 0f) clipRect(bottom = split) {
+            with(outline) { draw(size, colorFilter = ink) }
+        }
+        if (split < size.height) clipRect(top = split) {
+            with(solid) { draw(size, colorFilter = ink) }
         }
     }
 }
