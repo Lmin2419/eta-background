@@ -62,3 +62,10 @@
 | SkillDao.kt:11 | FROM skill_registry ORDER BY skill_id ASC | 全表入口，需核对调用方 |
 | SubagentSessionDao.kt:14 | FROM subagent_sessions WHERE session_scope_key = :sessionScopeKey AND su | 有界，检查调用方页长 |
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B3 保护启动顺序并补齐调试测量 — 部分
+
+- 提交 [8fa1328](https://github.com/Lmin2419/eta-background/commit/8fa1328acd125d243af279b11895d518119b7425)
+- 调试版仅写八段固定名称与毫秒到本机，保留原最慢三段规则。新增 StartupPathTest 检查异常处理、guard、安全模式、Root 先于终端恢复及直接主线程大文件、数据库、进程调用。无跨线。
+- guard/safety/prefs 是同步前提，terminal 建立工作区，root 已异步探测，settings 与 repositories 为首次 UI 提供状态，xposed 注册监听。没有前后真机数字，不盲移这些初始化。未验快捷方式和四条首帧路径。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
