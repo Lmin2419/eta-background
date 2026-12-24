@@ -13,6 +13,37 @@ import org.junit.Test
 
 class AgentRunControllerTest {
     @Test
+    fun interruptedCheckpointCancelsChildrenAndReleasesResourcesExactlyOnce() {
+        val parent = AgentRunController()
+        val child = AgentRunController()
+        parent.linkChild(child)
+        val calls = AtomicInteger()
+        parent.register { calls.incrementAndGet() }
+        parent.pause(forAppTakeover = true)
+        assertTrue(parent.steer("pending"))
+        val failure = AtomicReference<Throwable>()
+        val interrupted = AtomicReference<Boolean>()
+        val worker = thread(isDaemon = true) {
+            // Enter the condition with interruption already pending. No timing assumptions.
+            Thread.currentThread().interrupt()
+            failure.set(runCatching(parent::throwIfCancelled).exceptionOrNull())
+            interrupted.set(Thread.currentThread().isInterrupted)
+        }
+        worker.join(2000)
+        assertFalse(worker.isAlive)
+        assertTrue(failure.get() is AgentRunCancelledException)
+        assertEquals(true, interrupted.get())
+        assertTrue(parent.isCancelled)
+        assertTrue(child.isCancelled)
+        assertFalse(parent.isPaused)
+        assertFalse(parent.pausedForAppTakeover)
+        assertFalse(parent.hasPendingSteering)
+        assertEquals(1, calls.get())
+        parent.cancel()
+        assertEquals(1, calls.get())
+    }
+
+    @Test
     fun childrenInheritPauseIncludingChildrenLinkedDuringPause() {
         val parent = AgentRunController()
         val child = AgentRunController()
