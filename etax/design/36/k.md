@@ -190,3 +190,10 @@
 - 旧产物 device-mode-screens #17740466595，page-Tools.png。权限组与设备范围切换紧贴。加宽上下留白并统一分组侧距。AgentToolsScreen.kt 为选中页，未改入口与行为。
 - 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10.9 终端排版 — 部分
+
+- 提交 [b5aa45d](https://github.com/Lmin2419/eta-background/commit/b5aa45d910ee6525586c34245d119b349e77de3a)
+- 旧产物 device-mode-screens #17740466595，page-Terminal.png。空态提示字号小、在窄屏过早折行。缩小侧距，增大图标底及提示字级。UserTerminalScreen.kt 为选中页，未改入口与行为。
+- 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
