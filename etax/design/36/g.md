@@ -40,3 +40,9 @@
 - 提交 [37b316a](https://github.com/Lmin2419/eta-background/commit/37b316aba687ad47f882baaa81ec3d49e8e5c862)
 - 对应 #7，收紧旧版证书信任，不变更业务 TLS 或固定证书逻辑。已读取 Dependabot 更新说明，核对 Maven Central 的 POM 和版本目录 TOML 解析。尚未完成该单独提交的全量、巡检与图像对比。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G6-2 intellijMarkdown 0.7.18 — 部分
+
+- 提交 [51c6fa8](https://github.com/Lmin2419/eta-background/commit/51c6fa850a299c69ec50e9f76fda4b4d57d1c5c7)
+- 对应 #2，修长文本解析时间及未闭合注释异常，缩进列表语义可能影响渲染，应重点比对。已读取 Dependabot 更新说明，核对 Maven Central 的 POM 和版本目录 TOML 解析。尚未完成该单独提交的全量、巡检与图像对比。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
