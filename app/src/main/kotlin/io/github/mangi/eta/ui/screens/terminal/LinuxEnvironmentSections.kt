@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import androidx.compose.foundation.layout.size
 import io.github.mangi.eta.ui.components.EtaProgressTrack
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import androidx.compose.foundation.text.selection.SelectionContainer
