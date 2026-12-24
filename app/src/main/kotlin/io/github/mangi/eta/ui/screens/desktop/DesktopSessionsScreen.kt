@@ -118,13 +118,13 @@ internal fun DesktopSessionsScreen(
     val prefs by linkPrefs.collectAsState()
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
+    val connected = connection is DesktopBridgeClient.State.Connected
     var query by rememberSaveable { mutableStateOf("") }
-    var hits by remember(query, connection is DesktopBridgeClient.State.Connected) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var hits by remember(query, connected) { mutableStateOf<Map<String, String>>(emptyMap()) }
     var failure by remember { mutableStateOf<DesktopBridgeException?>(null) }
     var searchFailure by remember(query, connected) { mutableStateOf<DesktopBridgeException?>(null) }
     var menuFor by remember { mutableStateOf<DesktopSessionRow?>(null) }
     var renaming by remember { mutableStateOf<DesktopSessionRow?>(null) }
-    val connected = connection is DesktopBridgeClient.State.Connected
 
     // 每次回到列表（包括从会话返回、从后台回来）都和电脑核对一次；平时靠推送保持最新。
     LifecycleResumeEffect(connected) {

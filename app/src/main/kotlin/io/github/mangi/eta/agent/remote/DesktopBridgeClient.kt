@@ -184,12 +184,16 @@ internal class DesktopBridgeClient(
             .build()
         val ws = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (finished.get() || !cont.isActive) {
+                    webSocket.cancel()
+                    return
+                }
                 socket = webSocket
                 scope.launch { handshake(webSocket) }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                handleText(text)
+                if (socket === webSocket && !finished.get()) handleText(text)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -224,6 +228,8 @@ internal class DesktopBridgeClient(
         try {
             val hello = request(webSocket, "hello", mapOf("client" to JsonPrimitive("pangxiaopang")), HANDSHAKE_TIMEOUT_MS)
                 .jsonObject
+            // The old socket might have closed between the hello response and coroutine resumption.
+            if (socket !== webSocket) return
             val latency = (System.nanoTime() - startedAt) / 1_000_000
             val protocol = hello.int("protocol") ?: 0
             if (protocol != DesktopBridgeProtocol.VERSION) {
