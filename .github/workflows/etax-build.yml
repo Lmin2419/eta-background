@@ -36,6 +36,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  dsh_host:
+    name: DSH ${{ matrix.host }}
+    if: ${{ !inputs.quick }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ['0.2.1-rc.2', '0.3.0-rc.4', '0.3.0-rc.5', latest, next]
+    continue-on-error: ${{ matrix.host == 'latest' || matrix.host == 'next' }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - name: 插件契约与独立的桌面会话
+        env:
+          HOST_VERSION: ${{ matrix.host }}
+        run: |
+          npm --prefix dsh-bridge test
+          npm install --prefix "$RUNNER_TEMP/host" --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$HOST_VERSION"
+          node dsh-bridge/test/host-smoke.mjs "$RUNNER_TEMP/host"
+
   engine_tests:
     name: 引擎部署与接线
     if: ${{ !inputs.quick }}

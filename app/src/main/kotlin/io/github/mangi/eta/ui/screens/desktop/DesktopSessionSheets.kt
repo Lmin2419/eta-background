@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+
 import io.github.mangi.eta.ui.components.EtaSegmented
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
 import android.content.res.Resources
@@ -292,12 +294,12 @@ internal fun DesktopSessionSheet(
                         }
                         controls.ledger?.let { summary ->
                             io.github.mangi.eta.ui.components.EtaArrowPreference(
-                                title = stringResource(R.string.desktop_ledger_title), summary = summary, onClick = controls.onLedger,
+                                title = stringResource(R.string.desktop_ledger_title), summary = summary, enabled = !controls.upgradeLedger, onClick = controls.onLedger,
                             )
                         }
                         controls.files?.let { summary ->
                             io.github.mangi.eta.ui.components.EtaArrowPreference(
-                                title = stringResource(R.string.desktop_files_title), summary = summary, onClick = controls.onFiles,
+                                title = stringResource(R.string.desktop_files_title), summary = summary, enabled = !controls.upgradeFiles, onClick = controls.onFiles,
                             )
                         }
                     }
@@ -408,6 +410,8 @@ internal data class DesktopControlRows(
     val onLedger: () -> Unit = {},
     val files: String? = null,
     val onFiles: () -> Unit = {},
+    val upgradeFiles: Boolean = false,
+    val upgradeLedger: Boolean = false,
 ) {
     val any: Boolean get() = permission != null || planOn != null || goal != null || jobs != null
     val anyDesk: Boolean get() = team != null || context != null || ledger != null || files != null
@@ -464,7 +468,7 @@ internal fun DesktopSubagentSheet(
                         child.timing?.settledMs?.takeIf { it > 0 }?.let { formatDuration(res, it) },
                     ).joinToString(" · ")
                     Row(
-                        modifier = Modifier
+                        modifier = etaAnimateItem()
                             .fillMaxWidth()
                             .clickable(enabled = child.openable) { onOpen(child) }
                             .padding(horizontal = 16.dp, vertical = 10.dp),

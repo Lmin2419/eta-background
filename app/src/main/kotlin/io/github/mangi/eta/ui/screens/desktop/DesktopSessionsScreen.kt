@@ -100,9 +100,12 @@ internal fun DesktopSessionsScreen(
     onOpenSettings: () -> Unit,
     onOpenSchedules: () -> Unit = {},
 ) {
-    io.github.mangi.eta.ui.components.EtaFirstVisitTip("desktop", R.string.hig_desktop_tip)
     val context = LocalContext.current
     val resources = LocalResources.current
+    // Keep the existing once-per-install marker, but the tip must never cover toolbar actions.
+    val tips = remember(context) { context.getSharedPreferences("screen_tips", android.content.Context.MODE_PRIVATE) }
+    var firstVisit by rememberSaveable { mutableStateOf(!tips.getBoolean("desktop", false)) }
+    LaunchedEffect(tips) { if (firstVisit) tips.edit().putBoolean("desktop", true).apply() }
     DisposableEffect(Unit) {
         DesktopBridge.acquire(context)
         onDispose { DesktopBridge.release() }
@@ -118,11 +121,13 @@ internal fun DesktopSessionsScreen(
     val prefs by linkPrefs.collectAsState()
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
+    val connected = connection is DesktopBridgeClient.State.Connected
     var query by rememberSaveable { mutableStateOf("") }
-    var hits by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var hits by remember(query, connected) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var failure by remember { mutableStateOf<DesktopBridgeException?>(null) }
+    var searchFailure by remember(query, connected) { mutableStateOf<DesktopBridgeException?>(null) }
     var menuFor by remember { mutableStateOf<DesktopSessionRow?>(null) }
     var renaming by remember { mutableStateOf<DesktopSessionRow?>(null) }
-    val connected = connection is DesktopBridgeClient.State.Connected
 
     // 每次回到列表（包括从会话返回、从后台回来）都和电脑核对一次；平时靠推送保持最新。
     LifecycleResumeEffect(connected) {
@@ -134,11 +139,19 @@ internal fun DesktopSessionsScreen(
         val trimmed = query.trim()
         if (trimmed.length < 2 || !connected) { hits = emptyMap(); return@LaunchedEffect }
         delay(400)
-        hits = runCatching { DesktopBridge.search(trimmed).toMap() }.getOrDefault(emptyMap())
+        hits = try {
+            DesktopBridge.search(trimmed).toMap()
+        } catch (error: DesktopBridgeException) {
+            searchFailure = error
+            emptyMap()
+        }
     }
 
-    fun failed(error: DesktopBridgeException) =
-        io.github.mangi.eta.ui.components.EtaToastCenter.show(context, error.display(resources), Toast.LENGTH_SHORT)
+    fun failed(error: DesktopBridgeException) { failure = error }
+    failure?.let {
+        io.github.mangi.eta.ui.components.EtaSheet(show = true, title = stringResource(R.string.desk37_details),
+            scrollContent = true, onDismissRequest = { failure = null }) { DesktopFailureDetails(it) }
+    }
 
     // 电脑上有多个可用的 Agent 预设时，新建会话前先选一个（21 号 D9）；只有一个时直接建。
     val server by DesktopBridge.server.collectAsState()
@@ -182,8 +195,11 @@ internal fun DesktopSessionsScreen(
     }
 
     fun create(workspace: DesktopWorkspace?) {
-        val usable = presets.filter { it.broken == null }
-        if (usable.size > 1) pickFor = workspace to presets else createWith(workspace, null)
+        when (desktopPresetAction(presets)) {
+            DesktopPresetAction.Ask -> pickFor = workspace to presets
+            DesktopPresetAction.Repair -> failed(DesktopBridgeException("preset", resources.getString(R.string.desk37_preset)))
+            DesktopPresetAction.Default -> createWith(workspace, null)
+        }
     }
     DesktopPresetDialog(
         presets = pickFor?.second,
@@ -204,6 +220,8 @@ internal fun DesktopSessionsScreen(
     var answering by remember { mutableStateOf(emptySet<String>()) }
     DesktopSessionsContent(
         configured = config?.isComplete == true,
+        firstVisit = firstVisit,
+        onDismissTip = { firstVisit = false },
         enabled = prefs.enabled,
         connection = connection,
         sessions = sessions,
@@ -226,11 +244,13 @@ internal fun DesktopSessionsScreen(
         creating = creating,
         query = query,
         contentHits = hits,
+        searchFailure = searchFailure,
         onQueryChange = { query = it },
         onBack = onBack,
         onOpenSession = onOpenSession,
         onOpenSettings = onOpenSettings,
         schedulesSummary = schedulesSummary,
+        upgradeSchedule = connected && desktopNeedsDeskUpgrade(server?.version) && server?.supports("schedule") != true,
         onOpenSchedules = onOpenSchedules,
         onCreate = ::create,
         onRetry = DesktopBridge::retry,
@@ -281,6 +301,7 @@ internal fun DesktopSessionsContent(
     toggled: Set<String> = emptySet(),
     query: String = "",
     contentHits: Map<String, String> = emptyMap(),
+    searchFailure: DesktopBridgeException? = null,
     onQueryChange: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
     onToggleGroup: (String) -> Unit = {},
@@ -288,6 +309,9 @@ internal fun DesktopSessionsContent(
     onMore: (DesktopSessionRow) -> Unit = {},
     /** 定时任务入口行的摘要；为空时不显示（未连接或插件太旧）。 */
     schedulesSummary: String? = null,
+    upgradeSchedule: Boolean = false,
+    firstVisit: Boolean = false,
+    onDismissTip: () -> Unit = {},
     onOpenSchedules: () -> Unit = {},
     overlay: @Composable () -> Unit = {},
 ) {
@@ -321,6 +345,22 @@ internal fun DesktopSessionsContent(
         },
         overlay = overlay,
     ) {
+        item(key = "desktop-tip") {
+            io.github.mangi.eta.ui.components.EtaAnimatedVisibility(firstVisit) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        .background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd)
+                        .padding(start = 14.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.hig_desktop_tip), modifier = Modifier.weight(1f).padding(vertical = 12.dp),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                    EtaIconButton(onClick = onDismissTip, modifier = Modifier.size(44.dp)) {
+                        Icon(EtaSymbols.Close, stringResource(R.string.action_close), tint = EtaTheme.colors.textSecondary)
+                    }
+                }
+            }
+        }
         if (configured && !enabled) {
             item(key = "disabled") {
                 ListEmptyState(
@@ -361,12 +401,18 @@ internal fun DesktopSessionsContent(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
             )
         }
-        if (schedulesSummary != null && query.isEmpty()) {
+        if (searchFailure != null) item(key = "search-failure") {
+            Column(etaAnimateItem().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                DesktopFailureDetails(searchFailure)
+            }
+        }
+        if ((schedulesSummary != null || upgradeSchedule) && query.isEmpty()) {
             item(key = "schedules") {
                 io.github.mangi.eta.ui.components.EtaPreferenceGroup {
                     io.github.mangi.eta.ui.components.EtaArrowPreference(
                         title = stringResource(R.string.desktop_schedule_title),
-                        summary = schedulesSummary,
+                        summary = if (upgradeSchedule) stringResource(R.string.desk37_plugin) else schedulesSummary,
+                        enabled = !upgradeSchedule,
                         startAction = {
                             Icon(EtaSymbols.Schedule, contentDescription = null, modifier = Modifier.padding(end = 12.dp).size(22.dp),
                                 tint = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)

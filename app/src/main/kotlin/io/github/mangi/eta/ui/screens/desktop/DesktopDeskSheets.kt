@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+
 import io.github.mangi.eta.ui.theme.EtaColors
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -177,7 +179,7 @@ private fun DesktopTeamPanel(sessionId: String, team: DesktopTeamBoard?, canTogg
                         else -> R.string.desktop_team_pending
                     }) + " · ${rows.size}", Modifier.padding(top = 6.dp))
                 }
-                items(rows, key = { "task-${it.id}" }) { task -> TeamTaskRow(task) }
+                items(rows, key = { "task-${it.id}" }) { task -> Box(etaAnimateItem()) { TeamTaskRow(task) } }
             }
         }
     }
@@ -336,7 +338,7 @@ private fun DesktopLedgerPanel(sessionId: String, state: DesktopSessionState) {
                 Text(failure ?: stringResource(if (state.running) R.string.desktop_ledger_running else R.string.desktop_ledger_empty),
                     style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary, modifier = Modifier.padding(16.dp))
             }
-            else -> items(list, key = { "turn-${it.turn}-${it.seq}" }) { turn -> LedgerTurnRow(turn) }
+            else -> items(list, key = { "turn-${it.turn}-${it.seq}" }) { turn -> Box(etaAnimateItem()) { LedgerTurnRow(turn) } }
         }
         if (hasMore && next != null && !list.isNullOrEmpty()) item(key = "more") {
             EtaButton(stringResource(R.string.desktop_load_older), { scope.launch { load(next) } }, kind = EtaButtonKind.Ghost,

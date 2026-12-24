@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import io.github.mangi.eta.ui.components.etaAnimateItem
+
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.res.Resources
@@ -16,9 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -375,7 +376,7 @@ internal fun DesktopJobsSheet(show: Boolean, sessionId: String, jobs: List<Deskt
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
                 items(jobs.asReversed(), key = { it.id }) { job ->
                     Row(
-                        Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).clickable { open = job.id }
+                        etaAnimateItem().fillMaxWidth().clip(EtaTheme.shapes.radiusMd).clickable { open = job.id }
                             .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -434,16 +435,23 @@ private fun DesktopJobOutput(sessionId: String, job: DesktopJob, onBack: () -> U
             if (body == null) {
                 top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(size = 20.dp, modifier = Modifier.align(Alignment.Center))
             } else {
-                val scroll = rememberScrollState()
-                LaunchedEffect(body.length) { scroll.scrollTo(scroll.maxValue) }
-                SelectionContainer {
-                    Text(
-                        (if (gap) res.getString(R.string.desktop_job_output_gap) + "\n" else "") +
-                            body.ifEmpty { res.getString(R.string.desktop_job_output_empty) },
-                        style = EtaTheme.type.mono,
-                        color = EtaTheme.colors.textSecondary,
-                        modifier = Modifier.fillMaxWidth().verticalScroll(scroll),
-                    )
+                val scroll = rememberLazyListState()
+                val blocks = remember(body, gap, res) {
+                    desktopOutputBlocks((if (gap) res.getString(R.string.desktop_job_output_gap) + "\n" else "") +
+                        body.ifEmpty { res.getString(R.string.desktop_job_output_empty) })
+                }
+                // The retained window may keep the same length for hours. Follow the tail only if
+                // the user was already at the bottom; never pull a reader out of the history.
+                val follow = remember(blocks) { !scroll.canScrollForward }
+                LaunchedEffect(blocks) {
+                    if (follow) scroll.scrollToItem(blocks.lastIndex, Int.MAX_VALUE / 4)
+                }
+                LazyColumn(state = scroll, modifier = Modifier.fillMaxWidth()) {
+                    items(blocks.size) { i ->
+                        SelectionContainer {
+                            Text(if (i < blocks.lastIndex) blocks[i].removeSuffix("\n") else blocks[i], style = EtaTheme.type.mono, color = EtaTheme.colors.textSecondary)
+                        }
+                    }
                 }
             }
         }

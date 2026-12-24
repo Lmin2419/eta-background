@@ -464,7 +464,7 @@ internal fun DesktopChatScreen(
             val failed = points.failedPrompt
             if (!isChild && failed != null && !state.running && state.echoes.isEmpty() && state.queue.isEmpty() && editing == null) {
                 val lastError = (state.items.lastOrNull { it is DesktopItem.TurnEnd } as? DesktopItem.TurnEnd)?.message
-                DesktopRetryCard(lastError, busy = retrying) { retryFailed(failed) }
+                DesktopRetryCard(lastError, busy = retrying, onModel = { showSettings = true }) { retryFailed(failed) }
             }
         }
     }
@@ -714,6 +714,8 @@ internal fun DesktopChatScreen(
         DesktopDeskText.contextSummary(resources, state.pressure?.pressureTokens ?: state.breakdown?.total, state.pressure?.contextWindow)
             ?: stringResource(R.string.desktop_context_none)
     } else null
+    val legacyPlugin = desktopNeedsDeskUpgrade(server?.version) && connection is DesktopBridgeClient.State.Connected
+    val upgradeHint = if (legacyPlugin) stringResource(R.string.desk37_plugin) else null
     val deskLedger = if (server?.supports("ledger") == true) {
         state.stats?.let { stats -> (stats.llmMs + stats.toolMs).takeIf { it > 0 } }?.let { resources.getString(R.string.desktop_ledger_total_time, formatDuration(resources, it)) }
             ?: stringResource(R.string.desktop_ledger_summary)
@@ -767,9 +769,11 @@ internal fun DesktopChatScreen(
             onTeam = { showSettings = false; deskPart = DesktopDeskPart.Team },
             context = deskContext,
             onContext = { showSettings = false; deskPart = DesktopDeskPart.Context },
-            ledger = deskLedger,
+            ledger = deskLedger ?: upgradeHint,
             onLedger = { showSettings = false; deskPart = DesktopDeskPart.Timing },
-            files = if (server?.supports("browse") == true) stringResource(R.string.desktop_files_summary) else null,
+            files = if (server?.supports("browse") == true) stringResource(R.string.desktop_files_summary) else upgradeHint,
+            upgradeFiles = legacyPlugin && server?.supports("browse") != true,
+            upgradeLedger = legacyPlugin && server?.supports("ledger") != true,
             onFiles = { showSettings = false; showFiles = true },
         ),
     )

@@ -144,7 +144,12 @@ internal data class DesktopSessionState(
     fun applySnapshot(push: JsonObject): DesktopSessionState {
         val incoming = DesktopBridgeProtocol.parseItems(push["items"])
         val resumed = push.bool("resumed") == true && loaded
-        val merged = if (resumed) mergeItems(items, incoming) else incoming.sortedBy { it.seq }
+        val merged = mergeItems(if (resumed) items else emptyList(), incoming)
+        val nextCursor = maxOf(push.long("cursor") ?: -1L, merged.lastOrNull()?.seq ?: -1L)
+        if (resumed && (push.long("cursor") ?: Long.MAX_VALUE) < cursor) {
+            // A delayed resume can fill a gap but must not rewind the activity projection.
+            return copy(items = merged, cursor = maxOf(cursor, nextCursor)).settleEchoes()
+        }
         val live = DesktopBridgeProtocol.parseLive(push["live"])
         // 插件 0.7.0 起首屏直接说此刻在不在跑；更老的插件只能看记录里最后一次轮次开始/结束。
         // 手机离开期间任务结束、错过了 status 推送时，不能沿用旧的「运行中」。
@@ -152,7 +157,7 @@ internal data class DesktopSessionState(
         return copy(
             subagentsRunning = push.int("subagentsRunning") ?: 0,
             items = merged,
-            cursor = push.long("cursor") ?: merged.lastOrNull()?.seq ?: -1,
+            cursor = if (resumed) maxOf(cursor, nextCursor) else nextCursor,
             hasMore = if (resumed) hasMore else push.bool("hasMore") == true,
             olderBefore = if (resumed) olderBefore else push.long("firstSeq"),
             olderFailed = false,
@@ -184,7 +189,14 @@ internal data class DesktopSessionState(
     }
 
     fun applyItem(item: DesktopItem): DesktopSessionState {
+        if (item.seq <= cursor) {
+            val index = items.binarySearchBy(item.seq) { it.seq }
+            if (index >= 0 && items[index] == item) return this
+        }
         var next = copy(items = mergeItems(items, listOf(item)), cursor = maxOf(cursor, item.seq))
+        if (item.seq < cursor && (item is DesktopItem.TurnStart || item is DesktopItem.TurnEnd) &&
+            items.asReversed().takeWhile { it.seq > item.seq }.any { it is DesktopItem.TurnStart || it is DesktopItem.TurnEnd }
+        ) return next
         when (item) {
             // 插件可能先推持久条目、后推 live end：同一轮同一步的条目到了，临时行就该让位。
             is DesktopItem.Assistant -> if (pendingCommitSeq == item.seq || live?.matches(item) == true) {
@@ -276,7 +288,7 @@ internal data class DesktopSessionState(
             "status" -> copy(running = push.bool("running") == true, subagentsRunning = push.int("subagentsRunning") ?: 0).let {
                 if (!it.running) it.copy(live = null, pendingCommitSeq = null, handoff = emptyList()) else it
             }
-            "follow-error" -> copy(error = (push["error"] as? JsonObject)?.string("message") ?: AppStrings.get(R.string.desktop_err_follow_failed, "订阅失败"))
+            "follow-error" -> copy(error = (push["error"] as? JsonObject)?.string("message")?.let(::safeDesktopError) ?: AppStrings.get(R.string.desktop_err_follow_failed, "订阅失败"))
             else -> this
         }
         // 插队后又在电脑上被取消的消息不会写进记录：交接区按时间清掉，不留假气泡。
@@ -305,6 +317,11 @@ internal data class DesktopSessionState(
 
         fun mergeItems(existing: List<DesktopItem>, incoming: List<DesktopItem>): List<DesktopItem> {
             if (incoming.isEmpty()) return existing
+            if (existing.isNotEmpty() && (incoming.size == 1 ||
+                    (1 until incoming.size).all { incoming[it - 1].seq < incoming[it].seq })) {
+                if (incoming.last().seq < existing.first().seq) return incoming + existing
+                if (existing.last().seq < incoming.first().seq) return existing + incoming
+            }
             val bySeq = LinkedHashMap<Long, DesktopItem>(existing.size + incoming.size)
             for (item in existing) bySeq[item.seq] = item
             for (item in incoming) bySeq[item.seq] = item

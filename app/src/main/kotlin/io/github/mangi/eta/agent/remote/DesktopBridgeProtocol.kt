@@ -98,7 +98,7 @@ internal object DesktopBridgeProtocol {
                 time = time,
                 turn = json.int("turn") ?: 0,
                 reason = json.string("reason") ?: "unknown",
-                message = json.string("message"),
+                message = json.string("message")?.let(::safeDesktopError),
                 cause = json.string("cause"),
             )
             "notice" -> DesktopItem.Notice(seq, time, json.string("code").orEmpty(), json.string("text").orEmpty(),
@@ -320,7 +320,7 @@ internal object DesktopBridgeProtocol {
     }
 
     fun parseTunnel(json: JsonObject): DesktopTunnel? =
-        json.string("state")?.let { DesktopTunnel(it, json.string("message")) }
+        json.string("state")?.let { DesktopTunnel(it, json.string("message")?.let(::safeDesktopError)) }
 
     fun parseQuestion(json: JsonObject): DesktopQuestion? {
         val id = json.string("id") ?: return null
@@ -373,7 +373,7 @@ internal object DesktopBridgeProtocol {
             sessionId = sessionId,
             turn = json.int("turn") ?: 0,
             reason = json.string("reason") ?: "completed",
-            message = json.string("message"),
+            message = json.string("message")?.let(::safeDesktopError),
             text = json.string("text").orEmpty(),
             time = json.long("time") ?: System.currentTimeMillis(),
             subagentsRunning = json.int("subagentsRunning") ?: 0,
