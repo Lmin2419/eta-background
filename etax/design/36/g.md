@@ -87,3 +87,10 @@
 - Gradle 生成的依赖清单与实际缓存逐件比对，含插件、KSP、Kover、Linux / Windows / macOS 的 AAPT2。共 599 个组件、1324 份文件，开启元数据检查，没有忽略项。旧依赖不放行，回退组件需同步回退相应锁定项。
 - XML 与摘要格式逐个校验，配置阶段严格离线 dry-run 通过。本地测试变体跨项目解析中有 5 个变体匹配提示，完整构建和其他平台仍待验证。没有动版本号、签名或发布条件。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G6-5 补齐冷缓存解析时读取的父 POM 和 BOM — 部分
+
+- 提交 [3b81480](https://github.com/Lmin2419/eta-background/commit/3b814802f3f4389220eef83fe5f292c9b644245b)
+- [冷缓存](https://github.com/Lmin2419/eta-background/actions/runs/51533937086/job/159266754532) 在配置阶段报告 Guava 33.4.0-jre 父 POM 和 coroutines 1.8.0 BOM 未登记。复查同类依赖，补 7 个 POM，全部从 Maven Central 下载与实际缓存逐字节比对一致。共 606 组件 1331 文件，不添加旧二进制或通配豁免。
+- [独立引擎回归](https://github.com/Lmin2419/eta-background/actions/runs/51533937086/job/159266755118) 通过，编译与分片待新一轮核验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
