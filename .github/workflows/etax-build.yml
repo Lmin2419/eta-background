@@ -59,7 +59,8 @@ jobs:
           HOST_VERSION: ${{ matrix.host }}
         run: |
           npm --prefix dsh-bridge test
-          npm install --prefix "$RUNNER_TEMP/host" --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$HOST_VERSION"
+          npm install --prefix "$RUNNER_TEMP/host" --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$HOST_VERSION" pnpm@11.25.0
+          export PATH="$RUNNER_TEMP/host/node_modules/.bin:$PATH"
           node dsh-bridge/test/host-smoke.mjs "$RUNNER_TEMP/host"
 
   engine_tests:

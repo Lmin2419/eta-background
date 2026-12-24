@@ -67,7 +67,7 @@ const env = { PATH: process.env.PATH, HOME: home, DSH_HOME: home + '/.dsh',
   DEEPSEEK_API_KEY: 'sk-test', DSH_BRIDGE_TOKEN: key, npm_config_ignore_scripts: 'true',
   CI: 'true', LANG: 'C.UTF-8' }
 const dsh = (...args) => spawn(resolve(root, 'node_modules/.bin/dsh'), args,
-  { env, cwd: home, stdio: 'ignore', detached: true })
+  { env, cwd: home, stdio: args[0] === 'plugin' ? ['ignore', 'ignore', 'inherit'] : 'ignore', detached: true })
 let server, ws
 async function until(test, step, limit = 30000) {
   const end = Date.now() + limit
