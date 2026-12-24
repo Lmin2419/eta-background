@@ -157,6 +157,15 @@ private fun SpeechAccountVoiceSheetContent(
                     ListEmptyState(
                         title = stringResource(R.string.speech_account_voices_no_match),
                         icon = EtaSymbols.Search,
+                        action = {
+                            EtaSheetTextAction(
+                                text = stringResource(R.string.eta_clear_search),
+                                onClick = {
+                                    query = ""
+                                    selectedCategory = null
+                                },
+                            )
+                        },
                     )
                 } else {
                     LazyColumn(

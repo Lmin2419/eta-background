@@ -117,9 +117,8 @@ internal fun SharedFoldersScreen(
         item(key = "mounts-card") {
             EtaPreferenceGroup {
                 if (mounts.isEmpty()) {
-                    EtaPreference(
+                    io.github.mangi.eta.ui.components.ListEmptyState(
                         title = stringResource(R.string.shared_folders_empty),
-                        summary = stringResource(R.string.shared_folders_entry_summary),
                     )
                 }
                 mounts.forEachIndexed { index, mount ->
