@@ -83,6 +83,8 @@ class Smoke:
                        "InvocationTargetException", "ClassNotFoundException", "IOException",
                        "UnsupportedOperationException", "NoClassDefFoundError", "LinkageError"}
             category = detail if detail in allowed else "unknown"
+            if str(reply.get("error", "")).startswith("IllegalStateException: INPUT_REJECTED"):
+                category = "INPUT_REJECTED"
             self.record(f"{command} failed: {category}, elapsed={int(reply.get('ms', -1))}")
             raise RuntimeError(f"{command}: {reply.get('code', 'failed')}")
         return reply
@@ -320,20 +322,25 @@ class Smoke:
         return (len(re.findall(rf"\bevent=recents_takeover task={task} from={display}\b", log)),
                 len(re.findall(rf"\bevent=recents_raise_ignored task={task}\b", log)))
 
+    def task_signals(self, task):
+        # Count events after the tap only. A task id can coincide with a user/display id.
+        lines = self.shell("logcat", "-b", "events", "-v", "epoch", "-d", "-t", "500")
+        return {line for line in lines.splitlines() if re.search(
+            rf"\bwm_task_(?:moved|to_front|removed|created|display_changed)\s*:\s*\[(?:\d+,)?{task}(?:,|\])",
+            line)}
+
     def tap_overview(self, card, task, display, attempt):
         before = self.recents_counts(task, display)
+        signals = self.task_signals(task)
         self.shell("input", "-d", "0", "tap", *card)
         time.sleep(2)
         after = self.recents_counts(task, display)
-        # Numeric evidence only. Check whether ActivityTaskManager saw the card at all.
-        events = self.shell("logcat", "-b", "events", "-d", "-t", "120")
-        signals = ("wm_task_moved", "wm_task_to_front", "wm_task_removed", "wm_task_created",
-                   "wm_task_activity_supports_multi_window", "wm_task_display_changed")
-        for signal in signals:
-            count = sum(1 for line in events.splitlines() if signal in line and
-                        re.search(rf"(?<!\d){task}(?!\d)", line.partition(signal)[2]))
-            if count:
-                self.record(f"06-events last120 {signal} count={count}")
+        changes = self.task_signals(task) - signals
+        for signal in ("wm_task_moved", "wm_task_to_front", "wm_task_removed", "wm_task_created",
+                       "wm_task_display_changed"):
+            count = sum(signal in line for line in changes)
+            self.record(f"06-events tap={attempt} {signal} count={count}")
+        self.main_frame(f"06-after-{attempt}")
         self.record(f"06-task after tap main={self.resumed_fixture_task(0)} hidden={self.resumed_fixture_task(display)}")
         self.record(f"06-recents tap {attempt} x={card[0]} y={card[1]} task={task} "
                     f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]}")
@@ -351,7 +358,24 @@ class Smoke:
         self.begin("03-launch")
         wait_for(lambda: self.fixture_visible(display, task), "fixture task on hidden display")
         frame, (w, h) = self.hidden_frame(self.stage, display, "initial")
+        # An initial frame can be visible during a transition that still drops
+        # touches. No dispatch until the same task and picture survive the transition.
+        def settled():
+            if not self.fixture_visible(display, task):
+                return False
+            dump = self.shell("dumpsys", "input")
+            for line in dump.splitlines():
+                if PKG not in line or "touchableRegion=" not in line:
+                    continue
+                number = re.search(r"displayId=(\d+)", line)
+                if number and int(number.group(1)) != display:
+                    continue
+                if "DROP_INPUT" in line or "NOT_TOUCHABLE" in line:
+                    return False
+            return True
 
+        wait_for(settled, "fixture not dropping touches")
+        frame, (w, h) = self.hidden_frame("04-before-click", display, "initial")
         self.begin("04-input")
         # A pre-dispatch refusal leaves the fixture pristine, so handoff and Overview
         # can still be assessed independently. Only an explicitly unexecuted tap is retried.
