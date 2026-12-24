@@ -59,3 +59,10 @@
 - 独立 Debug job 用 apkanalyzer 按包记录 DEX，统计压缩后原生库、资源、字体、资产和 ZIP 开销。仅传账单。与同分支上次同类型比，增加 300000 字节标注。保留签名及发布原文。
 - 合成 ZIP 实测增加 300092 字节触发提示，字体计入独立组。尚无相同类型历史账单与可删除项实际节省量，没有删除功能或字体。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G8 在隔离源码副本运行四类变异 — 部分
+
+- 提交 [7f540cc](https://github.com/Lmin2419/eta-background/commit/7f540ccbdeefe5881ca6e5b787dccdbce5c55d42)
+- mutations.py 从 git archive HEAD 生成临时树，先跑原版，再逐个改时间线读取、计划链边界、屏幕像素判断、备份修订关联。保留每次测试状态并还原。编译失败、无结果、普通环境异常都不当作检出。ActionSafetyGate 不改。
+- 自检四个变异位置各有唯一匹配且产生不同源码。尚未完成四轮编译执行，检出率未知，不能据此声称测试足够。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
