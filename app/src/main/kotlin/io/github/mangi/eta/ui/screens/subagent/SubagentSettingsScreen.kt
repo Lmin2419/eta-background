@@ -217,7 +217,10 @@ internal fun SubagentSettingsScreen(
                         }
                     },
                 )
-                EtaPreferenceDivider()
+            }
+        }
+        item(key = "model_group") {
+            EtaPreferenceGroup {
                 EtaArrowPreference(
                     title = stringResource(R.string.subagent_default_model),
                     summary = secondarySummary.takeUnless { secondaryUnavailable },
