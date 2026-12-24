@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Base64
 import javax.imageio.ImageIO
 
@@ -158,15 +159,34 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
 }
 
 class ScreenExam37Test {
-    @Test fun fullInterferenceMatrix() {
-        for (event in Disturbance.entries) {
-            val results = examCases.map { ExamPhone(it, event).run() }
-            val distribution = results.groupingBy { it.optString("stopped", "DONE") }.eachCount()
-            println("$event $distribution")
-            assertEquals(60, results.size)
-            check(results.all { it.getBoolean("completed") || it.getString("stopped") in setOf(
-                ScreenLoop.NO_CHANGE, ScreenLoop.MODEL_STOPPED, ScreenLoop.LOOPING, ScreenLoop.SENSITIVE, ScreenLoop.ACTION_FAILED) })
+    @Test fun scoreAndCheckAllReplays() {
+        val report = File("build/reports/screen-exam37/score.txt")
+        report.parentFile.mkdirs()
+        if (report.exists()) report.copyTo(File(report.parentFile, "previous.txt"), overwrite = true)
+        val expected = mapOf(
+            Disturbance.Popup to ScreenLoop.MODEL_STOPPED, Disturbance.Spinner to ScreenLoop.MODEL_STOPPED,
+            Disturbance.Slow to ScreenLoop.MODEL_STOPPED, Disturbance.Rename to "DONE",
+            Disturbance.Keyboard to ScreenLoop.LOOPING, Disturbance.Login to ScreenLoop.SENSITIVE,
+            Disturbance.Permission to ScreenLoop.MODEL_STOPPED, Disturbance.Crash to ScreenLoop.ACTION_FAILED,
+            Disturbance.Ignored to ScreenLoop.LOOPING, Disturbance.Jump to ScreenLoop.MODEL_STOPPED,
+        )
+        val started = System.nanoTime()
+        val errors = mutableListOf<String>()
+        report.bufferedWriter().use { writer ->
+            for (event in listOf(null) + Disturbance.entries) {
+                val results = examCases.map { ExamPhone(it, event).run() }
+                val counts = results.groupingBy { it.optString("stopped", "DONE") }.eachCount()
+                val actions = results.sumOf { it.getJSONArray("steps").length() }
+                val name = event?.name ?: "Normal"
+                val line = "$name completed=${counts["DONE"] ?: 0}/60 meanSteps=${actions / 60.0} outcomes=$counts"
+                println(line)
+                writer.appendLine(line)
+                val outcome = if (event == null) "DONE" else expected.getValue(event)
+                if (counts[outcome] != 60 || (event == null && actions > 180)) errors.add(line)
+            }
         }
+        check(errors.isEmpty()) { errors.joinToString("\n") }
+        check(System.nanoTime() - started < 120_000_000_000L) { "replays exceeded two minutes" }
     }
 
     @Test fun sixtyNormalTasks() {
