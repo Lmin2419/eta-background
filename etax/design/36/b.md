@@ -355,3 +355,10 @@
 - 首次新增断言预期 3 个模型，实得 2 个。核对生产迁移明确删除空白 model_id，原有测试也要求只保留 built-in、manual，改成逐一核对有效模型和顺序。重新编译，本地 JUnit + Robolectric 7/7，29.485 秒。上次 [B 分支 CI](https://github.com/Lmin2419/eta-background/actions/runs/51544780122) 3942 条、0 错误、0 失败、6 跳过，巡检通过。
 - 合成的历史库不能覆盖所有历史用户数据。实际升级中途杀进程及恢复界面仍要单独确认。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B1-resume 充电空闲清理分批续扫，失去约束时保存进度 — 部分
+
+- 提交 [18018b6](https://github.com/Lmin2419/eta-background/commit/18018b6dbe019a0e3e30b3e1709f01e8c2e25e00)
+- 旧作业 400ms 到时也调用 jobFinished(false)，大库清到一半可能长时间没有后续机会。现在每个时间片只读 rowid，取消时保留最后一个完成页，超时则向系统请求下一个充电空闲时段。只有到表尾才清零，不设置周期任务或唤醒锁。停止时只在充电或空闲约束变化时申请续作。
+- 本地编译并以 JUnit 跑 ChunkMaintenanceTest、IdlePolicyTest，6/6 通过，18.609 秒。70 个孤儿分块模拟片末依次剩下 38、6、0，下一片确认结束；取消后仍保存第一批位置。未导入、可见和未知归属的保留断言继续通过。真机仍需验证 JobScheduler 实际调度及待机功耗。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
