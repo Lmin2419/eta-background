@@ -306,7 +306,9 @@ internal fun ConversationPanePanel(
             // 归档入口是列表最后一行，随列表滚动，不压在玻璃栏上。
             val archiveCount = state.conversations.count { it.archivedAt != null }
             if (showRecentlyDeletedEntry && !archived && !selecting && state.searchQuery.isBlank()) item(key = "recently-deleted") {
-                EtaArrowPreference(stringResource(R.string.hig_recently_deleted), onClick = { showTrash = true })
+                androidx.compose.foundation.layout.Box(etaAnimateItem()) {
+                    EtaArrowPreference(stringResource(R.string.hig_recently_deleted), onClick = { showTrash = true })
+                }
             }
             if (!archived && !selecting && state.searchQuery.isBlank() && archiveCount > 0) item(key = "archive-entry") {
                 Box(etaAnimateItem().padding(top = 8.dp).clip(EtaTheme.shapes.radiusLg)) {
@@ -410,7 +412,7 @@ internal fun ConversationPanePanel(
                 }
                 items(trash.size, key = { trash[it].id }) { index ->
                     val row = trash[index]
-                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(etaAnimateItem().fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(row.title.ifBlank { stringResource(R.string.conversation_export_default_name) },
                             Modifier.weight(1f), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
                             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
