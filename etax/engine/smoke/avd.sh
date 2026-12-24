@@ -151,15 +151,21 @@ PYTHON
     sleep 2
     adb shell input keyevent HOME
     previous=$(adb shell pidof "$pkg" | tr -d '\r')
-    test -n "$previous"
-    adb shell am kill "$pkg"
+    [[ "$previous" =~ ^[1-9][0-9]*$ ]]
+    # Only the debug app on this disposable device. am kill skips foreground services.
+    name=$(adb exec-out run-as "$pkg" cat "/proc/$previous/cmdline" | tr '\000' '\n' | sed -n '1p')
+    [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+    stage "process-loss-signal-$previous"
+    adb shell run-as "$pkg" kill -9 "$previous"
     for n in {1..25}; do
       [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]] && break
       sleep 0.2
     done
     [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]]
+    stage process-loss-confirmed
     sleep 2
-    if adb shell pidof "$pkg"; then exit 1; fi
+    if adb shell pidof "$pkg"; then stage unexpected-restart; exit 1; fi
+    stage relaunch-after-loss
     adb shell am start -W -n "$component"
     sleep 3
     adb exec-out screencap -p > "$report/recovery.png"
