@@ -80,6 +80,10 @@ internal class ScreenLoop(
     /** 读不出节点、已经改看截图的应用：之后每一步直接截图，不再等节点出来。 */
     private val pictureApps = mutableSetOf<String>()
     private var looks = 0
+    private var dismissedPopup = false
+    private var hidIme = false
+    private var reopened = false
+    private val exhausted = mutableSetOf<String>()
 
     fun execute(call: AgentModelClient.ToolCall): AgentModelClient.ToolResult {
         val started = now()
@@ -101,6 +105,16 @@ internal class ScreenLoop(
             if (interrupted()) return stopped(started, Stop(USER_MESSAGE, screen))
             if (steps >= MAX_STEPS || now() - started > MAX_MS) return stopped(started, Stop(LIMIT, screen))
             screen = settled(screen)
+            if (screen.app in PERMISSION_APPS) return stopped(started, Stop(PERMISSION, screen))
+            if (screen.loading()) return stopped(started, Stop(LOADING, screen))
+            val close = if (dismissedPopup) null else screen.announcementClose()
+            if (close != null) {
+                dismissedPopup = true
+                val closed = perform(ScreenAct.Tap(Spot(close.index)), screen, close)
+                closed.stop?.let { return stopped(started, it) }
+                screen = requireNotNull(closed.screen)
+                continue
+            }
             if (screen.sparse && screen.images.isEmpty()) return stopped(started, Stop(UNREADABLE, screen))
             val answer = when (val got = question(goal, args.optString("done_when"), screen, hint)) {
                 is Answer.Failed -> return stopped(started, Stop(MODEL_FAILED, screen, detail = got.reason))
@@ -146,6 +160,7 @@ internal class ScreenLoop(
                     act.at == null && act !is ScreenAct.Type -> if (elsewhere) break else null
                     else -> follow(act, seen, screen, elsewhere) ?: break
                 }
+                if (screen.app in PERMISSION_APPS) return stopped(started, Stop(PERMISSION, screen))
                 // 写字不用先点输入框。
                 if (act is ScreenAct.Tap && target?.editable == true && reply.acts.getOrNull(position + 1) is ScreenAct.Type) continue
                 if (act is ScreenAct.Turn && target?.on == act.on) {
@@ -170,6 +185,31 @@ internal class ScreenLoop(
             if (unchanged > 0) hint = if (screen.visual && reply.acts.last() is ScreenAct.Point) "刚才点的「${(reply.acts.last() as ScreenAct.Point).name}」没有反应：看清楚它在哪，点正中间，或者换个办法"
                 else "刚才那步没有反应，不要再做一样的，换个办法"
         }
+    }
+
+    private fun scrollKey(screen: Screen, act: ScreenAct.Scroll) =
+        "${screen.signature}:${screen.picture?.place}:${act.index}:${act.direction}"
+
+    private fun Screen.loading() = rows.size <= 8 && rows.none { it.actionable && !it.scrollable } &&
+        rows.any { it.name.lowercase().trimEnd('.', '…') in LOAD_LABELS }
+
+    /** Only a small informational announcement with a unique dismissal. Never a consent dialog. */
+    private fun Screen.announcementClose(): ScreenRow? {
+        if (app.isBlank() || rows.size !in 2..6 || rows.any { it.editable || it.password || HandBackLabels.matches(it.name, rows) }) return null
+        if (rows.none { !it.actionable && it.name.lowercase() in ANNOUNCEMENTS }) return null
+        return rows.singleOrNull { it.actionable }?.takeIf { it.name.lowercase() in DISMISS }
+    }
+
+    private fun Screen.covered(target: ScreenRow): Boolean {
+        val ime = json.optJSONObject("keyboard") ?: return false
+        if (!ime.optBoolean("known") || !ime.optBoolean("visible")) return false
+        val node = (0 until nodes.length()).mapNotNull { nodes.optJSONObject(it) }
+            .firstOrNull { it.optInt("index", -1) == target.index } ?: return false
+        fun bounds(item: JSONObject) = BOX.findAll(item.optString("bounds")).mapNotNull { it.value.toIntOrNull() }.toList()
+        val key = bounds(ime)
+        val hit = bounds(node)
+        return key.size == 4 && hit.size == 4 && (hit[0] + hit[2]) / 2 in key[0] until key[2] &&
+            (hit[1] + hit[3]) / 2 in key[1] until key[3]
     }
 
     // ---------- 问 ----------
@@ -295,13 +335,32 @@ internal class ScreenLoop(
             else -> wanted?.name.orEmpty()
         }
         if (start != null) {
-            // 输入框旁边的名字（「登录密码」）不是按钮，写字不算。
+            // A password field is private even if the script calls it search or asks for a coordinate.
+            val point = act as? ScreenAct.Point
+            val entering = act is ScreenAct.Type || point?.text != null
+            val privateField = wanted?.password == true ||
+                (entering || wanted?.editable == true || point != null) &&
+                    SECRET_NAMES.any { it in label.lowercase() } ||
+                point != null && start.rows.any { it.editable && (it.password || SECRET_NAMES.any { word -> word in it.name.lowercase() }) }
+            if (privateField) return Outcome(stop = Stop(SENSITIVE, start, detail = "密码框需要本人输入，请在此页手动填写。"))
+            if (start.app in PERMISSION_APPS) return Outcome(stop = Stop(PERMISSION, start))
             val presses = act !is ScreenAct.Scroll && act !is ScreenAct.Back && act !is ScreenAct.Wait && act !is ScreenAct.Open &&
                 (act as? ScreenAct.Point)?.text == null
             val under = (act as? ScreenAct.Point)?.let { start.labelAt(it.x, it.y) }.orEmpty()
-            if (presses && wanted?.editable != true && (HandBackLabels.matches(label, start.rows) || HandBackLabels.matches(under, start.rows))) {
-                return Outcome(stop = Stop(SENSITIVE, start, detail = label, next = wanted, spot = act as? ScreenAct.Point))
+            if ((presses && wanted?.editable != true || point != null || act is ScreenAct.Type && wanted?.editable == false) &&
+                (HandBackLabels.matches(label, start.rows) || HandBackLabels.matches(under, start.rows))) {
+                val actual = under.takeIf { HandBackLabels.matches(it, start.rows) } ?: label
+                return Outcome(stop = Stop(SENSITIVE, start, detail = "停在「$actual」，这一步需要本人核对。确认后请手动点该按钮。", next = wanted, spot = point))
             }
+            if (act is ScreenAct.Tap && wanted != null && !wanted.editable && start.covered(wanted)) {
+                if (hidIme) return Outcome(stop = Stop(BLOCKED_IME, start))
+                hidIme = true
+                // Do not reuse the index after a resize. Ask on the new layout, even if BACK did nothing.
+                val hidden = perform(ScreenAct.Back, start)
+                return hidden.stop?.let { Outcome(stop = it) } ?: Outcome(hidden.screen, skipped = true)
+            }
+            if (act is ScreenAct.Scroll && scrollKey(start, act) in exhausted)
+                return Outcome(stop = Stop(LIST_END, start))
             // 没有节点时用画面本身认是不是同一屏。
             val place = start.signature.hashCode() * 31 + (start.picture.takeIf { start.visual }?.place ?: 0)
             val times = tried.merge("$place $act", 1, Int::plus) ?: 1
@@ -347,9 +406,26 @@ internal class ScreenLoop(
             if (json != null && !ok && !uncertain && isStale(json) && stale < MAX_STALE) {
                 stale++
                 screen = again(screen) ?: return Outcome(stop = Stop(OBSERVE_FAILED, null, failure = lastFailure ?: JSONObject()))
-                if (act is ScreenAct.Point) return Outcome(screen, skipped = true)
-                target?.let { row -> target = ScreenTable.find(row, screen.rows) ?: return Outcome(screen, skipped = true) }
+                if (act is ScreenAct.Point || screen.app != start.app || act is ScreenAct.Back) return Outcome(screen, skipped = true)
+                target?.let { row ->
+                    val match = ScreenTable.find(row, screen.rows)
+                    if (match == null || match.password || match.editable != row.editable ||
+                        match.line != row.line || HandBackLabels.matches(match.name, screen.rows) ||
+                        screen.rows.count { it.actionable && it.name == row.name } > 1
+                    ) return Outcome(screen, skipped = true)
+                    target = match
+                }
                 continue
+            }
+            if (!ok && !uncertain && !reopened && json?.optString("code") == "APP_CRASHED" &&
+                json.opt("operationMayHaveRun") == false && PACKAGE_NAME.matches(screen.app) &&
+                screen.app !in PERMISSION_APPS && !interrupted() && steps < MAX_STEPS
+            ) {
+                // A launcher appearing is not evidence of a crash. Only a confirmed pre-dispatch
+                // rejection warrants a single ordinary launch. Never replay the interrupted input.
+                reopened = true
+                val reset = perform(ScreenAct.Open(screen.app), screen)
+                return reset.stop?.let { Outcome(stop = it) } ?: Outcome(reset.screen, skipped = true)
             }
             if (!ok && !uncertain) return Outcome(stop = failed(json, result, screen))
             // 按位置写字：点了输入框，等它拿到光标，再往当前输入框里写。
@@ -368,9 +444,11 @@ internal class ScreenLoop(
                 ?: return Outcome(stop = Stop(OBSERVE_FAILED, null, failure = lastFailure ?: JSONObject()))
             if (!hurry) next = caughtUp(act, target, screen, next, json)
             val same = same(screen, next)
+            val atEnd = act is ScreenAct.Scroll && (same || json?.opt("moved") == false)
+            if (act is ScreenAct.Scroll && atEnd) exhausted += scrollKey(next, act)
             val effect = when {
                 written != null -> written
-                act is ScreenAct.Scroll && (same || json?.has("moved") == true && !json.optBoolean("moved")) -> "已经到头了，没有动"
+                atEnd -> "已经到头了，没有动"
                 act is ScreenAct.Type && !typing -> "点开了，还没写字"
                 act is ScreenAct.Type && act.enter && !enter -> "写好了，没有按回车（这一屏回车可能是发送）；要提交就点屏幕上的按钮"
                 act is ScreenAct.Type -> "写好了"
@@ -381,7 +459,7 @@ internal class ScreenLoop(
                 else -> "画面有变化"
             }
             // 点输入框、写同样的字，本来就可能没有变化。
-            unchanged = if (same && target?.editable != true) unchanged + 1 else 0
+            unchanged = if (atEnd || same && target?.editable != true) unchanged + 1 else 0
             note(act, target, effect)
             return Outcome(next)
         }
@@ -445,6 +523,14 @@ internal class ScreenLoop(
      */
     private fun settled(start: Screen): Screen {
         var screen = start
+        if (screen.loading()) {
+            for (wait in LOAD_WAITS_MS) {
+                if (interrupted()) break
+                pause(wait)
+                screen = look() ?: return screen
+                if (!screen.loading() || screen.app != start.app) break
+            }
+        }
         if (!screen.sparse) return screen
         if (screen.app !in pictureApps) {
             for (wait in if (sees) LOAD_WAITS_MS.take(2) else LOAD_WAITS_MS.toList()) {
@@ -650,6 +736,15 @@ internal class ScreenLoop(
         /** 子动作的内部参数：动作后的那一屏要这么多节点、带位置（见 AgentLocalTools.afterAction）。 */
         const val AFTER_NODES = "after_nodes"
 
+        private val PERMISSION_APPS = setOf("com.android.permissioncontroller", "com.google.android.permissioncontroller")
+        private val LOAD_LABELS = setOf("加载中", "正在加载", "載入中", "loading")
+        private val ANNOUNCEMENTS = setOf("公告", "新功能介绍", "新功能介紹", "what's new", "announcement")
+        private val DISMISS = setOf("关闭", "關閉", "close", "dismiss")
+        private val BOX = Regex("-?[0-9]+")
+        const val LIST_END = "LIST_END"
+        const val PERMISSION = "PERMISSION_REQUIRED"
+        const val LOADING = "STILL_LOADING"
+        const val BLOCKED_IME = "KEYBOARD_BLOCKING"
         const val SENSITIVE = "SENSITIVE"
         const val MODEL_STOPPED = "GAVE_UP"
         const val USER_MESSAGE = "USER_MESSAGE"
@@ -674,7 +769,7 @@ internal class ScreenLoop(
         /** 一次任务最多主动要几张截图（没有节点树的应用不算）。 */
         private const val MAX_LOOKS = 8
         private val SEARCH_NAMES = listOf("搜", "search", "查找", "网址")
-        private val SECRET_NAMES = listOf("密码", "口令", "password", "passcode")
+        private val SECRET_NAMES = listOf("密码", "密碼", "口令", "password", "passcode")
         private const val ASK_TRIES = 2
         private const val ASK_RETRY_MS = 500L
         private const val MAX_CONFUSED = 2
@@ -705,7 +800,11 @@ internal class ScreenLoop(
             "coordinate_contract", "screenshot", "screenshot_reason", "frame_id")
         private val TRUE_FLAGS = listOf("clickable", "long_clickable", "scrollable", "editable", "focused", "selected", "password")
         private val REASONS = mapOf(
-            SENSITIVE to "下一步是付款、发送、登录这类要慎重的按钮，没有按。核对这一屏的对象和内容，该按就用 tap_element 按 next.index；next 里是 x、y 就用 tap 按位置点，name 照写",
+            PERMISSION to "系统权限窗口需要你决定，请先检查用途，再选择允许或拒绝。",
+            LOADING to "当前页面一直显示加载中，请检查网络，等内容出现后继续。",
+            LIST_END to "列表已经到头，请核对筛选条件或返回上一页。",
+            BLOCKED_IME to "键盘仍遮住目标，请收起键盘后继续。",
+            SENSITIVE to "已在敏感操作前停止。请告诉用户具体位置和原因，由用户本人处理，不能自动重试。",
             MODEL_STOPPED to "看着这一屏做不下去，原因在 detail",
             USER_MESSAGE to "用户刚补充了话，先看那句话再决定",
             LIMIT to "步数或时间到了，还没做完",

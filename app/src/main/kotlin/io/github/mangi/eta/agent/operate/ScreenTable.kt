@@ -110,8 +110,12 @@ internal object ScreenTable {
     fun named(name: String, rows: List<ScreenRow>, toggle: Boolean = false): ScreenRow? {
         val wanted = name.plain()
         if (wanted.isEmpty()) return null
-        return rows.take(MAX_ROWS).filter { it.actionable && (if (toggle) it.toggle else !it.scrollable) && it.name.plain() == wanted }
-            .singleOrNull()
+        val possible = rows.take(MAX_ROWS).filter { it.actionable && if (toggle) it.toggle else !it.scrollable }
+        val exact = possible.filter { it.name.plain() == wanted }
+        if (exact.isNotEmpty()) return exact.singleOrNull()
+        // Match the complete rendered row only. A bare duplicate button name remains ambiguous.
+        return possible.singleOrNull { it.name.isNotEmpty() && it.line.plain() == wanted &&
+            (it.line.contains(" · ") || it.line.contains("（")) }
     }
 
     /** 这一屏上按回车就是搜索：框自己写明是搜索框；或者旁边有「搜索」按钮、又没有「发送」。 */

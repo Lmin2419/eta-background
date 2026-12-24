@@ -21,6 +21,16 @@ OBSERVER = APP + "/io.github.mangi.eta.agent.accessibility.AgentAccessibilitySer
 LOG = ENGINE + "/vdrive.log"
 COLORS = {"initial": (160, 64, 64), "clicked": (64, 128, 80), "typed": (64, 80, 160)}
 
+# Ten read-only lookups from the JVM matrix. Hash the expected visible label,
+# not the tapped index. An incorrect mapping or answer must fail independently.
+EXAM = ("字号 · 默认", "刷新率 · 120 Hz", "亮度 · 64%", "休眠 · 一分钟", "护眼 · 已开启",
+        "小陈 · 周五见", "小陈同事 · 下午开会", "接龙群 · 还剩三名", "家人 · 到了", "项目组 · 已归档")
+for result in EXAM:
+    code = 0
+    for ch in result:
+        code = (code * 31 + ord(ch)) & 0xffffff
+    COLORS[result] = (code >> 16, code >> 8 & 255, code & 255)
+
 
 def check(condition, why):
     if not condition:
@@ -192,6 +202,40 @@ class Smoke:
             size = self.dimensions(frame, color)
             return (reply, size) if size else None
         return wait_for(capture, f"{color} fixture on display {display}")
+
+    def exam(self, display, task):
+        location = "04-hidden" if display else "05-main"
+        expected = "typed"
+        for index in range(len(EXAM) + 2):
+            name = f"{location}-lookup-{index:02d}"
+            if display:
+                frame, (w, h) = self.hidden_frame(name, display, expected)
+            else:
+                w, h = wait_for(lambda: self.dimensions(self.main_frame(name), expected), name)
+            if index:
+                self.record(f"{name}: verified {expected}")
+            if index > len(EXAM):
+                break
+            if index == len(EXAM):
+                # Clear transient result and verify the independent text test is still blue.
+                x, y, expected = w // 2, h // 4, "typed"
+            else:
+                expected = EXAM[index]
+                # Detect actual rendered cell bounds, independent of density and system insets.
+                with Image.open(self.out / (name + ".png")) as image:
+                    pixels = image.convert("RGB").load()
+                    target = (40 + 18 * index, 69, 127)
+                    points = [(x, y) for y in range(h // 2, h, 3) for x in range(0, w, 3)
+                              if pixels[x, y] == target]
+                check(len(points) >= 16, f"missing query cell {index}")
+                xs, ys = zip(*points)
+                x, y = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
+            check(self.fixture_visible(display, task), f"fixture changed during {name}")
+            if display:
+                self.rpc("tap", x=x, y=y, coordinateSpace="screenshot", displayId=display,
+                         frameId=frame["frameId"], expectedGeometry=frame["geometry"])
+            else:
+                self.shell("input", "-d", "0", "tap", x, y)
 
     def install(self):
         check(re.fullmatch(r"emulator-\d+", self.args.serial), "an explicit emulator serial is required")
@@ -455,6 +499,7 @@ class Smoke:
             self.rpc("text", text="etasmoke", displayId=display)
             self.hidden_frame("04-typed", display, "typed")
             expected = "typed"
+            self.exam(display, task)
         else:
             self.record("FAIL 04-input: input unconfirmed, fixture still in initial state")
             expected = "initial"
@@ -465,6 +510,8 @@ class Smoke:
         self.rpc("present_completed", runId="eta-smoke", package=PKG, accept=("HANDOFF_PENDING",))
         wait_for(lambda: self.fixture_visible(0, task), "same task on main display")
         wait_for(lambda: self.dimensions(self.main_frame("05-main"), expected), "saved fixture state on main")
+        if input_accepted:
+            self.exam(0, task)
         self.session = "eta-resume:second"
         opened = self.rpc("launch", component=COMPONENT, allowForceStop=False)
         display = opened["displayId"]
