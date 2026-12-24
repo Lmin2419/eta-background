@@ -40,6 +40,8 @@ import org.robolectric.annotation.*
 @Config(sdk = [34], application = Application::class, qualifiers = "b+zh+Hans-w398dp-h880dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SettingsPages36Test {
+    @get:Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
+
     @Before fun setup() {
         PageCrawler.initEnvironment()
         runBlocking { ProviderRepository.ensureBuiltInsMerged() }

@@ -491,7 +491,7 @@ private fun ProviderListItem(
             val protocol = provider.effectiveProtocol().listLabel
             val count = pluralStringResource(R.plurals.provider_models_count, provider.models.size, provider.models.size)
             val label = if (provider.isBuiltIn) stringResource(R.string.ui_built_in_09ceea) else host
-            Text(listOfNotNull(protocol, count, label).joinToString(" · "),
+            Text(listOfNotNull(protocol, count, label).joinToString("·"),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(top = 2.dp))
             if (compact) Box(Modifier.padding(top = 6.dp)) { select() }
