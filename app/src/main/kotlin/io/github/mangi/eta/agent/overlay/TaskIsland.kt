@@ -132,6 +132,7 @@ internal fun TaskIsland(
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
     taskInk: Modifier = Modifier,
+    taskKey: String? = null,
     pages: CapsulePager? = null,
     links: (@Composable () -> Unit)? = null,
     expansion: CapsuleDrag = rememberCapsuleDrag(expanded, onPress, onCollapsedSettled),
@@ -156,9 +157,9 @@ internal fun TaskIsland(
 
     // 需要用户处理时滴一句话。收回去的路上还显示原来那句，不会半路换字。
     var line by remember { mutableStateOf(false) }
-    var said by remember { mutableStateOf(copy.line) }
+    var said by remember(taskKey) { mutableStateOf(copy.line) }
     val report by rememberUpdatedState(onLineShown)
-    LaunchedEffect(copy.line, attention, expanded, tucked) {
+    LaunchedEffect(taskKey, copy.line, attention, expanded, tucked) {
         if (attention && !expanded && !tucked) {
             said = copy.line
             // 刚冒出来时等岛长全了再滴。
@@ -218,7 +219,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) },
+                { androidx.compose.runtime.key(taskKey) { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) } },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)

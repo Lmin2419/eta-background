@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +71,17 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 internal data class OverlayTaskItem(val id: String, val title: String)
+
+/** IME、发送按钮和关闭手势都走主线程。一个编辑框只允许启动一次退出。 */
+internal class SupplementExit {
+    private var closing = false
+
+    fun claim(): Boolean {
+        if (closing) return false
+        closing = true
+        return true
+    }
+}
 
 /** 药丸上写什么：一句话，和右边的小字（计划走到第几步）。窗口定宽和界面显示用同一份。 */
 internal data class CapsuleCopy(val text: String, val trailing: String? = null)
@@ -139,8 +151,14 @@ internal fun AgentOverlayCapsule(
     /** 摄像头位置还没校正过时，卡片最下面给一个入口。 */
     onCalibrate: (() -> Unit)? = null,
 ) {
-    var supplementMode by remember { mutableStateOf(false) }
-    var supplementText by remember { mutableStateOf("") }
+    var supplementMode by remember(selectedTaskId) { mutableStateOf(false) }
+    var supplementText by remember(selectedTaskId) { mutableStateOf("") }
+    val exit = remember(selectedTaskId, supplementMode) { SupplementExit() }
+    val activeExit by rememberUpdatedState(exit)
+    val modeChange by rememberUpdatedState(onSupplementModeChange)
+    androidx.compose.runtime.DisposableEffect(selectedTaskId) {
+        onDispose { if (supplementMode) modeChange(false) }
+    }
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -153,11 +171,13 @@ internal fun AgentOverlayCapsule(
 
     // 收起键盘后再切换窗口焦点，避免输入法在窗口失焦瞬间闪退或残留。
     fun leaveSupplementMode(then: () -> Unit = {}) {
+        if (!supplementMode || !exit.claim()) return
         focusManager.clearFocus(force = true)
         keyboard?.hide()
         scope.launch {
             delay(80)
-            setSupplementMode(false)
+            // 不关闭新任务的输入框。已确认的一句只交给按下发送时捕获的任务。
+            if (exit === activeExit) setSupplementMode(false)
             then()
         }
     }
@@ -222,7 +242,7 @@ internal fun AgentOverlayCapsule(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (plan != null) PlanSteps(plan.current, plan.total)
-            ThoughtLine(thought)
+            key(selectedTaskId) { ThoughtLine(thought) }
             if (supplementMode) {
                 Box(Modifier.revealRow()) { OverlaySupplementInput(
                     value = supplementText,
@@ -238,7 +258,7 @@ internal fun AgentOverlayCapsule(
                 // 只有一件事时标题已经写着它了，不再列一遍。
                 if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
                 // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
-                Row(Modifier.revealRow().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                key(selectedTaskId) { Row(Modifier.revealRow().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
                     if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
                         val pause = phase == AgentOverlayPhase.RUNNING
@@ -247,7 +267,7 @@ internal fun AgentOverlayCapsule(
                             if (pause) onPause else onResume, primary = true)
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
-                }
+                } }
                 if (onCalibrate != null) CalibrateHint(onCalibrate)
             }
         }
@@ -268,7 +288,9 @@ internal fun AgentOverlayCapsule(
     val ring: @Composable () -> Unit = {
         if (!fullscreen && !retired && !yielded) {
             Box(Modifier.size((if (island == null) CapsuleMetrics.RING_DP else IslandPlan.RING_DP).dp).then(taskInk), contentAlignment = Alignment.Center) {
-                CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+                key(selectedTaskId) {
+                    CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+                }
             }
         }
     }
@@ -281,7 +303,7 @@ internal fun AgentOverlayCapsule(
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
-            expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
+            taskKey = selectedTaskId, expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
 
@@ -307,11 +329,12 @@ internal fun AgentOverlayCapsule(
                 .pillTouches()
                 .capsuleSurface(attention) { expansion.value },
             header = { opened ->
-                PageHeader(pages) { CapsuleHeader(
+                // 同一任务的步骤照常过渡。换任务时不把上一条状态画在新标题下。
+                PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
                     progress = { expansion.value }, description = description, opened = opened, links = links, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
-                ) }
+                ) } }
             },
             body = {
                 if (live) controls()
