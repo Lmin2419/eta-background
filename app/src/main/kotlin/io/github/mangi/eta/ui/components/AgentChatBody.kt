@@ -351,7 +351,7 @@ internal fun AgentChatBody(
         turnUsedTools = toolSignal.first, lastToolFailed = toolSignal.second)
     // 「选择文字」取整轮的思考与回答（可以跨思考选段、一次复制）。
     val segmentsOf = remember(messages) { { answerId: String -> turnSegments(messages, answerId) } }
-    CompositionLocalProvider(LocalChatDraftRequest provides draftRequest, LocalChatInlineEditor provides inlineEditor,
+    CompositionLocalProvider(LocalDraftAnchor provides remember(browserSession) { DraftAnchor() }, LocalChatDraftRequest provides draftRequest, LocalChatInlineEditor provides inlineEditor,
         LocalRecheckAction provides recheck, LocalTurnSegments provides segmentsOf, LocalMessageSelection provides selection) {
     SpeechPlaybackHost {
         SpeechAutoReadAloud(messages = messages, isStreaming = isStreaming)
@@ -1151,7 +1151,7 @@ internal fun AgentConversationMessages(
                     // 历史轮次被编辑、删除或重新生成时必须立即退出；退出动画会让已从
                     // 状态中裁掉的旧消息继续绘制，并与同位置的新流式消息短暂重叠。
                     fadeOutSpec = null,
-                ).etaRiseIn(remember { entry.key in freshTimelineKeys }, sent = startsTurn).then(
+                ).etaRiseIn(remember { entry.key in freshTimelineKeys }, sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi).then(
                     if (find?.highlight == entry.key) Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
                     else Modifier
                 )
@@ -1256,6 +1256,11 @@ internal fun AgentConversationMessages(
             }
         }
 
+        var unread by remember(scrollState) { mutableStateOf(false) }
+        LaunchedEffect(isAtBottom, keepBottomAnchored, pageStreaming) {
+            if (isAtBottom || keepBottomAnchored) unread = false
+            else if (pageStreaming) unread = true
+        }
         val farFromBottom by remember(scrollState) { derivedStateOf {
             val info = scrollState.layoutInfo
             val last = info.visibleItemsInfo.lastOrNull()
@@ -1279,7 +1284,7 @@ internal fun AgentConversationMessages(
             IconButton(
                 modifier = Modifier.etaGlass(CircleShape, elevation = EtaElevation.E2, useLocalBackdrop = false).drawWithContent {
                     drawContent()
-                    if (pageStreaming) drawCircle(etaAccent, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 3.dp.toPx(), 3.dp.toPx()))
+                    if (unread) drawCircle(etaAccent, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width - 3.dp.toPx(), 3.dp.toPx()))
                 },
                 onClick = {
                     onBottomAnchorChanged(true)

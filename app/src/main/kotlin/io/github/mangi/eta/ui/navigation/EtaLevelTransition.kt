@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.navigation
 
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -72,12 +73,17 @@ internal fun EtaLevelHost(
     modifier: Modifier = Modifier,
     backState: NavigationEventState<*>? = null,
     previewBack: Boolean = true,
+    destination: String? = null,
+    captureRows: Boolean = false,
     baseColor: Color = Color.Unspecified,
     topColor: Color = Color.Unspecified,
     base: @Composable () -> Unit,
     top: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
+    val flight = remember { RowFlight() }
+    var flying by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var label by remember { mutableStateOf("") }
     val outerCovered = LocalEtaLevelCovered.current
     val progress = remember { Animatable(if (deep) 1f else 0f) }
     var dragging by remember { mutableStateOf(false) }
@@ -98,7 +104,12 @@ internal fun EtaLevelHost(
             }
         }
     }
-    LaunchedEffect(deep, dragging) {
+    LaunchedEffect(deep, dragging, motion.reduceMotion) {
+        if (deep && !dragging && progress.value == 0f && !motion.reduceMotion) {
+            flying = flight.bounds?.takeIf { destination != null && destination == flight.id && previewBack }
+            label = flight.title
+        }
+        if (motion.reduceMotion) { progress.snapTo(if (deep) 1f else 0f); flying = null; return@LaunchedEffect }
         if (dragging) return@LaunchedEffect
         val target = if (deep) 1f else 0f
         if (progress.value == target) {
@@ -106,12 +117,13 @@ internal fun EtaLevelHost(
             return@LaunchedEffect
         }
         val spec = when {
-            motion.reduceMotion -> tween(motion.short)
+            flying != null -> motion.sharedPage(deep)
             fromGesture[0] -> spring(dampingRatio = EtaMotion.FollowDamping, stiffness = EtaMotion.FollowStiffness, visibilityThreshold = 0.001f)
             else -> tween(motion.page, easing = motion.pageEasing)
         }
         fromGesture[0] = false
         progress.animateTo(target, spec)
+        if (!deep) { flight.clear(); flying = null; label = "" }
     }
 
     // 上一层：第一次需要它时才组合（冷启动直接进对话页时晚一点再组合，不跟首帧抢），之后一直留着。
@@ -160,7 +172,10 @@ internal fun EtaLevelHost(
                     } else Modifier)
                     .then(if (baseColor.isSpecified) Modifier.background(baseColor) else Modifier),
             ) {
-                CompositionLocalProvider(LocalEtaLevelCovered provides (deep || outerCovered)) { base() }
+                CompositionLocalProvider(
+                    LocalEtaLevelCovered provides (deep || outerCovered),
+                    LocalRowFlight provides if (captureRows) flight else LocalRowFlight.current,
+                ) { base() }
             }
         }
         if (showTop) {
@@ -169,7 +184,9 @@ internal fun EtaLevelHost(
                     .fillMaxSize()
                     .graphicsLayer {
                         val p = progress.value
+                        val source = flying
                         if (reduce) alpha = p
+                        else if (source != null) rowFrame(source, p)
                         else translationX = direction * EtaLevelGeometry.topOffset(p) * size.width
                     }
                     // 上面这一层总是接住触摸，下面那一层永远收不到。
@@ -185,8 +202,20 @@ internal fun EtaLevelHost(
                     .then(if (!deep) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)
                     .then(if (topColor.isSpecified) Modifier.background(topColor) else Modifier),
             ) {
-                CompositionLocalProvider(LocalEtaLevelCovered provides outerCovered) { top() }
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    val delay = motion.bodyDelayFraction
+                    alpha = if (flying == null) 1f else ((progress.value - delay) / (1f - delay)).coerceIn(0f, 1f)
+                }) { CompositionLocalProvider(LocalEtaLevelCovered provides outerCovered) { top() } }
             }
+        }
+        val origin = flying
+        if (origin != null && showTop && label.isNotBlank() && !baseSettledUnder) {
+            Text(label, Modifier.graphicsLayer {
+                val p = progress.value.coerceIn(0f, 1f)
+                translationX = (origin.left + 16f * density) * (1 - p) + 52f * density * p
+                translationY = (origin.center.y - size.height / 2) * (1 - p) + 40f * density * p
+                alpha = 1f - p
+            }.clearAndSetSemantics { }, maxLines = 1, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
         }
     }
 }

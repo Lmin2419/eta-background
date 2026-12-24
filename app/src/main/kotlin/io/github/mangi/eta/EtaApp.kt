@@ -68,6 +68,14 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         }
         // 31.2：读这一次要不要进安全模式（主进程才看）。要赶在其它初始化之前，安全模式下后台恢复整段不跑。
         val safeMode = mainProcess && StartupTrace.step("guard") { StartupGuard.begin(this) }
+        if (BuildConfig.DEBUG && mainProcess) {
+            val previous = android.os.StrictMode.getThreadPolicy()
+            android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder(previous)
+                .detectDiskReads().detectDiskWrites().detectNetwork().detectCustomSlowCalls()
+                .penaltyListener(mainExecutor) { violation ->
+                    android.util.Log.d("EtaStrict", violation.javaClass.simpleName)
+                }.build())
+        }
         StartupTrace.step("safety") {
             io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
             io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
@@ -117,6 +125,10 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
      */
     internal fun startBackgroundRecovery() {
         if (!backgroundRecoveryStarted.compareAndSet(false, true)) return
+        applicationScope.launch {
+            try { io.github.mangi.eta.data.db.ChunkMaintenance.schedule(this@EtaApp) }
+            catch (_: IllegalStateException) { AndroidAgentLogger.warn("Maintenance unavailable") }
+        }
         // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
         val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
