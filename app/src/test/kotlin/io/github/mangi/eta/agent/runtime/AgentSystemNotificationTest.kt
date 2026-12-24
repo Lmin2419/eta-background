@@ -26,7 +26,7 @@ class AgentSystemNotificationTest {
         dismissRetainedTaskCardsForTest(org.robolectric.RuntimeEnvironment.getApplication())
     }
 
-    @Test fun runningBackgroundCardOpensConversationAndBodyOpensPreview() {
+    @Test fun runningBackgroundCardUsesPreviewBodyAndTwoDirectControls() {
         val host = Robolectric.buildService(AgentExecutionService::class.java).create()
         val service = host.get()
         val manager = service.getSystemService(NotificationManager::class.java)
@@ -38,18 +38,13 @@ class AgentSystemNotificationTest {
             val card = manager.activeNotifications.single().notification
             // 点通知正文仍进入后台虚拟屏预览。
             assertEquals(TaskPreviewActivity::class.java.name, shadowOf(card.contentIntent).savedIntent.component?.className)
-            assertEquals(listOf(R.string.overlay_open_conversation, R.string.overlay_pause, R.string.overlay_stop_task).map(service::getString),
+            assertEquals(listOf(R.string.overlay_pause, R.string.overlay_stop_task).map(service::getString),
                 card.actions.map { it.title.toString() })
-            // 「打开会话」按钮即使有后台屏也回到 PANG 的会话，而不是虚拟屏。
-            val open = card.actions[0]
-            open.actionIntent.send()
-            val intent = shadowOf(service.application).nextStartedActivity
-            assertEquals(io.github.mangi.eta.ui.MainActivity::class.java.name, intent.component?.className)
-            assertEquals(io.github.mangi.eta.ui.MainActivity.ACTION_OPEN_CONVERSATION_ID, intent.action)
-            assertEquals(task.conversationId, intent.getStringExtra(io.github.mangi.eta.ui.MainActivity.EXTRA_CONVERSATION_ID))
+            assertEquals(task.runId, shadowOf(card.contentIntent).savedIntent.getStringExtra("run_id"))
+            assertEquals(task.targetPackage, shadowOf(card.contentIntent).savedIntent.getStringExtra("package"))
             assertEquals(task, AgentExecutionService.task(task.runId))
             assertEquals(listOf(AgentExecutionService.ACTION_PAUSE_RUN, AgentExecutionService.ACTION_STOP_RUN),
-                card.actions.drop(1).map { shadowOf(it.actionIntent).savedIntent.action })
+                card.actions.map { shadowOf(it.actionIntent).savedIntent.action })
         } finally {
             AgentExecutionService.release("running-chat")
             AgentExecutionService.updateTasks(service, emptyList())
@@ -88,12 +83,12 @@ class AgentSystemNotificationTest {
             assertNull(shadowOf(service.application).nextStartedActivity)
             finished.notification.contentIntent.send()
             assertEquals(MainActivity::class.java.name, shadowOf(service.application).nextStartedActivity.component?.className)
-            assertEquals(3, finished.notification.actions.size)
-            assertFalse(finished.notification.contentIntent == finished.notification.actions[1].actionIntent)
-            assertEquals(CompletedAppActivity::class.java.name, shadowOf(finished.notification.actions[1].actionIntent).savedIntent.component?.className)
-            assertEquals(target, shadowOf(finished.notification.actions[1].actionIntent).savedIntent.getStringExtra(CompletedAppActivity.EXTRA_PACKAGE))
+            assertEquals(2, finished.notification.actions.size)
+            assertFalse(finished.notification.contentIntent == finished.notification.actions[0].actionIntent)
+            assertEquals(CompletedAppActivity::class.java.name, shadowOf(finished.notification.actions[0].actionIntent).savedIntent.component?.className)
+            assertEquals(target, shadowOf(finished.notification.actions[0].actionIntent).savedIntent.getStringExtra(CompletedAppActivity.EXTRA_PACKAGE))
             assertNotNull(finished.notification.getLargeIcon())
-            val reply = finished.notification.actions[2]
+            val reply = finished.notification.actions[1]
             assertEquals(Notification.Action.SEMANTIC_ACTION_REPLY, reply.semanticAction)
             assertEquals(AgentExecutionService.REPLY_TEXT, reply.remoteInputs.single().resultKey)
             assertFalse(reply.actionIntent.isImmutable)
@@ -106,7 +101,7 @@ class AgentSystemNotificationTest {
             assertEquals(AgentExecutionService::class.java.name, continuation.component?.className)
             assertEquals(AgentExecutionService.ACTION_REPLY, continuation.action)
             assertEquals("chat-app-click", continuation.getStringExtra(AgentExecutionService.EXTRA_CONVERSATION_ID))
-            finished.notification.actions[0].actionIntent.send()
+            finished.notification.contentIntent.send()
             assertEquals("chat-app-click", shadowOf(service.application).nextStartedActivity
                 .getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
             assertEquals(original.id, manager.activeNotifications.single().id)
@@ -192,9 +187,9 @@ class AgentSystemNotificationTest {
                 if (android.os.Build.VERSION.SDK_INT >= 37) {
                     assertEquals(chat == "chat-a", card.hasPromotableCharacteristics())
                 }
-                assertEquals(3, card.actions.size)
-                assertTrue(card.actions.drop(1).all { shadowOf(it.actionIntent).savedIntent.getStringExtra("run_id") == chat!!.removePrefix("chat-") })
-                assertEquals(chat, shadowOf(card.actions[0].actionIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
+                assertEquals(2, card.actions.size)
+                assertTrue(card.actions.all { shadowOf(it.actionIntent).savedIntent.getStringExtra("run_id") == chat!!.removePrefix("chat-") })
+                assertEquals(chat, shadowOf(card.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
                 assertFalse(card.actions.any { shadowOf(it.actionIntent).savedIntent.action == AgentExecutionService.ACTION_NEXT_TASK })
             }
             val firstDestination = cards.getValue("chat-a").notification.contentIntent
@@ -203,7 +198,7 @@ class AgentSystemNotificationTest {
             assertSame(cards.getValue("chat-a").notification,
                 manager.activeNotifications.single { it.id == cards.getValue("chat-a").id }.notification)
             assertEquals(AgentExecutionService.ACTION_RESUME_RUN,
-                shadowOf(cards.getValue("chat-b").notification.actions[1].actionIntent).savedIntent.action)
+                shadowOf(cards.getValue("chat-b").notification.actions[0].actionIntent).savedIntent.action)
             // Completion updates A in place immediately while B and C keep running.
             AgentExecutionService.completeTask(service, a.copy(completed = true, status = AgentOverlayStatus.ResultReady))
             shadowOf(Looper.getMainLooper()).idle()

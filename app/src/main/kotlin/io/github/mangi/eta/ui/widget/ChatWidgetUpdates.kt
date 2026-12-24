@@ -11,6 +11,10 @@ import io.github.mangi.eta.agent.runtime.TaskNotificationState
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.ui.MainActivity
+import io.github.mangi.eta.ui.model.toTaskVisualStatus
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.data.repository.ProviderRepository
+import io.github.mangi.eta.data.repository.ProviderCredentialRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,13 +25,44 @@ import kotlinx.coroutines.flow.update
 
 internal data class WidgetTasks(val count: Int, val conversationId: String?, val title: String,
     val paused: Boolean, val currentStep: Int?, val totalSteps: Int?,
-    val recent: List<io.github.mangi.eta.data.db.LauncherConversation> = emptyList())
+    val recent: List<io.github.mangi.eta.data.db.LauncherConversation> = emptyList(),
+    val finished: TaskVisualStatus? = null,
+    val needsSetup: Boolean = false)
 
 internal fun widgetTasks(cards: List<TaskNotificationState>): WidgetTasks {
     val active = cards.filterNot { it.completed }
-    val task = active.firstOrNull { !it.conversationId.isNullOrBlank() } ?: active.firstOrNull()
+    val task = active.firstOrNull { it.toTaskVisualStatus() == TaskVisualStatus.Attention && !it.conversationId.isNullOrBlank() }
+        ?: active.firstOrNull { !it.conversationId.isNullOrBlank() } ?: active.firstOrNull()
+        ?: cards.maxByOrNull { it.completedAtElapsedMs ?: 0L }
+    val attention = task?.toTaskVisualStatus() == TaskVisualStatus.Attention
     return WidgetTasks(active.size, task?.conversationId, task?.title.orEmpty().lineSequence().first().take(80),
-        task?.paused == true, task?.plan?.current, task?.plan?.total)
+        task?.paused == true || attention, task?.plan?.current, task?.plan?.total,
+        finished = task?.takeIf { it.completed }?.toTaskVisualStatus())
+}
+
+internal fun widgetVoiceLaunch(context: Context): Intent =
+    Intent(context, io.github.mangi.eta.agent.voice.EtaVoiceAssistActivity::class.java)
+        .setAction(Intent.ACTION_ASSIST)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+// Limit the query at the database rather than fetching previews, archives or pinned conversations.
+// recentWidgetConversations limits results to two and recentLauncherConversations sorts by pins.
+private fun widgetHistory(context: Context): kotlinx.coroutines.flow.Flow<List<io.github.mangi.eta.data.db.LauncherConversation>> {
+    val db = io.github.mangi.eta.data.db.EtaDatabase.get(context)
+    return db.invalidationTracker.createFlow("conversations").map {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            db.openHelper.readableDatabase.query(
+                "SELECT id, substr(title, 1, 80) FROM conversations " +
+                    "WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY updated_at DESC, id LIMIT 3"
+            ).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) {
+                        add(io.github.mangi.eta.data.db.LauncherConversation(cursor.getString(0), cursor.getString(1).orEmpty()))
+                    }
+                }
+            }
+        }
+    }.distinctUntilChanged()
 }
 
 internal fun widgetLaunch(context: Context, conversationId: String? = null): Intent =
@@ -44,22 +79,45 @@ internal fun widgetLaunch(context: Context, conversationId: String? = null): Int
         }
     }
 
+internal fun kotlinx.coroutines.flow.Flow<List<TaskNotificationState>>.widgetChanges() =
+    map(::widgetTasks).distinctUntilChanged()
+
 internal object ChatWidgetUpdates {
+    // A Glance session may remain alive after an update. Share the projected state (not full
+    // conversation or provider objects) across sizes, without per-instance DB observers.
+    private val current = MutableStateFlow<Pair<WidgetTasks, WidgetStyle>?>(null)
+    val snapshot: kotlinx.coroutines.flow.StateFlow<Pair<WidgetTasks, WidgetStyle>?> = current
     private val installationRevision = MutableStateFlow(0L)
     fun installationChanged() = installationRevision.update { it + 1 }
 
     fun states(context: Context) = combine(
-        AgentExecutionService.taskSnapshots.map(::widgetTasks).distinctUntilChanged(),
+        AgentExecutionService.taskSnapshots.widgetChanges(),
         AppearanceSettingsRepository.settingsFlow().map { widgetStyle(context, it) }.distinctUntilChanged(),
-        io.github.mangi.eta.data.db.EtaDatabase.get(context).conversationDao().recentWidgetConversations().distinctUntilChanged(),
-    ) { tasks, style, recent -> tasks.copy(recent = recent) to style }
+        widgetHistory(context),
+        ProviderRepository.providersFlow().map { providers ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                io.github.mangi.eta.ui.app.hub.Onboarding.modelReady(providers) { provider ->
+                    runCatching {
+                        ProviderCredentialRepository.account(provider.id, provider.authMode) != null
+                    }.getOrDefault(false)
+                }
+            }
+        }.distinctUntilChanged(),
+    ) { tasks, style, recent, ready ->
+        tasks.copy(recent = recent, needsSetup = !ready && tasks.count == 0 && tasks.finished == null) to style
+    }.distinctUntilChanged()
 
     suspend fun observe(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
         installationRevision.map {
             manager.getAppWidgetIds(ComponentName(context, ChatWidgetReceiver::class.java)).isNotEmpty()
         }.distinctUntilChanged().collectLatest { installed ->
-            if (installed) states(context).collect {
+            if (!installed) {
+                current.value = null
+                return@collectLatest
+            }
+            states(context).collect {
+                current.value = it
                 try {
                     ChatWidget().updateAll(context)
                 } catch (cancel: CancellationException) {

@@ -4,6 +4,7 @@
     android:background="@drawable/chat_widget_background">
     <TextView android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical"
         android:paddingHorizontal="14dp" android:background="@drawable/chat_widget_input"
+        android:drawableEnd="@drawable/ic_assistant_voice" android:drawableTint="@color/chat_widget_text"
         android:text="@string/widget_compose" android:textColor="@color/chat_widget_text" android:textSize="16sp" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
         android:text="@string/widget_name" android:textColor="@color/chat_widget_text" android:textSize="13sp" />

@@ -1,0 +1,4 @@
+<resources>
+    <string name="task37_show_locked">鎖定畫面顯示任務詳情</string>
+    <string name="task37_locked_summary">允許鎖定畫面顯示任務名稱、步驟與結果。仍遵循系統隱私設定。</string>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="task37_show_locked">锁屏显示任务详情</string>
+    <string name="task37_locked_summary">允许锁屏显示任务名、步骤与结果。仍遵循系统隐私设置。</string>
+</resources>
