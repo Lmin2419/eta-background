@@ -99,6 +99,10 @@ internal class AgentModelFailure(
 
         fun transport(failure: Exception): AgentModelFailure? = when (failure) {
             is AgentModelFailure -> failure
+            is java.nio.charset.CharacterCodingException -> AgentModelFailure(
+                "INVALID_PROVIDER_FRAME", false,
+                AppStrings.get(R.string.refine37_bad_frame, "服务返回的数据不完整，请检查模型接口再重试。"),
+            )
             is InterruptedIOException -> AgentModelFailure(
                 "MODEL_TIMEOUT",
                 true,

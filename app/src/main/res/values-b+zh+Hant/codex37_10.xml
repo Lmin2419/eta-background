@@ -1,0 +1,3 @@
+<resources>
+    <string name="refine37_bad_frame">服務傳回的資料不完整，請檢查模型介面再重試。</string>
+</resources>

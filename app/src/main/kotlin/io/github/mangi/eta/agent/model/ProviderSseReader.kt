@@ -25,7 +25,7 @@ internal fun readProviderSse(
         return onEvent(name, payload)
     }
 
-    BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { reader ->
+    BufferedReader(InputStreamReader(stream, Charsets.UTF_8.newDecoder())).use { reader ->
         while (true) {
             runController.throwIfCancelled()
             val line = reader.readLine()
@@ -40,4 +40,15 @@ internal fun readProviderSse(
             }
         }
     }
+}
+
+/** Only classify malformed *provider* JSON. Exceptions from local callbacks must still escape. */
+internal fun decodeProviderFrame(payload: String): org.json.JSONObject = try {
+    org.json.JSONObject(payload)
+} catch (_: org.json.JSONException) {
+    throw AgentModelFailure(
+        "INVALID_PROVIDER_FRAME", false,
+        io.github.mangi.eta.core.AppStrings.get(io.github.mangi.eta.R.string.refine37_bad_frame,
+            "服务返回的数据不完整，请检查模型接口再重试。"),
+    )
 }

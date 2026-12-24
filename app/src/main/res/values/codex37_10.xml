@@ -1,0 +1,3 @@
+<resources>
+    <string name="refine37_bad_frame">The model response was incomplete. Check the endpoint and try again.</string>
+</resources>
