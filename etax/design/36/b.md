@@ -325,3 +325,9 @@
 - EtaDatabaseMigrationTest 在原 v6 夹具上先升至 39，再模拟升 40 时磁盘满，检查回滚、旧行和重新打开。定向测试启动，未完成每档数据、系统中断与恢复提示验收。
 - 留给合并：G 线 app/build.gradle.kts 配置 room.schemaLocation，B 不动构建脚本。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B5-fix 为公式回退用例提供 Android 日志环境 — 部分
+
+- 提交 [5bc786c](https://github.com/Lmin2419/eta-background/commit/5bc786c7d7c1a7e7d09b3a6ac305f42bdd6f6dec)
+- 定向测试首轮 13 条，数据库链与回滚等 12 条通过。PlainTailTest 在公式回退调用 Log.w 时无 Android 环境，按同包 MarkdownMathTest 启用 Robolectric 36，原有断言一个不减。复跑已启动。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
