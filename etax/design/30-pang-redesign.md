@@ -187,10 +187,12 @@ PANG 按这个分两档，见第 6 节。
 | `calm` | `spring(1f, 550f)`，`CalmDamping / CalmStiffness` | 收藏、播放、发送和复制图标，菜单和弹出层长出、提示出现、「+」菜单，约 240ms 到 90%，约 400ms 收尾 |
 | `sheet` | `spring(1f, 380f)` | 底部面板、侧栏松手吸附，约 400ms |
 | `morph` | `spring(0.95f, 500f)` | 发送变形、面板 ↔ 菜单变形，约 370ms |
-| sharedPage | 1 / 500 → 1000，正文晚约 60ms | 行、任务与图片 |
-| 岛内容 | 32% 后淡入，90% 到位，完成驻留 1200ms | 岛与药丸 |
-| 弹层 | 0.94 → 1 → 0.97 | 中框与菜单 |
-| 语音 | 70ms 采样列，首帧 12%，流式自动高度 50%，结束后恢复停靠点 | 唤起与听写 |
+| `sharedPage`、`bodyDelayFraction` | 1 / 500 → 1000，正文晚 60 / 370 | 行、任务与图片，起点以实际内容栏为准 |
+| `islandContent` | 32% 后淡入，90% 到位 | 岛的内容随外形一起出现 |
+| `islandHoldMillis`、`toastExit` | 1200ms + 200ms | 已收起的胶囊成功后先让触摸穿透，停留再淡出，关闭完成提醒时直接移除 |
+| `calm`、`CalmDamping / CalmStiffness` | 1 / 550 | 岛的标题、状态环和选中标记一起切换，菜单、列表抬起共用此曲线 |
+| `panelScale` | 0.94 → 1 → 0.97 | 中框与菜单 |
+| `voiceColumnNanos`、`voiceFirstLight`、`voiceAutoFraction` | 70ms 采样列，首帧 12%，流式自动高度 50%，结束后恢复停靠点 | 唤起与听写 |
 | 遮罩 | 和面板同步，到 20% 黑 | |
 | 背后内容淡出 | 同 `calm`，到 20% 透明度 | 长按菜单时 |
 
