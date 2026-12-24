@@ -102,6 +102,7 @@ import io.github.mangi.eta.ui.model.LOCAL_NETWORK_PERMISSION_ITEM_ID
 import io.github.mangi.eta.ui.model.PermissionHealthAction
 import io.github.mangi.eta.ui.model.roleplayChatUi
 import io.github.mangi.eta.ui.navigation.AgentNavigator
+import io.github.mangi.eta.ui.navigation.PaneReturn
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.pages.providers.CommunityCatalogProviderScreen
 import io.github.mangi.eta.ui.pages.providers.CommunityCatalogScreen
@@ -359,6 +360,7 @@ fun AgentAppRoot(
     // 30 号侧栏：主页左上 ≡ 或在「对话」页向右滑拉出；「查看全部」打开「对话」标签的第二层「全部对话」。
     var hubDrawerOpen by rememberSaveable { mutableStateOf(false) }
     val hubManage = rememberSaveable { mutableStateOf(false) }
+    var paneReturn by rememberSaveable { mutableStateOf(PaneReturn.Current) }
     val hubBarSlots = io.github.mangi.eta.ui.app.hub.HubBar.decode(hubBarStored)
     val hubBarTabs = io.github.mangi.eta.ui.app.hub.HubBar.tabs(hubBarSlots)
     fun saveHubBar(slots: List<io.github.mangi.eta.ui.app.hub.HubTab?>?) {
@@ -377,6 +379,7 @@ fun AgentAppRoot(
             hubPrefs.getLong("left_at", 0L), hubPrefs.getBoolean("left_in_chat", false), System.currentTimeMillis()))
     }
     LaunchedEffect(showHub) {
+        if (showHub) paneReturn = PaneReturn.Current
         if (showHub) {
             hubDictationPending = false
             returnToSearch = false
@@ -585,6 +588,7 @@ fun AgentAppRoot(
     }
 
     fun selectConversation(conversationId: String) {
+        paneReturn = PaneReturn.Current
         returnToSearch = false
         hubDictationPending = false
         showHub = false
@@ -597,6 +601,7 @@ fun AgentAppRoot(
     }
 
     fun createConversation(initialInput: String = "", projectId: String? = null) {
+        paneReturn = PaneReturn.Current
         returnToSearch = false
         focusNewDraft = false
         hubDictationPending = false
@@ -1123,6 +1128,7 @@ fun AgentAppRoot(
                 // 首页被盖住后保持组合（返回时不重建），返回手势拖动时能看到首页跟着出来。
                 val chatBackState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
                 // 返回去的不是首页（回到搜索页、回到原来那个对话）时不预览首页。
+                val compact = !rememberIsWideScreen()
                 val backShowsHub = HomeBackRules.previewsHub(returnToSearch, selectedId, workbenchReturnId) { id ->
                     agentState.conversationPaneState.conversations.any { it.id == id }
                 }
@@ -1153,6 +1159,11 @@ fun AgentAppRoot(
                             is HomeBackRules.ChatBack.ToConversation -> selectConversation(action.id)
                             is HomeBackRules.ChatBack.ToHub -> {
                                 if (action.forgetReturn) workbenchReturnId = null
+                                if (paneReturn.showHistory(compact, hubTab == HubTab.Tasks, action.forgetReturn)) {
+                                    hubTab = HubTab.Chat
+                                    hubManage.value = true
+                                }
+                                if (paneReturn == PaneReturn.Tasks && HubTab.Tasks !in hubBarTabs) navigator.push(AppRoute.Tasks())
                                 focusManager.clearFocus()
                                 showHub = true
                             }
@@ -1865,7 +1876,10 @@ fun AgentAppRoot(
                     item { WorkspaceLink(stringResource(R.string.route_settings), EtaSymbols.Settings) { pushRoute(AppRoute.Settings) } }
                     items(threads, key = { it.id }) { thread ->
                         WorkspaceLink(thread.title.ifBlank { thread.preview.ifBlank { stringResource(R.string.action_new_conversation) } },
-                            EtaSymbols.Chat, !showHub && thread.id == pane.selectedConversationId) { selectConversation(thread.id) }
+                            EtaSymbols.Chat, !showHub && thread.id == pane.selectedConversationId) {
+                            selectConversation(thread.id)
+                            paneReturn = PaneReturn.Conversations
+                        }
                     }
                 }
             }
@@ -1885,7 +1899,11 @@ fun AgentAppRoot(
                     items(cards.filter { it.conversationId != null }, key = { it.runId }) { card ->
                         WorkspaceLink(card.title.ifBlank { stringResource(R.string.eta_tasks) }, EtaSymbols.TaskAlt,
                             !showHub && card.conversationId == agentState.conversationPaneState.selectedConversationId) {
-                            card.conversationId?.let(::selectConversation)
+                            card.conversationId?.let { id ->
+                                selectConversation(id)
+                                if (HubTab.Tasks in hubBarTabs) hubTab = HubTab.Tasks
+                                paneReturn = PaneReturn.Tasks
+                            }
                         }
                     }
                     if (activeRoute == AppRoute.Home || activeRoute is AppRoute.Tasks) {

@@ -9,4 +9,11 @@ class WorkspaceSizes37Test {
     @Test fun innerDisplay() = assertEquals(PaneSizes(312,0), PaneSizes.at(750,312))
     @Test fun rail() = assertEquals(PaneSizes(280,80), PaneSizes.at(840,260))
     @Test fun desktop() = assertEquals(PaneSizes(360,80), PaneSizes.at(1100,480))
+    @Test fun collapsingAListSelectionKeepsItsOrigin() {
+        val selected = io.github.mangi.eta.ui.navigation.PaneReturn.Conversations
+        assertTrue(selected.showHistory(compact = true, taskTab = false, forgetReturn = false))
+        assertFalse(selected.showHistory(compact = false, taskTab = false, forgetReturn = false))
+        assertFalse(selected.showHistory(compact = true, taskTab = true, forgetReturn = false))
+        assertFalse(selected.showHistory(compact = true, taskTab = false, forgetReturn = true))
+    }
 }
