@@ -223,3 +223,10 @@
 - 提交 [489c31a](https://github.com/Lmin2419/eta-background/commit/489c31a1b52b6b31ca9544cf9ccb8fd78fda7eca)
 - 首轮云端 3932 条里有 3 项 EtaVoicePanelTouchTest 失败，半高裁切改变已完成回复的停靠点。只在流式生成时限制自动长高，完成后恢复原有高度和手势。保留原断言。此前云环境补齐并校验 Robolectric API 36 依赖后，8 个定向类共 28 条通过，未包含本次修订和触摸类，待复验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10-fix 恢复服务商列表可滚动步距 — 部分
+
+- 提交 [c285137](https://github.com/Lmin2419/eta-background/commit/c28513728deb7327d88092afe81cb43b96857d9b)
+- [上轮巡检](https://github.com/Lmin2419/eta-background/actions/runs/51528697247) 11 组中 10 组通过，settings.txt 的 ModelProviders 在「设为默认 #8」未滚入屏幕。移除每行累加的 2dp，搜索框下方增加留白从上方等量移入，列表高度和步距恢复，未改测试及交互。
+- 上轮单测 3932 项，0 失败、6 跳过，Lint 0 错误、1022 警告。对照起点差异仅搜索上下间距互换，复验仍以本提交 CI 为准。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
