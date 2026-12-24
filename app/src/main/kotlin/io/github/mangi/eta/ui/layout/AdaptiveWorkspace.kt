@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.stringResource
@@ -53,21 +55,31 @@ internal fun AdaptiveWorkspace(
     val prefs = remember(context) { context.getSharedPreferences("eta_hub", android.content.Context.MODE_PRIVATE) }
     var preferred by remember { mutableIntStateOf(prefs.getInt("listWidthDp", 312).coerceIn(280,360)) }
     val colors = EtaTheme.colors
+    val motion = EtaTheme.motion
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.canvas)) {
         val available = maxWidth.value.toInt()
         val sizes = PaneSizes.at(if (page != null) available else 0, preferred)
+        // Sliding layers only. Keep the right pane at final width while it enters so text never reflows mid-frame.
+        val entering = animateFloatAsState(if (sizes.list > 0) 1f else 0f, motion.calm(), label = "paneReveal")
+        val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+        fun Modifier.reveal() = graphicsLayer {
+            translationX = -sign * sizes.reserved.dp.toPx() * (1f - entering.value)
+        }
         if (sizes.rail > 0) {
-            PangTabRail(tabs, selected, onTab, badges, Modifier.width(sizes.rail.dp).fillMaxHeight()
+            PangTabRail(tabs, selected, onTab, badges, Modifier.reveal().width(sizes.rail.dp).fillMaxHeight()
                 .statusBarsPadding().navigationBarsPadding().testTag("workspace-rail"))
         }
         if (page != null && sizes.list > 0) {
-            Box(Modifier.padding(start = sizes.rail.dp).width(sizes.list.dp).fillMaxHeight()
+            Box(Modifier.reveal().padding(start = sizes.rail.dp).width(sizes.list.dp).fillMaxHeight()
                 .clipToBounds().background(colors.groupedCanvas).testTag("workspace-list")) {
                 list(page)
             }
         }
         // One permanent content slot: width and rail visibility never key or replace NavDisplay.
-        Box(Modifier.fillMaxSize().padding(start = sizes.reserved.dp).clipToBounds().testTag("workspace-detail")) {
+        Box(Modifier.fillMaxSize().padding(start = sizes.reserved.dp).clipToBounds()
+            .graphicsLayer {
+                translationX = -sign * minOf(sizes.reserved, 24).dp.toPx() * (1f - entering.value)
+            }.testTag("workspace-detail")) {
             CompositionLocalProvider(LocalWorkspaceRail provides (sizes.rail > 0)) { content() }
         }
         if (sizes.list > 0) {
@@ -76,7 +88,7 @@ internal fun AdaptiveWorkspace(
             fun resize(width: Int) { preferred = PaneSizes.at(available, width).list }
             fun save() { prefs.edit().putInt("listWidthDp", preferred).apply() }
             val maximum = PaneSizes.at(available, 360).list
-            Box(Modifier.offset(x = sizes.reserved.dp - 12.dp).fillMaxHeight().width(24.dp)
+            Box(Modifier.reveal().offset(x = sizes.reserved.dp - 12.dp).fillMaxHeight().width(24.dp)
                 .semantics {
                     contentDescription = label
                     if (maximum > 280) {
