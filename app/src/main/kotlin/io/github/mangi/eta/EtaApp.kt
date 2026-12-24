@@ -117,6 +117,10 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
      */
     internal fun startBackgroundRecovery() {
         if (!backgroundRecoveryStarted.compareAndSet(false, true)) return
+        applicationScope.launch {
+            try { io.github.mangi.eta.data.db.ChunkMaintenance.schedule(this@EtaApp) }
+            catch (_: IllegalStateException) { AndroidAgentLogger.warn("Maintenance unavailable") }
+        }
         // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
         val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
