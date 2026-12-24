@@ -79,6 +79,13 @@ case "$SUITE" in
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
     for dim in 1080x2280 1768x2208 832x2268; do
+      # am instrument starts a new target process. Unbind the old test service first,
+      # otherwise a second "enabled=1" is a no-op and that process gets no binder.
+      if [[ "$dim" != 1080* ]]; then
+        adb shell settings delete secure enabled_accessibility_services
+        adb shell settings put secure accessibility_enabled 0
+        adb shell settings get secure accessibility_enabled | tr -d '\r' | grep -Fx 0
+      fi
       adb shell wm size "$dim"
       hole=yes
       if [[ "$dim" == 1080* ]]; then
