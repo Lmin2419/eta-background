@@ -53,39 +53,39 @@ internal class BrowserLiveSurfaceHost {
         webView: WebView,
     ): Boolean {
         check(Looper.myLooper() == Looper.getMainLooper())
-        if (!surface.isValid || widthPx < 64 || heightPx < 64) return false
-
-        val safeDpi = densityDpi.coerceIn(160, 640)
-        if (isActive && boundSurface === surface && logicalWidth == widthPx && logicalHeight == heightPx && logicalDpi == safeDpi) {
-            presentation?.attachWebView(webView)
-            return true
+        if (!surface.isValid || widthPx < 64 || heightPx < 64) {
+            detachOnMain(webView)
+            return false
         }
-
-        detachOnMain(webView)
-
-        val displayManager = hostContext.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
-            ?: return false
-
+        val safeDpi = densityDpi.coerceIn(160, 640)
         return try {
+            if (isActive && boundSurface === surface && logicalWidth == widthPx &&
+                logicalHeight == heightPx && logicalDpi == safeDpi) {
+                checkNotNull(presentation).attachWebView(webView)
+                return true
+            }
+            detachOnMain(webView)
+            val displayManager = hostContext.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+                ?: return false
+            // Record each acquisition immediately. Stage creation, show and reparent can
+            // all fail independently, including after a window has already been added.
             val vd = createPrivateVirtualDisplay(displayManager, widthPx, heightPx, safeDpi, surface)
                 ?: return false
-
+            virtualDisplay = vd
             val stage = BrowserStagePresentation(hostContext, vd.display)
+            presentation = stage
             stage.show()
             stage.attachWebView(webView)
-
-            virtualDisplay = vd
-            presentation = stage
             boundSurface = surface
             logicalWidth = widthPx
             logicalHeight = heightPx
             logicalDpi = safeDpi
             true
         } catch (failure: Throwable) {
+            detachOnMain(webView)
             AndroidAgentLogger.debug {
                 "BrowserLiveSurfaceHost fallback to offscreen bitmap: ${failure.safeLogType()}"
             }
-            detachOnMain(webView)
             false
         }
     }
@@ -149,7 +149,7 @@ internal class BrowserLiveSurfaceHost {
 
         if (stage != null) {
             runCatching { stage.detachWebView(webView) }
-            runCatching { if (stage.isShowing) stage.dismiss() }
+            runCatching { stage.dismiss() }
         }
         if (vd != null) {
             runCatching { vd.release() }
@@ -218,7 +218,7 @@ internal class BrowserLiveSurfaceHost {
         }
 
         fun attachWebView(webView: WebView) {
-            val container = rootContainer ?: return
+            val container = checkNotNull(rootContainer)
             webView.setLayerType(View.LAYER_TYPE_NONE, null)
             (webView.parent as? ViewGroup)?.takeIf { it !== container }?.removeView(webView)
             if (webView.parent == null) {
