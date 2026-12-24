@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.imagegen
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.Image
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -451,12 +451,12 @@ private fun ImageGenFeedback(store: ImageGenSettingsStore, onPreview: (String) -
         if (record != null) {
             val bitmap = rememberChatImageBitmap(record.filePath, maxDimensionPx = 800)
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(EtaTheme.colors.surface)
-                    .clickable { onPreview(record.filePath) }.padding(12.dp),
+                Modifier.fillMaxWidth().clip(EtaShapes.radiusLg).background(EtaTheme.colors.surface)
+                    .clickable { onPreview(record.filePath) }.padding(EtaShapes.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(EtaTheme.colors.surfaceSunken)) {
+                Box(Modifier.size(64.dp).clip(EtaShapes.insetCard).background(EtaTheme.colors.surfaceSunken)) {
                     if (bitmap != null) {
                         Image(bitmap, contentDescription = stringResource(R.string.imagegen_test_preview_desc), contentScale = ContentScale.Crop, modifier = Modifier.size(64.dp))
                     }
@@ -471,7 +471,7 @@ private fun ImageGenFeedback(store: ImageGenSettingsStore, onPreview: (String) -
 private fun Notice(text: String, color: androidx.compose.ui.graphics.Color, container: androidx.compose.ui.graphics.Color) {
     // 底色用主题的浅色状态底：原来文字色 12% 叠在分组底上，红字只有 4.1（2026121101）。
     Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(container)
+        Modifier.fillMaxWidth().clip(EtaShapes.radiusMd).background(container)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Text(text, style = EtaTheme.type.subhead, color = color)

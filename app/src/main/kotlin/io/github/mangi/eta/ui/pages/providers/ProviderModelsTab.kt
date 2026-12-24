@@ -2,6 +2,7 @@
 
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.labelRes
 import io.github.mangi.eta.ui.components.EtaCheckmarkRow
 import io.github.mangi.eta.ui.components.EtaOverlayDropdownPreference
@@ -42,7 +43,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -712,7 +712,7 @@ private fun SelectionHeaderAction(
         color = if (enabled) color else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(EtaShapes.radiusSm)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = SelectionHeaderTouchInset, vertical = 10.dp),
     )
@@ -1107,7 +1107,7 @@ private fun ModelEditDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(EtaShapes.radiusMd)
                         .clickable(enabled = !isSaving) {
                             reasoningOverrideActive = true
                             reasoningEnabled = !reasoningEnabled
@@ -1253,7 +1253,7 @@ private fun ModelEditDialog(
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(EtaShapes.radiusSm)
                                     .clickable(
                                         enabled = !isSaving,
                                         onClick = ::resetAutomaticReasoning,
@@ -1267,7 +1267,7 @@ private fun ModelEditDialog(
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.error,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(EtaShapes.radiusSm)
                                     .clickable(enabled = !isSaving, onClick = delete)
                                     .padding(horizontal = 8.dp, vertical = 10.dp),
                             )

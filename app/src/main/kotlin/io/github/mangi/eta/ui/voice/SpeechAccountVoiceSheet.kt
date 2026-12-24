@@ -1,7 +1,6 @@
 package io.github.mangi.eta.ui.voice
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,6 @@ import io.github.mangi.eta.ui.components.EtaSheet
 import io.github.mangi.eta.ui.components.EtaSheetTextAction
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.ListEmptyState
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 
 /** 从账号拉取的音色（复刻、设计、系统）：搜索、按类别筛选，点一行即选用。 */
 @Composable
@@ -92,14 +90,7 @@ private fun SpeechAccountVoiceSheetContent(
     ) {
         when {
             loading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    InfiniteProgressIndicator(size = 24.dp)
-                }
+                io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
             }
             error != null -> ListEmptyState(
                 title = error,
@@ -157,6 +148,15 @@ private fun SpeechAccountVoiceSheetContent(
                     ListEmptyState(
                         title = stringResource(R.string.speech_account_voices_no_match),
                         icon = EtaSymbols.Search,
+                        action = {
+                            EtaSheetTextAction(
+                                text = stringResource(R.string.eta_clear_search),
+                                onClick = {
+                                    query = ""
+                                    selectedCategory = null
+                                },
+                            )
+                        },
                     )
                 } else {
                     LazyColumn(

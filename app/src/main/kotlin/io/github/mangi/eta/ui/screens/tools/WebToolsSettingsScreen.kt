@@ -7,7 +7,6 @@ import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +44,6 @@ import io.github.mangi.eta.ui.components.StatusError
 import io.github.mangi.eta.ui.components.StatusSuccess
 import top.yukonga.miuix.kmp.basic.Icon
 import io.github.mangi.eta.ui.components.EtaIconButton
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import io.github.mangi.eta.ui.components.EtaTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -427,14 +425,7 @@ private fun WebToolsLoadingState(failure: String?, onBack: () -> Unit) {
     if (failure != null) {
         ListEmptyState(title = failure, icon = EtaSymbols.Error, action = { EtaButton(stringResource(R.string.action_back), onBack) })
     } else {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            InfiniteProgressIndicator(size = 24.dp)
-        }
+        io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
     }
 }
 

@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -48,16 +47,14 @@ internal fun DaemonTasksDialog(
         show = true,
         title = stringResource(R.string.terminal_daemon_tasks),
         onDismissRequest = onDismiss,
+        scrollContent = tasks.isEmpty(),
     ) {
         if (tasks.isEmpty()) {
-            Text(
-                text = stringResource(R.string.terminal_daemon_empty),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 24.dp),
+            io.github.mangi.eta.ui.components.ListEmptyState(
+                title = stringResource(R.string.terminal_daemon_empty),
+                action = {
+                    io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.action_close), onDismiss)
+                },
             )
         } else {
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {

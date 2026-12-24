@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.annotation.DrawableRes
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,7 +134,7 @@ internal fun TagChip(
         style = MiuixTheme.textStyles.footnote2,
         color = foreground,
         modifier = Modifier
-            .background(background, RoundedCornerShape(6.dp))
+            .background(background, EtaShapes.radiusXs)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

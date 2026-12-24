@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.browser
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.foundation.Canvas
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +99,7 @@ internal fun BrowserReceiptStrip(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(68.dp)
-                            .clip(RoundedCornerShape(7.dp))
+                            .clip(EtaShapes.radiusXs)
                             .background(colors.surfaceContainerHigh),
                         contentAlignment = Alignment.Center,
                     ) {

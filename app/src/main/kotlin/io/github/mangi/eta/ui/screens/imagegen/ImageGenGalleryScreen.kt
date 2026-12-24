@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.imagegen
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -207,7 +207,7 @@ private fun GalleryTile(
 ) {
     val bitmap = rememberChatImageBitmap(record.filePath, maxDimensionPx = 480)
     Box(
-        modifier.aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken)
+        modifier.aspectRatio(1f).clip(EtaShapes.radiusMd).background(EtaTheme.colors.surfaceSunken)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         if (bitmap != null) {

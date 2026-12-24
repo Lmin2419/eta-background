@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.mcp
 
+import io.github.mangi.eta.ui.components.EtaButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +33,8 @@ internal fun McpServerCallsScreen(onBack: () -> Unit) {
     ) {
         if (visible.isEmpty()) {
             item(key = "empty") {
-                ListEmptyState(title = stringResource(R.string.mcp_host_calls_empty))
+                ListEmptyState(title = stringResource(R.string.mcp_host_calls_empty),
+                    action = { EtaButton(stringResource(R.string.action_back), onBack) })
             }
             return@MiuixScaffoldPage
         }

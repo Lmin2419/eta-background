@@ -200,10 +200,5 @@ internal fun CharacterTextField(
 
 @Composable
 internal fun CharacterFieldGroupLabel(text: String) {
-    Text(
-        text = text,
-        style = MiuixTheme.textStyles.footnote1,
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-    )
+    io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle(text, inset = 16.dp)
 }

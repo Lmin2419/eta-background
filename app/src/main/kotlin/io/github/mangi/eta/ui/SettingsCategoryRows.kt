@@ -57,7 +57,8 @@ internal fun SettingsEntryRow(title: String, summary: String?, icon: ImageVector
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
-            if (summary != null) Text(summary, Modifier.padding(top = 1.dp), style = EtaTheme.type.footnote,
+            if (!summary.isNullOrBlank() && summary != title) Text(summary, Modifier.padding(top = 2.dp), style = EtaTheme.type.footnote,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 color = if (attention) colors.attentionText else colors.textSecondary)
         }
         Spacer(Modifier.width(8.dp))

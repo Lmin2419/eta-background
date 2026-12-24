@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.terminal
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.components.etaAnimateItem
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -117,9 +117,8 @@ internal fun SharedFoldersScreen(
         item(key = "mounts-card") {
             EtaPreferenceGroup {
                 if (mounts.isEmpty()) {
-                    EtaPreference(
+                    io.github.mangi.eta.ui.components.ListEmptyState(
                         title = stringResource(R.string.shared_folders_empty),
-                        summary = stringResource(R.string.shared_folders_entry_summary),
                     )
                 }
                 mounts.forEachIndexed { index, mount ->
@@ -484,7 +483,7 @@ private fun PickerRow(label: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(EtaShapes.radiusSm)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 6.dp),
     ) {

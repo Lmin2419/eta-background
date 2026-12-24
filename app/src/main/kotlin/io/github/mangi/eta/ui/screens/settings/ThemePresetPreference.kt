@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,7 +79,7 @@ internal fun ThemePresetGallery(appearance: AppearanceSettings, onSelect: (Appea
                     for (preset in row) {
                         val selected = appearance.themePreset == preset
                         val colors = resolveEtaColors(appearance.copy(themePreset = preset), dark, MiuixTheme.colorScheme)
-                        val shape = RoundedCornerShape(14.dp)
+                        val shape = EtaShapes.radiusMd
                         Column(Modifier.weight(1f).clip(shape).background(colors.surfaceRaised)
                             .border(if (selected) 2.dp else 1.dp, if (selected) EtaTheme.colors.accent else colors.outlineStrong, shape)
                             .selectable(selected, role = Role.RadioButton) { onSelect(preset) }
@@ -107,7 +107,7 @@ internal fun ThemePresetGallery(appearance: AppearanceSettings, onSelect: (Appea
 
 @Composable
 private fun ThemeMiniature(colors: EtaColors, preset: AppearanceThemePreset, modifier: Modifier) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = EtaShapes.radiusXs
     Canvas(modifier.clip(shape).background(colors.canvas).border(1.dp, colors.outline, shape)) {
         fun bar(x: Float, y: Float, w: Float, h: Float, fill: Color) {
             drawRoundRect(fill, Offset(size.width * x, size.height * y), Size(size.width * w, size.height * h),

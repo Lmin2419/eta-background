@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.usage
 
+import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.background
@@ -76,7 +77,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
         // 一周都没有记录：给一句话，不画一张空图表。
         if (empty) item(key = "empty") {
             io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.usage_empty), summary = stringResource(R.string.usage_empty_summary),
-                icon = EtaSymbols.InsightsFilled)
+                icon = EtaSymbols.InsightsFilled, action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.action_back), onBack) })
         }
         if (!empty) item(key = "today") { TodayCard(data.today) }
         if (!empty) item(key = "week") { WeekChart(data.days) }
@@ -95,8 +96,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
             }
         }
         item(key = "note") {
-            Text(stringResource(R.string.usage_note), Modifier.padding(horizontal = 28.dp).padding(bottom = 24.dp),
-                style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.usage_note))
         }
     }
 
@@ -107,8 +107,8 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
 @Composable
 private fun TodayCard(today: UsageTotals) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
-            .background(EtaTheme.colors.surface).padding(16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusXl)
+            .background(EtaTheme.colors.surface).padding(EtaShapes.md),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.usage_today), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
@@ -125,7 +125,7 @@ private fun TodayCard(today: UsageTotals) {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(14.dp)).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
+    Column(modifier.clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
         Text(value, style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary, maxLines = 1)
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -142,7 +142,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
     val max = days.maxOfOrNull { it.second.total }?.takeIf { it > 0 } ?: 1L
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(20.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusLg)
             .background(EtaTheme.colors.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -180,7 +180,7 @@ private fun WeekChart(days: List<Pair<LocalDate, UsageTotals>>) {
                 ) {
                     if (totals.total > 0) Box(
                         Modifier.fillMaxWidth(0.62f).fillMaxHeight(fraction.coerceAtLeast(0.02f))
-                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                            .clip(RoundedCornerShape(topStart = EtaShapes.xs, topEnd = EtaShapes.xs))
                             .background(if (index == selected) EtaTheme.colors.accent else EtaTheme.colors.accent.copy(alpha = 0.45f)),
                     )
                 }

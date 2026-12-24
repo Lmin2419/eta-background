@@ -305,27 +305,18 @@ private fun MemoryDocumentCard(
 }
 
 @Composable
-private fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
+internal fun MemoryPreview(content: String, onStartEditing: () -> Unit) {
     if (content.isBlank()) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clickable(onClick = onStartEditing)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+                .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = stringResource(R.string.memory_empty_title),
-                style = MiuixTheme.textStyles.body1,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.ui_core_memory_user_name_long_term_preferences_aa6ff9),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            io.github.mangi.eta.ui.components.ListEmptyState(
+                title = stringResource(R.string.memory_empty_title),
+                action = { EtaButton(stringResource(R.string.memory_mode_edit), onStartEditing) },
             )
         }
         return
