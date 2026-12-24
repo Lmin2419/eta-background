@@ -21,30 +21,55 @@ internal class StreamingGfmParserSession(
     internal var parsedCharacters = 0
         private set
 
+    private var previousWasPlain = false
+    internal var checkedPlainCharacters = 0
+        private set
+
+    private fun plain(source: String, start: Int): Boolean {
+        for (index in start until source.length) {
+            checkedPlainCharacters++
+            val c = source[index]
+            if (!c.isLetterOrDigit() && c !in " ，。？！、\n") return false
+        }
+        return true
+    }
+
     fun parse(
         source: String,
         isComplete: Boolean,
         style: MarkdownInlineStyle = MarkdownInlineStyle.Default,
     ): StreamingGfmSnapshot {
         val old = previous
+        checkedPlainCharacters = 0
+        if (!isComplete && old != null && source == old.originalSource && style == old.document.inlineStyle) {
+            parsedCharacters = 0
+            return old
+        }
         val last = old?.document?.blocks?.lastOrNull() as? MarkdownParagraph
         // Only cut on an actual blank line in a run of plain paragraphs. A new
         // reference, list, fence, table or math delimiter falls back to full GFM.
         if (!isComplete && old != null && last != null && last.offset > 0 &&
             style == old.document.inlineStyle && source.startsWith(old.originalSource) &&
             source.startsWith("\n\n", last.offset - 2) && old.renderedSource == old.originalSource &&
-            old.document.blocks.all { it is MarkdownParagraph } &&
-            source.all { it.isLetterOrDigit() || it in " ，。？！、\n" }) {
+            previousWasPlain && plain(source, old.originalSource.length)) {
             val tail = parseFull(source.substring(last.offset), false, style)
             if (tail.document.blocks.all { it is MarkdownParagraph } && tail.originalSource == tail.renderedSource) {
                 val blocks = old.document.blocks.dropLast(1) + tail.document.blocks.map {
                     (it as MarkdownParagraph).copy(offset = last.offset + it.offset)
                 }
+                val keys = if (tail.document.blocks.size == 1 && blocks.last().offset == last.offset &&
+                    last.text.isNotEmpty() && (blocks.last() as MarkdownParagraph).text.isNotEmpty()) {
+                    old.document.revealKeys
+                } else blocks.revealKeys()
                 return StreamingGfmSnapshot(source, source, false,
-                    MarkdownDocument(blocks, blocks.revealKeys(), style)).also { previous = it }
+                    MarkdownDocument(blocks, keys, style)).also { previous = it }
             }
         }
-        return parseFull(source, isComplete, style).also { previous = if (isComplete) null else it }
+        return parseFull(source, isComplete, style).also {
+            previous = if (isComplete) null else it
+            previousWasPlain = !isComplete && it.document.blocks.all { block -> block is MarkdownParagraph } &&
+                plain(source, 0)
+        }
     }
 
     private fun parseFull(
