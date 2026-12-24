@@ -1,10 +1,15 @@
 name: 配置 Eta 构建环境
 description: 安装 JDK、Gradle 与 Android SDK，供 Etax Build 的检查与签名构建共用
 
+inputs:
+  shell-tools:
+    description: Install Android shell fixtures for jobs that use them
+    default: 'true'
 runs:
   using: composite
   steps:
     - name: 安装 Android Shell 兼容性测试工具
+      if: ${{ inputs.shell-tools == 'true' }}
       shell: bash
       run: |
         sudo apt-get update -qq

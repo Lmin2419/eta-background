@@ -521,13 +521,13 @@ internal fun TerminalPlaceholder(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 40.dp),
+            .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(56.dp)
                 .squircleBackground(colors.surfaceContainer, 16.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -540,7 +540,7 @@ internal fun TerminalPlaceholder(
         }
         Text(
             text = message,
-            style = MiuixTheme.textStyles.footnote1,
+            style = MiuixTheme.textStyles.body2,
             color = colors.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 14.dp),

@@ -57,6 +57,7 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -287,12 +288,14 @@ internal fun AgentChatInputBar(
     val canSend = textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
         pendingFileReferences.isNotEmpty()
+    val anchor = LocalDraftAnchor.current
     val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
         if (canSend && !isCompacting) {
             dictation.cancel()
             val submittedText = textFieldState.text.toString()
             textFieldState.clearText()
             hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+            anchor?.origin = anchor?.bounds
             if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
         }
     }
@@ -418,6 +421,7 @@ internal fun AgentChatInputBar(
                         .fillMaxWidth()
                         // 多行输入时高度用弹簧平滑变化，不跳。
                         .animateContentSize(uiMotion.follow())
+                        .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }
                         .focusRequester(focusRequester)
                         .onPreviewKeyEvent { event ->
                             val composing = textFieldState.composition != null
