@@ -214,3 +214,11 @@
 - 保留外层 ActionEvidence 复核。节点已接受时不重放，回执丢失标明可能执行，明确 NO_NODE 才允许走原坐标路径。手动接管和输入法策略不变。自绘控件接受但无作用时需重新观察，避免重复提交。按 A 线约定更新引擎内部 BUILD 至 20261224-e58-single-dispatch，App 版本未动。
 - JDK 25 编译引擎和新增 Java 测试，Robolectric SDK 36 跑 6 个新增及既有就绪、恢复、坐标、焦点测试，共 32/32。嵌入 dex 通过。测试选择覆盖启动、Root、Shell。第 6 步 [Root](https://github.com/Lmin2419/eta-background/actions/runs/51544904382/job/159302596820) 两次仅 wm_task_moved，未切回主屏，本次未声称修复最近任务。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A6-duration 让每个种子跑满五分钟并纳入真实预览窗口 — 部分
+
+- 提交 [032d58e](https://github.com/Lmin2419/eta-background/commit/032d58e622edda0710d8b82b4938930ade2e25eb)
+- [上次失败](https://github.com/Lmin2419/eta-background/actions/runs/51539891919/job/159286069790) 的十个种子 361–370 都在 153–219 秒耗尽 6000 个事件，无崩溃记录，但没跑满。调高事件上限，仍用 300 秒实际耗时、退出码和异常记录共同判定，早退失败。首轮浏览器已创建却未获焦点，统一采用页面巡检的本地初始化和应用预编译，保留原 10 秒断言。
+- 增加每轮真实 TaskPreviewActivity 挂载、非聚焦、销毁和主窗口复焦检查。只用合成任务，不接模型。前后各取一次堆，在沙盒内删除原始堆，只导出字节数和窗口分类。bash 语法、改动复核通过，编译与长测等 Actions，未判通过。留给合并核对 120 次开关、十个 300 秒及窗口数。
+- [A3 独立复验](https://github.com/Lmin2419/eta-background/actions/runs/51546206379/job/159306978596) 已下载核对，1080×2280、1768×2208、832×2268 三组 result=OK，有录屏、拆帧和尺寸。A2 新一轮 shell 因 Gradle 插件解析失败尚未启动，不算引擎通过。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
