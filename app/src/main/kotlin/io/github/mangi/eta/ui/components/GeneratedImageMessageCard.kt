@@ -52,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -485,12 +484,7 @@ private fun GeneratedImagesGalleryCard(
                             fontSize = EtaTypography.micro.fontSize,
                             color = summaryColor,
                         )
-                        Icon(
-                            imageVector = if (promptExpanded) EtaSymbols.KeyboardArrowUp else EtaSymbols.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = summaryColor,
-                            modifier = Modifier.size(14.dp),
-                        )
+                        ActionGlyph(StrokeKind.Expand, promptExpanded, summaryColor, Modifier.size(14.dp))
                     }
                 }
             }

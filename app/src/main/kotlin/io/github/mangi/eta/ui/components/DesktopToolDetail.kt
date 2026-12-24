@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -391,9 +390,7 @@ internal fun TurnChangesCard(id: String, changes: TurnChangesView, modifier: Mod
             )
             Spacer(Modifier.width(8.dp))
             DiffStat(added, deleted, Modifier.weight(1f))
-            Icon(EtaSymbols.ChevronRight, null,
-                Modifier.padding(start = 4.dp).size(16.dp).graphicsLayer(rotationZ = if (expanded) 90f else 0f),
-                tint = colors.textTertiary)
+            ActionGlyph(StrokeKind.Disclose, expanded, colors.textTertiary, Modifier.padding(start = 4.dp).size(16.dp))
         }
         EtaAnimatedVisibility(visible = expanded) {
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

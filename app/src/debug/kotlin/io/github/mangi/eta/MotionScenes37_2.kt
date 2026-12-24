@@ -17,4 +17,11 @@ internal val motionScenes37_2 = listOf(
             RollingDigit('%', '%', style, ink, p)
         }
     },
+    Scene("mic37", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
+        Row {
+            ActionStroke(StrokeKind.MicSend, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
+            ActionStroke(StrokeKind.Expand, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
+            ActionStroke(StrokeKind.Disclose, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
+        }
+    },
 )
