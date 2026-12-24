@@ -18,6 +18,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.mangi.eta.ui.MainActivity
+import io.github.mangi.eta.ui.screens.browser.AgentBrowserActivity
 import io.github.mangi.eta.ui.app.*
 import io.github.mangi.eta.agent.overlay.*
 import io.github.mangi.eta.data.model.AppearanceSettings
@@ -32,9 +33,34 @@ class SmokeDriver : Instrumentation() {
         start()
     }
     @Volatile private lateinit var host: MainActivity
+    @Volatile private var browser: AgentBrowserActivity? = null
+    override fun callActivityOnDestroy(activity: Activity) {
+        super.callActivityOnDestroy(activity)
+        if (browser === activity) browser = null
+    }
+
+    private fun waitBrowser(visible: Boolean) {
+        val until = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < until) {
+            waitForIdleSync()
+            val active = browser
+            if (visible && active?.hasWindowFocus() == true) return
+            if (!visible && active == null && host.hasWindowFocus()) return
+            SystemClock.sleep(50)
+        }
+        error("Browser activity did not change state")
+    }
+
+    private fun closeBrowser() {
+        waitBrowser(true)
+        command("input keyevent KEYCODE_BACK")
+        waitBrowser(false)
+    }
+
     override fun callActivityOnResume(activity: Activity) {
         super.callActivityOnResume(activity)
         if (activity is MainActivity) host = activity
+        if (activity is AgentBrowserActivity) browser = activity
     }
     private fun resumePageHost() {
         waitForIdleSync()
@@ -178,6 +204,7 @@ class SmokeDriver : Instrumentation() {
                 }
                 waitForIdleSync()
                 SystemClock.sleep(800)
+                if (route is AppRoute.Browser) closeBrowser()
                 runOnMainSync { host.setContent { } }
                 waitForIdleSync()
                 SystemClock.sleep(150)
@@ -258,9 +285,11 @@ class SmokeDriver : Instrumentation() {
             waitForIdleSync()
             SystemClock.sleep(1300)
             check(!host.isFinishing && !host.isDestroyed)
+            if (route is AppRoute.Browser) waitBrowser(true)
             snap("page-$i-" + route.javaClass.simpleName)
             if (route != AppRoute.Home) {
-                runOnMainSync { host.onBackPressedDispatcher.onBackPressed() }
+                if (route is AppRoute.Browser) closeBrowser()
+                else runOnMainSync { host.onBackPressedDispatcher.onBackPressed() }
                 waitForIdleSync()
                 sendStatus(1, Bundle().apply { putString("back", "$i finishing=" + host.isFinishing) })
             }

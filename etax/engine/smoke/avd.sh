@@ -114,10 +114,25 @@ case "$SUITE" in
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt"
-    adb exec-out run-as "$pkg" sh -c "'cd files && tar cf - page-*'" > "$report/pages.tar"
+    # Do not pass quoted shell expressions through multiple adb/run-as shells.
+    adb shell run-as "$pkg" ls files | tr -d '\r' > "$RUNNER_TEMP/files"
+    mkdir -p "$report/pages"
+    while read -r entry; do
+      [[ "$entry" =~ ^page-[0-9]+-[A-Za-z0-9_]+\.(png|txt)$ ]] || continue
+      adb exec-out run-as "$pkg" cat "files/$entry" > "$report/pages/$entry"
+    done < "$RUNNER_TEMP/files"
     grep -q 'result=OK' "$report/result.txt"
-    tar tf "$report/pages.tar" > "$report/pages.txt"
-    [[ $(grep -c '\.png$' "$report/pages.txt") -ge 57 ]] ;;
+    python3 - "$report" <<'PYTHON'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+names = re.findall(r"page=(\d+) ([A-Za-z0-9_]+)", (root / "result.txt").read_text())
+assert len(set(names)) == len(names) >= 57
+for number, route in names:
+    image = root / "pages" / f"page-{number}-{route}.png"
+    assert image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), image.name
+print("PNG frames:", len(names))
+PYTHON
+    ;;
   recovery)
     stage upgrade-old
     adb install -t old/app/build/outputs/apk/debug/*.apk
