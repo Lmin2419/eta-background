@@ -49,3 +49,10 @@
 
 - 无跨线，复用 calm，陈列室 lift。未覆盖任意跨组拖动、连删 10 条和中途撤销，删除保持原确认及恢复流程。真机检查千行虚拟化和菜单手势冲突。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K7 发送停止、播放暂停和复制勾单色路径插值 — 部分
+
+- 提交 [748a2ba](https://github.com/Lmin2419/eta-background/commit/748a2ba61688fbd22522d39e71a5ca7a7a23ac48)
+- 三组路径用同一坐标系连续插值，保留可访问标签和已有按压。按 25 号只用纯色，24 单位画布 2 单位线宽，复用 calm；陈列室三组同源图标。无跨线。
+- 未新增震动，未覆盖收藏、底栏、系统开关和全图标总表。待验收暂停期间直接恢复、复制连按、关闭触感及浅深色。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
