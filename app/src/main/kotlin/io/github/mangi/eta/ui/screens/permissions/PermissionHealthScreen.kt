@@ -143,7 +143,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             }
             item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
-        if (!rootReady) item(key = "shizuku") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
+        if (!rootReady) item(key = "shizuku-fallback") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
 }
@@ -196,7 +196,9 @@ private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyL
     val enabledLabel = stringResource(R.string.status_enabled)
     // 字调大以后、或在折叠屏外屏上，按钮放到说明下面，不和文字抢一行。
     val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
-        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+        with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
+        }
     val button: @Composable () -> Unit = { EtaButton(actionLabel, onActionClick, minHeight = 48.dp, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small) }
     EtaPreference(
         title = title,

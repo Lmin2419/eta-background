@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -464,7 +465,9 @@ private fun ProviderListItem(
     onSelect: () -> Unit,
 ) {
     val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f ||
-        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+        with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
+        }
     val select: @Composable () -> Unit = {
         io.github.mangi.eta.ui.components.EtaButton(
             text = stringResource(if (isSelected) R.string.provider_selected else R.string.provider_set_current),
@@ -484,10 +487,11 @@ private fun ProviderListItem(
                 color = if (provider.isEnabled) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Detailed endpoints live in the connection form. Keep custom hosts distinct in this list.
-            val host = remember(provider.baseUrl) { android.net.Uri.parse(provider.baseUrl).host }
+            val host = remember(provider.baseUrl) { provider.baseUrl.toUri().host }
             val protocol = provider.effectiveProtocol().listLabel
             val count = pluralStringResource(R.plurals.provider_models_count, provider.models.size, provider.models.size)
-            Text(listOfNotNull(host?.takeUnless { provider.isBuiltIn }, protocol, count).joinToString(" · "),
+            val label = if (provider.isBuiltIn) stringResource(R.string.ui_built_in_09ceea) else host
+            Text(listOfNotNull(protocol, count, label).joinToString(" · "),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(top = 2.dp))
             if (compact) Box(Modifier.padding(top = 6.dp)) { select() }
