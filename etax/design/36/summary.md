@@ -102,3 +102,5 @@
 
 - [官方更新记录](https://developer.android.com/jetpack/androidx/releases/work#2.12.0) 核对了 2.8 到 2.12 的变化，最低 API 24 低于应用的 33，不启用实验统计。Glance 间接依赖的 2.7.1 改为显式 2.12.0，配置使用 Kotlin 属性，保留 0–35999 的作业区间。Startup Provider 明写不导出，与原合并结果一致。没有改 App 版本或 Room 版本。
 - 改前 Lint 指出 GradleDependency 与 ExportedContentProvider。新依赖的 13 份 AAR、POM 与 module 逐份比对 Google 仓库和镜像，校验表 733 组件、1558 摘要。接线、三语、差异与 XML 自检通过。是否消除新增警告、是否有界面回归，仍需新一轮结果。
+- [872cfb6 压力套件](https://github.com/Lmin2419/eta-background/actions/runs/51569043081/job/159382964170) 本次在根工程 buildscript 遇到 Kotlin 插件 POM 的 429。它与插件管理使用两套仓库，已在 CI 的 buildscript 先查 Kotlin 组的 Central 镜像。下载并核对了 29823510 字节的插件 JAR、模块文件和 POM。Groovy 解析、YAML 和 Bash 语法检查通过。第 3 次启动受阻已记录，未重复执行同一失败用例。
+- 本地另核实会话和千行列表共 34/34，安装与控制器回归 15/15。第一次环境未设 javac，设置 JDK 25 后完整执行了 mksh、BusyBox ash、sh 与 Toybox 组合。

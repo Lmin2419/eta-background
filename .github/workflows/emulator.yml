@@ -68,6 +68,14 @@ jobs:
           stage_plugin org.gradle.toolchains foojay-resolver module 6190cf0e42e664c11e1ac0a785699ab02b549cea34392c679f36d8a2c550fcb9
           stage_plugin org.gradle.toolchains foojay-resolver jar 78b86a47dfdf7697c9bd15da78983fd80da7247d6e02fc106bdf07e0388b60a8
           cat > "$RUNNER_TEMP/eta-plugin.gradle" <<'GRADLE'
+          beforeProject { project ->
+              project.buildscript.repositories.maven {
+                  url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+                  content {
+                      includeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?")
+                  }
+              }
+          }
           beforeSettings { settings ->
               settings.pluginManagement.repositories.maven {
                   url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")

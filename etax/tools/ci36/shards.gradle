@@ -1,4 +1,12 @@
 // Local Gradle build cache is seeded once and shared only inside this workflow run.
+beforeProject { project ->
+    project.buildscript.repositories.maven {
+        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+        content {
+            includeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?")
+        }
+    }
+}
 beforeSettings { settings ->
     // Limit the Google-hosted Central mirror to the 152 MiB native test library.
     // The ordinary repositories remain available. Gradle checks both POM and JAR.
