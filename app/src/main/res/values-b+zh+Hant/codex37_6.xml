@@ -1,0 +1,31 @@
+<resources>
+    <string name="wake37_assistant">應用程式 › 預設應用程式 › 數位助理 › PANG</string>
+    <string name="wake37_overlay">應用程式 › 特殊存取權 › 顯示於上層 › PANG</string>
+    <string name="wake37_side">進階功能 › 側鍵 › 長按 › 數位助理</string>
+    <string name="wake37_unverified">勾選只代表可讀設定符合。實際長按效果請自行確認，尚未在這台手機上驗證。</string>
+    <string name="wake37_settings">開啟設定</string>
+    <string name="wake37_repair">開機檢查並修復長按設定</string>
+    <string name="wake37_scope">僅修復曾確認成功、被改回小愛預設值的快捷鍵。不會切換預設助理。</string>
+    <string name="wake37_attention">請檢查預設助理與長按設定</string>
+    <string name="wake37_trial">試用 · 長按成功後請在五分鐘內確認。逾期會安排自動還原，請保留 Root。自動還原受阻時，在這裡點還原。</string>
+    <string name="wake37_select">系統提供預設助理設定。可先嘗試選擇 PANG，廠商長按通道仍可能需要 Root。</string>
+    <string name="wake37_need_root">未偵測到可選的系統助理入口。這台手機的廠商長按通道需要 Root。</string>
+    <string name="wake37_vivo">設定 › 搜尋電源鍵 › 長按 › 數位助理（若有）</string>
+    <string name="wake37_vivo_hint">vivo 和 iQOO 先嘗試通用助理。如果仍開啟 Jovi，在設定中關閉系統的電源鍵喚醒後再試，無效請重新開啟。尚未驗證專用通道。</string>
+    <string name="wake37_compare">這台手機無法使用？幫我們看看</string>
+    <string name="wake37_private">記一次，手動更改一個電源鍵選項，再記一次。只在記憶體比對名稱含 power、assist、voice、key 的可讀項目。分享前可核對變化，結束後請自行還原原選項。</string>
+    <string name="wake37_before">記一次</string>
+    <string name="wake37_after">再記一次</string>
+    <string name="wake37_change">前往系統設定</string>
+    <string name="wake37_share">分享以上變化</string>
+    <string name="wake37_none">可讀項目未發現變化。</string>
+    <string name="wake37_limited">系統限制了部分設定的讀取，結果可能不完整。</string>
+    <string name="wake37_clear">清除這次記錄</string>
+    <string name="wake37_cannot_share">沒有可用的分享應用程式。</string>
+    <string name="wake37_other">換個方法叫出 PANG</string>
+    <string name="wake37_tile">新增快速設定語音磚</string>
+    <string name="wake37_widget">加入桌面小工具</string>
+    <string name="wake37_key">無障礙快捷鍵</string>
+    <string name="wake37_volume">若有選項，可設定同時長按兩個音量鍵的快速鍵。部分手機只能切換無障礙服務。</string>
+    <string name="wake37_other_path">可手動編輯快速設定，長按桌面加入小工具，或前往設定 › 無障礙。</string>
+</resources>

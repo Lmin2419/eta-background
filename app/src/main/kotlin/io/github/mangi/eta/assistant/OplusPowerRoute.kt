@@ -8,7 +8,8 @@ internal object OplusPowerContract {
     /** 发出长按广播的厂商框架代码可能在这两个 jar 里。 */
     val FRAMEWORKS = listOf("/system/framework/oplus-services.jar", "/system/framework/services.jar")
 
-    fun isCandidate(model: String, sdk: Int) = sdk == 37 && (model == "PMA110" || model == "PMX110")
+    fun isCandidate(model: String, sdk: Int) = model.isNotBlank() && sdk >= 33
+    fun isTrial(model: String, sdk: Int) = sdk != 37 || model !in setOf("PMA110", "PMX110")
 
     /**
      * 备份是不是在这台手机上建的：比较构建指纹里的设备名（brand / product / device:release 里的 device 段），
@@ -19,10 +20,10 @@ internal object OplusPowerContract {
         return if (recorded != null) recorded == device else model == "PMA110"
     }
 
-    /** PMA110 has confirmed firmware history. On PMX110 require positive evidence of the OEM route. */
+    /** Always require a positive firmware scan, including familiar phones. */
     fun supported(model: String, sdk: Int, user: Int, frameworkHasRoute: Boolean?): Boolean {
         if (!isCandidate(model, sdk) || user != 0) return false
-        return frameworkHasRoute ?: (model == "PMA110")
+        return frameworkHasRoute == true
     }
 }
 
@@ -53,7 +54,7 @@ internal class OplusPowerRoute(
     private val now: () -> AssistantTick,
 ) {
     // 不再比对构建指纹：小版本更新后指纹会变，但属性与厂商策略都保留，长按通道照常可用。
-    // 大版本更新由 isCandidate 的 SDK 判断挡住；固件里没了这条通道时 supported 为 false。
+    // 固件里没了这条通道或无法读取时 supported 为 false。
     fun configured(snapshot: OplusPowerSnapshot): Boolean = snapshot.user == 0 && snapshot.supported &&
         snapshot.broadcast == "1" && snapshot.gate == "1" && store.load()?.appliedAt != null
 

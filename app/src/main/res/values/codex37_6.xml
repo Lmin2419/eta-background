@@ -1,0 +1,31 @@
+<resources>
+    <string name="wake37_assistant">Apps › Default apps › Digital assistant › PANG</string>
+    <string name="wake37_overlay">Apps › Special access › Appear on top › PANG</string>
+    <string name="wake37_side">Advanced features › Side button › Long press › Digital assistant</string>
+    <string name="wake37_unverified">Checks show readable settings only. Confirm the physical button yourself. Untested on this phone.</string>
+    <string name="wake37_settings">Open settings</string>
+    <string name="wake37_repair">Check the side key at startup</string>
+    <string name="wake37_scope">Restore only a confirmed PANG shortcut reset to its original Xiaomi default. Never switch assistants.</string>
+    <string name="wake37_attention">Check the assistant and side-key settings</string>
+    <string name="wake37_trial">Trial · Check the long press, then confirm within five minutes. If unconfirmed, PANG schedules a restore. Keep root available. If blocked, use Restore here.</string>
+    <string name="wake37_select">System assistant settings are available. Try choosing PANG there first. The vendor power shortcut may still require root.</string>
+    <string name="wake37_need_root">No selectable system assistant detected. The vendor shortcut requires root on this phone.</string>
+    <string name="wake37_vivo">Settings › Search for power button › Press and hold › Digital assistant, if available</string>
+    <string name="wake37_vivo_hint">vivo and iQOO · Try the standard assistant first. If Jovi still opens, turn off vendor power-button wake in Settings, then retry. Re-enable it if that does not work. No verified vendor-specific route.</string>
+    <string name="wake37_compare">Not working? Compare phone settings</string>
+    <string name="wake37_private">Take a snapshot, change one power setting yourself, then take another. Only readable power, assist, voice or key settings are compared in memory. Review the changes before sharing. Restore your original choice when done.</string>
+    <string name="wake37_before">Take snapshot</string>
+    <string name="wake37_after">Compare now</string>
+    <string name="wake37_change">Open system settings</string>
+    <string name="wake37_share">Share shown changes</string>
+    <string name="wake37_none">No changes detected in readable settings.</string>
+    <string name="wake37_limited">The system restricts access to some settings. Results may be incomplete.</string>
+    <string name="wake37_clear">Clear comparison</string>
+    <string name="wake37_cannot_share">No sharing app available.</string>
+    <string name="wake37_other">Other ways to open PANG</string>
+    <string name="wake37_tile">Add voice tile to Quick Settings</string>
+    <string name="wake37_widget">Add the home screen widget</string>
+    <string name="wake37_key">Accessibility shortcuts</string>
+    <string name="wake37_volume">If available, choose a shortcut for holding both volume keys. Some phones only toggle the accessibility service.</string>
+    <string name="wake37_other_path">Edit Quick Settings, long press the home screen for Widgets, or open Settings › Accessibility.</string>
+</resources>

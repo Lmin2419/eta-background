@@ -1,0 +1,31 @@
+<resources>
+    <string name="wake37_assistant">应用 › 默认应用 › 数字助理 › PANG</string>
+    <string name="wake37_overlay">应用 › 特殊访问权限 › 显示在上层 › PANG</string>
+    <string name="wake37_side">高级功能 › 侧键 › 长按 › 数字助理</string>
+    <string name="wake37_unverified">勾选只代表可读配置匹配。实际长按效果请自行确认，尚未在这台手机上验证。</string>
+    <string name="wake37_settings">打开设置</string>
+    <string name="wake37_repair">开机检查并修复长按设置</string>
+    <string name="wake37_scope">仅修复曾确认成功、被改回小爱默认值的快捷键。不会切换默认助手。</string>
+    <string name="wake37_attention">请检查默认助手和长按设置</string>
+    <string name="wake37_trial">试用 · 长按成功后请在五分钟内确认。逾期会安排自动还原，请保留 Root。自动还原受阻时，在这里点恢复。</string>
+    <string name="wake37_select">系统提供默认助手设置。可先尝试选择 PANG，厂商长按通道仍可能需要 Root。</string>
+    <string name="wake37_need_root">未检测到可选的系统助手入口。这台手机的厂商长按通道需要 Root。</string>
+    <string name="wake37_vivo">设置 › 搜索电源键 › 长按 › 数字助理（如有）</string>
+    <string name="wake37_vivo_hint">vivo 和 iQOO 先尝试通用助手。如果仍打开 Jovi，在设置中关闭系统的电源键唤醒后再试，无效请重新打开。尚未验证专用通道。</string>
+    <string name="wake37_compare">这台手机不行？帮我们看看</string>
+    <string name="wake37_private">记一次，手动更改一个电源键选项，再记一次。只在内存对比名称含 power、assist、voice、key 的可读项。分享前可核对变化，结束后请自行恢复原选项。</string>
+    <string name="wake37_before">记一次</string>
+    <string name="wake37_after">再记一次</string>
+    <string name="wake37_change">前往系统设置</string>
+    <string name="wake37_share">分享以上变化</string>
+    <string name="wake37_none">可读项未发现变化。</string>
+    <string name="wake37_limited">系统限制了部分设置的读取，结果可能不完整。</string>
+    <string name="wake37_clear">清除本次记录</string>
+    <string name="wake37_cannot_share">没有可用的分享应用。</string>
+    <string name="wake37_other">换个办法叫出 PANG</string>
+    <string name="wake37_tile">添加下拉语音开关</string>
+    <string name="wake37_widget">添加桌面小组件</string>
+    <string name="wake37_key">无障碍快捷键</string>
+    <string name="wake37_volume">如有选项，可设置同时长按两个音量键的快捷方式。部分手机只能切换无障碍服务。</string>
+    <string name="wake37_other_path">可手动编辑下拉开关，长按桌面添加小组件，或前往设置 › 无障碍。</string>
+</resources>

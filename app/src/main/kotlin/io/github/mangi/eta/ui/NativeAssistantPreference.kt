@@ -35,11 +35,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.adb.WirelessAdb
 import io.github.mangi.eta.assistant.NativeAssistantSettings
+import io.github.mangi.eta.assistant.powerPrefs
+import io.github.mangi.eta.assistant.AUTO_REPAIR
 import io.github.mangi.eta.assistant.NativeAssistantUiState
 import io.github.mangi.eta.assistant.PowerKeyAdapter
 import io.github.mangi.eta.ui.app.OverlayPermissionSettings
@@ -174,6 +178,25 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        if (state.adapter == PowerKeyAdapter.COLOROS) ColorKeyGuide(state)
+        if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
+        if (state.adapter == PowerKeyAdapter.GENERIC && remember { io.github.mangi.eta.assistant.PowerKeyAdapterSettings.isVivo() }) {
+            SystemKeyGuide(actions, R.string.wake37_vivo)
+            Notice(stringResource(R.string.wake37_vivo_hint), null, false)
+        }
+        if (state.detected == PowerKeyAdapter.HYPEROS) {
+            val prefs = androidx.compose.ui.platform.LocalContext.current.powerPrefs()
+            var enabled by remember { mutableStateOf(prefs.getBoolean(AUTO_REPAIR, true)) }
+            val label = stringResource(R.string.wake37_repair)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = EtaTheme.type.headline, color = colors.textPrimary)
+                io.github.mangi.eta.ui.components.EtaSwitch(enabled, {
+                    enabled = it
+                    prefs.edit().putBoolean(AUTO_REPAIR, it).apply()
+                }, label = label)
+            }
+            Footnote(stringResource(R.string.wake37_scope))
+        }
         // 三步
         Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, EtaTheme.shapes.radiusLg).padding(vertical = 4.dp)) {
             val enabled = state.configured || awaiting || confirmed
@@ -221,6 +244,8 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        PowerComparisonPanel()
+        if (!confirmed) OtherWakeMethods()
         // 说明
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (state.backupExists) Footnote(stringResource(R.string.native_assistant_restore_summary))
@@ -363,4 +388,152 @@ internal fun wakeMessage(resources: Resources, code: String): String {
         "ASSISTANT_SERVICE_NOT_READY" -> R.string.native_assistant_service_not_ready
         else -> R.string.native_assistant_unavailable
     })
+}
+
+@Composable
+private fun SystemKeyGuide(actions: NativeAssistantActions, sideLabel: Int) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    var checks by remember { mutableStateOf(io.github.mangi.eta.assistant.GuideChecks(false, false, null)) }
+    androidx.compose.runtime.LaunchedEffect(context, owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            checks = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                io.github.mangi.eta.assistant.GuideChecks.read(context)
+            }
+        }
+    }
+    val steps = listOf(
+        Triple(R.string.wake37_assistant, checks.assistant, {
+            io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)
+            Unit
+        }),
+        Triple(R.string.wake37_overlay, checks.overlay, actions.onOpenOverlay),
+        Triple(sideLabel, checks.mapped, { io.github.mangi.eta.assistant.openSideKey(context) }),
+    )
+    Column(Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusLg)) {
+        steps.forEachIndexed { i, (title, checked, launch) ->
+            if (i > 0) StepDivider()
+            StepRow(i + 1, stringResource(title), done = checked, active = !checked) {
+                EtaButton(stringResource(R.string.wake37_settings), launch, kind = EtaButtonKind.Tonal)
+            }
+        }
+    }
+    Footnote(stringResource(R.string.wake37_unverified))
+}
+
+@Composable
+private fun ColorKeyGuide(state: NativeAssistantUiState) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val canSelect = remember(context) {
+        io.github.mangi.eta.agent.voice.SystemAssistantRoleGateway.isRoleAvailable(context) &&
+            io.github.mangi.eta.agent.voice.AssistantRoleHelper.buildSystemSettingsIntents().any {
+                it.resolveActivity(context.packageManager) != null
+            }
+    }
+    if (state.route != "root") {
+        Notice(stringResource(if (canSelect) R.string.wake37_select else R.string.wake37_need_root), null, false)
+        if (canSelect) EtaButton(stringResource(R.string.wake37_settings), {
+            io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)
+        }, kind = EtaButtonKind.Tonal)
+    }
+    if (io.github.mangi.eta.assistant.OplusPowerContract.isTrial(Build.MODEL, Build.VERSION.SDK_INT)) {
+        Notice(stringResource(R.string.wake37_trial), null, true)
+    }
+}
+
+@Composable
+private fun PowerComparisonPanel() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var before by remember { mutableStateOf<io.github.mangi.eta.assistant.PowerComparison?>(null) }
+    var changes by remember { mutableStateOf<List<String>?>(null) }
+    var partial by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    EtaArrowPreference(title = stringResource(R.string.wake37_compare), onClick = { open = !open })
+    if (!open) return
+    Footnote(stringResource(R.string.wake37_private))
+    val latest = changes
+    if (before != null && latest == null) {
+        EtaButton(stringResource(R.string.wake37_change), { io.github.mangi.eta.assistant.openSideKey(context) },
+            kind = EtaButtonKind.Tonal)
+    }
+    if (latest == null) {
+        EtaButton(stringResource(if (before == null) R.string.wake37_before else R.string.wake37_after), {
+            busy = true
+            scope.launch {
+                try {
+                    val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        io.github.mangi.eta.assistant.PowerComparison.read(context)
+                    }
+                    partial = partial || now.unavailable.isNotEmpty()
+                    val first = before
+                    if (first == null) before = now else {
+                        changes = first.changes(now)
+                        before = null
+                    }
+                } finally { busy = false }
+            }
+        }, enabled = !busy, loading = busy, kind = EtaButtonKind.Tonal)
+    } else {
+        if (latest.isEmpty()) Footnote(stringResource(R.string.wake37_none))
+        else {
+            val report = latest.joinToString("\n")
+            Text(report, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary)
+            EtaButton(stringResource(R.string.wake37_share), {
+                failed = runCatching {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, report)
+                    context.startActivity(android.content.Intent.createChooser(send, null))
+                }.isFailure
+            }, kind = EtaButtonKind.Tonal)
+            if (failed) Footnote(stringResource(R.string.wake37_cannot_share))
+        }
+    }
+    if (partial) Footnote(stringResource(R.string.wake37_limited))
+    if (!busy && (before != null || latest != null)) {
+        EtaButton(stringResource(R.string.wake37_clear), {
+            before = null
+            changes = null
+            partial = false
+            failed = false
+        }, kind = EtaButtonKind.Tonal)
+    }
+}
+
+@Composable
+private fun OtherWakeMethods() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var fallback by remember { mutableStateOf(false) }
+    val title = stringResource(R.string.quick_tile_voice_label)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.wake37_other), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+        EtaButton(stringResource(R.string.wake37_tile), {
+            fallback = runCatching {
+                val manager = checkNotNull(context.getSystemService(android.app.StatusBarManager::class.java))
+                val tile = android.content.ComponentName(context, io.github.mangi.eta.agent.voice.VoiceAssistantTileService::class.java)
+                manager.requestAddTileService(tile, title,
+                    android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_assistant_voice),
+                    context.mainExecutor) { result ->
+                    fallback = result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED &&
+                        result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                }
+            }.isFailure
+        }, kind = EtaButtonKind.Tonal)
+        EtaButton(stringResource(R.string.wake37_widget), {
+            fallback = !runCatching {
+                val manager = android.appwidget.AppWidgetManager.getInstance(context)
+                val receiver = android.content.ComponentName(context, io.github.mangi.eta.ui.widget.ChatWidgetReceiver::class.java)
+                manager.isRequestPinAppWidgetSupported && manager.requestPinAppWidget(receiver, null, null)
+            }.getOrDefault(false)
+        }, kind = EtaButtonKind.Tonal)
+        EtaButton(stringResource(R.string.wake37_key), {
+            fallback = runCatching {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }.isFailure
+        }, kind = EtaButtonKind.Tonal)
+        Footnote(stringResource(R.string.wake37_volume))
+        if (fallback) Footnote(stringResource(R.string.wake37_other_path))
+    }
 }
