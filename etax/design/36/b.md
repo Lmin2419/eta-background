@@ -69,3 +69,99 @@
 - 调试版仅写八段固定名称与毫秒到本机，保留原最慢三段规则。新增 StartupPathTest 检查异常处理、guard、安全模式、Root 先于终端恢复及直接主线程大文件、数据库、进程调用。无跨线。
 - guard/safety/prefs 是同步前提，terminal 建立工作区，root 已异步探测，settings 与 repositories 为首次 UI 提供状态，xposed 注册监听。没有前后真机数字，不盲移这些初始化。未验快捷方式和四条首帧路径。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B4 调试版主线程检查与 UI 阻塞调用防回归 — 部分
+
+- 提交 [dd68d9a](https://github.com/Lmin2419/eta-background/commit/dd68d9afc054cf65caa397994f6a6221881dfa6b)
+- StrictMode 仅调试主进程启用，日志只写违规类型，保留现有策略。ui/app/AgentConversationStore.kt 的同步接口仅供旧调用，转到数据库适配层，仍会阻塞调用者，主线程触发慢调用诊断。实际 AgentAppViewModel 已传异步快照。新增 UI 源码守卫。
+- 按路径静态盘点，IO 线索不能证明调用者线程。尚未逐一动态追踪；非归属目录不代改。
+
+| 位置 | 调用 | 结论 |
+|---|---|---|
+| agent/browser/AgentBrowserSession.kt:959 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1079 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1151 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1303 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1509 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1580 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1775 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1800 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1888 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:1995 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:2005 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:2022 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:2036 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:2064 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:2427 | sleep | 外围线程需查调用栈 |
+| agent/browser/AgentBrowserSession.kt:2517 | sleep | 外围线程需查调用栈 |
+| agent/browser/BrowserNativeInputDriver.kt:49 | sleep | 外围线程需查调用栈 |
+| agent/browser/BrowserNativeInputDriver.kt:60 | sleep | 外围线程需查调用栈 |
+| agent/browser/BrowserNativeInputDriver.kt:107 | sleep | 外围线程需查调用栈 |
+| agent/device/RootAccess.kt:84 | runBlocking | 外围线程需查调用栈 |
+| agent/device/RootShellDeviceController.kt:590 | sleep | 外围线程需查调用栈 |
+| agent/device/RootShellDeviceController.kt:632 | sleep | 外围线程需查调用栈 |
+| agent/device/RootShellDeviceController.kt:673 | sleep | 外围线程需查调用栈 |
+| agent/device/RootShellDeviceController.kt:1065 | sleep | 外围线程需查调用栈 |
+| agent/device/RootShellDeviceController.kt:1232 | sleep | 外围线程需查调用栈 |
+| agent/device/adb/EngineAdbDeploy.kt:42 | runBlocking | 外围线程需查调用栈 |
+| agent/imagegen/ImageGenToolExecutor.kt:45 | runBlocking | 外围线程需查调用栈 |
+| agent/imagegen/ImageGenToolExecutor.kt:257 | runBlocking | 外围线程需查调用栈 |
+| agent/imagegen/ImageGenToolExecutor.kt:288 | runBlocking | 外围线程需查调用栈 |
+| agent/model/AgentContextSession.kt:174 | sleep | 外围线程需查调用栈 |
+| agent/model/AgentLoop.kt:744 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/overlay/AgentOverlayClearance.kt:64 | sleep | 外围线程需查调用栈 |
+| agent/phone/NativeSystemOperations.kt:205 | sleep | 附近显式线程，待动态验证 |
+| agent/runtime/AgentRunArchiveStore.kt:43 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunArchiveStore.kt:70 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunCheckpointStore.kt:42 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunCheckpointStore.kt:70 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunCheckpointStore.kt:84 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunCheckpointStore.kt:115 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunCheckpointStore.kt:122 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRunCheckpointStore.kt:129 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRuntimeResultStore.kt:30 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRuntimeResultStore.kt:42 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRuntimeResultStore.kt:49 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRuntimeResultStore.kt:61 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRuntimeResultStore.kt:72 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:139 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:151 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:155 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:166 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:177 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:205 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:257 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:366 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:388 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:420 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:473 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:476 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:660 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:664 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeRunExecutor.kt:667 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/AgentRuntimeService.kt:443 | runBlocking | 外围线程需查调用栈 |
+| agent/runtime/LocalCrashLog.kt:170 | sleep | 外围线程需查调用栈 |
+| agent/scheduler/ScheduledTaskToolExecutor.kt:35 | runBlocking | 外围线程需查调用栈 |
+| agent/scheduler/ScheduledTaskToolExecutor.kt:56 | runBlocking | 外围线程需查调用栈 |
+| agent/skill/SkillRuntime.kt:62 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/skill/SkillRuntime.kt:76 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/skill/SkillRuntime.kt:93 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/skill/SkillRuntime.kt:108 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+| agent/subagent/SubagentSessionStore.kt:108 | runBlocking | 外围线程需查调用栈 |
+| agent/subagent/SubagentSessionStore.kt:220 | runBlocking | 外围线程需查调用栈 |
+| agent/subagent/SubagentSessionStore.kt:381 | runBlocking | 外围线程需查调用栈 |
+| agent/subagent/SubagentSessionStore.kt:435 | runBlocking | 外围线程需查调用栈 |
+| agent/subagent/SubagentSessionStore.kt:485 | runBlocking | 外围线程需查调用栈 |
+| agent/terminal/DetachedTaskSupervisor.kt:410 | sleep | 外围线程需查调用栈 |
+| agent/terminal/DetachedTaskSupervisor.kt:459 | sleep | 外围线程需查调用栈 |
+| agent/terminal/RootShellTerminalController.kt:501 | sleep | 外围线程需查调用栈 |
+| agent/terminal/ShellProcessSupervisor.kt:488 | sleep | 外围线程需查调用栈 |
+| agent/terminal/UserTerminalController.kt:356 | sleep | 外围线程需查调用栈 |
+| agent/tool/AgentLocalTools.kt:91 | runBlocking | 外围线程需查调用栈 |
+| agent/tool/AgentLocalTools.kt:140 | runBlocking | 外围线程需查调用栈 |
+| agent/tool/AgentLocalTools.kt:1079 | runBlocking | 外围线程需查调用栈 |
+| agent/tool/GuiActionFeedback.kt:95 | sleep | 附近显式线程，待动态验证 |
+| agent/tool/ShellSwitches.kt:33 | runBlocking | 外围线程需查调用栈 |
+| agent/voice/SpeechPcmOutput.kt:46 | sleep | 外围线程需查调用栈 |
+| data/db/LegacySnapshotRead.kt:11 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
