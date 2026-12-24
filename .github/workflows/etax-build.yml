@@ -191,7 +191,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+      - name: 新增异常与协程问题
+        run: |
+          result=0
+          bash etax/tools/ci36/detekt.sh || result=$?
+          python3 etax/tools/ci36/review.py
+          exit "$result"
       - name: Lint
+        if: always()
         run: ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:lintDebug
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
