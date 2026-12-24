@@ -244,3 +244,10 @@
 - [shell](https://github.com/Lmin2419/eta-background/actions/runs/51547355359/job/159310747637) 和 [stress](https://github.com/Lmin2419/eta-background/actions/runs/51548455106/job/159314371660) 都在解析 Foojay 1.0.0 时中止。为模拟器作业预备同一插件的四个文件。只信任匹配 G6 清单的 SHA-256，本次运行临时目录只供这两个 group，缺失时使用 HTTPS 官方源。没有增加重试、改业务构建或依赖版本。
 - YAML 与脚本语法通过，提取工作流的准备步骤在独立临时目录实跑，四个摘要均匹配。已确认 A5 旧版本也声明相同插件。模拟器只在 GitHub 托管机运行，改及全部模拟器作业，留给合并核对各套结果。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-edge 区分最近任务里居中的后台卡与侧边主屏对照卡 — 部分
+
+- 提交 [40c8187](https://github.com/Lmin2419/eta-background/commit/40c81873645837f90751596325d84755f4ee5867)
+- [Root](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402500) 与 [shell](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402498) 均已进入第 6 步，第 5 步通过，后台卡置前事件仍为零。普通屏对照卡实际在左侧只露出 64/720 px。旧定位按 100 列采样至少要 10 列，实测 9 列、245 个正确色点，所以根本没滑到它。
+- 只修正合成主屏对照的横滑方向识别，要求边缘连续色线、面积、下方暗区和 Launcher 语义，滑到中间仍须重新验证完整卡片才能点。复核七张截图，三张侧边、过渡时一张完整卡、其余无命中。保留所有窗口、同任务和置前断言。记录对照系统事件计数。未改引擎或绕过失败。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
