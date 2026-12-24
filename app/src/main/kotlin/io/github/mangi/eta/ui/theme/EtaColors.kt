@@ -135,11 +135,11 @@ fun lightEtaColors() = EtaColors(
 
 fun darkEtaColors() = EtaColors(
     isDark = true,
-    // 深色单独调过，不是浅色反过来：内容底 #1F1E1D，外框底更深 #161615，填充 #2B2A28。
-    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF1F1E1D),
-    surfaceRaised = Color(0xFF2B2A28), surfaceSunken = Color(0xFF2B2A28),
+    // 深色单独调过，不是浅色反过来：外框、内容、卡片、浮层逐级提亮，凹槽降到内容底以下。
+    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF252422),
+    surfaceRaised = Color(0xFF333230), surfaceSunken = Color(0xFF1B1A19),
     outline = Color(0xFF34332F), outlineStrong = Color(0xFF46443F),
-    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFA6A49F), textTertiary = Color(0xFF9A9893),
+    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFBCB9B2), textTertiary = Color(0xFFA6A49F),
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),
     accentSoft = Color(0xFF2B2A28), onAccentSoft = Color(0xFFF2F1EE),
