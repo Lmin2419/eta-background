@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
@@ -28,16 +27,17 @@ internal object ScheduledTaskAlarmScheduler {
         val nextTask = ScheduledTaskRepository.nextEnabledTask(appContext)
         val pendingIntent = buildAlarmPendingIntent(appContext)
 
-        if (nextTask == null || nextTask.nextRunAt == null) {
+        val nextRunAt = nextTask?.nextRunAt
+        if (nextRunAt == null) {
             runCatching { alarmManager.cancel(pendingIntent) }
+                .onFailure { AndroidAgentLogger.warn("Cancel scheduled alarm failed: type=${it.safeLogType()}") }
             return
         }
 
-        val triggerAt = maxOf(nextTask.nextRunAt, nowMs + MIN_FUTURITY_MS)
-        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            runCatching { alarmManager.canScheduleExactAlarms() }.getOrDefault(false)
-        } else {
-            true
+        val triggerAt = maxOf(nextRunAt, nowMs + MIN_FUTURITY_MS)
+        val canExact = runCatching { alarmManager.canScheduleExactAlarms() }.getOrElse {
+            AndroidAgentLogger.warn("Exact alarm check failed: type=${it.safeLogType()}")
+            false
         }
         try {
             if (canExact) {
@@ -53,7 +53,7 @@ internal object ScheduledTaskAlarmScheduler {
             AndroidAgentLogger.warn("Exact alarm denied, falling back to inexact: type=${security.safeLogType()}")
             runCatching {
                 alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-            }
+            }.onFailure { AndroidAgentLogger.warn("Inexact alarm fallback failed: type=${it.safeLogType()}") }
         } catch (failure: RuntimeException) {
             AndroidAgentLogger.warn("Scheduled task alarm sync failed: type=${failure.safeLogType()}")
         }

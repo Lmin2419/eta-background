@@ -11,7 +11,9 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
-import android.os.Build
+import androidx.core.content.edit
+import io.github.mangi.eta.core.safeLogType
+import kotlinx.coroutines.CancellationException
 import android.service.notification.StatusBarNotification
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.safety.ActionSafetySettings
@@ -113,10 +115,8 @@ internal object ScheduledTaskEvents {
         val app = context.applicationContext
         val connectivity = app.getSystemService(ConnectivityManager::class.java)
         val target = network ?: connectivity?.activeNetwork
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val info = target?.let { connectivity?.getNetworkCapabilities(it)?.transportInfo } as? WifiInfo
-            normalizeSsid(info?.ssid)?.let { return it }
-        }
+        val info = target?.let { connectivity?.getNetworkCapabilities(it)?.transportInfo } as? WifiInfo
+        normalizeSsid(info?.ssid)?.let { return it }
         return normalizeSsid(app.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid)
     }
 
@@ -125,7 +125,7 @@ internal object ScheduledTaskEvents {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getLong(KEY_LAST_WIFI, Long.MIN_VALUE) == handle) return
-        prefs.edit().putLong(KEY_LAST_WIFI, handle).apply()
+        prefs.edit { putLong(KEY_LAST_WIFI, handle) }
         val name = normalizeSsid(ssid) ?: run {
             AndroidAgentLogger.info("Wi-Fi event without a readable network name")
             return
@@ -151,14 +151,23 @@ internal object ScheduledTaskEvents {
      */
     suspend fun syncWifiWatch(context: Context, seedCurrent: Boolean = false) {
         val app = context.applicationContext
-        val wanted = runCatching { ScheduledTaskRepository.allTasks(app) }.getOrDefault(emptyList())
-            .any { it.enabled && it.schedule.kind == ScheduledTaskTriggerKind.WIFI }
+        // 数据库暂不可读时保留已有监听，不能把读取失败当作「没有任务」并撤掉登记。
+        val wanted = try {
+            ScheduledTaskRepository.allTasks(app).any { it.enabled && it.schedule.kind == ScheduledTaskTriggerKind.WIFI }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            AndroidAgentLogger.warn("Wi-Fi task lookup failed: type=${failure.safeLogType()}")
+            return
+        }
         val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return
         // 刚保存任务时手机已经连着 Wi-Fi：这次连接不算「连上」，等下一次连上再触发（登记时系统会立刻回报当前网络）。
         if (wanted && seedCurrent) {
             connectivity.activeNetwork?.takeIf {
                 connectivity.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-            }?.let { app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_WIFI, it.networkHandle).apply() }
+            }?.let { network ->
+                app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putLong(KEY_LAST_WIFI, network.networkHandle) }
+            }
         }
         val pending = wifiIntent(app)
         runCatching {
@@ -194,11 +203,7 @@ internal object ScheduledTaskEvents {
 class ScheduledTaskWifiReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ACTION) return
-        @Suppress("DEPRECATION")
-        val network: Network? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK, Network::class.java)
-        else intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK)
-        network ?: return
+        val network = intent.getParcelableExtra(ConnectivityManager.EXTRA_NETWORK, Network::class.java) ?: return
         val app = context.applicationContext
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
