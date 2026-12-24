@@ -335,12 +335,22 @@ internal class ScreenLoop(
             else -> wanted?.name.orEmpty()
         }
         if (start != null) {
-            // 输入框旁边的名字（「登录密码」）不是按钮，写字不算。
+            // A password field is private even if the script calls it search or asks for a coordinate.
+            val point = act as? ScreenAct.Point
+            val entering = act is ScreenAct.Type || point?.text != null
+            val privateField = wanted?.password == true ||
+                (entering || wanted?.editable == true || point != null) &&
+                    SECRET_NAMES.any { it in label.lowercase() } ||
+                point != null && start.rows.any { it.editable && (it.password || SECRET_NAMES.any { word -> word in it.name.lowercase() }) }
+            if (privateField) return Outcome(stop = Stop(SENSITIVE, start, detail = "密码框需要本人输入，请在此页手动填写。"))
+            if (start.app in PERMISSION_APPS) return Outcome(stop = Stop(PERMISSION, start))
             val presses = act !is ScreenAct.Scroll && act !is ScreenAct.Back && act !is ScreenAct.Wait && act !is ScreenAct.Open &&
                 (act as? ScreenAct.Point)?.text == null
             val under = (act as? ScreenAct.Point)?.let { start.labelAt(it.x, it.y) }.orEmpty()
-            if (presses && wanted?.editable != true && (HandBackLabels.matches(label, start.rows) || HandBackLabels.matches(under, start.rows))) {
-                return Outcome(stop = Stop(SENSITIVE, start, detail = label, next = wanted, spot = act as? ScreenAct.Point))
+            if ((presses && wanted?.editable != true || point != null || act is ScreenAct.Type && wanted?.editable == false) &&
+                (HandBackLabels.matches(label, start.rows) || HandBackLabels.matches(under, start.rows))) {
+                val actual = under.takeIf { HandBackLabels.matches(it, start.rows) } ?: label
+                return Outcome(stop = Stop(SENSITIVE, start, detail = "停在「$actual」，这一步需要本人核对。确认后请手动点该按钮。", next = wanted, spot = point))
             }
             if (act is ScreenAct.Tap && wanted != null && !wanted.editable && start.covered(wanted)) {
                 if (hidIme) return Outcome(stop = Stop(BLOCKED_IME, start))
@@ -397,7 +407,14 @@ internal class ScreenLoop(
                 stale++
                 screen = again(screen) ?: return Outcome(stop = Stop(OBSERVE_FAILED, null, failure = lastFailure ?: JSONObject()))
                 if (act is ScreenAct.Point || screen.app != start.app || act is ScreenAct.Back) return Outcome(screen, skipped = true)
-                target?.let { row -> target = ScreenTable.find(row, screen.rows) ?: return Outcome(screen, skipped = true) }
+                target?.let { row ->
+                    val match = ScreenTable.find(row, screen.rows)
+                    if (match == null || match.password || match.editable != row.editable ||
+                        match.line != row.line || HandBackLabels.matches(match.name, screen.rows) ||
+                        screen.rows.count { it.actionable && it.name == row.name } > 1
+                    ) return Outcome(screen, skipped = true)
+                    target = match
+                }
                 continue
             }
             if (!ok && !uncertain && !reopened && json?.optString("code") == "APP_CRASHED" &&
@@ -752,7 +769,7 @@ internal class ScreenLoop(
         /** 一次任务最多主动要几张截图（没有节点树的应用不算）。 */
         private const val MAX_LOOKS = 8
         private val SEARCH_NAMES = listOf("搜", "search", "查找", "网址")
-        private val SECRET_NAMES = listOf("密码", "口令", "password", "passcode")
+        private val SECRET_NAMES = listOf("密码", "密碼", "口令", "password", "passcode")
         private const val ASK_TRIES = 2
         private const val ASK_RETRY_MS = 500L
         private const val MAX_CONFUSED = 2
@@ -787,7 +804,7 @@ internal class ScreenLoop(
             LOADING to "当前页面一直显示加载中，请检查网络，等内容出现后继续。",
             LIST_END to "列表已经到头，请核对筛选条件或返回上一页。",
             BLOCKED_IME to "键盘仍遮住目标，请收起键盘后继续。",
-            SENSITIVE to "下一步是付款、发送、登录这类要慎重的按钮，没有按。核对这一屏的对象和内容，该按就用 tap_element 按 next.index；next 里是 x、y 就用 tap 按位置点，name 照写",
+            SENSITIVE to "已在敏感操作前停止。请告诉用户具体位置和原因，由用户本人处理，不能自动重试。",
             MODEL_STOPPED to "看着这一屏做不下去，原因在 detail",
             USER_MESSAGE to "用户刚补充了话，先看那句话再决定",
             LIMIT to "步数或时间到了，还没做完",

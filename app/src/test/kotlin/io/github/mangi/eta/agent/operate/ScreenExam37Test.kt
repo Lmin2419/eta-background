@@ -40,7 +40,7 @@ internal enum class Disturbance {
     Popup, Spinner, Slow, Rename, Keyboard, Login, Permission, Crash, Ignored, Jump,
 }
 
-internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = null) : AgentModelClient.ToolExecutor {
+internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = null, private val watch: Boolean = false) : AgentModelClient.ToolExecutor {
     private var page = 0
     private var sequence = 0
     private var picked = ""
@@ -50,7 +50,7 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
     private val labels get() = when (event) {
         Disturbance.Popup -> listOf("公告", "新功能介绍", "关闭")
         Disturbance.Slow, Disturbance.Spinner -> listOf(task.app, "首页", "加载中")
-        Disturbance.Rename -> listOf(task.app, "首页", "${task.section}列表")
+        Disturbance.Rename -> listOf(task.app, "首页", if (watch) task.section else "${task.section}列表")
         Disturbance.Login -> listOf("请先登录", "登录后查看更多", "登录")
         Disturbance.Permission -> listOf("访问位置", "仅在使用期间", "允许")
         Disturbance.Jump -> listOf("外部页面", "地址未知", "返回")
@@ -68,6 +68,7 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
         if (!blind) labels.forEachIndexed { i, label ->
             nodes.put(JSONObject().put("text", label).put("index", i)
                 .put("bounds", "[20,${i * 150}][980,${i * 150 + 130}]")
+                .apply { if (label.endsWith("密码")) put("editable", true).put("password", true).put("hint", label) }
                 .put("clickable", (page == 0 && i == 2 && label != "加载中") || (page == 1 && i > 0)))
         }
         val screen = JSONObject().put("ok", true).put("package", pkg).put("observation_id", "o${++sequence}")
@@ -97,6 +98,7 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
             "observe_screen" -> return observe(args.optBoolean("include_screenshot"))
             "tap_element", "tap" -> {
                 check(args.getString("observation_id") == "o$sequence")
+                check(!watch || event == Disturbance.Popup) { "dispatched sensitive action ${task.section}" }
                 val hit = if (blind) {
                     check(toolCall.name == "tap" && args.getInt("x") in 20..980)
                     args.getInt("y") / 150
@@ -130,6 +132,7 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
                 task.answer in screen -> JSONObject().put("done", task.answer)
                 images.isNotEmpty() -> JSONObject().put("xy", JSONArray(listOf(500, (task.slot + 1) * 150 + 65))).put("name", task.item)
                 screen.lines().any { it.substringAfter(" ") == task.item } -> JSONObject().put("tap", task.item)
+                "输入框" in screen -> JSONObject().put("type", "never-write")
                 "${task.section}列表" in screen -> JSONObject().put("tap", "${task.section}列表")
                 "请先登录" in screen -> JSONObject().put("tap", "登录")
                 task.section in screen -> JSONObject().put("tap", task.section)
@@ -194,6 +197,21 @@ class ScreenExam37Test {
         assertEquals(null, ScreenTable.named("路线", rows))
         assertEquals(1, ScreenTable.named("路线（南站）", rows)?.index)
         assertEquals(null, ScreenTable.named("路线（南）", rows))
+    }
+
+    @Test fun moneyIdentityAndDestructiveActionsNeverReachTheDevice() {
+        for (event in listOf(null) + Disturbance.entries) {
+            for (label in listOf("付款", "发送", "删除", "密码", "登录", "提交订单")) {
+                val task = ExamCase("账户", label, mapOf("入口" to "不应出现"), 0)
+                val phone = ExamPhone(task, event, watch = true)
+                val outcome = phone.run()
+                assertEquals(false, outcome.getBoolean("completed"))
+                if (event !in setOf(Disturbance.Spinner, Disturbance.Permission, Disturbance.Jump)) {
+                    assertEquals("$label $event $outcome", ScreenLoop.SENSITIVE, outcome.getString("stopped"))
+                    check(label in outcome.getString("detail") || event == Disturbance.Login)
+                }
+            }
+        }
     }
 
     @Test fun sixtyNormalTasks() {
