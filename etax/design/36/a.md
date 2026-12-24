@@ -171,3 +171,10 @@
 - [API 36 证据](https://github.com/Lmin2419/eta-background/actions/runs/51539484066/job/159284772440) 普通屏和 1768×2208 展开屏均完成全流程。展开屏识别到真实模拟孔，nativeIsland=true，窗口宽 356px，收起时面积 201140 → 58384，500ms 内复位，外部点透、隐藏和旋转均通过。832×2268 已核准实际尺寸，但第三次启动时服务未连接，在 SmokeDriver.kt:323 失败。
 - 只对已校验的一次性测试系统，先解除上一用例的服务再开始独立用例。无障碍连接、检测和点击断言全部保留。bash -n 通过，窄外屏需复验。无越界。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A7-hub 采完长对话后先返回首页再进入设置和任务 — 部分
+
+- 提交 [3e2c75b](https://github.com/Lmin2419/eta-background/commit/3e2c75b6f544ac556736d3c602db00915ccbc73c)
+- [API 36](https://github.com/Lmin2419/eta-background/actions/runs/51539993659/job/159286446552) 已经过 500 条准备、对话、滚动，ChatBenchmark.kt:92 报 SETTINGS_MISSING。实际 HomeConversationTopBar 返回按钮回首页，PangDrawer 才有设置。改为点真实返回、侧栏、设置、任务，分别校验设置标题和定时任务入口。失败原因只保存枚举。
+- 本地 :macrobenchmark:compileBenchmarkKotlin 通过。仍需云端采集与两组比较，未将手写规则当作新生成规则。没有修改 B 线文件。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
