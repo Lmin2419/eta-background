@@ -73,3 +73,10 @@
 - [云端报告](https://github.com/Lmin2419/eta-background/actions/runs/51530158709/job/159257974165) 1017 条警告、0 错误，按类别列在 etax/tools/ci36/lint-inventory.md，StaticFieldLeak 等业务层位置留给合并。没有静默关闭规则，未修改 ABI 和业务层。
 - 用原报告及迁到 Windows 路径的副本各自比对，均 0 新增，复制一个已有警告准确报出 1 个新增。校验 YAML 和构建发布段逐字相同。上次汇总任务缺少 Android 命令行测试环境，单独修复。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G1-fix 单独准备引擎回归所需的三个 Shell 工具 — 部分
+
+- 提交 [39ecfbf](https://github.com/Lmin2419/eta-background/commit/39ecfbff002a411175f943951f2316858e8d6ab2)
+- [7a1a65e](https://github.com/Lmin2419/eta-background/actions/runs/51530158709) 三个单测分片 3936 项、巡检 11 组，汇总无漏计和跨片重复，Lint 通过。汇总机没有 mksh 导致 15 个引擎测试中 14 个报错。最慢分片光装 Shell 就用时 305 秒。把原命令和依赖并列于共享编译，失败仍阻断 check。YAML 和签名发布段逐字对照通过。
+- 此轮未达到 15 分钟。Debug 账单 39641881 B，dex 31498292、字体 1482000、原生库 1698177、资源 2971268。未经 release 缩减不能用作正式包大小。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
