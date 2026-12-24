@@ -77,6 +77,9 @@ class ChatWidget37Test {
     }
 
     @Test fun realLauncherRemoteViewsAcrossThirtyCombinations() {
+        // Robolectric loads NATIVE fonts synchronously. Warm the UI thread before the first
+        // Glance worker so a cold font cache cannot contend with main-loop advancement.
+        assertTrue(android.graphics.Paint().measureText("Eta") > 0f)
         val recent = List(3) { io.github.mangi.eta.data.db.LauncherConversation("recent-$it", "旅行笔记 · 第 ${it + 1} 天") }
         val empty = widgetTasks(emptyList())
         val states = mapOf(
