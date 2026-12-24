@@ -52,3 +52,10 @@
 - 提交 [02d7f60](https://github.com/Lmin2419/eta-background/commit/02d7f60c9575706b157d34e0dcfa65d74fdf53a9)
 - 对应 #5，含序列化器稳定化与 Proguard 规则修正。跳过旧版 Kotlin 2.4.21 和 Gradle 9.8.2。#3 整组涉及签名和发布所用 Actions，不整包覆盖。已读取 Dependabot 更新说明，核对 Maven Central 的 POM 和版本目录 TOML 解析。尚未完成该单独提交的全量、巡检与图像对比。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G7 按同构建类型记录 APK 体积 — 部分
+
+- 提交 [b4c5b7e](https://github.com/Lmin2419/eta-background/commit/b4c5b7ebfe2fbe0a7c2f642c632c20ecc0d86c16)
+- 独立 Debug job 用 apkanalyzer 按包记录 DEX，统计压缩后原生库、资源、字体、资产和 ZIP 开销。仅传账单。与同分支上次同类型比，增加 300000 字节标注。保留签名及发布原文。
+- 合成 ZIP 实测增加 300092 字节触发提示，字体计入独立组。尚无相同类型历史账单与可删除项实际节省量，没有删除功能或字体。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
