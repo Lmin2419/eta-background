@@ -19,6 +19,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +40,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -51,6 +55,10 @@ import kotlin.math.max
 import kotlin.math.min
 
 internal const val ETA_MENU_TAG = "eta_menu"
+
+internal val LocalMenuReady = staticCompositionLocalOf { false }
+
+internal fun menuInkReady(show: Boolean, ink: Float) = show && ink >= .9f
 
 /**
  * 菜单的底板（2026122301）：实色抬升面 + 一圈细边 + 阴影，深浅色都看得出边界。
@@ -95,6 +103,10 @@ internal fun EtaMenuPanel(
         if (!show) closed()
     }
     fun fraction() = (replay?.invoke() ?: progress.value).coerceIn(0f, 1f)
+    // 只在越过可读阈值时重组。关闭、切换目标时立即封住旧项，包括读屏。
+    val ready by remember(show, motion, replay) {
+        derivedStateOf { menuInkReady(show, motion.panelInk(fraction())) }
+    }
     val dismiss by rememberUpdatedState(onDismiss)
     if (replay == null) EtaOverlayBackHandler(show) { dismiss() }
     val insets = WindowInsets.safeDrawing
@@ -133,10 +145,12 @@ internal fun EtaMenuPanel(
             ) {
                 Column(
                     Modifier.graphicsLayer { alpha = motion.panelInk(fraction()) }
+                        .then(if (ready) Modifier else Modifier.clearAndSetSemantics { })
                         .widthIn(EtaGlassTokens.MenuMinWidth, EtaGlassTokens.MenuMaxWidth).width(IntrinsicSize.Max)
                         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                    content = content,
-                )
+                ) {
+                    CompositionLocalProvider(LocalMenuReady provides ready) { content() }
+                }
             }
         }) { measurables, constraints ->
             val at = anchor.translate(-origin.x.toFloat(), -origin.y.toFloat())

@@ -350,9 +350,12 @@ internal fun EtaCouiMenu(
     val visible = show && entries.isNotEmpty()
     SideEffect {
         request.show = visible
-        request.entries = entries
-        request.header = header
-        request.anchor = anchor
+        // 目标先清空时，退场仍画最后一帧的内容；关闭后释放回调和锚点。
+        if (visible) {
+            request.entries = entries
+            request.header = header
+            request.anchor = anchor
+        }
         request.onDismiss = onDismiss
     }
     DisposableEffect(visible, anchor) {
@@ -387,7 +390,14 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
                 dim = remember(anchor) { anchor?.touchedLargeItem == true },
                 onDismiss = { request.onDismiss() },
                 replay = null,
-                onClosed = { host.requests.remove(request) },
+                onClosed = {
+                    host.requests.remove(request)
+                    if (!request.show) {
+                        request.entries = emptyList()
+                        request.header = null
+                        request.anchor = null
+                    }
+                },
             ) {
                 // Miuix 的条目字号取 body1（16）/body2（14），菜单里换成小一号的 menuItem（15）/menuSummary（12）。
                 val styles = MiuixTheme.textStyles
@@ -403,17 +413,21 @@ private fun EtaCouiMenuLayer(host: EtaCouiMenuHost) {
     }
 }
 
+internal fun allowMenuAction(ready: Boolean, showing: Boolean, enabled: Boolean, destructive: Boolean, slide: Boolean) =
+    ready && showing && enabled && !(slide && destructive)
+
 @Composable
 private fun EtaCouiMenuItems(request: EtaCouiMenuRequest) {
     val entries = request.entries
     val items = remember(entries) { mutableMapOf<Int, LayoutCoordinates>() }
     val active = request.anchor
-    DisposableEffect(active, request.show, entries) {
-        if (active != null && request.show) active.release = { point ->
+    val ready = LocalMenuReady.current
+    DisposableEffect(active, request.show, entries, ready) {
+        if (active != null && request.show && ready) active.release = { point ->
             val hit = items.filterValues { it.isAttached && it.boundsInWindow().contains(point) }.keys.singleOrNull()
             val item = hit?.let(entries::getOrNull)
             // A slip may never confirm a destructive operation.
-            if (request.show && item != null && item.enabled && !item.destructive) {
+            if (item != null && allowMenuAction(ready, request.show, item.enabled, item.destructive, slide = true)) {
                 item.onClick()
                 request.onDismiss()
             }
@@ -442,12 +456,14 @@ private fun EtaCouiMenuItems(request: EtaCouiMenuRequest) {
         GlassPopupItem(
             text = entry.text,
             onClick = {
-                entry.onClick()
-                request.onDismiss()
+                if (allowMenuAction(ready, request.show, entry.enabled, entry.destructive, slide = false)) {
+                    entry.onClick()
+                    request.onDismiss()
+                }
             },
             icon = entry.icon,
             summary = entry.summary,
-            enabled = entry.enabled,
+            enabled = ready && request.show && entry.enabled,
             selected = entry.selected,
             contentColor = if (entry.destructive) EtaTheme.colors.dangerText else MiuixTheme.colorScheme.onSurfaceContainer,
         )
