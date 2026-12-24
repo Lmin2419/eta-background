@@ -1,0 +1,347 @@
+#!/usr/bin/env bash
+# Create a fresh disposable userdebug AVD. All device selection is explicit.
+set -euo pipefail
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
+report=build/engine-smoke
+mkdir -p "$report"
+stage() { echo "::notice::$1"; echo "$1" >> "$report/phases.txt"; }
+stage boot
+: "${ANDROID_HOME:?}"
+: "${RUNNER_TEMP:?}"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
+mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
+image='system-images;android-36;google_apis;x86_64'
+sdkmanager "emulator" "$image"
+snap=(-snapshot pristine -no-snapshot-save)
+if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
+  echo no | avdmanager create avd -n eta_smoke -k "$image" --force
+  # WindowManager caps override height to 3x the physical panel (default 640).
+  config="$ANDROID_AVD_HOME/eta_smoke.avd/config.ini"
+  sed -i -E '/^(hw.lcd.(width|height)|skin.(name|path)) *=/d' "$config"
+  printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
+  snap=(-no-snapshot-load -no-snapshot-save -wipe-data)
+fi
+cache="$ANDROID_AVD_HOME"
+export ANDROID_AVD_HOME="$RUNNER_TEMP/work-avd"
+cp -a --sparse=always "$cache" "$ANDROID_AVD_HOME"
+sed -i "s|$cache|$ANDROID_AVD_HOME|g" "$ANDROID_AVD_HOME/eta_smoke.ini"
+export ANDROID_SERIAL=emulator-5554
+"$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
+  -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/eta-emulator.log" 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+if ! timeout 200 adb -s "$ANDROID_SERIAL" wait-for-device; then
+  grep -Ei 'ERROR|FATAL|snapshot|Not enough space' "$RUNNER_TEMP/eta-emulator.log" | tail -15 || true
+  df -h "$RUNNER_TEMP"
+  exit 1
+fi
+for attempt in {1..100}; do
+  [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
+  kill -0 "$pid" || { tail -15 "$RUNNER_TEMP/eta-emulator.log"; exit 1; }
+  sleep 2
+done
+[[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] || { echo "AVD boot timed out"; exit 1; }
+adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
+adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
+if [[ ${snap[0]} == -no-snapshot-load ]]; then
+  adb -s "$ANDROID_SERIAL" emu avd snapshot save pristine | grep -q OK
+  test -s "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb"
+  # Freeze writes while checkpointing the clean disk. Never cache the test AVD after installing apps.
+  adb -s "$ANDROID_SERIAL" emu avd stop | grep -q OK
+  cp -a --sparse=always --reflink=auto "$ANDROID_AVD_HOME/." "$cache/"
+  find "$cache" -name '*.lock' -prune -exec rm -rf -- {} +
+  sed -i "s|$ANDROID_AVD_HOME|$cache|g" "$cache/eta_smoke.ini"
+  adb -s "$ANDROID_SERIAL" emu avd start | grep -q OK
+  stage clean-snapshot
+
+fi
+pkg=io.github.mangi.etax
+component="$pkg/io.github.mangi.eta.ui.MainActivity"
+case "$SUITE" in
+  root|shell)
+    stage "six-$SUITE"
+    /usr/bin/python3 etax/engine/smoke/run.py --identity "$SUITE" --serial "$ANDROID_SERIAL" \
+      --apk "$1" --fixture build/fixture.apk --out "$report/$SUITE" ;;
+  launch)
+    stage install
+    adb install -t "$1"
+    for n in {1..5}; do
+      stage "launch-$n"
+      adb shell am start -W -S -n "$component" | tee "$report/start-$n.txt" | grep 'Status: ok'
+      sleep 3
+      adb shell pidof "$pkg" | grep -E '[0-9]+'
+      adb shell dumpsys activity activities | grep -E '(ResumedActivity|topResumedActivity).*io.github.mangi.etax'
+      adb exec-out screencap -p > "$report/home-$n.png"
+      test -s "$report/home-$n.png"
+    done ;;
+  overlay)
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
+    # The overlay suite measures post-launch geometry. Compile only the two test packages
+    # before recording. Leave launch and macrobenchmark cold-start compilation untouched.
+    stage overlay-prepare
+    adb shell cmd package compile -m speed -f "$pkg" | grep -i success
+    adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
+    failures=0
+    overlay_anrs() {
+      # Only report allowlisted categories and epoch time. Do not export the log buffer.
+      adb logcat -b events -d -v epoch -s am_anr:I | awk '
+        /am_anr:/ && /io\.github\.mangi\.etax[, :]/ {
+          reason="other"
+          if (/Input dispatching timed out/) reason="input_timeout"
+          else if (/executing service/) reason="service_timeout"
+          else if (/Broadcast of Intent/) reason="broadcast_timeout"
+          if ($1 ~ /^[0-9.]+$/) print $1, reason
+          else print "unknown", reason
+        }'
+    }
+    for dim in 1080x2280 1768x2208 832x2268; do
+      # am instrument starts a new target process. Unbind the old test service first,
+      # otherwise a second "enabled=1" is a no-op and that process gets no binder.
+      if [[ "$dim" != 1080* ]]; then
+        adb shell settings delete secure enabled_accessibility_services
+        adb shell settings put secure accessibility_enabled 0
+        adb shell settings get secure accessibility_enabled | tr -d '\r' | grep -Fx 0
+      fi
+      adb shell wm size "$dim"
+      hole=yes
+      if [[ "$dim" == 1080* ]]; then
+        hole=no
+      else
+        stage "system-hole-$dim"
+        cutout=com.android.internal.display.cutout.emulation.hole
+        adb shell cmd overlay enable-exclusive --category "$cutout"
+        adb shell cmd overlay list | grep -F "[x] $cutout"
+      fi
+      sleep 2
+      adb shell wm size | tr -d '\r' | tee "$report/$dim-size.txt"
+      grep -Fx "Override size: $dim" "$report/$dim-size.txt"
+      dest="$report/$dim"
+      mkdir -p "$dest"
+      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+        adb shell run-as "$pkg" rm -f "files/$label.png" "files/$label.txt"
+      done
+      adb shell rm -f /sdcard/clip.mp4
+      # Keep screenshots and window coordinates at full resolution. Avoid a simultaneous
+      # software encode at 1768x2208 on the same two cores as the instrumented application.
+      case "$dim" in
+        1080*) video=540x1140 ;;
+        1768*) video=884x1104 ;;
+        832*) video=416x1134 ;;
+      esac
+      stage "overlay-$dim"
+      overlay_anrs > "$dest/anr-before.txt"
+      adb shell screenrecord --size "$video" --bit-rate 3000000 --time-limit 90 /sdcard/clip.mp4 &
+      recorder=$!
+      adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
+      if ! grep -q 'result=OK' "$dest/result.txt"; then
+        echo "::error::overlay-$dim instrument did not finish normally"
+        failures=1
+        # Framework exit classification only. No package data, raw log lines or crash messages.
+        adb shell dumpsys activity exit-info "$pkg" | grep -Eo 'reason=[0-9]+ *\([a-zA-Z_ ]+\)' \
+          | head -3 | tee "$dest/exit-reasons.txt" || true
+        adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
+      fi
+      overlay_anrs > "$dest/anr-after.txt"
+      if ! cmp -s "$dest/anr-before.txt" "$dest/anr-after.txt"; then
+        failures=1
+        echo "::error::ANR during overlay-$dim"
+        cat "$dest/anr-after.txt"
+      fi
+      # SIGINT finalizes the recording. The first launch can spend 30s in translation alone.
+      adb shell pkill -2 -x screenrecord || true
+      wait "$recorder"
+      adb pull /sdcard/clip.mp4 "$dest/"
+      ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
+      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+        for ext in txt png; do
+          if adb shell run-as "$pkg" test -f "files/$label.$ext"; then
+            adb exec-out run-as "$pkg" cat "files/$label.$ext" > "$dest/$label.$ext"
+          fi
+        done
+      done
+      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+        if [[ ! -s "$dest/$label.png" || ! -s "$dest/$label.txt" ]]; then
+          echo "::error::overlay-$dim missing evidence for $label"
+          failures=1
+        fi
+      done
+    done
+    exit "$failures" ;;
+  pages)
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt"
+    # Do not pass quoted shell expressions through multiple adb/run-as shells.
+    adb shell run-as "$pkg" ls files | tr -d '\r' > "$RUNNER_TEMP/files"
+    mkdir -p "$report/pages"
+    while read -r entry; do
+      [[ "$entry" =~ ^(page-[0-9]+|failed-ready)-[A-Za-z0-9_]+\.(png|txt)$ ]] || continue
+      adb exec-out run-as "$pkg" cat "files/$entry" > "$report/pages/$entry"
+    done < "$RUNNER_TEMP/files"
+    grep -q 'result=OK' "$report/result.txt"
+    python3 - "$report" <<'PYTHON'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+names = re.findall(r"page=(\d+) ([A-Za-z0-9_]+)", (root / "result.txt").read_text())
+assert len(set(names)) == len(names) >= 57
+statuses = (root / "result.txt").read_text()
+exits = re.findall(r"back=(\d+) finishing=", statuses)
+assert exits == [i for i, route in names if route != "Home"], "missing or repeated Back evidence"
+ready = re.findall(r"ready=([A-Za-z0-9_]+)", statuses)
+assert ready == ["Home", "Settings", "AppearanceSettings", "Terminal"], "missing foreground page evidence"
+for number, route in names:
+    image = root / "pages" / f"page-{number}-{route}.png"
+    bounds = image.with_suffix(".txt")
+    assert bounds.is_file() and bounds.stat().st_size > 0, bounds.name
+    assert image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), image.name
+print("PNG frames:", len(names))
+PYTHON
+    ;;
+  recovery)
+    stage upgrade-old
+    adb install -t old/app/build/outputs/apk/debug/*.apk
+    adb install -t old/app/build/outputs/apk/androidTest/debug/*.apk
+    driver() {
+      adb shell am instrument -w -e suite "$1" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/$1.txt" | grep 'result=OK'
+    }
+    driver seed
+    stage upgrade-new
+    adb install -r -t "$1"
+    adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
+    driver verify
+    mv "$report/verify.txt" "$report/after-upgrade.txt"
+    stage process-loss
+    adb shell am start -W -n "$component"
+    sleep 2
+    adb shell input keyevent HOME
+    previous=$(adb shell pidof "$pkg" | tr -d '\r')
+    [[ "$previous" =~ ^[1-9][0-9]*$ ]]
+    # Only the debug app on this disposable device. am kill skips foreground services.
+    name=$(adb exec-out run-as "$pkg" cat "/proc/$previous/cmdline" | tr '\000' '\n' | sed -n '1p')
+    [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+    stage "process-loss-signal-$previous"
+    adb shell run-as "$pkg" kill -9 "$previous"
+    for n in {1..25}; do
+      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]] && break
+      sleep 0.2
+    done
+    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]]
+    stage process-loss-confirmed
+    sleep 2
+    if adb shell pidof "$pkg"; then stage unexpected-restart; exit 1; fi
+    stage relaunch-after-loss
+    adb shell am start -W -n "$component"
+    sleep 3
+    adb exec-out screencap -p > "$report/recovery.png"
+    driver verify
+    # Synthetic checkpoints only, on this disposable debug emulator. Require the instrumentation
+    # process to be alive with a committed event before each loss. Never kill the service or host.
+    for kind in lossTool lossText; do
+      stage "checkpoint-$kind"
+      adb shell run-as "$pkg" rm -f "files/$kind.ready"
+      adb shell am instrument -w -e suite "$kind" "$pkg.test/io.github.mangi.eta.SmokeDriver" > "$report/$kind.txt" &
+      session=$!
+      for n in {1..120}; do
+        owner=$(adb exec-out run-as "$pkg" cat "files/$kind.ready" 2>/dev/null || true)
+        [[ "$owner" =~ ^[1-9][0-9]*$ ]] && break
+        kill -0 "$session"
+        sleep 0.25
+      done
+      [[ "$owner" =~ ^[1-9][0-9]*$ && "$(adb shell pidof "$pkg" | tr -d '\r')" == "$owner" ]]
+      name=$(adb exec-out run-as "$pkg" cat "/proc/$owner/cmdline" | tr '\000' '\n' | sed -n '1p')
+      [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+      adb shell run-as "$pkg" kill -9 "$owner"
+      wait "$session" || true
+      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$owner" ]]
+      adb shell am start -W -n "$component"
+      sleep 4
+      adb exec-out screencap -p > "$report/$kind.png"
+    done
+    stage verify-checkpoints
+    driver lossVerify
+    driver verify ;;
+  stress)
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage stress-prepare
+    adb shell cmd package compile -m speed -f "$pkg" | grep -i success
+    adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
+    adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt"
+    adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt"
+    failed=0
+    grep -q 'result=OK' "$report/rounds.txt" || failed=1
+    fresh_device() {
+      # The previous seed is already red. Never replay it, or reuse a dead device for the next.
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      export ANDROID_AVD_HOME="$RUNNER_TEMP/stress-$seed"
+      cp -a --sparse=always "$cache" "$ANDROID_AVD_HOME" || return 1
+      sed -i "s|$cache|$ANDROID_AVD_HOME|g" "$ANDROID_AVD_HOME/eta_smoke.ini" || return 1
+      "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
+        -no-boot-anim -snapshot pristine -no-snapshot-save -gpu swiftshader_indirect -accel on \
+        > "$RUNNER_TEMP/stress-$seed.log" 2>&1 &
+      pid=$!
+      timeout 180 adb wait-for-device || return 1
+      timeout 120 adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done' || return 1
+      adb shell wm dismiss-keyguard || return 1
+      adb shell cmd connectivity airplane-mode enable || return 1
+      adb install -t "$1" || return 1
+    }
+    for seed in 361 362 363 364 365 366 367 368 369 370; do
+      stage "monkey-$seed"
+      dest="$report/seed-$seed.txt"
+      if ! timeout 10 adb get-state 2>/dev/null | grep -qx device; then
+        failed=1
+        stage "offline-before-$seed"
+        fresh_device "$1" || { echo "UNEXECUTED: offline" > "$dest"; continue; }
+      fi
+      adb shell pm clear "$pkg" || { failed=1; echo "UNEXECUTED: clear failed" > "$dest"; continue; }
+      start=$SECONDS
+      rc=0
+      # Monkey counts gesture sub-events too. 6000 ran out in 153-219s even at 100ms throttle.
+      # Host timeout has a well-defined 124 exit code. Disable device-wide keys and switches.
+      timeout -k 10 300 adb shell "monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 100000" \
+        > "$RUNNER_TEMP/monkey" 2>&1 || rc=$?
+      elapsed=$((SECONDS - start))
+      if (( rc == 124 )); then
+        timeout 10 adb shell 'for p in $(pidof com.android.commands.monkey); do kill "$p"; done' || failed=1
+      fi
+      printf 'seed=%d rc=%d elapsed=%d\n' "$seed" "$rc" "$elapsed" > "$dest"
+      # Keep a short run or an unexpected exit red even if there is no crash text.
+      if (( elapsed < 300 || rc != 124 )); then
+        failed=1
+        echo "::error::seed $seed incomplete (rc=$rc elapsed=$elapsed)"
+        timeout 10 adb get-state 2>/dev/null | grep -Ex 'device|offline' >> "$dest" || echo "disconnected" >> "$dest"
+      fi
+      if grep -Eq 'CRASH: |ANR in |NOT RESPONDING|Monkey aborted' "$RUNNER_TEMP/monkey"; then
+        failed=1
+        echo "CRASH_OR_ANR" >> "$dest"
+        adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -12 >> "$dest" || true
+      fi
+    done
+    exit "$failed" ;;
+  profile)
+    stage profile
+    for mode in collect none bundled; do
+      class=ChatBenchmark
+      if [[ "$mode" == collect ]]; then class=ChatBaselineProfile; fi
+      stage "profile-$mode"
+      mkdir -p "$report/$mode"
+      if ! ./gradlew -I "$RUNNER_TEMP/eta-plugin.gradle" -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
+        "-Pandroid.testInstrumentationRunnerArguments.profile=$mode" \
+        -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR \
+        :macrobenchmark:connectedBenchmarkAndroidTest; then
+        # The runner only prints a link to a transient HTML file. Preserve class and frame, never page data.
+        python3 etax/engine/smoke/profile_failure.py macrobenchmark/build/outputs \
+          | tee "$report/$mode/failure.txt"
+        exit 1
+      fi
+      find macrobenchmark/build/outputs/connected_android_test_additional_output -type f \
+        \( -name '*baseline-prof.txt' -o -name '*benchmarkData.json' \) -exec cp {} "$report/$mode/" \;
+      test -n "$(ls -A "$report/$mode")"
+    done
+    python3 macrobenchmark/tools/profile_summary.py "$report" | tee "$report/comparison.json" ;;
+  *) exit 64 ;;
+esac

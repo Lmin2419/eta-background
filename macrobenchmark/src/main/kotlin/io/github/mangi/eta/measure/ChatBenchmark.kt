@@ -3,6 +3,8 @@ package io.github.mangi.eta.measure
 import android.content.ComponentName
 import android.content.Intent
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
@@ -27,7 +29,7 @@ private fun prepareFixture() {
     val intent = Intent().setClassName(target, "io.github.mangi.eta.measure.ChatFixtureActivity")
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     instrumentation.context.startActivity(intent)
-    check(device.wait(Until.hasObject(By.text("500 fixture messages ready")), waitMs))
+    check(device.wait(Until.hasObject(By.text("500 fixture messages ready")), waitMs)) { "SEED_MISSING" }
     device.pressHome()
 }
 
@@ -37,7 +39,7 @@ private fun MacrobenchmarkScope.openConversation() {
         putExtra("io.github.mangi.eta.extra.CONVERSATION_ID", "benchmark-500")
     }
     startActivityAndWait(intent)
-    check(device.wait(Until.hasObject(By.textContains("Benchmark message 499")), waitMs))
+    check(device.wait(Until.hasObject(By.textContains("Benchmark message 499")), waitMs)) { "CHAT_MISSING" }
 }
 
 private fun MacrobenchmarkScope.scrollHistory() {
@@ -51,21 +53,23 @@ private fun MacrobenchmarkScope.scrollHistory() {
 
 @RunWith(AndroidJUnit4::class)
 class ChatBenchmark {
+    private val mode = if (InstrumentationRegistry.getArguments().getString("profile") == "none")
+        CompilationMode.None() else CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require)
     @get:Rule val benchmark = MacrobenchmarkRule()
     @Before fun seed() = prepareFixture()
 
     @Test fun coldStartup() = benchmark.measureRepeated(
-        packageName = target, metrics = listOf(StartupTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(StartupTimingMetric()), iterations = 5,
         startupMode = StartupMode.COLD, setupBlock = { pressHome() },
     ) { startActivityAndWait() }
 
     @Test fun openLongConversation() = benchmark.measureRepeated(
-        packageName = target, metrics = listOf(StartupTimingMetric(), FrameTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(StartupTimingMetric(), FrameTimingMetric()), iterations = 5,
         startupMode = StartupMode.COLD, setupBlock = { pressHome() },
     ) { openConversation() }
 
     @Test fun scrollLongConversation() = benchmark.measureRepeated(
-        packageName = target, metrics = listOf(FrameTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(FrameTimingMetric()), iterations = 5,
         setupBlock = { killProcess(); openConversation() },
     ) { scrollHistory() }
 }
@@ -80,5 +84,20 @@ class ChatBaselineProfile {
         startActivityAndWait()
         openConversation()
         scrollHistory()
+        // A deep-linked conversation uses the chat toolbar. Only the hub has the drawer
+        // and task tab. Exercise the actual back affordance before looking for either.
+        fun open(label: String, reason: String) {
+            checkNotNull(device.wait(Until.findObject(By.desc(label)), waitMs)) { reason }.click()
+            device.waitForIdle()
+        }
+        open("Back", "CHAT_BACK_MISSING")
+        open("Open sidebar", "DRAWER_MISSING")
+        open("Settings", "SETTINGS_MISSING")
+        check(device.wait(Until.hasObject(By.text("Settings")), waitMs)) { "SETTINGS_NOT_OPEN" }
+        device.pressBack()
+        device.waitForIdle()
+        open("Tasks", "TASKS_MISSING")
+        check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }
+        device.waitForIdle()
     }
 }

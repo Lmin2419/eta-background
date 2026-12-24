@@ -1,0 +1,567 @@
+package io.github.mangi.eta
+
+import android.app.*
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.ui.navigation.*
+import io.github.mangi.eta.ui.app.hub.Onboarding
+import androidx.compose.runtime.key
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.WindowManager
+import android.view.WindowInsets
+import android.view.View
+import android.graphics.Color
+import android.content.Intent
+import androidx.activity.compose.setContent
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import io.github.mangi.eta.agent.runtime.TaskPreviewActivity
+import io.github.mangi.eta.ui.MainActivity
+import io.github.mangi.eta.ui.screens.browser.AgentBrowserActivity
+import io.github.mangi.eta.ui.app.*
+import io.github.mangi.eta.agent.overlay.*
+import io.github.mangi.eta.data.model.AppearanceSettings
+import java.io.File
+
+/** Installed only on a blank Actions emulator. Images contain synthetic tasks only. */
+class SmokeDriver : Instrumentation() {
+    private lateinit var args: Bundle
+    override fun onCreate(arguments: Bundle) {
+        super.onCreate(arguments)
+        args = arguments
+        start()
+    }
+    @Volatile private lateinit var host: MainActivity
+    @Volatile private var browser: AgentBrowserActivity? = null
+    @Volatile private var preview: TaskPreviewActivity? = null
+    override fun callActivityOnDestroy(activity: Activity) {
+        super.callActivityOnDestroy(activity)
+        if (activity === preview) preview = null
+        if (browser === activity) browser = null
+    }
+
+    private fun waitBrowser(visible: Boolean) {
+        val until = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < until) {
+            waitForIdleSync()
+            val active = browser
+            if (visible && active?.hasWindowFocus() == true) return
+            if (!visible && active == null && host.hasWindowFocus()) return
+            SystemClock.sleep(50)
+        }
+        sendStatus(1, Bundle().apply {
+            putString("browserTimeout", "expectedOpen=$visible browserAlive=" + (browser != null) +
+                " hostFocused=" + host.hasWindowFocus() + " hostDestroyed=" + host.isDestroyed)
+        })
+        error("Browser activity did not change state")
+    }
+
+    private fun closeBrowser() {
+        waitBrowser(true)
+        // Focus may be in WebView/IME. Dispatch to the exact resumed Activity being measured.
+        val target = checkNotNull(browser)
+        runOnMainSync {
+            check(target.hasWindowFocus() && !target.isFinishing)
+            target.onBackPressedDispatcher.onBackPressed()
+        }
+        waitBrowser(false)
+        check(target.isDestroyed)
+    }
+
+    override fun callActivityOnResume(activity: Activity) {
+        super.callActivityOnResume(activity)
+        if (activity is TaskPreviewActivity) preview = activity
+        if (activity is MainActivity) host = activity
+        if (activity is AgentBrowserActivity) browser = activity
+    }
+    private fun resumePageHost() {
+        waitForIdleSync()
+        if (host.isDestroyed || host.isFinishing || !host.lifecycle.currentState
+                .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            host = startActivitySync(Intent(targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
+            waitForIdleSync()
+        }
+        check(!host.isDestroyed && !host.isFinishing)
+    }
+
+    private fun awaitScaledHost(old: MainActivity) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync()
+            val current = host
+            if (current !== old && !current.isDestroyed && !current.isFinishing &&
+                current.resources.configuration.fontScale == 2f) return
+            SystemClock.sleep(50)
+        }
+        error("Expected resumed activity at 200%")
+    }
+    override fun onStart() {
+        try {
+            check(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.MODEL.contains("sdk"))
+            host = startActivitySync(Intent(targetContext, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
+            when (args.getString("suite")) {
+                "overlay" -> overlay()
+                "pages" -> pages()
+                "stress" -> stress()
+                "seed", "verify" -> upgrade(args.getString("suite") == "seed")
+                "lossTool", "lossText", "lossVerify" -> recoverySmoke(host.application, args.getString("suite")!!)
+                else -> error("unknown suite")
+            }
+            finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
+        } catch (e: Throwable) {
+            finish(Activity.RESULT_CANCELED, Bundle().apply {
+                putString("failure", e.javaClass.simpleName)
+                val frames = e.stackTrace.filter { it.className.startsWith("io.github.mangi.eta.") }
+                putString("frames", frames.take(4).joinToString { it.fileName.orEmpty() + ":" + it.lineNumber })
+            })
+        }
+    }
+    // Instrumentation otherwise disables the accessibility overlay we are testing.
+    private val driver by lazy { getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES) }
+    private fun snap(label: String) {
+        val bitmap = checkNotNull(driver.takeScreenshot())
+        File(targetContext.filesDir, "$label.png").outputStream().use {
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))
+        }
+        bitmap.recycle()
+        driver.executeShellCommand("dumpsys window windows").let {
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(it).bufferedReader().useLines { lines ->
+                File(targetContext.filesDir, "$label.txt").writeText(lines.filter { l ->
+                    l.contains("mFrame=") || l.contains(" mWindowFrames=") || l.contains("Frames: parent=")
+                }.joinToString("\n"))
+            }
+        }
+    }
+    private fun command(cmd: String) {
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(driver.executeShellCommand(cmd)).use { it.readBytes() }
+    }
+    private fun seedConversations() {
+        val app = host.application
+        val a = io.github.mangi.eta.ui.model.AgentChatHomeUiState(messages = listOf(
+            io.github.mangi.eta.ui.model.UserMessageUi("u1", "帮我查一下明天的天气"),
+            io.github.mangi.eta.ui.model.AgentMessageUi("a1", "明天多云转晴，最高 18 度。\n\n- 早上带件外套\n- 下午适合出门"),
+            io.github.mangi.eta.ui.model.UserMessageUi("u2", "再写一段 Kotlin 示例"),
+            io.github.mangi.eta.ui.model.AgentMessageUi("a2", "```kotlin\nfun main() = println(\"hi\")\n```"),
+        ), input = "", isStreaming = false, thinkingEnabled = false)
+        val b = a.copy(messages = listOf(io.github.mangi.eta.ui.model.UserMessageUi("b1", "旅行行程规划")))
+        kotlinx.coroutines.runBlocking {
+            AgentConversationStore.save(app, "crawl-a", mapOf("crawl-a" to a, "crawl-b" to b),
+                mapOf("crawl-a" to "明天的天气", "crawl-b" to "旅行行程"), mapOf("crawl-a" to 2L, "crawl-b" to 1L))
+        }
+    }
+
+    private fun upgrade(seed: Boolean) {
+        val app = host.application
+        // Binding context only: no importing, replacing, or reseeding on the new app.
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
+        val settings = app.getSharedPreferences("eta_hub",0)
+        if (seed) {
+            seedConversations()
+            check(settings.edit().putBoolean(Onboarding.PREF_SEEN,true).commit())
+        }
+        kotlinx.coroutines.runBlocking {
+            if (seed) {
+                io.github.mangi.eta.data.repository.CharacterRepository.create(
+                    io.github.mangi.eta.agent.roleplay.CharacterCardCodec.create("Offline36"))
+                io.github.mangi.eta.data.repository.ScheduledTaskRepository.saveTask(
+                    io.github.mangi.eta.data.model.ScheduledTask("upgrade","Offline36","Demo",enabled=false))
+                io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged()
+                val ids = io.github.mangi.eta.data.repository.ProviderRepository.allProviders().map { it.id }.toSet()
+                check(ids.isNotEmpty() && settings.edit().putStringSet("smokeIds",ids).commit())
+            }
+            check(settings.getBoolean(Onboarding.PREF_SEEN,false))
+            check(io.github.mangi.eta.data.repository.CharacterRepository.list().any { it.card.name == "Offline36" })
+            check(io.github.mangi.eta.data.repository.ScheduledTaskRepository.getTask("upgrade")?.enabled == false)
+            check(settings.getBoolean(Onboarding.PREF_SEEN, false))
+            val before = checkNotNull(settings.getStringSet("smokeIds",null))
+            check(io.github.mangi.eta.data.repository.ProviderRepository.allProviders().map { it.id }.containsAll(before))
+            check(AgentConversationStore.loadAllMessages(app,"crawl-a").size == 4)
+            check(AgentConversationStore.loadAllMessages(app,"crawl-b").size == 1)
+        }
+    }
+    // Real secure, non-focusable window. Do not require a live model, engine or a user's task.
+    private fun exercisePreview(step: Int) {
+        // Use the resumed host as caller. A separate task with empty affinity may return to
+        // the launcher on finish, masking whether this particular window was actually removed.
+        runOnMainSync {
+            check(preview == null && host.hasWindowFocus())
+            host.startActivity(Intent(host, TaskPreviewActivity::class.java)
+                .putExtra("run_id", "synthetic-$step")
+                .putExtra("package", targetContext.packageName))
+        }
+        val opening = SystemClock.uptimeMillis() + 10_000
+        var attached = false
+        while (!attached && SystemClock.uptimeMillis() < opening) {
+            waitForIdleSync()
+            runOnMainSync { attached = preview?.window?.peekDecorView()?.isAttachedToWindow == true }
+            if (!attached) SystemClock.sleep(50)
+        }
+        val target = checkNotNull(preview)
+        runOnMainSync {
+            check(preview === target && !target.isFinishing)
+            check(target.window.decorView.isAttachedToWindow)
+            check(target.window.attributes.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
+            target.finish()
+        }
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while ((preview != null || !host.hasWindowFocus()) && SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync()
+            SystemClock.sleep(50)
+        }
+        runOnMainSync {
+            val detached = !target.window.decorView.isAttachedToWindow
+            sendStatus(1, Bundle().apply {
+                putString("previewClosed", "round=$step released=${preview == null} destroyed=${target.isDestroyed} detached=$detached hostFocused=${host.hasWindowFocus()}")
+            })
+            check(preview == null && target.isDestroyed && detached && host.hasWindowFocus())
+        }
+    }
+
+    private fun stress() {
+        val app = host.application
+        check(app.getSharedPreferences("eta_hub", 0).edit().putBoolean(Onboarding.PREF_SEEN, true).commit())
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.McpServerRepository.init(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
+        seedConversations()
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
+        fun sample(name: String): Int {
+            var result = -1
+            var types = ""
+            runOnMainSync {
+                val windows = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                    .filter { it.isAttachedToWindow }
+                result = windows.size
+                types = windows.groupingBy {
+                    val type = (it.layoutParams as? WindowManager.LayoutParams)?.type
+                    // Never record titles, navigation data or URLs. Associate the root with
+                    // its actual Activity, including instances other than the current one.
+                    val owner = generateSequence(it.context) { context ->
+                        (context as? android.content.ContextWrapper)?.baseContext
+                    }.take(12).filterIsInstance<Activity>().firstOrNull()
+                    val kind = when (owner) {
+                        is AgentBrowserActivity -> "browser"
+                        is TaskPreviewActivity -> "preview"
+                        is MainActivity -> "host"
+                        else -> "other"
+                    }
+                    it.javaClass.simpleName + "@" + type + "-" + kind
+                }.eachCount().toString()
+            }
+            val stats = android.os.Debug.MemoryInfo()
+            android.os.Debug.getMemoryInfo(stats)
+            File(targetContext.filesDir, "retained.txt").appendText("$name windows=$result pssKb="+stats.totalPss+" native="+android.os.Debug.getNativeHeapAllocatedSize()+" $types\n")
+            return result
+        }
+        runOnMainSync { host.setContent { } }
+        waitForIdleSync()
+        SystemClock.sleep(1000)
+        fun heap(label: String) {
+            // Analyze only aggregate counts here. A raw heap never leaves the sandbox.
+            val dump = File.createTempFile("synthetic-", ".hprof", targetContext.cacheDir)
+            try {
+                android.os.Debug.dumpHprofData(dump.absolutePath)
+                check(dump.length() > 0)
+                val runtime = Runtime.getRuntime()
+                val used = runtime.totalMemory() - runtime.freeMemory()
+                File(targetContext.filesDir, "retained.txt").appendText(
+                    "$label hprofBytes=" + dump.length() + " usedBytes=$used\n")
+            } finally {
+                check(dump.delete() || !dump.exists())
+            }
+        }
+        heap("before")
+        val before = sample("before")
+        repeat(30) { step ->
+            for (route in listOf(AppRoute.Home, AppRoute.Browser(), AppRoute.Terminal)) {
+                if (route is AppRoute.Browser) {
+                    // The app opens a native Activity directly. The restored-route bridge
+                    // immediately removes itself from the back stack and cannot be reused
+                    // as the trigger for 30 consecutive launches from a retained host.
+                    check(browser == null && host.hasWindowFocus())
+                    runOnMainSync {
+                        host.startActivity(AgentBrowserActivity.createIntent(host, route.sessionKey))
+                    }
+                    waitBrowser(true)
+                    val opened = checkNotNull(browser)
+                    runOnMainSync { check(opened.window.decorView.isAttachedToWindow) }
+                    check(sample("round=$step browser-open") > before)
+                    closeBrowser()
+                    runOnMainSync { check(!opened.window.decorView.isAttachedToWindow) }
+                } else {
+                    runOnMainSync {
+                        host.setContent { key(step, route) {
+                            AgentAppTheme(AppearanceSettings(),true) {
+                                AgentAppRoot(initialRoute = route, requestedConversationId = if (route == AppRoute.Home) "crawl-a" else null)
+                            }
+                        } }
+                    }
+                    waitForIdleSync()
+                    SystemClock.sleep(800)
+                }
+                runOnMainSync { host.setContent { } }
+                waitForIdleSync()
+                SystemClock.sleep(150)
+                sample("round=$step " + route.javaClass.simpleName)
+            }
+            exercisePreview(step)
+            sample("round=$step Preview")
+        }
+        SystemClock.sleep(1000)
+        heap("after")
+        check(sample("after") == before)
+        check(browser == null)
+        check(host.hasWindowFocus())
+    }
+    /** Wait out the rotation / resize before putting a probe into the resumed activity. */
+    private fun awaitPageWindow(index: Int) {
+        val deadline = SystemClock.uptimeMillis() + 15_000
+        var previous: MainActivity? = null
+        var stable = 0
+        while (SystemClock.uptimeMillis() < deadline) {
+            waitForIdleSync()
+            runOnMainSync {
+                val active = host
+                val decor = active.window.decorView
+                val bounds = active.windowManager.currentWindowMetrics.bounds
+                val landscape = index in 28..35
+                val ready = !active.isFinishing && !active.isDestroyed && active.hasWindowFocus() &&
+                    decor.width == bounds.width() && decor.height == bounds.height() &&
+                    (decor.width > decor.height) == landscape && decor.width != decor.height &&
+                    (index < 44 || decor.width == 1768)
+                stable = if (ready && previous === active) stable + 1 else 0
+                previous = active
+            }
+            if (stable >= 4) return
+            SystemClock.sleep(100)
+        }
+        error("Page window did not settle at probe $index")
+    }
+
+    /** Only inspect the synthetic page. Do not export the node tree or title text. */
+    private fun awaitPageContent(route: AppRoute) {
+        val expected = host.getString(when (route) {
+            AppRoute.Home -> R.string.hub_tab_chat
+            AppRoute.Settings -> R.string.hub_me_default_model
+            AppRoute.AppearanceSettings -> R.string.appearance_group_color
+            AppRoute.Terminal -> R.string.route_terminal
+            else -> return
+        })
+        val deadline = SystemClock.uptimeMillis() + 12_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            val root = driver.rootInActiveWindow
+            if (root != null && root.packageName == targetContext.packageName &&
+                root.findAccessibilityNodeInfosByText(expected).any {
+                    it.isVisibleToUser && (it.text?.contains(expected, true) == true ||
+                        it.contentDescription?.contains(expected, true) == true)
+                }) {
+                sendStatus(1, Bundle().apply { putString("ready", route.javaClass.simpleName) })
+                return
+            }
+            SystemClock.sleep(100)
+        }
+        snap("failed-ready-" + route.javaClass.simpleName)
+        error("Expected page content missing for " + route.javaClass.simpleName)
+    }
+
+    private fun pages() {
+        val app = host.application
+        app.getSharedPreferences("eta_hub",0).edit().putBoolean(Onboarding.PREF_SEEN,true).commit()
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.McpServerRepository.init(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
+        seedConversations()
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
+        val routes = kotlinx.coroutines.runBlocking {
+            val role = io.github.mangi.eta.data.repository.CharacterRepository.create(
+                io.github.mangi.eta.agent.roleplay.CharacterCardCodec.create("观测员"))
+            val server = io.github.mangi.eta.data.repository.McpServerRepository.add(
+                io.github.mangi.eta.data.model.McpServerSetting("crawl", "本地天气示例", "https://weather.invalid", enabled = false), "")
+            val task = io.github.mangi.eta.data.model.ScheduledTask("crawl", "整理每周笔记", "汇总本周的记录", enabled = false)
+            io.github.mangi.eta.data.repository.ScheduledTaskRepository.saveTask(task)
+            io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged()
+            val provider = io.github.mangi.eta.data.repository.ProviderRepository.allProviders().first()
+            val catalog = io.github.mangi.eta.data.repository.CommunityCatalogRepository.loadLocal(app).providers.first()
+            arrayOf(AppRoute.CharacterDetail(role.id), AppRoute.CharacterEditor(role.id), AppRoute.CharacterMemory(role.id),
+                AppRoute.ScheduledTaskDetail(task.id), AppRoute.ScheduledTaskEditor(taskId = task.id),
+                AppRoute.McpServerDetail(server.id), AppRoute.ModelProviderDetail(provider.id),
+                AppRoute.CommunityCatalogProvider(catalog.id))
+        }
+
+        val pages = listOf(AppRoute.Home, AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
+        AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
+        AppRoute.ModelProviderNew(NewProviderType.Anthropic), AppRoute.ModelProviderNew(NewProviderType.Gemini),
+        AppRoute.ModelProviderNew(NewProviderType.Custom),
+        AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,
+        AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings,
+            AppRoute.Tools, AppRoute.WebToolsSettings, AppRoute.McpServers,
+        AppRoute.Subagents, AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety, AppRoute.ActionTimeline,
+        AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.Usage, AppRoute.DataBackup,
+            AppRoute.SpeechSettings, AppRoute.SpeechRecognition,
+        AppRoute.SpeechSynthesis, AppRoute.SpeechOss, AppRoute.DesktopSessions, AppRoute.DesktopSchedules,
+        AppRoute.DesktopBridgeSettings, AppRoute.DesktopChat("crawl"),
+            AppRoute.Terminal, AppRoute.LinuxFiles("debian"),
+        AppRoute.CommonTasks, AppRoute.Browser(),
+            AppRoute.Tasks(), AppRoute.ScheduledTasks,
+        AppRoute.ScheduledTaskEditor(), AppRoute.Skills, AppRoute.Memory, AppRoute.Characters, AppRoute.CharacterEditor(),
+        AppRoute.CharacterPersona, AppRoute.ImageGenGallery, AppRoute.ImageGenSettings, AppRoute.LinuxEnvironment,
+        AppRoute.SharedFolders, AppRoute.Workspace, AppRoute.Onboarding) + routes.toList() +
+            io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }
+        check(pages.size >= 57)
+        for ((i, route) in pages.withIndex()) {
+            // A previous root destination can exit the activity on Back. Start the next
+            // independent probe only after the new host is resumed, never on a dead view.
+            resumePageHost()
+            sendStatus(1, Bundle().apply { putString("page", "$i " + route.javaClass.simpleName) })
+            when (i) {
+                10 -> command("cmd uimode night yes")
+                20 -> {
+                    // fontScale is intentionally absent from MainActivity.configChanges.
+                    val old = host
+                    command("settings put system font_scale 2.0")
+                    awaitScaledHost(old)
+                }
+                28 -> command("wm user-rotation lock 1")
+                36 -> command("wm user-rotation lock 0")
+                44 -> command("wm size 1768x2208")
+            }
+            if (i == 0 || i == 10 || i == 20 || i == 28 || i == 36 || i == 44) awaitPageWindow(i)
+            runOnMainSync {
+                host.setContent {
+                    key(i) { AgentAppTheme(AppearanceSettings(), true) {
+                        AgentAppRoot(initialRoute = route)
+                    } }
+                }
+            }
+            waitForIdleSync()
+            SystemClock.sleep(1300)
+            check(!host.isFinishing && !host.isDestroyed)
+            if (route is AppRoute.Browser) waitBrowser(true) else awaitPageContent(route)
+            snap("page-$i-" + route.javaClass.simpleName)
+            if (route != AppRoute.Home) {
+                if (route is AppRoute.Browser) closeBrowser()
+                else runOnMainSync { host.onBackPressedDispatcher.onBackPressed() }
+                waitForIdleSync()
+                sendStatus(1, Bundle().apply { putString("back", "$i finishing=" + host.isFinishing) })
+            }
+            SystemClock.sleep(500)
+        }
+    }
+    private fun overlay() {
+        lateinit var view: ComposeView
+        lateinit var capsule: DesktopCapsuleWindow
+        val taps = java.util.concurrent.atomic.AtomicInteger()
+        val island = args.getString("cutout") == "yes"
+        if (island) {
+            command("settings put secure enabled_accessibility_services " +
+                targetContext.packageName + "/io.github.mangi.eta.agent.accessibility.AgentAccessibilityService")
+            command("settings put secure accessibility_enabled 1")
+            val until = SystemClock.uptimeMillis() + 12000
+            while (AgentAccessibilityService.current() == null && SystemClock.uptimeMillis() < until) {
+                SystemClock.sleep(100)
+            }
+        }
+        val windowHost = if (island) checkNotNull(AgentAccessibilityService.current()) else host
+        val wm = checkNotNull(windowHost.getSystemService(WindowManager::class.java))
+        val type = if (island) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+            else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        var tapOffset = 0
+        runOnMainSync {
+            host.setContentView(View(host).apply { setBackgroundColor(Color.WHITE); setOnClickListener { taps.incrementAndGet() } })
+            if (island) {
+                val screen = checkNotNull(CameraHoles.screen(windowHost))
+                val detected = CameraHoles.detected(windowHost, screen)
+                val native = CapsulePlacement.resolve(windowHost, wm, type).island
+                sendStatus(1, Bundle().apply {
+                    putString("cutout", "screen=$screen detected=$detected nativeIsland=" + (native != null))
+                })
+                if (native == null) {
+                    // AOSP's corner hole cannot fit both wings. Exercise the separate user calibration path.
+                    // Do not label the corrected run as a native center-hole detection.
+                    check(windowHost.getSystemService(android.hardware.display.DisplayManager::class.java)
+                        ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.cutout != null)
+                    val calibrated = CameraHole.guess(screen.size, windowHost.resources.displayMetrics.density)
+                    check(CameraHoles.save(screen, calibrated))
+                    sendStatus(1, Bundle().apply { putString("calibrated", calibrated.encode()) })
+                }
+                val plan = checkNotNull(CapsulePlacement.resolve(windowHost, wm, type).island)
+                check(plan.top + plan.dropTop >= CapsulePlacement.statusBarHeight(wm, plan.density))
+                // Aim for the left wing, never the physical camera or the transparent window margin.
+                tapOffset = plan.holeX - plan.gap / 2 - plan.wing(0) / 2
+            }
+            capsule = DesktopCapsuleWindow(windowHost, wm, type,
+                createView = { context, body ->
+                    ComposeView(context).also {
+                        view = it
+                        it.setViewTreeLifecycleOwner(host)
+                        it.setViewTreeViewModelStoreOwner(host)
+                        it.setViewTreeSavedStateRegistryOwner(host)
+                        it.setContent { AgentAppTheme(AppearanceSettings(),false) { body() } }
+                    }
+                }, onOpen = {})
+            capsule.update(listOf(DesktopCapsuleTask("demo","Offline task")))
+        }
+        fun at(label: String): Int {
+            SystemClock.sleep(900)
+            var fits = false
+            runOnMainSync {
+                val loc = IntArray(2)
+                view.getLocationOnScreen(loc)
+                val bounds = host.windowManager.currentWindowMetrics.bounds
+                val rect = android.graphics.Rect(loc[0], loc[1], loc[0] + view.width, loc[1] + view.height)
+                fits = capsule.showing && view.isAttachedToWindow && bounds.contains(rect)
+                sendStatus(1, Bundle().apply { putString("geometry", "$label $rect / $bounds") })
+            }
+            snap(label)
+            check(fits)
+            return view.height
+        }
+        val start = at("appear")
+        val point = IntArray(2)
+        runOnMainSync { view.getLocationOnScreen(point) }
+        fun tap() = command("input tap " + (point[0]+view.width/2+tapOffset) + " " + (point[1]+start/2))
+        tap()
+        check(at("expanded") > start)
+        val areas = mutableListOf<Long>()
+        val resize = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            areas.add((r - l).toLong() * (b - t))
+        }
+        runOnMainSync {
+            areas.add(view.width.toLong() * view.height)
+            view.addOnLayoutChangeListener(resize)
+        }
+        command("input tap 15 " + host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4)
+        SystemClock.sleep(500)
+        var settled = false
+        runOnMainSync {
+            view.removeOnLayoutChangeListener(resize)
+            settled = view.height <= start && areas.zipWithNext().all { (a, b) -> a >= b }
+        }
+        sendStatus(1, Bundle().apply { putString("shrink", "areas=$areas settled500=$settled") })
+        check(at("collapsed") <= start && settled && taps.get() == 1)
+        runOnMainSync { host.window.insetsController?.hide(WindowInsets.Type.statusBars()) }
+        // The production watcher samples once per second then settles and tucks the window to 1px.
+        SystemClock.sleep(2200)
+        snap("fullscreen")
+        check(view.height <= 1)
+        runOnMainSync { host.window.insetsController?.show(WindowInsets.Type.statusBars()) }
+        SystemClock.sleep(1000)
+        check(at("restored") == start)
+        for (rotation in listOf(1,0)) {
+            command("wm user-rotation lock $rotation")
+            SystemClock.sleep(900)
+            runOnMainSync { capsule.refit() }
+            at("rotate$rotation")
+        }
+        runOnMainSync { capsule.update(emptyList()) }
+        SystemClock.sleep(500)
+        check(!view.isAttachedToWindow)
+        snap("finished")
+    }
+}

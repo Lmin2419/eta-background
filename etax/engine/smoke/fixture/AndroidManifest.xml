@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.mangi.etax.smoke">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <application
+        android:allowBackup="false"
+        android:label="Eta Smoke"
+        android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+
+        <!-- 不要声明 android:configChanges，必须让 display 变更触发重建 -->
+        <activity
+            android:name=".SmokeActivity"
+            android:exported="true"
+            android:label="Eta Smoke"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

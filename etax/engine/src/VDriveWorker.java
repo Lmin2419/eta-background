@@ -1903,15 +1903,8 @@ class VDriveWorker implements VDrive.Worker {
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", 0)); // A short injected hold is still a tap, not ACTION_LONG_CLICK.
         if (a != null && a.optBoolean("ok")) {
-            if (nodeClickIgnored(a)) {
-                // Self-drawn controls (map route panels, canvas lists) accept ACTION_CLICK and
-                // do nothing. Follow up with a real touch at the same point; text fields stay
-                // node-only so the user's keyboard is not pulled to the hidden display.
-                injectTouch(did, x, y, x, y, hold, 0);
-                return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
-                        .put("target", a.optString("target", ""))
-                        .put("viewId", a.optString("viewId", ""));
-            }
+            // Acceptance is final for dispatch. A color-only change or delayed response
+            // may not appear in the tree. The outer evidence check reports uncertainty.
             return new JSONObject().put("ok", true).put("via", "a11y")
                     .put("changed", a.optBoolean("changed", false))
                     .put("target", a.optString("target", ""))
@@ -1921,15 +1914,6 @@ class VDriveWorker implements VDrive.Worker {
         if (stale != null) return stale;
         injectTouch(did, x, y, x, y, hold, 0);
         return new JSONObject().put("ok", true).put("via", "inject");
-    }
-
-    /**
-     * The observer clicked a node but the scene did not change within its window. Older
-     * observers do not report "editable"; without it, keep the node-only behaviour.
-     */
-    static boolean nodeClickIgnored(JSONObject nodeClick) {
-        return nodeClick.optBoolean("ok") && !nodeClick.optBoolean("changed", true)
-                && nodeClick.has("editable") && !nodeClick.optBoolean("editable");
     }
 
     /** Long press: hold the finger down for real, then release. */
@@ -1945,11 +1929,8 @@ class VDriveWorker implements VDrive.Worker {
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", hold));
         if (a != null && a.optBoolean("ok")) {
-            if (nodeClickIgnored(a)) {
-                injectTouch(did, x, y, x, y, hold, 0);
-                return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
-                        .put("holdMs", hold).put("target", a.optString("target", ""));
-            }
+            // Acceptance is final for dispatch. A color-only change or delayed response
+            // may not appear in the tree. The outer evidence check reports uncertainty.
             return new JSONObject().put("ok", true).put("via", "a11y").put("holdMs", hold)
                     .put("changed", a.optBoolean("changed", false))
                     .put("target", a.optString("target", ""));
@@ -3126,7 +3107,17 @@ class VDriveWorker implements VDrive.Worker {
         String code = observed == null ? "" : observed.optString("code");
         if ("STALE_OBSERVATION".equals(code) || "GEOMETRY_CHANGED_DURING_OPERATION".equals(code)
                 || "GEOMETRY_UNAVAILABLE".equals(code) || "INVALID_OBSERVATION".equals(code)) return observed;
-        return ScreenGeometry.check(req.optJSONObject("expectedGeometry"), geometry(did).json());
+        JSONObject invalid = ScreenGeometry.check(req.optJSONObject("expectedGeometry"), geometry(did).json());
+        if (invalid != null) return invalid;
+        if (observed == null) {
+            return fail("ACTION_OUTCOME_UNKNOWN", "节点操作未收到回执，请重新观察，不要重复点击")
+                    .put("operationMayHaveRun", true).put("outcome", "UNKNOWN");
+        }
+        // Fall back only on explicit absence of a matching node. Never replay a possible
+        // side effect, a lost acknowledgement, or a rejection by the progress guard.
+        if (observed.optBoolean("operationMayHaveRun") || observed.optBoolean("accepted")
+                || !"NO_NODE".equals(code)) return observed;
+        return null;
     }
 
     JSONObject preparePointerCoordinates(JSONObject req) throws Exception {
