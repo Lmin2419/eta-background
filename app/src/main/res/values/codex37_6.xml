@@ -4,4 +4,7 @@
     <string name="wake37_side">Advanced features › Side button › Long press › Digital assistant</string>
     <string name="wake37_unverified">Checks show readable settings only. Confirm the physical button yourself. Untested on this phone.</string>
     <string name="wake37_settings">Open settings</string>
+    <string name="wake37_repair">Check the side key at startup</string>
+    <string name="wake37_scope">Restore only a confirmed PANG shortcut reset to its original Xiaomi default. Never switch assistants.</string>
+    <string name="wake37_attention">Check the assistant and side-key settings</string>
 </resources>

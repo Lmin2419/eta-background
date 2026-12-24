@@ -12,4 +12,21 @@ class PowerGuide37Test {
         assertFalse(configured.copy(longPress = "1").mapped)
         assertFalse(configured.copy(overlay = false).overlay)
     }
+
+    @Test fun hyperReclaimsOnlyConfirmedStockResetWithMatchingJournals() {
+        val tick = AssistantTick(1, 1)
+        val base = AssistantBackup(AssistantSnapshot(0, listOf(), mapOf()), profile = AssistantProfile.hyper(null),
+            device = "here", appliedAt = tick, confirmedAt = tick)
+        val stock = "launch_voice_assistant"
+        val shortcut = HyperPowerBackup(HyperPowerSnapshot(0, stock), true, tick, "here")
+        fun plan(original: AssistantBackup = base, old: HyperPowerBackup = shortcut, action: String = stock,
+            held: Boolean = true) = bootPlan(original, old, 0, "here", held, action, true)
+        assertEquals(BootPlan.Repair, plan())
+        assertEquals(BootPlan.RepairedOrIntact, plan(action = HyperPowerContract.ASSISTANT_ACTION))
+        assertEquals(BootPlan.Skip, plan(old = shortcut.copy(device = "other")))
+        assertEquals(BootPlan.Skip, plan(base.copy(appliedAt = null)))
+        assertEquals(BootPlan.Review, plan(action = "camera"))
+        assertEquals(BootPlan.Review, plan(held = false))
+        assertEquals(BootPlan.Review, plan(base.copy(confirmedAt = null)))
+    }
 }

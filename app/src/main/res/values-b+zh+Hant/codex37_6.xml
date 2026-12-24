@@ -4,4 +4,7 @@
     <string name="wake37_side">進階功能 › 側鍵 › 長按 › 數位助理</string>
     <string name="wake37_unverified">勾選只代表可讀設定符合。實際長按效果請自行確認，尚未在這台手機上驗證。</string>
     <string name="wake37_settings">開啟設定</string>
+    <string name="wake37_repair">開機檢查並修復長按設定</string>
+    <string name="wake37_scope">僅修復曾確認成功、被改回小愛預設值的快捷鍵。不會切換預設助理。</string>
+    <string name="wake37_attention">請檢查預設助理與長按設定</string>
 </resources>

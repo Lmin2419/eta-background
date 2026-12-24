@@ -41,6 +41,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.adb.WirelessAdb
 import io.github.mangi.eta.assistant.NativeAssistantSettings
+import io.github.mangi.eta.assistant.powerPrefs
+import io.github.mangi.eta.assistant.AUTO_REPAIR
 import io.github.mangi.eta.assistant.NativeAssistantUiState
 import io.github.mangi.eta.assistant.PowerKeyAdapter
 import io.github.mangi.eta.ui.app.OverlayPermissionSettings
@@ -176,6 +178,19 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
         }
 
         if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
+        if (state.detected == PowerKeyAdapter.HYPEROS) {
+            val prefs = androidx.compose.ui.platform.LocalContext.current.powerPrefs()
+            var enabled by remember { mutableStateOf(prefs.getBoolean(AUTO_REPAIR, true)) }
+            val label = stringResource(R.string.wake37_repair)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.weight(1f), style = EtaTheme.type.headline, color = colors.textPrimary)
+                io.github.mangi.eta.ui.components.EtaSwitch(enabled, {
+                    enabled = it
+                    prefs.edit().putBoolean(AUTO_REPAIR, it).apply()
+                }, label = label)
+            }
+            Footnote(stringResource(R.string.wake37_scope))
+        }
         // 三步
         Column(Modifier.fillMaxWidth().background(colors.surfaceSunken, EtaTheme.shapes.radiusLg).padding(vertical = 4.dp)) {
             val enabled = state.configured || awaiting || confirmed

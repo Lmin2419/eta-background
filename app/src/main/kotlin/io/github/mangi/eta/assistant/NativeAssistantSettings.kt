@@ -229,6 +229,10 @@ internal data class NativeAssistantUiState(
 internal object NativeAssistantSettings {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val working = AtomicBoolean(false)
+    internal fun <T> exclusive(action: () -> T): T? {
+        if (!working.compareAndSet(false, true)) return null
+        return try { action() } finally { working.set(false) }
+    }
     private val mutableState = MutableStateFlow(NativeAssistantUiState())
     val state = mutableState.asStateFlow()
 

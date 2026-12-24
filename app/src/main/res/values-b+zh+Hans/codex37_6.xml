@@ -4,4 +4,7 @@
     <string name="wake37_side">高级功能 › 侧键 › 长按 › 数字助理</string>
     <string name="wake37_unverified">勾选只代表可读配置匹配。实际长按效果请自行确认，尚未在这台手机上验证。</string>
     <string name="wake37_settings">打开设置</string>
+    <string name="wake37_repair">开机检查并修复长按设置</string>
+    <string name="wake37_scope">仅修复曾确认成功、被改回小爱默认值的快捷键。不会切换默认助手。</string>
+    <string name="wake37_attention">请检查默认助手和长按设置</string>
 </resources>
