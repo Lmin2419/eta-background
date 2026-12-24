@@ -331,3 +331,12 @@
 - 提交 [5bc786c](https://github.com/Lmin2419/eta-background/commit/5bc786c7d7c1a7e7d09b3a6ac305f42bdd6f6dec)
 - 定向测试首轮 13 条，数据库链与回滚等 12 条通过。PlainTailTest 在公式回退调用 Log.w 时无 Android 环境，按同包 MarkdownMathTest 启用 Robolectric 36，原有断言一个不减。复跑已启动。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B1-seek 按行号限定孤儿清理的实际扫描范围 — 部分
+
+- 提交 [5242528](https://github.com/Lmin2419/eta-background/commit/5242528e1a9c22293d6d149e8e99867f13679d4a)
+- 原 SQL 的 EXPLAIN 显示 MULTI-INDEX OR，每一批都可能重扫整个 owner_table 索引。外层限定 INTEGER PRIMARY KEY 范围，所属表仍按主键逐个核对。新增查询计划测试。额外的 app/src/test/python/benchmark_chunk_sweep.py 是 B 线独立压力夹具，读取导出的 v40 DDL，只写临时合成库。
+- Linux SQLite WAL，5000 次运行、2 GiB 文本，模拟 4000 次完成导入后删除所属行，另一路每 20ms 写探针并读保留行。每批 32 行清理 113.56s → 51.00s，并发读写 p99 203.58ms → 55.72ms，峰值 RSS 15232 KiB。实跑提交内脚本再测 42.46s、29.64ms、14976 KiB。两次保留 1000 项共 26215 块，按行号顺序内容校验一致。空闲页留待复用。仅缩成 8 行时耗时 444.60s，弃用。
+- 同机重载下旧 SQL 探针 p99 曾到 2411ms，单次测量有波动。上述是宿主合成数据，连续执行 4096 批，不含 JobScheduler 空闲等待，不代表真机端到端或 Android 进程峰值。留给合并继续检查停止/续扫及界面延时。
+- 上轮 [完整 CI](https://github.com/Lmin2419/eta-background/actions/runs/51529612086) 3939 条、跳过 6、失败 0，巡检 11 组通过。上轮本地定向复测 13/13。本次编译及约束 256 MiB 测试堆下 ChunkMaintenanceTest、LargeHistoryPageTest、IdlePolicyTest 共 5/5 通过，含 5 万消息末条 5 MiB。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
