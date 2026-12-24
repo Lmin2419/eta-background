@@ -154,6 +154,7 @@ internal class SmoothTextRevealCoordinator {
             }
 
             drainedState.value = false
+            val cadence = RevealCadence()
             var previousFrameNanos = withFrameNanos { it }
             while (currentCoroutineContext().isActive) {
                 if (firstPendingRecord() == null) break
@@ -169,7 +170,7 @@ internal class SmoothTextRevealCoordinator {
                     current = 0f,
                     target = totalBacklog,
                     elapsedSeconds = elapsedSeconds,
-                    totalBacklog = totalBacklog,
+                    totalBacklog = cadence.paceFor(totalBacklog, elapsedSeconds),
                 )
                 val newlyStarted = mutableSetOf<RevealBlockKey>()
                 // 块结束后剩余的推进量继续用于下一块，避免短段落把追赶速度限制为每帧一块。
@@ -650,6 +651,21 @@ internal fun updateGraphemeBoundaries(
         suffixBoundaries.forEachIndexed { index, boundary ->
             merged[restartBoundaryIndex + index] = restartOffset + boundary
         }
+    }
+}
+
+/** Keep a packet's pace through its final characters. Accelerate when later packets queue,
+ * allowing large restored or pasted responses to finish promptly. */
+internal class RevealCadence {
+    private var pace = 0f
+    fun paceFor(backlog: Float, elapsedSeconds: Float): Float {
+        val response = io.github.mangi.eta.ui.theme.EtaMotion.StreamPaceSeconds
+        pace = when {
+            backlog <= 0f -> 0f
+            pace == 0f -> backlog
+            else -> pace + (backlog - pace).coerceAtLeast(0f) * (elapsedSeconds / response).coerceIn(0f, 1f)
+        }
+        return pace
     }
 }
 

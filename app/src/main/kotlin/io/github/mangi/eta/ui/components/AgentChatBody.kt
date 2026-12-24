@@ -922,8 +922,9 @@ internal fun AgentConversationMessages(
         Channel<BottomFollowDecision>(Channel.CONFLATED)
     }
 
+    // Timeline rows can be inserted while the answer is streaming. Only jump on initial
+    // anchoring. Subsequent appends use the same bounded frame clock, including full blocks.
     LaunchedEffect(
-        bottomItemIndex,
         keepBottomAnchored,
         isUserDragging,
         pageStreaming,
@@ -997,13 +998,7 @@ internal fun AgentConversationMessages(
                 continue
             }
 
-            requestIndex?.let { targetIndex ->
-                scrollState.requestScrollToItem(targetIndex)
-                requestIndex = null
-                remainingDistancePx = 0f
-                return@let
-            }
-            if (remainingDistancePx <= 0f) continue
+            if (remainingDistancePx <= 0f && requestIndex == null) continue
 
             val frameNanos = withFrameNanos { it }
             val elapsedSeconds = if (previousFrameNanos == 0L) {
@@ -1017,19 +1012,28 @@ internal fun AgentConversationMessages(
                 val latest = bottomFollowDecisions.tryReceive().getOrNull() ?: break
                 accept(latest)
             }
-            if (!shouldFollowBottom || requestIndex != null || remainingDistancePx <= 0f) continue
-
+            if (!shouldFollowBottom) continue
+            val distance = if (requestIndex != null) {
+                val layout = scrollState.layoutInfo
+                val last = layout.visibleItemsInfo.lastOrNull()
+                if (last == null || !scrollState.canScrollForward || last.key == ChatBottomSentinelKey) {
+                    requestIndex = null
+                    continue
+                }
+                hiddenTailDistance(last.offset, last.size, layout.viewportEndOffset - layout.afterContentPadding, densityScale)
+            } else remainingDistancePx
+            if (distance <= 0f) continue
             val step = smoothBottomFollowStep(
-                distancePx = remainingDistancePx,
+                distancePx = distance,
                 elapsedSeconds = elapsedSeconds,
                 density = densityScale,
             )
             var consumedStep = 0f
             try {
                 scrollState.scroll {
-                    scrollBy(step)
-                    consumedStep = step
+                    consumedStep = scrollBy(step)
                 }
+                if (consumedStep <= 0f) requestIndex = null
                 remainingDistancePx = if (consumedStep > 0f) {
                     (remainingDistancePx - consumedStep).coerceAtLeast(0f)
                 } else {
@@ -1037,6 +1041,7 @@ internal fun AgentConversationMessages(
                 }
             } catch (cancelled: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw cancelled
+                requestIndex = null
                 remainingDistancePx = 0f
             }
         }
@@ -1337,6 +1342,9 @@ internal fun resolveBottomFollowDecision(
         else -> BottomFollowDecision()
     }
 }
+
+internal fun hiddenTailDistance(offset: Int, size: Int, viewportEnd: Int, density: Float): Float =
+    maxOf(8f * density, offset.toFloat() + size - viewportEnd)
 
 internal fun smoothBottomFollowStep(
     distancePx: Float,
