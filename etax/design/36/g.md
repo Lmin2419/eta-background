@@ -46,3 +46,9 @@
 - 提交 [51c6fa8](https://github.com/Lmin2419/eta-background/commit/51c6fa850a299c69ec50e9f76fda4b4d57d1c5c7)
 - 对应 #2，修长文本解析时间及未闭合注释异常，缩进列表语义可能影响渲染，应重点比对。已读取 Dependabot 更新说明，核对 Maven Central 的 POM 和版本目录 TOML 解析。尚未完成该单独提交的全量、巡检与图像对比。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G6-3 kotlinx-serialization 1.12.0 — 部分
+
+- 提交 [02d7f60](https://github.com/Lmin2419/eta-background/commit/02d7f60c9575706b157d34e0dcfa65d74fdf53a9)
+- 对应 #5，含序列化器稳定化与 Proguard 规则修正。跳过旧版 Kotlin 2.4.21 和 Gradle 9.8.2。#3 整组涉及签名和发布所用 Actions，不整包覆盖。已读取 Dependabot 更新说明，核对 Maven Central 的 POM 和版本目录 TOML 解析。尚未完成该单独提交的全量、巡检与图像对比。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
