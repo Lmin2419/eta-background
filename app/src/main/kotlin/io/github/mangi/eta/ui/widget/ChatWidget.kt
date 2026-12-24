@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.widget
 
 import io.github.mangi.eta.ui.theme.EtaTypography
+import io.github.mangi.eta.ui.model.TaskVisualStatus
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -141,13 +142,27 @@ internal fun ChatWidgetContent(tasks: WidgetTasks, style: WidgetStyle) {
             }
         }
     } else if (size.height >= 104.dp || size.width < 150.dp) {
-        Box(background.then(voice), contentAlignment = Alignment.Center) {
-            if (tasks.count > 0) {
-                val ring = remember(tasks.currentStep, tasks.totalSteps) { progressRing(tasks.currentStep, tasks.totalSteps) }
-                Image(ImageProvider(ring), null, GlanceModifier.size(if (size.height >= 104.dp) 68.dp else 44.dp),
-                    colorFilter = ColorFilter.tint(style.color { it.accent }))
+        val stateLabel = widgetStatus(context, tasks)
+        val taskId = tasks.conversationId?.takeIf { it.isNotBlank() }
+        val compactLabel = when {
+            tasks.needsSetup -> stateLabel
+            tasks.count > 0 || tasks.finished != null -> stateLabel
+            else -> context.getString(R.string.voice_tap_to_speak)
+        }
+        val action = when {
+            taskId != null -> actionStartActivity(widgetLaunch(context, taskId))
+            tasks.needsSetup -> actionStartActivity(widgetLaunch(context))
+            else -> actionStartActivity(widgetVoiceLaunch(context))
+        }
+        Box(background.clickable(action).semantics { contentDescription = compactLabel }, contentAlignment = Alignment.Center) {
+            if (tasks.count > 0 || tasks.finished != null) {
+                TaskGlyph(tasks, style, large = size.height >= 104.dp)
+            } else if (tasks.needsSetup) {
+                Text(stateLabel, style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium,
+                    fontSize = EtaTypography.caption.fontSize), maxLines = if (size.height >= 104.dp) 2 else 1)
+            } else {
+                WidgetMic(style)
             }
-            WidgetMic(style)
         }
     } else {
         Row(background, verticalAlignment = Alignment.CenterVertically) {
@@ -203,41 +218,82 @@ private fun ComposerLabel(style: WidgetStyle, iconOnly: Boolean = false) {
         style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium, fontSize = EtaTypography.callout.fontSize), maxLines = 1)
 }
 
+internal fun widgetStatus(context: Context, tasks: WidgetTasks): String = when {
+    tasks.needsSetup -> context.getString(R.string.onboarding_step_model_title)
+    tasks.finished == TaskVisualStatus.Success -> context.getString(R.string.eta_tasks_completed)
+    tasks.finished == TaskVisualStatus.Failed -> context.getString(R.string.task_visual_failed)
+    tasks.finished != null -> context.getString(R.string.task_public_needs_you)
+    tasks.count == 0 -> context.getString(R.string.widget_idle)
+    tasks.paused -> context.getString(R.string.widget_paused)
+    tasks.currentStep != null && tasks.totalSteps != null -> context.getString(R.string.widget_step, tasks.currentStep, tasks.totalSteps)
+    else -> context.getString(R.string.widget_running, tasks.count)
+}
+
+@Composable
+private fun TaskGlyph(tasks: WidgetTasks, style: WidgetStyle, large: Boolean) {
+    val compact = GlanceModifier.size(if (large) 38.dp else 20.dp)
+    when {
+        tasks.finished != null -> {
+            val done = tasks.finished == TaskVisualStatus.Success
+            val glyph = remember(done) {
+                Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).also { image ->
+                    val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.WHITE
+                        strokeWidth = 5f
+                        strokeCap = Paint.Cap.ROUND
+                        this.style = Paint.Style.STROKE
+                    }
+                    with(Canvas(image)) {
+                        drawCircle(32f, 32f, 27f, stroke)
+                        if (done) {
+                            drawLine(19f, 33f, 28f, 42f, stroke)
+                            drawLine(28f, 42f, 46f, 22f, stroke)
+                        } else {
+                            drawLine(32f, 18f, 32f, 35f, stroke)
+                            drawPoint(32f, 45f, stroke)
+                        }
+                    }
+                }
+            }
+            Image(ImageProvider(glyph), null, compact, colorFilter = ColorFilter.tint(style.color { if (done) it.accent else it.text }))
+        }
+        tasks.paused -> Image(ImageProvider(R.drawable.ic_widget_pause), null, compact,
+            colorFilter = ColorFilter.tint(style.color { it.secondary }))
+        else -> {
+            val ring = remember(tasks.currentStep, tasks.totalSteps) { progressRing(tasks.currentStep, tasks.totalSteps) }
+            Image(ImageProvider(ring), null, GlanceModifier.size(if (large) 68.dp else 20.dp),
+                colorFilter = ColorFilter.tint(style.color { it.accent }))
+        }
+    }
+}
+
 @Composable
 private fun TaskRow(tasks: WidgetTasks, style: WidgetStyle, compact: Boolean, modifier: GlanceModifier) {
     val context = LocalContext.current
-    val status = when {
-        tasks.count == 0 -> context.getString(R.string.widget_idle)
-        tasks.paused -> context.getString(R.string.widget_paused)
-        tasks.currentStep != null && tasks.totalSteps != null -> context.getString(R.string.widget_step, tasks.currentStep, tasks.totalSteps)
-        else -> context.getString(R.string.widget_running, tasks.count)
-    }
+    val status = widgetStatus(context, tasks)
+    val hasTask = tasks.count > 0 || tasks.finished != null
     val recentSpace = if (LocalSize.current.height >= 248.dp) tasks.recent.size.coerceAtMost(3) * 44
         else if (LocalSize.current.height >= 180.dp && tasks.recent.isNotEmpty()) 44 else 0
     val roomForDetail = LocalSize.current.height.value - 72 - recentSpace >= 36 * context.resources.configuration.fontScale
-    val title = tasks.title.ifBlank { context.getString(R.string.widget_running, tasks.count) }
-    val action = tasks.conversationId?.takeIf { it.isNotBlank() }?.let {
-        GlanceModifier.clickable(actionStartActivity(widgetLaunch(context, it)))
-    } ?: GlanceModifier
-    Row(modifier.then(action).semantics { contentDescription = if (tasks.count == 0) status else "$title, $status" }
+    val title = tasks.title.ifBlank { status }
+    val action = when {
+        !tasks.conversationId.isNullOrBlank() -> GlanceModifier.clickable(actionStartActivity(widgetLaunch(context, tasks.conversationId)))
+        tasks.needsSetup -> GlanceModifier.clickable(actionStartActivity(widgetLaunch(context)))
+        else -> GlanceModifier
+    }
+    Row(modifier.then(action).semantics { contentDescription = if (!hasTask) status else "$title, $status" }
         .padding(horizontal = if (compact) 2.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start) {
-        if (tasks.count > 0) {
-            if (tasks.paused) {
-                Image(ImageProvider(R.drawable.ic_widget_pause), null, GlanceModifier.size(18.dp),
-                    colorFilter = ColorFilter.tint(style.color { it.secondary }))
-            } else {
-                val ring = remember(tasks.currentStep, tasks.totalSteps) { progressRing(tasks.currentStep, tasks.totalSteps) }
-                Image(ImageProvider(ring), null, GlanceModifier.size(20.dp),
-                    colorFilter = ColorFilter.tint(style.color { it.accent }))
-            }
-        }
+        if (hasTask) TaskGlyph(tasks, style, large = false)
         if (!compact) {
-            if (tasks.count > 0) Spacer(GlanceModifier.width(9.dp))
+            if (hasTask) Spacer(GlanceModifier.width(9.dp))
             Column {
-                if (tasks.count > 0) Text(title, style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium), maxLines = 1)
-                if (tasks.count == 0 || roomForDetail) Text(status, style = TextStyle(color = style.color { it.secondary }, fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
+                val showTitle = hasTask && (roomForDetail || tasks.finished == null)
+                if (showTitle) Text(title, style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium,
+                    fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
+                if (!showTitle || (roomForDetail && status != title)) Text(status, style = TextStyle(color = style.color { it.secondary },
+                    fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
             }
         } else if (tasks.count > 1) {
             Spacer(GlanceModifier.width(3.dp))

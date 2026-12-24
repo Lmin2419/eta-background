@@ -11,6 +11,10 @@ import io.github.mangi.eta.agent.runtime.TaskNotificationState
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.ui.MainActivity
+import io.github.mangi.eta.ui.model.toTaskVisualStatus
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.data.repository.ProviderRepository
+import io.github.mangi.eta.data.repository.ProviderCredentialRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -21,13 +25,19 @@ import kotlinx.coroutines.flow.update
 
 internal data class WidgetTasks(val count: Int, val conversationId: String?, val title: String,
     val paused: Boolean, val currentStep: Int?, val totalSteps: Int?,
-    val recent: List<io.github.mangi.eta.data.db.LauncherConversation> = emptyList())
+    val recent: List<io.github.mangi.eta.data.db.LauncherConversation> = emptyList(),
+    val finished: TaskVisualStatus? = null,
+    val needsSetup: Boolean = false)
 
 internal fun widgetTasks(cards: List<TaskNotificationState>): WidgetTasks {
     val active = cards.filterNot { it.completed }
-    val task = active.firstOrNull { !it.conversationId.isNullOrBlank() } ?: active.firstOrNull()
+    val task = active.firstOrNull { it.toTaskVisualStatus() == TaskVisualStatus.Attention && !it.conversationId.isNullOrBlank() }
+        ?: active.firstOrNull { !it.conversationId.isNullOrBlank() } ?: active.firstOrNull()
+        ?: cards.maxByOrNull { it.completedAtElapsedMs ?: 0L }
+    val attention = task?.toTaskVisualStatus() == TaskVisualStatus.Attention
     return WidgetTasks(active.size, task?.conversationId, task?.title.orEmpty().lineSequence().first().take(80),
-        task?.paused == true, task?.plan?.current, task?.plan?.total)
+        task?.paused == true || attention, task?.plan?.current, task?.plan?.total,
+        finished = task?.takeIf { it.completed }?.toTaskVisualStatus())
 }
 
 internal fun widgetVoiceLaunch(context: Context): Intent =
@@ -77,7 +87,18 @@ internal object ChatWidgetUpdates {
         AgentExecutionService.taskSnapshots.map(::widgetTasks).distinctUntilChanged(),
         AppearanceSettingsRepository.settingsFlow().map { widgetStyle(context, it) }.distinctUntilChanged(),
         widgetHistory(context),
-    ) { tasks, style, recent -> tasks.copy(recent = recent) to style }
+        ProviderRepository.providersFlow().map { providers ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                io.github.mangi.eta.ui.app.hub.Onboarding.modelReady(providers) { provider ->
+                    runCatching {
+                        ProviderCredentialRepository.account(provider.id, provider.authMode) != null
+                    }.getOrDefault(false)
+                }
+            }
+        }.distinctUntilChanged(),
+    ) { tasks, style, recent, ready ->
+        tasks.copy(recent = recent, needsSetup = !ready && tasks.count == 0 && tasks.finished == null) to style
+    }
 
     suspend fun observe(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
