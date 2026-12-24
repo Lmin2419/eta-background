@@ -19,12 +19,12 @@ internal fun ListEmptyState(title: String, modifier: Modifier = Modifier, summar
     val colors = EtaTheme.colors
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        icon?.let {
-            // 32 号方案第 3 节：和设置首页的入口同一套底块（出错用石板灰，其他用品牌色）。
-            EtaHueTile(it, if (it === EtaSymbols.Error || it === EtaSymbols.CloudOff) io.github.mangi.eta.ui.theme.EtaHue.Slate
-                else io.github.mangi.eta.ui.theme.EtaHue.Coral, size = 64.dp)
-            Spacer(Modifier.height(16.dp))
+        if (icon != null && (icon == EtaSymbols.Error || icon == EtaSymbols.CloudOff)) {
+            EtaHueTile(icon, io.github.mangi.eta.ui.theme.EtaHue.Slate, size = 64.dp)
+        } else {
+            EtaPawArrival(size = 64.dp)
         }
+        Spacer(Modifier.height(16.dp))
         Text(title, style = EtaTheme.type.headline, color = colors.textPrimary, textAlign = TextAlign.Center)
         summary?.let {
             Spacer(Modifier.height(6.dp))

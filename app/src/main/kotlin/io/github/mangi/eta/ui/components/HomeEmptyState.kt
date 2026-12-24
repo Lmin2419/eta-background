@@ -217,8 +217,8 @@ private fun HomeWorkbench(greeting: String, running: List<HomeBackgroundItem>, s
 
 @Composable
 private fun WorkbenchSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Text(title, style = EtaTheme.type.caption, color = EtaTheme.colors.textTertiary,
-        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 6.dp))
+    Text(title, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
+        modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp))
     Column(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusLg).background(EtaTheme.colors.surface)
         .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusLg), content = content)
 }
@@ -226,7 +226,7 @@ private fun WorkbenchSection(title: String, content: @Composable ColumnScope.() 
 @Composable
 private fun WorkbenchRow(title: String, muted: Boolean = false, leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         leading?.invoke()
         Text(title, style = EtaTheme.type.subhead, color = if (muted) EtaTheme.colors.textSecondary else EtaTheme.colors.textPrimary,

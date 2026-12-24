@@ -120,8 +120,10 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
             item(key = "error") {
                 ListEmptyState(title = stringResource(R.string.common_tasks_load_failed),
                     summary = stringResource(R.string.common_tasks_load_preserved), icon = EtaSymbols.Bookmark,
-                    action = { EtaButton(stringResource(R.string.common_tasks_retry), store::refresh, enabled = !store.busy) })
+                    action = { EtaButton(stringResource(R.string.common_tasks_retry), store::refresh, enabled = !store.busy, loading = store.busy) })
             }
+        } else if (store.tasks.isEmpty() && store.busy) {
+            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
         } else if (store.tasks.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(title = stringResource(if (store.busy) R.string.common_tasks_loading else R.string.common_tasks_empty),

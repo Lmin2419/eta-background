@@ -79,6 +79,10 @@ internal object StartupTrace {
             return block()
         } finally {
             val ms = SystemClock.uptimeMillis() - start
+            if (io.github.mangi.eta.BuildConfig.DEBUG && name in setOf("guard", "safety", "prefs", "terminal",
+                    "root", "settings", "repositories", "xposed")) {
+                android.util.Log.d("EtaStartup", "$name=$ms ms")
+            }
             synchronized(steps) { steps += name to ms }
         }
     }

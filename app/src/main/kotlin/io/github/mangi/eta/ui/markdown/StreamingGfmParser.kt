@@ -7,7 +7,7 @@ import org.intellij.markdown.parser.MarkdownParser
 /**
  * 面向追加式模型输出的 GFM 解析会话。
  *
- * 每次提交都在调用线程完成一次完整 GFM 解析，再转换为 [MarkdownDocument]；调用方应把
+ * 纯文本追加仅重算末段，其余提交在调用线程完成完整 GFM 解析，再转换为 [MarkdownDocument]；调用方应把
  * 会话限制在后台串行 dispatcher。完整解析让块级语法遵循同一套 CommonMark/GFM 规则，
  * 而不是由 UI 猜测节点类型。流尚未结束时，仅在虚拟 EOF 上补齐仍在等待闭合的结构，
  * 虚拟字符不会写回消息，也不会进入最终快照。
@@ -17,11 +17,42 @@ internal class StreamingGfmParserSession(
 ) {
     private val documentBuilder = MarkdownDocumentBuilder(mathCache)
 
+    private var previous: StreamingGfmSnapshot? = null
+    internal var parsedCharacters = 0
+        private set
+
     fun parse(
         source: String,
         isComplete: Boolean,
         style: MarkdownInlineStyle = MarkdownInlineStyle.Default,
     ): StreamingGfmSnapshot {
+        val old = previous
+        val last = old?.document?.blocks?.lastOrNull() as? MarkdownParagraph
+        // Only cut on an actual blank line in a run of plain paragraphs. A new
+        // reference, list, fence, table or math delimiter falls back to full GFM.
+        if (!isComplete && old != null && last != null && last.offset > 0 &&
+            style == old.document.inlineStyle && source.startsWith(old.originalSource) &&
+            source.startsWith("\n\n", last.offset - 2) && old.renderedSource == old.originalSource &&
+            old.document.blocks.all { it is MarkdownParagraph } &&
+            source.all { it.isLetterOrDigit() || it in " ，。？！、\n" }) {
+            val tail = parseFull(source.substring(last.offset), false, style)
+            if (tail.document.blocks.all { it is MarkdownParagraph } && tail.originalSource == tail.renderedSource) {
+                val blocks = old.document.blocks.dropLast(1) + tail.document.blocks.map {
+                    (it as MarkdownParagraph).copy(offset = last.offset + it.offset)
+                }
+                return StreamingGfmSnapshot(source, source, false,
+                    MarkdownDocument(blocks, blocks.revealKeys(), style)).also { previous = it }
+            }
+        }
+        return parseFull(source, isComplete, style).also { previous = if (isComplete) null else it }
+    }
+
+    private fun parseFull(
+        source: String,
+        isComplete: Boolean,
+        style: MarkdownInlineStyle = MarkdownInlineStyle.Default,
+    ): StreamingGfmSnapshot {
+        parsedCharacters = source.length
         val normalizedSource = TexMathDelimiters.normalize(source)
         val renderedSource = StreamingGfmProjection.project(
             source = normalizedSource,

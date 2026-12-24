@@ -103,7 +103,7 @@ private const val TwoPawsRotation = 22f
 private val TwoPawsCenter = Offset(253.9f, 247.9f)
 private const val TwoPawsExtent = 328.2f
 
-private fun DrawScope.drawTwoPaws(near: PawPose, far: PawPose) {
+internal fun DrawScope.drawTwoPaws(near: PawPose, far: PawPose) {
     val s = size.minDimension / TwoPawsExtent
     translate(left = size.width / 2f - TwoPawsCenter.x * s, top = size.height / 2f - TwoPawsCenter.y * s) {
         scale(s, s, pivot = Offset.Zero) {

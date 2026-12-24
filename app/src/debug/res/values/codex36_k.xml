@@ -1,0 +1,8 @@
+<resources>
+    <string name="k_studio">Motion studio</string>
+    <string name="k_replay">Replay</string>
+    <string name="k_loop">Reverse loop</string>
+    <string name="k_damping">Damping</string>
+    <string name="k_stiffness">Stiffness</string>
+    <string name="k_position">Position</string>
+</resources>

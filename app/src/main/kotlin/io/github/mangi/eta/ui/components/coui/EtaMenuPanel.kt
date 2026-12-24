@@ -83,6 +83,7 @@ internal fun EtaMenuPanel(
     val insets = WindowInsets.safeDrawing
     val shape = RoundedCornerShape(EtaGlassTokens.MenuCorner)
     var below by remember { mutableStateOf(true) }
+    var pivot by remember { mutableStateOf(TransformOrigin.Center) }
     // [anchor] 是窗口里的位置；小窗、DeX 的窗口上面有标题栏，这一层不从窗口左上角开始，要换算过来。
     var origin by remember { mutableStateOf(IntOffset.Zero) }
     Box(
@@ -97,9 +98,9 @@ internal fun EtaMenuPanel(
                 Modifier.graphicsLayer {
                     val p = progress.value.coerceIn(0f, 1f)
                     alpha = p
-                    val scale = if (motion.reduceMotion) 1f else 0.92f + 0.08f * p
+                    val scale = motion.panelScale(p, show)
                     scaleX = scale; scaleY = scale
-                    transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, if (below) 0f else 1f)
+                    transformOrigin = pivot
                 }
                     // 阴影画在这圈留白里：半透明的图层会按自己的大小裁一刀，不留就在淡入时看到阴影被切掉。
                     .padding(EtaGlassTokens.MenuShadowRoom)
@@ -140,6 +141,9 @@ internal fun EtaMenuPanel(
                 .coerceIn(left, (right - width).coerceAtLeast(left))
             val y = (if (below) at.bottom.toInt() + gap else at.top.toInt() - gap - height)
                 .coerceIn(top, (bottom - height).coerceAtLeast(top))
+            pivot = TransformOrigin(
+                ((at.center.x - x + room) / card.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+                ((at.center.y - y + room) / card.height.coerceAtLeast(1)).coerceIn(0f, 1f))
             layout(constraints.maxWidth, constraints.maxHeight) { card.place(x - room, y - room) }
         }
     }

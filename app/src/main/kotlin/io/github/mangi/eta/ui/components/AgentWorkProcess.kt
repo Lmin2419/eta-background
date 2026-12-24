@@ -425,6 +425,7 @@ private fun WorkNodeBadge(icon: ImageVector, tone: WorkNodeTone) {
             EtaTheme.colors.textSecondary
     }
     val pulse = rememberDrawPhasePulse(active = tone == WorkNodeTone.Running)
+    val activeStep = androidx.compose.runtime.remember { tone == WorkNodeTone.Running }
     Box(
         modifier = Modifier
             .size(WorkNodeSize)
@@ -433,7 +434,7 @@ private fun WorkNodeBadge(icon: ImageVector, tone: WorkNodeTone) {
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        if (activeStep || tone == WorkNodeTone.Running) StepFinish(tone, tint, Modifier.size(16.dp)) else Icon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(12.dp),
