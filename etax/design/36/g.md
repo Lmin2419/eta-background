@@ -152,3 +152,11 @@
 - [size_report](https://github.com/Lmin2419/eta-background/actions/runs/51545443016/job/159307456161) 在下载 Gradle 9.9.3 时精确触发 10000ms 网络超时，任务还没开始编译。只把 wrapper 的连接和读取超时提高到 60s，正常下载不额外等待。
 - 逐字比对其余属性及 build 起的整个工作流，保持 0 次重试、分发地址校验、签名和发布条件。分片、Lint、报告仍须全部通过，此改动不能保证网络可达或 15 分钟时限。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G3-proof 核验五个边界测试并记录 Kover 未覆盖行排名 — 部分
+
+- 提交 [3ce1ddc](https://github.com/Lmin2419/eta-background/commit/3ce1ddcbf0aaafb3822ade79bef494f1da959060)
+- CommercialBoundaryTest 原样运行 5/5 通过。在工作树外将 5 处源码分别改坏并单独装入测试类路径。子代理截断代理对、忽略 JPEG 字节、电话整数上限加一、未测量就滚动、角色分段切断代理对，每个副本都只触发对应的一条断言，5/5 检出。mutations.py 收入这些变异，含 G8 共核对 9 个唯一位置。
+- 本地广域插桩用了 40 分 38 秒，3894 条，21 失败、5 跳过。错误包含 Robolectric MavenArtifactFetcher、Java 提供者初始化失败和 ADB 用例断言。保留失败，利用已生成的二进制数据离线生成 13 MiB XML，未再次执行用例。[未覆盖行数前 20](../../tools/ci36/coverage-sample.md) 是不完整样本。不要用它认定全量通过。
+- 框架插桩还报 AndroidX Window 扩展类缺失。应用源码的 1040 个 Kotlin 与 11 个 Java 文件分别归 io.github.mangi 和 com.eta，现仅插桩这两组。27 条同一对照用例两种插桩 27/27，单次耗时 71.552 → 63.166 秒。Gradle 任务图及脚本编译通过。正常构建仍默认关，留给合并复跑完整覆盖率。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
