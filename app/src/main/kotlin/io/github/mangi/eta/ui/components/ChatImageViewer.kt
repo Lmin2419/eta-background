@@ -472,7 +472,7 @@ private fun ViewerActionPill(
 }
 
 @Composable
-private fun HeroZoomableImageCanvas(
+internal fun HeroZoomableImageCanvas(
     bitmap: ImageBitmap?,
     progress: () -> Float,
     closing: Boolean,

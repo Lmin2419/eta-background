@@ -57,12 +57,20 @@ internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun StepTrack(modifier: Modifier, color: Color, failed: Boolean, turn: () -> Float, finish: () -> Float) {
+internal fun StepTrack(modifier: Modifier, color: Color, failed: Boolean, turn: () -> Float, finish: () -> Float, stopped: Boolean = false) {
     Canvas(modifier) {
         val p = finish().coerceIn(0f, 1f)
         val w = 1.6.dp.toPx()
         val inset = Offset(w, w)
         val box = Size(size.width - 2*w, size.height - 2*w)
+        if (stopped) {
+            drawArc(color, turn() * 360f, 265f + 95f * p, false, inset, box, style = Stroke(w, cap = StrokeCap.Round))
+            if (p > 0f) {
+                val radius = Offset(size.width * .21f * p, 0f)
+                drawLine(color, center - radius, center + radius, w, StrokeCap.Round)
+            }
+            return@Canvas
+        }
         if (p < 1f) drawArc(color, turn() * 360f, (1-p)*265f, false, inset, box, style = Stroke(w, cap = StrokeCap.Round))
         if (p > 0f) {
             val a = if (failed) Offset(.5f, .20f) else Offset(.2f,.51f)

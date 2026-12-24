@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.navigation
 
-import top.yukonga.miuix.kmp.basic.Text
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -82,6 +83,7 @@ internal fun EtaLevelHost(
 ) {
     val motion = EtaTheme.motion
     val flight = remember { RowFlight() }
+    val host = remember { arrayOfNulls<LayoutCoordinates>(1) }
     var flying by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var label by remember { mutableStateOf("") }
     val outerCovered = LocalEtaLevelCovered.current
@@ -92,7 +94,7 @@ internal fun EtaLevelHost(
     val currentDeep by rememberUpdatedState(deep)
     val currentPreview by rememberUpdatedState(previewBack)
     if (backState != null) {
-        LaunchedEffect(backState) {
+        LaunchedEffect(backState, motion.reduceMotion) {
             snapshotFlow { backState.transitionState }.collect { state ->
                 if (state is NavigationEventTransitionState.InProgress && currentDeep && currentPreview && !motion.reduceMotion) {
                     dragging = true
@@ -104,9 +106,18 @@ internal fun EtaLevelHost(
             }
         }
     }
-    LaunchedEffect(deep, dragging, motion.reduceMotion) {
+    LaunchedEffect(deep, dragging, motion.reduceMotion, destination, previewBack) {
+        if (deep && (!previewBack || flight.id != destination)) {
+            flying = null
+            label = ""
+        }
+        if (!deep && !dragging && progress.value == 0f) {
+            flight.clear()
+            flying = null
+            label = ""
+        }
         if (deep && !dragging && progress.value == 0f && !motion.reduceMotion) {
-            flying = flight.bounds?.takeIf { destination != null && destination == flight.id && previewBack }
+            flying = flight.visibleIn(host[0], destination, previewBack)
             label = flight.title
         }
         if (motion.reduceMotion) { progress.snapTo(if (deep) 1f else 0f); flying = null; return@LaunchedEffect }
@@ -143,7 +154,7 @@ internal fun EtaLevelHost(
     val direction = if (rtl) -1f else 1f
     val reduce = motion.reduceMotion
 
-    Box(modifier.fillMaxSize().drawBehind {
+    Box(modifier.fillMaxSize().onGloballyPositioned { host[0] = it }.drawBehind {
         // 过渡中上一层变暗：透出下面的黑底。
         val p = progress.value
         if (!reduce && p > 0f && p < 1f) drawRect(Color.Black)
@@ -155,7 +166,7 @@ internal fun EtaLevelHost(
                     .graphicsLayer {
                         if (!reduce) {
                             val p = progress.value
-                            translationX = direction * EtaLevelGeometry.baseOffset(p) * size.width
+                            translationX = if (flying != null) 0f else direction * EtaLevelGeometry.baseOffset(p) * size.width
                             alpha = EtaLevelGeometry.baseAlpha(p)
                         }
                     }
@@ -203,19 +214,13 @@ internal fun EtaLevelHost(
                     .then(if (topColor.isSpecified) Modifier.background(topColor) else Modifier),
             ) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    val delay = motion.bodyDelayFraction
-                    alpha = if (flying == null) 1f else ((progress.value - delay) / (1f - delay)).coerceIn(0f, 1f)
+                    alpha = if (flying == null) 1f else rowBodyAlpha(progress.value, motion.bodyDelayFraction)
                 }) { CompositionLocalProvider(LocalEtaLevelCovered provides outerCovered) { top() } }
             }
         }
         val origin = flying
         if (origin != null && showTop && label.isNotBlank() && !baseSettledUnder) {
-            Text(label, Modifier.graphicsLayer {
-                val p = progress.value.coerceIn(0f, 1f)
-                translationX = (origin.left + 16f * density) * (1 - p) + 52f * density * p
-                translationY = (origin.center.y - size.height / 2) * (1 - p) + 40f * density * p
-                alpha = 1f - p
-            }.clearAndSetSemantics { }, maxLines = 1, style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
+            RowFlightTitle(label, origin) { progress.value }
         }
     }
 }
