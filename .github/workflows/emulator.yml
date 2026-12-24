@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [launch, root, shell, overlay, pages, recovery, stress]
+        suite: [launch, root, shell, overlay, pages, recovery, stress, profile]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -45,6 +45,7 @@ jobs:
         run: |
           test -c /dev/kvm
           sudo chmod g+rw /dev/kvm
+          sudo apt-get install -y acl
           sudo setfacl -m u:"$(whoami)":rw /dev/kvm
           echo "SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
       - uses: actions/cache@v4

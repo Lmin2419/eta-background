@@ -135,5 +135,19 @@ case "$SUITE" in
       if grep -Eq 'CRASH: |ANR in ' "$report/seed-$seed.txt"; then failed=1; fi
     done
     exit "$failed" ;;
+  profile)
+    stage profile
+    for mode in collect none bundled; do
+      class=ChatBenchmark
+      if [[ "$mode" == collect ]]; then class=ChatBaselineProfile; fi
+      ./gradlew -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
+        "-Pandroid.testInstrumentationRunnerArguments.profile=$mode" \
+        -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR \
+        :macrobenchmark:connectedBenchmarkAndroidTest
+      mkdir -p "$report/$mode"
+      find macrobenchmark/build/outputs/connected_android_test_additional_output -type f \
+        \( -name '*baseline-prof.txt' -o -name '*benchmarkData.json' \) -exec cp {} "$report/$mode/" \;
+      test -n "$(ls -A "$report/$mode")"
+    done ;;
   *) exit 64 ;;
 esac

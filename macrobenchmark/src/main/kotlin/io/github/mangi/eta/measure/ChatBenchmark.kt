@@ -3,6 +3,8 @@ package io.github.mangi.eta.measure
 import android.content.ComponentName
 import android.content.Intent
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
@@ -51,21 +53,23 @@ private fun MacrobenchmarkScope.scrollHistory() {
 
 @RunWith(AndroidJUnit4::class)
 class ChatBenchmark {
+    private val mode = if (InstrumentationRegistry.getArguments().getString("profile") == "none")
+        CompilationMode.None() else CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require)
     @get:Rule val benchmark = MacrobenchmarkRule()
     @Before fun seed() = prepareFixture()
 
     @Test fun coldStartup() = benchmark.measureRepeated(
-        packageName = target, metrics = listOf(StartupTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(StartupTimingMetric()), iterations = 5,
         startupMode = StartupMode.COLD, setupBlock = { pressHome() },
     ) { startActivityAndWait() }
 
     @Test fun openLongConversation() = benchmark.measureRepeated(
-        packageName = target, metrics = listOf(StartupTimingMetric(), FrameTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(StartupTimingMetric(), FrameTimingMetric()), iterations = 5,
         startupMode = StartupMode.COLD, setupBlock = { pressHome() },
     ) { openConversation() }
 
     @Test fun scrollLongConversation() = benchmark.measureRepeated(
-        packageName = target, metrics = listOf(FrameTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(FrameTimingMetric()), iterations = 5,
         setupBlock = { killProcess(); openConversation() },
     ) { scrollHistory() }
 }
@@ -80,5 +84,15 @@ class ChatBaselineProfile {
         startActivityAndWait()
         openConversation()
         scrollHistory()
+        for (name in listOf("Settings","Tasks")) {
+            val drawer = device.wait(Until.findObject(By.desc("Open sidebar")), waitMs)
+            if (drawer != null) drawer.click()
+            val entry = device.wait(Until.findObject(By.text(name)), 3000)
+                ?: device.wait(Until.findObject(By.desc(name)), 3000)
+            checkNotNull(entry) { "Missing navigation entry: $name" }.click()
+            device.waitForIdle()
+            device.pressBack()
+            device.waitForIdle()
+        }
     }
 }
