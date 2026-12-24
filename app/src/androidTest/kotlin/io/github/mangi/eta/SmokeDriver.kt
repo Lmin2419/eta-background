@@ -39,6 +39,7 @@ class SmokeDriver : Instrumentation() {
             when (args.getString("suite")) {
                 "overlay" -> overlay()
                 "pages" -> pages()
+                "stress" -> stress()
                 "seed", "verify" -> upgrade(args.getString("suite") == "seed")
                 else -> error("unknown suite")
             }
@@ -104,6 +105,36 @@ class SmokeDriver : Instrumentation() {
             check(AgentConversationStore.loadAllMessages(app,"crawl-a").size == 4)
             check(AgentConversationStore.loadAllMessages(app,"crawl-b").size == 1)
         }
+    }
+    private fun stress() {
+        seedConversations()
+        fun count() = android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.isAttachedToWindow }
+        fun sample(name: String): Int {
+            var result = -1
+            runOnMainSync { result = count() }
+            val stats = android.os.Debug.MemoryInfo()
+            android.os.Debug.getMemoryInfo(stats)
+            File(targetContext.filesDir, "retained.txt").appendText("$name windows=$result pssKb="+stats.totalPss+" native="+android.os.Debug.getNativeHeapAllocatedSize()+"\\n")
+            return result
+        }
+        val before = sample("before")
+        repeat(30) { step ->
+            for (route in listOf(AppRoute.Home, AppRoute.Browser(), AppRoute.Terminal)) {
+                runOnMainSync {
+                    host.setContent { key(step, route) {
+                        AgentAppTheme(AppearanceSettings(),true) {
+                            AgentAppRoot(initialRoute = route, requestedConversationId = if (route == AppRoute.Home) "crawl-a" else null)
+                        }
+                    } }
+                }
+                waitForIdleSync()
+                SystemClock.sleep(800)
+                runOnMainSync { host.setContent { } }
+                waitForIdleSync()
+            }
+        }
+        SystemClock.sleep(1000)
+        check(sample("after") == before)
     }
     private fun pages() {
         val app = host.application

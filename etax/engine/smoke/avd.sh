@@ -117,5 +117,23 @@ case "$SUITE" in
     sleep 3
     adb exec-out screencap -p > "$report/recovery.png"
     driver verify ;;
+  stress)
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt"
+    adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt"
+    failed=0
+    grep -q 'result=OK' "$report/rounds.txt" || failed=1
+    for seed in 361 362 363 364 365 366 367 368 369 370; do
+      stage "monkey-$seed"
+      adb shell pm clear "$pkg"
+      if ! adb shell "timeout 300 monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 6000; echo rc=\$?" > "$RUNNER_TEMP/monkey"; then
+        failed=1
+      fi
+      grep -E 'CRASH: |ANR in |^rc=|Events injected:' "$RUNNER_TEMP/monkey" | cut -c1-96 > "$report/seed-$seed.txt"
+      grep -qx 'rc=124' "$report/seed-$seed.txt" || failed=1
+      if grep -Eq 'CRASH: |ANR in ' "$report/seed-$seed.txt"; then failed=1; fi
+    done
+    exit "$failed" ;;
   *) exit 64 ;;
 esac

@@ -10,11 +10,11 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 95
     strategy:
       fail-fast: false
       matrix:
-        suite: [launch, root, shell, overlay, pages, recovery]
+        suite: [launch, root, shell, overlay, pages, recovery, stress]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -37,7 +37,7 @@ jobs:
           bash etax/embed_engine.sh
           ./gradlew :app:assembleDebug --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'overlay' || matrix.suite == 'pages' || matrix.suite == 'recovery'
+        if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew :app:assembleDebugAndroidTest
