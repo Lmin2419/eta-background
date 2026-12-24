@@ -193,6 +193,7 @@ internal fun CapsuleHeader(
     description: String,
     opened: CapsuleOpenedHeight,
     handle: Modifier = Modifier,
+    links: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -235,8 +236,10 @@ internal fun CapsuleHeader(
                     style = EtaTypography.tabular(EtaTypography.footnote), maxLines = 1, softWrap = false)
             },
             {
-                Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textSecondary,
-                    modifier = Modifier.size(20.dp).graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) })
+                Box(Modifier.graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }) {
+                    if (links != null) links()
+                    else Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+                }
             },
         ),
         modifier = handle
@@ -255,7 +258,7 @@ internal fun CapsuleHeader(
         val start = lerp(inset, 16.dp.toPx(), open).roundToInt()
         val end = lerp(14.dp.toPx(), 16.dp.toPx(), open).roundToInt()
         val gap = lerp(8.dp.toPx(), 12.dp.toPx(), open).roundToInt()
-        val arrowWidth = ((arrow.width + 6.dp.toPx()) * open).roundToInt()
+        val arrowWidth = ((arrow.width + 6.dp.toPx()) * CapsuleGrowth.width(open)).roundToInt()
         val tailWidth = tail?.let { it.width + 10.dp.roundToPx() } ?: 0
         val left = start + ringPlaced.width + gap
         val taken = left + tailWidth + arrowWidth + end
@@ -277,7 +280,7 @@ internal fun CapsuleHeader(
             head?.placeWithLayer(left, headTop) { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }
             line.place(left, lerp((minimum - line.height) / 2, (headTop + (head?.height ?: 0)).toFloat(), rise).roundToInt())
             tail?.place(width - end - arrowWidth - tail.width, (height - tail.height) / 2)
-            arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
+            if (motion.capsuleInk(CapsuleGrowth.height(open)) > 0f) arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
         }
     }
 }

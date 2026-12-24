@@ -132,6 +132,7 @@ internal fun TaskIsland(
     tucked: Boolean = false,
     taskInk: Modifier = Modifier,
     pages: CapsulePager? = null,
+    links: (@Composable () -> Unit)? = null,
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
@@ -225,7 +226,7 @@ internal fun TaskIsland(
                     // 收着时只排好、不画，读屏也读不到。
                     if (showing || warm) RevealRegion({ h -> h * CapsuleGrowth.height(expansion.value) }) { anchor ->
                         Column(if (showing) anchor else anchor.clearAndSetSemantics { }) {
-                            PageHeader(pages) { IslandCardHead(copy, attention, swipe, taskInk) { toggle() } }
+                            PageHeader(pages) { IslandCardHead(copy, attention, swipe, taskInk, links) { toggle() } }
                             body()
                         }
                     }
@@ -357,7 +358,7 @@ private fun IslandDots(ink: Color, moving: Boolean) {
 
 /** 卡片的头：标题和说明，右边一个收起。点这一行就收回去。 */
 @Composable
-private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
+private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, links: (@Composable () -> Unit)?, onCollapse: () -> Unit) {
     val colors = EtaTheme.colors
     Row(
         Modifier.revealRow().fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
@@ -369,7 +370,7 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
             if (copy.detail != null) Text(copy.detail, color = if (attention) colors.attentionText else colors.textSecondary,
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
+        if (links != null) links() else Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
     }
 }
 

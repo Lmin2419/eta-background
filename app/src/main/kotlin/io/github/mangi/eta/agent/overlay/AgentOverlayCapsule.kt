@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -244,13 +243,9 @@ internal fun AgentOverlayCapsule(
                         val pause = phase == AgentOverlayPhase.RUNNING
                         RoundAction(if (pause) EtaSymbols.Pause else EtaSymbols.PlayArrow,
                             if (pause) R.string.overlay_pause else R.string.overlay_resume,
-                            if (pause) onPause else onResume, primary = !pause)
+                            if (pause) onPause else onResume, primary = true)
                     }
                     RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
-                }
-                Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LinkAction(EtaSymbols.Chat, R.string.overlay_open_conversation_short, onOpenConversation)
-                    LinkAction(EtaSymbols.Visibility, R.string.task_notice_view, onOpenPreview)
                 }
                 if (onCalibrate != null) CalibrateHint(onCalibrate)
             }
@@ -276,12 +271,15 @@ internal fun AgentOverlayCapsule(
             }
         }
     }
+    val links: (@Composable () -> Unit)? = if (!supplementMode) {
+        { HeaderDestinations(onOpenConversation, onOpenPreview) }
+    } else null
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
             onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -311,7 +309,7 @@ internal fun AgentOverlayCapsule(
                 PageHeader(pages) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
-                    progress = { expansion.value }, description = description, opened = opened, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
+                    progress = { expansion.value }, description = description, opened = opened, links = links, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
                 ) }
             },
             body = {
@@ -448,28 +446,34 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
     val colors = EtaTheme.colors
     val (fill, ink) = when {
         primary -> colors.primaryButton to colors.onPrimaryButton
-        danger -> colors.dangerSoft to colors.danger
+        danger -> Color.Transparent to colors.danger
         else -> colors.controlFill to colors.textPrimary
     }
     EtaIconButton(onClick = onClick, modifier = Modifier.offset(x = 4.dp), backgroundColor = fill) {
         if (icon == EtaSymbols.Pause || icon == EtaSymbols.PlayArrow)
             io.github.mangi.eta.ui.components.ActionGlyph(io.github.mangi.eta.ui.components.StrokeKind.Play,
                 icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
-        else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
+        else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(if (danger) 16.dp else 20.dp), tint = ink)
     }
 }
 
 @Composable
-private fun RowScope.LinkAction(icon: ImageVector, label: Int, onClick: () -> Unit) {
+private fun HeaderDestinations(openChat: () -> Unit, openPreview: () -> Unit) {
     val colors = EtaTheme.colors
+    // 一个紧凑入口保留两个独立的触摸和读屏目标，不多点一次菜单。
+    Row(Modifier.clip(CircleShape).background(colors.controlFill), verticalAlignment = Alignment.CenterVertically) {
+        Destination(EtaSymbols.Chat, R.string.overlay_open_conversation_short, openChat)
+        Box(Modifier.size(1.dp, 14.dp).background(colors.outline))
+        Destination(EtaSymbols.Visibility, R.string.task_notice_view, openPreview)
+    }
+}
+
+@Composable
+private fun Destination(icon: ImageVector, label: Int, open: () -> Unit) {
     val text = stringResource(label)
-    Row(
-        Modifier.weight(1f).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = text }.heightIn(min = 40.dp),
-        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp), tint = colors.textSecondary)
-        Text(text, color = colors.textSecondary, style = EtaTypography.footnote, fontWeight = FontWeight.Medium, maxLines = 1)
+    Box(Modifier.size(42.dp).clip(CircleShape).clickable(role = Role.Button, onClick = open)
+        .semantics { contentDescription = text }, contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
     }
 }
 
