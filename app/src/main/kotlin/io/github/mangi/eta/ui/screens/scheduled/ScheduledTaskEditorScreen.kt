@@ -365,6 +365,7 @@ internal fun ScheduledTaskEditorScreen(
 
     MiuixScaffoldPage(
         title = stringResource(if (isEditing) R.string.route_scheduled_task_edit else R.string.route_scheduled_task_new),
+        compactTitle = true,
         onBack = onBack,
         actions = {
             EtaIconButton(onClick = onSaveClick, enabled = canSave) {

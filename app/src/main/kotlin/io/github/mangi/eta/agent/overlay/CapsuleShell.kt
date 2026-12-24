@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -133,7 +134,8 @@ internal fun CapsuleReveal(
     val opened = remember { CapsuleOpenedHeight() }
     val natural = remember { mutableIntStateOf(0) }
     val pill = remember { Animatable(0f) }
-    val spec = EtaTheme.motion.calm<Float>()
+    val motion = EtaTheme.motion
+    val spec = motion.calm<Float>()
     LaunchedEffect(spec) {
         snapshotFlow { natural.intValue }.filter { it > 0 }.collectLatest { wanted ->
             if (pill.value == 0f) pill.snapTo(wanted.toFloat()) else pill.animateTo(wanted.toFloat(), spec)
@@ -157,9 +159,12 @@ internal fun CapsuleReveal(
         val height = top.height + ((content?.height ?: 0) * open).roundToInt()
         layout(width, height) {
             top.place(0, 0)
-            // 以窗口为准居中：宽度变化时内容在屏幕上不动；拉开大半再淡入，不露出被两边切掉半截的字。
+            // 以窗口为准居中：宽度变化时内容在屏幕上不动。整块跟着药丸现在的宽度缩放，两边不会切掉半截字（和灵动岛一样）。
             content?.placeWithLayer((width - full) / 2, opened.px) {
-                alpha = ((progress() - 0.5f) / 0.4f).coerceIn(0f, 1f)
+                val grown = (width / full.coerceAtLeast(1).toFloat()).coerceIn(0.1f, 1f)
+                scaleX = grown; scaleY = grown
+                transformOrigin = TransformOrigin(0.5f, 0f)
+                alpha = motion.capsuleInk(progress())
             }
         }
     }
@@ -225,7 +230,7 @@ internal fun CapsuleHeader(
             },
             {
                 Icon(EtaSymbols.KeyboardArrowUp, contentDescription = null, tint = colors.textSecondary,
-                    modifier = Modifier.size(20.dp).graphicsLayer { alpha = progress().coerceIn(0f, 1f) })
+                    modifier = Modifier.size(20.dp).graphicsLayer { alpha = motion.capsuleInk(progress()) })
             },
         ),
         modifier = Modifier
@@ -260,10 +265,10 @@ internal fun CapsuleHeader(
         opened.px = heightAt(1f, (head?.height ?: 0) + line.height)
         layout(width, height) {
             ringPlaced.place(start, (height - ringPlaced.height) / 2)
-            val top = (height - block) / 2
-            // 标题直接放在终点、等说明那行让开了再浮现，不从上边缘外面滑进来被切掉半截。
-            head?.placeWithLayer(left, (opened.px - head.height - line.height) / 2) { alpha = ((progress() - 0.6f) / 0.35f).coerceIn(0f, 1f) }
-            line.place(left, top + headHeight)
+            // 说明那行前半程就让到终点，标题再在它上面浮现：两行字任何一刻都不叠在一起。
+            val headTop = (opened.px - (head?.height ?: 0) - line.height) / 2
+            head?.placeWithLayer(left, headTop) { alpha = motion.capsuleInk(progress()) }
+            line.place(left, lerp((minimum - line.height) / 2, (headTop + (head?.height ?: 0)).toFloat(), motion.capsuleLineDown(open)).roundToInt())
             tail?.place(width - end - arrowWidth - tail.width, (height - tail.height) / 2)
             arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
         }

@@ -1053,7 +1053,7 @@
   <plurals name="provider_models_count">
     <item quantity="other">%d 个模型</item>
   </plurals>
-  <string name="provider_selected">已选中</string>
+  <string name="provider_selected">默认</string>
   <string name="provider_set_current">设为默认</string>
   <string name="skills_checking_package">正在检查 Skill 包</string>
   <string name="skills_import_zip">从文件或二维码导入</string>

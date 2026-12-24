@@ -16,12 +16,14 @@ import static org.junit.Assert.*;
 public class VDriveAcceptedNodeTest {
     static class Observer extends VDriveInputReadinessTest.Worker {
         JSONObject response;
+        Boolean moved;
         Observer(Context app) throws Exception { super(app); }
         @Override JSONObject proxyA11y(JSONObject request, int timeout) {
             if (!"tapnode".equals(request.optString("cmd"))) return super.proxyA11y(request, timeout);
             nodeClicks++;
             return response;
         }
+        @Override Boolean frameMoved(int did, long holdMs) { return moved; }
     }
     private Observer worker;
     @Before public void setup() throws Exception {
@@ -51,6 +53,41 @@ public class VDriveAcceptedNodeTest {
     }
     @Test public void neverReplaysAcceptedTapWithoutTreeChange() throws Exception { accepted("tap"); }
     @Test public void neverReplaysAcceptedLongPressWithoutTreeChange() throws Exception { accepted("press"); }
+    private void quiet(boolean editable, Boolean moved) throws Exception {
+        worker.moved = moved;
+        worker.response = new JSONObject().put("ok", true).put("editable", editable)
+                .put("changed", false).put("operationMayHaveRun", true);
+    }
+    /** 2026111634 高德：路线面板接受无障碍点击却什么都不做，画面一动没动时要补一次真实触摸。 */
+    @Test public void aControlThatSwallowsTheClickGetsARealTouch() throws Exception {
+        for (String command : new String[] {"tap", "press"}) {
+            worker.injectCalls = 0;
+            quiet(false, false);
+            assertEquals("a11y+inject", action(command).getString("via"));
+            assertEquals(command, 2, worker.injectCalls);
+        }
+    }
+    @Test public void aNewFrameMeansTheClickAlreadyWorked() throws Exception {
+        quiet(false, true);
+        assertEquals("a11y", action("tap").getString("via"));
+        assertEquals(0, worker.injectCalls);
+    }
+    @Test public void textFieldsNeverGetATouch() throws Exception {
+        quiet(true, false);
+        assertEquals("a11y", action("tap").getString("via"));
+        assertEquals("a11y", action("tap").getString("via"));
+        assertEquals(0, worker.injectCalls);
+    }
+    /** 画面一直在动、分不清有没有生效：不自己补；看过屏幕还要再点同一处，才换成真实触摸，而且只点这一下。 */
+    @Test public void askingAgainAtTheSameSpotUsesARealTouchOnce() throws Exception {
+        quiet(false, true);
+        action("tap");
+        assertEquals("inject", action("tap").getString("via"));
+        assertEquals(2, worker.injectCalls);
+        assertEquals(1, worker.nodeClicks);
+        assertEquals("a11y", action("tap").getString("via"));
+        assertEquals(2, worker.injectCalls);
+    }
     @Test public void ambiguousObserverFailureDoesNotReplay() throws Exception {
         worker.response = new JSONObject().put("ok", false).put("operationMayHaveRun", true)
                 .put("code", "ACTION_OUTCOME_UNKNOWN");

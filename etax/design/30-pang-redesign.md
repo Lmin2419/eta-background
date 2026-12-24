@@ -193,6 +193,8 @@ PANG 按这个分两档，见第 6 节。
 | `islandHoldMillis`、`toastExit` | 1200ms + 200ms | 已收起的胶囊成功后先让触摸穿透，停留再淡出，关闭完成提醒时直接移除 |
 | `calm`、`CalmDamping / CalmStiffness` | 1 / 550 | 岛的标题、状态环和选中标记一起切换，菜单、列表抬起共用此曲线 |
 | `panelScale` | 0.94 → 1 → 0.97 | 中框与菜单 |
+| `panelAlpha`、`panelInk` | 底在前 30% 盖实，30% 到 75% 出字 | 中框与菜单，底下的字和新字不叠在一起 |
+| `capsuleLineDown`、`capsuleInk` | 说明那行前 50% 让到位，55% 到 90% 出标题和内容 | 胶囊点开与收起 |
 | `voiceColumnNanos`、`voiceFirstLight`、`voiceAutoFraction` | 70ms 采样列，首帧 12%，流式自动高度 50%，结束后恢复停靠点 | 唤起与听写 |
 | 遮罩 | 和面板同步，到 20% 黑 | |
 | 背后内容淡出 | 同 `calm`，到 20% 透明度 | 长按菜单时 |

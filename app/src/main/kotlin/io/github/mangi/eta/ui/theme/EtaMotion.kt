@@ -89,6 +89,13 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
 
     fun panelScale(p: Float, opening: Boolean): Float =
         if (reduceMotion) 1f else 1f - (if (opening) .06f else .03f) * (1f - p.coerceIn(0f, 1f))
+    /** 菜单、中框的底先盖实，再出字：半透明的时间越短，底下的字和菜单的字就越不会叠在一起（2026122401）。 */
+    fun panelAlpha(p: Float): Float = if (reduceMotion) p else (p / .3f).coerceIn(0f, 1f)
+    fun panelInk(p: Float): Float = if (reduceMotion) 1f else ((p - .3f) / .45f).coerceIn(0f, 1f)
+
+    /** 胶囊点开：说明那行先让到下面（[capsuleLineDown]），标题和内容等它到位再出来（[capsuleInk]）。收起时倒着走。 */
+    fun capsuleLineDown(p: Float): Float = (p / .5f).coerceIn(0f, 1f)
+    fun capsuleInk(p: Float): Float = ((p - .55f) / .35f).coerceIn(0f, 1f)
 
     val voiceColumnNanos get() = 70_000_000L
     val voiceAutoFraction get() = .5f

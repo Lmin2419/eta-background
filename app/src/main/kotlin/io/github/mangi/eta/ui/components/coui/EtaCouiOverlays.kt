@@ -572,7 +572,7 @@ internal fun EtaCouiDialog(
             val p = reveal.value
             scaleX = motion.panelScale(p, show)
             scaleY = scaleX
-            alpha = p
+            alpha = motion.panelAlpha(p)
         }.semantics { title?.let { paneTitle = it } },
         largeScreen = tall,
         insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),

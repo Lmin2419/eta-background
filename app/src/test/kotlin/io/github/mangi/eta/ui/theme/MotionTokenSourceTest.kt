@@ -40,6 +40,17 @@ class MotionTokenSourceTest {
         assertTrue(reduced.taskInkShiftDp == 0 && reduced.taskInkAlpha(.7f) == 1f)
     }
 
+    /** 用户两次反馈过「字体重影」：新字出来之前，底已经盖实、旧字已经让开。 */
+    @Test fun newInkNeverOverlapsWhatItReplaces() {
+        val motion = EtaMotion()
+        for (step in 0..100) {
+            val p = step / 100f
+            if (motion.panelInk(p) > 0f) assertTrue("菜单还透着底下的字就出字了 $p", motion.panelAlpha(p) == 1f)
+            if (motion.capsuleInk(p) > 0f) assertTrue("说明那行还没让开 $p", motion.capsuleLineDown(p) == 1f)
+        }
+        assertTrue(motion.panelInk(1f) == 1f && motion.capsuleInk(1f) == 1f && motion.panelAlpha(0f) == 0f)
+    }
+
     @Test fun tokensStayOnTheScale() {
         val motion = EtaMotion()
         assertTrue(listOf(motion.micro, motion.short, motion.medium, motion.long, motion.page) == listOf(100, 180, 260, 380, 350))

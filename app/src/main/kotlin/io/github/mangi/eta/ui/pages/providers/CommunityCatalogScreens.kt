@@ -244,6 +244,7 @@ internal fun CommunityCatalogProviderScreen(
 
     MiuixScaffoldPage(
         title = provider?.name ?: stringResource(R.string.catalog_i18n_select_models),
+        compactTitle = true,
         onBack = onBack,
         actions = {
             EtaButton(

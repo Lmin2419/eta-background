@@ -8,7 +8,7 @@ import java.util.*;
 
 /** Root (or, since e55, shell via PANG's wireless debugging) transport. Mutable display/input/capture state lives in independent workers. */
 public final class VDrive {
-    static final String BUILD = "20261224-e58-single-dispatch";
+    static final String BUILD = "20261224-e59-still-screen-tap";
     static java.util.function.BooleanSupplier health = () -> true;
     static volatile boolean systemInvalid;
     // Installed only by the resident process entrypoint, never by embedded tests.

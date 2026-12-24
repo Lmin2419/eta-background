@@ -1072,7 +1072,7 @@
     <item quantity="one">%d model</item>
     <item quantity="other">%d models</item>
   </plurals>
-  <string name="provider_selected">Selected</string>
+  <string name="provider_selected">Default</string>
   <string name="provider_set_current">Set as default</string>
   <string name="skills_checking_package">Checking skill package</string>
   <string name="skills_import_zip">Import a skill file or QR image</string>

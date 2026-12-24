@@ -578,10 +578,11 @@ jobs:
           ETA_RELEASE_STORE_PASSWORD: ${{ secrets.ETAX_STORE_PASSWORD }}
           ETA_RELEASE_KEY_ALIAS: ${{ secrets.ETAX_KEY_ALIAS }}
           ETA_RELEASE_KEY_PASSWORD: ${{ secrets.ETAX_KEY_PASSWORD }}
-        run: >-
-          ./gradlew --no-daemon --no-configuration-cache
-          "-Peta.buildMetadata=etax.${GITHUB_SHA::7}"
-          :app:assembleRelease
+        run: |
+          # 和测试用同一份依赖镜像：Central 限流时会退到 Plugin Portal，那边的描述文件字节不同，过不了依赖校验。
+          python3 etax/tools/ci36/plugin_seed.py "$RUNNER_TEMP/compile-cache/plugin-seed"
+          ./gradlew --no-daemon --no-configuration-cache -I etax/tools/ci36/shards.gradle \
+            "-Peta.buildMetadata=etax.${GITHUB_SHA::7}" :app:assembleRelease
 
       - name: 签名与整理
         id: apk

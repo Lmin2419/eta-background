@@ -96,6 +96,16 @@ class IslandPlanTest {
         assertNull("右上角", plan(CameraHole(1010, 60, 70, 70)))
     }
 
+    /** 岛和卡片之间那段黑色连接段：真手机上只有几个 dp。模拟器里看着很长，是因为它把屏幕密度设成了 1、状态栏高到 157dp。 */
+    @Test fun theNeckBetweenIslandAndCardStaysShortOnRealPhones() {
+        for (bar in listOf(36, 42, 48, 54)) for (hole in listOf(18, 21, 24, 27)) {
+            fun px(dp: Int) = (dp * density).toInt()
+            if (hole > bar / 2 + 3 || hole < bar / 2 - 5) continue
+            val plan = IslandPlan.of(CameraHole(540, px(hole), px(26), px(26)), fold.width, density, px(bar))!!
+            assertTrue("状态栏 $bar 孔 $hole：${(plan.dropTop - plan.band) / density}dp", plan.dropTop - plan.band <= px(17))
+        }
+    }
+
     @Test fun aHoleTouchingTheTopEdgeIsStillCovered() {
         val plan = plan(CameraHole(540, 30, 70, 60))!!
         assertTrue(plan.top in 0..30)

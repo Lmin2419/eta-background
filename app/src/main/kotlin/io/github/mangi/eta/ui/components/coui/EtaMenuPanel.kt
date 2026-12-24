@@ -111,7 +111,7 @@ internal fun EtaMenuPanel(
             Box(
                 Modifier.graphicsLayer {
                     val p = fraction()
-                    alpha = p
+                    alpha = motion.panelAlpha(p)
                     val scale = motion.panelScale(p, show)
                     scaleX = scale; scaleY = scale
                     transformOrigin = pivot
@@ -129,7 +129,8 @@ internal fun EtaMenuPanel(
                     .pointerInput(Unit) { detectTapGestures { } },
             ) {
                 Column(
-                    Modifier.widthIn(EtaGlassTokens.MenuMinWidth, EtaGlassTokens.MenuMaxWidth).width(IntrinsicSize.Max)
+                    Modifier.graphicsLayer { alpha = motion.panelInk(fraction()) }
+                        .widthIn(EtaGlassTokens.MenuMinWidth, EtaGlassTokens.MenuMaxWidth).width(IntrinsicSize.Max)
                         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                     content = content,
                 )

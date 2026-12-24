@@ -17,7 +17,7 @@ import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 
 @Composable
 internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> Unit) {
-    MiuixScaffoldPage(title = stringResource(R.string.character_persona_title), onBack = onBack, modifier = Modifier.imePadding()) {
+    MiuixScaffoldPage(title = stringResource(R.string.character_persona_title), onBack = onBack, compactTitle = true, modifier = Modifier.imePadding()) {
         item { CharacterPageMessage(stringResource(R.string.character_persona_description_hint)) }
         // 输入放进白色分组卡（苹果表单的写法）。
         item(key = "name") { io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = false) { CharacterTextField(stringResource(R.string.character_persona_name_label), store.personaDraft.name, { store.updatePersona(name = it) }, !store.busy, singleLine = true) } }
@@ -31,7 +31,7 @@ internal fun CharacterPersonaScreen(store: CharacterLibraryStore, onBack: () -> 
 
 @Composable
 internal fun CharacterMemoryScreen(id: String, store: CharacterLibraryStore, onBack: () -> Unit) {
-    MiuixScaffoldPage(title = stringResource(R.string.character_memory_title), onBack = onBack, modifier = Modifier.imePadding()) {
+    MiuixScaffoldPage(title = stringResource(R.string.character_memory_title), onBack = onBack, compactTitle = true, modifier = Modifier.imePadding()) {
         item { CharacterPageMessage(stringResource(R.string.character_memory_description_hint)) }
         item(key = "memory") {
             io.github.mangi.eta.ui.components.EtaPreferenceGroupItem(isFirst = true, isLast = true) {

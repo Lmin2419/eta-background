@@ -123,6 +123,7 @@ internal fun ModelProviderDetailScreen(
     if (provider == null && draft == null) {
         MiuixScaffoldPage(
             title = stringResource(R.string.route_provider_details),
+            compactTitle = true,
             onBack = onBack,
         ) {
             item(key = "missing_provider") {

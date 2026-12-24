@@ -1041,7 +1041,7 @@
   <plurals name="provider_models_count">
     <item quantity="other">%d 個模型</item>
   </plurals>
-  <string name="provider_selected">已選取</string>
+  <string name="provider_selected">預設</string>
   <string name="provider_set_current">設為預設</string>
   <string name="skills_checking_package">正在檢查 Skill 包</string>
   <string name="skills_import_zip">從檔案或 QR 碼匯入</string>

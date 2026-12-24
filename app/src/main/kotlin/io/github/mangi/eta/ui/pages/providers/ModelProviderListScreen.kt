@@ -33,7 +33,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -464,20 +467,6 @@ private fun ProviderListItem(
     onDelete: (() -> Unit)?,
     onSelect: () -> Unit,
 ) {
-    val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f ||
-        with(androidx.compose.ui.platform.LocalDensity.current) {
-            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
-        }
-    val select: @Composable () -> Unit = {
-        io.github.mangi.eta.ui.components.EtaButton(
-            text = stringResource(if (isSelected) R.string.provider_selected else R.string.provider_set_current),
-            onClick = onSelect,
-            minWidth = 48.dp, minHeight = 48.dp,
-            size = io.github.mangi.eta.ui.components.EtaButtonSize.Small,
-            kind = if (isSelected) io.github.mangi.eta.ui.components.EtaButtonKind.Primary
-                else io.github.mangi.eta.ui.components.EtaButtonKind.Tonal,
-        )
-    }
     EtaPreferenceRow(
         title = null,
         modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onDelete),
@@ -491,11 +480,20 @@ private fun ProviderListItem(
             val protocol = provider.effectiveProtocol().listLabel
             val count = pluralStringResource(R.plurals.provider_models_count, provider.models.size, provider.models.size)
             val label = if (provider.isBuiltIn) stringResource(R.string.ui_built_in_09ceea) else host
-            Text(listOfNotNull(protocol, count, label).joinToString("·"),
+            // 默认的那家在说明里写明，右边只留一个安静的单选圈：十几行都挂「设为默认」按钮太吵（2026122401）。
+            Text(listOfNotNull(stringResource(R.string.provider_selected).takeIf { isSelected }, protocol, count, label).joinToString(" · "),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(top = 2.dp))
-            if (compact) Box(Modifier.padding(top = 6.dp)) { select() }
         },
-        endActions = { if (!compact) select() },
+        endActions = {
+            EtaIconButton(onClick = onSelect, modifier = Modifier.semantics { selected = isSelected; role = Role.RadioButton }) {
+                Icon(
+                    imageVector = if (isSelected) EtaSymbols.CheckCircleFilled else EtaSymbols.RadioButtonUnchecked,
+                    contentDescription = stringResource(if (isSelected) R.string.provider_selected else R.string.provider_set_current),
+                    modifier = Modifier.size(22.dp),
+                    tint = if (isSelected) EtaTheme.colors.textPrimary else EtaTheme.colors.textTertiary,
+                )
+            }
+        },
     )
 }

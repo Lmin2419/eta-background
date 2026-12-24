@@ -603,6 +603,7 @@ internal fun McpServerDetailScreen(
                 }
     MiuixScaffoldPage(
         title = server?.name ?: stringResource(R.string.route_mcp_server_detail),
+        compactTitle = true,
         onBack = onBack,
         actions = {
             EtaIconButton(

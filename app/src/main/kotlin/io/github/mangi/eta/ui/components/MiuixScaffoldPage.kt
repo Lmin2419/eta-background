@@ -42,6 +42,7 @@ fun MiuixScaffoldPage(
     actions: @Composable RowScope.() -> Unit = {},
     overlay: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    /** 列表和设置页用大标题；某一项的详情页、编辑页用小标题（34 号第 5 节）。 */
     compactTitle: Boolean = false,
     // 二级页是浅灰底 + 白色卡片分组（与 Claude 的设置页一致）。
     containerColor: Color = EtaTheme.colors.groupedPageBackground,

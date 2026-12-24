@@ -1898,13 +1898,23 @@ class VDriveWorker implements VDrive.Worker {
         long hold = clamp(req.optLong("holdMs", 40), 1, 15000);
         // Node click first: injecting touch into the hidden display moves the system input
         // target there and the user's keyboard disappears mid-typing.
+        String spot = "tap:" + did + ":" + (int) x / 24 + ":" + (int) y / 24;
+        if (askedAgain(req, spot, did)) {
+            injectTouch(did, x, y, x, y, hold, 0);
+            return new JSONObject().put("ok", true).put("via", "inject").put("nodeClickIgnored", true);
+        }
+        settleFrames(did);
         JSONObject a = proxyA11y(new JSONObject().put("cmd", "tapnode")
                 .put("displayId", did).put("x", (int) x).put("y", (int) y)
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", 0)); // A short injected hold is still a tap, not ACTION_LONG_CLICK.
         if (a != null && a.optBoolean("ok")) {
-            // Acceptance is final for dispatch. A color-only change or delayed response
-            // may not appear in the tree. The outer evidence check reports uncertainty.
+            if (nodeClickIgnored(a, spot, did)) {
+                injectTouch(did, x, y, x, y, hold, 0);
+                return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
+                        .put("target", a.optString("target", ""))
+                        .put("viewId", a.optString("viewId", ""));
+            }
             return new JSONObject().put("ok", true).put("via", "a11y")
                     .put("changed", a.optBoolean("changed", false))
                     .put("target", a.optString("target", ""))
@@ -1916,6 +1926,30 @@ class VDriveWorker implements VDrive.Worker {
         return new JSONObject().put("ok", true).put("via", "inject");
     }
 
+    /** 上一次控件接受了、却看不出反应的那个位置，和它的时间。 */
+    private String quietSpot = "";
+    private long quietAt;
+
+    /**
+     * 自绘控件（地图的路线面板、画布列表）会接受无障碍点击，却什么都不做（2026111634，高德）。
+     * 只有节点树没变、画面也一动没动，才补一次真实触摸；有新画面就是已经生效了（比如只变了颜色），
+     * 说不清时也不补，记下位置：看过屏幕还要再点同一个地方，下一次直接用真实触摸，见 [askedAgain]。
+     */
+    private boolean nodeClickIgnored(JSONObject clicked, String spot, int did) throws Exception {
+        quietSpot = "";
+        if (clicked.optBoolean("changed", true) || !clicked.has("editable") || clicked.optBoolean("editable")) return false;
+        if (Boolean.FALSE.equals(frameMoved(did, 0))) return true;
+        quietSpot = spot;
+        quietAt = SystemClock.elapsedRealtime();
+        return false;
+    }
+
+    private boolean askedAgain(JSONObject req, String spot, int did) throws Exception {
+        boolean again = spot.equals(quietSpot) && SystemClock.elapsedRealtime() - quietAt < 60_000;
+        quietSpot = "";
+        return again && ScreenGeometry.check(req.optJSONObject("expectedGeometry"), geometry(did).json()) == null;
+    }
+
     /** Long press: hold the finger down for real, then release. */
     JSONObject press(JSONObject req) throws Exception {
         int did = req.optInt("displayId", displayId);
@@ -1924,13 +1958,22 @@ class VDriveWorker implements VDrive.Worker {
         long hold = clamp(req.optLong("holdMs", 800), 1, 15000);
         JSONObject bad = checkPoint(did < 0 ? 0 : did, x, y);
         if (bad != null) return bad;
+        String spot = "press:" + did + ":" + (int) x / 24 + ":" + (int) y / 24;
+        if (askedAgain(req, spot, did)) {
+            injectTouch(did, x, y, x, y, hold, 0);
+            return new JSONObject().put("ok", true).put("via", "inject").put("nodeClickIgnored", true).put("holdMs", hold);
+        }
+        settleFrames(did);
         JSONObject a = proxyA11y(new JSONObject().put("cmd", "tapnode")
                 .put("displayId", did).put("x", (int) x).put("y", (int) y)
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", hold));
         if (a != null && a.optBoolean("ok")) {
-            // Acceptance is final for dispatch. A color-only change or delayed response
-            // may not appear in the tree. The outer evidence check reports uncertainty.
+            if (nodeClickIgnored(a, spot, did)) {
+                injectTouch(did, x, y, x, y, hold, 0);
+                return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
+                        .put("holdMs", hold).put("target", a.optString("target", ""));
+            }
             return new JSONObject().put("ok", true).put("via", "a11y").put("holdMs", hold)
                     .put("changed", a.optBoolean("changed", false))
                     .put("target", a.optString("target", ""));

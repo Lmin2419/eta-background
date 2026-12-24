@@ -45,6 +45,7 @@ internal fun CharacterEditorScreen(
     val card = store.draft
     MiuixScaffoldPage(
         title = stringResource(if (id == null) R.string.character_action_create else R.string.character_action_edit),
+        compactTitle = true,
         onBack = onBack,
         modifier = Modifier.imePadding(),
         actions = {
