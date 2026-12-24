@@ -127,3 +127,10 @@
 | chatConversation | 组合路由或其他命名 | 需检查子组件 |
 | conversationPane | 组合路由或其他命名 | 需检查子组件 |
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K9 让听写波形收拢成环，限定自动展开高度 — 部分
+
+- 提交 [7709bf9](https://github.com/Lmin2419/eta-background/commit/7709bf9e4f4694c27b8c51d02157071bbd514821)
+- 真实音量轨迹收拢成环，复用原听写、输入法焦点与交接；自动阅读档限制在可用高度一半或基础档，用户仍能展开。voiceColumnNanos 70ms、voiceFirstLight 12%，30 号表同步。
+- 首次编译发现 K4 陈列室 IntSize 无 copy，已修正重编。新增 voice 轨迹样本。冷启动首帧未量，未宣称提速。待真机看从聆听中退出、长回答手动上拉及实际挖孔对接，十组状态切换未全验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
