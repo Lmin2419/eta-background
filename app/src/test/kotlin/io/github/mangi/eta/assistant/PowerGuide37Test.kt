@@ -29,4 +29,16 @@ class PowerGuide37Test {
         assertEquals(BootPlan.Review, plan(held = false))
         assertEquals(BootPlan.Review, plan(base.copy(confirmedAt = null)))
     }
+
+    @Test fun oplusDelayedRestoreCannotUndoANewerConfiguration() {
+        val old = AssistantTick(2, 900)
+        val newer = AssistantTick(2, 901)
+        assertTrue(trialNeedsRestore(old, old, null))
+        assertFalse(trialNeedsRestore(old, old, newer))
+        assertFalse(trialNeedsRestore(old, newer, null))
+        assertFalse(trialNeedsRestore(old, null, null))
+        assertTrue(OplusPowerContract.isTrial("Other", 37))
+        assertTrue(OplusPowerContract.isTrial("PMA110", 38))
+        assertFalse(OplusPowerContract.isTrial("PMX110", 37))
+    }
 }

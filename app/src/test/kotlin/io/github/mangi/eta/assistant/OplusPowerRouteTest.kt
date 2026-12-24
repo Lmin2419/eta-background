@@ -35,19 +35,20 @@ class OplusPowerRouteTest {
         assertFalse(OplusPowerContract.supported("PMX110", 37, 0, null))
         assertFalse(OplusPowerContract.supported("PMX110", 37, 0, false))
         assertFalse(OplusPowerContract.supported("PMX110", 37, 10, true))
-        assertFalse(OplusPowerContract.supported("PMX110", 38, 0, true))
+        assertTrue(OplusPowerContract.supported("PMX110", 38, 0, true))
         assertFalse(OplusPowerContract.sameDevice("old-without-device", "new-device", "PMX110"))
     }
 
     @Test fun matchingModelWithoutMatchingFrameworkIsRejectedBeforeAnyWrite() {
-        // 读得到框架代码却找不到长按广播：拒绝。机型或用户不对：拒绝。
+        // 读得到框架代码却找不到长按广播：拒绝。用户不对：拒绝。
         assertFalse(OplusPowerContract.supported("PMA110", 37, 0, false))
-        assertFalse(OplusPowerContract.supported("OTHER", 37, 0, true))
-        assertFalse(OplusPowerContract.supported("PMA110", 38, 0, true))
+        assertTrue(OplusPowerContract.supported("OTHER", 37, 0, true))
+        assertFalse(OplusPowerContract.supported("OTHER", 37, 0, null))
+        assertTrue(OplusPowerContract.supported("PMA110", 38, 0, true))
         assertFalse(OplusPowerContract.supported("PMA110", 37, 10, true))
-        // 系统小版本更新：框架 jar 变了但通道还在，或者代码被预编译剥离读不到——都照常支持。
+        // 系统小版本更新：框架 jar 变了但通道还在，照常支持，代码被预编译剥离读不到则拒绝。
         assertTrue(OplusPowerContract.supported("PMA110", 37, 0, true))
-        assertTrue(OplusPowerContract.supported("PMA110", 37, 0, null))
+        assertFalse(OplusPowerContract.supported("PMA110", 37, 0, null))
         device.snapshot = original.copy(supported = false)
         code("COLOROS_FIRMWARE_UNSUPPORTED") { route.enable() }
         assertTrue(device.writes.isEmpty())

@@ -177,6 +177,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        if (state.adapter == PowerKeyAdapter.COLOROS) ColorKeyGuide(state)
         if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
         if (state.detected == PowerKeyAdapter.HYPEROS) {
             val prefs = androidx.compose.ui.platform.LocalContext.current.powerPrefs()
@@ -411,4 +412,24 @@ private fun SystemKeyGuide(actions: NativeAssistantActions, sideLabel: Int) {
         }
     }
     Footnote(stringResource(R.string.wake37_unverified))
+}
+
+@Composable
+private fun ColorKeyGuide(state: NativeAssistantUiState) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val canSelect = remember(context) {
+        io.github.mangi.eta.agent.voice.SystemAssistantRoleGateway.isRoleAvailable(context) &&
+            io.github.mangi.eta.agent.voice.AssistantRoleHelper.buildSystemSettingsIntents().any {
+                it.resolveActivity(context.packageManager) != null
+            }
+    }
+    if (state.route != "root") {
+        Notice(stringResource(if (canSelect) R.string.wake37_select else R.string.wake37_need_root), null, false)
+        if (canSelect) EtaButton(stringResource(R.string.wake37_settings), {
+            io.github.mangi.eta.agent.voice.AssistantRoleHelper.openSystemSettings(context)
+        }, kind = EtaButtonKind.Tonal)
+    }
+    if (io.github.mangi.eta.assistant.OplusPowerContract.isTrial(Build.MODEL, Build.VERSION.SDK_INT)) {
+        Notice(stringResource(R.string.wake37_trial), null, true)
+    }
 }

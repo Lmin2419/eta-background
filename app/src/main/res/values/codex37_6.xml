@@ -7,4 +7,7 @@
     <string name="wake37_repair">Check the side key at startup</string>
     <string name="wake37_scope">Restore only a confirmed PANG shortcut reset to its original Xiaomi default. Never switch assistants.</string>
     <string name="wake37_attention">Check the assistant and side-key settings</string>
+    <string name="wake37_trial">Trial · Check the long press, then confirm within five minutes. If unconfirmed, PANG schedules a restore. Keep root available. If blocked, use Restore here.</string>
+    <string name="wake37_select">System assistant settings are available. Try choosing PANG there first. The vendor power shortcut may still require root.</string>
+    <string name="wake37_need_root">No selectable system assistant detected. The vendor shortcut requires root on this phone.</string>
 </resources>

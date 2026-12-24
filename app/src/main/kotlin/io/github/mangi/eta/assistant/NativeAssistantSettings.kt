@@ -336,7 +336,7 @@ internal object NativeAssistantSettings {
         val oplusStore = OplusPowerBackupFile(app)
         val oplusDevice = OplusPowerRootDevice(app, via)
         val oplus = OplusPowerRoute(oplusDevice, oplusStore) { NativeAssistantWakeEvidence.tick(app) }
-        // ColorOS 的长按广播通道只在核对过的机型上有；其他 ColorOS 手机走通用的默认助手。
+        // Candidate only. No configuration is applied before firmware evidence is verified.
         val needsOplus = (adapter == PowerKeyAdapter.COLOROS && OplusPowerContract.isCandidate(Build.MODEL, Build.VERSION.SDK_INT)) ||
             OplusPowerBackupFile.exists(app)
         // ColorOS 那条要系统身份，无线调试（shell）读写不了。
@@ -373,6 +373,14 @@ internal object NativeAssistantSettings {
             if (needsOplus) {
                 try {
                     oplus.enable()
+                    if (OplusPowerContract.isTrial(Build.MODEL, Build.VERSION.SDK_INT)) {
+                        try {
+                            schedulePowerTrial(app, checkNotNull(oplusStore.load()?.appliedAt), upgrading)
+                        } catch (error: Exception) {
+                            oplus.restore()
+                            throw error
+                        }
+                    }
                 } catch (failure: Exception) {
                     if (!upgrading && oplusStore.load() == null) runCatching { setup.restore() }
                     throw failure
@@ -409,7 +417,7 @@ internal object NativeAssistantSettings {
                         if (!oplusReachable) throw AssistantSetupFailure("COLOROS_ROOT_REQUIRED")
                         if (!oplus.configured(oplusDevice.read())) throw AssistantSetupFailure("CONFIGURATION_CHANGED")
                         val applied = oplusStore.load()?.appliedAt ?: throw AssistantSetupFailure("NOT_CONFIGURED")
-                        if (visible == null || (!visible.follows(applied) && visible.boot <= applied.boot)) {
+                        if (visible == null || !OplusPowerWake.sawPress(app, applied, visible) || (!visible.follows(applied) && visible.boot <= applied.boot)) {
                             throw AssistantSetupFailure("WAKE_NOT_SEEN")
                         }
                     }
@@ -418,6 +426,10 @@ internal object NativeAssistantSettings {
             }
         } catch (error: Exception) {
             failure = (error as? AssistantSetupFailure)?.code ?: "NATIVE_ROUTE_UNAVAILABLE"
+        }
+        if (action == "confirm" && failure == "WAKE_NOT_SEEN" && needsOplus && oplusReachable &&
+            OplusPowerContract.isTrial(Build.MODEL, Build.VERSION.SDK_INT) && store.load()?.confirmedAt == null) {
+            runCatching { restoreAll() }.onFailure { failure = "RESTORE_INCOMPLETE" }
         }
         return try {
             val backup = store.load()

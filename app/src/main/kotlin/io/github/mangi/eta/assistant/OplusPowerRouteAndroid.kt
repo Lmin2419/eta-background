@@ -73,8 +73,9 @@ internal object OplusPowerWake {
             DeviceToolContract.appUserId(context) == 0 &&
             context.getSystemService(UserManager::class.java)?.isUserUnlocked == true &&
             environmentAllowsWake(context) &&
-            // 系统小版本更新后构建指纹会变，这里不再要求与配置时一致（isCandidate 已限定机型与 Android 大版本）。
-            OplusPowerBackupFile(context).load()?.let { it.appliedAt != null && it.original.supported } == true &&
+            // Only the same device may use a successfully probed backup.
+            OplusPowerBackupFile(context).load()?.let { it.appliedAt != null && it.original.supported &&
+                OplusPowerContract.sameDevice(it.original.fingerprint, Build.DEVICE, Build.MODEL) } == true &&
             VoiceInteractionService.isActiveService(context, ComponentName(context, EtaVoiceInteractionService::class.java))
     }.getOrDefault(false)
 
@@ -92,9 +93,20 @@ internal object OplusPowerWake {
         val now = SystemClock.elapsedRealtime()
         if (lastAccepted >= 0 && now - lastAccepted in 0..1000) return false
         lastAccepted = now
+        runCatching {
+            writeAtomic(AtomicFile(File(context.filesDir, "native_power_press.json")),
+                NativeAssistantWakeEvidence.tick(context).toJson())
+        }
         record(context, "POWER_EVENT_RECEIVED")
         return true
     }
+
+    fun sawPress(context: Context, applied: AssistantTick, visible: AssistantTick): Boolean = runCatching {
+        val evidence = JSONObject(readAssistantAtomic(AtomicFile(File(context.filesDir, "native_power_press.json"))).toString(Charsets.UTF_8))
+        val press = AssistantTick(evidence.getInt("boot"), evidence.getLong("elapsed"))
+        (press.follows(applied) || press.boot > applied.boot) && press.boot == visible.boot &&
+            visible.elapsed - press.elapsed in 0L..30_000L
+    }.getOrDefault(false)
 
     fun record(context: Context, code: String) {
         runCatching { writeAtomic(file(context), NativeAssistantWakeEvidence.tick(context).toJson().put("code", code)) }

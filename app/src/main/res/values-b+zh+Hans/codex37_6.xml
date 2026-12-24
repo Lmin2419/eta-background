@@ -7,4 +7,7 @@
     <string name="wake37_repair">开机检查并修复长按设置</string>
     <string name="wake37_scope">仅修复曾确认成功、被改回小爱默认值的快捷键。不会切换默认助手。</string>
     <string name="wake37_attention">请检查默认助手和长按设置</string>
+    <string name="wake37_trial">试用 · 长按成功后请在五分钟内确认。逾期会安排自动还原，请保留 Root。自动还原受阻时，在这里点恢复。</string>
+    <string name="wake37_select">系统提供默认助手设置。可先尝试选择 PANG，厂商长按通道仍可能需要 Root。</string>
+    <string name="wake37_need_root">未检测到可选的系统助手入口。这台手机的厂商长按通道需要 Root。</string>
 </resources>
