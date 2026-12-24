@@ -160,3 +160,10 @@
 - 本地广域插桩用了 40 分 38 秒，3894 条，21 失败、5 跳过。错误包含 Robolectric MavenArtifactFetcher、Java 提供者初始化失败和 ADB 用例断言。保留失败，利用已生成的二进制数据离线生成 13 MiB XML，未再次执行用例。[未覆盖行数前 20](../../tools/ci36/coverage-sample.md) 是不完整样本。不要用它认定全量通过。
 - 框架插桩还报 AndroidX Window 扩展类缺失。应用源码的 1040 个 Kotlin 与 11 个 Java 文件分别归 io.github.mangi 和 com.eta，现仅插桩这两组。27 条同一对照用例两种插桩 27/27，单次耗时 71.552 → 63.166 秒。Gradle 任务图及脚本编译通过。正常构建仍默认关，留给合并复跑完整覆盖率。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G2-trials 在独立云端作业中做角色导入修复前后各二十次对照 — 部分
+
+- 提交 [293e81e](https://github.com/Lmin2419/eta-background/commit/293e81e96c88391942f504640543a41e96b30196)
+- 仅本次 G2-trials 记录提交触发两台隔离的云端机器。对照组只取起点原测试并核对 SHA-256，修订组用当前测试，两者沿用本提交同一产品代码。每组 20 次独立整类执行，每次 20 条用例。保存各轮 XML，有一轮报错、缺失、重复或跳过即记失败，不冲掉正常三片回归结果。此实验覆盖已知不稳定类，不能替代全套 20 轮。
+- 用真实 20 条 XML 及缺失、重复、非零退出码四种输入验证，YAML 解析和发布脚本逐字比对通过。模拟器及正式包不参与。前后实跑数字以当前提交 character_trials 两个作业为准，不预写零失败。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
