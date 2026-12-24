@@ -130,11 +130,19 @@ case "$SUITE" in
     adb install -r -t "$1"
     adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
     driver verify
+    mv "$report/verify.txt" "$report/after-upgrade.txt"
     stage process-loss
     adb shell am start -W -n "$component"
     sleep 2
     adb shell input keyevent HOME
+    previous=$(adb shell pidof "$pkg" | tr -d '\r')
+    test -n "$previous"
     adb shell am kill "$pkg"
+    for n in {1..25}; do
+      [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]] && break
+      sleep 0.2
+    done
+    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$previous" ]]
     sleep 2
     if adb shell pidof "$pkg"; then exit 1; fi
     adb shell am start -W -n "$component"

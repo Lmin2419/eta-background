@@ -115,6 +115,10 @@ class SmokeDriver : Instrumentation() {
 
     private fun upgrade(seed: Boolean) {
         val app = host.application
+        // Binding context only: no importing, replacing, or reseeding on the new app.
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         val settings = app.getSharedPreferences("eta_hub",0)
         if (seed) {
             seedConversations()
@@ -133,6 +137,7 @@ class SmokeDriver : Instrumentation() {
             check(settings.getBoolean(Onboarding.PREF_SEEN,false))
             check(io.github.mangi.eta.data.repository.CharacterRepository.list().any { it.card.name == "Offline36" })
             check(io.github.mangi.eta.data.repository.ScheduledTaskRepository.getTask("upgrade")?.enabled == false)
+            check(settings.getBoolean(Onboarding.PREF_SEEN, false))
             val before = checkNotNull(settings.getStringSet("smokeIds",null))
             check(io.github.mangi.eta.data.repository.ProviderRepository.allProviders().map { it.id }.containsAll(before))
             check(AgentConversationStore.loadAllMessages(app,"crawl-a").size == 4)
