@@ -45,8 +45,8 @@ import kotlinx.coroutines.launch
  */
 class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.work.Configuration.Provider {
     // The native orphan sweep uses job 36001. Leave it outside WorkManager's allocation.
-    override fun getWorkManagerConfiguration(): androidx.work.Configuration =
-        androidx.work.Configuration.Builder().setJobSchedulerJobIdRange(0, 35_999).build()
+    override val workManagerConfiguration: androidx.work.Configuration
+        get() = androidx.work.Configuration.Builder().setJobSchedulerJobIdRange(0, 35_999).build()
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

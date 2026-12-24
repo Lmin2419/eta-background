@@ -92,3 +92,13 @@
 - [A5 恢复产物](https://github.com/Lmin2419/eta-background/actions/runs/51560147947/job/159354651913) 核对了 upgrade、process-loss、checkpoint-lossTool、checkpoint-lossText 四段和 lossVerify 的 OK。没有覆盖面板打开时中断或通知残留。
 - [5cc3064 页面巡检](https://github.com/Lmin2419/eta-background/actions/runs/51565131728/job/159371132641) 的失败图已经看见首页输入提示，窗口焦点和尺寸也过了，但系统合并节点查询没命中。改查前台窗口内 Compose 未合并语义树，仍要求文字命中且有实际范围，跳过隐藏分支，不输出用户文本。失败图留在 android36-pages-1。最近任务第 06 步仍失败，不针对模拟器放宽断言。
 - 同一版共享编译已经成功。[巡检第 0 片](https://github.com/Lmin2419/eta-background/actions/runs/51565131759/job/159374608198) 下载 159144356 字节的 Robolectric 原生库遇到 Maven Central 429，尚未进入断言。只给该测试模块增加 Google 托管镜像，实际取回 POM 和 JAR，并核对两者 SHA-256 与原锁一致。脚本语法、接线、三语自检通过。
+
+### 整合回归 5cc3064
+
+- 逐一汇总 [3998 项单测 XML](https://github.com/Lmin2419/eta-background/actions/runs/51565131759/job/159380566110)，3992 通过，6 跳过，失败和错误均为零。会话 33 项、千行列表 1 项、分组 3 项、胶囊驻留 2 项、陈列室 2 项、服务商等截图 4 项均通过。第 5 块用新图替换之前的空态，已检查 200% 和展开屏均显示 15 家服务商。第 0 片 HTTP 429、第 2 片权限按钮重名仍导致当时页面巡检未过。Lint 共 1003 警告，其中新增两项，未计为全绿。
+- [该次云端设备](https://github.com/Lmin2419/eta-background/actions/runs/51565131728) 已过启动、悬浮窗、进程中断和升级。root 与 shell 仍在最近任务步骤失败。A4 改查合并前的真实内容后需重新跑。
+
+### G6 单独升级 WorkManager
+
+- [官方更新记录](https://developer.android.com/jetpack/androidx/releases/work#2.12.0) 核对了 2.8 到 2.12 的变化，最低 API 24 低于应用的 33，不启用实验统计。Glance 间接依赖的 2.7.1 改为显式 2.12.0，配置使用 Kotlin 属性，保留 0–35999 的作业区间。Startup Provider 明写不导出，与原合并结果一致。没有改 App 版本或 Room 版本。
+- 改前 Lint 指出 GradleDependency 与 ExportedContentProvider。新依赖的 13 份 AAR、POM 与 module 逐份比对 Google 仓库和镜像，校验表 733 组件、1558 摘要。接线、三语、差异与 XML 自检通过。是否消除新增警告、是否有界面回归，仍需新一轮结果。
