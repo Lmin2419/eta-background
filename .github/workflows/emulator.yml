@@ -4,17 +4,33 @@ on:
     branches: [codex36/a]
 permissions:
   contents: read
-concurrency:
-  group: emulator-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      suites: ${{ steps.changes.outputs.suites }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 etax/engine/smoke/select_suites.py "$BEFORE" >> "$GITHUB_OUTPUT"
   android:
+    needs: select
+    if: ${{ needs.select.outputs.suites != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 95
+    concurrency:
+      group: emulator-${{ github.ref }}-${{ matrix.suite }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
-        suite: [launch, root, shell, overlay, pages, recovery, stress, profile]
+        suite: ${{ fromJSON(needs.select.outputs.suites) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
