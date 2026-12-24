@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -70,16 +69,31 @@ internal fun EtaMenuPanel(
     dim: Boolean,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
+) = EtaMenuPanel(show, anchor, alignEnd, dim, onDismiss, replay = null, content = content)
+
+/** Drive the production menu from a seek bar in the debug motion studio. */
+@Composable
+internal fun EtaMenuPanel(
+    show: Boolean,
+    anchor: Rect,
+    alignEnd: Boolean,
+    dim: Boolean,
+    onDismiss: () -> Unit,
+    replay: (() -> Float)?,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = EtaTheme.motion
     val colors = EtaTheme.colors
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(show) {
-        if (show) progress.animateTo(1f, if (motion.reduceMotion) tween(motion.short) else motion.calm())
+    val reduced = motion.reduceMotion
+    if (replay == null) LaunchedEffect(show, reduced) {
+        if (reduced) progress.snapTo(if (show) 1f else 0f)
+        else if (show) progress.animateTo(1f, motion.calm())
         else progress.animateTo(0f, tween(motion.exitDuration(motion.short), easing = motion.accelerate))
     }
+    fun fraction() = (replay?.invoke() ?: progress.value).coerceIn(0f, 1f)
     val dismiss by rememberUpdatedState(onDismiss)
-    EtaOverlayBackHandler(show) { dismiss() }
+    if (replay == null) EtaOverlayBackHandler(show) { dismiss() }
     val insets = WindowInsets.safeDrawing
     val shape = RoundedCornerShape(EtaGlassTokens.MenuCorner)
     var below by remember { mutableStateOf(true) }
@@ -89,14 +103,14 @@ internal fun EtaMenuPanel(
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow().round() }
-            .drawBehind { if (dim) drawRect(Color.Black, alpha = EtaMotion.ScrimAlpha * progress.value.coerceIn(0f, 1f)) }
+            .drawBehind { if (dim) drawRect(colors.scrim.copy(alpha = 1f), alpha = EtaMotion.ScrimAlpha * fraction()) }
             // 收起动画期间不再拦触摸，点按直接落到背后的页面。
-            .then(if (show) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
+            .then(if (show && replay == null) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
     ) {
         Layout(content = {
             Box(
                 Modifier.graphicsLayer {
-                    val p = progress.value.coerceIn(0f, 1f)
+                    val p = fraction()
                     alpha = p
                     val scale = motion.panelScale(p, show)
                     scaleX = scale; scaleY = scale
