@@ -222,3 +222,11 @@
 - 增加每轮真实 TaskPreviewActivity 挂载、非聚焦、销毁和主窗口复焦检查。只用合成任务，不接模型。前后各取一次堆，在沙盒内删除原始堆，只导出字节数和窗口分类。bash 语法、改动复核通过，编译与长测等 Actions，未判通过。留给合并核对 120 次开关、十个 300 秒及窗口数。
 - [A3 独立复验](https://github.com/Lmin2419/eta-background/actions/runs/51546206379/job/159306978596) 已下载核对，1080×2280、1768×2208、832×2268 三组 result=OK，有录屏、拆帧和尺寸。A2 新一轮 shell 因 Gradle 插件解析失败尚未启动，不算引擎通过。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A7-pair 对照随包 Profile 与不预编译的长对话结果 — 完成
+
+- 提交 [f520cf4](https://github.com/Lmin2419/eta-background/commit/f520cf4e42c2fb7bb882bdb3300176ccab15bbac)
+- [模拟器实跑](https://github.com/Lmin2419/eta-background/actions/runs/51542882519/job/159295900008) 采集启动、打开对话、设置、任务四条路径，两个模式各量 5 遍。已用两份原始 JSON 验证汇总脚本，并删去一次样本验证会拒收。后续自动输出 comparison.json。
+- 无预编译 → 随包规则。冷启动中位 1672.223 → 1593.393 ms，打开 500 条对话首显 1519.773 → 1471.667 ms，滚动 CPU 帧 P50 42.250 → 39.177 ms，打开对话 CPU 帧 P50 41.746 → 64.865 ms（变差）。只可作模拟器相对比较，不能推出每项更快或新采集规则已生效。
+- 留给合并及 B 线。[采集产物](https://github.com/Lmin2419/eta-background/actions/runs/51542882519/artifacts/17750999857) 的 collect/ChatBaselineProfile_startupAndHistory-baseline-prof.txt，13786 行，SHA-256 f1c2600822dcc0b4ca4718f8289d2091c0ef7066aa81a0d6b037d7a410e3097a。审核后放 app/src/main/generated/baselineProfiles/baseline-prof.txt 并执行 :app:mergeReleaseArtProfile。A 未改 B 文件。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
