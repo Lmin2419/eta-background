@@ -78,6 +78,18 @@ case "$SUITE" in
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
+    overlay_anrs() {
+      # Only report allowlisted categories and epoch time. Do not export the log buffer.
+      adb logcat -b events -d -v epoch -s am_anr:I | awk '
+        /am_anr:/ && /io\.github\.mangi\.etax[, :]/ {
+          reason="other"
+          if (/Input dispatching timed out/) reason="input_timeout"
+          else if (/executing service/) reason="service_timeout"
+          else if (/Broadcast of Intent/) reason="broadcast_timeout"
+          if ($1 ~ /^[0-9.]+$/) print $1, reason
+          else print "unknown", reason
+        }'
+    }
     for dim in 1080x2280 1768x2208 832x2268; do
       # am instrument starts a new target process. Unbind the old test service first,
       # otherwise a second "enabled=1" is a no-op and that process gets no binder.
@@ -105,11 +117,25 @@ case "$SUITE" in
         adb shell run-as "$pkg" rm -f "files/$label.png" "files/$label.txt"
       done
       adb shell rm -f /sdcard/clip.mp4
-      adb shell screenrecord --time-limit 60 /sdcard/clip.mp4 &
+      # Keep screenshots and window coordinates at full resolution. Avoid a simultaneous
+      # software encode at 1768x2208 on the same two cores as the instrumented application.
+      case "$dim" in
+        1080*) video=540x1140 ;;
+        1768*) video=884x1104 ;;
+        832*) video=416x1134 ;;
+      esac
+      stage "overlay-$dim"
+      overlay_anrs > "$dest/anr-before.txt"
+      adb shell screenrecord --size "$video" --bit-rate 3000000 --time-limit 90 /sdcard/clip.mp4 &
       recorder=$!
       adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
       if ! grep -q 'result=OK' "$dest/result.txt"; then
         adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
+      fi
+      overlay_anrs > "$dest/anr-after.txt"
+      if ! cmp -s "$dest/anr-before.txt" "$dest/anr-after.txt"; then
+        echo "::error::ANR during overlay-$dim"
+        cat "$dest/anr-after.txt"
       fi
       # SIGINT finalizes the recording. The first launch can spend 30s in translation alone.
       adb shell pkill -2 -x screenrecord || true
@@ -123,6 +149,7 @@ case "$SUITE" in
           fi
         done
       done
+      cmp "$dest/anr-before.txt" "$dest/anr-after.txt"
       grep -q 'result=OK' "$dest/result.txt"
       for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
         test -s "$dest/$label.png" && test -s "$dest/$label.txt" || exit 1
