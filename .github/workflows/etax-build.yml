@@ -273,6 +273,7 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" -n lint-report -D app/build/reports
           test -s app/build/reports/lint-results-debug.xml
+          python3 etax/tools/ci36/lint_delta.py
       - name: 检查三语文案与格式参数
         run: python3 etax/tools/check_translations.py --unused-report build/i18n/unused.txt
 

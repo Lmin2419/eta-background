@@ -18,7 +18,13 @@ def read_report(path):
             continue
         loc = issue.find("location")
         attrs = loc.attrib if loc is not None else {}
-        file = attrs.get("file", "project").replace("\\", "/").split("/app/")[-1].removeprefix("app/")
+        source = "/" + attrs.get("file", "project").replace("\\", "/")
+        # Keep the full source path including nested ui/app and agent/app folders.
+        file = source.lstrip("/")
+        for prefix in ("/app/src/", "/gradle/", "/app/"):
+            if prefix in source:
+                file = prefix.strip("/") + "/" + source.split(prefix, 1)[1]
+                break
         line = attrs.get("line", "1")
         context = issue.get("errorLine1", "").strip()
         key = json.dumps([file, issue.get("message"), context], ensure_ascii=False)
@@ -49,7 +55,7 @@ def check(report, baseline, out, write=False):
             prior[key] -= 1
         else:
             new += 1
-            print(f"::error file=app/{file},line={line}::{rule}")
+            print(f"::error file={file},line={line}::{rule}")
             print(f"- {rule} · {file}:{line}", file=out)
     print(f"{sum(counts.values())} warnings, {new} unexpected")
     return new
