@@ -8,7 +8,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -104,7 +103,7 @@ private class CapsuleShape(val progress: () -> Float) : Shape {
 
 /** 壳的底：浅色靠投影、深色靠描边，需要用户处理时换成蓝底。 */
 @Composable
-internal fun Modifier.capsuleSurface(attention: Boolean, progress: () -> Float): Modifier {
+internal fun Modifier.capsuleSurface(attention: Boolean, progress: () -> Float = { 1f }): Modifier {
     val shape = remember(progress) { CapsuleShape(progress) }
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
@@ -193,7 +192,7 @@ internal fun CapsuleHeader(
     progress: () -> Float,
     description: String,
     opened: CapsuleOpenedHeight,
-    handle: Modifier,
+    handle: Modifier = Modifier,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -219,11 +218,11 @@ internal fun CapsuleHeader(
                     targetState = text,
                     transitionSpec = {
                         // 旧的先走、新的后到，两句话不叠在一起。
-                        (slideInVertically(tween(motion.short, motion.micro * 2 / 3, motion.standard)) { it / 3 } +
-                            fadeIn(tween(motion.short, motion.micro * 2 / 3, motion.standard))) togetherWith
+                        (slideInVertically(tween(motion.short, motion.micro, motion.standard)) { it / 3 } +
+                            fadeIn(tween(motion.short, motion.micro, motion.standard))) togetherWith
                             (slideOutVertically(tween(motion.micro, easing = motion.accelerate)) { -it / 3 } +
                                 fadeOut(tween(motion.micro, easing = motion.accelerate))) using
-                            SizeTransform(clip = false) { _, _ -> snap() }
+                            SizeTransform(clip = false) { _, _ -> motion.calm() }
                     },
                     label = "capsule_text",
                 ) { shown ->

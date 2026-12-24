@@ -3,8 +3,6 @@ package io.github.mangi.eta.agent.overlay
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -258,16 +256,11 @@ internal fun AgentOverlayCapsule(
             }
         }
     }
-    val selectTask by rememberUpdatedState(onSelectTask)
-    val pageSwipe = if (tasks.size < 2 || supplementMode) Modifier else Modifier.pointerInput(tasks, selectedTaskId) {
-        var dx = 0f
-        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-            if (kotlin.math.abs(dx) >= 24.dp.toPx()) {
-                val current = tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0)
-                selectTask(tasks[(current + if (dx < 0) 1 else -1).mod(tasks.size)].id)
-            }
-        }) { change, delta -> dx += delta; change.consume() }
+    val pages = remember(tasks, selectedTaskId, supplementMode) {
+        if (tasks.size < 2 || supplementMode) null else
+            CapsulePager(tasks, tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0))
     }
+    val pageSwipe = Modifier.pageCapsule(pages, onSelectTask)
     var retired by androidx.compose.runtime.remember(selectedTaskId, visualStatus, island) { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(visualStatus, expanded, selectedTaskId, island) {
         if (visualStatus == TaskVisualStatus.Success && !expanded) {
@@ -288,7 +281,7 @@ internal fun AgentOverlayCapsule(
         val view = LocalView.current
         TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages,
             onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -315,11 +308,11 @@ internal fun AgentOverlayCapsule(
                 .pillTouches()
                 .capsuleSurface(attention) { expansion.value },
             header = { opened ->
-                CapsuleHeader(
+                PageHeader(pages) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
                     progress = { expansion.value }, description = description, opened = opened, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
-                )
+                ) }
             },
             body = {
                 if (live) controls()

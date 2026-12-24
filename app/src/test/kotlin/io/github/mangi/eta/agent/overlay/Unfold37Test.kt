@@ -82,4 +82,14 @@ class Unfold37Test {
         state.move(50f, 180f)
         assertTrue(state.target(0f))
     }
+
+    @Test fun aReversedSwipeChangesTheNeighbourWithoutChangingTheSelectedTask() {
+        val pager = CapsulePager(listOf(OverlayTaskItem("a", "A"), OverlayTaskItem("b", "B"), OverlayTaskItem("c", "C")), 0)
+        pager.move(-.48f)
+        assertEquals("b", pager.adjacent.id)
+        pager.move(.3f)
+        assertEquals("c", pager.adjacent.id)
+        pager.move(0f)
+        assertEquals(0, pager.direction)
+    }
 }

@@ -131,6 +131,7 @@ internal fun TaskIsland(
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
     taskInk: Modifier = Modifier,
+    pages: CapsulePager? = null,
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
@@ -224,7 +225,7 @@ internal fun TaskIsland(
                     // 收着时只排好、不画，读屏也读不到。
                     if (showing || warm) RevealRegion({ h -> h * CapsuleGrowth.height(expansion.value) }) { anchor ->
                         Column(if (showing) anchor else anchor.clearAndSetSemantics { }) {
-                            IslandCardHead(copy, attention, swipe, taskInk) { toggle() }
+                            PageHeader(pages) { IslandCardHead(copy, attention, swipe, taskInk) { toggle() } }
                             body()
                         }
                     }
@@ -283,8 +284,8 @@ internal fun TaskIsland(
                 /** 步数变宽变窄时，两边跟着岛的边缘挪。 */
                 fun shift() = (wing.value - fullWing) / 2
                 fun centered(at: Float, width: Int) = (middle + plan.holeX + at - width / 2f).roundToInt()
-                ringPlaced.placeWithLayer(centered(-reach, ringPlaced.width), middle(ringPlaced.height)) { alpha = shown(); translationX = -shift() }
-                tail.placeWithLayer(centered(reach, tail.width), middle(tail.height)) { alpha = shown(); translationX = shift() }
+                ringPlaced.placeWithLayer(centered(-reach, ringPlaced.width), middle(ringPlaced.height)) { alpha = shown(); translationX = -shift() + (pages?.offset ?: 0f) * inset; alpha *= 1f - kotlin.math.abs(pages?.offset ?: 0f) }
+                tail.placeWithLayer(centered(reach, tail.width), middle(tail.height)) { alpha = shown(); translationX = shift() + (pages?.offset ?: 0f) * inset; alpha *= 1f - kotlin.math.abs(pages?.offset ?: 0f) }
                 sentence?.let {
                     val at = below(spoken)
                     val x = at.left + side
@@ -331,7 +332,7 @@ internal fun TaskIsland(
 private fun IslandTail(text: String?, ink: Color, busy: Boolean) {
     val motion = EtaTheme.motion
     AnimatedContent(text, transitionSpec = {
-        (slideInVertically(motion.morph()) { it / 2 } + fadeIn(tween(motion.short))) togetherWith
+        (slideInVertically(tween(motion.short, motion.micro)) { it / 2 } + fadeIn(tween(motion.short, motion.micro))) togetherWith
             (slideOutVertically(motion.morph()) { -it / 2 } + fadeOut(tween(motion.micro))) using SizeTransform(clip = false) { _, _ -> motion.morph() }
     }, contentAlignment = Alignment.Center, label = "island_tail") { shown ->
         if (shown != null) Text(shown, color = ink, maxLines = 1, softWrap = false, style = EtaTypography.tabular(EtaTypography.footnote),
