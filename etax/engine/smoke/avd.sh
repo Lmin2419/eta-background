@@ -78,6 +78,12 @@ case "$SUITE" in
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
+    # The overlay suite measures post-launch geometry. Compile only the two test packages
+    # before recording. Leave launch and macrobenchmark cold-start compilation untouched.
+    stage overlay-prepare
+    adb shell cmd package compile -m speed -f "$pkg" | grep -i success
+    adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
+    failures=0
     overlay_anrs() {
       # Only report allowlisted categories and epoch time. Do not export the log buffer.
       adb logcat -b events -d -v epoch -s am_anr:I | awk '
@@ -130,10 +136,16 @@ case "$SUITE" in
       recorder=$!
       adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
       if ! grep -q 'result=OK' "$dest/result.txt"; then
+        echo "::error::overlay-$dim instrument did not finish normally"
+        failures=1
+        # Framework exit classification only. No package data, raw log lines or crash messages.
+        adb shell dumpsys activity exit-info "$pkg" | grep -Eo 'reason=[0-9]+ *\([a-zA-Z_ ]+\)' \
+          | head -3 | tee "$dest/exit-reasons.txt" || true
         adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
       fi
       overlay_anrs > "$dest/anr-after.txt"
       if ! cmp -s "$dest/anr-before.txt" "$dest/anr-after.txt"; then
+        failures=1
         echo "::error::ANR during overlay-$dim"
         cat "$dest/anr-after.txt"
       fi
@@ -149,12 +161,14 @@ case "$SUITE" in
           fi
         done
       done
-      cmp "$dest/anr-before.txt" "$dest/anr-after.txt"
-      grep -q 'result=OK' "$dest/result.txt"
       for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
-        test -s "$dest/$label.png" && test -s "$dest/$label.txt" || exit 1
+        if [[ ! -s "$dest/$label.png" || ! -s "$dest/$label.txt" ]]; then
+          echo "::error::overlay-$dim missing evidence for $label"
+          failures=1
+        fi
       done
-    done ;;
+    done
+    exit "$failures" ;;
   pages)
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
