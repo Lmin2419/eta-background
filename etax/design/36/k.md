@@ -230,3 +230,25 @@
 - [上轮巡检](https://github.com/Lmin2419/eta-background/actions/runs/51528697247) 11 组中 10 组通过，settings.txt 的 ModelProviders 在「设为默认 #8」未滚入屏幕。移除每行累加的 2dp，搜索框下方增加留白从上方等量移入，列表高度和步距恢复，未改测试及交互。
 - 上轮单测 3932 项，0 失败、6 跳过，Lint 0 错误、1022 警告。对照起点差异仅搜索上下间距互换，复验仍以本提交 CI 为准。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10-browser 直接渲染浏览器地址栏，补五种配置的退出和布局检查 — 部分
+
+- 提交 [2ff9b33](https://github.com/Lmin2419/eta-background/commit/2ff9b33a9a4fb35824b69d02c184690e8508735d)
+- [改前巡检产物](https://github.com/Lmin2419/eta-background/actions/artifacts/17740466595) 和 [改后巡检产物](https://github.com/Lmin2419/eta-background/actions/runs/51532983311/artifacts/17748370575) 同名 PNG 逐像素比较。下列数字为发生差异的像素数，包含渲染时机和数据，不能当作视觉评分。对照十页的原图位置见上方 K10.1–10。
+
+|页面|差异像素|复核|
+|---|---:|---|
+|首页|41674|分区标题和行距|
+|任务|15226|脚印与分段栏|
+|任务详情|5466|指令图标和左沿|
+|角色库|456204|改前截图停在加载中，不能直接对比成品|
+|角色详情|152424|空开场白占用减少|
+|服务商列表|16472|登录入口与列表间距，已复原列表步距|
+|模型详情|212868|分段与表单间距|
+|工具页|230197|分组留白|
+|终端|15347|空态说明宽度|
+|浏览器|0|两轮都拍到宿主，另测实际组件|
+
+- 新建 BrowserBarLayoutTest。渲染真实地址栏，检查输入区不与两边控件重叠且空历史下点返回会退出。浅色、深色、双倍字体、300dp 外屏、780dp 展开屏本地 5/5 通过。图在 ui-component-previews 的 eta-stage3/browser，窄屏长网址只露开头，未改地址显示策略。非整页真机验证。无越界。
+- [上轮完整 CI](https://github.com/Lmin2419/eta-background/actions/runs/51532983311) 3932 条、6 跳过、0 失败和 11 组巡检通过。[32 张动效拼图](https://github.com/Lmin2419/eta-background/actions/runs/51532983311/artifacts/17748126535) 在 eta-stage3/motion。其余九页尚缺每页五种完整对照。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
