@@ -126,7 +126,8 @@ internal fun LinuxFilesScreen(
         when {
             linuxDistribution == null -> {
                 item(key = "invalid-distribution") {
-                    ListEmptyState(title = stringResource(R.string.linux_files_invalid_distribution), icon = EtaSymbols.Error)
+                    ListEmptyState(title = stringResource(R.string.linux_files_invalid_distribution), icon = EtaSymbols.Error,
+                    action = { EtaButton(stringResource(R.string.action_back), onBack) })
                 }
             }
             !installed -> {

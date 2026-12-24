@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.settings
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.layout.padding
@@ -62,8 +64,8 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
     ) {
         if (presets.isEmpty()) {
             item(key = "empty") {
-                Text(stringResource(R.string.model_presets_empty), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp))
+                ListEmptyState(title = stringResource(R.string.model_presets_empty),
+                    action = { EtaButton(stringResource(R.string.action_back), onBack) })
             }
         } else {
             item(key = "presets") {

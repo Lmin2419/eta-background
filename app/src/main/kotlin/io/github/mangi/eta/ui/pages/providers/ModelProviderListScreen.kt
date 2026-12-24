@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.pages.providers
 
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.ListEmptyState
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -204,10 +206,16 @@ internal fun ModelProviderListScreen(
 
         if (filteredProviders.isEmpty()) {
             item(key = "empty") {
-                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(if (searchQuery.isBlank()) R.string.provider_empty else R.string.provider_no_matches),
-                        style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-                }
+                ListEmptyState(
+                    title = stringResource(if (searchQuery.isBlank()) R.string.provider_empty else R.string.provider_no_matches),
+                    action = {
+                        if (searchQuery.isNotBlank()) {
+                            EtaButton(stringResource(R.string.eta_clear_search), { searchQuery = "" })
+                        } else {
+                            EtaButton(stringResource(R.string.catalog_add_from_catalog), { onNavigate(AppRoute.CommunityCatalog) })
+                        }
+                    },
+                )
             }
         }
 

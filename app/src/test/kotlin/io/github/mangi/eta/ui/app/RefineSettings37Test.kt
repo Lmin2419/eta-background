@@ -31,6 +31,24 @@ import org.robolectric.annotation.GraphicsMode
 class RefineSettings37Test {
     @get:Rule val database = TestDatabaseRule()
 
+    @Test fun emptyTimelineOffersAWorkingExit() {
+        PageCrawler.initEnvironment()
+        var exits = 0
+        val back = org.robolectric.RuntimeEnvironment.getApplication().getString(io.github.mangi.eta.R.string.action_back)
+        val shot = DeviceModeScreens.capture("refine37-empty", deviceMode = false, act = { panel ->
+            panel.click(panel.nodes().first { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == back }
+            })
+            panel.advance(8)
+        }) {
+            DeviceModeScreens.SettingsProviders {
+                io.github.mangi.eta.ui.screens.safety.ActionTimelineScreen({ exits++ }, { emptyList() })
+            }
+        }
+        shot.bitmap.recycle()
+        assertEquals(1, exits)
+    }
+
     @Test fun light() = render("light")
     @Test fun dark() = render("dark", dark = true)
     @Test fun doubled() = render("font200", scale = 2f)
