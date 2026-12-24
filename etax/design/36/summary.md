@@ -86,3 +86,4 @@
 - 本次静态自检通过，含 12 项引擎接线、三语、脚本语法和 XML 解析。2-3、2-6 在 CI 分别报相同四条新增警告，对应上面的整合修复。以整合版重新核对为准。
 - [7eaff48 严格校验](https://github.com/Lmin2419/eta-background/actions/runs/51563482118/job/159364211531) 又报告 tracing 1.0.0 的 module 描述缺失。Google 与镜像逐字节相同后单项补登，目前 726 组件、1545 个摘要。Kotlin 主程序、Java、Android 巡检驱动已在本机编译通过。
 - 第 2 块 Lint XML 另有 ModifierFactoryExtensionFunction，改为从传入的 Modifier 继续叠加效果，切任务的位移和透明度归入 EtaMotion，附双方向、超出进度与减少动效的检查。同步 30 号令牌表。接线、三语与 diff 自检通过，等待整合复测。
+- K6 补两套回归。一个连续发出 10 次会话删除，在第五次后恢复，对比回调、最近删除与重读后的消息。另一个对 1000 行的真实 LazyColumn 使用 etaAnimateItem，删除中途撤销，逐帧记录绘制过的行，检查最终次序。会话用例改为每个用例独立 Room。首次编译遇到 IntRange 不是 Collection，已显式转为列表。静态自检通过，未以此代替运行结果。

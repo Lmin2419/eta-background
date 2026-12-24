@@ -47,6 +47,7 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "en-rUS")
 class AgentAppStateConversationLoadingTest {
+    @get:org.junit.Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
     private lateinit var context: Context
     private val job = SupervisorJob()
     private val scope = CoroutineScope(job + Dispatchers.Main.immediate)
@@ -55,15 +56,39 @@ class AgentAppStateConversationLoadingTest {
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
         shadowOf(RuntimeEnvironment.getApplication()).declareActionUnbindable(AgentRuntimeWire.ACTION_BIND)
-        EtaDatabase.closeForTests()
-        context.deleteDatabase("eta.db")
     }
 
     @After
     fun tearDown() {
         scope.cancel()
         awaitCondition { job.isCompleted }
-        EtaDatabase.closeForTests()
+    }
+
+    @Test
+    fun tenRapidDeletesWithUndoDuringPendingSavesKeepTheRightMessages() {
+        val ids = (1..10).map { "delete-$it" }
+        val items = listOf("keep") + ids
+        seed(*items.map { it to conversation(it) }.toTypedArray())
+        val state = AgentAppState(context, scope)
+        awaitLoaded(state, "keep")
+        val callbacks = mutableListOf<String>()
+        ids.forEachIndexed { index, id ->
+            state.deleteConversations(setOf(id)) { count ->
+                assertEquals(1, count)
+                callbacks += id
+            }
+            if (index == 4) state.restoreConversations(setOf(id))
+        }
+        val undo = ids[4]
+        awaitCondition { callbacks.size == 10 && state.conversationPaneState.conversations.any { it.id == undo } }
+        awaitPersistence(state)
+        assertEquals(ids.toSet(), callbacks.toSet())
+        val restored = runBlocking { AgentConversationStore.loadAsync(context) }
+        assertEquals("keep", restored.selectedConversationId)
+        assertEquals(setOf("keep", undo), restored.conversationsById.keys)
+        assertEquals(ids.toSet() - undo, runBlocking { AgentConversationStore.trashed(context) }.conversationsById.keys)
+        assertEquals(conversation(undo).messages,
+            runBlocking { AgentConversationStore.loadConversation(context, undo) }?.messages)
     }
 
     @Test
