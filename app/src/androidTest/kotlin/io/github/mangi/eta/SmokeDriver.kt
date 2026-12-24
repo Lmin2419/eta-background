@@ -318,7 +318,23 @@ class SmokeDriver : Instrumentation() {
         runOnMainSync {
             host.setContentView(View(host).apply { setBackgroundColor(Color.WHITE); setOnClickListener { taps.incrementAndGet() } })
             if (island) {
+                val screen = checkNotNull(CameraHoles.screen(windowHost))
+                val detected = CameraHoles.detected(windowHost, screen)
+                val native = CapsulePlacement.resolve(windowHost, wm, type).island
+                sendStatus(1, Bundle().apply {
+                    putString("cutout", "screen=$screen detected=$detected nativeIsland=" + (native != null))
+                })
+                if (native == null) {
+                    // AOSP's corner hole cannot fit both wings. Exercise the separate user calibration path.
+                    // Do not label the corrected run as a native center-hole detection.
+                    check(windowHost.getSystemService(android.hardware.display.DisplayManager::class.java)
+                        ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.cutout != null)
+                    val calibrated = CameraHole.guess(screen.size, windowHost.resources.displayMetrics.density)
+                    check(CameraHoles.save(screen, calibrated))
+                    sendStatus(1, Bundle().apply { putString("calibrated", calibrated.encode()) })
+                }
                 val plan = checkNotNull(CapsulePlacement.resolve(windowHost, wm, type).island)
+                check(plan.top + plan.dropTop >= CapsulePlacement.statusBarHeight(wm, plan.density))
                 // Aim for the left wing, never the physical camera or the transparent window margin.
                 tapOffset = plan.holeX - plan.gap / 2 - plan.wing(0) / 2
             }
@@ -355,13 +371,31 @@ class SmokeDriver : Instrumentation() {
         fun tap() = command("input tap " + (point[0]+view.width/2+tapOffset) + " " + (point[1]+start/2))
         tap()
         check(at("expanded") > start)
+        val areas = mutableListOf<Long>()
+        val resize = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            areas.add((r - l).toLong() * (b - t))
+        }
+        runOnMainSync {
+            areas.add(view.width.toLong() * view.height)
+            view.addOnLayoutChangeListener(resize)
+        }
         command("input tap 15 " + host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4)
-        check(at("collapsed") <= start && taps.get() == 1)
+        SystemClock.sleep(500)
+        var settled = false
+        runOnMainSync {
+            view.removeOnLayoutChangeListener(resize)
+            settled = view.height <= start && areas.zipWithNext().all { (a, b) -> a >= b }
+        }
+        sendStatus(1, Bundle().apply { putString("shrink", "areas=$areas settled500=$settled") })
+        check(at("collapsed") <= start && settled && taps.get() == 1)
         runOnMainSync { host.window.insetsController?.hide(WindowInsets.Type.statusBars()) }
-        SystemClock.sleep(900)
+        // The production watcher samples once per second then settles and tucks the window to 1px.
+        SystemClock.sleep(2200)
         snap("fullscreen")
+        check(view.height <= 1)
         runOnMainSync { host.window.insetsController?.show(WindowInsets.Type.statusBars()) }
-        at("restored")
+        SystemClock.sleep(1000)
+        check(at("restored") == start)
         for (rotation in listOf(1,0)) {
             command("wm user-rotation lock $rotation")
             SystemClock.sleep(900)

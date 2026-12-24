@@ -15,6 +15,10 @@ sdkmanager "emulator" "$image"
 snap=(-snapshot pristine -no-snapshot-save)
 if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
   echo no | avdmanager create avd -n eta_smoke -k "$image" --force
+  # WindowManager caps override height to 3x the physical panel (default 640).
+  config="$ANDROID_AVD_HOME/eta_smoke.avd/config.ini"
+  sed -i -E '/^(hw.lcd.(width|height)|skin.(name|path)) *=/d' "$config"
+  printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
   snap=(-no-snapshot-load -no-snapshot-save -wipe-data)
 fi
 cache="$ANDROID_AVD_HOME"
@@ -81,20 +85,27 @@ case "$SUITE" in
         hole=no
       else
         stage "system-hole-$dim"
-        adb shell cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.hole
-        adb shell cmd overlay list | grep -F '[x] com.android.internal.display.cutout.emulation.hole'
+        cutout=com.android.internal.display.cutout.emulation.hole
+        adb shell cmd overlay enable-exclusive --category "$cutout"
+        adb shell cmd overlay list | grep -F "[x] $cutout"
       fi
-      adb shell wm size
       sleep 2
+      adb shell wm size | tr -d '\r' | tee "$report/$dim-size.txt"
+      grep -Fx "Override size: $dim" "$report/$dim-size.txt"
       dest="$report/$dim"
       mkdir -p "$dest"
+      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+        adb shell run-as "$pkg" rm -f "files/$label.png" "files/$label.txt"
+      done
       adb shell rm -f /sdcard/clip.mp4
-      adb shell screenrecord --time-limit 32 /sdcard/clip.mp4 &
+      adb shell screenrecord --time-limit 60 /sdcard/clip.mp4 &
       recorder=$!
       adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
       if ! grep -q 'result=OK' "$dest/result.txt"; then
         adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
       fi
+      # SIGINT finalizes the recording. The first launch can spend 30s in translation alone.
+      adb shell pkill -2 -x screenrecord || true
       wait "$recorder"
       adb pull /sdcard/clip.mp4 "$dest/"
       ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
