@@ -15,6 +15,7 @@ internal class AgentModelFailure(
     message: String,
     cause: Throwable? = null,
     val retryAfterMs: Long? = null,
+    val billing: Boolean = false,
 ) : IllegalStateException(message, cause) {
     companion object {
         private val transientStatus = setOf(408, 429, 500, 502, 503, 504, 524, 529)
@@ -59,6 +60,7 @@ internal class AgentModelFailure(
                 code = "HTTP_$status",
                 retryable = status in transientStatus && !permanent,
                 retryAfterMs = RetryAfter37.millis(retryAfter),
+                billing = permanent,
                 message = if (permanent) {
                     AppStrings.get(
                         R.string.model_err_http_quota,

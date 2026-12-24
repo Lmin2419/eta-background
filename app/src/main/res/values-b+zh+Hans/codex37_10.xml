@@ -4,4 +4,16 @@
     <string name="refine37_exhausted">%1$s 已重试 %2$d 次仍未恢复，已保留此前完成的工具结果。</string>
     <string name="refine37_now">现在重试</string>
     <string name="refine37_countdown">%1$d 秒后重试</string>
+    <string name="refine37_network">连接中断，请检查网络后重试。</string>
+    <string name="refine37_key">认证失败，请更新服务商密钥或登录。</string>
+    <string name="refine37_balance">服务商额度不足，请检查余额或换模型。</string>
+    <string name="refine37_permission">服务商拒绝访问，请检查模型权限。</string>
+    <string name="refine37_busy">请求太频繁，请稍后重试。</string>
+    <string name="refine37_missing">找不到模型或接口，请检查配置。</string>
+    <string name="refine37_payload">请求过大，请缩小图片或减少附件。</string>
+    <string name="refine37_context">对话过长，请压缩上下文或新建对话。</string>
+    <string name="refine37_outage">服务商暂时不可用，请稍后重试。</string>
+    <string name="refine37_details">详情</string>
+    <string name="refine37_config">模型设置</string>
+    <string name="refine37_copy">复制详情</string>
 </resources>

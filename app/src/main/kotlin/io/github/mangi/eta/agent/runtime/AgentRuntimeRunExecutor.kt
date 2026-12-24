@@ -699,7 +699,9 @@ internal class AgentRuntimeRunExecutor(
             val message = if (cancelled) {
                 runController.cancellationReason
             } else {
-                throwable.message ?: throwable.javaClass.simpleName
+                ((modelFailure?.cause ?: throwable) as? AgentModelFailure)?.let {
+                    io.github.mangi.eta.agent.model.ModelIssue37.describe(it)
+                } ?: io.github.mangi.eta.agent.model.ModelIssue37.safe(throwable.message ?: throwable.javaClass.simpleName)
             }
             if (cancelled) {
                 AndroidAgentLogger.info("Agent runtime stopped")

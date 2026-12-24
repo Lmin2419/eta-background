@@ -4,4 +4,16 @@
     <string name="refine37_exhausted">%1$s No response after %2$d retries. Earlier tool results are saved.</string>
     <string name="refine37_now">Retry now</string>
     <string name="refine37_countdown">Retrying in %1$d s</string>
+    <string name="refine37_network">Connection lost. Check the network and try again.</string>
+    <string name="refine37_key">Authentication failed. Check the provider key or sign in again.</string>
+    <string name="refine37_balance">Provider quota exhausted. Check billing or switch models.</string>
+    <string name="refine37_permission">Access denied. Check your model permissions.</string>
+    <string name="refine37_busy">Too many requests. Try again later.</string>
+    <string name="refine37_missing">Model or endpoint not found. Check your configuration.</string>
+    <string name="refine37_payload">Request too large. Resize images or send fewer attachments.</string>
+    <string name="refine37_context">Conversation too long. Compact it or start a new chat.</string>
+    <string name="refine37_outage">Provider unavailable. Try again later.</string>
+    <string name="refine37_details">Details</string>
+    <string name="refine37_config">Model settings</string>
+    <string name="refine37_copy">Copy details</string>
 </resources>
