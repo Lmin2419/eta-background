@@ -15,6 +15,7 @@ def describe(directory):
             types = re.findall(r"\b[a-zA-Z0-9_.]+(?:Error|Exception)\b", msg)
             frames = re.findall(r"\b(?:ChatBenchmark|ChatFixtureActivity)\.kt:\d+", msg)
             reasons = [code for code in ("SEED_MISSING", "CHAT_MISSING", "SETTINGS_MISSING", "TASKS_MISSING",
+                                        "CHAT_BACK_MISSING", "DRAWER_MISSING", "SETTINGS_NOT_OPEN", "TASKS_NOT_OPEN",
                                         "EMULATOR", "DEBUGGABLE", "NOT-PROFILEABLE", "NO-BATTERY",
                                         "PERMISSION_DENIED", "INSTALL_FAILED_NO_MATCHING_ABIS")
                        if code in msg]

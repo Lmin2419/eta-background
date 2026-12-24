@@ -84,15 +84,20 @@ class ChatBaselineProfile {
         startActivityAndWait()
         openConversation()
         scrollHistory()
-        for (name in listOf("Settings","Tasks")) {
-            val drawer = device.wait(Until.findObject(By.desc("Open sidebar")), waitMs)
-            if (drawer != null) drawer.click()
-            val entry = device.wait(Until.findObject(By.text(name)), 3000)
-                ?: device.wait(Until.findObject(By.desc(name)), 3000)
-            checkNotNull(entry) { if (name == "Settings") "SETTINGS_MISSING" else "TASKS_MISSING" }.click()
-            device.waitForIdle()
-            device.pressBack()
+        // A deep-linked conversation uses the chat toolbar. Only the hub has the drawer
+        // and task tab. Exercise the actual back affordance before looking for either.
+        fun open(label: String, reason: String) {
+            checkNotNull(device.wait(Until.findObject(By.desc(label)), waitMs)) { reason }.click()
             device.waitForIdle()
         }
+        open("Back", "CHAT_BACK_MISSING")
+        open("Open sidebar", "DRAWER_MISSING")
+        open("Settings", "SETTINGS_MISSING")
+        check(device.wait(Until.hasObject(By.text("Settings")), waitMs)) { "SETTINGS_NOT_OPEN" }
+        device.pressBack()
+        device.waitForIdle()
+        open("Tasks", "TASKS_MISSING")
+        check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }
+        device.waitForIdle()
     }
 }
