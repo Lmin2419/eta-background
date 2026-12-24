@@ -38,6 +38,7 @@ internal fun EtaSegmented(
             selectedContentColor = EtaTheme.colors.textPrimary, contentColor = EtaTheme.colors.textSecondary)
         return
     }
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
     val grid = remember { intArrayOf(0) }
     var drag by remember(items, enabled) { mutableStateOf<Float?>(null) }
     val choose by rememberUpdatedState(onSelectedIndexChange)
@@ -45,10 +46,10 @@ internal fun EtaSegmented(
     val position = animateFloatAsState(drag ?: selectedIndex.coerceIn(items.indices).toFloat(),
         if (drag != null) androidx.compose.animation.core.snap() else motion.settle(), label = "segmentPosition")
     // Multi-line labels keep their regular tab gestures and let the surrounding sheet scroll.
-    val gestures = if (!enabled || replay != null) Modifier else Modifier.pointerInput(items) {
+    val gestures = if (!enabled || replay != null) Modifier else Modifier.pointerInput(items, direction) {
         fun follow(x: Float) {
             if (grid[0] != items.size || size.width == 0) return
-            val local = if (layoutDirection == LayoutDirection.Rtl) size.width - x else x
+            val local = if (direction == LayoutDirection.Rtl) size.width - x else x
             drag = (local / size.width * items.size - .5f).coerceIn(0f, items.lastIndex.toFloat())
         }
         try {
