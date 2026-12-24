@@ -1,0 +1,12 @@
+package io.github.mangi.eta.ui.layout
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class WorkspaceSizes37Test {
+    @Test fun compact() = assertEquals(PaneSizes(0,0), PaneSizes.at(411,312))
+    @Test fun minimumFold() = assertEquals(PaneSizes(280,0), PaneSizes.at(600,360))
+    @Test fun innerDisplay() = assertEquals(PaneSizes(312,0), PaneSizes.at(750,312))
+    @Test fun rail() = assertEquals(PaneSizes(280,80), PaneSizes.at(840,260))
+    @Test fun desktop() = assertEquals(PaneSizes(360,80), PaneSizes.at(1100,480))
+}

@@ -1,4 +1,9 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.ui.layout.*
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.app.hub.HubTab
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 
 import android.Manifest
 import android.app.Activity
@@ -1832,6 +1837,66 @@ fun AgentAppRoot(
                 )
             }
     }
+    val activeRoute = navigator.current()
+    val page = when {
+        activeRoute == AppRoute.Settings || activeRoute is AppRoute.SettingsCategory -> WorkspacePage.Settings
+        activeRoute is AppRoute.Tasks || activeRoute == AppRoute.ScheduledTasks || activeRoute is AppRoute.ScheduledTaskDetail -> WorkspacePage.Tasks
+        activeRoute != AppRoute.Home -> null
+        hubTab == HubTab.Tasks -> WorkspacePage.Tasks
+        hubTab == HubTab.Chat || !showHub -> WorkspacePage.Chat
+        else -> null
+    }
+    val chatRows = rememberLazyListState()
+    val taskRows = rememberLazyListState()
+    val categoryRows = rememberLazyListState()
+    AdaptiveWorkspace(page, hubBarTabs, hubTab, { target ->
+        focusManager.clearFocus()
+        navigator.popToHome()
+        hubTab = target
+        showHub = true
+    }, io.github.mangi.eta.ui.app.hub.HubBadges(tasks = taskCount), list = { section ->
+        when (section) {
+            WorkspacePage.Chat -> {
+                val pane = agentState.conversationPaneState
+                val threads = remember(pane.conversations) { pane.conversations.filter { it.archivedAt == null } }
+                WorkspaceList(R.string.fold37_recent, chatRows) {
+                    item { WorkspaceLink(stringResource(R.string.action_new_conversation), EtaSymbols.Add) { createConversation() } }
+                    item { WorkspaceLink(stringResource(R.string.hub_settings_search), EtaSymbols.Search) { pushRoute(AppRoute.SettingsSearch) } }
+                    item { WorkspaceLink(stringResource(R.string.route_settings), EtaSymbols.Settings) { pushRoute(AppRoute.Settings) } }
+                    items(threads, key = { it.id }) { thread ->
+                        WorkspaceLink(thread.title.ifBlank { thread.preview.ifBlank { stringResource(R.string.action_new_conversation) } },
+                            EtaSymbols.Chat, !showHub && thread.id == pane.selectedConversationId) { selectConversation(thread.id) }
+                    }
+                }
+            }
+            WorkspacePage.Settings -> WorkspaceList(R.string.route_settings, categoryRows) {
+                items(io.github.mangi.eta.ui.SettingsCategory.entries, key = { it.name }) { category ->
+                    val destination = category.direct ?: AppRoute.SettingsCategory(category.name)
+                    WorkspaceLink(stringResource(category.title), category.icon, activeRoute == destination) {
+                        if (activeRoute is AppRoute.SettingsCategory) navigator.replace(destination) else navigator.push(destination)
+                    }
+                }
+            }
+            WorkspacePage.Tasks -> {
+                val cards by AgentExecutionService.taskSnapshots.collectAsState()
+                WorkspaceList(R.string.hub_tab_tasks, taskRows) {
+                    item { WorkspaceLink(stringResource(R.string.route_scheduled_tasks), EtaSymbols.Schedule,
+                        activeRoute == AppRoute.ScheduledTasks) { pushRoute(AppRoute.ScheduledTasks) } }
+                    items(cards.filter { it.conversationId != null }, key = { it.runId }) { card ->
+                        WorkspaceLink(card.title.ifBlank { stringResource(R.string.eta_tasks) }, EtaSymbols.TaskAlt,
+                            !showHub && card.conversationId == agentState.conversationPaneState.selectedConversationId) {
+                            card.conversationId?.let(::selectConversation)
+                        }
+                    }
+                    if (activeRoute == AppRoute.Home || activeRoute is AppRoute.Tasks) {
+                        items(commonTasks.tasks, key = { "saved-" + it.id }) { task ->
+                            WorkspaceLink(task.name, EtaSymbols.PlayArrow) { runHomeTask(task) }
+                        }
+                    }
+                }
+            }
+        }
+    }) {
     key(navigationResetKey) {
         NavDisplay(
             backStack = backStack,
@@ -1841,6 +1906,7 @@ fun AgentAppRoot(
                 cornerClipRadius = rememberNavSystemCornerRadius(),
             ),
         ) { appEntries() }
+    }
     }
     }
 
