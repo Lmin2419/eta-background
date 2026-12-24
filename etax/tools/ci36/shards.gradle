@@ -1,6 +1,11 @@
 // Local Gradle build cache is seeded once and shared only inside this workflow run.
 beforeSettings { settings ->
     def seed = new File(System.getenv("RUNNER_TEMP"), "compile-cache/plugin-seed")
+    // KSP is published on Central. Keep this mirror scoped to that group only.
+    settings.pluginManagement.repositories.maven {
+        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+        content { includeGroup("com.google.devtools.ksp") }
+    }
     settings.pluginManagement.repositories.maven {
         url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
         content {
