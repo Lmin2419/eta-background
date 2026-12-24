@@ -67,6 +67,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val activityPulse = 820
     val breathing = 900
     val skeletonDelayMillis: Long get() = 300L
+    val sliderPressScale: Float get() = 1.12f
     val skeletonPulse = 600
     val imagePulse = 1200
     val shimmerPeriod = 1300

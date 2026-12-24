@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.foundation.layout.sizeIn
+import io.github.mangi.eta.ui.components.etaTouchScale
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -80,7 +81,7 @@ internal fun EtaCouiSwitch(
         toggleableState = androidx.compose.ui.state.ToggleableState(checked)
         if (enabled) onClick { onCheckedChange(!checked); true } else disabled()
     } else Modifier
-    androidx.compose.foundation.layout.Box(modifier.then(touchTarget).then(named), contentAlignment = androidx.compose.ui.Alignment.Center) {
+    androidx.compose.foundation.layout.Box(modifier.then(touchTarget).then(named).then(if (enabled && onCheckedChange != null) Modifier.etaTouchScale() else Modifier), contentAlignment = androidx.compose.ui.Alignment.Center) {
         top.yukonga.miuix.kmp.basic.Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,

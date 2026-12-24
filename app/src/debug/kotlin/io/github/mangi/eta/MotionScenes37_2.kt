@@ -24,7 +24,7 @@ internal val motionScenes37_2 = listOf(
             ActionStroke(StrokeKind.Disclose, EtaTheme.colors.textPrimary, Modifier.size(48.dp), null, p)
         }
     },
-    motionScenes3.first { it.name == "panel" },
+    Scene("panel37", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p -> motionScenes3.first().sample(p) },
     Scene("progress37", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
         Column(Modifier.width(176.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             ProgressInk(Modifier.size(42.dp), true, { .24f + p() * .56f }, { (p() - 1f) * 96f })
@@ -36,5 +36,8 @@ internal val motionScenes37_2 = listOf(
             EtaSkeleton(Modifier.width(128.dp), visible = false, lines = 1)
             LoadingRows(Modifier.width(210.dp), 2, p)
         }
+    },
+    Scene("segment37", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
+        EtaSegmented(listOf("1", "2", "3"), 0, {}, Modifier.width(208.dp), replay = p)
     },
 )

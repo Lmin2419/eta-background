@@ -31,7 +31,8 @@ internal fun EtaRollingNumber(
         Text(text, modifier, style = tabular, color = color, maxLines = 1)
         return
     }
-    Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }, verticalAlignment = Alignment.CenterVertically) {
+    val spoken = AnnotatedString(text)
+    Row(modifier.clearAndSetSemantics { this.text = spoken }, verticalAlignment = Alignment.CenterVertically) {
         text.forEachIndexed { index, digit ->
             key(text.lastIndex - index) {
                 if (!digit.isDigit()) {
