@@ -29,7 +29,7 @@ internal val motionScenes2 = listOf(
                 text = stringResource(R.string.overlay_attention_prompt),
                 title = stringResource(R.string.overlay_open_conversation_short),
                 trailing = null, attention = true, progress = { 1f }, description = "",
-                opened = remember { CapsuleOpenedHeight() }, modifier = ink, onClick = {},
+                opened = remember { CapsuleOpenedHeight() }, titleModifier = ink, onClick = {},
             )
         }
     },

@@ -107,7 +107,6 @@
   <string name="route_shared_folders">Shared Folders</string>
   <string name="shared_folders_title">Shared Folders</string>
   <string name="shared_folders_entry_title">Shared Folders</string>
-  <string name="shared_folders_entry_summary">Mount Android directories at /workspace/mounts/ in the Linux environment</string>
   <string name="shared_folders_empty">No shared folders yet</string>
   <string name="shared_folders_add">Add shared folder</string>
   <string name="shared_folders_mount_point">Mount point: %1$s</string>
@@ -1657,7 +1656,6 @@
   <string name="task_notice_success">Done</string>
   <string name="task_notice_failed">Not finished</string>
   <string name="task_notice_queued">Queued</string>
-  <string name="task_plan_count">Step %1$d / %2$d</string>
   <string name="task_plan_step">Step %1$d / %2$d · %3$s</string>
   <string name="task_notice_step">Step %1$d</string>
   <string name="task_notice_duration">Time %1$s</string>
@@ -1997,7 +1995,6 @@
   <string name="model_presets_saved">Saved preset “%1$s”</string>
   <string name="model_presets_unavailable">Model unavailable</string>
   <string name="model_presets_rename">Rename preset</string>
-  <string name="model_presets_empty">No presets yet. In a conversation, tap the title capsule and choose “Save as preset…” to save the current model and thinking level.</string>
   <string name="model_presets_hint">Tap a preset to rename or delete it. Choosing a preset while a reply is running applies it from the next turn.</string>
   <string name="regenerate_with_model">Regenerate with model</string>
   <string name="regenerate_with_model_ellipsis">Regenerate with model…</string>
@@ -2559,10 +2556,8 @@
   <string name="confirm_reply_deny">No, don\'t do this step. Stop here.</string>
   <string name="task_public_running">PANG is working on a task</string>
   <string name="task_public_done">PANG finished a task</string>
-  <string name="task_public_step">Step %1$d</string>
   <string name="task_public_needs_you">Needs your OK</string>
   <string name="usage_title">Usage</string>
-  <string name="usage_summary">Tokens today, last 7 days, by model</string>
   <string name="usage_today">Today</string>
   <string name="usage_today_short">Today</string>
   <string name="usage_tokens">%1$s tokens</string>

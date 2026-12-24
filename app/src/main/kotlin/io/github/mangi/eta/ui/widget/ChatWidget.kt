@@ -5,6 +5,7 @@ import io.github.mangi.eta.ui.model.TaskVisualStatus
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import androidx.compose.runtime.Composable
@@ -180,7 +181,7 @@ internal fun ChatWidgetContent(tasks: WidgetTasks, style: WidgetStyle) {
 @Composable
 private fun WidgetMic(style: WidgetStyle) {
     val microphone = remember {
-        Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).also { image ->
+        createBitmap(64, 64).also { image ->
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
                 strokeWidth = 4.5f
@@ -237,7 +238,7 @@ private fun TaskGlyph(tasks: WidgetTasks, style: WidgetStyle, large: Boolean) {
         tasks.finished != null -> {
             val done = tasks.finished == TaskVisualStatus.Success
             val glyph = remember(done) {
-                Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).also { image ->
+                createBitmap(64, 64).also { image ->
                     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = android.graphics.Color.WHITE
                         strokeWidth = 5f
@@ -305,7 +306,7 @@ private fun TaskRow(tasks: WidgetTasks, style: WidgetStyle, compact: Boolean, mo
 
 // RemoteViews must have a visible first frame, even on launchers that suspend animations.
 private fun progressRing(step: Int?, total: Int?): Bitmap {
-    val ring = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+    val ring = createBitmap(64, 64)
     val canvas = Canvas(ring)
     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.WHITE

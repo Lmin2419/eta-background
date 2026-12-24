@@ -197,9 +197,9 @@ internal fun CapsuleHeader(
     progress: () -> Float,
     description: String,
     opened: CapsuleOpenedHeight,
-    handle: Modifier = Modifier,
-    links: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    links: (@Composable () -> Unit)? = null,
+    titleModifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = EtaTheme.colors
@@ -216,7 +216,7 @@ internal fun CapsuleHeader(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
             {
-                if (title != null) Text(title, modifier = modifier, color = colors.textPrimary, style = EtaTypography.subhead,
+                if (title != null) Text(title, modifier = titleModifier, color = colors.textPrimary, style = EtaTypography.subhead,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             {
@@ -247,7 +247,7 @@ internal fun CapsuleHeader(
                 }
             },
         ),
-        modifier = handle
+        modifier = modifier
             .fillMaxWidth()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
                 role = Role.Button, onClick = onClick)

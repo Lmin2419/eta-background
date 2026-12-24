@@ -123,7 +123,6 @@
   <string name="route_shared_folders">共享資料夾</string>
   <string name="shared_folders_title">共享資料夾</string>
   <string name="shared_folders_entry_title">共享資料夾</string>
-  <string name="shared_folders_entry_summary">將 Android 目錄掛載到 Linux 環境的 /workspace/mounts/ 下</string>
   <string name="shared_folders_empty">尚未設定共享資料夾</string>
   <string name="shared_folders_add">新增共享資料夾</string>
   <string name="shared_folders_mount_point">掛載點：%1$s</string>
@@ -1552,7 +1551,6 @@
   <string name="task_notice_success">已完成</string>
   <string name="task_notice_failed">未完成</string>
   <string name="task_notice_queued">排隊中</string>
-  <string name="task_plan_count">第 %1$d / %2$d 步</string>
   <string name="task_plan_step">第 %1$d / %2$d 步 · %3$s</string>
   <string name="task_notice_step">第 %1$d 步</string>
   <string name="task_notice_duration">用時 %1$s</string>
@@ -1890,7 +1888,6 @@
   <string name="model_presets_saved">已存為預設「%1$s」</string>
   <string name="model_presets_unavailable">模型不可用</string>
   <string name="model_presets_rename">重新命名預設</string>
-  <string name="model_presets_empty">還沒有預設。在對話裡點頂部標題膠囊，選「存為預設…」，就能把當前的模型和思考強度存下來。</string>
   <string name="model_presets_hint">點一行可以改名或刪除。回覆進行中選預設，下一輪起生效。</string>
   <string name="regenerate_with_model">換模型重答</string>
   <string name="regenerate_with_model_ellipsis">換模型重答…</string>
@@ -2432,10 +2429,8 @@
   <string name="confirm_reply_deny">不要做這一步，先停下。</string>
   <string name="task_public_running">PANG 正在執行任務</string>
   <string name="task_public_done">PANG 的任務結束了</string>
-  <string name="task_public_step">第 %1$d 步</string>
   <string name="task_public_needs_you">等你確認</string>
   <string name="usage_title">用量</string>
-  <string name="usage_summary">今天和最近 7 天用了多少、按模型</string>
   <string name="usage_today">今天</string>
   <string name="usage_today_short">今</string>
   <string name="usage_tokens">%1$s tokens</string>

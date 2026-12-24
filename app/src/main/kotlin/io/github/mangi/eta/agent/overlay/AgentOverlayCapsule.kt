@@ -333,7 +333,7 @@ internal fun AgentOverlayCapsule(
                 PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = copy.trailing, title = title, attention = attention,
-                    progress = { expansion.value }, description = description, opened = opened, links = links, handle = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), modifier = taskInk, onClick = onToggleExpanded,
+                    progress = { expansion.value }, description = description, opened = opened, links = links, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), titleModifier = taskInk, onClick = onToggleExpanded,
                 ) } }
             },
             body = {

@@ -87,21 +87,29 @@ class AdaptiveConversationRootTest {
         try {
             waitFor("two panes") { editors().size == 1 && row(titles.getValue("b")) != null }
             val editorId = field().id
-            assertTrue(field().boundsInRoot.left >= 320)
+            fun checkLayout(dp: Int, left: Int, draftText: String) {
+                width = dp.dp
+                panel.advance(25)
+                val hasRail = panel.nodes().any { it.config.getOrNull(SemanticsProperties.TestTag) == "workspace-rail" }
+                assertEquals("rail at $width", dp >= 840, hasRail)
+                assertEquals("list at $width", dp >= 600, row(titles.getValue("b")) != null)
+                assertEquals(editorId, field().id)
+                assertEquals(draftText, draft())
+                if (left == 0) assertTrue(field().boundsInRoot.left < 280)
+                else assertTrue("editor at $width: ${field().boundsInRoot}", field().boundsInRoot.left >= left)
+            }
+            checkLayout(840, 392, "")
             edit("第一份草稿")
-            width = 839.dp
-            panel.advance(20)
-            assertNull(row(titles.getValue("b")))
-            assertEquals(editorId, field().id)
-            assertEquals("第一份草稿", draft())
-            width = 840.dp
-            panel.advance(20)
-            assertEquals(editorId, field().id)
+            // 840dp 下方先收导航栏，600dp 下方才收列表。两条边界都要往返。
+            for ((dp, left) in listOf(839 to 312, 750 to 312, 600 to 280, 599 to 0, 411 to 0,
+                600 to 280, 750 to 312, 839 to 312, 840 to 392)) {
+                checkLayout(dp, left, "第一份草稿")
+            }
             select(titles.getValue("b"), "")
             edit("第二份草稿")
             select(titles.getValue("a"), "第一份草稿")
-            val newLabel = app.getString(R.string.eta_new_session)
-            val newChat = panel.nodes().first { newLabel in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            val newLabel = app.getString(R.string.action_new_conversation)
+            val newChat = checkNotNull(row(newLabel)) { "Missing new conversation action in workspace list" }
             panel.click(newChat)
             waitFor("new draft") { editors().size == 1 && draft().isEmpty() }
             edit("新建草稿")
