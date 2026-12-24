@@ -33,3 +33,10 @@
 - 旧包只读固定 20dcd8c（2026111657），两包复用同一 runner 调试签名。合成两条会话、角色、禁用计划、服务商 ID 和设置，覆盖后与杀后台进程后两次检查。修正 A1 云端条件变量。旧包驱动二进制兼容性未验，未覆盖流式回答/活动任务中断、面板和幽灵通知。
 - YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A6 固定种子乱点与窗口留存检查 — 部分
+
+- 提交 [3a4e73a](https://github.com/Lmin2419/eta-background/commit/3a4e73a590353c18c0bd235f446819de198eeb23)
+- 10 个种子分别限时 300 秒，只跑离线测试包。会话、终端和浏览器各反复进出 30 次，记录 PSS、native 和窗口数。出于隐私不上传原始堆，预览窗及对象留存尚未补全。
+- YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
