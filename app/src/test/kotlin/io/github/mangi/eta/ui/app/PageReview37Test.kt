@@ -61,6 +61,15 @@ class PageReview37Test {
                     val file = File("build/reports/device-mode/$name.png")
                     file.parentFile?.mkdirs()
                     page.shot(file)
+                    if (route == AppRoute.ScheduledTasks) {
+                        val app = org.robolectric.RuntimeEnvironment.getApplication()
+                        val hint = app.getString(io.github.mangi.eta.R.string.hig_schedule_tip)
+                        val add = app.getString(io.github.mangi.eta.R.string.route_scheduled_task_new)
+                        val title = app.getString(io.github.mangi.eta.R.string.route_scheduled_tasks)
+                        assertTrue("guide is missing $name", page.hasText(hint))
+                        assertTrue("title is missing $name", page.hasText(title))
+                        assertTrue("plus is missing $name " + page.keys(), page.keys().any { it.startsWith(add) })
+                    }
                     val image = checkNotNull(BitmapFactory.decodeFile(file.path)) { name }
                     try {
                         val colors = mutableSetOf<Int>()
