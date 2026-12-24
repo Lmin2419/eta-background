@@ -47,6 +47,16 @@ class PageReview37Test {
                 try {
                     page.open()
                     val name = "review37-${page.name}-$mode"
+                    if (route == AppRoute.Memory) {
+                        // 空库异步加载完成后自动进入编辑模式。等到「预览」真正可点，再比较同一个空态。
+                        val app = org.robolectric.RuntimeEnvironment.getApplication()
+                        val preview = app.getString(io.github.mangi.eta.R.string.memory_mode_preview)
+                        val empty = app.getString(io.github.mangi.eta.R.string.memory_empty_title)
+                        fun previewKey() = page.keys().firstOrNull { it.substringBefore('[') == preview }
+                        assertTrue("editor not ready $name", page.waitUntil(15) { previewKey() != null })
+                        page.tapControl(requireNotNull(previewKey()))
+                        assertTrue("empty preview missing $name", page.waitUntil(15) { page.hasText(empty) })
+                    }
                     assertTrue(name, page.allKeys().isNotEmpty())
                     val file = File("build/reports/device-mode/$name.png")
                     file.parentFile?.mkdirs()

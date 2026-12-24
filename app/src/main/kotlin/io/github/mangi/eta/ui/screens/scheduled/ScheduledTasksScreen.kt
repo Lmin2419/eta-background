@@ -182,9 +182,10 @@ internal fun ScheduledTasksScreen(
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
 ) {
-    io.github.mangi.eta.ui.components.EtaFirstVisitTip("schedule", R.string.hig_schedule_tip)
     val context = LocalContext.current
     val model = rememberScheduledTasksModel()
+    val tips = remember(context) { context.getSharedPreferences("screen_tips", Context.MODE_PRIVATE) }
+    val showHint = androidx.compose.runtime.saveable.rememberSaveable { !tips.getBoolean("schedule", false) }
     MiuixScaffoldPage(
         title = stringResource(R.string.route_scheduled_tasks),
         onBack = onBack,
@@ -198,6 +199,15 @@ internal fun ScheduledTasksScreen(
             }
         },
     ) {
+        if (showHint) item(key = "schedule-first-visit") {
+            Text(
+                text = stringResource(R.string.hig_schedule_tip),
+                style = EtaTheme.type.subhead,
+                color = EtaTheme.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+            )
+            androidx.compose.runtime.LaunchedEffect(tips) { tips.edit().putBoolean("schedule", true).apply() }
+        }
         scheduledTasksContent(model, context, onNavigate)
     }
 }
