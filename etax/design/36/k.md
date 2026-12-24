@@ -56,3 +56,74 @@
 - 三组路径用同一坐标系连续插值，保留可访问标签和已有按压。按 25 号只用纯色，24 单位画布 2 单位线宽，复用 calm；陈列室三组同源图标。无跨线。
 - 未新增震动，未覆盖收藏、底栏、系统开关和全图标总表。待验收暂停期间直接恢复、复制连按、关闭触感及浅深色。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K8 列表空态脚印与常用任务重试 — 部分
+
+- 提交 [6be573c](https://github.com/Lmin2419/eta-background/commit/6be573c5ae68c24c8ce49a49403de2312d109adc)
+- 复用单次抵达脚印，网络错误保留明确图标，常用任务初读用骨架，重试复用 loading。CommonTasksScreen 是任务页的保存列表。陈列室 empty。无跨线。
+- PageCrawlTest 引用与额外入口按名称静查，含编辑路由、组合和别名，不能代替 57 页逐帧验收。未覆盖全部下拉和刷新态。真机看加载转内容是否跳动。
+
+| 入口 | 同名页 | 静态命中 |
+|---|---|---|
+| Home | 组合路由或其他命名 | 需检查子组件 |
+| SettingsCategory | 组合路由或其他命名 | 需检查子组件 |
+| Settings | 组合路由或其他命名 | 需检查子组件 |
+| AppearanceSettings | 组合路由或其他命名 | 需检查子组件 |
+| SettingsSearch | 组合路由或其他命名 | 需检查子组件 |
+| ModelProviders | 组合路由或其他命名 | 需检查子组件 |
+| ModelProviderNew | 组合路由或其他命名 | 需检查子组件 |
+| CommunityCatalog | 组合路由或其他命名 | 需检查子组件 |
+| ModelPresets | ModelPresetsScreen.kt | 需检查子组件 |
+| ConversationTitleSettings | ConversationTitleSettingsScreen.kt | 需检查子组件 |
+| ContextCompactionSettings | ContextCompactionSettingsScreen.kt | 需检查子组件 |
+| IslandCalibration | IslandCalibrationScreen.kt | 需检查子组件 |
+| AssistantOverlaySettings | AssistantOverlaySettingsScreen.kt | 需检查子组件 |
+| AssistantSettings | 组合路由或其他命名 | 需检查子组件 |
+| CharacterDetail | CharacterDetailScreen.kt | loading, busy |
+| CharacterEditor | CharacterEditorScreen.kt | loading, busy |
+| CharacterMemory | 组合路由或其他命名 | 需检查子组件 |
+| ScheduledTaskDetail | ScheduledTaskDetailScreen.kt | 需检查子组件 |
+| ScheduledTaskEditor | ScheduledTaskEditorScreen.kt | 需检查子组件 |
+| McpServerDetail | 组合路由或其他命名 | 需检查子组件 |
+| ModelProviderDetail | 组合路由或其他命名 | 需检查子组件 |
+| CommunityCatalogProvider | 组合路由或其他命名 | 需检查子组件 |
+| Tools | 组合路由或其他命名 | 需检查子组件 |
+| WebToolsSettings | WebToolsSettingsScreen.kt | ListEmptyState, loading |
+| McpServers | McpServersScreen.kt | ListEmptyState |
+| Subagents | 组合路由或其他命名 | 需检查子组件 |
+| SystemEnhance | SystemEnhanceScreen.kt | 需检查子组件 |
+| Permissions | 组合路由或其他命名 | 需检查子组件 |
+| ActionSafety | ActionSafetyScreen.kt | 需检查子组件 |
+| ActionTimeline | ActionTimelineScreen.kt | ListEmptyState |
+| EvidenceStorage | 组合路由或其他命名 | 需检查子组件 |
+| LocalDiagnostics | 组合路由或其他命名 | 需检查子组件 |
+| Usage | UsageScreen.kt | ListEmptyState |
+| DataBackup | DataBackupScreen.kt | loading, busy |
+| SpeechSettings | 组合路由或其他命名 | 需检查子组件 |
+| SpeechRecognition | 组合路由或其他命名 | 需检查子组件 |
+| SpeechSynthesis | 组合路由或其他命名 | 需检查子组件 |
+| SpeechOss | 组合路由或其他命名 | 需检查子组件 |
+| DesktopSessions | DesktopSessionsScreen.kt | Skeleton, ListEmptyState, retry, loading, busy |
+| DesktopSchedules | DesktopSchedulesScreen.kt | ListEmptyState, retry, loading, busy |
+| DesktopBridgeSettings | DesktopBridgeSettingsScreen.kt | retry |
+| DesktopChat | DesktopChatScreen.kt | Skeleton, retry, loading, busy |
+| Terminal | 组合路由或其他命名 | 需检查子组件 |
+| LinuxFiles | LinuxFilesScreen.kt | Skeleton, ListEmptyState, loading |
+| CommonTasks | CommonTasksScreen.kt | Skeleton, ListEmptyState, retry, loading, busy |
+| Browser | 组合路由或其他命名 | 需检查子组件 |
+| Tasks | TasksScreen.kt | ListEmptyState |
+| ScheduledTasks | ScheduledTasksScreen.kt | 需检查子组件 |
+| Skills | 组合路由或其他命名 | 需检查子组件 |
+| Memory | 组合路由或其他命名 | 需检查子组件 |
+| Characters | 组合路由或其他命名 | 需检查子组件 |
+| CharacterPersona | 组合路由或其他命名 | 需检查子组件 |
+| ImageGenGallery | ImageGenGalleryScreen.kt | ListEmptyState |
+| ImageGenSettings | ImageGenSettingsScreen.kt | loading |
+| LinuxEnvironment | LinuxEnvironmentScreen.kt | loading, busy |
+| SharedFolders | SharedFoldersScreen.kt | loading |
+| Workspace | WorkspaceScreen.kt | Skeleton, ListEmptyState, loading, busy |
+| Onboarding | 组合路由或其他命名 | 需检查子组件 |
+| sidebar | 组合路由或其他命名 | 需检查子组件 |
+| chatConversation | 组合路由或其他命名 | 需检查子组件 |
+| conversationPane | 组合路由或其他命名 | 需检查子组件 |
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
