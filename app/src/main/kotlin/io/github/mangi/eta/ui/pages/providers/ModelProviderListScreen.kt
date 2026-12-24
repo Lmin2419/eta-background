@@ -176,7 +176,7 @@ internal fun ModelProviderListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = EtaPreferenceDefaults.SidePadding)
-                    .padding(top = 12.dp, bottom = 8.dp),
+                    .padding(top = 8.dp, bottom = 12.dp),
             )
         }
 

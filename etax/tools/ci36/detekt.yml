@@ -1,0 +1,18 @@
+build:
+  maxIssues: 0
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  SleepInsteadOfDelay:
+    active: true
+  SuspendFunSwallowedCancellation:
+    active: true
+exceptions:
+  active: true
+  SwallowedException:
+    active: true
+empty-blocks:
+  active: true
+  EmptyCatchBlock:
+    active: true
