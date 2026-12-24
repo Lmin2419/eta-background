@@ -35,6 +35,26 @@ def apply_case(source, case):
     return source.replace(case.original, case.changed, 1)
 
 
+def detected(suites, cases):
+    if len(cases) != 1:
+        return False
+    case = cases[0]
+    for suite in suites:
+        for test in suite.iter("testcase"):
+            if not test.get("classname", "").split(".")[-1].startswith(case.tests.split("*")[0]):
+                continue
+            for failure in test.findall("failure"):
+                kind = failure.get("type", "").split(".")[-1]
+                if kind in ("AssertionError", "ComparisonFailure"):
+                    return True
+                # Dropping a referenced revision rejects an otherwise valid round-trip.
+                if (case.file.endswith("/EtaBackupValidation.kt") and
+                        test.get("name") == "roleplayBackupRestoresCardsPersonaAvatarMemoryAndLargeSessionMetadata" and
+                        kind == "EtaBackupException" and "EtaBackupValidation.kt:" in (failure.text or "")):
+                    return True
+    return False
+
+
 def check(tree, cases, log):
     results = tree / "app/build/test-results/testDebugUnitTest"
     if results.exists():
@@ -51,7 +71,7 @@ def check(tree, cases, log):
         return "infrastructure error"
     failures = [f for suite in suites for f in suite.iter("failure")]
     if proc.returncode and failures:
-        if any("Assertion" in f.get("type", "") or "ComparisonFailure" in f.get("type", "") for f in failures):
+        if detected(suites, cases):
             return "detected"
         return "inspect exception"
     return "inconclusive" if proc.returncode or failures else "passed"
