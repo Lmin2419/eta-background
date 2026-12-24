@@ -66,3 +66,10 @@
 - mutations.py 从 git archive HEAD 生成临时树，先跑原版，再逐个改时间线读取、计划链边界、屏幕像素判断、备份修订关联。保留每次测试状态并还原。编译失败、无结果、普通环境异常都不当作检出。ActionSafetyGate 不改。
 - 自检四个变异位置各有唯一匹配且产生不同源码。尚未完成四轮编译执行，检出率未知，不能据此声称测试足够。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G5-fix 按实际 Linux 报告拦截新增 Lint 项 — 部分
+
+- 提交 [c09bd38](https://github.com/Lmin2419/eta-background/commit/c09bd38408da3de51abe05c620019241cb1d7519)
+- [云端报告](https://github.com/Lmin2419/eta-background/actions/runs/51530158709/job/159257974165) 1017 条警告、0 错误，按类别列在 etax/tools/ci36/lint-inventory.md，StaticFieldLeak 等业务层位置留给合并。没有静默关闭规则，未修改 ABI 和业务层。
+- 用原报告及迁到 Windows 路径的副本各自比对，均 0 新增，复制一个已有警告准确报出 1 个新增。校验 YAML 和构建发布段逐字相同。上次汇总任务缺少 Android 命令行测试环境，单独修复。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
