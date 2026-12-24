@@ -1,5 +1,12 @@
 // Local Gradle build cache is seeded once and shared only inside this workflow run.
 beforeSettings { settings ->
+    // Limit the Google-hosted Central mirror to the 152 MiB native test library.
+    // The ordinary repositories remain available. Gradle checks both POM and JAR.
+    settings.dependencyResolutionManagement.repositories.maven {
+        name = "RobolectricNativeMirror"
+        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+        content { includeModule("org.robolectric", "nativeruntime-dist-compat") }
+    }
     def seed = new File(System.getenv("RUNNER_TEMP"), "compile-cache/plugin-seed")
     // KSP is published on Central. Keep this mirror scoped to that group only.
     settings.pluginManagement.repositories.maven {

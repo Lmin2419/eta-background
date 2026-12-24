@@ -10,6 +10,11 @@ import android.os.SystemClock
 import android.view.WindowManager
 import android.view.WindowInsets
 import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import android.graphics.Color
 import android.content.Intent
 import androidx.activity.compose.setContent
@@ -357,6 +362,30 @@ class SmokeDriver : Instrumentation() {
         error("Page window did not settle at probe $index")
     }
 
+    /** Read the visible Compose nodes directly. Hint text can disappear from the
+     * merged EditText exposed by UiAutomation even when it is being drawn. */
+    private fun foregroundContains(expected: String): Boolean {
+        val decor = host.window.decorView
+        if (!host.hasWindowFocus() || !decor.isShown || !decor.isAttachedToWindow) return false
+        fun matches(node: SemanticsNode): Boolean {
+            val semantics = node.config
+            if (semantics.contains(SemanticsProperties.HideFromAccessibility)) return false
+            val bounds = node.boundsInRoot
+            if (!bounds.isEmpty && bounds.right > 0f && bounds.bottom > 0f &&
+                bounds.left < decor.width && bounds.top < decor.height &&
+                (semantics.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains(expected, true) } ||
+                    semantics.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.contains(expected, true) })
+            ) return true
+            return node.children.any { matches(it) }
+        }
+        fun visit(view: View): Boolean {
+            if (!view.isShown || view.alpha == 0f) return false
+            if (view is ViewRootForTest) return matches(view.semanticsOwner.unmergedRootSemanticsNode)
+            return view is ViewGroup && (0 until view.childCount).any { visit(view.getChildAt(it)) }
+        }
+        return visit(decor)
+    }
+
     /** Only inspect the synthetic page. Do not export the node tree or title text. */
     private fun awaitPageContent(route: AppRoute) {
         val expected = host.getString(when (route) {
@@ -368,12 +397,9 @@ class SmokeDriver : Instrumentation() {
         })
         val deadline = SystemClock.uptimeMillis() + 12_000
         while (SystemClock.uptimeMillis() < deadline) {
-            val root = driver.rootInActiveWindow
-            if (root != null && root.packageName == targetContext.packageName &&
-                root.findAccessibilityNodeInfosByText(expected).any {
-                    it.isVisibleToUser && (it.text?.contains(expected, true) == true ||
-                        it.contentDescription?.contains(expected, true) == true)
-                }) {
+            var found = false
+            runOnMainSync { found = foregroundContains(expected) }
+            if (found) {
                 sendStatus(1, Bundle().apply { putString("ready", route.javaClass.simpleName) })
                 return
             }

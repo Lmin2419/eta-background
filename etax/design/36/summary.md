@@ -89,3 +89,6 @@
 - K6 补两套回归。一个连续发出 10 次会话删除，在第五次后恢复，对比回调、最近删除与重读后的消息。另一个对 1000 行的真实 LazyColumn 使用 etaAnimateItem，删除中途撤销，逐帧记录绘制过的行，检查最终次序。会话用例改为每个用例独立 Room。首次编译遇到 IntRange 不是 Collection，已显式转为列表。静态自检通过，未以此代替运行结果。
 - [A 线 8ea915c 普通流水线](https://github.com/Lmin2419/eta-background/actions/runs/51560148013) 的测试与 Lint、页面巡检已成功，签名与发布跳过。[A3 新驱动三尺寸](https://github.com/Lmin2419/eta-background/actions/runs/51560147947/job/159354651893) 成功。
 - [第 5 块 capabilities](https://github.com/Lmin2419/eta-background/actions/runs/51560349290/job/159358894900) 报「去授权[Button]#5」滚不到屏内。巡检对同名控件按本屏序号区分，滚动后序号会变。为每个权限按钮提供含权限名与动作的无障碍标签，保留 48dp 触摸高度与原巡检门槛。接线、三语与 diff 自检通过，待重跑。
+- [A5 恢复产物](https://github.com/Lmin2419/eta-background/actions/runs/51560147947/job/159354651913) 核对了 upgrade、process-loss、checkpoint-lossTool、checkpoint-lossText 四段和 lossVerify 的 OK。没有覆盖面板打开时中断或通知残留。
+- [5cc3064 页面巡检](https://github.com/Lmin2419/eta-background/actions/runs/51565131728/job/159371132641) 的失败图已经看见首页输入提示，窗口焦点和尺寸也过了，但系统合并节点查询没命中。改查前台窗口内 Compose 未合并语义树，仍要求文字命中且有实际范围，跳过隐藏分支，不输出用户文本。失败图留在 android36-pages-1。最近任务第 06 步仍失败，不针对模拟器放宽断言。
+- 同一版共享编译已经成功。[巡检第 0 片](https://github.com/Lmin2419/eta-background/actions/runs/51565131759/job/159374608198) 下载 159144356 字节的 Robolectric 原生库遇到 Maven Central 429，尚未进入断言。只给该测试模块增加 Google 托管镜像，实际取回 POM 和 JAR，并核对两者 SHA-256 与原锁一致。脚本语法、接线、三语自检通过。
