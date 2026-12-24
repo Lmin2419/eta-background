@@ -237,6 +237,8 @@ dependencies {
     implementation(libs.datastore.preferences)
 
     implementation(libs.work.runtime)
+    // Match the Startup runtime already resolved in the APK, including the manifest merger.
+    implementation(libs.startup.runtime)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

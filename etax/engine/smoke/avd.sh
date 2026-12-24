@@ -172,6 +172,10 @@ case "$SUITE" in
   pages)
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    # As in stress/overlay, keep bytecode translation out of the readiness probes.
+    stage pages-prepare
+    adb shell cmd package compile -m speed -f "$pkg" | grep -i success
+    adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
     adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt"
     # Do not pass quoted shell expressions through multiple adb/run-as shells.
     adb shell run-as "$pkg" ls files | tr -d '\r' > "$RUNNER_TEMP/files"

@@ -101,6 +101,15 @@ class SmokeDriver : Instrumentation() {
     override fun onStart() {
         try {
             check(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.MODEL.contains("sdk"))
+            if (args.getString("suite") in listOf("pages", "stress")) {
+                // Set the fixture before MainActivity can start the first-run route.
+                // No permission grant. Use the state after the user declined notifications
+                // so the terminal probe measures the terminal, not PermissionController.
+                check(targetContext.getSharedPreferences("eta_hub", 0).edit()
+                    .putBoolean(Onboarding.PREF_SEEN, true).commit())
+                check(targetContext.getSharedPreferences("eta_execution_notifications", 0).edit()
+                    .putBoolean("requested", true).commit())
+            }
             host = startActivitySync(Intent(targetContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
             when (args.getString("suite")) {
@@ -225,7 +234,6 @@ class SmokeDriver : Instrumentation() {
 
     private fun stress() {
         val app = host.application
-        check(app.getSharedPreferences("eta_hub", 0).edit().putBoolean(Onboarding.PREF_SEEN, true).commit())
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
@@ -322,6 +330,7 @@ class SmokeDriver : Instrumentation() {
     /** Wait out the rotation / resize before putting a probe into the resumed activity. */
     private fun awaitPageWindow(index: Int) {
         val deadline = SystemClock.uptimeMillis() + 15_000
+        var diagnostic = "waiting"
         var previous: MainActivity? = null
         var stable = 0
         while (SystemClock.uptimeMillis() < deadline) {
@@ -335,19 +344,23 @@ class SmokeDriver : Instrumentation() {
                     decor.width == bounds.width() && decor.height == bounds.height() &&
                     (decor.width > decor.height) == landscape && decor.width != decor.height &&
                     (index < 44 || decor.width == 1768)
+                diagnostic = "probe=$index focus=${active.hasWindowFocus()} decor=${decor.width}x${decor.height}" +
+                    " bounds=${bounds.width()}x${bounds.height()} state=${active.lifecycle.currentState}"
                 stable = if (ready && previous === active) stable + 1 else 0
                 previous = active
             }
             if (stable >= 4) return
             SystemClock.sleep(100)
         }
+        sendStatus(1, Bundle().apply { putString("windowTimeout", diagnostic) })
+        snap("failed-ready-window$index")
         error("Page window did not settle at probe $index")
     }
 
     /** Only inspect the synthetic page. Do not export the node tree or title text. */
     private fun awaitPageContent(route: AppRoute) {
         val expected = host.getString(when (route) {
-            AppRoute.Home -> R.string.hub_tab_chat
+            AppRoute.Home -> R.string.hub_compose_hint
             AppRoute.Settings -> R.string.hub_me_default_model
             AppRoute.AppearanceSettings -> R.string.appearance_group_color
             AppRoute.Terminal -> R.string.route_terminal
@@ -372,7 +385,6 @@ class SmokeDriver : Instrumentation() {
 
     private fun pages() {
         val app = host.application
-        app.getSharedPreferences("eta_hub",0).edit().putBoolean(Onboarding.PREF_SEEN,true).commit()
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
         io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
@@ -431,7 +443,7 @@ class SmokeDriver : Instrumentation() {
                 36 -> command("wm user-rotation lock 0")
                 44 -> command("wm size 1768x2208")
             }
-            if (i == 0 || i == 10 || i == 20 || i == 28 || i == 36 || i == 44) awaitPageWindow(i)
+            if (i == 10 || i == 20 || i == 28 || i == 36 || i == 44) awaitPageWindow(i)
             runOnMainSync {
                 host.setContent {
                     key(i) { AgentAppTheme(AppearanceSettings(), true) {
@@ -440,6 +452,7 @@ class SmokeDriver : Instrumentation() {
                 }
             }
             waitForIdleSync()
+            if (i == 0) awaitPageWindow(i)
             SystemClock.sleep(1300)
             check(!host.isFinishing && !host.isDestroyed)
             if (route is AppRoute.Browser) waitBrowser(true) else awaitPageContent(route)
