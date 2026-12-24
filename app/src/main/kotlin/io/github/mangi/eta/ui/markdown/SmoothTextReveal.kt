@@ -47,6 +47,8 @@ import kotlinx.coroutines.isActive
 @Stable
 internal class SmoothTextRevealCoordinator {
     private val records = sortedMapOf<RevealBlockKey, RevealRecord>()
+    /** Test probe scoped to a single streaming reply. A null probe schedules no side effects. */
+    internal var onParagraphCommit: ((Int) -> Unit)? = null
     private val wakeups = Channel<Unit>(capacity = Channel.CONFLATED)
     private val drainedState = MutableStateFlow(true)
     // 列表 marker 在绘制阶段读取它；用快照状态而非 Flow，块开始显现只让 marker 图层重绘，
@@ -292,11 +294,15 @@ internal class SmoothTextRevealState(
 }
 
 @Composable
+@androidx.compose.runtime.NonRestartableComposable
 internal fun rememberSmoothTextRevealState(
     key: RevealBlockKey,
     coordinator: SmoothTextRevealCoordinator,
-): SmoothTextRevealState = remember(key, coordinator) {
-    SmoothTextRevealState(key, coordinator)
+): SmoothTextRevealState {
+    coordinator.onParagraphCommit?.let { observer ->
+        androidx.compose.runtime.SideEffect { observer(key.sourceOffset) }
+    }
+    return remember(key, coordinator) { SmoothTextRevealState(key, coordinator) }
 }
 
 internal fun Modifier.smoothTextReveal(state: SmoothTextRevealState): Modifier =

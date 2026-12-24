@@ -6,6 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
+import io.github.mangi.eta.agent.runtime.RunPerformanceSummary
+import io.github.mangi.eta.ui.markdown.*
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.components.*
 import io.github.mangi.eta.ui.model.AgentMessageUi
@@ -43,4 +46,38 @@ internal val motionScenes1 = listOf(
             }, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
         }
     },
-)
+    Scene("image") { p ->
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val bitmap = remember(context) {
+            val art = checkNotNull(context.getDrawable(R.drawable.ic_eta_mark))
+            android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888).also {
+                art.setBounds(0, 0, it.width, it.height)
+                art.draw(android.graphics.Canvas(it))
+            }.asImageBitmap()
+        }
+        HeroZoomableImageCanvas(bitmap, p, false, Rect(16f, 40f, 84f, 108f), 8f,
+            true, {}, {}, "显示操作", {})
+    },
+    markdownScene("thought", "正在核对每周进展，按日期整理完成的工作。", MarkdownTone.Thinking),
+    markdownScene("code", "```kotlin\nval days = listOf(1, 3, 5)\nprintln(days.size)\n```"),
+    markdownScene("table", "| 日期 | 进展 |\n|---|---|\n| 周一 | 界面初稿 |\n| 周三 | 核对配色 |"),
+    markdownScene("formula", "每周平均完成量\n\n$$\n\\frac{15}{5}=3\n$$"),
+) + RunPerformanceSummary.Outcome.entries.map { outcome ->
+    Scene("outcome-${outcome.key}", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { progress ->
+        val summary = remember(outcome) {
+            RunPerformanceSummary(2400, 0, 1800, 600, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0, 0,
+                emptyList(), outcome = outcome)
+        }
+        TaskCompletionCard(summary, AgentMessageUi("reply", "整理本周进展"), false, previewProgress = progress)
+    }
+}
+
+private fun markdownScene(name: String, content: String, tone: MarkdownTone = MarkdownTone.Answer) =
+    Scene(name, EtaMotion.CalmDamping, EtaMotion.MorphStiffness) { p ->
+        val style = rememberMarkdownStyle(tone)
+        val document = remember(content, style) { staticMarkdownDocumentCache.parse(content, style.inline) }
+        val delay = EtaTheme.motion.bodyDelayFraction
+        StaticMarkdown(content, tone, Modifier.fillMaxWidth().padding(16.dp).graphicsLayer {
+            alpha = rowBodyAlpha(p(), delay)
+        }, parsed = document)
+    }

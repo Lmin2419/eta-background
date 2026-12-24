@@ -115,4 +115,31 @@ class MotionScenes1Test {
             } finally { panel.close(); host.pause().stop().destroy() }
         }
     }
+    @Test fun onlyLastParagraphRecomposesWhenAppendingToThirtyThousandCharacters() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val prefix = ("正文".repeat(1000) + "\n\n").repeat(15)
+        val parser = StreamingGfmParserSession()
+        val counts = mutableMapOf<Int, Int>()
+        val coordinator = SmoothTextRevealCoordinator()
+        coordinator.onParagraphCommit = { key ->
+            counts[key] = counts.getOrDefault(key, 0) + 1
+        }
+        var suffix by mutableStateOf("最后")
+        val panel = Stage3TestPanel(activity.get(), reduceMotion = false) {
+            val style = rememberMarkdownStyle(MarkdownTone.Answer)
+            val document = remember(suffix, style) {
+                parser.parse(prefix + suffix, isComplete = false, style = style.inline).document
+            }
+            MarkdownContent(document, style, reveal = coordinator)
+        }
+        try {
+            panel.advance(5)
+            assertEquals(16, counts.size)
+            assertTrue(prefix.length in counts)
+            val before = counts.toMap()
+            suffix += "一段"
+            panel.advance(4)
+            assertEquals(setOf(prefix.length), counts.keys.filter { counts[it] != before[it] }.toSet())
+        } finally { panel.close(); activity.pause().stop().destroy() }
+    }
 }
