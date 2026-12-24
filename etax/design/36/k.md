@@ -169,3 +169,10 @@
 - 旧产物 device-mode-screens #17740466595，page-CharacterDetail.png。没有开场白仍占整张高卡片。单条空开场白按内容收高，长文本与分页保留原高度。CharacterHero.kt 为选中页，未改入口与行为。
 - 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10.6 服务商列表排版 — 部分
+
+- 提交 [570d5b9](https://github.com/Lmin2419/eta-background/commit/570d5b92f014f38e901e1f958c3f9c5ec8959ded)
+- 旧产物 device-mode-screens #17740466595，page-ModelProviders.png。目录入口和服务商列表密集，地址和模型行难区分。增加搜索下留白，分开模型摘要和地址。ModelProviderListScreen.kt 为选中页（实际在 ui/pages/providers，按 §3 限于本页），未改入口与行为。
+- 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
