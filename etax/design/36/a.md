@@ -66,3 +66,9 @@
 - [9abe7f2 云端结果](https://github.com/Lmin2419/eta-background/actions/runs/51529767975) 启动通过。Root 与 Shell 皆通过操作和交还，最近任务两次点击后 takeover=0、ignored=2 不变。主屏对照通过，截图卡片在前台，尚不能归因桌面或引擎。在日志只保留数字事件计数，不调低验收要求。
 - 页面测试在 SmokeDriver:204 观察到宿主失效，fontScale 会重建，改为等 200% 对应的恢复实例。浮层两种宽度通过，第三种在 241 行越界断言，改用相同坐标系当前 WindowMetrics 校验并保留实际矩形和失败截图。Python 解析和差异检查通过。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A5-fix 用历史版本编译旧库夹具 — 部分
+
+- 提交 [18567b9](https://github.com/Lmin2419/eta-background/commit/18567b9ed610cc9fbffe9928991bfa9a37d832f2)
+- [旧版安装报告](https://github.com/Lmin2419/eta-background/actions/runs/51529767975/job/159253215869) 已验证新驱动调用旧版 AgentMessageUi 构造器产生 NoSuchMethodError。旧包和 LegacySeed 使用同一固定源码编译，覆盖后再换当前驱动，保留数据一致性断言。核对历史构造参数、YAML、bash -n 成功，仍待真实覆盖验证。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
