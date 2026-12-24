@@ -39,6 +39,7 @@ class SmokeDriver : Instrumentation() {
             when (args.getString("suite")) {
                 "overlay" -> overlay()
                 "pages" -> pages()
+                "seed", "verify" -> upgrade(args.getString("suite") == "seed")
                 else -> error("unknown suite")
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
@@ -78,6 +79,32 @@ class SmokeDriver : Instrumentation() {
         }
     }
 
+    private fun upgrade(seed: Boolean) {
+        val app = host.application
+        val settings = app.getSharedPreferences("eta_hub",0)
+        if (seed) {
+            seedConversations()
+            check(settings.edit().putBoolean(Onboarding.PREF_SEEN,true).commit())
+        }
+        kotlinx.coroutines.runBlocking {
+            if (seed) {
+                io.github.mangi.eta.data.repository.CharacterRepository.create(
+                    io.github.mangi.eta.agent.roleplay.CharacterCardCodec.create("Offline36"))
+                io.github.mangi.eta.data.repository.ScheduledTaskRepository.saveTask(
+                    io.github.mangi.eta.data.model.ScheduledTask("upgrade","Offline36","Demo",enabled=false))
+                io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged()
+                val ids = io.github.mangi.eta.data.repository.ProviderRepository.allProviders().map { it.id }.toSet()
+                check(ids.isNotEmpty() && settings.edit().putStringSet("smokeIds",ids).commit())
+            }
+            check(settings.getBoolean(Onboarding.PREF_SEEN,false))
+            check(io.github.mangi.eta.data.repository.CharacterRepository.list().any { it.card.name == "Offline36" })
+            check(io.github.mangi.eta.data.repository.ScheduledTaskRepository.getTask("upgrade")?.enabled == false)
+            val before = checkNotNull(settings.getStringSet("smokeIds",null))
+            check(io.github.mangi.eta.data.repository.ProviderRepository.allProviders().map { it.id }.containsAll(before))
+            check(AgentConversationStore.loadAllMessages(app,"crawl-a").size == 4)
+            check(AgentConversationStore.loadAllMessages(app,"crawl-b").size == 1)
+        }
+    }
     private fun pages() {
         val app = host.application
         app.getSharedPreferences("eta_hub",0).edit().putBoolean(Onboarding.PREF_SEEN,true).commit()

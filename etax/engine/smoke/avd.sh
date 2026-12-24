@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a fresh disposable userdebug AVD. All device selection is explicit.
 set -euo pipefail
-[[ "$${GITHUB_ACTIONS:-}" == true && "$${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
 report=build/engine-smoke
 mkdir -p "$report"
 stage() { echo "::notice::$1"; echo "$1" >> "$report/phases.txt"; }
@@ -95,5 +95,27 @@ case "$SUITE" in
     tar tf "$report/pages.tar" > "$report/pages.txt"
     [[ $(grep -c '\.png$' "$report/pages.txt") -ge 57 ]]
     grep -q 'result=OK' "$report/result.txt" ;;
+  recovery)
+    stage upgrade-old
+    adb install -t old/app/build/outputs/apk/debug/*.apk
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    driver() {
+      adb shell am instrument -w -e suite "$1" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/$1.txt" | grep 'result=OK'
+    }
+    driver seed
+    stage upgrade-new
+    adb install -r -t "$1"
+    driver verify
+    stage process-loss
+    adb shell am start -W -n "$component"
+    sleep 2
+    adb shell input keyevent HOME
+    adb shell am kill "$pkg"
+    sleep 2
+    if adb shell pidof "$pkg"; then exit 1; fi
+    adb shell am start -W -n "$component"
+    sleep 3
+    adb exec-out screencap -p > "$report/recovery.png"
+    driver verify ;;
   *) exit 64 ;;
 esac
