@@ -3,6 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
+}
+
+// Opt-in. Timing tests and ordinary builds must not pay instrumentation overhead.
+if (providers.gradleProperty("coverageReport").isPresent) {
+    apply(plugin = "org.jetbrains.kotlinx.kover")
 }
 
 ksp {

@@ -222,7 +222,7 @@ jobs:
           for dir in parts/*/reports; do
             if [[ -d "$dir" ]]; then cp -r "$dir"/. app/build/reports/; fi
           done
-          python3 etax/tools/ci36/collect.py unit 3931
+          python3 etax/tools/ci36/collect.py unit 3936
       - name: 核对每个上游任务
         if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped'))
         run: exit 1
