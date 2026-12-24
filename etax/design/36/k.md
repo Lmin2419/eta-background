@@ -148,3 +148,10 @@
 - 旧产物 device-mode-screens #17740466595，page-Tasks.png。分段栏和首行间距叠加。缩短列表顶部间距，卡片间距统一为 10dp。TasksScreen.kt 为选中页，未改入口与行为。
 - 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K10.3 定时任务详情排版 — 部分
+
+- 提交 [edd6dfd](https://github.com/Lmin2419/eta-background/commit/edd6dfde9f61d3b41398acfb4d252a22db5acc1a)
+- 旧产物 device-mode-screens #17740466595，page-ScheduledTaskDetail.png。指令一栏无前导图标，与其余三项左沿错开。指令加同规格文本图标，保留完整原文。ScheduledTaskDetailScreen.kt 为选中页，未改入口与行为。
+- 改后待 PageCrawlTest 出图，需复核浅深色、200% 字号、内外屏。此包仅排版，无新动画。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
