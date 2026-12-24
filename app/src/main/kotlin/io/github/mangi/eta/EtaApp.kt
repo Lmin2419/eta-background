@@ -43,7 +43,10 @@ import kotlinx.coroutines.launch
  *
  * UI 侧通过 [XposedService] 写入 RemotePreferences。
  */
-class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
+class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.work.Configuration.Provider {
+    // The native orphan sweep uses job 36001. Leave it outside WorkManager's allocation.
+    override val workManagerConfiguration: androidx.work.Configuration
+        get() = androidx.work.Configuration.Builder().setJobSchedulerJobIdRange(0, 35_999).build()
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -68,6 +71,14 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         }
         // 31.2：读这一次要不要进安全模式（主进程才看）。要赶在其它初始化之前，安全模式下后台恢复整段不跑。
         val safeMode = mainProcess && StartupTrace.step("guard") { StartupGuard.begin(this) }
+        if (BuildConfig.DEBUG && mainProcess) {
+            val previous = android.os.StrictMode.getThreadPolicy()
+            android.os.StrictMode.setThreadPolicy(android.os.StrictMode.ThreadPolicy.Builder(previous)
+                .detectDiskReads().detectDiskWrites().detectNetwork().detectCustomSlowCalls()
+                .penaltyListener(mainExecutor) { violation ->
+                    android.util.Log.d("EtaStrict", violation.javaClass.simpleName)
+                }.build())
+        }
         StartupTrace.step("safety") {
             io.github.mangi.eta.agent.safety.ActionSafetySettings.init(this)
             io.github.mangi.eta.agent.safety.ActionTimeline.init(this)
@@ -78,7 +89,10 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             return
         }
         // 2026122204 删掉了快手层和本地小模型：把旧版留下的模型文件（可能有几百 MB 到 1GB 多）、步骤录制和路线记录清掉。
-        applicationScope.launch { runCatching { java.io.File(filesDir, "fastlane").deleteRecursively() } }
+        applicationScope.launch {
+            StartupTrace.awaitFirstFrameOrTimeout()
+            runCatching { java.io.File(filesDir, "fastlane").deleteRecursively() }
+        }
         applicationScope.launch {
             runCatching { crashLog.collectExits(this@EtaApp) }
             StartupGuard.markExitsCollected()
@@ -117,10 +131,14 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
      */
     internal fun startBackgroundRecovery() {
         if (!backgroundRecoveryStarted.compareAndSet(false, true)) return
+        applicationScope.launch {
+            try { io.github.mangi.eta.data.db.ChunkMaintenance.schedule(this@EtaApp) }
+            catch (_: IllegalStateException) { AndroidAgentLogger.warn("Maintenance unavailable") }
+        }
         // 31.1：一键全部开启过的手机，无障碍被系统关掉了就用 WRITE_SECURE_SETTINGS 写回去。
-        val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
+                val shizukuOn = io.github.mangi.eta.agent.device.ShizukuAccess.enabled()
                 io.github.mangi.eta.agent.device.ShizukuAccess.healAccessibility(this@EtaApp)
                 if (shizukuOn) io.github.mangi.eta.agent.device.ShizukuAccess.refresh(this@EtaApp)
             }

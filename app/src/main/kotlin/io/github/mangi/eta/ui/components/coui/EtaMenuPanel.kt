@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -70,36 +69,52 @@ internal fun EtaMenuPanel(
     dim: Boolean,
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
+) = EtaMenuPanel(show, anchor, alignEnd, dim, onDismiss, replay = null, content = content)
+
+/** Drive the production menu from a seek bar in the debug motion studio. */
+@Composable
+internal fun EtaMenuPanel(
+    show: Boolean,
+    anchor: Rect,
+    alignEnd: Boolean,
+    dim: Boolean,
+    onDismiss: () -> Unit,
+    replay: (() -> Float)?,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = EtaTheme.motion
     val colors = EtaTheme.colors
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(show) {
-        if (show) progress.animateTo(1f, if (motion.reduceMotion) tween(motion.short) else motion.calm())
+    val reduced = motion.reduceMotion
+    if (replay == null) LaunchedEffect(show, reduced) {
+        if (reduced) progress.snapTo(if (show) 1f else 0f)
+        else if (show) progress.animateTo(1f, motion.calm())
         else progress.animateTo(0f, tween(motion.exitDuration(motion.short), easing = motion.accelerate))
     }
+    fun fraction() = (replay?.invoke() ?: progress.value).coerceIn(0f, 1f)
     val dismiss by rememberUpdatedState(onDismiss)
-    EtaOverlayBackHandler(show) { dismiss() }
+    if (replay == null) EtaOverlayBackHandler(show) { dismiss() }
     val insets = WindowInsets.safeDrawing
     val shape = RoundedCornerShape(EtaGlassTokens.MenuCorner)
     var below by remember { mutableStateOf(true) }
+    var pivot by remember { mutableStateOf(TransformOrigin.Center) }
     // [anchor] 是窗口里的位置；小窗、DeX 的窗口上面有标题栏，这一层不从窗口左上角开始，要换算过来。
     var origin by remember { mutableStateOf(IntOffset.Zero) }
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow().round() }
-            .drawBehind { if (dim) drawRect(Color.Black, alpha = EtaMotion.ScrimAlpha * progress.value.coerceIn(0f, 1f)) }
+            .drawBehind { if (dim) drawRect(colors.scrim.copy(alpha = 1f), alpha = EtaMotion.ScrimAlpha * fraction()) }
             // 收起动画期间不再拦触摸，点按直接落到背后的页面。
-            .then(if (show) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
+            .then(if (show && replay == null) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
     ) {
         Layout(content = {
             Box(
                 Modifier.graphicsLayer {
-                    val p = progress.value.coerceIn(0f, 1f)
+                    val p = fraction()
                     alpha = p
-                    val scale = if (motion.reduceMotion) 1f else 0.92f + 0.08f * p
+                    val scale = motion.panelScale(p, show)
                     scaleX = scale; scaleY = scale
-                    transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, if (below) 0f else 1f)
+                    transformOrigin = pivot
                 }
                     // 阴影画在这圈留白里：半透明的图层会按自己的大小裁一刀，不留就在淡入时看到阴影被切掉。
                     .padding(EtaGlassTokens.MenuShadowRoom)
@@ -140,6 +155,9 @@ internal fun EtaMenuPanel(
                 .coerceIn(left, (right - width).coerceAtLeast(left))
             val y = (if (below) at.bottom.toInt() + gap else at.top.toInt() - gap - height)
                 .coerceIn(top, (bottom - height).coerceAtLeast(top))
+            pivot = TransformOrigin(
+                ((at.center.x - x + room) / card.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+                ((at.center.y - y + room) / card.height.coerceAtLeast(1)).coerceIn(0f, 1f))
             layout(constraints.maxWidth, constraints.maxHeight) { card.place(x - room, y - room) }
         }
     }

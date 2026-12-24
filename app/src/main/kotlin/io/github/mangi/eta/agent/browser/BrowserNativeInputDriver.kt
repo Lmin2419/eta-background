@@ -172,12 +172,30 @@ internal object BrowserNativeInputDriver {
     }
 
     private fun <T> runOnMainSync(mainHandler: Handler, block: () -> T): T? {
+        // Never wait on the queue currently processing this call. A stale tap must
+        // not be delivered on a later page after its originating action times out.
+        if (mainHandler.looper.thread === Thread.currentThread()) return null
         val future = CompletableFuture<T>()
-        mainHandler.post {
-            runCatching(block)
+        val dispatch = Runnable {
+            if (!future.isCancelled) runCatching(block)
                 .onSuccess(future::complete)
                 .onFailure(future::completeExceptionally)
         }
-        return runCatching { future.get(1_500L, TimeUnit.MILLISECONDS) }.getOrNull()
+        if (!mainHandler.post(dispatch)) return null
+        return try {
+            future.get(1_500L, TimeUnit.MILLISECONDS)
+        } catch (interrupted: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw interrupted
+        } catch (_: java.util.concurrent.TimeoutException) {
+            null
+        } catch (_: java.util.concurrent.ExecutionException) {
+            null
+        } finally {
+            if (!future.isDone) {
+                future.cancel(false)
+                mainHandler.removeCallbacks(dispatch)
+            }
+        }
     }
 }

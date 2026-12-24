@@ -20,6 +20,28 @@ class Round3FunctionTest {
     @Before fun setUp() = PageCrawler.initEnvironment()
     @After fun tearDown() { crawler?.close() }
 
+    @Test fun unconfiguredDesktopChatOffersWorkingSetupInsteadOfRetry() {
+        val page = PageCrawler(AppRoute.DesktopChat("offline")).also { crawler = it }
+        page.open()
+        assertTrue(page.pageTexts().toString(), page.hasText("还没有配置电脑连接"))
+        assertTrue(page.keys().toString(), "重试[Button]" !in page.keys())
+        val setup = page.keys().single { it.startsWith("去配置") }
+        page.tapControl(setup)
+        assertTrue(page.waitUntil { page.hasText("电脑连接") })
+    }
+
+    @Test fun missingCharacterCanBeRetriedWithoutClosingTheEditor() {
+        val page = PageCrawler(AppRoute.CharacterEditor("deleted")).also { crawler = it }
+        page.open()
+        val close = "关闭[Button]"
+        assertTrue(page.allKeys().toString(), page.waitUntil { close in page.allKeys() })
+        page.tapAny(close)
+        assertTrue(page.keys().toString(), page.waitUntil { page.keys().any { it.startsWith("重试") } })
+        page.tapControl(page.keys().first { it.startsWith("重试") })
+        assertTrue(page.allKeys().toString(), page.waitUntil { close in page.allKeys() })
+        assertTrue(page.hasText("编辑角色"))
+    }
+
     @Test fun characterFavoriteToggles() {
         val role = kotlinx.coroutines.runBlocking {
             io.github.mangi.eta.data.repository.CharacterRepository.create(

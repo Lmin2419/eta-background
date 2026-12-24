@@ -113,17 +113,23 @@ class PageCrawlTest {
         val app = RuntimeEnvironment.getApplication()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         val routes = kotlinx.coroutines.runBlocking {
-            val role = io.github.mangi.eta.data.repository.CharacterRepository.create(
-                io.github.mangi.eta.agent.roleplay.CharacterCardCodec.create("观测员"))
+            // 详情页会点到确认删除。后续路由必须有各自独立的存量记录。
+            suspend fun role(name: String) = io.github.mangi.eta.data.repository.CharacterRepository.create(
+                io.github.mangi.eta.agent.roleplay.CharacterCardCodec.create(name))
+            val detailRole = role("观测员")
+            val editorRole = role("编辑示例")
+            val memoryRole = role("记忆示例")
             val server = io.github.mangi.eta.data.repository.McpServerRepository.add(
                 io.github.mangi.eta.data.model.McpServerSetting("crawl", "本地天气示例", "https://weather.invalid", enabled = false), "")
             val task = io.github.mangi.eta.data.model.ScheduledTask("crawl", "整理每周笔记", "汇总本周的记录", enabled = false)
+            val editorTask = task.copy(id = "crawl-editor", name = "编辑每周笔记")
             io.github.mangi.eta.data.repository.ScheduledTaskRepository.saveTask(task)
+            io.github.mangi.eta.data.repository.ScheduledTaskRepository.saveTask(editorTask)
             io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged()
             val provider = io.github.mangi.eta.data.repository.ProviderRepository.allProviders().first()
             val catalog = io.github.mangi.eta.data.repository.CommunityCatalogRepository.loadLocal(app).providers.first()
-            arrayOf(AppRoute.CharacterDetail(role.id), AppRoute.CharacterEditor(role.id), AppRoute.CharacterMemory(role.id),
-                AppRoute.ScheduledTaskDetail(task.id), AppRoute.ScheduledTaskEditor(taskId = task.id),
+            arrayOf(AppRoute.CharacterDetail(detailRole.id), AppRoute.CharacterEditor(editorRole.id), AppRoute.CharacterMemory(memoryRole.id),
+                AppRoute.ScheduledTaskDetail(task.id), AppRoute.ScheduledTaskEditor(taskId = editorTask.id),
                 AppRoute.McpServerDetail(server.id), AppRoute.ModelProviderDetail(provider.id),
                 AppRoute.CommunityCatalogProvider(catalog.id))
         }

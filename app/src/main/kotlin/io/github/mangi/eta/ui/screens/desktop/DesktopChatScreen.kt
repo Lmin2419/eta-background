@@ -32,6 +32,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.ListEmptyState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,6 +96,7 @@ import java.util.UUID
 @Composable
 internal fun DesktopChatScreen(
     sessionId: String,
+    onOpenSettings: () -> Unit,
     onBack: () -> Unit,
     parentId: String? = null,
     mode: String? = null,
@@ -119,6 +124,7 @@ internal fun DesktopChatScreen(
     val approvals by DesktopBridge.approvals.collectAsState()
     val liveQuestions by DesktopBridge.questions.collectAsState()
     val linkPrefs by DesktopLinkSettings.state.collectAsState()
+    val config by DesktopBridge.config.collectAsState()
     val scope = rememberCoroutineScope()
     // 正在等待的提问优先；前台等待已结束的限时提问也能在这里补答。
     val asks = remember(liveQuestions, state.pendingQuestions, sessionId) {
@@ -513,7 +519,26 @@ internal fun DesktopChatScreen(
         },
     ) {
             if (connection !is DesktopBridgeClient.State.Connected) {
-                DesktopConnectionBanner(connection, configured = true, onRetry = DesktopBridge::retry)
+                val configured = config?.isComplete == true
+                // An unpaired or disabled bridge cannot retry. Keep cached messages readable.
+                if (!state.loaded && (!configured || !linkPrefs.enabled)) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        ListEmptyState(
+                            title = stringResource(if (configured) R.string.desktop_link_disabled else R.string.desktop_not_configured),
+                            summary = stringResource(if (configured) R.string.desktop_link_disabled_summary else R.string.desktop_settings_entry_summary),
+                            icon = EtaSymbols.Computer,
+                            action = {
+                                EtaButton(stringResource(R.string.desktop_configure), onClick = onOpenSettings)
+                            },
+                        )
+                    }
+                    return@DesktopChatFrame
+                }
+                if (configured && !linkPrefs.enabled) {
+                    EtaButton(stringResource(R.string.desktop_link_disabled), onClick = onOpenSettings)
+                } else {
+                    DesktopConnectionBanner(connection, configured = configured, onRetry = DesktopBridge::retry)
+                }
                 if (state.loaded) {
                     Text(
                         text = stringResource(R.string.desktop_offline_hint),

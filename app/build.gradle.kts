@@ -3,6 +3,20 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    id("org.jetbrains.kotlinx.kover") version "0.9.11" apply false
+}
+
+// Opt-in. Timing tests and ordinary builds must not pay instrumentation overhead.
+if (providers.gradleProperty("coverageReport").isPresent) {
+    apply(plugin = "org.jetbrains.kotlinx.kover")
+    // Instrument the two application namespaces, not the framework loaded by Robolectric.
+    extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
+        currentProject.instrumentation.includedClasses.addAll("io.github.mangi.*", "com.eta.*")
+    }
+}
+
+ksp {
+    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.absolutePath)
 }
 
 val releaseStoreFile = System.getenv("ETA_RELEASE_STORE_FILE")
@@ -222,6 +236,9 @@ dependencies {
     // DataStore：Provider / Model 结构化 JSON 与当前选中 ID 等键值
     implementation(libs.datastore.preferences)
 
+    implementation(libs.work.runtime)
+    // Match the Startup runtime already resolved in the APK, including the manifest merger.
+    implementation(libs.startup.runtime)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

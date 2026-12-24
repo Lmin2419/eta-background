@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.navigation
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -72,12 +74,18 @@ internal fun EtaLevelHost(
     modifier: Modifier = Modifier,
     backState: NavigationEventState<*>? = null,
     previewBack: Boolean = true,
+    destination: String? = null,
+    captureRows: Boolean = false,
     baseColor: Color = Color.Unspecified,
     topColor: Color = Color.Unspecified,
     base: @Composable () -> Unit,
     top: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
+    val flight = remember { RowFlight() }
+    val host = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    var flying by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var label by remember { mutableStateOf("") }
     val outerCovered = LocalEtaLevelCovered.current
     val progress = remember { Animatable(if (deep) 1f else 0f) }
     var dragging by remember { mutableStateOf(false) }
@@ -86,7 +94,7 @@ internal fun EtaLevelHost(
     val currentDeep by rememberUpdatedState(deep)
     val currentPreview by rememberUpdatedState(previewBack)
     if (backState != null) {
-        LaunchedEffect(backState) {
+        LaunchedEffect(backState, motion.reduceMotion) {
             snapshotFlow { backState.transitionState }.collect { state ->
                 if (state is NavigationEventTransitionState.InProgress && currentDeep && currentPreview && !motion.reduceMotion) {
                     dragging = true
@@ -98,7 +106,21 @@ internal fun EtaLevelHost(
             }
         }
     }
-    LaunchedEffect(deep, dragging) {
+    LaunchedEffect(deep, dragging, motion.reduceMotion, destination, previewBack) {
+        if (deep && (!previewBack || flight.id != destination)) {
+            flying = null
+            label = ""
+        }
+        if (!deep && !dragging && progress.value == 0f) {
+            flight.clear()
+            flying = null
+            label = ""
+        }
+        if (deep && !dragging && progress.value == 0f && !motion.reduceMotion) {
+            flying = flight.visibleIn(host[0], destination, previewBack)
+            label = flight.title
+        }
+        if (motion.reduceMotion) { progress.snapTo(if (deep) 1f else 0f); flying = null; return@LaunchedEffect }
         if (dragging) return@LaunchedEffect
         val target = if (deep) 1f else 0f
         if (progress.value == target) {
@@ -106,12 +128,13 @@ internal fun EtaLevelHost(
             return@LaunchedEffect
         }
         val spec = when {
-            motion.reduceMotion -> tween(motion.short)
+            flying != null -> motion.sharedPage(deep)
             fromGesture[0] -> spring(dampingRatio = EtaMotion.FollowDamping, stiffness = EtaMotion.FollowStiffness, visibilityThreshold = 0.001f)
             else -> tween(motion.page, easing = motion.pageEasing)
         }
         fromGesture[0] = false
         progress.animateTo(target, spec)
+        if (!deep) { flight.clear(); flying = null; label = "" }
     }
 
     // 上一层：第一次需要它时才组合（冷启动直接进对话页时晚一点再组合，不跟首帧抢），之后一直留着。
@@ -131,7 +154,7 @@ internal fun EtaLevelHost(
     val direction = if (rtl) -1f else 1f
     val reduce = motion.reduceMotion
 
-    Box(modifier.fillMaxSize().drawBehind {
+    Box(modifier.fillMaxSize().onGloballyPositioned { host[0] = it }.drawBehind {
         // 过渡中上一层变暗：透出下面的黑底。
         val p = progress.value
         if (!reduce && p > 0f && p < 1f) drawRect(Color.Black)
@@ -143,7 +166,7 @@ internal fun EtaLevelHost(
                     .graphicsLayer {
                         if (!reduce) {
                             val p = progress.value
-                            translationX = direction * EtaLevelGeometry.baseOffset(p) * size.width
+                            translationX = if (flying != null) 0f else direction * EtaLevelGeometry.baseOffset(p) * size.width
                             alpha = EtaLevelGeometry.baseAlpha(p)
                         }
                     }
@@ -160,7 +183,10 @@ internal fun EtaLevelHost(
                     } else Modifier)
                     .then(if (baseColor.isSpecified) Modifier.background(baseColor) else Modifier),
             ) {
-                CompositionLocalProvider(LocalEtaLevelCovered provides (deep || outerCovered)) { base() }
+                CompositionLocalProvider(
+                    LocalEtaLevelCovered provides (deep || outerCovered),
+                    LocalRowFlight provides if (captureRows) flight else LocalRowFlight.current,
+                ) { base() }
             }
         }
         if (showTop) {
@@ -169,7 +195,9 @@ internal fun EtaLevelHost(
                     .fillMaxSize()
                     .graphicsLayer {
                         val p = progress.value
+                        val source = flying
                         if (reduce) alpha = p
+                        else if (source != null) rowFrame(source, p)
                         else translationX = direction * EtaLevelGeometry.topOffset(p) * size.width
                     }
                     // 上面这一层总是接住触摸，下面那一层永远收不到。
@@ -185,8 +213,14 @@ internal fun EtaLevelHost(
                     .then(if (!deep) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)
                     .then(if (topColor.isSpecified) Modifier.background(topColor) else Modifier),
             ) {
-                CompositionLocalProvider(LocalEtaLevelCovered provides outerCovered) { top() }
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    alpha = if (flying == null) 1f else rowBodyAlpha(progress.value, motion.bodyDelayFraction)
+                }) { CompositionLocalProvider(LocalEtaLevelCovered provides outerCovered) { top() } }
             }
+        }
+        val origin = flying
+        if (origin != null && showTop && label.isNotBlank() && !baseSettledUnder) {
+            RowFlightTitle(label, origin) { progress.value }
         }
     }
 }

@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -179,6 +182,7 @@ internal fun CapsuleHeader(
     progress: () -> Float,
     description: String,
     opened: CapsuleOpenedHeight,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = EtaTheme.colors
@@ -195,7 +199,7 @@ internal fun CapsuleHeader(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
             {
-                if (title != null) Text(title, color = colors.textPrimary, style = EtaTypography.subhead,
+                if (title != null) Text(title, modifier = modifier, color = colors.textPrimary, style = EtaTypography.subhead,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             {
@@ -273,6 +277,15 @@ internal fun CapsuleHeader(
 @Composable
 internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
     val colors = EtaTheme.colors
+    if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
+        val motion = EtaTheme.motion
+        val finish = remember(status) { androidx.compose.animation.core.Animatable(if (motion.reduceMotion) 1f else 0f) }
+        androidx.compose.runtime.LaunchedEffect(finish) { finish.animateTo(1f, motion.calm()) }
+        io.github.mangi.eta.ui.components.StepTrack(Modifier.size(18.dp),
+            if (status == TaskVisualStatus.Success) colors.textPrimary else colors.danger,
+            status == TaskVisualStatus.Failed, { 0f }, { finish.value })
+        return
+    }
     if (status != TaskVisualStatus.Running) {
         StatusRing(status, Modifier.semantics { }, size = 18.dp, contentDescription = null)
         return
@@ -296,7 +309,7 @@ private fun StepRing(fraction: Float) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
     val swept = animateFloatAsState(fraction.coerceIn(0f, 1f), motion.morph(), label = "capsule_steps")
-    val glide = if (motion.reduceMotion) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
+    val glide = if (motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
         infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "capsule_glide")
     val track = colors.textPrimary.copy(alpha = 0.12f)
     val aurora = colors.aurora
@@ -329,6 +342,10 @@ private fun StepRing(fraction: Float) {
         }
     })
 }
+
+@Composable
+internal fun overlayStarted(): Boolean =
+    LocalLifecycleOwner.current.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.STARTED)
 
 private const val GLIDE_DEGREES = 90f
 

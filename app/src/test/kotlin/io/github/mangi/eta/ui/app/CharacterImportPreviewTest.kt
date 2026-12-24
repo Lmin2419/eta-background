@@ -24,7 +24,7 @@ import io.github.mangi.eta.agent.roleplay.CharacterQr
 import io.github.mangi.eta.agent.roleplay.CharacterShareLink
 import io.github.mangi.eta.agent.roleplay.CharacterCardCodec
 import io.github.mangi.eta.agent.roleplay.CharacterCardFormat
-import io.github.mangi.eta.data.db.EtaDatabase
+import io.github.mangi.eta.data.db.TestDatabaseRule
 import io.github.mangi.eta.data.repository.CharacterRepository
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.screens.characters.CharacterImportDialog
@@ -45,6 +45,7 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -56,6 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h896dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CharacterImportPreviewTest {
+    @get:Rule val isolatedDatabase = TestDatabaseRule()
     private val app = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val store = CharacterLibraryStore(app, scope)
@@ -64,22 +66,21 @@ class CharacterImportPreviewTest {
 
     @Before fun setUp() {
         DeviceModeScreens.initEnvironment()
-        EtaDatabase.closeForTests()
-        app.deleteDatabase("eta.db")
         CharacterRepository.initialize(app)
     }
 
     @After fun tearDown() {
         scope.cancel()
-        EtaDatabase.closeForTests()
     }
 
-    private fun waitUntil(condition: () -> Boolean) {
+    private fun waitUntil(target: String = "character library", condition: () -> Boolean) {
         val start = System.nanoTime()
         while (!condition()) {
-            check(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(20)) { "Timed out waiting for character library" }
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
+            check(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(20)) { "Timed out waiting for $target" }
+            // Progress delayed Compose callbacks as well as work already on the main queue.
+            // IO still runs on real workers. Keep the original deadline and yield to them.
+            shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+            Thread.yield()
         }
     }
 
@@ -97,7 +98,7 @@ class CharacterImportPreviewTest {
 
     private fun Stage3TestPanel.clickWhenEnabled(resource: Int, pane: String? = null) {
         val label = app.getString(resource)
-        waitUntil {
+        waitUntil(label) {
             advance(2)
             val target = nodes().filter { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } ||
@@ -162,38 +163,42 @@ class CharacterImportPreviewTest {
         assertEquals(PixelCopy.SUCCESS, shot.result)
     }
 
-    @Test fun qrCapacityOffersAFullLinkOrAFileAtLargeFont() {
-        for (length in listOf(3000, 14000)) {
-            val card = CharacterCardCodec.create("云").withEdits(description = "a".repeat(length))
-            var exports = 0
-            val shot = DeviceModeScreens.capture("role-qr-fallback-$length", fontScale = 2f, deviceMode = false, act = { panel ->
-                panel.clickWhenEnabled(R.string.role_qr_title)
-                if (length == 3000) {
-                    // 200% 字号加长按钮文字时，面板标题改到按钮下面一行，不被挤成单字。
-                    val title = app.getString(R.string.role_qr_title)
-                    var heading: androidx.compose.ui.semantics.SemanticsNode? = null
-                    waitUntil {
-                        panel.advance(2)
-                        heading = panel.nodes().firstOrNull { node -> SemanticsProperties.Heading in node.config &&
-                            node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } }
-                        // 面板第一帧还没量好宽度，等标题排好再量。
-                        (heading?.boundsInRoot?.width ?: 0f) > 0f
-                    }
-                    val root = generateSequence(heading!!) { it.parent }.last().boundsInRoot.width
-                    assertTrue("sheet title squeezed to ${heading!!.boundsInRoot.width} of $root",
-                        heading!!.boundsInRoot.width >= root * 0.3f)
-                    panel.clickWhenEnabled(R.string.role_link_share)
-                    val chooser = checkNotNull(shadowOf(app).nextStartedActivity)
-                    val send = checkNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
-                    assertEquals(card.description, CharacterShareLink.decode(checkNotNull(send.getStringExtra(Intent.EXTRA_TEXT))).description)
-                    assertEquals(0, exports)
-                } else {
-                    panel.clickWhenEnabled(R.string.character_action_export_json)
-                    assertEquals(1, exports)
+    // Sharing a link launches a chooser. Keep it out of the file-export case's Activity.
+    @Test fun qrCapacityOffersAFullLinkOrAFileAtLargeFont() = verifyQrCapacity(3000)
+
+    @Test fun oversizedQrExportsAFileAtLargeFont() = verifyQrCapacity(14000)
+
+    private fun verifyQrCapacity(length: Int) {
+        val card = CharacterCardCodec.create("云").withEdits(description = "a".repeat(length))
+        var exports = 0
+        val shot = DeviceModeScreens.capture("role-qr-fallback-$length", fontScale = 2f, deviceMode = false, act = { panel ->
+            panel.clickWhenEnabled(R.string.role_qr_title)
+            if (length == 3000) {
+                // 200% 字号加长按钮文字时，面板标题改到按钮下面一行，不被挤成单字。
+                val title = app.getString(R.string.role_qr_title)
+                var heading: androidx.compose.ui.semantics.SemanticsNode? = null
+                waitUntil {
+                    panel.advance(2)
+                    heading = panel.nodes().firstOrNull { node -> SemanticsProperties.Heading in node.config &&
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title } }
+                    // 面板第一帧还没量好宽度，等标题排好再量。
+                    (heading?.boundsInRoot?.width ?: 0f) > 0f
                 }
-            }) { CharacterQrPreference(card, true) { exports++ } }
-            assertEquals(PixelCopy.SUCCESS, shot.result)
-        }
+                val root = generateSequence(heading!!) { it.parent }.last().boundsInRoot.width
+                assertTrue("sheet title squeezed to ${heading!!.boundsInRoot.width} of $root",
+                    heading!!.boundsInRoot.width >= root * 0.3f)
+                panel.clickWhenEnabled(R.string.role_link_share)
+                val chooser = checkNotNull(shadowOf(app).nextStartedActivity)
+                val send = checkNotNull(chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+                assertEquals(card.description, CharacterShareLink.decode(checkNotNull(send.getStringExtra(Intent.EXTRA_TEXT))).description)
+                assertEquals(0, exports)
+            } else {
+                panel.clickWhenEnabled(R.string.character_action_export_json)
+                assertEquals(1, exports)
+            }
+        }) { CharacterQrPreference(card, true) { exports++ } }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
+        shot.bitmap.recycle()
     }
 
     @Test fun originalRoleImagesRoundTripAcrossDensePatternsInPngAndJpeg() {

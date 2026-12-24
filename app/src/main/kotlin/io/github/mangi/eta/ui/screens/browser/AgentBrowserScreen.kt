@@ -128,6 +128,21 @@ internal fun AgentBrowserScreen(
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             BrowserWebViewHost(session = session, modifier = Modifier.fillMaxSize())
+            if (!snapshot.hasCommittedPage && snapshot.url.isBlank() && !snapshot.isLoading &&
+                snapshot.pendingDialog == null && snapshot.lastAgentRunId == null && !addressFocused) {
+                Column(Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    io.github.mangi.eta.ui.components.EtaPreferenceIcon(
+                        io.github.mangi.eta.ui.components.EtaSymbols.Language)
+                    top.yukonga.miuix.kmp.basic.Text(stringResource(R.string.browser_stage_companion_title),
+                        style = io.github.mangi.eta.ui.theme.EtaTheme.type.headline,
+                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textPrimary)
+                    top.yukonga.miuix.kmp.basic.Text(snapshot.error ?: stringResource(R.string.browser_search_or_address),
+                        style = io.github.mangi.eta.ui.theme.EtaTheme.type.body,
+                        color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+                }
+            }
             if (snapshot.lastAgentRunId != null) {
                 Row(
                     modifier = Modifier

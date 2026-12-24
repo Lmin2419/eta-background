@@ -46,6 +46,7 @@ internal fun TaskCompletionCard(
     actionsEnabled: Boolean,
     modifier: Modifier = Modifier,
     runId: String? = null,
+    previewProgress: (() -> Float)? = null,
 ) {
     val title = when (summary.outcome) {
         RunPerformanceSummary.Outcome.SUCCESS -> R.string.task_card_completed
@@ -72,11 +73,27 @@ internal fun TaskCompletionCard(
         // 回答就在卡片上面，这里不再复述一遍（21 号 B2）：只放结果、耗时和附件。
         // 34 号第 5 节：白底细边的小卡，结果前面一个状态图标；动作是灰底小胶囊，不用主题色写字。
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (summary.outcome) {
-                RunPerformanceSummary.Outcome.SUCCESS -> Icon(EtaSymbols.CheckCircleFilled, null, Modifier.size(20.dp), tint = EtaTheme.colors.success)
-                RunPerformanceSummary.Outcome.FAILED -> Icon(EtaSymbols.Error, null, Modifier.size(20.dp), tint = EtaTheme.colors.danger)
-                else -> Icon(EtaSymbols.DoNotDisturbOn, null, Modifier.size(20.dp), tint = EtaTheme.colors.textTertiary)
+            val motion = EtaTheme.motion
+            val outcome = summary.outcome
+            val tint = when (outcome) {
+                RunPerformanceSummary.Outcome.SUCCESS -> EtaTheme.colors.success
+                RunPerformanceSummary.Outcome.FAILED -> EtaTheme.colors.danger
+                else -> EtaTheme.colors.textTertiary
             }
+            var played by rememberSaveable(runId, answer?.id, outcome) { mutableStateOf(false) }
+            val entry = remember(runId, answer?.id, outcome) {
+                androidx.compose.animation.core.Animatable(if (played || motion.reduceMotion) 1f else 0f)
+            }
+            androidx.compose.runtime.LaunchedEffect(entry, motion.reduceMotion) {
+                if (previewProgress == null) {
+                    played = true
+                    if (motion.reduceMotion) entry.snapTo(1f)
+                    else if (entry.value < 1f) entry.animateTo(1f, motion.calm())
+                }
+            }
+            val fraction = previewProgress ?: { entry.value }
+            StepTrack(Modifier.size(20.dp), tint, outcome == RunPerformanceSummary.Outcome.FAILED,
+                fraction, fraction, stopped = outcome == RunPerformanceSummary.Outcome.STOPPED)
             Text(stringResource(title), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
         }
         val elapsed = stringResource(R.string.task_card_time, summary.elapsedMs / 1000.0)

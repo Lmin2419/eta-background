@@ -55,7 +55,7 @@
   <string name="character_greeting_add_alternate">添加备用开场白</string>
 
   <string name="character_editor_loading">正在读取…</string>
-  <string name="character_editor_load_failed">无法读取角色，请返回重试</string>
+  <string name="character_editor_load_failed">无法读取角色</string>
   <string name="character_editor_processing">正在处理…</string>
   <string name="character_editor_advanced_title">高级设置</string>
   <string name="character_editor_advanced_summary">性格、背景、示例对话、提示词、作者信息与世界书</string>

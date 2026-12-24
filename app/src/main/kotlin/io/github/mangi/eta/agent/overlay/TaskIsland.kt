@@ -123,6 +123,7 @@ internal fun TaskIsland(
     onCollapsedSettled: () -> Unit,
     /** 卡片展开后从岛的上边量起有多高。收着的时候就知道了。 */
     onExpandedHeight: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onPress: () -> Unit = {},
     clearance: () -> Float = { 0f },
     /** 右边三个小点在动：任务在跑。 */
@@ -131,6 +132,7 @@ internal fun TaskIsland(
     onTouchable: (List<IntRect>) -> Unit = {},
     /** 应用全屏了（看视频、玩游戏）：岛缩回摄像头里，不说话也不接触摸，状态栏回来再长出来。 */
     tucked: Boolean = false,
+    taskInk: Modifier = Modifier,
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
@@ -139,15 +141,15 @@ internal fun TaskIsland(
     // 点开那一下和收完那一下各变一次，中间不变：多变一次就多一次重组。
     val wantOpen by rememberUpdatedState(expanded)
     val showing by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
-    val birth = remember { Animatable(if (motion.reduceMotion || expanded) 1f else 0f) }
-    LaunchedEffect(tucked) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
+    val birth = remember(plan) { Animatable(if (motion.reduceMotion || expanded) 1f else 0f) }
+    LaunchedEffect(tucked, plan, motion) { birth.animateTo(if (tucked) 0f else 1f, if (tucked) motion.calm() else motion.morph()) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val bulge = animateFloatAsState(if (pressed && !motion.reduceMotion) 1f else 0f, if (pressed) motion.pressDown() else motion.pressRelease(), label = "island_press")
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。
-    val swipe = Modifier.islandSwipe(expanded) { toggle() }
+    val swipe = modifier.islandSwipe(expanded) { toggle() }
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
@@ -216,7 +218,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { IslandTail(copy.tail, ink, busy) },
+                { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
@@ -224,7 +226,7 @@ internal fun TaskIsland(
                 {
                     // 收着时只排好、不画，读屏也读不到。
                     if (showing || warm) Column(if (showing) Modifier else Modifier.clearAndSetSemantics { }) {
-                        IslandCardHead(copy, attention, swipe) { toggle() }
+                        IslandCardHead(copy, attention, swipe, taskInk) { toggle() }
                         body()
                     }
                 },
@@ -307,7 +309,7 @@ internal fun TaskIsland(
                     it.placeWithLayer(at.topLeft) {
                         val now = shape.value
                         val bounds = now.drop
-                        alpha = if (bounds == null) 0f else ((expansion.value - 0.5f) / 0.4f).coerceIn(0f, 1f)
+                        alpha = if (bounds == null) 0f else motion.islandContent(expansion.value)
                         clip = true
                         if (bounds != null) {
                             val grown = (bounds.width / card.width).coerceIn(0.1f, 1f)
@@ -355,14 +357,14 @@ private fun IslandDots(ink: Color, moving: Boolean) {
 
 /** 卡片的头：标题和说明，右边一个收起。点这一行就收回去。 */
 @Composable
-private fun IslandCardHead(copy: IslandCopy, attention: Boolean, swipe: Modifier, onCollapse: () -> Unit) {
+private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modifier, taskInk: Modifier, onCollapse: () -> Unit) {
     val colors = EtaTheme.colors
     Row(
-        Modifier.fillMaxWidth().then(swipe).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
+        Modifier.fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
             .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f).then(taskInk), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(copy.title, color = colors.textPrimary, style = EtaTypography.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (copy.detail != null) Text(copy.detail, color = if (attention) colors.attentionText else colors.textSecondary,
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)

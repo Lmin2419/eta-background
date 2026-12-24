@@ -8,6 +8,8 @@ import android.content.ClipData
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -156,7 +158,9 @@ internal fun UserTerminalScreen(
         ) {
             when {
                 showLinuxGuide -> LinuxGuide(onOpenEnvironment = onOpenEnvironment)
-                state.blocks.isEmpty() -> EmptyHint(state.failMessage)
+                state.blocks.isEmpty() -> EmptyHint(state.failMessage, input.isBlank() && !state.running) {
+                    input = it // Prefill only. Pressing send remains an explicit user action.
+                }
                 else -> BlockList(
                     sessionId = state.activeSessionId,
                     blocks = state.blocks,
@@ -499,10 +503,12 @@ private fun LinuxGuide(onOpenEnvironment: () -> Unit) {
 }
 
 @Composable
-private fun EmptyHint(message: String? = null) {
+private fun EmptyHint(message: String?, canFill: Boolean, onPick: (String) -> Unit) {
     TerminalPlaceholder(
         icon = EtaSymbols.Terminal,
         message = message ?: stringResource(R.string.terminal_empty_hint),
+        suggestions = if (message == null) onPick else null,
+        canFill = canFill,
     )
 }
 
@@ -516,18 +522,21 @@ internal fun TerminalPlaceholder(
     onAction: (() -> Unit)? = null,
     secondaryActionText: String? = null,
     onSecondaryAction: (() -> Unit)? = null,
+    suggestions: ((String) -> Unit)? = null,
+    canFill: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 40.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(56.dp)
                 .squircleBackground(colors.surfaceContainer, 16.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -540,11 +549,23 @@ internal fun TerminalPlaceholder(
         }
         Text(
             text = message,
-            style = MiuixTheme.textStyles.footnote1,
+            style = MiuixTheme.textStyles.body2,
             color = colors.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 14.dp),
         )
+        if (suggestions != null) {
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (example in listOf("pwd", "ls -l", "date")) {
+                    EtaButton(example, { suggestions(example) }, enabled = canFill, minWidth = 64.dp, minHeight = 48.dp,
+                        size = io.github.mangi.eta.ui.components.EtaButtonSize.Small)
+                }
+            }
+        }
         if (actionText != null && onAction != null) {
             EtaButton(
                 text = actionText,

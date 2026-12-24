@@ -56,7 +56,7 @@
   <string name="character_greeting_add_alternate">Add alternate greeting</string>
 
   <string name="character_editor_loading">Loading…</string>
-  <string name="character_editor_load_failed">Could not load character. Go back and try again</string>
+  <string name="character_editor_load_failed">Could not load character</string>
   <string name="character_editor_processing">Processing…</string>
   <string name="character_editor_advanced_title">Advanced Settings</string>
   <string name="character_editor_advanced_summary">Personality, scenario, example dialogue, prompts, credits, and worldbook</string>

@@ -150,6 +150,7 @@ internal fun ConversationPanePanel(
     }
     val visibleIds = remember(visibleConversations) { visibleConversations.mapTo(linkedSetOf()) { it.id } }
     LaunchedEffect(visibleIds) { selectedIds = selectedIds.intersect(visibleIds) }
+    LaunchedEffect(selecting) { if (!selecting) showMore = false }
     LaunchedEffect(active) { if (!active) { selectedIds = emptySet(); showMore = false; showTrash = false; groupDialogs.dismiss() } }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = active && (selecting || archived),
         onBackCompleted = { if (selecting) selectedIds = emptySet() else { archived = false; onSearchChange("") } })
@@ -229,11 +230,12 @@ internal fun ConversationPanePanel(
             sections.forEach { section ->
                 val group = section.group
                 if (group != null) item(key = section.key) {
+                    val drag = remember(section.key) { GroupDrag() }
                     val status = section.conversations.firstNotNullOfOrNull { row ->
                         taskStatuses[row.id] ?: TaskVisualStatus.Running.takeIf { row.isActiveRun }
                     }
                     val expandedText = stringResource(if (group.collapsed) R.string.eta_group_collapsed else R.string.eta_group_expanded)
-                    Row(etaAnimateItem().fillMaxWidth().heightIn(min = 44.dp).semantics { heading(); stateDescription = expandedText }
+                    Row(etaAnimateItem().groupLift(drag).heightIn(min = 44.dp).semantics { heading(); stateDescription = expandedText }
                         .combinedClickable(onClick = { management.toggleGroup(group.id) }, onLongClick = { groupDialogs.menuId = group.id })
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -247,8 +249,9 @@ internal fun ConversationPanePanel(
                         }
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
-                        Icon(EtaSymbols.ChevronRight, null,
-                            Modifier.size(24.dp).rotate(if (group.collapsed) 0f else 90f), tint = EtaTheme.colors.textSecondary)
+                        GroupHandle(group.collapsed, listState, section.key, drag, { management.reorderGroup(group.id, it) }) {
+                            Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+                        }
                     }
                 } else section.timeSection?.let { timeSection ->
                     item(key = section.key) {
@@ -343,21 +346,43 @@ internal fun ConversationPanePanel(
         else Spacer(Modifier.height(0.dp))
     }
     }
-    EtaSheet(showMore, title = stringResource(R.string.eta_more), onDismissRequest = { showMore = false }, scrollContent = true) {
-        val target = visibleConversations.singleOrNull { it.id in selectedIds }
-        Column {
-            val targets = visibleConversations.filter { it.id in selectedIds }
-            val unpin = targets.isNotEmpty() && targets.all { it.isPinned }
-            EtaArrowPreference(stringResource(if (unpin) R.string.eta_unpin else R.string.eta_pin),
-                enabled = targets.any { it.archivedAt == null }, onClick = {
-                    management.pin(selectedIds, !unpin); showMore = false; selectedIds = emptySet()
-                })
-            EtaArrowPreference(stringResource(R.string.eta_move_to_group), onClick = {
-                groupDialogs.moveIds = selectedIds; showMore = false
-            })
-            if (target == null) Text(stringResource(R.string.eta_single_only), Modifier.padding(16.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-            EtaArrowPreference(stringResource(R.string.action_rename), enabled = target != null, onClick = { target?.let(onConversationRename); showMore = false })
-            EtaArrowPreference(stringResource(R.string.action_export), enabled = target != null, onClick = { target?.let(onConversationExport); showMore = false })
+    var choosingGroup by remember(showMore) { mutableStateOf(false) }
+    // Keep the same sheet, position, and selected IDs when moving between the two levels.
+    EtaSheet(
+        showMore && selecting,
+        title = stringResource(if (choosingGroup) R.string.eta_move_to_group else R.string.eta_more),
+        startAction = if (choosingGroup) ({
+            EtaSheetTextAction(stringResource(R.string.action_back), { choosingGroup = false })
+        }) else null,
+        onDismissRequest = { showMore = false },
+        scrollContent = true,
+    ) {
+        AnimatedContent(choosingGroup, transitionSpec = {
+            val direction = if (targetState) 1 else -1
+            val enter = slideInHorizontally(motion.calm()) { direction * it / 3 } + fadeIn(motion.calm())
+            val exit = slideOutHorizontally(motion.calm()) { -direction * it / 3 } + fadeOut(motion.calm())
+            (enter togetherWith exit).using(null) // EtaSheet owns the resize spring.
+        }, label = "groupPicker") { picking ->
+            if (picking) Column(Modifier.fillMaxWidth()) {
+                ConversationGroupPicker(state, management, groupDialogs, selectedIds,
+                    close = { showMore = false }, onMoved = { selectedIds = emptySet() })
+            } else {
+                val target = visibleConversations.singleOrNull { it.id in selectedIds }
+                Column {
+                    val targets = visibleConversations.filter { it.id in selectedIds }
+                    val unpin = targets.isNotEmpty() && targets.all { it.isPinned }
+                    EtaArrowPreference(stringResource(if (unpin) R.string.eta_unpin else R.string.eta_pin),
+                        enabled = targets.any { it.archivedAt == null }, onClick = {
+                            management.pin(selectedIds, !unpin); showMore = false; selectedIds = emptySet()
+                        })
+                    EtaArrowPreference(stringResource(R.string.eta_move_to_group), onClick = {
+                        choosingGroup = true
+                    })
+                    if (target == null) Text(stringResource(R.string.eta_single_only), Modifier.padding(16.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                    EtaArrowPreference(stringResource(R.string.action_rename), enabled = target != null, onClick = { target?.let(onConversationRename); showMore = false })
+                    EtaArrowPreference(stringResource(R.string.action_export), enabled = target != null, onClick = { target?.let(onConversationExport); showMore = false })
+                }
+            }
         }
     }
     // 长按对话：从这一行展开玻璃小窗（置顶 / 移到分组 / 改名 / 导出 / 多选 / 删除）；三套主题首页也弹这一个（20 号方案 L2）。
@@ -430,6 +455,7 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val colors = EtaTheme.colors
     val preset = LocalAppearanceSettings.current.themePreset
+    val source = io.github.mangi.eta.ui.navigation.rememberFlightSource(conversation.id)
     val title = conversation.title.ifBlank { conversation.preview }
     val markedTitle = remember(title, query, colors.accent) { buildAnnotatedString {
         append(title)
@@ -444,11 +470,15 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusMd)
         .semantics { this.selected = selected; if (selecting) role = Role.Checkbox }
         .background(background)
-        .onGloballyPositioned { bounds = it.boundsInWindow() }
-        .etaTouchScale().combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
+        .onGloballyPositioned { source.coords = it; bounds = it.boundsInWindow() }
+        .etaTouchScale().combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (selecting) ConversationSelectionMarker(selected)
-        else if (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+        val selectionMotion = EtaTheme.motion
+        androidx.compose.animation.AnimatedVisibility(selecting,
+            enter = androidx.compose.animation.expandHorizontally(selectionMotion.calm(), expandFrom = Alignment.Start),
+            exit = androidx.compose.animation.shrinkHorizontally(selectionMotion.calm(), shrinkTowards = Alignment.Start)
+        ) { ConversationSelectionMarker(selected) }
+        if (!selecting && (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE)) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
             // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
             if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
             else Icon(EtaSymbols.Chat, null, Modifier.size(22.dp), tint = colors.textSecondary)

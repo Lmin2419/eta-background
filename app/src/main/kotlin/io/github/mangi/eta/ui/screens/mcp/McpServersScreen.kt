@@ -146,7 +146,8 @@ internal fun McpServersScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.mcp_host_title),
                     summary = stringResource(R.string.mcp_host_entry_summary),
-                    endActions = {
+                    startAction = { io.github.mangi.eta.ui.components.EtaPreferenceIcon(EtaSymbols.Hub) },
+                    bottomAction = {
                         Text(
                             text = if (hostStatus.running) {
                                 stringResource(R.string.mcp_host_status_running)

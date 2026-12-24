@@ -50,14 +50,26 @@ internal fun CharacterEditorScreen(
         actions = {
             EtaIconButton(
                 onClick = { store.saveEditor(onSaved) },
-                enabled = !store.busy && store.draftName.isNotBlank(),
+                enabled = card != null && !store.busy && store.draftName.isNotBlank(),
             ) {
                 Icon(EtaSymbols.Check, contentDescription = stringResource(R.string.character_action_save))
             }
         },
     ) {
         if (card == null) {
-            item { CharacterPageMessage(stringResource(if (store.busy) R.string.character_editor_loading else R.string.character_editor_load_failed)) }
+            if (store.busy) {
+                item { CharacterPageMessage(stringResource(R.string.character_editor_loading)) }
+            } else {
+                item { CharacterPageMessage(stringResource(R.string.character_editor_load_failed)) }
+                item(key = "retry") {
+                    EtaButton(
+                        text = stringResource(R.string.action_retry),
+                        onClick = { store.loadEditor(id) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding),
+                        kind = EtaButtonKind.Primary,
+                    )
+                }
+            }
             return@MiuixScaffoldPage
         }
         // 苹果表单的写法：每一组输入都放进白色分组卡（以前直接铺在灰底上，和下面的卡片对不齐）。

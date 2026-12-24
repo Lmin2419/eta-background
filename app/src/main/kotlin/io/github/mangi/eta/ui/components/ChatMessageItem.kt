@@ -763,39 +763,36 @@ private fun AgentMessageBlock(
             ),
     ) {
         if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-        when {
-            message.content.isBlank() && message.isStreaming -> {
-                AITypingIndicator(
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-            streamingState != null && !revealComplete -> {
-                StreamingMarkdown(
-                    state = streamingState,
-                    content = message.content,
-                    isStreaming = message.isStreaming,
-                    tone = MarkdownTone.Answer,
-                    onRevealCompleteChange = { streamingRevealComplete = it },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            message.renderMarkdown -> {
-                AnswerTextSelection(enabled = !showMessageActions) {
-                    StaticMarkdown(
+        FirstWord(message.content.isBlank() && message.isStreaming) {
+            when {
+                streamingState != null && !revealComplete -> {
+                    StreamingMarkdown(
+                        state = streamingState,
                         content = message.content,
+                        isStreaming = message.isStreaming,
                         tone = MarkdownTone.Answer,
-                        parsed = completedDocument,
+                        onRevealCompleteChange = { streamingRevealComplete = it },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-            }
-            message.content.isNotBlank() -> {
-                AnswerTextSelection(enabled = !showMessageActions) {
-                    Text(
-                        text = message.content,
-                        style = if (assistantOverlay) EtaTheme.type.body.copy(fontSize = EtaTypography.subhead.fontSize, lineHeight = EtaTypography.body.lineHeight) else MiuixTheme.textStyles.body1,
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
+                message.renderMarkdown -> {
+                    AnswerTextSelection(enabled = !showMessageActions) {
+                        StaticMarkdown(
+                            content = message.content,
+                            tone = MarkdownTone.Answer,
+                            parsed = completedDocument,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                message.content.isNotBlank() -> {
+                    AnswerTextSelection(enabled = !showMessageActions) {
+                        Text(
+                            text = message.content,
+                            style = if (assistantOverlay) EtaTheme.type.body.copy(fontSize = EtaTypography.subhead.fontSize, lineHeight = EtaTypography.body.lineHeight) else MiuixTheme.textStyles.body1,
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -976,7 +973,9 @@ internal fun AnswerActionButton(
             tint != null -> tint
             else -> EtaTheme.colors.textTertiary
         }
-        io.github.mangi.eta.ui.components.EtaAnimatedContent(
+        if (icon == EtaSymbols.Check || icon == EtaSymbols.ContentCopy) {
+            ActionGlyph(StrokeKind.Copy, icon == EtaSymbols.Check, iconTint, Modifier.size(18.dp), contentDescription)
+        } else io.github.mangi.eta.ui.components.EtaAnimatedContent(
             targetState = icon,
             transitionSpec = {
                 (androidx.compose.animation.fadeIn(tween(uiMotion.short)) + androidx.compose.animation.scaleIn(uiMotion.pop(), initialScale = 0.6f))

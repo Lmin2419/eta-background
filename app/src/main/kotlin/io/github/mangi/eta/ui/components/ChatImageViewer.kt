@@ -209,26 +209,16 @@ private fun ChatImageViewerOverlay(
         onBackCompleted = previewer::dismiss,
     )
 
-    LaunchedEffect(targetOpen) {
-        if (targetOpen) {
-            keyboard?.hide()
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = OPEN_SPRING_STIFFNESS,
-                ),
-            )
-        } else {
-            progress.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = CLOSE_SPRING_STIFFNESS,
-                ),
-            )
-            previewer.clearIfClosed(request.id)
+    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+    val back = backState.transitionState as? androidx.navigationevent.NavigationEventTransitionState.InProgress
+    LaunchedEffect(targetOpen, back, motion) {
+        if (targetOpen && back != null && !motion.reduceMotion) {
+            progress.snapTo(1f - back.latestEvent.progress.coerceIn(0f, 1f))
+            return@LaunchedEffect
         }
+        if (targetOpen) keyboard?.hide()
+        progress.animateTo(if (targetOpen) 1f else 0f, motion.sharedPage(targetOpen))
+        if (!targetOpen) previewer.clearIfClosed(request.id)
     }
 
     var toolsVisible by remember(request.id) { mutableStateOf(true) }
@@ -482,7 +472,7 @@ private fun ViewerActionPill(
 }
 
 @Composable
-private fun HeroZoomableImageCanvas(
+internal fun HeroZoomableImageCanvas(
     bitmap: ImageBitmap?,
     progress: () -> Float,
     closing: Boolean,
@@ -737,7 +727,6 @@ private fun HeroZoomableImageCanvas(
     }
 }
 
-private const val OPEN_SPRING_STIFFNESS = 580f
 private const val CLOSE_SPRING_STIFFNESS = 680f
 private const val ZOOM_SPRING_STIFFNESS = 520f
 private const val DOUBLE_TAP_ZOOM_SCALE = 2.5f

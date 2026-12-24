@@ -72,9 +72,9 @@ internal fun DesktopTaskCapsule(
         val resources = androidx.compose.ui.platform.LocalResources.current
         TaskIsland(island, remember(tasks, resources) { desktopIslandCopy(resources, tasks) }, expanded, attention = false,
             description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
-            ring = { CapsuleRing(TaskVisualStatus.Running, null, glyph) },
+            ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, taskInk = Modifier, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
             Column {
                 CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
@@ -104,11 +104,11 @@ internal fun DesktopTaskCapsule(
                 .capsuleSurface(attention = false),
             header = { opened ->
                 CapsuleHeader(
-                    ring = { CapsuleRing(TaskVisualStatus.Running, null, glyph) },
+                    ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph) },
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),
-                    opened = opened, onClick = onToggleExpanded,
+                    opened = opened, modifier = Modifier, onClick = onToggleExpanded,
                 )
             },
             body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },

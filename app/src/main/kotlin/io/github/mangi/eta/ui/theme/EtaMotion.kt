@@ -37,7 +37,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
 
     // ---- 30 号第 6 节：平稳（大块的东西，不回弹） ----
     /** 菜单和弹出层长出、提示出现，约 240ms 到 90%、400ms 收尾。 */
-    fun <T> calm(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, CalmStiffness)
+    fun <T> calm(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(CalmDamping, CalmStiffness)
     /** 底部面板、侧栏松手吸附，约 400ms。 */
     fun <T> settle(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, SettleStiffness)
     /** 发送变形、面板和菜单互变，约 370ms，终点不到 1% 回弹。 */
@@ -75,12 +75,34 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val ringBreathMillis: Int get() = 2_600
     val auroraMillis: Int get() = 2_400
 
+    /** Shared bounds to a page, about 370 ms in, 260 ms out. */
+    fun sharedPage(open: Boolean) = springOrSnap<Float>(1f, if (open) MorphStiffness else PageReturn)
+    val bodyDelayFraction get() = 60f / 370f
+    val pageOpenMillis get() = if (reduceMotion) 0 else 370
+
+    /** Task switch moves the incoming text and ring together without changing touch bounds. */
+    val taskInkShiftDp get() = if (reduceMotion) 0 else 5
+    fun taskInkAlpha(p: Float) = if (reduceMotion) 1f else 1f - .68f * kotlin.math.abs(p).coerceAtMost(1f)
+
+    val islandHoldMillis get() = 1200L
+    fun islandContent(p: Float) = if (reduceMotion) p else ((p - .32f) / .58f).coerceIn(0f, 1f)
+
+    fun panelScale(p: Float, opening: Boolean): Float =
+        if (reduceMotion) 1f else 1f - (if (opening) .06f else .03f) * (1f - p.coerceIn(0f, 1f))
+
+    val voiceColumnNanos get() = 70_000_000L
+    val voiceAutoFraction get() = .5f
+    val voiceFirstLight get() = .12f
+
     companion object {
+        const val PageReturn = 1000f
         val Default = EtaMotion()
         const val FollowDamping = 0.86f
         const val FollowStiffness = 420f
         const val PopDamping = 0.6f
         const val PopStiffness = 800f
+        // 菜单和收藏、播放等单色图标共用。约 240ms 走完大部分路程。
+        const val CalmDamping = 1f
         const val CalmStiffness = 550f
         const val SettleStiffness = 380f
         const val MorphDamping = 0.95f

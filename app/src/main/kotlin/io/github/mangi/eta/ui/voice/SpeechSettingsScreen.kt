@@ -14,7 +14,6 @@ import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
-import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
@@ -55,7 +54,10 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                     },
                     onClick = { onNavigate(AppRoute.SpeechRecognition) },
                 )
-                EtaPreferenceDivider()
+            }
+        }
+        item(key = "synthesis_service") {
+            EtaPreferenceGroup {
                 EtaArrowPreference(
                     title = stringResource(R.string.speech_synthesis_title),
                     summary = current.tts.label(),

@@ -72,17 +72,23 @@ internal class AgentRunController {
         private set
 
     fun cancel(reason: String = "已停止") {
-        lock.withLock {
-            if (!cancelled) cancellationReason = reason
-            cancelled = true
-            acceptingSteering = false
-            steeringMessages.clear()
-            paused = false
-            pausedForAppTakeover = false
-            pausedForPreview = false
-            pauseCondition.signalAll()
-            inputsDrained.signalAll()
-        }
+        lock.withLock { markCancelled(reason) }
+        cancelResources()
+    }
+
+    private fun markCancelled(reason: String) {
+        if (!cancelled) cancellationReason = reason
+        cancelled = true
+        acceptingSteering = false
+        steeringMessages.clear()
+        paused = false
+        pausedForAppTakeover = false
+        pausedForPreview = false
+        pauseCondition.signalAll()
+        inputsDrained.signalAll()
+    }
+
+    private fun cancelResources() {
         resources.forEach { resource ->
             runCatching { resource.cancel() }
         }
@@ -170,15 +176,24 @@ internal class AgentRunController {
      * 在 agent 循环的每轮/每步调用，实现暂停可恢复、取消即终止。
      */
     fun throwIfCancelled() {
-        lock.withLock {
-            while (paused && !cancelled) {
+        try {
+            lock.withLock {
                 try {
-                    pauseCondition.await()
-                } catch (_: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    cancelled = true
+                    while (paused && !cancelled) pauseCondition.await()
+                } catch (e: InterruptedException) {
+                    // Close admission and wake other waiters before releasing the lock.
+                    markCancelled(cancellationReason)
+                    throw e
                 }
             }
+        } catch (_: InterruptedException) {
+            // Transport callbacks and child cancellation may acquire other locks.
+            try {
+                cancelResources()
+            } finally {
+                Thread.currentThread().interrupt()
+            }
+            throw AgentRunCancelledException()
         }
         if (cancelled) throw AgentRunCancelledException()
     }

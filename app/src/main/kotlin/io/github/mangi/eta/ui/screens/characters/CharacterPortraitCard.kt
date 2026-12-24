@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.R
@@ -67,7 +69,9 @@ internal fun CharacterPortraitCard(
         CharacterAvatar(
             name = card.name,
             avatarPath = profile.avatarPath,
-            size = maxWidth.coerceAtLeast(maxHeight),
+            // 字标是独立图形，按卡宽过半取高，在大字体下给收藏和名字留足位置。
+            size = if (image == null) maxWidth * .86f / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                else maxWidth.coerceAtLeast(maxHeight),
             shape = RectangleShape,
             image = image,
             modifier = Modifier.fillMaxSize(),
@@ -87,7 +91,7 @@ internal fun CharacterPortraitCard(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(6.dp)
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onToggleFavorite),
             contentAlignment = Alignment.Center,
@@ -98,11 +102,11 @@ internal fun CharacterPortraitCard(
                     .background(EtaTheme.colors.surfaceRaised, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (card.favorite) EtaSymbols.StarFilled else EtaSymbols.Star,
-                    contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
+                ActionGlyph(
+                    kind = StrokeKind.Favorite, end = card.favorite,
+                    label = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
                     modifier = Modifier.size(16.dp),
-                    tint = if (card.favorite) FavoriteColor else EtaTheme.colors.textSecondary,
+                    color = if (card.favorite) FavoriteColor else EtaTheme.colors.textSecondary,
                 )
             }
         }
@@ -118,7 +122,7 @@ internal fun CharacterPortraitCard(
                 style = MiuixTheme.textStyles.body1,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
-                maxLines = 1,
+                maxLines = if (card.tags.isEmpty()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (card.tags.isNotEmpty()) {

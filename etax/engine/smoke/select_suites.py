@@ -1,0 +1,58 @@
+"""Select disposable AVDs. Always test everything on an unknown change or range."""
+import json
+import subprocess
+import sys
+
+ALL = ["launch", "root", "shell", "overlay", "pages", "recovery", "stress", "profile"]
+DRIVER = ["overlay", "pages", "recovery", "stress"]
+
+
+def suites_for_avd(base):
+    # Changes private to a case should not evict another suite's running device.
+    import re
+    cmd = ["git", "show"]
+    path = "etax/engine/smoke/avd.sh"
+    def sections(text):
+        parts = re.split(r"^  (root\|shell|launch|overlay|pages|recovery|stress|profile|\*)\)\s*", text, flags=re.M)
+        return dict(zip(["header", *parts[1::2]], parts[::2]))
+    old, new = [sections(subprocess.check_output([*cmd, ref + ":" + path], text=True)) for ref in [base,"HEAD"]]
+    if old.keys() != new.keys() or "header" not in new or "root|shell" not in new:
+        return ALL
+    changed = {key for key in old if old[key] != new[key]}
+    if not changed or changed & {"*", "header"}:
+        return ALL
+    return [suite for suite in ALL if suite in changed or (suite in ("root","shell") and "root|shell" in changed)]
+
+
+def select(paths, base=None):
+    selected = set()
+    for path in paths:
+        if path.startswith("etax/design/36/") and path.endswith(".md"):
+            continue
+        if path.endswith("/select_suites.py"):
+            selected.add("launch")
+        elif path.endswith("/avd.sh") and base:
+            try:
+                selected.update(suites_for_avd(base))
+            except subprocess.CalledProcessError:
+                return ALL
+        elif path.startswith("macrobenchmark/") or path.endswith("/profile_failure.py"):
+            selected.add("profile")
+        elif path == "app/src/test/java/VDriveAcceptedNodeTest.java":
+            selected.update(("root", "shell"))
+        elif path.startswith("app/src/androidTest/"):
+            selected.update(DRIVER)
+        elif path.endswith("/LegacySeed.kt"):
+            selected.add("recovery")
+        elif path.startswith("etax/engine/src/") or path.endswith(("/run.py", "/build_fixture.py")):
+            selected.update(("root", "shell"))
+        else:
+            return ALL
+    return [name for name in ALL if name in selected]
+
+
+if __name__ == "__main__":
+    diff = subprocess.run(["git", "diff", "--no-renames", "--name-only", sys.argv[1], "HEAD"],
+                          capture_output=True, text=True)
+    suites = ALL if diff.returncode else select(diff.stdout.splitlines(), sys.argv[1])
+    print("suites=" + json.dumps(suites))

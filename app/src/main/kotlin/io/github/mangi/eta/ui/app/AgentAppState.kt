@@ -1800,9 +1800,10 @@ internal class AgentAppState(
     fun moveConversationGroup(id: String, direction: Int) {
         val ordered = conversationGroups.sortedWith(compareBy({ it.sortOrder }, { it.id })).toMutableList()
         val index = ordered.indexOfFirst { it.id == id }
-        val next = index + direction.coerceIn(-1, 1)
-        if (index < 0 || next !in ordered.indices || index == next) return
-        java.util.Collections.swap(ordered, index, next)
+        if (index < 0 || direction == 0) return
+        val next = index + direction.coerceIn(-index, ordered.lastIndex - index)
+        if (index == next) return
+        ordered.add(next, ordered.removeAt(index))
         conversationGroups = ordered.mapIndexed { order, group -> group.copy(sortOrder = order) }
         persistConversationOrganization()
     }

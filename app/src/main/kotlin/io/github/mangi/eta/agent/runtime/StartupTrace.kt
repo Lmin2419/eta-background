@@ -79,6 +79,10 @@ internal object StartupTrace {
             return block()
         } finally {
             val ms = SystemClock.uptimeMillis() - start
+            if (io.github.mangi.eta.BuildConfig.DEBUG && name in setOf("guard", "safety", "prefs", "terminal",
+                    "root", "settings", "repositories", "xposed")) {
+                android.util.Log.d("EtaStartup", "$name=$ms ms")
+            }
             synchronized(steps) { steps += name to ms }
         }
     }
@@ -98,8 +102,16 @@ internal object StartupTrace {
         awaitingFrame = true
     }
 
+    private val firstDraw = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    /** Keep non-interactive clean-up out of cold start. A service-only process may never draw. */
+    suspend fun awaitFirstFrameOrTimeout() {
+        kotlinx.coroutines.withTimeoutOrNull(COLD_GAP_MS) { firstDraw.await() }
+    }
+
     fun firstFrame(context: Context) {
         if (!awaitingFrame) return
+        firstDraw.complete(Unit)
         awaitingFrame = false
         val slow = synchronized(steps) { slowest(steps) }
         val record = classify(

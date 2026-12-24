@@ -3,11 +3,14 @@ package io.github.mangi.eta.ui.screens.permissions
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.*
@@ -81,7 +84,20 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
         }
         // 没开的一项一行、带说明和按钮；要单独开某一项时用。
         if (missing.isNotEmpty()) {
-            item(key = "group-missing") { EtaPreferenceGroupTitle(stringResource(R.string.permission_group_missing, missing.size)) }
+            item(key = "group-missing") {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.permission_group_missing, missing.size),
+                        style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        repeat(granted.size + missing.size) { index ->
+                            Box(Modifier.weight(1f).height(4.dp).background(
+                                if (index < granted.size) EtaTheme.colors.success else EtaTheme.colors.outline,
+                                EtaTheme.shapes.radiusFull))
+                        }
+                    }
+                }
+            }
             itemsIndexed(missing, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == missing.lastIndex, hasLeading = true) {
                     PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })
@@ -129,7 +145,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             }
             item(key = "group-granted-space") { Spacer(Modifier.height(EtaPreferenceDefaults.GroupSpacing)) }
         }
-        if (!rootReady) item(key = "shizuku") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
+        if (!rootReady) item(key = "shizuku-fallback") { ShizukuFallbackCard(onGranted = { onAction(PermissionHealthAction.Refresh) }) }
         item(key = "permission_bottom_space") { Spacer(Modifier.height(8.dp)) }
     }
 }
@@ -182,8 +198,17 @@ private fun PermissionRow(item: PermissionHealthItemUi, checking: Boolean, busyL
     val enabledLabel = stringResource(R.string.status_enabled)
     // 字调大以后、或在折叠屏外屏上，按钮放到说明下面，不和文字抢一行。
     val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f ||
-        androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 320
-    val button: @Composable () -> Unit = { EtaButton(actionLabel, onActionClick, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small) }
+        with(androidx.compose.ui.platform.LocalDensity.current) {
+            androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() < 360.dp
+        }
+    // 名称随权限条目走。独立聚焦按钮时也知道授权对象，列表滚动不改变它的含义。
+    val button: @Composable () -> Unit = {
+        EtaButton(
+            actionLabel, onActionClick,
+            modifier = Modifier.semantics { contentDescription = "$title · $actionLabel" },
+            minHeight = 48.dp, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small,
+        )
+    }
     EtaPreference(
         title = title,
         // 开好的不再解释为什么要开；点一下仍去系统设置里改。

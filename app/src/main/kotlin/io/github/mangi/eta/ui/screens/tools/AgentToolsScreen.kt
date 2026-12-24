@@ -20,6 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.tool.AgentToolCapabilities
@@ -58,11 +62,11 @@ fun AgentToolsScreen(
                 items = listOf(stringResource(R.string.capability_current_device), stringResource(R.string.capability_all)),
                 selectedIndex = if (showAll) 1 else 0,
                 onSelectedIndexChange = { showAll = it == 1 },
-                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding, vertical = 12.dp),
             )
         }
         item(key = "capability-discovery") {
-            EtaPreferenceGroup(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+            EtaPreferenceGroup(modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding).padding(bottom = 12.dp)) {
                 EtaArrowPreference(
                     title = stringResource(R.string.capability_enhancements),
                     summary = stringResource(R.string.capability_enhancements_summary),
@@ -70,7 +74,22 @@ fun AgentToolsScreen(
                 )
             }
         }
-        groups.forEach { group ->
+        // Keep each permission summary next to its tools, and preserve every individual switch.
+        // General vs. advanced is a fixed catalog distinction, not a usage history.
+        val general = setOf("screen", "text", "web", "app")
+        val sections = groups.partition { it.id in general }
+        (sections.first + sections.second).forEach { group ->
+            val first = group === sections.first.firstOrNull()
+            if (first || group === sections.second.firstOrNull()) {
+                val section = if (first) sections.first else sections.second
+                item(key = "tool-section-$first") {
+                    val title = stringResource(if (first) R.string.settings_general else R.string.desktop_advanced)
+                    Text("$title  ·  " + section.sumOf { it.tools.size },
+                        modifier = Modifier.padding(horizontal = EtaPreferenceDefaults.SidePadding, vertical = 10.dp)
+                            .semantics { heading() },
+                        style = EtaTheme.type.title3, color = EtaTheme.colors.textPrimary)
+                }
+            }
             item(key = "${group.id}-title") {
                 EtaPreferenceGroupTitle(group.title)
             }

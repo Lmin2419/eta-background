@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -58,5 +60,10 @@ internal fun Modifier.themeConversationClick(
     onOpen: (String) -> Unit,
     longPress: ((ConversationSummaryUi) -> Unit)?,
     longPressLabel: String,
-): Modifier = if (longPress == null) clickable(role = Role.Button) { onOpen(item.id) }
-else combinedClickable(role = Role.Button, onLongClickLabel = longPressLabel, onLongClick = { longPress(item) }) { onOpen(item.id) }
+): Modifier = composed {
+    val source = io.github.mangi.eta.ui.navigation.rememberFlightSource(item.id)
+    val row = onGloballyPositioned { source.coords = it }
+    val open = { source.open(item.id, item.title); onOpen(item.id) }
+    if (longPress == null) row.clickable(role = Role.Button, onClick = open)
+    else row.combinedClickable(role = Role.Button, onLongClickLabel = longPressLabel, onLongClick = { longPress(item) }, onClick = open)
+}

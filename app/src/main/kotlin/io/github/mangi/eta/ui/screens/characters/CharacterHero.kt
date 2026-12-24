@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.screens.characters
 
 import io.github.mangi.eta.ui.components.EtaButtonKind
+import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.R
@@ -115,7 +117,7 @@ internal fun CharacterHero(
                 CharacterAvatar(
                     name = card.name,
                     avatarPath = profile.avatarPath,
-                    size = HeroAvatarHeight,
+                    size = if (image == null) HeroAvatarWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) else HeroAvatarHeight,
                     shape = RectangleShape,
                     image = image,
                     modifier = Modifier
@@ -127,7 +129,7 @@ internal fun CharacterHero(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .offset(x = 10.dp, y = 10.dp)
-                        .size(44.dp)
+                        .size(48.dp)
                         .squircleSurface(colors.surface, 18.dp)
                         .squircleBorder(0.5.dp, colors.outline.copy(alpha = 0.5f), 18.dp)
                         .clickable(enabled = !busy, onClick = onChangeAvatar),
@@ -153,12 +155,12 @@ internal fun CharacterHero(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 44.dp, minHeight = 44.dp) {
-                    Icon(
-                        imageVector = if (card.favorite) EtaSymbols.StarFilled else EtaSymbols.Star,
-                        contentDescription = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
+                EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 48.dp, minHeight = 48.dp) {
+                    ActionGlyph(
+                        kind = StrokeKind.Favorite, end = card.favorite,
+                        label = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
                         modifier = Modifier.size(20.dp),
-                        tint = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
+                        color = if (card.favorite) FavoriteColor else colors.onSurfaceVariantSummary,
                     )
                 }
             }
@@ -249,7 +251,7 @@ internal fun GreetingPager(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(GreetingCardHeight)
+                    .then(if (greetings.size == 1 && text.isBlank()) Modifier else Modifier.height(GreetingCardHeight))
                     .squircleSurface(colors.surfaceContainer, 20.dp)
                     .clickable(enabled = text.isNotBlank()) { onRead(page) }
                     .padding(16.dp),

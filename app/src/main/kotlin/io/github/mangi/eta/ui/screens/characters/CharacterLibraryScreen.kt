@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
@@ -12,6 +13,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +68,7 @@ internal fun CharacterLibraryScreen(
     store: CharacterLibraryStore,
     onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
+    routeSource: Boolean = false,
 ) {
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) store.previewImport(uri)
@@ -126,7 +131,19 @@ internal fun CharacterLibraryScreen(
         }
         when {
             store.busy && store.characters.isEmpty() -> {
-                item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
+                item(key = "loading") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding).onSizeChanged { rowWidthPx = it.width },
+                        horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing)) {
+                        repeat(columns) {
+                            Column(Modifier.weight(1f)) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(CharacterPortraitAspect)
+                                    .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceSunken,
+                                        io.github.mangi.eta.ui.theme.EtaTheme.shapes.radiusLg))
+                                io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 1)
+                            }
+                        }
+                    }
+                }
             }
             store.characters.isEmpty() -> {
                 item(key = "empty-library") {
@@ -187,7 +204,10 @@ internal fun CharacterLibraryScreen(
                             profile = profile,
                             onClick = { if (!store.busy) onNavigate(AppRoute.CharacterDetail(profile.id)) },
                             onToggleFavorite = { store.toggleFavorite(profile.id) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).then(
+                                if (routeSource) Modifier.navTransitionSource(AppRoute.CharacterDetail(profile.id))
+                                else Modifier
+                            ),
                         )
                     }
                 }

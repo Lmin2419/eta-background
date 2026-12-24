@@ -30,6 +30,16 @@ class MotionTokenSourceTest {
         assertTrue("这些地方写死了时长或弹簧，改用 EtaMotion 的令牌：\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
+    @Test fun taskInkIsSymmetricAndRespectsReducedMotion() {
+        val motion = EtaMotion()
+        assertTrue(motion.taskInkShiftDp == 5)
+        assertTrue(motion.taskInkAlpha(1f) == motion.taskInkAlpha(-1f))
+        assertTrue(motion.taskInkAlpha(0f) == 1f)
+        assertTrue(kotlin.math.abs(motion.taskInkAlpha(-1.3f) - .32f) < .0001f)
+        val reduced = EtaMotion(reduceMotion = true)
+        assertTrue(reduced.taskInkShiftDp == 0 && reduced.taskInkAlpha(.7f) == 1f)
+    }
+
     @Test fun tokensStayOnTheScale() {
         val motion = EtaMotion()
         assertTrue(listOf(motion.micro, motion.short, motion.medium, motion.long, motion.page) == listOf(100, 180, 260, 380, 350))
