@@ -358,46 +358,48 @@ internal fun ChatMessageItem(
         } else if (message.code == SystemNoticeCode.Marker) {
             InfoMarker(message = message, modifier = modifier)
         } else {
-            AgentMessageBlock(
-                message = AgentMessageUi(
-                    id = message.id,
-                    content = buildString {
-                        append(
-                            stringResource(
-                                when (message.code) {
-                                    SystemNoticeCode.Stopped -> R.string.system_notice_stopped
-                                    SystemNoticeCode.EmptyResult -> R.string.system_notice_empty_result
-                                    SystemNoticeCode.ContextCompaction -> R.string.context_compaction
-                                    SystemNoticeCode.ModelRetry -> R.string.system_notice_model_retry
-                                    SystemNoticeCode.RuntimeFailed -> R.string.system_notice_runtime_failed
-                                    SystemNoticeCode.Interrupted -> R.string.system_notice_interrupted
-                                    SystemNoticeCode.RunPerformance, SystemNoticeCode.Marker -> R.string.system_notice_run_performance
-                                },
-                            ),
-                        )
-                        message.detail?.takeIf(String::isNotBlank)?.let { detail ->
-                            append("\n\n")
-                            // 31.2：中断提示的 detail 存的是退出原因代号，按当前语言显示。
-                            val reason = if (message.code == SystemNoticeCode.Interrupted) {
-                                io.github.mangi.eta.agent.runtime.ProcessExitReasons.text(detail)
-                            } else null
-                            append(if (reason != null) stringResource(reason) else detail)
-                        }
-                    },
-                    renderMarkdown = false,
-                ),
-                assistantOverlay = false,
-                retainedStreamingState = null,
-                showCopyAction = showCopyAction,
-                showMessageActions = showMessageActions,
-                messageActionsEnabled = messageActionsEnabled,
-                onDelete = { onDeleteMessage(message.id) },
-                onRegenerate = { onRegenerateMessage(message.id) },
-                regenerateLabel = stringResource(R.string.action_retry),
-                modifier = modifier,
-            )
-            if (message.code == SystemNoticeCode.Interrupted && messageActionsEnabled && showMessageActions) {
-                ContinueInterrupted37(message.id)
+            Column(modifier) {
+                AgentMessageBlock(
+                    message = AgentMessageUi(
+                        id = message.id,
+                        content = buildString {
+                            append(
+                                stringResource(
+                                    when (message.code) {
+                                        SystemNoticeCode.Stopped -> R.string.system_notice_stopped
+                                        SystemNoticeCode.EmptyResult -> R.string.system_notice_empty_result
+                                        SystemNoticeCode.ContextCompaction -> R.string.context_compaction
+                                        SystemNoticeCode.ModelRetry -> R.string.system_notice_model_retry
+                                        SystemNoticeCode.RuntimeFailed -> R.string.system_notice_runtime_failed
+                                        SystemNoticeCode.Interrupted -> R.string.system_notice_interrupted
+                                        SystemNoticeCode.RunPerformance, SystemNoticeCode.Marker -> R.string.system_notice_run_performance
+                                    },
+                                ),
+                            )
+                            message.detail?.takeIf(String::isNotBlank)?.let { detail ->
+                                append("\n\n")
+                                // 31.2：中断提示的 detail 存的是退出原因代号，按当前语言显示。
+                                val reason = if (message.code == SystemNoticeCode.Interrupted) {
+                                    io.github.mangi.eta.agent.runtime.ProcessExitReasons.text(detail)
+                                } else null
+                                append(if (reason != null) stringResource(reason) else detail)
+                            }
+                        },
+                        renderMarkdown = false,
+                    ),
+                    assistantOverlay = false,
+                    retainedStreamingState = null,
+                    showCopyAction = showCopyAction,
+                    showMessageActions = showMessageActions && message.code != SystemNoticeCode.Interrupted,
+                    messageActionsEnabled = messageActionsEnabled,
+                    onDelete = { onDeleteMessage(message.id) },
+                    onRegenerate = { onRegenerateMessage(message.id) },
+                    regenerateLabel = stringResource(R.string.action_retry),
+                    modifier = Modifier,
+                )
+                if (message.code == SystemNoticeCode.Interrupted && messageActionsEnabled && showMessageActions) {
+                    ContinueInterrupted37(message.id)
+                }
             }
         }
         is ThinkingMessageUi -> ThinkingRow(

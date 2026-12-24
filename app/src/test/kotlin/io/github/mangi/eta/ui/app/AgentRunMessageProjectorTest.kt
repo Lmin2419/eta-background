@@ -19,6 +19,20 @@ import org.junit.Test
 
 class AgentRunMessageProjectorTest {
     @Test
+    fun classifiedStreamFailureKeepsPartialAnswerAndSeparateRetryNotice() {
+        val projector = AgentRunMessageProjector { 1_000L }
+        val partial = projector.appendTextDelta("run", 1, 0, "第一条结果", emptyList())
+        val failure = io.github.mangi.eta.agent.model.ModelIssue37.Network.title()
+        val result = AgentRunMessageProjector.applyResult("run", partial, "", SystemNoticeCode.RuntimeFailed, failure)
+        val answer = result.first() as AgentMessageUi
+        assertEquals("第一条结果", answer.content)
+        assertTrue(!answer.isStreaming)
+        val notice = result.last() as SystemNoticeMessageUi
+        assertTrue(answer.id != notice.id)
+        assertEquals(failure, notice.detail)
+    }
+
+    @Test
     fun textBlockEndAttachesAndDeduplicatesStructuredSources() {
         val projector = AgentRunMessageProjector { 1_000L }
         var messages = projector.appendTextDelta("run", 1, 0, "干净正文", emptyList())

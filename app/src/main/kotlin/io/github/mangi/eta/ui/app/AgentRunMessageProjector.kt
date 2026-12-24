@@ -1026,8 +1026,12 @@ internal class AgentRunMessageProjector(
             }
             val target = messages[targetIndex] as AgentMessageUi
             val settledUsage = pendingUsage?.takeUnless { it.isEmpty } ?: target.usage ?: existingSegmentUsage
+            // A classified transport failure can follow useful streamed text. Keep its block
+            // stable and give the retry notice its own id, with a single billing owner.
+            val keepPartial = notice == SystemNoticeCode.RuntimeFailed && target.content.isNotBlank() &&
+                io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(detail.orEmpty()) != null
             val replacement = if (notice != null) {
-                SystemNoticeMessageUi(id = target.id, code = notice, detail = detail, usage = settledUsage)
+                SystemNoticeMessageUi(id = if (keepPartial) "assistant-$runId-failure" else target.id, code = notice, detail = detail, usage = settledUsage)
             } else {
                 val round = target.id.assistantRound(runId)
                 val sameRoundBlocks = round?.let {
@@ -1044,6 +1048,7 @@ internal class AgentRunMessageProjector(
             }
             return linkCompletion(runId, messages.mapIndexed { index, message ->
                 when {
+                    index == targetIndex && keepPartial -> target.copy(isStreaming = false, usage = null)
                     index == targetIndex -> replacement
                     settledUsage != null &&
                         index > turnStartIndex &&
@@ -1052,7 +1057,7 @@ internal class AgentRunMessageProjector(
                         message.usage != null -> message.copy(usage = null)
                     else -> message
                 }
-            }, replacement.id)
+            }.let { if (keepPartial) it + replacement else it }, replacement.id)
         }
 
         // Store only a conversation-local reference. The answer and failure text remain in their original message.

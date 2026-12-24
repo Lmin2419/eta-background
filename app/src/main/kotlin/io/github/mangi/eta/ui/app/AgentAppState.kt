@@ -2456,7 +2456,13 @@ internal class AgentAppState(
             homeState.pendingImages.isNotEmpty() || homeState.pendingFileReferences.isNotEmpty()) return
         val latest = homeState.messages.lastOrNull { it is UserMessageUi || it is SystemNoticeMessageUi && it.code == SystemNoticeCode.Interrupted }
         if (latest !is SystemNoticeMessageUi || latest.id != id || latest.code != SystemNoticeCode.Interrupted) return
-        sendCurrentMessage(appContext.getString(R.string.refine37_resume_prompt))
+        val conversationId = selectedConversationId ?: return
+        val state = homeState
+        if (isBranchingCurrentConversation || state.roleplay != null || conversationId.isReadOnlyExternalArchiveConversation()) return
+        val endpoint = providers.enabledModel(state.effectiveModelId)?.provider?.baseUrl
+        if (OfflineTurn37.requiresNetwork(endpoint) && OfflineTurn37.disconnected(appContext)) return
+        dispatchMessageToConversation(conversationId, state, appContext.getString(R.string.refine37_resume_prompt),
+            emptyList(), emptyList(), editBoundary = null, preserveCurrentDraft = true)
     }
 
     fun confirmWaitingMessage37(id: String) {
@@ -2468,9 +2474,18 @@ internal class AgentAppState(
         val images = message.images.mapIndexed { index, url ->
             PendingImageUi("waiting-${message.id}-$index", url, url, url.imageMimeType())
         }
+        val parsed = AgentFileReferencePromptCodec.parse(message.content)
+        val files = parsed.references.mapIndexed { index, reference ->
+            PendingFileReferenceUi(id = "waiting-${message.id}-file-$index", reference = reference)
+        }
+        if (!AgentFileReferencePolicy.canSend(
+                references = parsed.references,
+                terminalToolsEnabled = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS) &&
+                    (Prefs.isToolEnabled("read_file") || Prefs.isToolEnabled("terminal")),
+            )) return
         val remaining = state.messages.filterNot { it.id == message.id || it.id == id }
         dispatchMessageToConversation(conversationId, state.copy(messages = remaining),
-            message.content, images, emptyList(), editBoundary = null, preserveCurrentDraft = true)
+            parsed.request, images, files, editBoundary = null, preserveCurrentDraft = true)
     }
 
     fun regenerateMessage(messageId: String) {
