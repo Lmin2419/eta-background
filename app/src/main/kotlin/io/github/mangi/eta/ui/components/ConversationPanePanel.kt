@@ -229,11 +229,12 @@ internal fun ConversationPanePanel(
             sections.forEach { section ->
                 val group = section.group
                 if (group != null) item(key = section.key) {
+                    val drag = remember(section.key) { GroupDrag() }
                     val status = section.conversations.firstNotNullOfOrNull { row ->
                         taskStatuses[row.id] ?: TaskVisualStatus.Running.takeIf { row.isActiveRun }
                     }
                     val expandedText = stringResource(if (group.collapsed) R.string.eta_group_collapsed else R.string.eta_group_expanded)
-                    Row(etaAnimateItem().fillMaxWidth().heightIn(min = 44.dp).semantics { heading(); stateDescription = expandedText }
+                    Row(etaAnimateItem().groupLift(drag).heightIn(min = 44.dp).semantics { heading(); stateDescription = expandedText }
                         .combinedClickable(onClick = { management.toggleGroup(group.id) }, onLongClick = { groupDialogs.menuId = group.id })
                         .padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
@@ -247,7 +248,7 @@ internal fun ConversationPanePanel(
                         }
                         status?.let { StatusRing(it, size = 12.dp) }
                         // 玻璃图标集的 ExpandMore 是「放大」四角图标，不是向下箭头：展开时把右箭头转 90°。
-                        GroupHandle(group.collapsed, listState, section.key, { management.reorderGroup(group.id, it) }) {
+                        GroupHandle(group.collapsed, listState, section.key, drag, { management.reorderGroup(group.id, it) }) {
                             Icon(EtaSymbols.ChevronRight, null, Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
                         }
                     }
