@@ -179,6 +179,10 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
 
         if (state.adapter == PowerKeyAdapter.COLOROS) ColorKeyGuide(state)
         if (samsung) SystemKeyGuide(actions, R.string.wake37_side)
+        if (state.adapter == PowerKeyAdapter.GENERIC && remember { io.github.mangi.eta.assistant.PowerKeyAdapterSettings.isVivo() }) {
+            SystemKeyGuide(actions, R.string.wake37_vivo)
+            Notice(stringResource(R.string.wake37_vivo_hint), null, false)
+        }
         if (state.detected == PowerKeyAdapter.HYPEROS) {
             val prefs = androidx.compose.ui.platform.LocalContext.current.powerPrefs()
             var enabled by remember { mutableStateOf(prefs.getBoolean(AUTO_REPAIR, true)) }

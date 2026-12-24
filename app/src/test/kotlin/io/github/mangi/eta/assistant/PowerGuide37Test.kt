@@ -41,4 +41,13 @@ class PowerGuide37Test {
         assertTrue(OplusPowerContract.isTrial("PMA110", 38))
         assertFalse(OplusPowerContract.isTrial("PMX110", 37))
     }
+
+    @Test fun vivoAndIqooOnlyUseGuidedGenericSetup() {
+        for ((maker, brand, version) in listOf(Triple("vivo", "X", ""), Triple("X", "iQOO", ""), Triple("X", "X", "5"))) {
+            val read = { key: String -> if (key == "ro.vivo.os.version") version else "" }
+            assertTrue(PowerKeyVendor.isVivo(maker, brand, read))
+            assertEquals(PowerKeyAdapter.GENERIC, PowerKeyVendor.detect(maker, brand, read))
+        }
+        assertFalse(PowerKeyVendor.isVivo("Other", "Unknown") { "" })
+    }
 }

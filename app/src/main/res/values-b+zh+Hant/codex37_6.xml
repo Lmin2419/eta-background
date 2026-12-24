@@ -10,4 +10,6 @@
     <string name="wake37_trial">試用 · 長按成功後請在五分鐘內確認。逾期會安排自動還原，請保留 Root。自動還原受阻時，在這裡點還原。</string>
     <string name="wake37_select">系統提供預設助理設定。可先嘗試選擇 PANG，廠商長按通道仍可能需要 Root。</string>
     <string name="wake37_need_root">未偵測到可選的系統助理入口。這台手機的廠商長按通道需要 Root。</string>
+    <string name="wake37_vivo">設定 › 搜尋電源鍵 › 長按 › 數位助理（若有）</string>
+    <string name="wake37_vivo_hint">vivo 和 iQOO 先嘗試通用助理。如果仍開啟 Jovi，在設定中關閉系統的電源鍵喚醒後再試，無效請重新開啟。尚未驗證專用通道。</string>
 </resources>

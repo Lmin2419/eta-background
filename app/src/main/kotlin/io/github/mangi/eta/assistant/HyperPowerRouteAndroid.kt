@@ -68,6 +68,8 @@ internal object PowerKeyAdapterSettings {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, choice.name).apply()
     }
 
+    fun isVivo() = PowerKeyVendor.isVivo(Build.MANUFACTURER.orEmpty(), Build.BRAND.orEmpty(), ::property)
+
     fun detected(): PowerKeyAdapter = PowerKeyVendor.detect(Build.MANUFACTURER.orEmpty(), Build.BRAND.orEmpty(), ::property)
 
     fun resolved(context: Context): PowerKeyAdapter = PowerKeyVendor.resolve(choice(context), detected())

@@ -10,4 +10,6 @@
     <string name="wake37_trial">试用 · 长按成功后请在五分钟内确认。逾期会安排自动还原，请保留 Root。自动还原受阻时，在这里点恢复。</string>
     <string name="wake37_select">系统提供默认助手设置。可先尝试选择 PANG，厂商长按通道仍可能需要 Root。</string>
     <string name="wake37_need_root">未检测到可选的系统助手入口。这台手机的厂商长按通道需要 Root。</string>
+    <string name="wake37_vivo">设置 › 搜索电源键 › 长按 › 数字助理（如有）</string>
+    <string name="wake37_vivo_hint">vivo 和 iQOO 先尝试通用助手。如果仍打开 Jovi，在设置中关闭系统的电源键唤醒后再试，无效请重新打开。尚未验证专用通道。</string>
 </resources>

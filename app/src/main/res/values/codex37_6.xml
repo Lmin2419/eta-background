@@ -10,4 +10,6 @@
     <string name="wake37_trial">Trial · Check the long press, then confirm within five minutes. If unconfirmed, PANG schedules a restore. Keep root available. If blocked, use Restore here.</string>
     <string name="wake37_select">System assistant settings are available. Try choosing PANG there first. The vendor power shortcut may still require root.</string>
     <string name="wake37_need_root">No selectable system assistant detected. The vendor shortcut requires root on this phone.</string>
+    <string name="wake37_vivo">Settings › Search for power button › Press and hold › Digital assistant, if available</string>
+    <string name="wake37_vivo_hint">vivo and iQOO · Try the standard assistant first. If Jovi still opens, turn off vendor power-button wake in Settings, then retry. Re-enable it if that does not work. No verified vendor-specific route.</string>
 </resources>

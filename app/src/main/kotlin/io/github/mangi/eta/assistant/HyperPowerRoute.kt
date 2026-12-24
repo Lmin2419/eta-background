@@ -103,6 +103,10 @@ internal class HyperPowerRoute(
 internal enum class PowerKeyAdapter { AUTO, COLOROS, HYPEROS, GENERIC }
 
 internal object PowerKeyVendor {
+    fun isVivo(manufacturer: String, brand: String, property: (String) -> String): Boolean =
+        listOf(manufacturer, brand).any { it.lowercase() in setOf("vivo", "iqoo") } ||
+            property("ro.vivo.os.version").isNotBlank()
+
     private val xiaomiBrands = setOf("xiaomi", "redmi", "poco", "blackshark")
     private val oplusBrands = setOf("oppo", "oneplus", "realme")
 
