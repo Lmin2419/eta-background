@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.layout.tabletopInputArea
 import io.github.mangi.eta.ui.components.CircleIconButton
 import io.github.mangi.eta.ui.components.EtaPawArrival
 import io.github.mangi.eta.ui.components.ComposerButtonFace
@@ -107,7 +108,7 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
                 Box(Modifier.widthIn(max = 560.dp)) { RunningStrip(actions.onOpenTasks) }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().tabletopInputArea().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             HomeComposer(modelLabel, actions, Modifier.widthIn(max = 720.dp))
         }
     }

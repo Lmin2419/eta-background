@@ -16,4 +16,10 @@ class WorkspaceSizes37Test {
         assertFalse(selected.showHistory(compact = true, taskTab = true, forgetReturn = false))
         assertFalse(selected.showHistory(compact = true, taskTab = false, forgetReturn = true))
     }
+    @Test fun tabletopReservesTheGapButSkipsSmallAndInvalidCreases() {
+        assertEquals(415, lowerReserve(810, 395, 415, 152))
+        assertEquals(0, lowerReserve(810, 395, 390, 152))
+        assertEquals(0, lowerReserve(490, 395, 415, 152))
+        assertEquals(0, lowerReserve(810, 0, 10, 152))
+    }
 }
