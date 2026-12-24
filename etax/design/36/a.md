@@ -136,3 +136,10 @@
 - 原 320×640 AVD 被系统限为高 1920，改物理面板 720×1280 并核对三组实际尺寸。原生挖孔无法排两翼时先标记 nativeIsland=false，再独立走用户校正入口，不计入原生识别。清理跨尺寸同名截图，延长录制覆盖首次转译。
 - bash -n 通过，无越界。实际收起曲线、岛卡连续性、破坏样本及三种屏幕仍需验证。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A4-exit 让浏览器自己处理返回并确认原窗口已销毁 — 部分
+
+- 提交 [f4f52aa](https://github.com/Lmin2419/eta-background/commit/f4f52aad25df9995e4a3f3a2596534ff4289e94a)
+- [逐页](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278541132) 与 [压力](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540980) 均在设备返回键发出后的等待阶段超时，不能推断一定是浏览器泄漏。改用已获取焦点的浏览器自身返回分发器，与宿主巡检同一规则。保留实际销毁、宿主焦点、总窗口数三项断言，分别记录超时位置。无越界。
+- 自检检查销毁断言和差异。上轮 70 页完成过路由遍历，但新脚本的全量截图、退出与重复 30 次仍待 Actions 验证。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
