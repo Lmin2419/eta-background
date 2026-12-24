@@ -456,7 +456,7 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
                 icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
         else if (danger) {
             val text = stringResource(label)
-            Box(Modifier.size(13.dp).background(ink, EtaShapes.radiusXs).semantics { contentDescription = text })
+            Icon(EtaSymbols.Stop, contentDescription = text, modifier = Modifier.size(20.dp), tint = ink)
         } else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }
