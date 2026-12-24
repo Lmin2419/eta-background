@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.desktop
 
+import androidx.core.content.edit
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -105,7 +106,7 @@ internal fun DesktopSessionsScreen(
     // Keep the existing once-per-install marker, but the tip must never cover toolbar actions.
     val tips = remember(context) { context.getSharedPreferences("screen_tips", android.content.Context.MODE_PRIVATE) }
     var firstVisit by rememberSaveable { mutableStateOf(!tips.getBoolean("desktop", false)) }
-    LaunchedEffect(tips) { if (firstVisit) tips.edit().putBoolean("desktop", true).apply() }
+    LaunchedEffect(tips) { if (firstVisit) tips.edit { putBoolean("desktop", true) } }
     DisposableEffect(Unit) {
         DesktopBridge.acquire(context)
         onDispose { DesktopBridge.release() }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import androidx.core.content.edit
 import android.content.Context
 import io.github.mangi.eta.R
 
@@ -20,9 +21,9 @@ internal enum class InterruptedStage37(val label: Int) {
         private val confirm = setOf("request_user_input", "ask_user", "request_confirmation", "wait_for_user")
 
         fun rememberPause(context: Context, runId: String, paused: Boolean) {
-            val editor = context.getSharedPreferences(PAUSES, Context.MODE_PRIVATE).edit()
-            if (paused) editor.putBoolean(runId, true) else editor.remove(runId)
-            editor.apply()
+            context.getSharedPreferences(PAUSES, Context.MODE_PRIVATE).edit {
+                if (paused) putBoolean(runId, true) else remove(runId)
+            }
         }
 
         fun describe(context: Context, runId: String, events: List<AgentEvent>, reason: String?): String {

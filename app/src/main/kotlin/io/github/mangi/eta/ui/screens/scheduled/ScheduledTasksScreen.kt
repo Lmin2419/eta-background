@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import androidx.core.content.edit
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.Context
@@ -206,7 +207,7 @@ internal fun ScheduledTasksScreen(
                 color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
             )
-            androidx.compose.runtime.LaunchedEffect(tips) { tips.edit().putBoolean("schedule", true).apply() }
+            androidx.compose.runtime.LaunchedEffect(tips) { tips.edit { putBoolean("schedule", true) } }
         }
         scheduledTasksContent(model, context, onNavigate)
     }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.res.Resources
 import android.os.Build
@@ -192,7 +193,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
                 Text(label, Modifier.weight(1f), style = EtaTheme.type.headline, color = colors.textPrimary)
                 io.github.mangi.eta.ui.components.EtaSwitch(enabled, {
                     enabled = it
-                    prefs.edit().putBoolean(AUTO_REPAIR, it).apply()
+                    prefs.edit { putBoolean(AUTO_REPAIR, it) }
                 }, label = label)
             }
             Footnote(stringResource(R.string.wake37_scope))

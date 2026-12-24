@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.notifications
 
+import androidx.core.content.edit
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +20,7 @@ private fun Context.taskVisibility() = getSharedPreferences("task_visibility", C
 internal fun allowTaskLockDetails(context: Context) = context.taskVisibility().getBoolean(SHOW, false)
 
 internal fun setTaskLockDetails(context: Context, show: Boolean) {
-    context.taskVisibility().edit().putBoolean(SHOW, show).apply()
+    context.taskVisibility().edit { putBoolean(SHOW, show) }
     AgentExecutionService.onProgressSurfaceChanged(context.applicationContext)
 }
 

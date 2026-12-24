@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.layout
 
+import androidx.core.content.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -86,7 +87,7 @@ internal fun AdaptiveWorkspace(
             val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
             val label = stringResource(R.string.fold37_resize)
             fun resize(width: Int) { preferred = PaneSizes.at(available, width).list }
-            fun save() { prefs.edit().putInt("listWidthDp", preferred).apply() }
+            fun save() { prefs.edit { putInt("listWidthDp", preferred) } }
             val maximum = PaneSizes.at(available, 360).list
             Box(Modifier.reveal().offset(x = sizes.reserved.dp - 12.dp).fillMaxHeight().width(24.dp)
                 .semantics {
