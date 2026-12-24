@@ -83,6 +83,9 @@ case "$SUITE" in
       adb shell screenrecord --time-limit 24 /sdcard/clip.mp4 &
       recorder=$!
       adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
+      if ! grep -q 'result=OK' "$dest/result.txt"; then
+        adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
+      fi
       wait "$recorder"
       adb pull /sdcard/clip.mp4 "$dest/"
       ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
@@ -97,10 +100,10 @@ case "$SUITE" in
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk
     adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt"
+    grep -q 'result=OK' "$report/result.txt"
     adb exec-out run-as "$pkg" sh -c "'cd files && tar cf - page-*'" > "$report/pages.tar"
     tar tf "$report/pages.tar" > "$report/pages.txt"
-    [[ $(grep -c '\.png$' "$report/pages.txt") -ge 57 ]]
-    grep -q 'result=OK' "$report/result.txt" ;;
+    [[ $(grep -c '\.png$' "$report/pages.txt") -ge 57 ]] ;;
   recovery)
     stage upgrade-old
     adb install -t old/app/build/outputs/apk/debug/*.apk

@@ -76,6 +76,14 @@ class Smoke:
         check(raw.startswith(b"RESULT:"), command + " returned no engine response")
         reply = json.loads(raw[7:])
         if not reply.get("ok") and reply.get("code") not in accept:
+            # Never print the detail. Only classify known framework failures.
+            detail = str(reply.get("error", "")).partition(":")[0]
+            allowed = {"SecurityException", "IllegalArgumentException", "IllegalStateException",
+                       "NoSuchMethodException", "NoSuchMethodError", "NullPointerException",
+                       "InvocationTargetException", "ClassNotFoundException", "IOException",
+                       "UnsupportedOperationException", "NoClassDefFoundError", "LinkageError"}
+            category = detail if detail in allowed else "unknown"
+            self.record(f"{command} failed: {category}, elapsed={int(reply.get('ms', -1))}")
             raise RuntimeError(f"{command}: {reply.get('code', 'failed')}")
         return reply
 

@@ -45,7 +45,11 @@ class SmokeDriver : Instrumentation() {
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
         } catch (e: Throwable) {
-            finish(Activity.RESULT_CANCELED, Bundle().apply { putString("failure", e.javaClass.simpleName) })
+            finish(Activity.RESULT_CANCELED, Bundle().apply {
+                putString("failure", e.javaClass.simpleName)
+                val frames = e.stackTrace.filter { it.className.startsWith("io.github.mangi.eta.") }
+                putString("frames", frames.take(4).joinToString { it.fileName.orEmpty() + ":" + it.lineNumber })
+            })
         }
     }
     private fun snap(label: String) {
@@ -139,6 +143,9 @@ class SmokeDriver : Instrumentation() {
     private fun pages() {
         val app = host.application
         app.getSharedPreferences("eta_hub",0).edit().putBoolean(Onboarding.PREF_SEEN,true).commit()
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.McpServerRepository.init(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
         seedConversations()
         io.github.mangi.eta.data.repository.ProviderRepository.init(app)
         val routes = kotlinx.coroutines.runBlocking {
