@@ -104,3 +104,8 @@
 - 改前 Lint 指出 GradleDependency 与 ExportedContentProvider。新依赖的 13 份 AAR、POM 与 module 逐份比对 Google 仓库和镜像，校验表 733 组件、1558 摘要。接线、三语、差异与 XML 自检通过。是否消除新增警告、是否有界面回归，仍需新一轮结果。
 - [872cfb6 压力套件](https://github.com/Lmin2419/eta-background/actions/runs/51569043081/job/159382964170) 本次在根工程 buildscript 遇到 Kotlin 插件 POM 的 429。它与插件管理使用两套仓库，已在 CI 的 buildscript 先查 Kotlin 组的 Central 镜像。下载并核对了 29823510 字节的插件 JAR、模块文件和 POM。Groovy 解析、YAML 和 Bash 语法检查通过。第 3 次启动受阻已记录，未重复执行同一失败用例。
 - 本地另核实会话和千行列表共 34/34，安装与控制器回归 15/15。第一次环境未设 javac，设置 JDK 25 后完整执行了 mksh、BusyBox ash、sh 与 Toybox 组合。
+
+### K10 对照复核
+
+- 55 组右图中 51 张在升级前后相同。4 张差异涉及 MCP 初始空列表与子代理载入态。增加离线、禁用、无凭据的示例和就绪断言，截图前须出现服务名或默认推理配置。旧图仍为原先的样本，MCP 数据不同，不能把数据差算作界面优化。
+- 首轮增加示例后 4 项中 2 项因重复主键失败，查到应用实例更换后 MCP 仓库仍引用上一实例。按服务商仓库的做法绑定当前 Application，并要求每个隔离库初始为空。复测截图 4/4、MCP 4/4、执行器 1/1，55 对均重生成。

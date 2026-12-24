@@ -42,9 +42,19 @@ import org.robolectric.annotation.*
 class SettingsPages36Test {
     @get:Rule val database = io.github.mangi.eta.data.db.TestDatabaseRule()
 
+    private val fixtureServer = "本地天气示例"
+
     @Before fun setup() {
         PageCrawler.initEnvironment()
-        runBlocking { ProviderRepository.ensureBuiltInsMerged() }
+        runBlocking {
+            ProviderRepository.ensureBuiltInsMerged()
+            check(io.github.mangi.eta.data.repository.McpServerRepository.servers().isEmpty())
+            io.github.mangi.eta.data.repository.McpServerRepository.add(
+                io.github.mangi.eta.data.model.McpServerSetting(
+                    "settings36", fixtureServer, "https://weather.invalid", enabled = false,
+                ),
+            )
+        }
     }
 
     @After fun tearDown() = flushMainLooperAfterTest()
@@ -102,8 +112,17 @@ class SettingsPages36Test {
                     app.getString(R.string.provider_i18n_reorder) in
                         it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 }
-                if (name == "providers" || name == "endpoint") {
-                    val ready = if (name == "providers") ::providersLoaded else ::endpointLoaded
+                fun hasText(label: String) = panel.nodes().any {
+                    it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == label }
+                }
+                val ready: (() -> Boolean)? = when (name) {
+                    "providers" -> ::providersLoaded
+                    "endpoint" -> ::endpointLoaded
+                    "subagent" -> ({ hasText(app.getString(R.string.subagent_default_reasoning)) })
+                    "mcp" -> ({ hasText(fixtureServer) })
+                    else -> null
+                }
+                if (ready != null) {
                     val deadline = System.nanoTime() + 8_000_000_000L
                     while (!ready() && System.nanoTime() < deadline) {
                         Thread.sleep(25)

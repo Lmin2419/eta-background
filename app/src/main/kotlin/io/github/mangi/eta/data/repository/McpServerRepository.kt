@@ -19,9 +19,8 @@ internal object McpServerRepository {
     private lateinit var applicationContext: Context
 
     fun init(context: Context) {
-        if (!::applicationContext.isInitialized) {
-            applicationContext = context.applicationContext
-        }
+        // Like ProviderRepository, bind to the current Application, never an earlier host.
+        applicationContext = context.applicationContext
     }
 
     fun serversFlow(): Flow<List<McpServerSetting>> = dao().serversFlowRows().map { rows ->
