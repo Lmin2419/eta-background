@@ -61,7 +61,7 @@ class TaskCompletionNotificationTest {
         manager.cancelAll()
     }
 
-    @Test fun completionReusesCardAndProvidesThreeIndependentActions() {
+    @Test fun completionReusesCardAndProvidesThreeDestinations() {
         val a = task("one")
         val b = task("two")
         start(a, b)
@@ -69,7 +69,7 @@ class TaskCompletionNotificationTest {
         finish(a)
         // The final card is immediate; reading the setting must not delay status or actions.
         assertEquals(original.id, card("one").id)
-        assertEquals(3, card("one").notification.actions.size)
+        assertEquals(2, card("one").notification.actions.size)
         settleAlerts()
         val completed = card("one").notification
         assertEquals(2, manager.activeNotifications.size)
@@ -86,16 +86,16 @@ class TaskCompletionNotificationTest {
         assertNull(completed.fullScreenIntent)
         assertNull(shadowOf(service.application).nextStartedActivity)
         val actions = completed.actions
-        assertEquals(listOf(R.string.overlay_open_conversation, R.string.background_open_app, R.string.background_continue_instruction)
+        assertEquals(listOf(R.string.background_open_app, R.string.background_continue_instruction)
             .map(service::getString), actions.map { it.title.toString() })
-        assertEquals("chat-one", shadowOf(actions[0].actionIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
-        assertEquals("one", shadowOf(actions[1].actionIntent).savedIntent.getStringExtra(CompletedAppActivity.EXTRA_RUN_ID))
-        assertEquals("app.one", shadowOf(actions[1].actionIntent).savedIntent.getStringExtra(CompletedAppActivity.EXTRA_PACKAGE))
-        assertNotEquals(completed.contentIntent, actions[1].actionIntent)
+        assertEquals(MainActivity.ACTION_OPEN_CONVERSATION_ID, shadowOf(completed.contentIntent).savedIntent.action)
+        assertEquals("one", shadowOf(actions[0].actionIntent).savedIntent.getStringExtra(CompletedAppActivity.EXTRA_RUN_ID))
+        assertEquals("app.one", shadowOf(actions[0].actionIntent).savedIntent.getStringExtra(CompletedAppActivity.EXTRA_PACKAGE))
+        assertNotEquals(completed.contentIntent, actions[0].actionIntent)
         assertEquals(MainActivity::class.java.name, shadowOf(completed.contentIntent).savedIntent.component?.className)
         assertEquals("chat-one", shadowOf(completed.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
-        assertEquals(AgentExecutionService.ACTION_REPLY, shadowOf(actions[2].actionIntent).savedIntent.action)
-        assertEquals(AgentExecutionService.REPLY_TEXT, actions[2].remoteInputs.single().resultKey)
+        assertEquals(AgentExecutionService.ACTION_REPLY, shadowOf(actions[1].actionIntent).savedIntent.action)
+        assertEquals(AgentExecutionService.REPLY_TEXT, actions[1].remoteInputs.single().resultKey)
         assertTrue(card("two").notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertNotEquals(AgentExecutionService.COMPLETION_CHANNEL, card("two").notification.channelId)
 
@@ -135,7 +135,7 @@ class TaskCompletionNotificationTest {
         assertEquals(id, card("off").id)
         assertNotEquals(AgentExecutionService.COMPLETION_CHANNEL, card("off").notification.channelId)
         assertTrue(card("off").notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
-        assertEquals(3, card("off").notification.actions.size)
+        assertEquals(2, card("off").notification.actions.size)
 
         setEnabled(true)
         val b = task("on")
@@ -209,9 +209,9 @@ class TaskCompletionNotificationTest {
         settleAlerts()
         val completed = manager.activeNotifications.single().notification
         assertEquals(service.getString(R.string.task_completion_notice_failed), completed.extras.getString(Notification.EXTRA_SUB_TEXT))
-        assertEquals(2, completed.actions.size)
-        assertEquals("chat-failed", shadowOf(completed.actions[0].actionIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
-        assertEquals(Notification.Action.SEMANTIC_ACTION_REPLY, completed.actions[1].semanticAction)
+        assertEquals(1, completed.actions.size)
+        assertEquals("chat-failed", shadowOf(completed.contentIntent).savedIntent.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
+        assertEquals(Notification.Action.SEMANTIC_ACTION_REPLY, completed.actions.single().semanticAction)
     }
 
     private fun task(id: String) = TaskNotificationState(id, "chat-$id", "Task $id", AgentOverlayStatus.Reasoning,

@@ -855,15 +855,7 @@ internal class AgentExecutionService : Service() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             }
             if (task != null && !completed) {
-                // 「打开会话」始终回到 PANG 的会话页；后台虚拟屏预览仍可点通知正文打开。
-                val openConversation = !task.conversationId.isNullOrBlank()
-                actions.add(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
-                    context.getString(if (openConversation) R.string.overlay_open_conversation else R.string.task_notice_view),
-                    when {
-                        openConversation -> conversationIntent(context, task.conversationId)
-                        task.targetPackage.isNullOrBlank() -> destination(context, task, id)
-                        else -> TaskPreviewActivity.pendingIntent(context, task, id)
-                    }).build())
+                // 预览里已有「打开会话」。运行时优先保留暂停/继续与停止，避免挤掉停止按钮。
                 actions.add(runAction(context, task.runId, id,
                     if (task.paused) ACTION_RESUME_RUN else ACTION_PAUSE_RUN,
                     if (task.paused) R.string.overlay_resume else R.string.overlay_pause,
@@ -871,21 +863,17 @@ internal class AgentExecutionService : Service() {
                 actions.add(runAction(context, task.runId, id, ACTION_STOP_RUN, R.string.overlay_stop_task, R.drawable.ic_assistant_stop))
             } else if (completed) {
                 if (pendingConfirm != null) {
-                    // 通知最多显示三个按钮：允许、不要、继续指令（点正文仍是打开会话）。允许要先解锁。
+                    // 关键确认独占两个操作位。点正文仍可进会话；允许仍须先解锁。
                     actions.add(fixedReplyAction(context, task, id, R.string.confirm_allow,
                         context.getString(R.string.confirm_reply_allow), requireUnlock = true))
                     actions.add(fixedReplyAction(context, task, id, R.string.confirm_deny,
                         context.getString(R.string.confirm_reply_deny), requireUnlock = false))
                 }
-                if (!task.conversationId.isNullOrBlank() && pendingConfirm == null) {
-                    actions.add(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_notification),
-                        context.getString(R.string.overlay_open_conversation), conversationIntent(context, task.conversationId)).build())
-                }
                 if (!task.targetPackage.isNullOrBlank() && pendingConfirm == null) {
                     actions.add(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_menu_view),
                         context.getString(R.string.background_open_app), destination(context, task, id)).build())
                 }
-                if (!task.conversationId.isNullOrBlank()) {
+                if (!task.conversationId.isNullOrBlank() && pendingConfirm == null) {
                     val replyIntent = Intent(context, AgentExecutionService::class.java).setAction(ACTION_REPLY)
                         .setData(Uri.Builder().scheme("eta-task").authority("reply").appendPath(task.runId).build())
                         .putExtra(EXTRA_RUN_ID, task.runId).putExtra(EXTRA_CONVERSATION_ID, task.conversationId)
@@ -907,12 +895,17 @@ internal class AgentExecutionService : Service() {
                 actions.add(Notification.Action.Builder(null, context.getString(R.string.execution_stop), stop).build())
             }
             actions.forEach { builder.addAction(it); publicBuilder.addAction(it) }
+            val plan = task?.plan?.takeIf { it.total > 0 }
+            if (task != null && !usesSystemTaskSurface() && !completed) {
+                val total = plan?.total ?: 100
+                builder.setProgress(total, plan?.current?.coerceIn(0, total) ?: 0, progressing && plan == null)
+            }
             if (task != null && usesSystemTaskSurface()) {
-                val total = task.plan?.total ?: maxOf(100, (task.step ?: 0) + 1)
-                val current = if (completed) total else task.plan?.current ?: task.step?.coerceAtLeast(0) ?: 0
+                val total = plan?.total ?: 100
+                val current = if (completed) total else plan?.current?.coerceIn(0, total) ?: 0
                 val short = planShortText(task, completed) ?: shortText(context, task.status, completed)
                 // 样式对象只能挂在一个 Builder 上，正文和公开版各建一个。
-                fun progress() = Notification.ProgressStyle().setProgressIndeterminate(progressing)
+                fun progress() = Notification.ProgressStyle().setProgressIndeterminate(progressing && plan == null)
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(total))).setProgress(current)
                 builder.setStyle(progress()).setShortCriticalText(short)
                 publicBuilder.setStyle(progress()).setShortCriticalText(short)

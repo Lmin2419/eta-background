@@ -63,27 +63,31 @@ class Stage81NotificationTest {
         }
     }
 
-    @Test fun allCompletedOutcomesOpenTheConversationAndKeepThreeIndependentActions() {
+    @Test fun allCompletedOutcomesKeepThreeDestinationsWithTwoButtons() {
         for (status in listOf(AgentOverlayStatus.ResultReady, AgentOverlayStatus.RunFailed, AgentOverlayStatus.Stopped)) {
             val n = notification(task(status = status))
             val body = shadowOf(n.contentIntent).savedIntent
             assertEquals(MainActivity::class.java.name, body.component?.className)
             assertEquals(MainActivity.ACTION_OPEN_CONVERSATION_ID, body.action)
             assertEquals("chat-1", body.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
-            assertEquals(3, n.actions.size)
-            assertEquals(n.contentIntent, n.actions[0].actionIntent)
-            val app = shadowOf(n.actions[1].actionIntent).savedIntent
+            assertEquals(2, n.actions.size)
+            assertFalse(n.contentIntent == n.actions[0].actionIntent)
+            val app = shadowOf(n.actions[0].actionIntent).savedIntent
             assertEquals(CompletedAppActivity::class.java.name, app.component?.className)
             assertEquals("run", app.getStringExtra(CompletedAppActivity.EXTRA_RUN_ID))
             assertEquals("app.finished", app.getStringExtra(CompletedAppActivity.EXTRA_PACKAGE))
-            assertEquals(AgentExecutionService.ACTION_REPLY, shadowOf(n.actions[2].actionIntent).savedIntent.action)
-            assertEquals(AgentExecutionService.REPLY_TEXT, n.actions[2].remoteInputs.single().resultKey)
+            assertEquals(AgentExecutionService.ACTION_REPLY, shadowOf(n.actions[1].actionIntent).savedIntent.action)
+            assertEquals(AgentExecutionService.REPLY_TEXT, n.actions[1].remoteInputs.single().resultKey)
         }
     }
-    @Test fun runningWithConversationPreviewsFromBodyButOpenConversationActionOpensChat() {
+    @Test fun runningWithConversationPreviewsFromBodyAndKeepsTaskScopedActions() {
         val n = notification(task(completed = false, status = AgentOverlayStatus.Reasoning))
         assertEquals(TaskPreviewActivity::class.java.name, shadowOf(n.contentIntent).savedIntent.component?.className)
-        val open = shadowOf(n.actions[0].actionIntent).savedIntent
+        assertEquals(listOf(AgentExecutionService.ACTION_PAUSE_RUN, AgentExecutionService.ACTION_STOP_RUN),
+            n.actions.map { shadowOf(it.actionIntent).savedIntent.action })
+        assertTrue(n.actions.all { shadowOf(it.actionIntent).savedIntent.getStringExtra("run_id") == "run" })
+        val plain = notification(task(completed = false, target = null, status = AgentOverlayStatus.Reasoning))
+        val open = shadowOf(plain.contentIntent).savedIntent
         assertEquals(MainActivity::class.java.name, open.component?.className)
         assertEquals(MainActivity.ACTION_OPEN_CONVERSATION_ID, open.action)
         assertEquals("chat-1", open.getStringExtra(MainActivity.EXTRA_CONVERSATION_ID))
@@ -133,7 +137,7 @@ class Stage81NotificationTest {
     @Test fun lockScreenCopyKeepsLabelledButtonsAndProgress() {
         val running = task(completed = false, status = AgentOverlayStatus.Reasoning).copy(title = "给妈妈转账",
             plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(2, 5, "打开银行"))
-        val labels = listOf(R.string.overlay_open_conversation, R.string.overlay_pause, R.string.overlay_stop_task).map(context::getString)
+        val labels = listOf(R.string.overlay_pause, R.string.overlay_stop_task).map(context::getString)
         val unlocked = notification(running)
         assertEquals(Notification.VISIBILITY_PRIVATE, unlocked.visibility)
         assertEquals(labels, unlocked.actions.map { it.title.toString() })
