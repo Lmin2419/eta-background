@@ -132,11 +132,11 @@ internal fun CharacterLibraryScreen(
         when {
             store.busy && store.characters.isEmpty() -> {
                 item(key = "loading") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding),
+                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding).onSizeChanged { rowWidthPx = it.width },
                         horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing)) {
-                        repeat(2) {
+                        repeat(columns) {
                             Column(Modifier.weight(1f)) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(.8f)
+                                Box(Modifier.fillMaxWidth().aspectRatio(CharacterPortraitAspect)
                                     .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceSunken,
                                         io.github.mangi.eta.ui.theme.EtaTheme.shapes.radiusLg))
                                 io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 1)
