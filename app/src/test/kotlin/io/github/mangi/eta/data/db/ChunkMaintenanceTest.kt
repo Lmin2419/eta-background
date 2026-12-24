@@ -24,6 +24,43 @@ class ChunkMaintenanceTest {
         Assert.assertFalse(plan.toString(), plan.any { it.contains("MULTI-INDEX OR") })
     }
 
+    @Test fun timeSliceResumesBeyondFirstBatchAndStopsAfterLastOwner() = runBlocking {
+        val dao = EtaDatabase.get(RuntimeEnvironment.getApplication()).runtimeRunDao()
+        repeat(70) { dao.insertTextChunk(AgentTextChunkEntity("runtime_results", "lost", "content", it, "x")) }
+        val sql = EtaDatabase.get(RuntimeEnvironment.getApplication()).openHelper.writableDatabase
+        var cursor = 0L
+        var now = 0L
+        val remaining = mutableListOf<Int>()
+        do {
+            var writes = 0
+            val more = ChunkMaintenance.runSlice(sql, cursor, clock = { now }, pause = { now += 401 }) {
+                writes++
+                cursor = it
+            }
+            Assert.assertEquals(1, writes)
+            remaining.add(dao.textChunks("runtime_results", "lost", "content", 100, 0).size)
+            Assert.assertEquals(cursor != 0L, more)
+            check(remaining.size <= 4)
+        } while (more)
+        Assert.assertEquals(listOf(38, 6, 0, 0), remaining)
+    }
+
+    @Test fun cancelledSliceSavesTheLastCompletedPage() = runBlocking {
+        val db = EtaDatabase.get(RuntimeEnvironment.getApplication())
+        val dao = db.runtimeRunDao()
+        repeat(70) { dao.insertTextChunk(AgentTextChunkEntity("runtime_results", "lost", "content", it, "x")) }
+        var saved = 0L
+        val sql = db.openHelper.writableDatabase
+        try {
+            ChunkMaintenance.runSlice(sql, 0, clock = { 0L },
+                pause = { throw kotlinx.coroutines.CancellationException("test") }) { saved = it }
+            Assert.fail("Cancellation must propagate")
+        } catch (_: kotlinx.coroutines.CancellationException) {
+            Assert.assertTrue(saved > 0L)
+            Assert.assertEquals(38, dao.textChunks("runtime_results", "lost", "content", 100, 0).size)
+        }
+    }
+
     @Test fun pendingAndUnknownOwnersSurvive() = runBlocking {
         val db = EtaDatabase.get(RuntimeEnvironment.getApplication())
         val dao = db.runtimeRunDao()

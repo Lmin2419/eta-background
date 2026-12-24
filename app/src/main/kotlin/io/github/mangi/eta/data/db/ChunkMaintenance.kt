@@ -30,6 +30,30 @@ internal object ChunkMaintenance {
     internal val deleteSql = "DELETE FROM agent_text_chunks NOT INDEXED " +
         "WHERE rowid > ? AND rowid <= ? AND ($stale)"
 
+    // Return true only when the idle job still has work. No periodic scan at EOF.
+    suspend fun runSlice(
+        db: SupportSQLiteDatabase,
+        start: Long,
+        clock: () -> Long = SystemClock::elapsedRealtime,
+        pause: suspend () -> Unit = { delay(8) },
+        save: (Long) -> Unit,
+    ): Boolean {
+        var cursor = start
+        val deadline = clock() + 400L
+        try {
+            while (clock() < deadline) {
+                currentCoroutineContext().ensureActive()
+                val page = sweep(db, cursor)
+                cursor = page ?: 0L
+                if (page == null) return false
+                pause()
+            }
+            return true
+        } finally {
+            save(cursor)
+        }
+    }
+
     fun sweep(db: SupportSQLiteDatabase, cursor: Long): Long? {
         // Bound the scan, not just the number of deleted rows. No payload crosses the cursor.
         val end = db.query("SELECT max(rowid) FROM (SELECT rowid FROM agent_text_chunks " +
@@ -47,28 +71,31 @@ internal class OrphanChunkJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         if (StartupGuard.safeMode) return false
         work = CoroutineScope(Dispatchers.IO).launch {
+            var more = false
             try {
                 val prefs = getSharedPreferences("chunk-maintenance", MODE_PRIVATE)
                 val db = EtaDatabase.get(applicationContext).openHelper.writableDatabase
-                val until = SystemClock.elapsedRealtime() + 400
-                var position = prefs.getLong("cursor", 0)
-                while (isActive && SystemClock.elapsedRealtime() < until) {
-                    val next = ChunkMaintenance.sweep(db, position)
-                    position = next ?: 0
-                    if (next == null) break
-                    delay(8)
+                more = ChunkMaintenance.runSlice(db, prefs.getLong("cursor", 0L)) { cursor ->
+                    prefs.edit().putLong("cursor", cursor).apply()
                 }
-                prefs.edit().putLong("cursor",position).apply()
             } catch (_: android.database.sqlite.SQLiteException) {
                 android.util.Log.w("EtaMaintenance", "Storage unavailable")
             } finally {
-                withContext(Dispatchers.Main) { jobFinished(params,false) }
+                val owner = coroutineContext.job
+                withContext(Dispatchers.Main) {
+                    if (work === owner) {
+                        work = null
+                        jobFinished(params, more)
+                    }
+                }
             }
         }
         return true
     }
     override fun onStopJob(params: JobParameters): Boolean {
         work?.cancel()
-        return false
+        work = null
+        return params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_CHARGING ||
+            params.stopReason == JobParameters.STOP_REASON_CONSTRAINT_DEVICE_IDLE
     }
 }
