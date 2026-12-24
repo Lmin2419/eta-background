@@ -150,3 +150,10 @@
 - [实测](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540980) 第 1 轮 Home、浏览器、终端结束均为 1 个窗口。第二轮浏览器未确认退出。种子 361 在 95 秒 ADB 掉线，362 还未执行即终止。保留原种子和测试失败，在下一种子开始前检查连接，掉线仅为后续种子从无用户数据快照另起设备。短跑、异常退出、未执行仍红，不重放。
 - 乱点限应用内触摸，屏蔽全局按键及应用切换。五分钟由宿主计时。bash -n、10 个种子及超时检查通过，实际矩阵待云端。无越界。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A7-evidence 保存云端基准失败位置和阶段 — 部分
+
+- 提交 [6b876da](https://github.com/Lmin2419/eta-background/commit/6b876dab5039a7bf5d1d1f29a12f76d776ce5fdc)
+- [前次](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270745979) connectedBenchmarkAndroidTest 失败，仅返回已销毁机器的 HTML 路径，不能确认夹具、进程、页面或系统原因。失败时现在收集 JUnit 异常类型、源码位置和预定义阶段，无页面数据，测试仍失败退出。
+- bash -n、合成 JUnit 解析并移除任意消息内容通过。没有生成可交付 B 线的实测规则，没有报告性能提升。无越界。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
