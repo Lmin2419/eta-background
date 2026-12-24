@@ -12,3 +12,10 @@
 - 同一离线夹具分两台独立 AVD。shell 仅用可调试测试包内部暂存，经设备本地管道交给 uid 2000，原部署配对完整。六步截图、按阶段累计的脱敏事件、桌面控制组，观察器/桌面原因需看运行结果，未改引擎。
 - YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A3 真窗口假任务、外部点按与转屏录像 — 部分
+
+- 提交 [514dcbe](https://github.com/Lmin2419/eta-background/commit/514dcbee6bc2c55de4eff27149a6b308e9905418)
+- 新增 androidTest 仪器启动产品 DesktopCapsuleWindow，检查开合、边界、外部可点击和结束 500ms 移除，三种屏宽采集截图和帧。使用普通浮层与合成孔几何，不等于系统无障碍层。未实证三星、面积单调、连通和全屏隐藏。
+- YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
