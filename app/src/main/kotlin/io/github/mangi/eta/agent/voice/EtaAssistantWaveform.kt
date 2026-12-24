@@ -41,7 +41,7 @@ internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier:
     val started by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val still = motion.reduceMotion || !started.isAtLeast(Lifecycle.State.STARTED)
     val period = motion.voiceColumnNanos
-    val collapse = androidx.compose.animation.core.animateFloatAsState(if (listening) 0f else 1f, motion.morph(), label = "wave-ring")
+    val collapse = androidx.compose.animation.core.animateFloatAsState(if (listening) 0f else 1f, motion.unfold(!listening), label = "wave-ring")
     val folded by remember { androidx.compose.runtime.derivedStateOf { collapse.value >= .999f } }
     val mixed by remember { androidx.compose.runtime.derivedStateOf { collapse.value >= .8f } }
     Box(modifier, contentAlignment = Alignment.Center) {

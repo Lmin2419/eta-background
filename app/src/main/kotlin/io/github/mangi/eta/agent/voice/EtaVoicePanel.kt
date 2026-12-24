@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -186,7 +185,7 @@ internal fun EtaVoicePanel(
         if (!contentVisible || exitRequested) return@LaunchedEffect
         coroutineScope {
             launch { entryAlpha.animateTo(1f, tween(motion.short, easing = motion.standard)) }
-            launch { entryProgress.animateTo(1f, motion.morph()) }
+            launch { entryProgress.animateTo(1f, motion.unfold()) }
         }
         // 焦点会主动唤起 IME；必须等面板停稳、光也走完，不能在还在动时交出输入焦点。
         snapshotFlow { entranceDone }.first { it }
@@ -366,8 +365,7 @@ private fun BoxScope.AssistantPanel(
     val animatedHeightPx = height.value
     LaunchedEffect(targetHeightPx, draggedHeightPx == null, settleSequence) {
         if (draggedHeightPx != null) return@LaunchedEffect
-        height.animateTo(targetHeightPx, if (motion.reduceMotion) androidx.compose.animation.core.snap()
-            else spring(dampingRatio = motion.dampingRatio, stiffness = motion.stiffness))
+        height.animateTo(targetHeightPx, motion.unfold(targetHeightPx >= height.value))
     }
     val messageRevealProgress = animateFloatAsState(
         targetValue = if (hasMessages) 1f else 0f,
@@ -616,9 +614,28 @@ private fun BoxScope.AssistantPanel(
     }
 
     val messageRevealOffsetPx = with(density) { if (motion.reduceMotion) 0f else 8.dp.toPx() }
-    // 输入条是半径 28 的胶囊，离面板边 8dp，外圈正好 36：两条圆弧同心。
-    val sheetShape = EtaTheme.shapes.radiusWindow
+    // 四个状态始终保留同一个表面和输入焦点。听写时居中收拢，开始思考后让出阅读宽度。
+    val sheetShape = EtaTheme.shapes.radiusXl
     val colors = EtaTheme.colors
+    val listening = speech.active && !hasMessages
+    val thinking = state.phase == EtaVoicePhase.PROCESSING
+    val margin by animateDpAsState(
+        when {
+            listening -> 20.dp
+            thinking -> 12.dp
+            hasMessages -> 8.dp
+            else -> 14.dp
+        },
+        motion.unfold(!listening), label = "voice_sheet_margin",
+    )
+    val rim by animateColorAsState(
+        when {
+            speech.active -> colors.aurora.rose.copy(alpha = .44f)
+            thinking -> colors.attention.copy(alpha = .32f)
+            else -> colors.outline
+        },
+        tween(motion.attentionWashMillis, easing = motion.standard), label = "voice_sheet_edge",
+    )
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -626,12 +643,12 @@ private fun BoxScope.AssistantPanel(
             .onSizeChanged { onPanelMeasured(it.height) }
             // IME 已由系统逐帧插值；布局阶段直接消费，避免组合阶段旧值或二次动画造成追赶。
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
-            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .padding(horizontal = margin, vertical = 8.dp)
             .offset(y = with(density) { sheetTranslationPx.toDp() })
             .etaElevation(EtaElevation.E3, sheetShape)
             .clip(sheetShape)
             .background(colors.surfaceRaised)
-            .border(0.75.dp, colors.outline, sheetShape)
+            .border(0.75.dp, rim, sheetShape)
             // 点到面板的留白不算点在外面，不能把面板关掉。
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
