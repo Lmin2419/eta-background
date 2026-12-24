@@ -26,3 +26,10 @@
 - 从 PageCrawlTest 提取路由及本地合成数据，至少 57 帧，穿插系统深色、大字、旋转、折叠分辨率。只在 androidTest 注册驱动。尚未逐一断言草稿、面板、滚动恢复，侧栏手势与机型差异需核对。
 - YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A5 旧包原地覆盖和进程丢失后的数据核对 — 部分
+
+- 提交 [3635df5](https://github.com/Lmin2419/eta-background/commit/3635df5eed3d35a696b10021a9fb2b3417b5032b)
+- 旧包只读固定 20dcd8c（2026111657），两包复用同一 runner 调试签名。合成两条会话、角色、禁用计划、服务商 ID 和设置，覆盖后与杀后台进程后两次检查。修正 A1 云端条件变量。旧包驱动二进制兼容性未验，未覆盖流式回答/活动任务中断、面板和幽灵通知。
+- YAML、Python 编译与 bash -n 通过，无跨线。仅 Actions 执行设备测试，实际报告待核验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
