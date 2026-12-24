@@ -75,7 +75,13 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val ringBreathMillis: Int get() = 2_600
     val auroraMillis: Int get() = 2_400
 
+    /** Shared bounds to a page, about 370 ms in, 260 ms out. */
+    fun sharedPage(open: Boolean) = springOrSnap<Float>(1f, if (open) MorphStiffness else PageReturn)
+    val bodyDelayFraction get() = 60f / 370f
+    val pageOpenMillis get() = if (reduceMotion) 0 else 370
+
     companion object {
+        const val PageReturn = 1000f
         val Default = EtaMotion()
         const val FollowDamping = 0.86f
         const val FollowStiffness = 420f

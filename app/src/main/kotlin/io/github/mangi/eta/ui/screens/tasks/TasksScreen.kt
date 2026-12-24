@@ -137,12 +137,13 @@ private fun DesktopRunningTaskCard(title: String, onOpen: () -> Unit) {
 @Composable
 internal fun ActiveTaskCard(task: TaskNotificationState, visible: Boolean, onConversation: (String) -> Unit) {
     val context = LocalContext.current
+    val source = io.github.mangi.eta.ui.navigation.rememberFlightSource(task.runId)
     val status = task.toTaskVisualStatus()
     val paused = task.paused || status == TaskVisualStatus.Paused
     val accessibleSummary = taskAccessibilitySummary(task)
     var confirmStop by remember(task.runId) { mutableStateOf(false) }
     val background = TaskPreviewRegistry.isBackground(task.runId)
-    EtaCard(Modifier.fillMaxWidth().then(if (status == TaskVisualStatus.Attention)
+    EtaCard(Modifier.onGloballyPositioned { source.coords = it }.fillMaxWidth().then(if (status == TaskVisualStatus.Attention)
         Modifier.border(1.5.dp, EtaTheme.colors.attention, EtaTheme.shapes.radiusMd) else Modifier), insideMargin = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (LocalDensity.current.fontScale < 1.5f) Row(Modifier.clearAndSetSemantics { contentDescription = accessibleSummary }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,7 +166,7 @@ internal fun ActiveTaskCard(task: TaskNotificationState, visible: Boolean, onCon
                         color = EtaTheme.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         EtaButton(stringResource(R.string.eta_task_view), {
-                            if (background) openTaskPreview(context, task) else task.conversationId?.let(onConversation)
+                            if (background) openTaskPreview(context, task) else task.conversationId?.let { source.open(it, task.title); onConversation(it) }
                         }, size = EtaButtonSize.Small, enabled = background || task.conversationId != null)
                         EtaButton(stringResource(if (paused) R.string.overlay_resume else R.string.overlay_pause), {
                             taskAction(task, if (paused) AgentExecutionService.ACTION_RESUME_RUN else AgentExecutionService.ACTION_PAUSE_RUN)
@@ -202,8 +203,9 @@ internal fun CompletedTaskRow(task: CompletedTaskUi, onConversation: (String) ->
             }.getOrNull() }
         }
     }
-    Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).clickable(enabled = task.conversationId != null || task.archiveConversationKey != null) {
-        if (task.conversationId != null) onConversation(task.conversationId)
+    val source = io.github.mangi.eta.ui.navigation.rememberFlightSource(task.conversationId)
+    Row(Modifier.onGloballyPositioned { source.coords = it }.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).clickable(enabled = task.conversationId != null || task.archiveConversationKey != null) {
+        if (task.conversationId != null) { source.open(task.conversationId, task.title); onConversation(task.conversationId) }
         else if (task.archiveSource != null && task.archiveConversationKey != null) onArchivedConversation(task.archiveSource, task.archiveConversationKey)
     }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatusRing(task.status)

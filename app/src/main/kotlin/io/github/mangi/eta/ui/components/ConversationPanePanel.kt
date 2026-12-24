@@ -430,6 +430,7 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val colors = EtaTheme.colors
     val preset = LocalAppearanceSettings.current.themePreset
+    val source = io.github.mangi.eta.ui.navigation.rememberFlightSource(conversation.id)
     val title = conversation.title.ifBlank { conversation.preview }
     val markedTitle = remember(title, query, colors.accent) { buildAnnotatedString {
         append(title)
@@ -444,8 +445,8 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusMd)
         .semantics { this.selected = selected; if (selecting) role = Role.Checkbox }
         .background(background)
-        .onGloballyPositioned { bounds = it.boundsInWindow() }
-        .etaTouchScale().combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
+        .onGloballyPositioned { source.coords = it; bounds = it.boundsInWindow() }
+        .etaTouchScale().combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (selecting) ConversationSelectionMarker(selected)
         else if (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {

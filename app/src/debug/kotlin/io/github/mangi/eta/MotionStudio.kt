@@ -1,5 +1,7 @@
 package io.github.mangi.eta
 
+import androidx.compose.ui.graphics.graphicsLayer
+import io.github.mangi.eta.ui.navigation.rowFrame
 import android.os.Bundle
 import android.widget.SeekBar
 import androidx.activity.ComponentActivity
@@ -50,6 +52,11 @@ internal class Scene(
 }
 
 internal val scenes = listOf(
+    Scene("conversation") { p ->
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            rowFrame(androidx.compose.ui.geometry.Rect(16f, size.height * .6f, size.width - 16f, size.height * .85f), p())
+        }.background(EtaTheme.colors.userBubble, RoundedCornerShape(12.dp)))
+    },
     Scene("press", 1f, EtaMotion.PressDownStiffness) { p ->
         Box(Modifier.size(96.dp, 48.dp).pressSurface { 1f + (EtaMotion.PressScale - 1f) * p() }
             .background(EtaTheme.colors.primaryButton, RoundedCornerShape(24.dp)))

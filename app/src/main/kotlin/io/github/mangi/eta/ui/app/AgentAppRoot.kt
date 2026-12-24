@@ -1097,6 +1097,15 @@ fun AgentAppRoot(
     androidx.compose.runtime.CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalEtaChrome provides chatChrome,
         io.github.mangi.eta.ui.components.LocalMessageSelection provides messageSelection) {
     // 所有路由的页面内容只定义一次：整页导航与玻璃窗口里的导航共用。
+    val routeMotion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+    val routeCanvas = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas
+    val portraitTransition = remember(routeMotion, routeCanvas) {
+        if (routeMotion.reduceMotion) null else top.yukonga.miuix.kmp.nav.transition.NavTransitions.expansion(
+            containerColor = routeCanvas,
+            motion = top.yukonga.miuix.kmp.nav.transition.NavMotion(
+                programmatic = top.yukonga.miuix.kmp.nav.transition.NavSettleSpec.Tween(routeMotion.pageOpenMillis, routeMotion.pageEasing)
+            ))
+    }
     val appEntries: top.yukonga.miuix.kmp.nav.core.NavEntryBuilder.() -> Unit = {
             entry<AppRoute.Home>(swipeDismiss = swipeDismiss) {
                 // 放在首页内容之前注册：侧栏、任务面板、多选、看图这些后注册的返回处理优先。
@@ -1114,6 +1123,7 @@ fun AgentAppRoot(
                 }
                 io.github.mangi.eta.ui.navigation.EtaLevelHost(
                     deep = !showHub,
+                    destination = selectedId, captureRows = true,
                     backState = chatBackState,
                     previewBack = backShowsHub,
                     topColor = io.github.mangi.eta.ui.theme.EtaTheme.colors.canvas,
@@ -1432,7 +1442,7 @@ fun AgentAppRoot(
                 }
                 CharacterLibraryScreen(characterStore, { if (navigator.current() == AppRoute.Characters) pushRoute(it) }, ::popRoute)
             }
-            entry<AppRoute.CharacterDetail>(swipeDismiss = swipeDismiss) { route ->
+            entry<AppRoute.CharacterDetail>(transition = portraitTransition, swipeDismiss = swipeDismiss) { route ->
                 LaunchedEffect(route.characterId, navigator.current() == route) {
                     if (navigator.current() == route) characterStore.loadDetail(route.characterId)
                 }

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
@@ -187,7 +188,7 @@ internal fun CharacterLibraryScreen(
                             profile = profile,
                             onClick = { if (!store.busy) onNavigate(AppRoute.CharacterDetail(profile.id)) },
                             onToggleFavorite = { store.toggleFavorite(profile.id) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).navTransitionSource(AppRoute.CharacterDetail(profile.id)),
                         )
                     }
                 }
