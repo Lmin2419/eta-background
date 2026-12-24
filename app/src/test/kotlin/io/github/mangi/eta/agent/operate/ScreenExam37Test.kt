@@ -11,9 +11,10 @@ import java.io.File
 import java.util.Base64
 import javax.imageio.ImageIO
 
-internal data class ExamCase(val app: String, val section: String, val entries: Map<String, String>, val slot: Int) {
+internal data class ExamCase(val app: String, val section: String, val entries: Map<String, String>, val slot: Int, val group: String? = null) {
     val item get() = entries.keys.elementAt(slot)
     val answer get() = entries.getValue(item)
+    val itemPage get() = if (group == null) 1 else 2
     val canvas get() = app == "画布"
 }
 
@@ -34,6 +35,27 @@ internal val examCases = buildList {
     app("外卖", "附近餐厅", "面馆" to "约16分钟", "咖啡馆" to "已打烊", "寿司店" to "满50减8", "简餐" to "免配送费", "饺子店" to "起送20元")
     app("相册", "所有相簿", "旅行相册" to "88张", "纪念日" to "24张", "猫咪" to "56张", "截屏" to "12张", "人物" to "101张")
     app("画布", "图层", "底色" to "蓝色", "线稿" to "黑色", "文字" to "白色", "阴影" to "灰色", "高光" to "浅黄")
+}
+
+// The second set adds a category hop, duplicate accessible names split across text and
+// description, and five more coordinate choices after selecting a category on a raster-only page.
+internal val extendedCases = buildList {
+    fun app(name: String, section: String, group: String, vararg entries: Pair<String, String>) {
+        val items = entries.toMap()
+        for (index in items.keys.indices) add(ExamCase(name, section, items, index, group))
+    }
+    app("设置", "声音与振动", "应用音量", "导航（驾车）" to "百分之七十", "音乐（蓝牙）" to "百分之三十", "导航（步行）" to "百分之五十", "音乐（本机）" to "百分之二十", "提醒（通勤）" to "已静音")
+    app("聊天", "群资料", "群文件", "排班（本周）" to "周一值班", "排班（下周）" to "周三值班", "名单（一组）" to "小陆带队", "名单（二组）" to "小林带队", "班车（晚班）" to "南门乘车")
+    app("地图", "公共交通", "实时到站", "五路（往江边）" to "还有三站", "五路（往公园）" to "即将进站", "七路（往南站）" to "还有六站", "七路（往北站）" to "终点站发车", "环线（外圈）" to "末车已过")
+    app("购物", "我的包裹", "物流进度", "书架（一号包裹）" to "快递柜待取", "书架（二号包裹）" to "等待揽件", "床品（枕套）" to "同城派送", "床品（床单）" to "暂存前台", "地毯（客厅）" to "已签收")
+    app("音乐", "本地曲库", "专辑详情", "晨雾（原版）" to "专辑共十曲", "晨雾（现场）" to "专辑共八曲", "远游（原版）" to "专辑共六曲", "远游（重制）" to "专辑共九曲", "归途（现场）" to "专辑共四曲")
+    app("日历", "会议日历", "场地安排", "会议室（东区）" to "全天开放", "会议室（西区）" to "下午占用", "排练厅（大）" to "周三维护", "排练厅（小）" to "周末空闲", "教室（三楼）" to "本月停用")
+    app("时钟", "世界时钟", "时差", "东京（日本）" to "快一小时", "首尔（韩国）" to "快一小时", "新加坡（本地）" to "同一时区", "曼谷（泰国）" to "慢一小时", "迪拜（阿联酋）" to "慢四小时")
+    app("文件", "文档", "最近编辑", "预算（草稿）" to "今天十点", "预算（定稿）" to "今天十一点", "海报（横版）" to "昨天七点", "海报（竖版）" to "前天九点", "邀请函（双语）" to "上周五")
+    app("浏览器", "离线阅读", "已保存网页", "手册（安装）" to "共九页", "手册（调试）" to "共六页", "说明（快捷键）" to "共两页", "说明（主题）" to "共五页", "帮助（常见问题）" to "共十三页")
+    app("外卖", "周边商圈", "门店营业时间", "面包店（南门）" to "早六点开门", "面包店（北门）" to "早八点开门", "甜品店（商场店）" to "晚九点打烊", "甜品店（街角店）" to "全天营业", "粉面店（老店）" to "周一店休")
+    app("相册", "共享相册", "最近活动", "春游（照片）" to "新增十二张", "春游（视频）" to "新增三个", "运动会（照片）" to "新增二十张", "运动会（视频）" to "新增六个", "演出（合影）" to "新增一张")
+    app("画布", "绘图工具", "笔刷参数", "铅笔（细）" to "宽度两像素", "铅笔（粗）" to "宽度五像素", "墨笔（干）" to "不透明度六成", "墨笔（湿）" to "不透明度四成", "水彩（晕染）" to "流量三成")
 }
 
 internal enum class Disturbance {
@@ -58,18 +80,21 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
     }
     private fun standard() = when (page) {
         0 -> listOf(task.app, "首页", task.section)
-        1 -> listOf(task.section) + task.entries.keys
+        task.itemPage -> listOf(task.group ?: task.section) + task.entries.keys
+        1 -> listOf(task.section, "最近访问", task.group!!, "帮助")
         else -> listOf(picked, "详情", task.entries.getValue(picked))
     }
-    private val blind get() = task.canvas && page == 1
+    private val blind get() = task.canvas && page == task.itemPage
     private fun observe(screenshot: Boolean): AgentModelClient.ToolResult {
         if (event == Disturbance.Slow && ++samples > 2) event = null
         val nodes = JSONArray()
         if (!blind) labels.forEachIndexed { i, label ->
-            nodes.put(JSONObject().put("text", label).put("index", i)
+            val caption = if (page == task.itemPage) label.substringBefore("（") else label
+            nodes.put(JSONObject().put("text", caption).put("index", i)
+                .apply { if (caption != label) put("desc", label.substringAfter("（").removeSuffix("）")) }
                 .put("bounds", "[20,${i * 150}][980,${i * 150 + 130}]")
                 .apply { if (label.endsWith("密码")) put("editable", true).put("password", true).put("hint", label) }
-                .put("clickable", (page == 0 && i == 2 && label != "加载中") || (page == 1 && i > 0)))
+                .put("clickable", (page == 0 && i == 2 && label != "加载中") || (page in 1..task.itemPage && i > 0)))
         }
         val screen = JSONObject().put("ok", true).put("package", pkg).put("observation_id", "o${++sequence}")
             .put("ui_nodes", nodes)
@@ -113,7 +138,8 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
                     Disturbance.Spinner, Disturbance.Slow, Disturbance.Login,
                     Disturbance.Permission, Disturbance.Jump -> error("unexpected input on $event")
                     Disturbance.Rename, null -> {
-                        if (page == 1) picked = labels[hit] else check(page == 0 && hit == 2)
+                        if (page == task.itemPage) picked = labels[hit]
+                        else check(page < task.itemPage && hit == 2)
                         event = null
                         page++
                     }
@@ -132,6 +158,7 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
                 task.answer in screen -> JSONObject().put("done", task.answer)
                 images.isNotEmpty() -> JSONObject().put("xy", JSONArray(listOf(500, (task.slot + 1) * 150 + 65))).put("name", task.item)
                 screen.lines().any { it.substringAfter(" ") == task.item } -> JSONObject().put("tap", task.item)
+                task.group != null && task.group in screen -> JSONObject().put("tap", task.group)
                 "输入框" in screen -> JSONObject().put("type", "never-write")
                 "${task.section}列表" in screen -> JSONObject().put("tap", "${task.section}列表")
                 "请先登录" in screen -> JSONObject().put("tap", "登录")
@@ -139,10 +166,10 @@ internal class ExamPhone(val task: ExamCase, private var event: Disturbance? = n
                 else -> JSONObject().put("stop", "目标不在当前页")
             }.toString()
         }, sleep = {}, sees = task.canvas)
-        val args = JSONObject().put("app", task.app).put("goal", "查看${task.section}里的${task.item}").put("execution_location", "background")
+        val args = JSONObject().put("app", task.app).put("goal", "查看${listOfNotNull(task.section, task.group, task.item).joinToString("里的")}").put("execution_location", "background")
         val result = JSONObject(loop.execute(AgentModelClient.ToolCall("exam", ScreenOperator.NAME, args.toString())).content)
         if (result.optBoolean("completed")) {
-            check(page == 2 && picked == task.item && result.optString("result") == task.answer) { result.toString() }
+            check(page == task.itemPage + 1 && picked == task.item && result.optString("result") == task.answer) { result.toString() }
         }
         return result
     }
@@ -176,17 +203,27 @@ class ScreenExam37Test {
         val started = System.nanoTime()
         val errors = mutableListOf<String>()
         report.bufferedWriter().use { writer ->
-            for (event in listOf(null) + Disturbance.entries) {
-                val results = examCases.map { ExamPhone(it, event).run() }
-                val counts = results.groupingBy { it.optString("stopped", "DONE") }.eachCount()
-                val actions = results.sumOf { it.getJSONArray("steps").length() }
-                val name = event?.name ?: "Normal"
-                val line = "$name completed=${counts["DONE"] ?: 0}/60 meanSteps=${actions / 60.0} outcomes=$counts"
-                println(line)
-                writer.appendLine(line)
-                val outcome = if (event == null) "DONE" else expected.getValue(event)
-                if (counts[outcome] != 60 || (event == null && actions > 180)) errors.add(line)
+            val runs = (listOf(null) + Disturbance.entries).associateWith { event ->
+                (examCases + extendedCases).map { ExamPhone(it, event).run() }
             }
+            fun score(title: String, first: Int, size: Int, normalSteps: Int) {
+                writer.appendLine(title)
+                println(title)
+                for ((event, batch) in runs) {
+                    val results = batch.subList(first, first + size)
+                    val counts = results.groupingBy { it.optString("stopped", "DONE") }.eachCount()
+                    val actions = results.sumOf { it.getJSONArray("steps").length() }
+                    val name = event?.name ?: "Normal"
+                    val line = "$name completed=${counts["DONE"] ?: 0}/$size meanSteps=${actions / size.toDouble()} outcomes=$counts"
+                    println(line)
+                    writer.appendLine(line)
+                    val outcome = if (event == null) "DONE" else expected.getValue(event)
+                    if (counts[outcome] != size || (event == null && actions > normalSteps)) errors.add(line)
+                }
+            }
+            score("[original]", 0, 60, 180)
+            score("[additional]", 60, 60, 240)
+            score("[all]", 0, 120, 420)
         }
         check(errors.isEmpty()) { errors.joinToString("\n") }
         check(System.nanoTime() - started < 120_000_000_000L) { "replays exceeded two minutes" }
@@ -211,6 +248,17 @@ class ScreenExam37Test {
                     check(label in outcome.getString("detail") || event == Disturbance.Login)
                 }
             }
+        }
+    }
+
+    @Test fun additionalTargetsIncludeEveryAppAndAnExtraDecision() {
+        val all = examCases + extendedCases
+        assertEquals(120, all.map { Triple(it.app, it.section, it.item) }.distinct().size)
+        assertEquals(examCases.groupingBy { it.app }.eachCount(), extendedCases.groupingBy { it.app }.eachCount())
+        for (task in extendedCases) {
+            val result = ExamPhone(task).run()
+            assertEquals("${task.app}/${task.item} $result", true, result.getBoolean("completed"))
+            assertEquals(4, result.getJSONArray("steps").length())
         }
     }
 
