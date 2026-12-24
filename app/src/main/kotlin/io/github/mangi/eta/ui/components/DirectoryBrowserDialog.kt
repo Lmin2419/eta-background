@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -25,7 +26,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.terminal.TerminalDirectoryBrowser
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 
 /** 目录浏览的快捷入口，例如工作区、共享文件夹或手机存储。 */
@@ -101,14 +101,12 @@ private fun DirectoryBrowserBody(
             Text(stringResource(current.reason.messageRes()), style = EtaTheme.type.footnote, color = colors.dangerText,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
         }
-        EtaPreferenceGroup(Modifier.padding(bottom = 12.dp)) {
+        EtaPreferenceGroup(Modifier.padding(bottom = 12.dp).animateContentSize(EtaTheme.motion.calm())) {
             TerminalDirectoryBrowser.parentOf(path)?.let { parent ->
                 EtaArrowPreference("../", startAction = { FolderIcon() }, onClick = { navigateTo(parent) })
             }
             when (current) {
-                null -> Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                    InfiniteProgressIndicator(size = 20.dp)
-                }
+                null -> EtaListSkeleton(rows = 1)
                 is TerminalDirectoryBrowser.Listing.Failure -> Unit
                 is TerminalDirectoryBrowser.Listing.Success -> if (current.directories.isEmpty()) {
                     Text(stringResource(R.string.shared_folders_picker_no_subfolders), style = EtaTheme.type.footnote,

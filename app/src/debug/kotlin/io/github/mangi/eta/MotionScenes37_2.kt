@@ -31,4 +31,10 @@ internal val motionScenes37_2 = listOf(
             ProgressInk(Modifier, false, p, { 0f })
         }
     },
+    Scene("loading37", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
+        Column {
+            EtaSkeleton(Modifier.width(128.dp), visible = false, lines = 1)
+            LoadingRows(Modifier.width(210.dp), 2, p)
+        }
+    },
 )

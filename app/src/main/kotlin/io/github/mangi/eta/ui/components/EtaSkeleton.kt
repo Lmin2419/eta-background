@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.padding
@@ -51,9 +52,26 @@ internal fun EtaSkeleton(modifier: Modifier = Modifier, visible: Boolean = true,
  */
 @Composable
 internal fun EtaListSkeleton(modifier: Modifier = Modifier, rows: Int = 4) {
+    val opacity = delayedInk()
+    LoadingRows(modifier, rows, opacity)
+}
+
+@Composable
+private fun delayedInk(): () -> Float {
+    val motion = EtaTheme.motion
+    val pulse = remember { Animatable(0f) }
+    LaunchedEffect(motion.reduceMotion) {
+        kotlinx.coroutines.delay(motion.skeletonDelayMillis)
+        pulse.animateTo(1f, motion.calm())
+    }
+    return { pulse.value }
+}
+
+@Composable
+internal fun LoadingRows(modifier: Modifier, rows: Int, opacity: () -> Float) {
     val label = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.list_loading)
     androidx.compose.foundation.layout.Column(
-        modifier.fillMaxWidth()
+        modifier.fillMaxWidth().graphicsLayer { alpha = opacity() }
             .clearAndSetSemantics { contentDescription = label }
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(20.dp),
