@@ -1346,6 +1346,7 @@ fun AgentAppRoot(
             entry<AppRoute.DesktopChat>(swipeDismiss = swipeDismiss) { route ->
                 DesktopChatScreen(
                     sessionId = route.sessionId,
+                    onOpenSettings = { pushRoute(AppRoute.DesktopBridgeSettings) },
                     onBack = ::popRoute,
                     parentId = route.parentId,
                     mode = route.mode,

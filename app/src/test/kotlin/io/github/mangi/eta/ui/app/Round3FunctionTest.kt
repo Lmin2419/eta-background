@@ -20,6 +20,16 @@ class Round3FunctionTest {
     @Before fun setUp() = PageCrawler.initEnvironment()
     @After fun tearDown() { crawler?.close() }
 
+    @Test fun unconfiguredDesktopChatOffersWorkingSetupInsteadOfRetry() {
+        val page = PageCrawler(AppRoute.DesktopChat("offline")).also { crawler = it }
+        page.open()
+        assertTrue(page.pageTexts().toString(), page.hasText("还没有配置电脑连接"))
+        assertTrue(page.keys().toString(), "重试[Button]" !in page.keys())
+        val setup = page.keys().single { it.startsWith("去配置") }
+        page.tapControl(setup)
+        assertTrue(page.waitUntil { page.hasText("电脑连接") })
+    }
+
     @Test fun characterFavoriteToggles() {
         val role = kotlinx.coroutines.runBlocking {
             io.github.mangi.eta.data.repository.CharacterRepository.create(
