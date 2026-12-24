@@ -211,3 +211,9 @@
 - 编译发现 Offset 是内联类，不能用作可变长参数，改用 List。多选标记使用动画后，原图标的 else 分支改为独立条件。无跨线。
 - 此前 K9 构建报上述两错，已启动 K 全线定向复验，最终状态以本次 CI 为准。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K2-fix 只在注册导航条目的角色库绑定转场 — 部分
+
+- 提交 [534a6d4](https://github.com/Lmin2419/eta-background/commit/534a6d438c85bbcd2da721a21a0a5352c453ac0a)
+- [全量反馈](https://github.com/Lmin2419/eta-background/actions/runs/51525137486) 中角色网格、导入和渲染共 4 项失败。独立渲染和嵌入页没有 NavDisplay，不能绑定路由。CharacterLibraryScreen 默认不注册，AgentAppRoot 仅完整 entry 显式开启。无测试改动。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
