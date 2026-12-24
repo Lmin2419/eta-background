@@ -6,3 +6,10 @@
 - 新类按类名散列，巡检按当前测试方法分，Lint 独立。测试合并脚本用三组夹具验证正常、少测、缺片，保留失败报告。YAML 解析通过，核对从 build 到文件末尾与起点逐字相同。追加 B7 的 KSP 参数，未变更版本。
 - 目标 15 分钟及 quick 需云端验证。当前下限 3931 / 11，合并其他线时要再加新增条数。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G2 推进角色导入测试的虚拟主线程时钟 — 部分
+
+- 提交 [62baccb](https://github.com/Lmin2419/eta-background/commit/62baccb9a2a4830b6bdf8624182d1e03ddf29160)
+- CharacterImportPreviewTest 原本已有条件检查，idle() 只消费已到期回调。改为按帧推进虚拟时钟并向真实 IO 线程让出执行权，原 20 秒硬上限、断言不变。这是可疑点，未证实为历史超时的唯一原因。
+- flakes.py 为独立 20 次复现实验保留每份 XML，任何一轮失败则实验失败。通过 Python 语法检查。未拿到前后各 20 次的真实数据，不声称消除偶发失败。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
