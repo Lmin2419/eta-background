@@ -20,3 +20,10 @@
 - app 模块启用 -PcoverageReport :app:koverXmlReportDebug，默认不插桩，不设门槛。coverage.py 支持读取 Kover XML。inventory.md 列了源码与同路径测试行数差前 20，静态行数不能替代实测覆盖率。
 - 新 CommercialBoundaryTest 覆盖子代理截断、图片类型、手机整数边界、终端滚动和角色分块，单测汇总下限升到 3936。脚本实跑生成 20 行。编译、覆盖率实测及变异验证待完成。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### G4 引入限定规则的 detekt 和异常分类 — 部分
+
+- 提交 [2711c2b](https://github.com/Lmin2419/eta-background/commit/2711c2b824ed91e4bf13bbf947a678aa6b638b7f)
+- detekt 1.23.8 命令行使用固定 SHA-256，在 1040 个文件实际生成基线，现有 13 个指纹。CI 针对新增问题保留文件行号。review.py 识别直接遗弃的文件流，正反例通过。
+- 337 处匿名 catch 的首轮启发式分类为特定异常回退 214、宽泛回退 72、重新抛错 50、空块 1。分类不是逐条人工审核。未将所有异常吞咽都改为抛出，以免破坏既有降级。依赖类型解析的协程规则尚未覆盖全部调用。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fg) 以最后一轮实际结果为准，取消的轮次不算通过。
