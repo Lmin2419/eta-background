@@ -164,3 +164,10 @@
 - [Shell 冷启动](https://github.com/Lmin2419/eta-background/actions/runs/51539369018/job/159284348887) 实际因缺安装脚本失败。Engine.java:267 在复制文件前就初始化凭据，原 shell 只判断此时序过早的标志。两种身份均改成等五个安装文件，按清单拷贝并复核公开 dex 摘要。保留配对，未改产品或权限。
 - Python 语法和 PAYLOAD 五项一致性检查通过。此前 [Root](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278541024) 与 [Shell](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540985) 另有第 4 步 INPUT_REJECTED。更早 Shell 第 6 步只看到 wm_task_moved，未收到 to_front 和接管，主屏对照正常。没有证据表明部署修复能解决后两项，仍留给合并前复验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A3-rebind 在两次独立挖孔用例之间解除旧的测试服务 — 部分
+
+- 提交 [78b781f](https://github.com/Lmin2419/eta-background/commit/78b781faf0985306e8e0edba2f767e0dcc29ce13)
+- [API 36 证据](https://github.com/Lmin2419/eta-background/actions/runs/51539484066/job/159284772440) 普通屏和 1768×2208 展开屏均完成全流程。展开屏识别到真实模拟孔，nativeIsland=true，窗口宽 356px，收起时面积 201140 → 58384，500ms 内复位，外部点透、隐藏和旋转均通过。832×2268 已核准实际尺寸，但第三次启动时服务未连接，在 SmokeDriver.kt:323 失败。
+- 只对已校验的一次性测试系统，先解除上一用例的服务再开始独立用例。无障碍连接、检测和点击断言全部保留。bash -n 通过，窄外屏需复验。无越界。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
