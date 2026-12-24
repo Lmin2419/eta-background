@@ -192,3 +192,10 @@
 - [普通屏失败录像](https://github.com/Lmin2419/eta-background/actions/runs/51541277652/artifacts/17750148884) appear.png 和 expanded.png 均已有 PANG 无响应系统对话框，首次点击前就存在，故不能判断是展开动作造成。保留之前失败，新增前后 am_anr 分类比较，发现新增事件即失败，不点掉对话框。
 - 仅将同步录屏宽高减半，逐步截图与几何仍原分辨率。bash -n 和脱敏样本验证通过，过滤掉第三方事件，仅保留时间和类别。实际 ANR 是否与冷启动负载有关仍未确认。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-layers 区分无输入通道的同名层和实际可触窗口 — 部分
+
+- 提交 [1eab2d4](https://github.com/Lmin2419/eta-background/commit/1eab2d4973e28520d62936622344f64dc7f93766)
+- [两组 03-launch](https://github.com/Lmin2419/eta-background/actions/runs/51543048169) Root display 3 和 Shell display 2 都有首帧，但输入窗口检测持续 blocked，尚不能断言哪个系统标记导致。此前碰到首个同名层即退出，无法判断同屏是否另有就绪内容窗口。
+- 按 display 和包名检查所有层，仍要求连续两个可触样本并拦截可见 DROP_INPUT。未就绪保留具体受限标记组合、初始帧和系统计数。10 个状态样例通过。未修改引擎或绕过操作权。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
