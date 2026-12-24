@@ -206,3 +206,11 @@
 - [上轮](https://github.com/Lmin2419/eta-background/actions/runs/51543821049) 首个 instrumentation 在加载测试界面前报 Process crashed，已抽看录像，未进入有效交互。仅为几何实验预编译两个测试包，冷启动和 A7 性能路径不动。增加仅含枚举的退出分类。
 - 第一个尺寸无响应、断言失败或缺图时保留红灯并继续其余尺寸，不重新执行同一尺寸。bash -n、判定三处失败均令汇总失败、其他套件脚本字节一致。真实原因待系统复验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-single 无障碍已接受点按或长按后不再自动补点 — 部分
+
+- 提交 [d80c72e](https://github.com/Lmin2419/eta-background/commit/d80c72ecccb409b707c802a2291f102b61ecd0c9)
+- [Shell 现场](https://github.com/Lmin2419/eta-background/actions/runs/51544904382/artifacts/17752015876) 04-before-click.png 红，04-rejected.png 已绿，说明按钮生效后命令仍报 INPUT_REJECTED。VDriveWorker 在节点接受但树没变时自动注入第二次。加 VDriveAcceptedNodeTest 后先跑旧版，4 条中 3 条失败，点按和长按均额外注入 2 个事件。另一路不确定的失败也会补点。
+- 保留外层 ActionEvidence 复核。节点已接受时不重放，回执丢失标明可能执行，明确 NO_NODE 才允许走原坐标路径。手动接管和输入法策略不变。自绘控件接受但无作用时需重新观察，避免重复提交。按 A 线约定更新引擎内部 BUILD 至 20261224-e58-single-dispatch，App 版本未动。
+- JDK 25 编译引擎和新增 Java 测试，Robolectric SDK 36 跑 6 个新增及既有就绪、恢复、坐标、焦点测试，共 32/32。嵌入 dex 通过。测试选择覆盖启动、Root、Shell。第 6 步 [Root](https://github.com/Lmin2419/eta-background/actions/runs/51544904382/job/159302596820) 两次仅 wm_task_moved，未切回主屏，本次未声称修复最近任务。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
