@@ -25,4 +25,10 @@ internal val motionScenes37_2 = listOf(
         }
     },
     motionScenes3.first { it.name == "panel" },
+    Scene("progress37", EtaMotion.CalmDamping, EtaMotion.CalmStiffness) { p ->
+        Column(Modifier.width(176.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            ProgressInk(Modifier.size(42.dp), true, { .24f + p() * .56f }, { (p() - 1f) * 96f })
+            ProgressInk(Modifier, false, p, { 0f })
+        }
+    },
 )
