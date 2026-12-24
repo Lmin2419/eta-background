@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [launch, root, shell]
+        suite: [launch, root, shell, overlay]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -24,6 +24,11 @@ jobs:
         run: |
           bash etax/embed_engine.sh
           ./gradlew --no-daemon :app:assembleDebug
+      - name: Compile on-device driver
+        if: matrix.suite == 'overlay'
+        run: |
+          sudo apt-get install -y ffmpeg
+          ./gradlew :app:assembleDebugAndroidTest
       - name: Enable hosted KVM
         run: |
           test -c /dev/kvm

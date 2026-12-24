@@ -64,5 +64,28 @@ case "$SUITE" in
       adb exec-out screencap -p > "$report/home-$n.png"
       test -s "$report/home-$n.png"
     done ;;
+  overlay)
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
+    for dim in 1080x2280 1768x2208 832x2268; do
+      adb shell wm size "$dim"
+      hole=yes
+      if [[ "$dim" == 1080* ]]; then hole=no; fi
+      dest="$report/$dim"
+      mkdir -p "$dest"
+      adb shell screenrecord --time-limit 24 /sdcard/clip.mp4 &
+      recorder=$!
+      adb shell am instrument -w -e suite overlay -e cutout "$hole" "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$dest/result.txt"
+      wait "$recorder"
+      adb pull /sdcard/clip.mp4 "$dest/"
+      ffmpeg -loglevel error -i "$dest/clip.mp4" -vf "fps=6,scale=360:-2" "$dest/f-%03d.png"
+      for label in appear expanded collapsed fullscreen restored rotate1 rotate0 finished; do
+        for ext in txt png; do
+          adb exec-out run-as "$pkg" cat "files/$label.$ext" > "$dest/$label.$ext"
+        done
+      done
+      grep -q 'result=OK' "$dest/result.txt"
+    done ;;
   *) exit 64 ;;
 esac
