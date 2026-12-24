@@ -1,6 +1,10 @@
 package io.github.mangi.eta.ui.layout
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import android.view.WindowManager
+import kotlinx.coroutines.flow.catch
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.ime
@@ -13,8 +17,22 @@ import androidx.window.layout.WindowInfoTracker
 /** Window coordinates keep the keyboard and the crease independent of status bar insets. */
 @Composable
 internal fun tabletopHinge(): android.graphics.Rect? {
-    val activity = LocalActivity.current ?: return null
-    val layout = remember(activity) { WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity) }
+    val activity = LocalActivity.current
+    val base = LocalContext.current
+    val display = LocalView.current.display
+    // The voice panel lives in a Service. Only an actual UI context can report its display features.
+    val host = remember(activity, base, display) {
+        activity ?: display?.let {
+            runCatching { base.createWindowContext(it, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null) }.getOrNull()
+        }
+    } ?: return null
+    val layout = remember(host) {
+        runCatching {
+            val tracker = WindowInfoTracker.getOrCreate(host)
+            (if (activity != null) tracker.windowLayoutInfo(activity) else tracker.windowLayoutInfo(host))
+                .catch { /* Unsupported OEM overlay. Do not guess the position of the hinge. */ }
+        }.getOrNull()
+    } ?: return null
     val info by layout.collectAsState(initial = null)
     return info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull {
         it.state == FoldingFeature.State.HALF_OPENED && it.orientation == FoldingFeature.Orientation.HORIZONTAL
