@@ -47,9 +47,9 @@ internal val motionScenes1 = listOf(
         }
     },
     Scene("image") { p ->
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val bitmap = remember(context) {
-            val art = checkNotNull(context.getDrawable(R.drawable.ic_eta_mark))
+        val resources = androidx.compose.ui.platform.LocalResources.current
+        val bitmap = remember(resources) {
+            val art = checkNotNull(androidx.core.content.res.ResourcesCompat.getDrawable(resources, R.drawable.ic_eta_mark, null))
             android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888).also {
                 art.setBounds(0, 0, it.width, it.height)
                 art.draw(android.graphics.Canvas(it))
