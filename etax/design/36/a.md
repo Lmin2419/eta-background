@@ -79,3 +79,10 @@
 - 旧工作流每次都跑 8 台，且任何修改都会取消正在跑的压力任务。现在按套件隔离并发，同一套件仍取消过时运行。对引擎、benchmark、测试驱动、工作流四类变更做选择断言，找不到起点时全选。YAML 与 Python 验证通过。
 - [d7fa69d](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243875) 在 GitHub 云端用原 ABI 再次完成连续五次冷启动。无本地模拟器，未修改构建参数。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A3-real 按系统挖孔和实际浮层类型测量岛 — 部分
+
+- 提交 [965b683](https://github.com/Lmin2419/eta-background/commit/965b6835055d04c9d1fcfeee435b70dbf1e7b430)
+- [上轮](https://github.com/Lmin2419/eta-background/actions/runs/51532250468/job/159261243736) 普通屏可开合，1768px 宽时状态栏 y=3–39 的窗口点后仍高 36px。IslandPlan.kt 的 CapsulePlacement 明确要求状态栏上方使用无障碍浮层，烟测却强制普通浮层。现在用 Android 的 hole 模拟挖孔、实际无障碍服务与产品窗口解析器，点击可触摸的翼，保留外部点按和边界断言。
+- 仅影响一次性 AVD，缺失系统挖孔包或服务连接即失败，不回退假几何。bash -n 与差异检查通过，尚待设备验证。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
