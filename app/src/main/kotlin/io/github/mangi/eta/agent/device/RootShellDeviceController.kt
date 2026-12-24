@@ -599,9 +599,10 @@ internal class RootShellDeviceController(
         val needle = text.trim()
         if (needle.isBlank()) return errorJson("INVALID_ARGUMENT", "text 不能为空")
         val timeout = timeoutMs.coerceIn(500, 60_000)
-        val deadline = System.currentTimeMillis() + timeout
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeout.toLong())
         var attempts = 0
-        while (System.currentTimeMillis() <= deadline) {
+        while (System.nanoTime() < deadline) {
+            if (Thread.currentThread().isInterrupted) throw InterruptedException()
             attempts++
             val service = AgentAccessibilityService.current()
             if (service == null && !rootAvailable()) return accessibilityUnavailable()
@@ -629,7 +630,9 @@ internal class RootShellDeviceController(
                     .put("note", "等待查询不会发布元素快照；如需节点动作，请重新调用 observe_screen")
                     .toString()
             }
-            Thread.sleep(350)
+            val remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+            if (remaining <= 0L) break
+            Thread.sleep(minOf(350L, remaining))
         }
         return JSONObject()
             .put("ok", false)
@@ -644,10 +647,11 @@ internal class RootShellDeviceController(
         val target = packageName.trim()
         if (target.isBlank()) return errorJson("INVALID_ARGUMENT", "package_name 不能为空")
         val timeout = timeoutMs.coerceIn(500, 60_000)
-        val deadline = System.currentTimeMillis() + timeout
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeout.toLong())
         var attempts = 0
         var lastPackage = ""
-        while (System.currentTimeMillis() <= deadline) {
+        while (System.nanoTime() < deadline) {
+            if (Thread.currentThread().isInterrupted) throw InterruptedException()
             attempts++
             val service = AgentAccessibilityService.current()
             if (service == null && !rootAvailable()) return accessibilityUnavailable()
@@ -670,7 +674,9 @@ internal class RootShellDeviceController(
                     .put("focus", focus)
                     .toString()
             }
-            Thread.sleep(350)
+            val remaining = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+            if (remaining <= 0L) break
+            Thread.sleep(minOf(350L, remaining))
         }
         return JSONObject()
             .put("ok", false)

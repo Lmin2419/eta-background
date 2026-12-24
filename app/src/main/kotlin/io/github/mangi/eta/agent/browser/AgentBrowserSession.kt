@@ -1080,7 +1080,7 @@ internal class AgentBrowserSession(
 
         // 先行游走光标 + 高亮目标框，留出 ~140ms 视觉预告，让眼睛跟上 AI 意图
         emitVisualEffect(BrowserLiveVisualEffect.CursorMove(effectSequence.incrementAndGet(), point, actionLabel, rect))
-        Thread.sleep(CURSOR_LEAD_IN_MS)
+        Thread.sleep(remainingWaitMs(CURSOR_LEAD_IN_MS))
         throwIfInterrupted()
 
         emitVisualEffect(
@@ -1152,7 +1152,7 @@ internal class AgentBrowserSession(
 
         if (point != null) {
             emitVisualEffect(BrowserLiveVisualEffect.CursorMove(effectSequence.incrementAndGet(), point, actionLabel, cached.normalizedRect))
-            Thread.sleep(CURSOR_LEAD_IN_MS)
+            Thread.sleep(remainingWaitMs(CURSOR_LEAD_IN_MS))
             throwIfInterrupted()
             emitVisualEffect(
                 BrowserLiveVisualEffect.TapRipple(
@@ -1304,7 +1304,7 @@ internal class AgentBrowserSession(
         updateActiveLabel(visualLabel)
 
         emitVisualEffect(BrowserLiveVisualEffect.CursorMove(effectSequence.incrementAndGet(), point, visualLabel, rect))
-        Thread.sleep(100L)
+        Thread.sleep(remainingWaitMs(100L))
         throwIfInterrupted()
         emitVisualEffect(
             BrowserLiveVisualEffect.InputPulse(
@@ -1581,7 +1581,7 @@ internal class AgentBrowserSession(
             val fallbackAmount = kotlin.math.abs(deltaY).coerceIn(100, 3_000)
             evaluateObject(view, BrowserDomScripts.scroll(null, fallbackDir, fallbackAmount))
         }
-        Thread.sleep(200L)
+        Thread.sleep(remainingWaitMs(200L))
         return toolResult(
             baseEnvelope("swipe", ok = true, status = "ok")
                 .put("input_mode", if (usedNative) "native_swipe" else "dom_scroll_fallback"),
@@ -1748,11 +1748,11 @@ internal class AgentBrowserSession(
             ?: throw BrowserFailure("INVALID_ARGUMENT", "state 仅支持 visible、hidden、enabled、present 或 absent")
         val timeout = args.optLong("timeout_ms", 6_000L).coerceIn(500L, 30_000L)
         val stableMs = args.optLong("stable_ms", 0L).coerceIn(0L, 3_000L)
-        val deadline = System.currentTimeMillis() + timeout
+        val deadline = SystemClock.elapsedRealtime() + timeout
         var matchedSince: Long? = null
         var lastDetail = JSONObject()
 
-        while (System.currentTimeMillis() < deadline) {
+        while (SystemClock.elapsedRealtime() < deadline) {
             throwIfInterrupted()
             val matched = if (urlContains != null) {
                 val hasUrl = currentUrl.contains(urlContains, ignoreCase = true)
@@ -1766,7 +1766,7 @@ internal class AgentBrowserSession(
                 lastDetail.optBoolean("matched", false)
             }
             if (matched) {
-                val now = System.currentTimeMillis()
+                val now = SystemClock.elapsedRealtime()
                 if (matchedSince == null) matchedSince = now
                 if (now - matchedSince >= stableMs) {
                     val envelope = mergeValue(baseEnvelope("wait_for", true, "ok"), lastDetail)
@@ -1776,7 +1776,7 @@ internal class AgentBrowserSession(
             } else {
                 matchedSince = null
             }
-            Thread.sleep(200L)
+            Thread.sleep(remainingWaitMs(200L))
         }
         return toolResult(
             mergeValue(baseEnvelope("wait_for", false, "timeout"), lastDetail)
@@ -1889,7 +1889,7 @@ internal class AgentBrowserSession(
                 callOnMain {
                     view.evaluateJavascript(BrowserWebViewController.DESKTOP_VIEWPORT_META_SCRIPT, null)
                 }
-                Thread.sleep(80L)
+                Thread.sleep(remainingWaitMs(80L))
             }
         }
         val envelope = baseEnvelope("set_viewport_mode", ok = true, status = "ok")
