@@ -1,4 +1,16 @@
 // Local Gradle build cache is seeded once and shared only inside this workflow run.
+beforeSettings { settings ->
+    def seed = new File(System.getenv("RUNNER_TEMP"), "compile-cache/plugin-seed")
+    if (seed.isDirectory()) {
+        settings.pluginManagement.repositories.maven {
+            url = seed.toURI()
+            content {
+                includeGroup("org.gradle.toolchains")
+                includeGroup("org.gradle.toolchains.foojay-resolver-convention")
+            }
+        }
+    }
+}
 settingsEvaluated { settings ->
     settings.buildCache.local.directory = new File(System.getenv('RUNNER_TEMP'), 'compile-cache')
 }
