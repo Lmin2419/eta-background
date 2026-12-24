@@ -53,3 +53,9 @@
 - 提交 [1daa01e](https://github.com/Lmin2419/eta-background/commit/1daa01e42132c992fb29ecf165a0602adbbef813)
 - [首轮运行](https://github.com/Lmin2419/eta-background/actions/runs/51525850263) 检查 pages 与 root 日志，首次成功走到保存快照，递归二次开机后等待 ADB 返回 124，尚未执行场景。改为暂停虚机写入，复制安装前的快照后原机继续。超时输出脱敏范围内的启动错误。bash -n 通过，待 GitHub Actions 复测。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-A4-diagnostics 保留失败位置并初始化页面夹具依赖 — 部分
+
+- 提交 [046f0c1](https://github.com/Lmin2419/eta-background/commit/046f0c1b34de577a419809a0eb885845bf617be6)
+- [第二轮](https://github.com/Lmin2419/eta-background/actions/runs/51527961831) launch 连续五次启动通过。Root 到第 4 步 tap 返回 INTERNAL，添加异常类型白名单，不输出原始消息。Shell 未解析到 foojay 插件。Overlay 两个尺寸 OK、第三个进程崩溃，仅收集本包栈位置。pages 的 IllegalStateException 曾被后续解包错误遮住，先检查执行结果，并显式准备角色、MCP、计划任务依赖。压力、恢复、profile 在本次推送前未有成功结论。脚本语法通过，原因仍待复验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
