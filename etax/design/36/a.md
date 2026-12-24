@@ -128,3 +128,11 @@
 - [升级回归](https://github.com/Lmin2419/eta-background/actions/runs/51535188447/job/159270745831) 旧包造数和覆盖安装后核对均为 result=OK，但 am kill 后 PID 未按期改变，不能算进程丢失。改用已校验模拟器、单一 PID、包名且仅同应用 UID 的 run-as 发信号，记录退出、异常重生和重新打开阶段。没有用强停代替。
 - bash -n 和 3 条分流断言通过。选择器按 avd.sh 子命令挑选受影响的任务，共享部分变更仍跑全部。还需三种运行中断现场与幽灵通知验证。无越界文件。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A3-bounds 用系统实际屏幕尺寸、全屏高度和收起采样验证浮层 — 部分
+
+- 提交 [e1ff517](https://github.com/Lmin2419/eta-background/commit/e1ff5175487ee4b11fee51927fb44475301e0d41)
+- [上轮实测](https://github.com/Lmin2419/eta-background/actions/runs/51537576244/job/159278540987) 普通屏窗口 153×54 → 360×166 → 153×54。全屏退出 900ms 快照仍高 1px，现按状态栏轮询、确认和缩回时间等待，分别要求隐藏至 1px 与恢复原高。记录收起时每次布局的面积，核对单调性、500ms 和外部透点。
+- 原 320×640 AVD 被系统限为高 1920，改物理面板 720×1280 并核对三组实际尺寸。原生挖孔无法排两翼时先标记 nativeIsland=false，再独立走用户校正入口，不计入原生识别。清理跨尺寸同名截图，延长录制覆盖首次转译。
+- bash -n 通过，无越界。实际收起曲线、岛卡连续性、破坏样本及三种屏幕仍需验证。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
