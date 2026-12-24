@@ -267,3 +267,11 @@
 - SprintLayoutTest 走生产组件和独立测试库，PageCrawler 保持默认字号，允许指定字号。原来有控件、有颜色的截图也会捕获“无法读取角色”。改为加载测试角色并断言两个页面都出现其名字后截图。只动测试文件，无生产越界。
 - 本地编译与 SprintLayoutTest、BrowserBarLayoutTest 各 5/5，耗时 1 分 42 秒。浅、深、200% 字号、300dp、780dp，前九页 45 张在 device-mode-screens 的 k10-*.png，浏览器 5 张为 eta-stage3/browser/address-*.png，覆盖地址栏而非网页。人工核过窄屏和大字拼图，模型的长地址在大字下换行，部分行尾缩略。未把截图数量当作逐页无障碍或折叠转场验收，合并后仍需真机确认。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K7-tabs 让底栏和宽屏竖栏的选中图标沿轮廓填实 — 部分
+
+- 提交 [9fbdacc](https://github.com/Lmin2419/eta-background/commit/9fbdacc026fd51d15cc737f1a3874ca9d9d40455)
+- 用同一条像素边界把图标从线稿填实，离开时原路退回，保留 10 个标签已有的两端图标、触摸区域、徽标和读屏语义。按原 EtaMotion.calm() 调整，切换过程中再点可反向，减少动效时直接到位。不改路由。无越界。
+- 陈列室调用生产 TabInk，浅深各 12 帧，见 eta-stage3/motion/tab-{false,true}.png。实看浅色，文字气泡与任务图标没有叠影。两套各 18 个动作的绘制期间外层重组和测量计数未增长。MotionStudioTest、MotionTokenSourceTest 和 MainHubScreensTest 17/17 通过。
+- 合并时请看窄屏快切、宽屏栏和屏幕阅读器。录音与开关完整形变和所有触感关闭路径仍待补。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
