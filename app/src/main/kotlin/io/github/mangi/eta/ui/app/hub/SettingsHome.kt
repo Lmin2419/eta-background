@@ -78,7 +78,7 @@ internal fun settingsHomeFooter(state: SettingsHomeState, actions: SettingsHomeA
 @Composable
 private fun SettingsHomeRows(state: SettingsHomeState, actions: SettingsHomeActions) {
     EtaListGroup {
-        SettingsEntryRow(stringResource(R.string.usage_title), stringResource(R.string.usage_summary), EtaSymbols.InsightsFilled, EtaHue.Teal, actions.onUsage)
+        SettingsEntryRow(stringResource(R.string.usage_title), stringResource(R.string.refine37_usage_summary), EtaSymbols.InsightsFilled, EtaHue.Teal, actions.onUsage)
         SettingsEntryDivider()
         SettingsEntryRow(stringResource(R.string.hub_bar_title), state.barSummary, EtaSymbols.SplitscreenFilled, EtaHue.Blue, actions.onEditBar)
         SettingsEntryDivider()

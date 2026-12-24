@@ -49,6 +49,12 @@ class RefineSettings37Test {
         assertEquals(1, exits)
     }
 
+    @Test fun summaryIsBrief() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        assertTrue(app.getString(io.github.mangi.eta.R.string.refine37_preset_guide).length <= 20)
+        assertTrue(app.getString(io.github.mangi.eta.R.string.refine37_usage_summary).length <= 16)
+    }
+
     @Test fun light() = render("light")
     @Test fun dark() = render("dark", dark = true)
     @Test fun doubled() = render("font200", scale = 2f)

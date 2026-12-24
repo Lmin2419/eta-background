@@ -77,7 +77,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
         // 一周都没有记录：给一句话，不画一张空图表。
         if (empty) item(key = "empty") {
             io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.usage_empty), summary = stringResource(R.string.usage_empty_summary),
-                icon = EtaSymbols.InsightsFilled)
+                icon = EtaSymbols.InsightsFilled, action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.action_back), onBack) })
         }
         if (!empty) item(key = "today") { TodayCard(data.today) }
         if (!empty) item(key = "week") { WeekChart(data.days) }

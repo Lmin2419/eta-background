@@ -64,7 +64,7 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
     ) {
         if (presets.isEmpty()) {
             item(key = "empty") {
-                ListEmptyState(title = stringResource(R.string.model_presets_empty),
+                ListEmptyState(title = stringResource(R.string.refine37_preset_guide),
                     action = { EtaButton(stringResource(R.string.action_back), onBack) })
             }
         } else {
