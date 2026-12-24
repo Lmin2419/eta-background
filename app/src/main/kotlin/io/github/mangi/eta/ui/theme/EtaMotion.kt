@@ -115,6 +115,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         const val PageReturn = 1000f
         val Default = EtaMotion()
         const val FollowDamping = 0.86f
+        const val StreamPaceSeconds = .085f
         const val FollowStiffness = 420f
         const val PopDamping = 0.6f
         const val PopStiffness = 800f

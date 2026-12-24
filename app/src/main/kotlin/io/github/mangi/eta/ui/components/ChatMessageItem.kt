@@ -16,6 +16,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -297,9 +298,11 @@ internal fun ChatMessageItem(
     onSelectReplyCandidate: (String, Int) -> Unit = { _, _ -> },
     onEditGeneratedImage: ((String) -> Unit)? = null,
     completionAnswer: AgentChatMessageUi? = null,
+    sentFromComposer: Boolean = false,
 ) {
     when (message) {
         is UserMessageUi -> UserMessageBubble(
+            sentFromComposer = sentFromComposer,
             message = message,
             assistantOverlay = assistantOverlay,
             actionsEnabled = messageActionsEnabled,
@@ -410,6 +413,7 @@ internal fun ChatMessageItem(
 
 @Composable
 private fun UserMessageBubble(
+    sentFromComposer: Boolean,
     message: UserMessageUi,
     assistantOverlay: Boolean,
     actionsEnabled: Boolean,
@@ -450,7 +454,7 @@ private fun UserMessageBubble(
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
             if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-            Column(Modifier.etaMenuAnchor(couiAnchor)
+            Column(Modifier.etaRiseIn(sentFromComposer, sent = true).etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
@@ -1141,8 +1145,17 @@ internal fun ThinkingRow(
             )
         }
 
-        AnimatedVisibility(visible = expanded && message.content.isNotBlank()) {
-            Column {
+        val motion = EtaTheme.motion
+        // 顶边始终贴着标题，正文参与每一帧的排版。收起途中再次点开时沿用当前高度。
+        AnimatedVisibility(
+            visible = expanded && message.content.isNotBlank(),
+            enter = expandVertically(motion.settle(), expandFrom = Alignment.Top) +
+                fadeIn(tween(motion.short, easing = motion.emphasizedDecelerate)),
+            exit = shrinkVertically(motion.settle(), shrinkTowards = Alignment.Top) +
+                fadeOut(tween(motion.exitDuration(motion.medium), easing = motion.accelerate)),
+        ) {
+            // 点流式尾窗看全文不会切换 visible，内容本身也需要从尾窗的高度展开。
+            Column(Modifier.animateContentSize(animationSpec = motion.settle())) {
                 if (!compact) {
                     Box(
                         modifier = Modifier

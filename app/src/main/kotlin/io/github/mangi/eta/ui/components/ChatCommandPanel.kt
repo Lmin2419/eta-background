@@ -160,7 +160,7 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
                 state = list, contentPadding = PaddingValues(bottom = 6.dp)) {
                 itemsIndexed(menu.items, key = { _, item -> item.key }) { index, item ->
                     val active = index == menu.active
-                    Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd)
+                    Row(etaAnimateItem().fillMaxWidth().clip(EtaTheme.shapes.radiusMd)
                         .background(if (active) colors.surfaceSunken else colors.surface)
                         .clickable { menu.choose(item) }.semantics { selected = active }
                         .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),

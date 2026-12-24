@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import io.github.mangi.eta.ui.components.etaAnimateItem
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -174,16 +175,29 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                 CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.sidebar_close), side.onClose)
             }
             LazyColumn(Modifier.weight(1f).fillMaxWidth().etaPageScroll(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                // 同一个会话跨分区时复用同一个节点，置顶和撤销都从当前位置让位。
                 if (pinned.isNotEmpty()) {
-                    item(key = "pinned-title") { SidebarSection(stringResource(R.string.sidebar_pinned)) }
-                    items(pinned, key = { "pinned:" + it.id }) { SidebarConversation(it, chat.onConversationSelected) }
+                    item(key = "pinned-title") {
+                        Box(etaAnimateItem()) { SidebarSection(stringResource(R.string.sidebar_pinned)) }
+                    }
+                    items(pinned, key = { "conversation:" + it.id }) { row ->
+                        Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected) }
+                    }
                 }
                 item(key = "recent-title") {
-                    SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
+                    Box(etaAnimateItem()) {
+                        SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
+                    }
                 }
-                items(recent, key = { "recent:" + it.id }) { SidebarConversation(it, chat.onConversationSelected) }
-                item(key = "more-title") { SidebarSection(stringResource(R.string.sidebar_more)) }
-                items(side.entries, key = { "more:" + it.label }) { entry -> SidebarEntryRow(entry, side.onPin) }
+                items(recent, key = { "conversation:" + it.id }) { row ->
+                    Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected) }
+                }
+                item(key = "more-title") {
+                    Box(etaAnimateItem()) { SidebarSection(stringResource(R.string.sidebar_more)) }
+                }
+                items(side.entries, key = { "more:" + it.label }) { entry ->
+                    Box(etaAnimateItem()) { SidebarEntryRow(entry, side.onPin) }
+                }
                 item(key = "end") { Spacer(Modifier.height(8.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
@@ -231,7 +245,7 @@ private fun SidebarSection(title: String, action: String? = null, onAction: (() 
 }
 
 @Composable
-private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
+internal fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = stringResource(R.string.action_more)
     Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(50))

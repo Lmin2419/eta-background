@@ -922,8 +922,9 @@ internal fun AgentConversationMessages(
         Channel<BottomFollowDecision>(Channel.CONFLATED)
     }
 
+    // Timeline rows can be inserted while the answer is streaming. Only jump on initial
+    // anchoring. Subsequent appends use the same bounded frame clock, including full blocks.
     LaunchedEffect(
-        bottomItemIndex,
         keepBottomAnchored,
         isUserDragging,
         pageStreaming,
@@ -997,13 +998,7 @@ internal fun AgentConversationMessages(
                 continue
             }
 
-            requestIndex?.let { targetIndex ->
-                scrollState.requestScrollToItem(targetIndex)
-                requestIndex = null
-                remainingDistancePx = 0f
-                return@let
-            }
-            if (remainingDistancePx <= 0f) continue
+            if (remainingDistancePx <= 0f && requestIndex == null) continue
 
             val frameNanos = withFrameNanos { it }
             val elapsedSeconds = if (previousFrameNanos == 0L) {
@@ -1017,19 +1012,28 @@ internal fun AgentConversationMessages(
                 val latest = bottomFollowDecisions.tryReceive().getOrNull() ?: break
                 accept(latest)
             }
-            if (!shouldFollowBottom || requestIndex != null || remainingDistancePx <= 0f) continue
-
+            if (!shouldFollowBottom) continue
+            val distance = if (requestIndex != null) {
+                val layout = scrollState.layoutInfo
+                val last = layout.visibleItemsInfo.lastOrNull()
+                if (last == null || !scrollState.canScrollForward || last.key == ChatBottomSentinelKey) {
+                    requestIndex = null
+                    continue
+                }
+                hiddenTailDistance(last.offset, last.size, layout.viewportEndOffset - layout.afterContentPadding, densityScale)
+            } else remainingDistancePx
+            if (distance <= 0f) continue
             val step = smoothBottomFollowStep(
-                distancePx = remainingDistancePx,
+                distancePx = distance,
                 elapsedSeconds = elapsedSeconds,
                 density = densityScale,
             )
             var consumedStep = 0f
             try {
                 scrollState.scroll {
-                    scrollBy(step)
-                    consumedStep = step
+                    consumedStep = scrollBy(step)
                 }
+                if (consumedStep <= 0f) requestIndex = null
                 remainingDistancePx = if (consumedStep > 0f) {
                     (remainingDistancePx - consumedStep).coerceAtLeast(0f)
                 } else {
@@ -1037,6 +1041,7 @@ internal fun AgentConversationMessages(
                 }
             } catch (cancelled: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw cancelled
+                requestIndex = null
                 remainingDistancePx = 0f
             }
         }
@@ -1144,14 +1149,16 @@ internal fun AgentConversationMessages(
                 key = { _, entry -> entry.key },
                 contentType = { _, entry -> entry.contentType() },
             ) { index, entry ->
-                val startsTurn = index > 0 && (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi
+                val sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi
+                val fresh = remember(entry.key) { entry.key in freshTimelineKeys }
+                val startsTurn = index > 0 && sent
                 val itemModifier = Modifier.padding(top = if (startsTurn) 12.dp else 0.dp).animateItem(
-                    fadeInSpec = tween(durationMillis = io.github.mangi.eta.ui.theme.EtaTheme.motion.medium, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.emphasizedDecelerate),
+                    fadeInSpec = if (sent && fresh) null else tween(durationMillis = io.github.mangi.eta.ui.theme.EtaTheme.motion.medium, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.emphasizedDecelerate),
                     placementSpec = null,
                     // 历史轮次被编辑、删除或重新生成时必须立即退出；退出动画会让已从
                     // 状态中裁掉的旧消息继续绘制，并与同位置的新流式消息短暂重叠。
                     fadeOutSpec = null,
-                ).etaRiseIn(remember { entry.key in freshTimelineKeys }, sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi).then(
+                ).etaRiseIn(fresh && !sent).then(
                     if (find?.highlight == entry.key) Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
                     else Modifier
                 )
@@ -1160,6 +1167,7 @@ internal fun AgentConversationMessages(
                         val message = entry.message
                         ChatMessageItem(
                             message = message,
+                            sentFromComposer = fresh && sent,
                             completionAnswer = if (message is SystemNoticeMessageUi && message.code == SystemNoticeCode.RunPerformance) {
                                 val answerId = remember(message.detail) {
                                     runCatching { org.json.JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()
@@ -1337,6 +1345,9 @@ internal fun resolveBottomFollowDecision(
         else -> BottomFollowDecision()
     }
 }
+
+internal fun hiddenTailDistance(offset: Int, size: Int, viewportEnd: Int, density: Float): Float =
+    maxOf(8f * density, offset.toFloat() + size - viewportEnd)
 
 internal fun smoothBottomFollowStep(
     distancePx: Float,
