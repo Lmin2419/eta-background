@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -51,10 +52,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.layout.tabletopInputArea
 import io.github.mangi.eta.ui.components.CircleIconButton
 import io.github.mangi.eta.ui.components.EtaPawArrival
 import io.github.mangi.eta.ui.components.ComposerButtonFace
@@ -106,7 +109,7 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
                 Box(Modifier.widthIn(max = 560.dp)) { RunningStrip(actions.onOpenTasks) }
             }
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().tabletopInputArea().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             HomeComposer(modelLabel, actions, Modifier.widthIn(max = 720.dp))
         }
     }
@@ -115,16 +118,24 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
 /** 首页输入卡：和对话页的输入条同一块材质，多一行放模型；打字发出去就开一个新对话。 */
 @Composable
 private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier: Modifier = Modifier) {
-    var draft by rememberSaveable { mutableStateOf("") }
+    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val colors = EtaTheme.colors
     val submit: () -> Unit = {
-        val typed = draft.trim()
-        if (typed.isNotEmpty()) { actions.onSendPrompt(typed); draft = "" }
+        val typed = draft.text.trim()
+        if (typed.isNotEmpty()) { actions.onSendPrompt(typed); draft = TextFieldValue() }
     }
     Column(modifier.fillMaxWidth().composerCard().testTag("home-composer")) {
         BasicTextField(
             value = draft, onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp).testTag("home-composer-field"),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp).testTag("home-composer-field")
+                .onPreviewKeyEvent { event ->
+                    val key = event.nativeKeyEvent
+                    if (!submitOnEnter(key.keyCode, key.hasNoModifiers(), key.flags, draft.composition != null)) false
+                    else {
+                        if (event.type == KeyEventType.KeyDown && key.repeatCount == 0) submit()
+                        true
+                    }
+                },
             textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
             cursorBrush = SolidColor(colors.textPrimary),
             minLines = 1, maxLines = 6,
@@ -132,7 +143,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
             keyboardActions = KeyboardActions(onSend = { submit() }),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (draft.isEmpty()) Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body,
+                    if (draft.text.isEmpty()) Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body,
                         color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
@@ -147,7 +158,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
                 style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             // 同一颗圆钮：没字是麦克风，打了字原地变成黑底箭头。
-            val typed = draft.isNotBlank()
+            val typed = draft.text.isNotBlank()
             val label = stringResource(if (typed) R.string.focus_send else R.string.hub_compose_voice)
             val press = remember { MutableInteractionSource() }
             val pressed by press.collectIsPressedAsState()
@@ -160,3 +171,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
         }
     }
 }
+
+internal fun submitOnEnter(key: Int, plain: Boolean, flags: Int, composing: Boolean): Boolean =
+    (key == android.view.KeyEvent.KEYCODE_ENTER || key == android.view.KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+        plain && !composing && flags and android.view.KeyEvent.FLAG_SOFT_KEYBOARD == 0

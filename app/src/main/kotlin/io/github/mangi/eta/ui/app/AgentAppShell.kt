@@ -1,4 +1,5 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.ui.components.conversationSwitchMotion
 
 import io.github.mangi.eta.ui.components.coui.rememberEtaBackdrop
 import androidx.compose.foundation.clickable
@@ -163,7 +164,11 @@ internal fun AgentAppShell(
     CompositionLocalProvider(io.github.mangi.eta.ui.components.LocalPaneManagement provides paneManagement, LocalChatToast provides { toast = it },
         LocalPaneWorkspace provides workspace) {
     Box(modifier = modifier.fillMaxSize()) {
-        if (conversationPaneState != null && currentRoute is AppRoute.Home) {
+        if (conversationPaneState != null && currentRoute is AppRoute.Home && !compactDrawerEnabled) {
+            Box(Modifier.fillMaxSize().conversationSwitchMotion(conversationPaneState.selectedConversationId)) {
+                HomeTaskPaneLayout(homeSidePanel, onDismissHomeSidePanel, isCurrentRoute, pageContent)
+            }
+        } else if (conversationPaneState != null && currentRoute is AppRoute.Home) {
             ConversationSidePaneScaffold(
                 state = conversationPaneState,
                 visible = isConversationPaneOpen,

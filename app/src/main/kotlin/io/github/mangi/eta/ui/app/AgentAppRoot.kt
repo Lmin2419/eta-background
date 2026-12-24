@@ -1,4 +1,9 @@
 package io.github.mangi.eta.ui.app
+import io.github.mangi.eta.ui.layout.*
+import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.app.hub.HubTab
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
 
 import android.Manifest
 import android.app.Activity
@@ -97,6 +102,7 @@ import io.github.mangi.eta.ui.model.LOCAL_NETWORK_PERMISSION_ITEM_ID
 import io.github.mangi.eta.ui.model.PermissionHealthAction
 import io.github.mangi.eta.ui.model.roleplayChatUi
 import io.github.mangi.eta.ui.navigation.AgentNavigator
+import io.github.mangi.eta.ui.navigation.PaneReturn
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.pages.providers.CommunityCatalogProviderScreen
 import io.github.mangi.eta.ui.pages.providers.CommunityCatalogScreen
@@ -354,6 +360,7 @@ fun AgentAppRoot(
     // 30 号侧栏：主页左上 ≡ 或在「对话」页向右滑拉出；「查看全部」打开「对话」标签的第二层「全部对话」。
     var hubDrawerOpen by rememberSaveable { mutableStateOf(false) }
     val hubManage = rememberSaveable { mutableStateOf(false) }
+    var paneReturn by rememberSaveable { mutableStateOf(PaneReturn.Current) }
     val hubBarSlots = io.github.mangi.eta.ui.app.hub.HubBar.decode(hubBarStored)
     val hubBarTabs = io.github.mangi.eta.ui.app.hub.HubBar.tabs(hubBarSlots)
     fun saveHubBar(slots: List<io.github.mangi.eta.ui.app.hub.HubTab?>?) {
@@ -372,6 +379,7 @@ fun AgentAppRoot(
             hubPrefs.getLong("left_at", 0L), hubPrefs.getBoolean("left_in_chat", false), System.currentTimeMillis()))
     }
     LaunchedEffect(showHub) {
+        if (showHub) paneReturn = PaneReturn.Current
         if (showHub) {
             hubDictationPending = false
             returnToSearch = false
@@ -580,6 +588,7 @@ fun AgentAppRoot(
     }
 
     fun selectConversation(conversationId: String) {
+        paneReturn = PaneReturn.Current
         returnToSearch = false
         hubDictationPending = false
         showHub = false
@@ -592,6 +601,7 @@ fun AgentAppRoot(
     }
 
     fun createConversation(initialInput: String = "", projectId: String? = null) {
+        paneReturn = PaneReturn.Current
         returnToSearch = false
         focusNewDraft = false
         hubDictationPending = false
@@ -1118,6 +1128,7 @@ fun AgentAppRoot(
                 // 首页被盖住后保持组合（返回时不重建），返回手势拖动时能看到首页跟着出来。
                 val chatBackState = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None)
                 // 返回去的不是首页（回到搜索页、回到原来那个对话）时不预览首页。
+                val compact = !rememberIsWideScreen()
                 val backShowsHub = HomeBackRules.previewsHub(returnToSearch, selectedId, workbenchReturnId) { id ->
                     agentState.conversationPaneState.conversations.any { it.id == id }
                 }
@@ -1148,6 +1159,11 @@ fun AgentAppRoot(
                             is HomeBackRules.ChatBack.ToConversation -> selectConversation(action.id)
                             is HomeBackRules.ChatBack.ToHub -> {
                                 if (action.forgetReturn) workbenchReturnId = null
+                                if (paneReturn.showHistory(compact, hubTab == HubTab.Tasks, action.forgetReturn)) {
+                                    hubTab = HubTab.Chat
+                                    hubManage.value = true
+                                }
+                                if (paneReturn == PaneReturn.Tasks && HubTab.Tasks !in hubBarTabs) navigator.push(AppRoute.Tasks())
                                 focusManager.clearFocus()
                                 showHub = true
                             }
@@ -1162,16 +1178,7 @@ fun AgentAppRoot(
                         io.github.mangi.eta.ui.components.LocalMessageDelete provides requestDelete,
                         io.github.mangi.eta.ui.components.LocalChatFind provides findMessages) {
 
-                    val host = androidx.activity.compose.LocalActivity.current as? io.github.mangi.eta.ui.MainActivity
                     val currentProject = agentState.currentConversationProject
-                    val keyboardActions = buildMap {
-                        if (selectedId != null && agentState.homeState.roleplay == null && !agentState.homeState.isStreaming)
-                            put(android.view.KeyEvent.KEYCODE_F, resources.getString(R.string.find_chat_messages) to { findMessages.open = true })
-                        put(android.view.KeyEvent.KEYCODE_N, resources.getString(R.string.action_new_conversation) to { createConversation() })
-                        put(android.view.KeyEvent.KEYCODE_K, resources.getString(R.string.hub_settings_search) to { pushRoute(AppRoute.SettingsSearch) })
-                    }
-                    androidx.compose.runtime.SideEffect { host?.chatKeyboardActions = keyboardActions }
-                    androidx.compose.runtime.DisposableEffect(host) { onDispose { host?.chatKeyboardActions = emptyMap() } }
                     AgentHomeScreen(
                         state = agentState.homeState,
                         modelPickerState = agentState.modelPickerState,
@@ -1832,6 +1839,91 @@ fun AgentAppRoot(
                 )
             }
     }
+    val activeRoute = navigator.current()
+    val keyboardHost = androidx.activity.compose.LocalActivity.current as? io.github.mangi.eta.ui.MainActivity
+    SideEffect {
+        keyboardHost?.chatKeyboardActions = if (activeRoute != AppRoute.Home) emptyMap() else buildMap {
+            if (!showHub && agentState.conversationPaneState.selectedConversationId != null &&
+                agentState.homeState.roleplay == null && !agentState.homeState.isStreaming) {
+                put(android.view.KeyEvent.KEYCODE_F, resources.getString(R.string.find_chat_messages) to { findMessages.open = true })
+            }
+            put(android.view.KeyEvent.KEYCODE_N, resources.getString(R.string.action_new_conversation) to {
+                hubDrawerOpen = false
+                createConversation()
+            })
+            put(android.view.KeyEvent.KEYCODE_K, resources.getString(R.string.hub_settings_search) to {
+                hubDrawerOpen = false
+                pushRoute(AppRoute.SettingsSearch)
+            })
+        }
+    }
+    DisposableEffect(keyboardHost) { onDispose { keyboardHost?.chatKeyboardActions = emptyMap() } }
+    val page = when {
+        activeRoute == AppRoute.Settings || activeRoute is AppRoute.SettingsCategory -> WorkspacePage.Settings
+        activeRoute is AppRoute.Tasks || activeRoute == AppRoute.ScheduledTasks || activeRoute is AppRoute.ScheduledTaskDetail -> WorkspacePage.Tasks
+        activeRoute != AppRoute.Home -> null
+        hubTab == HubTab.Tasks -> WorkspacePage.Tasks
+        hubTab == HubTab.Chat || !showHub -> WorkspacePage.Chat
+        else -> null
+    }
+    val chatRows = rememberLazyListState()
+    val taskRows = rememberLazyListState()
+    val categoryRows = rememberLazyListState()
+    AdaptiveWorkspace(page, hubBarTabs, hubTab, { target ->
+        focusManager.clearFocus()
+        navigator.popToHome()
+        hubTab = target
+        showHub = true
+    }, io.github.mangi.eta.ui.app.hub.HubBadges(tasks = taskCount), list = { section ->
+        when (section) {
+            WorkspacePage.Chat -> {
+                val pane = agentState.conversationPaneState
+                val threads = remember(pane.conversations) { pane.conversations.filter { it.archivedAt == null } }
+                WorkspaceList(R.string.fold37_recent, chatRows) {
+                    item { WorkspaceLink(stringResource(R.string.action_new_conversation), EtaSymbols.Add) { createConversation() } }
+                    item { WorkspaceLink(stringResource(R.string.hub_settings_search), EtaSymbols.Search) { pushRoute(AppRoute.SettingsSearch) } }
+                    item { WorkspaceLink(stringResource(R.string.route_settings), EtaSymbols.Settings) { pushRoute(AppRoute.Settings) } }
+                    items(threads, key = { it.id }) { thread ->
+                        WorkspaceLink(thread.title.ifBlank { thread.preview.ifBlank { stringResource(R.string.action_new_conversation) } },
+                            EtaSymbols.Chat, !showHub && thread.id == pane.selectedConversationId) {
+                            selectConversation(thread.id)
+                            paneReturn = PaneReturn.Conversations
+                        }
+                    }
+                }
+            }
+            WorkspacePage.Settings -> WorkspaceList(R.string.route_settings, categoryRows) {
+                items(io.github.mangi.eta.ui.SettingsCategory.entries, key = { it.name }) { category ->
+                    val destination = category.direct ?: AppRoute.SettingsCategory(category.name)
+                    WorkspaceLink(stringResource(category.title), category.icon, activeRoute == destination) {
+                        if (activeRoute is AppRoute.SettingsCategory) navigator.replace(destination) else navigator.push(destination)
+                    }
+                }
+            }
+            WorkspacePage.Tasks -> {
+                val cards by AgentExecutionService.taskSnapshots.collectAsState()
+                WorkspaceList(R.string.hub_tab_tasks, taskRows) {
+                    item { WorkspaceLink(stringResource(R.string.route_scheduled_tasks), EtaSymbols.Schedule,
+                        activeRoute == AppRoute.ScheduledTasks) { pushRoute(AppRoute.ScheduledTasks) } }
+                    items(cards.filter { it.conversationId != null }, key = { it.runId }) { card ->
+                        WorkspaceLink(card.title.ifBlank { stringResource(R.string.eta_tasks) }, EtaSymbols.TaskAlt,
+                            !showHub && card.conversationId == agentState.conversationPaneState.selectedConversationId) {
+                            card.conversationId?.let { id ->
+                                selectConversation(id)
+                                if (HubTab.Tasks in hubBarTabs) hubTab = HubTab.Tasks
+                                paneReturn = PaneReturn.Tasks
+                            }
+                        }
+                    }
+                    if (activeRoute == AppRoute.Home || activeRoute is AppRoute.Tasks) {
+                        items(commonTasks.tasks, key = { "saved-" + it.id }) { task ->
+                            WorkspaceLink(task.name, EtaSymbols.PlayArrow) { runHomeTask(task) }
+                        }
+                    }
+                }
+            }
+        }
+    }) {
     key(navigationResetKey) {
         NavDisplay(
             backStack = backStack,
@@ -1841,6 +1933,7 @@ fun AgentAppRoot(
                 cornerClipRadius = rememberNavSystemCornerRadius(),
             ),
         ) { appEntries() }
+    }
     }
     }
 

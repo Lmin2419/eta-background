@@ -140,8 +140,9 @@ internal fun MainHub(
     }
     val pageBackground = if (tab == HubTab.Chat) EtaTheme.colors.canvas else EtaTheme.colors.groupedCanvas
     BoxWithConstraints(Modifier.fillMaxSize().background(pageBackground).semantics { customActions = shortcuts }) {
-        val wide = maxWidth >= 840.dp
-        val page = HubTabPage(bottomInset = if (wide) 0.dp else HubBarReserve)
+        val externalRail = io.github.mangi.eta.ui.layout.LocalWorkspaceRail.current
+        val wide = !externalRail && maxWidth >= 840.dp
+        val page = HubTabPage(bottomInset = if (wide || externalRail) 0.dp else HubBarReserve)
         Box(Modifier.fillMaxSize().padding(start = if (wide) 80.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
                 HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
@@ -156,7 +157,7 @@ internal fun MainHub(
             if (wide) {
                 PangTabRail(tabs, tab, onTab, badges, Modifier.align(Alignment.CenterStart).width(80.dp).fillMaxHeight()
                     .statusBarsPadding().navigationBarsPadding())
-            } else if (!keyboardVisible) {
+            } else if (!externalRail && !keyboardVisible) {
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(pageBackground).navigationBarsPadding()
                     .padding(horizontal = 8.dp)) {
                     PangTabBar(tabs, tab, onTab, badges, onEditBar, Modifier.widthIn(max = 480.dp).align(Alignment.Center))

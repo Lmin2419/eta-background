@@ -1,6 +1,11 @@
 package io.github.mangi.eta.ui.layout
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -14,4 +19,24 @@ internal fun tabletopHinge(): android.graphics.Rect? {
     return info?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull {
         it.state == FoldingFeature.State.HALF_OPENED && it.orientation == FoldingFeature.Orientation.HORIZONTAL
     }?.bounds
+}
+
+/** Rows above the fold must leave enough height below it for input. Bounds are in window px. */
+internal fun lowerReserve(windowHeight: Int, foldTop: Int, foldBottom: Int, minPane: Int): Int =
+    if (foldTop >= minPane && foldBottom >= foldTop && foldBottom <= windowHeight - minPane)
+        windowHeight - foldTop else 0
+
+/** Use on a bottom-aligned input container with a weighted, scrollable reader above. */
+@Composable
+internal fun androidx.compose.ui.Modifier.tabletopInputArea(): androidx.compose.ui.Modifier {
+    val hinge = tabletopHinge() ?: return this
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val height = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+    val bottom = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+    val keyboard = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density)
+    if (keyboard > bottom) return this
+    val reserve = lowerReserve(height - bottom, hinge.top, hinge.bottom, with(density) { 152.dp.roundToPx() })
+    if (reserve == 0) return this
+    return heightIn(min = with(density) { reserve.toDp() })
+        .padding(top = with(density) { hinge.height().toDp() })
 }

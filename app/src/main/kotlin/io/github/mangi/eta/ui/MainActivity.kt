@@ -36,6 +36,16 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     internal var chatKeyboardActions: Map<Int, Pair<String, () -> Unit>> = emptyMap()
+    // Let the focused view (notably the terminal) process Escape first.
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode == android.view.KeyEvent.KEYCODE_ESCAPE && event.hasNoModifiers() && !event.isCanceled &&
+            onBackPressedDispatcher.hasEnabledCallbacks()) {
+            onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
     override fun onKeyShortcut(keyCode: Int, event: android.view.KeyEvent): Boolean {
         val action = chatKeyboardActions[keyCode]?.second
         if (action != null && event.hasModifiers(android.view.KeyEvent.META_CTRL_ON)) {
