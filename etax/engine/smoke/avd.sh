@@ -87,5 +87,13 @@ case "$SUITE" in
       done
       grep -q 'result=OK' "$dest/result.txt"
     done ;;
+  pages)
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt"
+    adb exec-out run-as "$pkg" sh -c "'cd files && tar cf - page-*'" > "$report/pages.tar"
+    tar tf "$report/pages.tar" > "$report/pages.txt"
+    [[ $(grep -c '\.png$' "$report/pages.txt") -ge 57 ]]
+    grep -q 'result=OK' "$report/result.txt" ;;
   *) exit 64 ;;
 esac

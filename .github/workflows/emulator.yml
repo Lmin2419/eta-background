@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [launch, root, shell, overlay]
+        suite: [launch, root, shell, overlay, pages]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -25,7 +25,7 @@ jobs:
           bash etax/embed_engine.sh
           ./gradlew --no-daemon :app:assembleDebug
       - name: Compile on-device driver
-        if: matrix.suite == 'overlay'
+        if: matrix.suite == 'overlay' || matrix.suite == 'pages'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew :app:assembleDebugAndroidTest

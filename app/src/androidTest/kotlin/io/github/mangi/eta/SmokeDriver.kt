@@ -1,6 +1,9 @@
 package io.github.mangi.eta
 
 import android.app.*
+import io.github.mangi.eta.ui.navigation.*
+import io.github.mangi.eta.ui.app.hub.Onboarding
+import androidx.compose.runtime.key
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -35,6 +38,7 @@ class SmokeDriver : Instrumentation() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) as MainActivity
             when (args.getString("suite")) {
                 "overlay" -> overlay()
+                "pages" -> pages()
                 else -> error("unknown suite")
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
@@ -58,6 +62,85 @@ class SmokeDriver : Instrumentation() {
     }
     private fun command(cmd: String) {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(cmd)).use { it.readBytes() }
+    }
+    private fun seedConversations() {
+        val app = host.application
+        val a = io.github.mangi.eta.ui.model.AgentChatHomeUiState(messages = listOf(
+            io.github.mangi.eta.ui.model.UserMessageUi("u1", "帮我查一下明天的天气"),
+            io.github.mangi.eta.ui.model.AgentMessageUi("a1", "明天多云转晴，最高 18 度。\n\n- 早上带件外套\n- 下午适合出门"),
+            io.github.mangi.eta.ui.model.UserMessageUi("u2", "再写一段 Kotlin 示例"),
+            io.github.mangi.eta.ui.model.AgentMessageUi("a2", "```kotlin\nfun main() = println(\"hi\")\n```"),
+        ), input = "", isStreaming = false, thinkingEnabled = false)
+        val b = a.copy(messages = listOf(io.github.mangi.eta.ui.model.UserMessageUi("b1", "旅行行程规划")))
+        kotlinx.coroutines.runBlocking {
+            AgentConversationStore.save(app, "crawl-a", mapOf("crawl-a" to a, "crawl-b" to b),
+                mapOf("crawl-a" to "明天的天气", "crawl-b" to "旅行行程"), mapOf("crawl-a" to 2L, "crawl-b" to 1L))
+        }
+    }
+
+    private fun pages() {
+        val app = host.application
+        app.getSharedPreferences("eta_hub",0).edit().putBoolean(Onboarding.PREF_SEEN,true).commit()
+        seedConversations()
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
+        val routes = kotlinx.coroutines.runBlocking {
+            val role = io.github.mangi.eta.data.repository.CharacterRepository.create(
+                io.github.mangi.eta.agent.roleplay.CharacterCardCodec.create("观测员"))
+            val server = io.github.mangi.eta.data.repository.McpServerRepository.add(
+                io.github.mangi.eta.data.model.McpServerSetting("crawl", "本地天气示例", "https://weather.invalid", enabled = false), "")
+            val task = io.github.mangi.eta.data.model.ScheduledTask("crawl", "整理每周笔记", "汇总本周的记录", enabled = false)
+            io.github.mangi.eta.data.repository.ScheduledTaskRepository.saveTask(task)
+            io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged()
+            val provider = io.github.mangi.eta.data.repository.ProviderRepository.allProviders().first()
+            val catalog = io.github.mangi.eta.data.repository.CommunityCatalogRepository.loadLocal(app).providers.first()
+            arrayOf(AppRoute.CharacterDetail(role.id), AppRoute.CharacterEditor(role.id), AppRoute.CharacterMemory(role.id),
+                AppRoute.ScheduledTaskDetail(task.id), AppRoute.ScheduledTaskEditor(taskId = task.id),
+                AppRoute.McpServerDetail(server.id), AppRoute.ModelProviderDetail(provider.id),
+                AppRoute.CommunityCatalogProvider(catalog.id))
+        }
+
+        val pages = listOf(AppRoute.Home, AppRoute.Settings, AppRoute.AppearanceSettings, AppRoute.SettingsSearch,
+        AppRoute.ModelProviders, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
+        AppRoute.ModelProviderNew(NewProviderType.Anthropic), AppRoute.ModelProviderNew(NewProviderType.Gemini),
+        AppRoute.ModelProviderNew(NewProviderType.Custom),
+        AppRoute.CommunityCatalog, AppRoute.ModelPresets, AppRoute.ConversationTitleSettings,
+        AppRoute.ContextCompactionSettings, AppRoute.IslandCalibration, AppRoute.AssistantOverlaySettings, AppRoute.AssistantSettings,
+            AppRoute.Tools, AppRoute.WebToolsSettings, AppRoute.McpServers,
+        AppRoute.Subagents, AppRoute.SystemEnhance, AppRoute.Permissions, AppRoute.ActionSafety, AppRoute.ActionTimeline,
+        AppRoute.EvidenceStorage, AppRoute.LocalDiagnostics, AppRoute.Usage, AppRoute.DataBackup,
+            AppRoute.SpeechSettings, AppRoute.SpeechRecognition,
+        AppRoute.SpeechSynthesis, AppRoute.SpeechOss, AppRoute.DesktopSessions, AppRoute.DesktopSchedules,
+        AppRoute.DesktopBridgeSettings, AppRoute.DesktopChat("crawl"),
+            AppRoute.Terminal, AppRoute.LinuxFiles("debian"),
+        AppRoute.CommonTasks, AppRoute.Browser(),
+            AppRoute.Tasks(), AppRoute.ScheduledTasks,
+        AppRoute.ScheduledTaskEditor(), AppRoute.Skills, AppRoute.Memory, AppRoute.Characters, AppRoute.CharacterEditor(),
+        AppRoute.CharacterPersona, AppRoute.ImageGenGallery, AppRoute.ImageGenSettings, AppRoute.LinuxEnvironment,
+        AppRoute.SharedFolders, AppRoute.Workspace, AppRoute.Onboarding) + routes.toList() +
+            io.github.mangi.eta.ui.SettingsCategory.entries.filter { it.direct == null }.map { AppRoute.SettingsCategory(it.name) }
+        check(pages.size >= 57)
+        for ((i, route) in pages.withIndex()) {
+            when (i) {
+                10 -> command("cmd uimode night yes")
+                20 -> command("settings put system font_scale 2.0")
+                28 -> command("wm user-rotation lock 1")
+                36 -> command("wm user-rotation lock 0")
+                44 -> command("wm size 1768x2208")
+            }
+            runOnMainSync {
+                host.setContent {
+                    key(i) { AgentAppTheme(AppearanceSettings(), true) {
+                        AgentAppRoot(initialRoute = route)
+                    } }
+                }
+            }
+            waitForIdleSync()
+            SystemClock.sleep(1300)
+            check(!host.isFinishing && !host.isDestroyed)
+            snap("page-$i-" + route.javaClass.simpleName)
+            if (route != AppRoute.Home) runOnMainSync { host.onBackPressedDispatcher.onBackPressed() }
+            SystemClock.sleep(500)
+        }
     }
     private fun overlay() {
         lateinit var view: ComposeView
