@@ -13,6 +13,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -127,7 +130,19 @@ internal fun CharacterLibraryScreen(
         }
         when {
             store.busy && store.characters.isEmpty() -> {
-                item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
+                item(key = "loading") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding),
+                        horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing)) {
+                        repeat(2) {
+                            Column(Modifier.weight(1f)) {
+                                Box(Modifier.fillMaxWidth().aspectRatio(.8f)
+                                    .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceSunken,
+                                        io.github.mangi.eta.ui.theme.EtaTheme.shapes.radiusLg))
+                                io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 1)
+                            }
+                        }
+                    }
+                }
             }
             store.characters.isEmpty() -> {
                 item(key = "empty-library") {
