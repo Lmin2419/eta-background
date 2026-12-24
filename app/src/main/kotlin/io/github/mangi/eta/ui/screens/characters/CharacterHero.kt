@@ -117,7 +117,7 @@ internal fun CharacterHero(
                 CharacterAvatar(
                     name = card.name,
                     avatarPath = profile.avatarPath,
-                    size = HeroAvatarHeight,
+                    size = if (image == null) HeroAvatarWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) else HeroAvatarHeight,
                     shape = RectangleShape,
                     image = image,
                     modifier = Modifier
@@ -129,7 +129,7 @@ internal fun CharacterHero(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .offset(x = 10.dp, y = 10.dp)
-                        .size(44.dp)
+                        .size(48.dp)
                         .squircleSurface(colors.surface, 18.dp)
                         .squircleBorder(0.5.dp, colors.outline.copy(alpha = 0.5f), 18.dp)
                         .clickable(enabled = !busy, onClick = onChangeAvatar),
@@ -155,7 +155,7 @@ internal fun CharacterHero(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 44.dp, minHeight = 44.dp) {
+                EtaIconButton(onClick = onToggleFavorite, enabled = !busy, minWidth = 48.dp, minHeight = 48.dp) {
                     ActionGlyph(
                         kind = StrokeKind.Favorite, end = card.favorite,
                         label = stringResource(if (card.favorite) R.string.character_action_unfavorite else R.string.character_action_favorite),
