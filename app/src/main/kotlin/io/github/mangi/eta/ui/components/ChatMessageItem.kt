@@ -16,6 +16,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -1141,8 +1142,17 @@ internal fun ThinkingRow(
             )
         }
 
-        AnimatedVisibility(visible = expanded && message.content.isNotBlank()) {
-            Column {
+        val motion = EtaTheme.motion
+        // 顶边始终贴着标题，正文参与每一帧的排版。收起途中再次点开时沿用当前高度。
+        AnimatedVisibility(
+            visible = expanded && message.content.isNotBlank(),
+            enter = expandVertically(motion.settle(), expandFrom = Alignment.Top) +
+                fadeIn(tween(motion.short, easing = motion.emphasizedDecelerate)),
+            exit = shrinkVertically(motion.settle(), shrinkTowards = Alignment.Top) +
+                fadeOut(tween(motion.exitDuration(motion.medium), easing = motion.accelerate)),
+        ) {
+            // 点流式尾窗看全文不会切换 visible，内容本身也需要从尾窗的高度展开。
+            Column(Modifier.animateContentSize(animationSpec = motion.settle())) {
                 if (!compact) {
                     Box(
                         modifier = Modifier
