@@ -165,3 +165,10 @@
 | agent/voice/SpeechPcmOutput.kt:46 | sleep | 外围线程需查调用栈 |
 | data/db/LegacySnapshotRead.kt:11 | runBlocking | 见 IO 调度，阻塞调用者仍需验证 |
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B5 只为安全的纯文本追加复用已排版段落 — 部分
+
+- 提交 [40baab5](https://github.com/Lmin2419/eta-background/commit/40baab5f01cc048d2c5b26b3a726e190c0277ab1)
+- 加入受限增量路径，必须同样式、同前缀、全为普通段落且末段前有空行。代码、列表、数学、表格、未闭合标记和终态全量解析。无跨线。
+- 新增 PlainTailTest 守护 30001 字后追加场景（原全量输入 30006 字，期望尾段 6 字），对照全解析与前缀身份。字符数断言尚未实跑，前缀核对和键集合仍随总长度增长。混排像素和 1200 消息性能待验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
