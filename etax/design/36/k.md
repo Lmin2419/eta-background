@@ -217,3 +217,9 @@
 - 提交 [534a6d4](https://github.com/Lmin2419/eta-background/commit/534a6d438c85bbcd2da721a21a0a5352c453ac0a)
 - [全量反馈](https://github.com/Lmin2419/eta-background/actions/runs/51525137486) 中角色网格、导入和渲染共 4 项失败。独立渲染和嵌入页没有 NavDisplay，不能绑定路由。CharacterLibraryScreen 默认不注册，AgentAppRoot 仅完整 entry 显式开启。无测试改动。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K9-fix 完成回复后恢复手势停靠高度 — 部分
+
+- 提交 [489c31a](https://github.com/Lmin2419/eta-background/commit/489c31a1b52b6b31ca9544cf9ccb8fd78fda7eca)
+- 首轮云端 3932 条里有 3 项 EtaVoicePanelTouchTest 失败，半高裁切改变已完成回复的停靠点。只在流式生成时限制自动长高，完成后恢复原有高度和手势。保留原断言。此前云环境补齐并校验 Robolectric API 36 依赖后，8 个定向类共 28 条通过，未包含本次修订和触摸类，待复验。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
