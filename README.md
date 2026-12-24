@@ -14,7 +14,7 @@
 - **后台点按**不再多点一次；地图面板这类自绘按钮没反应时仍会补一次真实触摸。
 - 以上都有自动测试，真机还没验证。
 
-[下载签名 APK：PANG-3.3.5-2026122401.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml) · [更新记录](etax/README.md#release-2026122401)
+[下载签名 APK：PANG-3.3.5-2026122401.apk](https://github.com/Lmin2419/eta-background/actions/runs/51604966458) · [更新记录](etax/README.md#release-2026122401)
 
 ## 我们新增与改进的功能
 

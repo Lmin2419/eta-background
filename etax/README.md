@@ -77,7 +77,7 @@
 - 充电又闲置时清理没人用的旧记录碎块；很长的纯文字回答边收边显示时更省力。
 - 更新了 OkHttp、Markdown、WorkManager 等组件；所有依赖都核对指纹。
 
-测试：结果出来后补；真机没有验证。[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml)。
+测试：4008 条单测 4002 条通过、6 条跳过，巡检和 Lint 通过（[run 51604969048](https://github.com/Lmin2419/eta-background/actions/runs/51604969048)）；真机没有验证。[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/runs/51604966458)，SHA-256 `6ead3e658bec903cbf926740d7b72543e9cabf6e16142768596aa2ba4e6533bd`。
 
 <a id="release-2026122301"></a>
 

@@ -16,7 +16,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - **Background taps** are no longer sent twice; self-drawn controls that ignore the first click still get one real touch.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122401.apk](https://github.com/Lmin2419/eta-background/actions/workflows/etax-build.yml) · [Changelog](etax/README.md#release-2026122401)
+[Download the signed APK: PANG-3.3.5-2026122401.apk](https://github.com/Lmin2419/eta-background/actions/runs/51604966458) · [Changelog](etax/README.md#release-2026122401)
 
 ## What this branch adds
 
