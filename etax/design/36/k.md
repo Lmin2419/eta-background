@@ -28,3 +28,10 @@
 - 手机任务共用横划选择，保留竖划与现有触摸区域。岛在几何变化时重新出生，内容淡入延后，完成驻留 1200ms 后收起。复用数字滚动和进度环，成功、失败使用连续轨迹。新增 4 个原轮廓样本及共用终态轨迹。
 - 非归属列表仅 30 号令牌表。TaskIslandTest、CapsuleMotionFramesTest、StatusRingTest 尚待构建。真机看极窄展开、全屏和快速双向切换。宿主若先销毁则不能保证驻留，未改服务生命周期，横滑尚未连带文字色彩插值。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### K5 菜单随按点展开、弹框缩放和面板拖动 — 部分
+
+- 提交 [f7f4cce](https://github.com/Lmin2419/eta-background/commit/f7f4cce8016dd213e7ab4b428edc71423ee78d01)
+- 菜单按实际窗口锚点计算缩放中心，长按滑到普通菜单项后可直接释放，危险项仍须明确点击。手柄跟手并沿用宿主嵌套滚动、速度与高度限制，输入法可见时不叠加高度弹簧。panelScale 0.94 / 0.97，陈列室 panel。
+- 30 号表登记令牌，无跨线。EtaSheetGestureTest 与键盘逐帧单调性待验证。二级菜单没有统一堆栈，本次不重写导航。真机检查矮屏底部、拖动中取消、200% 字号和切换键盘。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fk) 以最后一轮实际结果为准，取消的轮次不算通过。
