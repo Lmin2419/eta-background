@@ -50,4 +50,14 @@ class PowerGuide37Test {
         }
         assertFalse(PowerKeyVendor.isVivo("Other", "Unknown") { "" })
     }
+
+    @Test fun comparisonNeverSharesRawComponentsOrUnreadableNamespaces() {
+        val before = PowerComparison(mapOf("system.power_wake" to "0", "secure.assistant" to "test.private",
+            "global.key_value" to "1", "system.api_key" to "1", "global.name" to "2"))
+        val after = PowerComparison(mapOf("system.power_wake" to "1", "secure.assistant" to "another.private"), setOf("global"))
+        assertEquals(listOf("secure.assistant", "system.power_wake   0 → 1"), before.changes(after))
+        assertFalse(PowerComparison.isRelevant("key_12345678"))
+        assertFalse(PowerComparison.isRelevant("voice_account"))
+        assertTrue(PowerComparison.isRelevant("Assistant"))
+    }
 }

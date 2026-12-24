@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.launch
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -243,6 +244,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        PowerComparisonPanel()
         // 说明
         Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (state.backupExists) Footnote(stringResource(R.string.native_assistant_restore_summary))
@@ -435,5 +437,66 @@ private fun ColorKeyGuide(state: NativeAssistantUiState) {
     }
     if (io.github.mangi.eta.assistant.OplusPowerContract.isTrial(Build.MODEL, Build.VERSION.SDK_INT)) {
         Notice(stringResource(R.string.wake37_trial), null, true)
+    }
+}
+
+@Composable
+private fun PowerComparisonPanel() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var before by remember { mutableStateOf<io.github.mangi.eta.assistant.PowerComparison?>(null) }
+    var changes by remember { mutableStateOf<List<String>?>(null) }
+    var partial by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    EtaArrowPreference(title = stringResource(R.string.wake37_compare), onClick = { open = !open })
+    if (!open) return
+    Footnote(stringResource(R.string.wake37_private))
+    val latest = changes
+    if (before != null && latest == null) {
+        EtaButton(stringResource(R.string.wake37_change), { io.github.mangi.eta.assistant.openSideKey(context) },
+            kind = EtaButtonKind.Tonal)
+    }
+    if (latest == null) {
+        EtaButton(stringResource(if (before == null) R.string.wake37_before else R.string.wake37_after), {
+            busy = true
+            scope.launch {
+                try {
+                    val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        io.github.mangi.eta.assistant.PowerComparison.read(context)
+                    }
+                    partial = partial || now.unavailable.isNotEmpty()
+                    val first = before
+                    if (first == null) before = now else {
+                        changes = first.changes(now)
+                        before = null
+                    }
+                } finally { busy = false }
+            }
+        }, enabled = !busy, loading = busy, kind = EtaButtonKind.Tonal)
+    } else {
+        if (latest.isEmpty()) Footnote(stringResource(R.string.wake37_none))
+        else {
+            val report = latest.joinToString("\n")
+            Text(report, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary)
+            EtaButton(stringResource(R.string.wake37_share), {
+                failed = runCatching {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, report)
+                    context.startActivity(android.content.Intent.createChooser(send, null))
+                }.isFailure
+            }, kind = EtaButtonKind.Tonal)
+            if (failed) Footnote(stringResource(R.string.wake37_cannot_share))
+        }
+    }
+    if (partial) Footnote(stringResource(R.string.wake37_limited))
+    if (!busy && (before != null || latest != null)) {
+        EtaButton(stringResource(R.string.wake37_clear), {
+            before = null
+            changes = null
+            partial = false
+            failed = false
+        }, kind = EtaButtonKind.Tonal)
     }
 }

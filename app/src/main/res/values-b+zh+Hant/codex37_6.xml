@@ -12,4 +12,14 @@
     <string name="wake37_need_root">未偵測到可選的系統助理入口。這台手機的廠商長按通道需要 Root。</string>
     <string name="wake37_vivo">設定 › 搜尋電源鍵 › 長按 › 數位助理（若有）</string>
     <string name="wake37_vivo_hint">vivo 和 iQOO 先嘗試通用助理。如果仍開啟 Jovi，在設定中關閉系統的電源鍵喚醒後再試，無效請重新開啟。尚未驗證專用通道。</string>
+    <string name="wake37_compare">這台手機無法使用？幫我們看看</string>
+    <string name="wake37_private">記一次，手動更改一個電源鍵選項，再記一次。只在記憶體比對名稱含 power、assist、voice、key 的可讀項目。分享前可核對變化，結束後請自行還原原選項。</string>
+    <string name="wake37_before">記一次</string>
+    <string name="wake37_after">再記一次</string>
+    <string name="wake37_change">前往系統設定</string>
+    <string name="wake37_share">分享以上變化</string>
+    <string name="wake37_none">可讀項目未發現變化。</string>
+    <string name="wake37_limited">系統限制了部分設定的讀取，結果可能不完整。</string>
+    <string name="wake37_clear">清除這次記錄</string>
+    <string name="wake37_cannot_share">沒有可用的分享應用程式。</string>
 </resources>
