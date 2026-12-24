@@ -48,13 +48,23 @@ class SmokeDriver : Instrumentation() {
             if (!visible && active == null && host.hasWindowFocus()) return
             SystemClock.sleep(50)
         }
+        sendStatus(1, Bundle().apply {
+            putString("browserTimeout", "expectedOpen=$visible browserAlive=" + (browser != null) +
+                " hostFocused=" + host.hasWindowFocus() + " hostDestroyed=" + host.isDestroyed)
+        })
         error("Browser activity did not change state")
     }
 
     private fun closeBrowser() {
         waitBrowser(true)
-        command("input keyevent KEYCODE_BACK")
+        // Focus may be in WebView/IME. Dispatch to the exact resumed Activity being measured.
+        val target = checkNotNull(browser)
+        runOnMainSync {
+            check(target.hasWindowFocus() && !target.isFinishing)
+            target.onBackPressedDispatcher.onBackPressed()
+        }
         waitBrowser(false)
+        check(target.isDestroyed)
     }
 
     override fun callActivityOnResume(activity: Activity) {
