@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,11 +116,11 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
 /** 首页输入卡：和对话页的输入条同一块材质，多一行放模型；打字发出去就开一个新对话。 */
 @Composable
 private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier: Modifier = Modifier) {
-    var draft by rememberSaveable { mutableStateOf("") }
+    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val colors = EtaTheme.colors
     val submit: () -> Unit = {
-        val typed = draft.trim()
-        if (typed.isNotEmpty()) { actions.onSendPrompt(typed); draft = "" }
+        val typed = draft.text.trim()
+        if (typed.isNotEmpty()) { actions.onSendPrompt(typed); draft = TextFieldValue() }
     }
     Column(modifier.fillMaxWidth().composerCard().testTag("home-composer")) {
         BasicTextField(
@@ -132,7 +133,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
             keyboardActions = KeyboardActions(onSend = { submit() }),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (draft.isEmpty()) Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body,
+                    if (draft.text.isEmpty()) Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body,
                         color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
@@ -147,7 +148,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
                 style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.weight(1f))
             // 同一颗圆钮：没字是麦克风，打了字原地变成黑底箭头。
-            val typed = draft.isNotBlank()
+            val typed = draft.text.isNotBlank()
             val label = stringResource(if (typed) R.string.focus_send else R.string.hub_compose_voice)
             val press = remember { MutableInteractionSource() }
             val pressed by press.collectIsPressedAsState()
