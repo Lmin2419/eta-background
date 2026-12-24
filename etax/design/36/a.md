@@ -251,3 +251,11 @@
 - [Root](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402500) 与 [shell](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402498) 均已进入第 6 步，第 5 步通过，后台卡置前事件仍为零。普通屏对照卡实际在左侧只露出 64/720 px。旧定位按 100 列采样至少要 10 列，实测 9 列、245 个正确色点，所以根本没滑到它。
 - 只修正合成主屏对照的横滑方向识别，要求边缘连续色线、面积、下方暗区和 Launcher 语义，滑到中间仍须重新验证完整卡片才能点。复核七张截图，三张侧边、过渡时一张完整卡、其余无命中。保留所有窗口、同任务和置前断言。记录对照系统事件计数。未改引擎或绕过失败。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-pair 用同一个任务对照主屏和虚拟屏的最近任务行为 — 部分
+
+- 提交 [f65a4ce](https://github.com/Lmin2419/eta-background/commit/f65a4cee470535d0addca15a21ef9aac4049d892)
+- [上轮 root 和 shell](https://github.com/Lmin2419/eta-background/actions/runs/51551391142) 第一步至第五步通过。两次点击都产生 wm_task_moved，wm_task_to_front 和 e53 接管增量均为 0，任务 8 留在屏 4。另开任务 9 的对照只在左侧露出一窄条，横滑后仍然如此。改成锁定 06 原始证据之后，才显式交还原任务做同卡对照。对照不能改变 06 的结果。只动烟测。
+- 核对 Android 16 的 [Task.updateTaskMovement](https://github.com/aosp-mirror/platform_frameworks_base/blob/android16-release/services/core/java/com/android/server/wm/Task.java#L1307-L1313) 与 [TaskDisplayArea.onLeafTaskMoved](https://github.com/aosp-mirror/platform_frameworks_base/blob/android16-release/services/core/java/com/android/server/wm/TaskDisplayArea.java#L445-L474)。同一显示区域最前任务再次置顶时，先有 moved，之后可能因任务 ID 未变而跳过 to_front 和监听回调。只依赖后者的接管不保证触发。不能把一般的 moved 直接当用户接管。按各事件实际字段匹配 task，另记 display 和 toTop。
+- 本地 6 条事件正反例、4 张既有 AVD 卡片和桌面截图、6 条 VDriveAcceptedNodeTest 通过。未在本地开机。留给合并核对新报告和不同桌面表现，未放宽接管判断。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
