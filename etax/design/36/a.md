@@ -259,3 +259,14 @@
 - 核对 Android 16 的 [Task.updateTaskMovement](https://github.com/aosp-mirror/platform_frameworks_base/blob/android16-release/services/core/java/com/android/server/wm/Task.java#L1307-L1313) 与 [TaskDisplayArea.onLeafTaskMoved](https://github.com/aosp-mirror/platform_frameworks_base/blob/android16-release/services/core/java/com/android/server/wm/TaskDisplayArea.java#L445-L474)。同一显示区域最前任务再次置顶时，先有 moved，之后可能因任务 ID 未变而跳过 to_front 和监听回调。只依赖后者的接管不保证触发。不能把一般的 moved 直接当用户接管。按各事件实际字段匹配 task，另记 display 和 toTop。
 - 本地 6 条事件正反例、4 张既有 AVD 卡片和桌面截图、6 条 VDriveAcceptedNodeTest 通过。未在本地开机。留给合并核对新报告和不同桌面表现，未放宽接管判断。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### A2-A4-A5-A6 核验同卡交还，逐页前台、工具和文本中断及窗口拆除 — 部分
+
+- 提交 [37d3069](https://github.com/Lmin2419/eta-background/commit/37d306977e3c16e1b87055a1744a42e6837a2d7e)
+- A2 [API 36 同卡对照](https://github.com/Lmin2419/eta-background/actions/runs/51554795503) 已连续三轮以上在 06 停止。root / shell 都通过 01–05。任务 8 位于后台屏 4 / 3 时点卡片，wm_task_moved 有、wm_task_to_front 无、没有接管。封存原始结果后才交还主屏，同一任务再点有 to_front。排除完全没点到卡片和两种身份都不能输入。Android 16 对同区域已置顶任务的去重是候选解释，尚不能推断真机。此套件只有[截图与日志 root](https://github.com/Lmin2419/eta-background/actions/runs/51554795503/artifacts/17756460212) 和 [shell](https://github.com/Lmin2419/eta-background/actions/runs/51554795503/artifacts/17755369690)，未录视频。三次止损，不继续改接管逻辑。
+- A4 [旧 70 页](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402420) 有图但前三张重复首页。现在确认应用名、Home、Settings、AppearanceSettings、Terminal 页面文本及返回次数。浏览器检查独立 Activity。旧报告被新断言拒绝，合成正例通过，不能拿正例充实测。未验证全部页面的文字、滚动、面板保持。
+- A5 [历史包覆盖](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402639) 已过。新增工具执行中、半段回答已提交两组独立检查点。只允许在临时 AVD 对 PID、包名和进程都匹配的调试夹具模拟丢失，重新打开核对两段记录都有且仅有一条中断。未验证手动重试及幽灵通知。
+- A6 前次 30 轮 1→31 个窗口均在浏览器阶段增长。旧驱动未确认退出独立 Activity，这次逐次等获得焦点、明确返回、等销毁与宿主重获焦点，按窗口归属记计数。未据此断言产品泄漏或已解决。三套仪器代码按计划第 4 节打包，本地仅 Kotlin 定向编译、Bash 静态、报告断言检查，新增场景看 Actions。
+- A7 [第二轮模拟器](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/job/159317402464) 无预编译 → 当前随包。冷启 1305.863 → 1337.466 ms，500 条对话首显 1282.957 → 1244.662 ms，打开 CPU 帧 P50 33.680 → 34.707 ms，滚动 31.857 → 30.336 ms。采得新规则 13934 行，未拿该批规则做对照，不替换生产文件。
+- [A6 现场](https://github.com/Lmin2419/eta-background/actions/runs/51549370472/artifacts/17757193224) 十个种子 361–370 各 300 秒，宿主预期结束码 124，未采到 CRASH_OR_ANR。前置检测第一轮 Home、Browser、Terminal 窗口均回到 1 个，原 205 行组合断言未通过。原预览使用空 affinity 加 NEW_TASK，退出后宿主获焦并无保证。新驱动从当前宿主开同一个真实预览，分别记录引用清除、销毁、窗口解绑、焦点，不放宽断言。最后一处调整只做了静态检查，仍需云端执行。
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fa) 以最后一轮实际结果为准，取消的轮次不算通过。
