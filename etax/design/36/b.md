@@ -172,3 +172,148 @@
 - 加入受限增量路径，必须同样式、同前缀、全为普通段落且末段前有空行。代码、列表、数学、表格、未闭合标记和终态全量解析。无跨线。
 - 新增 PlainTailTest 守护 30001 字后追加场景（原全量输入 30006 字，期望尾段 6 字），对照全解析与前缀身份。字符数断言尚未实跑，前缀核对和键集合仍随总长度增长。混排像素和 1200 消息性能待验。
 - 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
+
+### B6 空闲约束与唤醒锁守卫 — 部分
+
+- 提交 [79c243e](https://github.com/Lmin2419/eta-background/commit/79c243e69c298ef95aa78cd24e1dca008e587f35)
+- 主源码 ScheduledTaskRunner 以 timeoutMs 为上限，流式解析通过 receiveCatching 挂起。新增两个检查，约束新维护任务不得轮询唤醒或持锁。无跨线。
+- 下表是静态候选和随后 20 行的时间线索，不能证明任务退出。未完成十分钟设备追踪和全生命周期审核。留给 K 的补丁建议，TaskIsland 在 tucked 时不创建 dots 的帧时钟。
+
+| 来源 | 类别 | 邻近等待 |
+|---|---|---|
+| agent/accessibility/AgentAccessibilityService.kt:477 | 循环 | 需跟踪调用者 |
+| agent/accessibility/UiSettleGate.kt:93 | 循环 | 需跟踪调用者 |
+| agent/auth/ProviderOAuthClient.kt:99 | 循环 | 需跟踪调用者 |
+| agent/browser/AgentBrowserSession.kt:960 | 循环 | 需跟踪调用者 |
+| agent/browser/BrowserScriptReceipt.kt:22 | 循环 | 需跟踪调用者 |
+| agent/device/BoundedFileCopy.kt:65 | 循环 | 需跟踪调用者 |
+| agent/device/BoundedFileCopy.kt:113 | 循环 | 需跟踪调用者 |
+| agent/device/BoundedRootCommandExecutor.kt:126 | 循环 | 需跟踪调用者 |
+| agent/device/RootShellDeviceController.kt:1568 | 循环 | 需跟踪调用者 |
+| agent/device/adb/AdbConnection.kt:71 | 循环 | 需跟踪调用者 |
+| agent/imagegen/ImageGenClients.kt:956 | 循环 | 需跟踪调用者 |
+| agent/imagegen/ImageGenClients.kt:1084 | 循环 | 需跟踪调用者 |
+| agent/mcp/McpHttpClient.kt:509 | 循环 | 需跟踪调用者 |
+| agent/mcp/server/McpHttpServer.kt:135 | 循环 | 需跟踪调用者 |
+| agent/mcp/server/McpHttpServer.kt:164 | 循环 | 需跟踪调用者 |
+| agent/mcp/server/McpHttpServer.kt:169 | 循环 | 需跟踪调用者 |
+| agent/mcp/server/McpHttpServer.kt:194 | 循环 | 需跟踪调用者 |
+| agent/model/AgentLoop.kt:164 | 循环 | 需跟踪调用者 |
+| agent/model/AgentMessageTransforms.kt:249 | 循环 | 需跟踪调用者 |
+| agent/model/AgentMessageTransforms.kt:303 | 循环 | 需跟踪调用者 |
+| agent/model/AgentModelRetry.kt:25 | 循环 | 需跟踪调用者 |
+| agent/model/AuthorizedProviderHttp.kt:69 | 循环 | 需跟踪调用者 |
+| agent/model/ProviderSseReader.kt:29 | 循环 | 需跟踪调用者 |
+| agent/operate/ScreenLoop.kt:99 | 循环 | 需跟踪调用者 |
+| agent/operate/ScreenLoop.kt:327 | 循环 | 需跟踪调用者 |
+| agent/overlay/AgentOverlayContent.kt:166 | 无限动画 | tween(TopBarGeometry.FLOW_MS, easing = |
+| agent/overlay/AgentOverlayContent.kt:175 | 无限动画 | tween(motion.auroraMillis, easing = Li |
+| agent/overlay/CapsuleShell.kt:299 | 无限动画 | tween(motion.ringBreathMillis, easing  |
+| agent/overlay/GestureIndicator.kt:443 | 循环 | 需跟踪调用者 |
+| agent/overlay/StatusBarWatch.kt:61 | 循环 | delay(SETTLE_MS) |
+| agent/overlay/TaskIsland.kt:344 | 无限动画 | tween(EtaTheme.motion.pawPeriod, easin |
+| agent/remote/DesktopBridgeClient.kt:145 | 循环 | 需跟踪调用者 |
+| agent/runtime/AgentExecutionService.kt:128 | 广播 | 需跟踪调用者 |
+| agent/runtime/AgentRuntimeImageTransfer.kt:464 | 循环 | 需跟踪调用者 |
+| agent/runtime/AgentRuntimeImageTransfer.kt:485 | 循环 | 需跟踪调用者 |
+| agent/runtime/AgentRuntimeService.kt:502 | 循环 | 需跟踪调用者 |
+| agent/runtime/BackgroundScreenTools.kt:44 | 循环 | 需跟踪调用者 |
+| agent/runtime/GuiControlCoordinator.kt:116 | 循环 | 需跟踪调用者 |
+| agent/runtime/PreviewTypingBar.kt:125 | 循环 | delay(REPEAT_EVERY_MS) |
+| agent/runtime/TaskScreenSession.kt:772 | 循环 | 需跟踪调用者 |
+| agent/scheduler/ScheduledTaskRunner.kt:646 | 锁 | acquire(timeoutMs) |
+| agent/skill/GitHubGitTransport.kt:107 | 循环 | 需跟踪调用者 |
+| agent/skill/PublicGitHubSkillSource.kt:593 | 循环 | 需跟踪调用者 |
+| agent/skill/PublicGitHubSkillSource.kt:612 | 循环 | 需跟踪调用者 |
+| agent/skill/SkillPackageInstaller.kt:574 | 循环 | 需跟踪调用者 |
+| agent/skill/SkillPackageInstaller.kt:686 | 循环 | 需跟踪调用者 |
+| agent/skill/SkillPackageInstaller.kt:741 | 循环 | 需跟踪调用者 |
+| agent/skill/SkillResourceReader.kt:216 | 循环 | 需跟踪调用者 |
+| agent/skill/SkillTransfer.kt:47 | 循环 | 需跟踪调用者 |
+| agent/skill/SkillTransferSource.kt:39 | 循环 | 需跟踪调用者 |
+| agent/subagent/SubagentExecutor.kt:666 | 循环 | 需跟踪调用者 |
+| agent/terminal/AgentFileOperations.kt:161 | 循环 | 需跟踪调用者 |
+| agent/terminal/AlpineEnvironmentInstaller.kt:495 | 循环 | 需跟踪调用者 |
+| agent/terminal/ConsoleSessionController.kt:122 | 循环 | 需跟踪调用者 |
+| agent/terminal/FileActivityDiff.kt:52 | 循环 | 需跟踪调用者 |
+| agent/terminal/LinuxApkAnalysisInstaller.kt:188 | 循环 | 需跟踪调用者 |
+| agent/terminal/LinuxApkAnalysisInstaller.kt:196 | 循环 | 需跟踪调用者 |
+| agent/terminal/LocalFileToolBackend.kt:171 | 循环 | 需跟踪调用者 |
+| agent/terminal/RootlessLinuxInstaller.kt:29 | 循环 | 需跟踪调用者 |
+| agent/terminal/SessionStatusProtocol.kt:60 | 循环 | 需跟踪调用者 |
+| agent/terminal/ShellProcessSupervisor.kt:489 | 循环 | 需跟踪调用者 |
+| agent/terminal/UserTerminalController.kt:309 | 循环 | 需跟踪调用者 |
+| agent/terminal/VerifiedArtifactDownloader.kt:73 | 循环 | 需跟踪调用者 |
+| agent/terminal/VerifiedArtifactDownloader.kt:118 | 循环 | 需跟踪调用者 |
+| agent/voice/AssistantSpeechForeground.kt:50 | 前台 | 需跟踪调用者 |
+| agent/voice/BoundSpeechAudio.kt:83 | 循环 | 需跟踪调用者 |
+| agent/voice/DeepSeekSpeechSynthesis.kt:21 | 循环 | 需跟踪调用者 |
+| agent/voice/DoubaoAsrCodec.kt:63 | 循环 | 需跟踪调用者 |
+| agent/voice/DoubaoTtsCodec.kt:92 | 循环 | 需跟踪调用者 |
+| agent/voice/EtaAssistantGlow.kt:102 | 循环 | 需跟踪调用者 |
+| agent/voice/EtaAssistantWaveform.kt:43 | 循环 | 需跟踪调用者 |
+| agent/voice/EtaVoiceInteractionSession.kt:33 | 广播 | 需跟踪调用者 |
+| agent/voice/FileSpeechRecognition.kt:131 | 循环 | delay(1500) |
+| agent/voice/OpenAiCompatibleSpeechSynthesis.kt:23 | 循环 | 需跟踪调用者 |
+| agent/voice/SpeechAudioLease.kt:43 | 广播 | 需跟踪调用者 |
+| agent/web/ScraplingRuntime.kt:140 | 循环 | 需跟踪调用者 |
+| agent/web/ScraplingRuntime.kt:285 | 循环 | 需跟踪调用者 |
+| agent/web/WebHttpTransport.kt:135 | 循环 | 需跟踪调用者 |
+| assistant/NativeAssistantRootMain.kt:220 | 循环 | 需跟踪调用者 |
+| assistant/OplusPowerRoot.kt:117 | 循环 | 需跟踪调用者 |
+| data/db/HistoryPayloadMigration.kt:26 | 循环 | 需跟踪调用者 |
+| data/repository/CharacterRepository.kt:328 | 循环 | 需跟踪调用者 |
+| data/repository/CommunityCatalogRepository.kt:213 | 循环 | 需跟踪调用者 |
+| data/repository/ConversationBranchRepository.kt:95 | 循环 | 需跟踪调用者 |
+| data/repository/ConversationSearchRepository.kt:124 | 循环 | 需跟踪调用者 |
+| data/repository/EtaBackupJsonStreams.kt:69 | 循环 | 需跟踪调用者 |
+| data/repository/EtaBackupRepository.kt:294 | 循环 | 需跟踪调用者 |
+| hook/system/AccessibilityServiceEnforcer.kt:149 | 广播 | 需跟踪调用者 |
+| hook/system/AccessibilityServiceEnforcer.kt:197 | 广播 | 需跟踪调用者 |
+| hook/system/AccessibilityServiceEnforcer.kt:231 | 广播 | 需跟踪调用者 |
+| ui/app/AgentAppTheme.kt:164 | 广播 | 需跟踪调用者 |
+| ui/app/AgentConversationStore.kt:401 | 循环 | 需跟踪调用者 |
+| ui/app/AgentConversationStore.kt:500 | 循环 | 需跟踪调用者 |
+| ui/app/AgentConversationStore.kt:576 | 循环 | 需跟踪调用者 |
+| ui/app/WorkspaceFileStore.kt:49 | 循环 | 需跟踪调用者 |
+| ui/app/WorkspaceFileStore.kt:69 | 循环 | 需跟踪调用者 |
+| ui/app/hub/PangTabBar.kt:137 | 循环 | 需跟踪调用者 |
+| ui/app/hub/PangTabBar.kt:156 | 循环 | 需跟踪调用者 |
+| ui/components/AgentChatBody.kt:984 | 循环 | 需跟踪调用者 |
+| ui/components/AgentChatBody.kt:989 | 循环 | 需跟踪调用者 |
+| ui/components/AgentChatBody.kt:1016 | 循环 | 需跟踪调用者 |
+| ui/components/AgentChatModelControls.kt:79 | 无限动画 | tween(EtaTheme.motion.breathing, easin |
+| ui/components/AgentToolActivity.kt:518 | 循环 | delay(1_000) |
+| ui/components/AgentWorkProcess.kt:449 | 无限动画 | tween(EtaTheme.motion.activityPulse, e |
+| ui/components/AgentWorkProcess.kt:475 | 无限动画 | tween(EtaTheme.motion.auroraMillis, ea |
+| ui/components/ChatMessageItem.kt:262 | 无限动画 | tween(EtaTheme.motion.activityPulse, e |
+| ui/components/EtaFormPage.kt:28 | 循环 | 需跟踪调用者 |
+| ui/components/EtaPaw.kt:133 | 无限动画 | tween(EtaTheme.motion.pawPeriod, easin |
+| ui/components/EtaShimmer.kt:42 | 无限动画 | tween(EtaTheme.motion.shimmerPeriod, e |
+| ui/components/EtaSkeleton.kt:31 | 无限动画 | tween(EtaTheme.motion.skeletonPulse) |
+| ui/components/GeneratedImageMessageCard.kt:165 | 循环 | delay(1_000L) |
+| ui/components/GeneratedImageMessageCard.kt:170 | 无限动画 | tween(EtaTheme.motion.imagePulse, easi |
+| ui/components/PendingReplyIndicator.kt:74 | 循环 | delay(1000 - elapsed.coerceAtLeast(0) |
+| ui/components/StatusRing.kt:133 | 无限动画 | tween(motion.ringRotationMillis, easin |
+| ui/components/WorkflowRunCard.kt:246 | 无限动画 | tween(EtaTheme.motion.breathing, easin |
+| ui/components/coui/EtaCouiOverlays.kt:270 | 循环 | 需跟踪调用者 |
+| ui/components/coui/EtaCouiPage.kt:119 | 循环 | delay(250L) |
+| ui/markdown/SmoothTextReveal.kt:146 | 循环 | 需跟踪调用者 |
+| ui/markdown/SmoothTextReveal.kt:156 | 循环 | 需跟踪调用者 |
+| ui/markdown/StreamingMarkdownState.kt:55 | 循环 | receiveCatching() |
+| ui/markdown/StreamingMarkdownState.kt:56 | 循环 | receiveCatching() |
+| ui/navigation/EtaLevelTransition.kt:158 | 循环 | 需跟踪调用者 |
+| ui/navigation/EtaLevelTransition.kt:179 | 循环 | 需跟踪调用者 |
+| ui/screens/browser/BrowserLiveCanvas.kt:731 | 无限动画 | tween(uiMotion.pawPeriod, easing = Fas |
+| ui/screens/browser/ChatBrowserDockStage.kt:641 | 无限动画 | tween(uiMotion.pawPeriod, easing = Fas |
+| ui/screens/desktop/DesktopChatScreen.kt:203 | 循环 | delay(1_000) |
+| ui/screens/desktop/DesktopSessionControls.kt:407 | 循环 | delay(1_000) |
+| ui/screens/tasks/TasksScreen.kt:230 | 循环 | delay(1000) |
+| ui/screens/tasks/TasksScreen.kt:253 | 循环 | delay(2000) |
+| ui/screens/terminal/ConsoleKeyBar.kt:282 | 循环 | delay(REPEAT_INTERVAL_MS) |
+| ui/voice/SpeechControls.kt:272 | 循环 | 需跟踪调用者 |
+| ui/voice/SpeechControls.kt:377 | 循环 | 需跟踪调用者 |
+| ui/voice/SpeechControls.kt:406 | 循环 | 需跟踪调用者 |
+| ui/voice/SpeechControls.kt:451 | 循环 | 需跟踪调用者 |
+| ui/voice/SpeechControls.kt:737 | 循环 | 需跟踪调用者 |
+- 本包自检通过 12 项接线、三语与 diff 检查。[分支 CI](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex36%2Fb) 以最后一轮实际结果为准，取消的轮次不算通过。
