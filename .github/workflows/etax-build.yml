@@ -104,8 +104,17 @@ jobs:
 
       - name: 编译单测与应用
         run: |
-          python3 etax/tools/ci36/plugin_seed.py "$RUNNER_TEMP/compile-cache/plugin-seed"
+          bash etax/tools/ci39/prewarm.sh
+          bash etax/tools/ci39/retry_download.sh ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -I etax/tools/ci39/prewarm.gradle eta39ResolveRobolectric
           ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:compileDebugUnitTestJavaWithJavac :app:packageDebugUnitTestForUnitTest
+      - name: 保存已经下载的依赖
+        run: bash etax/tools/ci39/dependency_cache.sh pack
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: eta-dependencies
+          path: ${{ runner.temp }}/eta-deps.tgz
+          if-no-files-found: error
+          retention-days: 2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: compile-cache
@@ -147,10 +156,15 @@ jobs:
         run: |
           bash etax/embed_engine.sh
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
       - name: 角色导入整类连续独立执行二十次
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
-        run: python3 etax/tools/ci36/flakes.py "${{ matrix.variant }}"
+        run: |
+          export ETA39_GRADLE_OFFLINE=true
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$RUNNER_TEMP/robolectric-jars"
+          python3 etax/tools/ci36/flakes.py "${{ matrix.variant }}"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -189,11 +203,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
 
       - name: 三个分片各跑二十轮，记录每次失败及测试集合差异
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
-        run: python3 etax/tools/ci36/repeat_suite.py
+        run: |
+          export ETA39_GRADLE_OFFLINE=true
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$RUNNER_TEMP/robolectric-jars"
+          python3 etax/tools/ci36/repeat_suite.py
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -232,11 +251,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
       - name: 后台任务回归与静态检查
         env:
           # Only the Robolectric test JVM reads this property. Use the Google-hosted Central mirror for Android jars.
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
         run: |
+          export ETA39_GRADLE_OFFLINE=true
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$RUNNER_TEMP/robolectric-jars"
           (
             last_reported=0
             while sleep 60; do
@@ -254,7 +277,7 @@ jobs:
           ) &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:testDebugUnitTest
+          ./gradlew --offline --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:testDebugUnitTest
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -296,11 +319,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
       - name: 逐页点击巡检
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2
         run: |
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -PpageCrawl :app:testDebugUnitTest --tests '*.PageCrawlTest'
+          export ETA39_GRADLE_OFFLINE=true
+          export JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=$RUNNER_TEMP/robolectric-jars"
+          ./gradlew --offline --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -PpageCrawl :app:testDebugUnitTest --tests '*.PageCrawlTest'
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -335,6 +362,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
       - name: 新增异常与协程问题
         run: |
           result=0
@@ -343,7 +372,7 @@ jobs:
           exit "$result"
       - name: Lint
         if: always()
-        run: ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:lintDebug
+        run: ./gradlew --offline --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:lintDebug
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -369,10 +398,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n compile-cache -D "$RUNNER_TEMP/compile-cache"
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
       - name: 编译 Debug，不上传安装包
         run: |
           bash etax/embed_engine.sh
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle :app:assembleDebug
+          ./gradlew --offline --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle :app:assembleDebug
       - name: 比对同分支上次 Debug 体积
         env:
           GH_TOKEN: ${{ github.token }}
