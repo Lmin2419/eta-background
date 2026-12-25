@@ -1,0 +1,11 @@
+<resources>
+    <string name="review39_phase_title">每個階段的實測耗時</string>
+    <string name="review39_elapsed">總經過時間：%1$d 毫秒</string>
+    <string name="review39_observe">看螢幕</string>
+    <string name="review39_model">模型思考</string>
+    <string name="review39_action">動作工具</string>
+    <string name="review39_wait">顯式等待</string>
+    <string name="review39_recheck">再次查看</string>
+    <string name="review39_phase_value">%1$s：%2$d 毫秒</string>
+    <string name="review39_action_note">動作工具耗時可能包含內部等待與回看，分段實測時間不一定涵蓋總經過時間。</string>
+</resources>

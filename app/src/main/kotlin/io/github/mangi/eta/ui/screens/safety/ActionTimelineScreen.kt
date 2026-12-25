@@ -218,6 +218,9 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
         androidx.activity.compose.BackHandler(onBack = onClose)
         MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
             item { ReviewOverviewHeader(overview) }
+            task.optJSONObject("phase_ms")?.let { phases ->
+                item { ReviewPhaseBreakdown39(phases, task.opt("elapsed")) }
+            }
         }
         return
     }
@@ -238,6 +241,9 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = onClose)
     MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
         item { ReviewOverviewHeader(overview) }
+        task.optJSONObject("phase_ms")?.let { phases ->
+            item { ReviewPhaseBreakdown39(phases, task.opt("elapsed")) }
+        }
         item {
             HorizontalPager(pager, Modifier.fillMaxWidth()) { pos ->
                 val step = steps.getJSONObject(pos)
