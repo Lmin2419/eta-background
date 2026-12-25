@@ -8,7 +8,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Rect
 import io.github.mangi.eta.ui.navigation.PageGrowth
 import androidx.compose.ui.graphics.graphicsLayer
@@ -94,13 +96,22 @@ internal fun ArtifactViewer(
         }.background(colors.canvas).safeDrawingPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val layer = if (item.type == ArtifactType.CHART) rememberGraphicsLayer() else null
-            Text(stringResource(R.string.artifact_version, version), style = EtaTheme.type.caption, color = colors.textSecondary)
-            ExportActions(item, layer)
-            if (item.type != ArtifactType.CHART || item.title.isBlank()) {
-                Text(item.title.ifBlank { stringResource(item.type.label) }, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    if (item.type != ArtifactType.CHART || item.title.isBlank()) {
+                        Text(item.title.ifBlank { stringResource(item.type.label) }, style = EtaTheme.type.headline,
+                            color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(stringResource(R.string.artifact_version, version), style = EtaTheme.type.footnote,
+                        color = colors.textSecondary)
+                }
+                EtaButton(stringResource(R.string.artifact_close), { closing = true }, minWidth = 48.dp,
+                    minHeight = 44.dp, insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp))
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ExportActions(item, layer)
                 if (tableContent != null) {
                     tableContent()
                 } else if (item.type == ArtifactType.CHART) {
@@ -111,7 +122,6 @@ internal fun ArtifactViewer(
                         color = colors.textPrimary, style = EtaTheme.type.mono)
                 }
             }
-            EtaButton(stringResource(R.string.artifact_close), { closing = true })
         }
     }
 }
