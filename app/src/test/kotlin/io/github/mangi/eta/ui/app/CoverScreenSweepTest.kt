@@ -64,11 +64,11 @@ class CoverScreenSweepTest {
 
     @Test fun home() = sweep("home", listOf(
         PageCrawler(AppRoute.Home).also { it.shotPrefix = "Home" },
-        PageCrawler(AppRoute.Home, prepare = { it.tapControl("我[Tab]") }).also { it.shotPrefix = "HomeMe" },
-        PageCrawler(AppRoute.Home, prepare = { runCatching { it.tapControl("全部对话[Button]") } }).also { it.shotPrefix = "HomePane" },
+        PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("设置[Button]") }).also { it.shotPrefix = "HomeMe" },
+        PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("查看全部[Button]") }).also { it.shotPrefix = "HomePane" },
     )).also { seedConversations(); sweep("home-seeded", listOf(
         PageCrawler(AppRoute.Home).also { it.shotPrefix = "HomeSeeded" },
-        PageCrawler(AppRoute.Home, prepare = { runCatching { it.tapControl("全部对话[Button]") } }).also { it.shotPrefix = "HomePaneSeeded" },
+        PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("查看全部[Button]") }).also { it.shotPrefix = "HomePaneSeeded" },
     )) }
 
     /** 弹窗多的几页边点边拍：备份的导出导入、新建提供商。 */
