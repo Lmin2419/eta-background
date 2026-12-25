@@ -436,6 +436,32 @@ class DesktopScreensRenderTest {
         }
     }
 
+    @Test fun explicitRateLimitCardExplainsAndRetryRemainsUserAction() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        var retries = 0
+        val panel = Stage3TestPanel(controller.get()) {
+            top.yukonga.miuix.kmp.basic.Scaffold {
+                DesktopRetryCard("rate limited: try again later", busy = false) { retries++ }
+            }
+        }
+        try {
+            panel.advance(30)
+            panel.capture("desktop-rate-limit39-light", windows = true)
+            val context = controller.get()
+            fun node(id: Int) = panel.nodes().first { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == context.getString(id) }
+            }
+            node(io.github.mangi.eta.R.string.desk39_rate_limit)
+            node(io.github.mangi.eta.R.string.desk37_details)
+            assertEquals(0, retries)
+            panel.click(node(io.github.mangi.eta.R.string.desktop_retry_action))
+            assertEquals(1, retries)
+        } finally {
+            panel.close()
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test fun subagentSheetLight() = renderSheet("desktop-subagent-sheet-light") { show ->
         DesktopSubagentSheet(show, listOf(
             io.github.mangi.eta.agent.remote.DesktopSubagent("c9", "continuable", "检查注册页", "checker", 1, running = true,

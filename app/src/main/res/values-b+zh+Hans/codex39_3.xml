@@ -8,4 +8,5 @@
     <string name="desk39_workspace_moved">这个工作区的文件夹搬过家了。在电脑上重新添加一次，新对话就会归到一起。</string>
     <string name="desk39_workspace_moved_unsent">这个工作区的文件夹搬过家了。已打开新对话，之前的消息没有发送。在电脑上重新添加工作区，新对话就会归到一起。</string>
     <string name="desk39_workspace_moved_unconfirmed">这个工作区的文件夹可能搬过家了，对话可能已经建好。请先在电脑上找到该对话，不要重复新建。</string>
+    <string name="desk39_rate_limit">电脑端模型服务达到限流，稍后再试，或检查电脑上的 DSH 模型服务。</string>
 </resources>

@@ -15,6 +15,7 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
     DuplicateHost(R.string.desk39_duplicate_host),
     SessionIdentity(R.string.desk39_missing_session),
     WorkspaceMovedUnconfirmed(R.string.desk39_workspace_moved_unconfirmed),
+    RateLimit(R.string.desk39_rate_limit),
 }
 
 // DSH can report a configuration failure on the first turn, after sessions.create succeeded.
@@ -42,6 +43,14 @@ internal fun desktopFailureHint(code: String, message: String?): DesktopFailureH
         "agent preset" in text || "agentpreset" in text -> DesktopFailureHint.Preset
         "enoent" in text || "no such file or directory" in text ||
             ("workspace" in text && ("not found" in text || "does not exist" in text)) -> DesktopFailureHint.Workspace
+        // The desktop protocol's turn_end carries error.message, not a provider error code.
+        // Accept the known complete diagnostic (or explicit HTTP status), never a substring
+        // from prose; a specific existing error code keeps its own old classification.
+        code.lowercase() in setOf("429", "http_429", "rate_limit_exceeded", "rate_limit_error") ||
+            (code in setOf("", "error", "internal", "gateway/internal") && text.trim() in setOf(
+                "rate limited: try again later", "http 429", "429 too many requests",
+                "http 429 too many requests", "http 429: too many requests",
+            )) -> DesktopFailureHint.RateLimit
         else -> null
     }
 }

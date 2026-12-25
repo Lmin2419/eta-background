@@ -9,6 +9,7 @@ import io.github.mangi.eta.agent.remote.DESKTOP_WORKSPACE_ATTACH_FAILED
 import io.github.mangi.eta.agent.remote.desktopErrorDetail
 import io.github.mangi.eta.agent.remote.safeDesktopError
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -30,6 +31,36 @@ class DesktopCreate39Test {
         assertEquals(DesktopFailureHint.HostReady, desktopFailureHint("service/unavailable", null))
         assertEquals(DesktopFailureHint.DuplicateHost, desktopFailureHint("internal", "EADDRINUSE"))
         assertNull(desktopFailureHint("internal", "unclassified"))
+    }
+
+    @Test fun knownTurnEndAndExplicitProviderStatusExplainRateLimitWithoutGuessing() {
+        val item = io.github.mangi.eta.agent.remote.DesktopBridgeProtocol.parseItem(
+            Json.parseToJsonElement(
+                """{"k":"turn_end","seq":4,"turn":2,"reason":"error","message":"rate limited: try again later"}""",
+            ).jsonObject,
+        ) as io.github.mangi.eta.agent.remote.DesktopItem.TurnEnd
+        assertEquals("rate limited: try again later", item.message)
+        assertEquals(DesktopFailureHint.RateLimit, desktopFailureHint("", item.message))
+        assertEquals(DesktopFailureHint.RateLimit, desktopFailureHint("error", item.message))
+        for (code in listOf("429", "HTTP_429", "rate_limit_exceeded", "rate_limit_error")) {
+            assertEquals(code, DesktopFailureHint.RateLimit, desktopFailureHint(code, null))
+        }
+        for (message in listOf("HTTP 429", "429 Too Many Requests", "HTTP 429: Too Many Requests")) {
+            assertEquals(message, DesktopFailureHint.RateLimit, desktopFailureHint("", message))
+        }
+        for (message in listOf("The quota may be rate limited", "Please inspect rate limited: try again later",
+            "rate limited: try again later but recovered", "read line 429", "job 429 failed", "not rate limited",
+            "HTTP 4290", "429", "HTTP 429 is merely an example")) {
+            assertNull(message, desktopFailureHint("", message))
+        }
+        assertNull(desktopFailureHint("offline", item.message))
+        assertNull(desktopFailureHint("not-found", item.message))
+        assertEquals(DesktopFailureHint.Workspace, desktopFailureHint("workspace/archived", item.message))
+        assertEquals(DesktopFailureHint.WorkspaceMovedUnconfirmed, desktopFailureHint(DESKTOP_WORKSPACE_ATTACH_FAILED, item.message))
+        assertEquals(DesktopFailureHint.Key, desktopFailureHint("internal", "missing API key"))
+        val detail = DesktopBridgeException("error", requireNotNull(item.message)).diagnosticDetail
+        assertEquals(item.message, detail)
+        assertFalse(DesktopFailureHint.RateLimit.chooseModel)
     }
 
     @Test fun diagnosticCopiesDoNotExposeCompletePathsOrCredentials() {
