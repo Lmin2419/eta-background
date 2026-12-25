@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.operate
 import android.app.Application
 import io.github.mangi.eta.agent.model.AgentModelClient
 import java.io.File
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -39,6 +40,13 @@ class DecisionReplay38Test {
         }
         val frame = task.optJSONObject("detail")?.optJSONObject("frames")?.optJSONObject(stepIndex.toString())
         val jpeg = frame?.optString("jpeg").orEmpty()
+        if (jpeg.isNotEmpty()) {
+            require(jpeg.length <= 32_000)
+            val bytes = android.util.Base64.decode(jpeg, android.util.Base64.NO_WRAP)
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            require(bounds.outWidth in 1..360 && bounds.outHeight in 1..360 && bounds.outMimeType == "image/jpeg")
+        }
         val images = if (jpeg.isEmpty()) emptyList() else listOf(
             AgentModelClient.ModelImage("data:image/jpeg;base64,$jpeg", "image/jpeg", jpeg.length * 3 / 4, source = "exam"))
         val x = step.optInt("x", -1)
@@ -51,7 +59,7 @@ class DecisionReplay38Test {
             // ScreenLoop pads its model input to a square. Convert the stored screen
             // point back to that coordinate space before passing it to the parser.
             val sent = ScreenPicture.light(images.first())
-            val xy = JSONArray().put((x / sent.across).toInt()).put((y / sent.down).toInt())
+            val xy = JSONArray().put((x / sent.across).roundToInt()).put((y / sent.down).roundToInt())
             response.put("xy", xy).put("name", if (step.optBoolean("confirmation")) "提交" else "T")
             if (decision == "hold") response.put("long", true)
             if (decision == "type") response.put("type", "X")
@@ -69,10 +77,13 @@ class DecisionReplay38Test {
         var asked = false
         val page = JSONObject().put("package", "demo.app").put("ui_nodes", nodes)
             .put("observation_id", "exam").put("ok", true)
+        if (frame != null && frame.has("width") && frame.has("height")) {
+            page.put("screen", JSONObject().put("width", frame.getInt("width")).put("height", frame.getInt("height")))
+        }
         val phone = AgentModelClient.ToolExecutor { call ->
             if (call.name != "observe_screen") throw Reached(call)
             val show = JSONObject(call.argumentsJson).optBoolean("include_screenshot")
-            AgentModelClient.ToolResult(page.toString(), if (show) images else emptyList())
+            AgentModelClient.ToolResult(page.toString(), if (show || x >= 0) images else emptyList())
         }
         val loop = ScreenLoop(phone, ask = { _, _, _ ->
             if (asked) """{"stop":"end of sample"}""" else response.toString().also { asked = true }
@@ -102,6 +113,25 @@ class DecisionReplay38Test {
         assertEquals(ScreenLoop.SENSITIVE, rerun(task, 0))
         target.put("confirmation", false).put("click", false)
         assertNotEquals("tap_element#2", rerun(task, 0))
+    }
+
+    @Test fun redactedCanvasReplaysWithAndWithoutAccessibleText() {
+        val bitmap = androidx.core.graphics.createBitmap(180, 360)
+        val data = java.io.ByteArrayOutputStream()
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, data)
+        bitmap.recycle()
+        val frame = JSONObject().put("width", 360).put("height", 720)
+            .put("jpeg", android.util.Base64.encodeToString(data.toByteArray(), android.util.Base64.NO_WRAP))
+        val nodes = JSONArray()
+        val step = JSONObject().put("nodes", nodes).put("decision", "tap").put("x", 500).put("y", 500)
+        val task = JSONObject().put("steps", JSONArray().put(step))
+            .put("detail", JSONObject().put("frames", JSONObject().put("0", frame)))
+        assertEquals("tap", rerun(task, 0))
+        for (i in 0..4) nodes.put(JSONObject().put("i", i).put("kind", "button").put("click", true)
+            .put("text", "T$i").put("box", JSONArray(listOf(0, i * 110, 300, i * 110 + 90))))
+        assertEquals("tap", rerun(task, 0))
+        nodes.getJSONObject(3).put("confirmation", true)
+        assertEquals(ScreenLoop.SENSITIVE, rerun(task, 0))
     }
 
     @Test fun suppliedReviewOrLocalSample() {

@@ -28,6 +28,21 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             replay(json.dumps(task).encode())
 
+    def test_frames_and_points_are_bounded(self):
+        step = dict(decision="tap", result="NO_CHANGE", nodes=[], ms=1, x=0, y=999)
+        frames = {"0": {"width": 400, "height": 750, "labels": []}}
+        task = dict(format=1, steps=[step], stop="NO_CHANGE", detail={"frames": frames})
+        self.assertEqual((1, "NO_CHANGE"), replay(json.dumps(task).encode()))
+        for frame in ({"jpeg": "!"}, {"jpeg": "0" * 32001}, {"jpeg": "/9j/2Q==", "width": 18000, "height": 1}):
+            frames["0"] = frame
+            with self.assertRaises(ValueError):
+                replay(json.dumps(task).encode())
+        frames.clear()
+        for n in (True, 1000, -1, "1"):
+            step["x"] = n
+            with self.assertRaises(ValueError):
+                replay(json.dumps(task).encode())
+
     def test_rejects_excess(self):
         for value in (b"[" * 10000, b" " * (LIMIT + 1), b'{"a":true,"a":true}'):
             with self.assertRaises(ValueError):
