@@ -97,7 +97,8 @@ def decide(data):
         result = subprocess.run(
             ["bash", "gradlew", "--offline", "--no-configuration-cache",
              "-I", "etax/tools/ci36/shards.gradle", ":app:testDebugUnitTest", "--tests",
-             "io.github.mangi.eta.agent.operate.DecisionReplay38Test.suppliedReviewOrLocalSample"],
+             "io.github.mangi.eta.agent.operate.DecisionReplay38Test.suppliedReviewOrLocalSample",
+             "--rerun"],  # A different review is not a declared Gradle test input.
             cwd=root, env=dict(os.environ, ETA_REVIEW_SAMPLE=str(sample),
                                RUNNER_TEMP=os.environ.get("RUNNER_TEMP", directory)), check=False,
         )
