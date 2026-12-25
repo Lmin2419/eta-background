@@ -16,7 +16,7 @@
     <string name="layout_memory_budget_summary">先讀 %1$s 字，其餘按需讀</string>
     <string name="layout_common_tasks_description">每次用目前模型開新對話</string>
     <string name="layout_usage_note">只算本機對話和任務，不估算費用</string>
-    <string name="layout_skills_choose_package">含 SKILL.md 的 ZIP 或 QR 碼圖片</string>
+    <string name="layout_skills_choose_package">含 SKILL.md 的 ZIP 或 QR 碼</string>
     <string name="layout_scheduled_intro">只在結果需要你看時提醒</string>
     <string name="layout_scheduled_ed_health_battery_summary">設為不限制，避免休眠時斷網</string>
     <string name="layout_scheduled_ed_health_exact_alarm_summary">不開可能晚幾分鐘執行</string>
