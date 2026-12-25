@@ -80,6 +80,22 @@ class ExternalChatReaderTest {
         rejected(ExternalChatReader.Problem.LIMIT) { read(zip("ignored" to "x".repeat(8192), "conversations.json" to "[$claude]"), base.copy(bytes = 4096)) }
     }
 
+    @Test fun failureCategoryDoesNotRetainPrivateInputException() {
+        val input = object : java.io.InputStream() {
+            override fun read(): Int = throw java.io.IOException("/fixture/private-text")
+        }
+        try {
+            ExternalChatReader.read(input) { fail("No record expected") }
+            fail("Expected rejection")
+        } catch (failure: ExternalChatReader.Rejected) {
+            assertEquals(ExternalChatReader.Problem.INVALID, failure.problem)
+            assertEquals(ExternalChatReader.FailureKind.IO, failure.failureKind)
+            assertEquals("INVALID", failure.message)
+            assertEquals(null, failure.cause)
+            assertTrue(!failure.stackTraceToString().contains("/fixture/private-text"))
+        }
+    }
+
     @Test fun honorsCancellationDuringScan() {
         var checks = 0
         try {

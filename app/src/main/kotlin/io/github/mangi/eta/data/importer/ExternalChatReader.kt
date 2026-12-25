@@ -20,7 +20,17 @@ internal object ExternalChatReader {
     data class Message(val role: String, val text: String)
     data class Chat(val source: Source, val id: String, val title: String, val createdAt: Long?, val updatedAt: Long?, val messages: List<Message>)
     enum class Problem { UNKNOWN_FORMAT, INVALID, LIMIT, UNSAFE_PATH, DUPLICATE_ENTRY }
-    class Rejected(val problem: Problem) : IllegalArgumentException(problem.name)
+    enum class FailureKind { ZIP, ENCODING, JSON, IO, OTHER }
+    class Rejected(val problem: Problem, val failureKind: FailureKind? = null) : IllegalArgumentException(problem.name)
+
+    /** Keep only a bounded category: never attach an exception that may contain file paths or text. */
+    fun invalid(failure: Exception): Rejected = Rejected(Problem.INVALID, when (failure) {
+        is java.util.zip.ZipException -> FailureKind.ZIP
+        is java.nio.charset.CharacterCodingException -> FailureKind.ENCODING
+        is kotlinx.serialization.SerializationException -> FailureKind.JSON
+        is java.io.IOException -> FailureKind.IO
+        else -> FailureKind.OTHER
+    })
 
     internal data class Limits(
         val bytes: Long = 512L * 1024 * 1024,
@@ -90,7 +100,7 @@ internal object ExternalChatReader {
             throw failure
         } catch (failure: Exception) {
             // Do not expose file content, member names, or parser excerpts in logs/errors.
-            reject(Problem.INVALID)
+            throw invalid(failure)
         }
     }
 
