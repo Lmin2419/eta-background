@@ -1,19 +1,14 @@
 package io.github.mangi.eta.ui.components
 
 import io.github.mangi.eta.ui.theme.EtaArtworkColors
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -29,8 +24,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.theme.EtaTheme
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -123,47 +116,106 @@ internal fun EtaPaw(pose: PawPose, modifier: Modifier = Modifier) {
     Canvas(modifier) { drawPaw(pose) }
 }
 
-/**
- * 「正在思考」：四颗脚趾从左到右依次轻轻按下，像猫在踩键盘，约 1.4 秒一轮；掌心随之微微一沉。
- * 减少动画时静止显示。
- */
-@Composable
-internal fun EtaThinkingMark(modifier: Modifier = Modifier, size: Dp = 18.dp) {
-    val motion = EtaTheme.motion
-    val phase: State<Float>? = if (motion.reduceMotion) null else rememberInfiniteTransition(label = "pawThinking")
-        .animateFloat(0f, 1f, infiniteRepeatable(tween(EtaTheme.motion.pawPeriod, easing = LinearEasing), RepeatMode.Restart), label = "phase")
-    val pose = remember(phase) {
-        PawPose(press = { i ->
-            val t = (phase?.value ?: 0f) - i * 0.14f
-            if (t in 0f..0.28f) sin(PI * t / 0.28f).toFloat() else 0f
-        })
-    }
-    EtaPaw(pose, modifier.size(size))
+/** 两只脚印共用原图的掌心、脚趾和颜色，姿势只改落点与朝向。 */
+internal enum class PawMood { Rest, Listening, Thinking, Working, Done, Blocked }
+
+private data class PawStep(val x: Float, val y: Float, val angle: Float)
+
+private fun PawMood.step(far: Boolean): PawStep = when (this) {
+    PawMood.Rest -> if (far) PawStep(322f, 178f, 22f) else PawStep(190f, 318f, 22f)
+    PawMood.Listening -> if (far) PawStep(344f, 232f, -14f) else PawStep(166f, 262f, 14f)
+    PawMood.Thinking -> if (far) PawStep(318f, 176f, -5f) else PawStep(184f, 321f, 37f)
+    PawMood.Working -> if (far) PawStep(323f, 169f, 44f) else PawStep(191f, 323f, 40f)
+    PawMood.Done -> if (far) PawStep(342f, 228f, 19f) else PawStep(166f, 228f, -19f)
+    PawMood.Blocked -> if (far) PawStep(346f, 290f, 64f) else PawStep(163f, 262f, -64f)
 }
 
-/**
- * 首页的两个脚印：左下那只先落（掌心先落，四颗脚趾依次带一点回弹地冒出来），右上那只跟上，
- * 和启动画面同一个节奏。减少动画时直接显示。
- */
+private val StepConverter = androidx.compose.animation.core.TwoWayConverter<PawStep, androidx.compose.animation.core.AnimationVector3D>(
+    { androidx.compose.animation.core.AnimationVector3D(it.x, it.y, it.angle) },
+    { PawStep(it.v1, it.v2, it.v3) },
+)
+
+private fun PawMood.cycle(phase: Float, far: Boolean): Float {
+    val delay = if (!far) 0f else when (this) {
+        PawMood.Listening -> .1f
+        PawMood.Thinking -> .28f
+        else -> .5f
+    }
+    val time = (phase - delay + 1f) % 1f
+    val duration = if (this == PawMood.Listening) .65f else .42f
+    if (time > duration) return 0f
+    val wave = sin(time / duration * PI).toFloat()
+    return wave * wave
+}
+
+private fun DrawScope.footstep(step: PawStep, far: Boolean, mood: PawMood, phase: Float, paw: PawPose) {
+    val motion = mood.cycle(phase, far)
+    val rise = when (mood) {
+        PawMood.Listening -> 18f
+        PawMood.Thinking -> 14f
+        PawMood.Working -> 32f
+        else -> 0f
+    } * motion
+    val turn = when (mood) {
+        PawMood.Listening -> if (far) -8f else 8f
+        PawMood.Thinking -> if (far) 14f else -14f
+        PawMood.Working -> 6f
+        else -> 0f
+    } * motion
+    val center = Offset(256f, 290f)
+    val factor = TwoPaws[if (far) 1 else 0].scale
+    translate(step.x - center.x, step.y - center.y - rise) {
+        rotate(step.angle + turn, center) {
+            scale(factor, factor, center) { drawPawShape(paw) }
+        }
+    }
+}
+
+// 同一窗口同时出现多个等待位置时，只让第一对循环。弱键与值均不持有窗口。
+private val walkers = java.util.WeakHashMap<android.view.View, androidx.compose.runtime.snapshots.SnapshotStateList<Any>>()
+
 @Composable
-internal fun EtaPawArrival(modifier: Modifier = Modifier, size: Dp = 60.dp) {
+internal fun EtaPawPair(
+    mood: PawMood,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    animate: Boolean = true,
+) {
     val motion = EtaTheme.motion
-    val start = if (motion.reduceMotion) 1f else 0f
-    val pads = remember { List(2) { Animatable(start) } }
-    val toes = remember { List(2) { List(4) { Animatable(start) } } }
-    LaunchedEffect(Unit) {
-        if (motion.reduceMotion) return@LaunchedEffect
-        pads.forEachIndexed { paw, pad ->
-            launch {
-                delay(paw * 330L)
-                launch { pad.animateTo(1f, motion.pop()) }
-                delay(110)
-                toes[paw].forEachIndexed { i, toe -> launch { delay(i * 45L); toe.animateTo(1f, motion.pop()) } }
+    val view = androidx.compose.ui.platform.LocalView.current.rootView
+    val queue = remember(view) { walkers.getOrPut(view) { androidx.compose.runtime.mutableStateListOf() } }
+    val token = remember { Any() }
+    val running = animate && !motion.reduceMotion &&
+        (mood == PawMood.Thinking || mood == PawMood.Working || mood == PawMood.Listening)
+    androidx.compose.runtime.DisposableEffect(queue, running) {
+        if (running) queue.add(token)
+        onDispose { queue.remove(token) }
+    }
+    val phase = if (running && queue.firstOrNull() === token) rememberInfiniteTransition(label = "paw_pair")
+        .animateFloat(0f, 1f, infiniteRepeatable(tween(motion.pawPeriod, easing = LinearEasing)), label = "step") else null
+    val near = androidx.compose.animation.core.animateValueAsState(mood.step(false), StepConverter,
+        animationSpec = motion.calm(), label = "paw_near")
+    val far = androidx.compose.animation.core.animateValueAsState(mood.step(true), StepConverter,
+        animationSpec = motion.calm(), label = "paw_far")
+    val paw = remember { PawPose() }
+    Canvas(modifier.size(size)) {
+        val unit = this.size.minDimension / 402f
+        val p = phase?.value ?: 0f
+        translate(this.size.width / 2f - TwoPawsCenter.x * unit, this.size.height / 2f - TwoPawsCenter.y * unit) {
+            scale(unit, unit, Offset.Zero) {
+                footstep(near.value, false, mood, p, paw)
+                footstep(far.value, true, mood, p, paw)
             }
         }
     }
-    val near = remember { PawPose(appear = { toes[0][it].value }, padAppear = { pads[0].value }) }
-    val far = remember { PawPose(appear = { toes[1][it].value }, padAppear = { pads[1].value }) }
+}
+
+@Composable
+internal fun EtaThinkingMark(modifier: Modifier = Modifier, size: Dp = 18.dp) =
+    EtaPawPair(PawMood.Thinking, modifier, size)
+
+@Composable
+internal fun EtaPawArrival(modifier: Modifier = Modifier, size: Dp = 60.dp) {
     val name = androidx.compose.ui.res.stringResource(io.github.mangi.eta.R.string.app_name)
-    Canvas(modifier.size(size).semantics { contentDescription = name }) { drawTwoPaws(near, far) }
+    EtaPawPair(PawMood.Rest, modifier.semantics { contentDescription = name }, size)
 }
