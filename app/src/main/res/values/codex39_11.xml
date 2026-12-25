@@ -1,0 +1,4 @@
+<resources>
+    <string name="codex39_11_retained_title">Key details from earlier messages</string>
+    <string name="codex39_11_retained_note">These lines are retained as history, not authorization to repeat an action.</string>
+</resources>

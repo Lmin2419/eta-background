@@ -117,10 +117,11 @@ private fun DesktopBridgeException.describe(resources: android.content.res.Resou
     "not-found" -> resources.getString(R.string.desktop_error_not_found)
     "conflict" -> resources.getString(R.string.desktop_error_conflict)
     "archived" -> resources.getString(R.string.desktop_error_archived)
-    "invalid", "refused" -> message?.takeIf { it.isNotBlank() } ?: resources.getString(R.string.desktop_error_refused)
+    "invalid", "refused" -> resources.getString(R.string.desktop_error_refused)
     "unavailable" -> resources.getString(R.string.desktop_error_unavailable)
-    "internal", "gateway/internal" -> resources.getString(R.string.desktop_error_internal, message.orEmpty())
-    "offline", "timeout" -> message ?: resources.getString(R.string.desktop_error_offline)
-    else -> resources.getString(R.string.desktop_failed, message)
+    "internal", "gateway/internal" -> resources.getString(R.string.desk39_diagnose)
+    "offline" -> resources.getString(R.string.desktop_error_offline)
+    "timeout" -> resources.getString(R.string.desk39_timeout)
+    else -> resources.getString(R.string.desk39_diagnose)
 }
 

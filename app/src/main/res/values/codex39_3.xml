@@ -1,0 +1,8 @@
+<resources>
+    <string name="desk39_login">Sign in to DSH on the computer, then try again.</string>
+    <string name="desk39_host_ready">The desktop service is not ready. Check the DSH plugin and wait for it to finish starting.</string>
+    <string name="desk39_duplicate_host">The desktop connection is already in use. Check for another DSH process on the computer.</string>
+    <string name="desk39_missing_session">The computer did not return a new conversation. Refresh the list before trying again.</string>
+    <string name="desk39_diagnose">The computer could not finish this operation. Check DSH and its plugin, or open Details.</string>
+    <string name="desk39_timeout">The computer has not replied. Refresh the list before trying again.</string>
+</resources>

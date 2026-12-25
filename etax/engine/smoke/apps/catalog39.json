@@ -1,0 +1,189 @@
+{
+  "source": {
+    "entry_url": "https://f-droid.org/repo/entry.json",
+    "index_url": "https://f-droid.org/repo/index-v2.json",
+    "index_sha256": "6fb4a8ad167e4279d4aba41fb09e58db11fe513c77b00680b68f6d061a2032ff",
+    "index_bytes": 79537131,
+    "index_timestamp_utc": "2026-12-23T17:56:33.533000+00:00",
+    "verification": "official HTTPS index bytes matched entry SHA-256; APK bytes not downloaded"
+  },
+  "apps": [
+    {
+      "role": "maps",
+      "package": "app.organicmaps",
+      "version_name": "2026.12.02-5-FDroid",
+      "version_code": 26120205,
+      "license": "Apache-2.0",
+      "source_code": "https://github.com/organicmaps/organicmaps",
+      "apk": "https://f-droid.org/repo/app.organicmaps_26120205.apk",
+      "sha256": "87c274574c7428bd7e6c8b9fe5d47645f9b877a00621570146e0f692b1ec20e1",
+      "bytes": 65986077,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "music",
+      "package": "org.fossify.musicplayer",
+      "version_name": "1.8.6",
+      "version_code": 19,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/Music-Player",
+      "apk": "https://f-droid.org/repo/org.fossify.musicplayer_19.apk",
+      "sha256": "bdc2adc4e75399838eebda71b53906902ab7db2df8674d9f8700bb85b17c7b92",
+      "bytes": 11115855,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "notes",
+      "package": "org.fossify.notes",
+      "version_name": "1.7.0",
+      "version_code": 13,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/Notes",
+      "apk": "https://f-droid.org/repo/org.fossify.notes_13.apk",
+      "sha256": "5a56e0e39cc488e1f3b947d3801006d3b7450ec73c67f03195c64c5fd3b6bced",
+      "bytes": 9528948,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "calendar",
+      "package": "org.fossify.calendar",
+      "version_name": "1.12.2",
+      "version_code": 25,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/Calendar",
+      "apk": "https://f-droid.org/repo/org.fossify.calendar_25.apk",
+      "sha256": "2825816d0a972bd85eb289e556221293fadecfd3179a4a2531bde6f89c6f0238",
+      "bytes": 8228441,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "files",
+      "package": "org.fossify.filemanager",
+      "version_name": "1.6.5",
+      "version_code": 17,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/File-Manager",
+      "apk": "https://f-droid.org/repo/org.fossify.filemanager_17.apk",
+      "sha256": "ba653eade09420992b7d0168febf2bf2b7c0b5392c0c1199a5c2a752d20dc9f4",
+      "bytes": 10033818,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "contacts",
+      "package": "org.fossify.contacts",
+      "version_name": "1.6.0",
+      "version_code": 13,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/Contacts",
+      "apk": "https://f-droid.org/repo/org.fossify.contacts_13.apk",
+      "sha256": "6a89be96b5ec39f5e2b11bd61dc7031f4b88261b324ab13af5743fbc62f0cddb",
+      "bytes": 8602985,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "reader",
+      "package": "com.foobnix.pro.pdf.reader",
+      "version_name": "10.3.0-fdroid",
+      "version_code": 7907,
+      "license": "GPL-3.0-or-later",
+      "source_code": "https://github.com/foobnix/LibreraReader",
+      "apk": "https://f-droid.org/repo/com.foobnix.pro.pdf.reader_7907.apk",
+      "sha256": "f2736c673fbea0692dda75c4d8dcd234cedef8989e8d23955b2d15d09ad7c65c",
+      "bytes": 128894427,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "browser",
+      "package": "org.mozilla.fennec_fdroid",
+      "version_name": "162.0.0",
+      "version_code": 1620010,
+      "license": "MPL-2.0",
+      "source_code": "https://hg.mozilla.org/mozilla-central/file/tip/mobile/android",
+      "apk": "https://f-droid.org/repo/org.mozilla.fennec_fdroid_1620010.apk",
+      "sha256": "db36895287647b4cb5be10e6da534d47a82e42fabf251533a235ae19263632c4",
+      "bytes": 139666265,
+      "native_abis": [
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "canvas",
+      "package": "org.fossify.paint",
+      "version_name": "1.4.0",
+      "version_code": 7,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/Paint",
+      "apk": "https://f-droid.org/repo/org.fossify.paint_7.apk",
+      "sha256": "b949ad0a1eafce616e9e6c6f5fa5b265e4b8ad426303a245be921a6e0c0def5e",
+      "bytes": 7608967,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    },
+    {
+      "role": "long-list",
+      "package": "org.fossify.gallery",
+      "version_name": "1.14.3",
+      "version_code": 50,
+      "license": "GPL-3.0-only",
+      "source_code": "https://github.com/FossifyOrg/Gallery",
+      "apk": "https://f-droid.org/repo/org.fossify.gallery_50.apk",
+      "sha256": "2d330eda61579d2ae499bc2accab6e4d6bb77de96d2877ff90e481fac96e1b76",
+      "bytes": 38543199,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "status": "metadata-only, not installed or tested"
+    }
+  ]
+}

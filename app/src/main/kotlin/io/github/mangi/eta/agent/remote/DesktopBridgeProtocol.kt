@@ -1001,3 +1001,9 @@ internal data class DesktopCommand(val name: String, val description: String, va
 
 /** 一次斜杠命令的结果。 */
 internal data class DesktopCommandResult(val success: Boolean, val text: String?)
+
+/** Older plugins could stringify an absent create result as "undefined" or "null". */
+internal fun desktopCreatedSessionId(value: JsonElement): String? =
+    (value as? JsonObject)?.string("sessionId")?.takeIf {
+        it.isNotBlank() && it != "undefined" && it != "null"
+    }

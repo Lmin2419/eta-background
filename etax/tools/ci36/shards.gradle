@@ -1,45 +1,6 @@
 // Local Gradle build cache is seeded once and shared only inside this workflow run.
-beforeProject { project ->
-    project.buildscript.repositories.maven {
-        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
-        content {
-            includeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?")
-        }
-    }
-}
-beforeSettings { settings ->
-    // Limit the Google-hosted Central mirror to the 152 MiB native test library.
-    // The ordinary repositories remain available. Gradle checks both POM and JAR.
-    settings.dependencyResolutionManagement.repositories.maven {
-        name = "RobolectricNativeMirror"
-        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
-        content { includeModule("org.robolectric", "nativeruntime-dist-compat") }
-    }
-    def seed = new File(System.getenv("RUNNER_TEMP"), "compile-cache/plugin-seed")
-    // KSP is published on Central. Keep this mirror scoped to that group only.
-    settings.pluginManagement.repositories.maven {
-        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
-        content { includeGroup("com.google.devtools.ksp") }
-    }
-    settings.pluginManagement.repositories.maven {
-        url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
-        content {
-            excludeGroupByRegex("org[.]gradle[.]toolchains.*")
-            excludeGroupByRegex("com[.]android.*")
-            excludeGroupByRegex("androidx.*")
-            excludeGroupByRegex("com[.]google.*")
-        }
-    }
-    if (seed.isDirectory()) {
-        settings.pluginManagement.repositories.maven {
-            url = seed.toURI()
-            content {
-                includeGroup("org.gradle.toolchains")
-                includeGroup("org.gradle.toolchains.foojay-resolver-convention")
-            }
-        }
-    }
-}
+// Direct CLI users and CI share the same repositories; the init script is idempotent.
+apply from: new File(gradle.startParameter.currentDir, 'etax/tools/ci39/mirror.gradle')
 settingsEvaluated { settings ->
     settings.buildCache.local.directory = new File(System.getenv('RUNNER_TEMP'), 'compile-cache')
 }

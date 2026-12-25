@@ -36,3 +36,10 @@ runs:
     - name: 安装 Android SDK 37
       shell: bash
       run: sdkmanager --channel=3 "platforms;android-37.0" "build-tools;35.0.0"
+
+    - name: 配置共用 Maven Central 镜像
+      shell: bash
+      run: |
+        home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        mkdir -p "$home/init.d"
+        install -m 0644 etax/tools/ci39/mirror.gradle "$home/init.d/eta39-mirror.gradle"

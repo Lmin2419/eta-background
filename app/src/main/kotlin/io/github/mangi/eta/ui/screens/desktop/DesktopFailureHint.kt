@@ -10,6 +10,10 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
     Preset(R.string.desk37_preset),
     Search(R.string.desk37_search),
     Plugin(R.string.desktop_error_old_plugin),
+    Login(R.string.desk39_login),
+    HostReady(R.string.desk39_host_ready),
+    DuplicateHost(R.string.desk39_duplicate_host),
+    SessionIdentity(R.string.desk39_missing_session),
 }
 
 // DSH can report a configuration failure on the first turn, after sessions.create succeeded.
@@ -19,6 +23,16 @@ internal fun desktopFailureHint(code: String, message: String?): DesktopFailureH
     return when {
         "session search is unavailable" in text || "session search is disabled" in text -> DesktopFailureHint.Search
         code == "unknown-op" -> DesktopFailureHint.Plugin
+        code in setOf("session-create/no-id", "bad-response") -> DesktopFailureHint.SessionIdentity
+        code in setOf("workspace/not-found", "workspace/archived", "workspace/invalid") ||
+            ("workspace" in text && "archived" in text) -> DesktopFailureHint.Workspace
+        code in setOf("preset/not-found", "preset/invalid") -> DesktopFailureHint.Preset
+        code in setOf("login/required", "auth/login-required") || "not logged in" in text ||
+            "sign in required" in text -> DesktopFailureHint.Login
+        code == "model/not-found" -> DesktopFailureHint.Model
+        "eaddrinuse" in text || "address already in use" in text -> DesktopFailureHint.DuplicateHost
+        code == "service/unavailable" || "service not ready" in text ||
+            "plugin not loaded" in text -> DesktopFailureHint.HostReady
         "no api key" in text || "missing api key" in text || "invalid api key" in text ||
             "api key is required" in text -> DesktopFailureHint.Key
         "model" in text && listOf("unavailable", "not found", "not available", "not supported",

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +50,12 @@ internal fun EtaDropdownPreference(
     val haptics = LocalHapticFeedback.current
     val color = if (available) EtaTheme.colors.textSecondary
         else MiuixTheme.colorScheme.disabledOnSurface
+    val selectedValue = items.getOrNull(selectedIndex)?.text
+    // 字号放大后不再把值塞进窄的右栏。允许自然换行，右边仅留展开箭头。
+    val stackValue = LocalDensity.current.fontScale > 1.3f
+    val valueBelow: (@Composable () -> Unit)? = if (stackValue && selectedValue != null) ({
+        Text(selectedValue, Modifier.padding(top = 2.dp), style = EtaTheme.type.subhead, color = color)
+    }) else null
     // 与上游设置页一致：选项用 COUI 菜单从这一行展开，当前项打勾。
     val anchor = rememberEtaMenuAnchor()
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
@@ -61,7 +68,8 @@ internal fun EtaDropdownPreference(
     EtaPreferenceRow(
         title = title,
         // 副标题只是当前选中的值时不再显示：右边已经写着这个值，不重复。
-        summary = summary?.takeUnless { it == items.getOrNull(selectedIndex)?.text },
+        summary = summary?.takeUnless { it == selectedValue },
+        titleValue = valueBelow,
         modifier = modifier
             .onGloballyPositioned { bounds = it.boundsInWindow() }
             .etaMenuAnchor(anchor),
@@ -79,14 +87,14 @@ internal fun EtaDropdownPreference(
             }
         },
     ) {
-        items.getOrNull(selectedIndex)?.text?.let { value ->
+        if (!stackValue) selectedValue?.let { value ->
             Text(
                 text = value,
                 modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
                 style = EtaTheme.type.subhead,
                 color = color,
                 textAlign = TextAlign.End,
-                // 苹果的弹出按钮值只占一行，放不下用省略号；完整说明在展开的菜单里。
+                // 正常字号紧凑排列；大字号的完整值在标题下方。
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )

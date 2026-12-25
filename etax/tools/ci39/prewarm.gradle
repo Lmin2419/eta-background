@@ -1,0 +1,52 @@
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
+// Resolve the external module artifacts for the build's actual variants and
+// compiler/lint configurations. No compile or test tasks are dependencies.
+gradle.projectsEvaluated {
+    gradle.rootProject.tasks.register('eta39ResolveDependencies') {
+        doLast {
+            gradle.rootProject.allprojects.each { project ->
+                project.configurations.findAll { config ->
+                    if (!config.canBeResolved) return false
+                    def name = config.name.toLowerCase(Locale.ROOT)
+                    name.contains('debug') || name.contains('benchmark') ||
+                        name.contains('lint') || name.contains('kotlin') ||
+                        name.contains('ksp') || name.contains('desugar') ||
+                        name.contains('androidapis') || name.contains('androidjdkimage') ||
+                        name.contains('aapt2') || name.contains('androidtestutil')
+                }.sort { it.name }.each { config ->
+                    println("Prewarm ${project.path}:${config.name}")
+                    // A project-produced artifact is not a download and may not yet exist.
+                    config.incoming.artifactView {
+                        componentFilter { id -> id instanceof ModuleComponentIdentifier }
+                    }.files.files.each { file ->
+                        if (!file.isFile() && !file.isDirectory()) {
+                            throw new GradleException("Missing resolved artifact: ${file.name}")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    gradle.rootProject.tasks.register('eta39ResolveRobolectric') {
+        doLast {
+            def config = gradle.rootProject.project(':app').configurations.getByName('debugUnitTestRuntimeClasspath')
+            def jars = config.incoming.artifactView {
+                componentFilter { id -> id instanceof ModuleComponentIdentifier }
+            }.files.files.findAll { it.name.endsWith('.jar') }
+            def runner = System.getenv('RUNNER_TEMP')
+            def tools = new File(System.getenv('GITHUB_WORKSPACE'), 'etax/tools/ci39')
+            def command = [new File(System.getProperty('java.home'), 'bin/java').absolutePath,
+                '-Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2',
+                "-Dmaven.repo.local=${runner}/robolectric-maven",
+                '-classpath', jars.collect { it.absolutePath }.join(File.pathSeparator),
+                new File(tools, 'WarmRobolectric.java').absolutePath,
+                "${runner}/robolectric-jars"]
+            def process = new ProcessBuilder(command.collect { it.toString() }).inheritIO().start()
+            if (process.waitFor() != 0) throw new GradleException('Robolectric dependency acquisition failed')
+        }
+    }
+}

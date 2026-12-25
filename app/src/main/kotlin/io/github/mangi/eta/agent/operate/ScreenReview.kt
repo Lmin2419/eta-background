@@ -10,7 +10,9 @@ import java.io.File
 import java.io.RandomAccessFile
 
 /** One ScreenLoop invocation. No package, model text, input, conversation or persistent identifiers. */
-internal class ScreenReview {
+internal class ScreenReview(nanoTime: () -> Long = System::nanoTime) {
+    private val timing = ScreenPhaseTiming(nanoTime)
+    fun <T> measure(phase: ScreenPhase, block: () -> T): T = timing.measure(phase, block)
     private val steps = JSONArray()
     private val frames = JSONObject()
     fun rememberFrame(value: JSONObject?) {
@@ -104,10 +106,13 @@ internal class ScreenReview {
     }
 
     fun result(code: String, ms: Long) {
+        val phaseTimes = timing.takeStep()
         if (steps.length() >= 48) return
         steps.put(choice.put("decision", pending).put("why", rationale).put("target", target)
             .put("x", x).put("y", y).put("calls", JSONArray(calls)).put("ms", ms.coerceAtLeast(0))
-            .put("result", code).put("nodes", project(nodes)))
+            .put("result", code).put("nodes", project(nodes)).apply {
+                phaseTimes?.let { put("phase_ms", it) }
+            })
         nodes = JSONArray()
         choice = JSONObject()
         calls.clear()
@@ -128,6 +133,7 @@ internal class ScreenReview {
         }
         return JSONObject().put("format", 1).put("elapsed", ms.coerceAtLeast(0))
             .put("stop", code).put("steps", steps).apply {
+                timing.total()?.let { put("phase_ms", it) }
                 if (code != "DONE" && frames.length() > 0 && ReviewArchive.enhanced) {
                     put("detail", JSONObject().put("labels", JSONArray()).put("frames", frames))
                 }
@@ -231,7 +237,21 @@ internal object ReviewArchive {
     fun export(task: JSONObject, includeDetail: Boolean): String {
         // Rebuild from an allowlist. A later local field must not silently become part of exports.
         val projection = JSONObject()
-        for (key in listOf("format", "elapsed", "stop", "steps")) projection.put(key, task.get(key))
+        for (key in listOf("format", "elapsed", "stop")) projection.put(key, task.get(key))
+        val steps = task.getJSONArray("steps")
+        projection.put("steps", JSONArray().apply {
+            for (i in 0 until steps.length()) {
+                val value = steps.get(i)
+                if (value is JSONObject && value.has("phase_ms")) {
+                    val step = JSONObject(value.toString())
+                    val phaseTimes = step.optJSONObject("phase_ms")
+                    step.remove("phase_ms")
+                    phaseTimes?.let { step.put("phase_ms", ScreenPhaseTiming.safeProjection(it)) }
+                    put(step)
+                } else put(value)
+            }
+        })
+        task.optJSONObject("phase_ms")?.let { projection.put("phase_ms", ScreenPhaseTiming.safeProjection(it)) }
         if (includeDetail) task.optJSONObject("detail")?.let { projection.put("detail", it) }
         return projection.toString()
     }

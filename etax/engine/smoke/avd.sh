@@ -3,6 +3,7 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
 report=build/engine-smoke
+source etax/tools/ci39/host_probe.sh
 mkdir -p "$report"
 stage() { echo "::notice::$1"; echo "$1" >> "$report/phases.txt"; }
 stage boot
@@ -37,10 +38,60 @@ copy_smoke_avd() {
 export ANDROID_AVD_HOME="$RUNNER_TEMP/work-avd"
 copy_smoke_avd
 export ANDROID_SERIAL=emulator-5554
+host_label=initial
+emulator_log="$RUNNER_TEMP/eta-emulator.log"
+host_diagnostics() {
+  local label=$1 dest="$report/host-$1"
+  mkdir -p "$dest"
+  # Host-only emulator log from this disposable job. Never copy guest logcat,
+  # environment, application files, key material or the whole AVD.
+  if [[ -f "$emulator_log" ]]; then
+    sed -E 's#https?://[^/@[:space:]]+:[^/@[:space:]]+@#https://[REDACTED]@#g; s/(token|password|secret|api[_-]?key)([=:][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig' "$emulator_log" > "$dest/emulator.log" || true
+  fi
+  {
+    printf 'pid=%s label=%s\n' "${pid:-unknown}" "$label"
+    grep -E '^(MemTotal|MemFree|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo || true
+    ps -p "${pid:-0}" -o pid,stat,etime,rss,vsz,%mem,%cpu || true
+    df -h "$RUNNER_TEMP" || true
+    if command -v nvidia-smi >/dev/null; then
+      nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits || true
+    else
+      echo 'GPU=swiftshader software renderer; hardware VRAM unavailable'
+    fi
+  } > "$dest/host.txt"
+}
+host_exited() {
+  # ADB offline is NOT proof. Only the actual process started by this script
+  # disappearing (or a zombie awaiting wait) is eligible for compensation.
+  eta_host_exited "$pid"
+}
+record_host_exit() {
+  local code=0
+  host_exited || return 1
+  if [[ ! -f "$report/host-$host_label/exit.txt" ]]; then
+    wait "$pid" 2>/dev/null || code=$?
+    host_diagnostics "$host_label"
+    printf 'host_process_exit=%s\n' "$code" > "$report/host-$host_label/exit.txt"
+  fi
+}
+finish_host() {
+  local code=$?
+  if [[ "${SUITE:-}" == overlay ]]; then
+    python3 etax/tools/ci39/overlay_timing.py "$report" > "$report/overlay-timing.json" || true
+  fi
+  if [[ -n "${pid:-}" ]]; then
+    host_diagnostics "$host_label" || true
+    if host_exited; then record_host_exit || true; else
+      kill "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+    fi
+  fi
+  exit "$code"
+}
 "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
-  -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/eta-emulator.log" 2>&1 &
+  -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$emulator_log" 2>&1 &
 pid=$!
-trap 'kill "$pid" 2>/dev/null || true' EXIT
+trap finish_host EXIT
 if ! timeout 200 adb -s "$ANDROID_SERIAL" wait-for-device; then
   grep -Ei 'ERROR|FATAL|snapshot|Not enough space' "$RUNNER_TEMP/eta-emulator.log" | tail -15 || true
   df -h "$RUNNER_TEMP"
@@ -66,6 +117,7 @@ if [[ ${snap[0]} == -no-snapshot-load ]]; then
   stage clean-snapshot
 
 fi
+host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
@@ -318,25 +370,37 @@ PYTHON
     stage stress-prepare
     adb shell cmd package compile -m speed -f "$pkg" | grep -i success
     adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
-    adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt"
-    adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt"
     failed=0
-    grep -q 'result=OK' "$report/rounds.txt" || failed=1
+    rc=0
+    adb shell am instrument -w -e suite stress "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds.txt" || rc=$?
+    if (( rc != 0 )) || ! grep -q 'result=OK' "$report/rounds.txt"; then
+      failed=1
+      echo "Preview round instrumentation incomplete (rc=$rc); no executed round is replayed" >> "$report/compensation.txt"
+    fi
+    adb exec-out run-as "$pkg" cat files/retained.txt > "$report/windows.txt" || failed=1
+    can_compensate=true
+    if grep -Eq 'failure=|shortMsg=Process crashed|CRASH: |ANR in ' "$report/rounds.txt"; then
+      can_compensate=false
+    fi
+    supplemented=0
+    supplemented_ok=0
     fresh_device() {
-      # The previous seed is already red. Never replay it, or reuse a dead device for the next.
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
+      # Never kill an alive host solely because ADB went offline.
+      record_host_exit || return 1
       export ANDROID_AVD_HOME="$RUNNER_TEMP/stress-$seed"
       copy_smoke_avd || return 1
+      host_label="stress-$seed"
+      emulator_log="$RUNNER_TEMP/$host_label.log"
       "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
         -no-boot-anim -snapshot pristine -no-snapshot-save -gpu swiftshader_indirect -accel on \
-        > "$RUNNER_TEMP/stress-$seed.log" 2>&1 &
+        > "$emulator_log" 2>&1 &
       pid=$!
       timeout 180 adb wait-for-device || return 1
       timeout 120 adb shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done' || return 1
       adb shell wm dismiss-keyguard || return 1
       adb shell cmd connectivity airplane-mode enable || return 1
       adb install -t "$1" || return 1
+      host_diagnostics "$host_label-boot" || true
     }
     for seed in 361 362 363 364 365 366 367 368 369 370; do
       stage "monkey-$seed"
@@ -344,9 +408,18 @@ PYTHON
       if ! timeout 10 adb get-state 2>/dev/null | grep -qx device; then
         failed=1
         stage "offline-before-$seed"
-        fresh_device "$1" || { echo "UNEXECUTED: offline" > "$dest"; continue; }
+        if [[ "$can_compensate" != true ]] || ! host_exited; then
+          echo "UNEXECUTED: offline; no verified eligible host exit" > "$dest"
+          continue
+        fi
+        fresh_device "$1" || { echo "UNEXECUTED: replacement failed" > "$dest"; continue; }
+        printf 'replacement ready for unexecuted seed %s\n' "$seed" >> "$report/compensation.txt"
       fi
       adb shell pm clear "$pkg" || { failed=1; echo "UNEXECUTED: clear failed" > "$dest"; continue; }
+      if [[ "$host_label" != initial ]]; then
+        supplemented=$((supplemented + 1))
+        printf 'supplemented seed started: %s\n' "$seed" >> "$report/compensation.txt"
+      fi
       start=$SECONDS
       rc=0
       # Monkey counts gesture sub-events too. 6000 ran out in 153-219s even at 100ms throttle.
@@ -354,8 +427,9 @@ PYTHON
       timeout -k 10 300 adb shell "monkey -s $seed -p $pkg --throttle 100 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 100000" \
         > "$RUNNER_TEMP/monkey" 2>&1 || rc=$?
       elapsed=$((SECONDS - start))
+      cleanup_ok=true
       if (( rc == 124 )); then
-        timeout 10 adb shell 'for p in $(pidof com.android.commands.monkey); do kill "$p"; done' || failed=1
+        timeout 10 adb shell 'for p in $(pidof com.android.commands.monkey); do kill "$p"; done' || { failed=1; cleanup_ok=false; }
       fi
       printf 'seed=%d rc=%d elapsed=%d\n' "$seed" "$rc" "$elapsed" > "$dest"
       # Keep a short run or an unexpected exit red even if there is no crash text.
@@ -367,9 +441,47 @@ PYTHON
       if grep -Eq 'CRASH: |ANR in |NOT RESPONDING|Monkey aborted' "$RUNNER_TEMP/monkey"; then
         failed=1
         echo "CRASH_OR_ANR" >> "$dest"
+        can_compensate=false
         adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -12 >> "$dest" || true
+      elif [[ "$host_label" != initial && "$cleanup_ok" == true ]] && (( elapsed >= 300 && rc == 124 )); then
+        supplemented_ok=$((supplemented_ok + 1))
       fi
     done
+    printf 'supplemented_seed_starts=%s supplemented_seed_passes=%s\n' "$supplemented" "$supplemented_ok" >> "$report/compensation.txt"
+    exit "$failed" ;;
+  leak39)
+    # Activated only when select_suites sees block 12's actual driver and
+    # analyzer. Independent matrix job and budget; never runs inside stress.
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    mkdir -p "$report/leak39"
+    aggregate="$report/leak39-samples.jsonl"
+    : > "$aggregate"
+    failed=0
+    for scene in browser preview conversation; do
+      stage "leak39-$scene"
+      # Fresh synthetic app state for each independent scene on this blank AVD.
+      if ! adb shell pm clear "$pkg" | tr -d '\r' | grep -Fx Success; then
+        printf 'UNEXECUTED: reset failed\n' > "$report/rounds-$scene.txt"
+        failed=1
+        continue
+      fi
+      rc=0
+      adb shell am instrument -w -e suite leak39 -e leakScene "$scene" \
+        "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds-$scene.txt" || rc=$?
+      # Retrieve aggregate only, including partial observations. No raw hprof,
+      # application data, log buffers or user content.
+      if adb exec-out run-as "$pkg" cat files/leak39.jsonl > "$report/leak39-$scene.jsonl"; then
+        cat "$report/leak39-$scene.jsonl" >> "$aggregate"
+      else
+        failed=1
+      fi
+      if (( rc != 0 )) || ! grep -q 'INSTRUMENTATION_RESULT: result=OK' "$report/rounds-$scene.txt"; then
+        failed=1
+      fi
+    done
+    python3 etax/tools/ci39/leak/analyze.py "$aggregate" --out "$report/leak39" \
+      --require browser preview conversation || failed=1
     exit "$failed" ;;
   profile)
     stage profile
@@ -378,7 +490,7 @@ PYTHON
       if [[ "$mode" == collect ]]; then class=ChatBaselineProfile; fi
       stage "profile-$mode"
       mkdir -p "$report/$mode"
-      if ! ./gradlew -I "$RUNNER_TEMP/eta-plugin.gradle" -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
+      if ! ./gradlew --offline -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
         "-Pandroid.testInstrumentationRunnerArguments.profile=$mode" \
         -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR \
         :macrobenchmark:connectedBenchmarkAndroidTest; then

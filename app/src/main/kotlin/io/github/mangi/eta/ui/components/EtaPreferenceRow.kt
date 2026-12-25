@@ -107,6 +107,7 @@ internal fun EtaPreferenceRow(
     summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
     bottomAction: (@Composable () -> Unit)? = null,
     titleContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleValue: (@Composable () -> Unit)? = null,
     endActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -131,6 +132,7 @@ internal fun EtaPreferenceRow(
                             style = EtaTheme.type.rowTitle,
                             color = if (enabled) titleColor.color else titleColor.disabledColor,
                         )
+                        titleValue?.invoke()
                         if (summary != null) Text(
                             text = summary,
                             // 与 COUI 列表副标题一致：13sp，与标题间隔 2dp。

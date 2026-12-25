@@ -115,7 +115,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "stress")) {
+            if (suite in listOf("pages", "stress", "leak39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -130,6 +130,7 @@ class SmokeDriver : Instrumentation() {
                 "overlay" -> overlay()
                 "pages" -> pages()
                 "stress" -> stress()
+                "leak39" -> stressMemory39()
                 "seed", "verify" -> upgrade(suite == "seed")
                 "lossVerify" -> recoverySmoke(host.application, suite)
                 else -> error("unknown suite")
@@ -219,7 +220,7 @@ class SmokeDriver : Instrumentation() {
         }
     }
     // Real secure, non-focusable window. Do not require a live model, engine or a user's task.
-    private fun exercisePreview(step: Int) {
+    private fun exercisePreview(step: Int, onClosed: ((Activity, View) -> Unit)? = null) {
         // Use the resumed host as caller. A separate task with empty affinity may return to
         // the launcher on finish, masking whether this particular window was actually removed.
         runOnMainSync {
@@ -253,6 +254,7 @@ class SmokeDriver : Instrumentation() {
                 putString("previewClosed", "round=$step released=${preview == null} destroyed=${target.isDestroyed} detached=$detached hostFocused=${host.hasWindowFocus()}")
             })
             check(preview == null && target.isDestroyed && detached && host.hasWindowFocus())
+            onClosed?.invoke(target, target.window.decorView)
         }
     }
 
@@ -350,6 +352,122 @@ class SmokeDriver : Instrumentation() {
         check(sample("after") == before)
         check(browser == null)
         check(host.hasWindowFocus())
+    }
+
+    /** Separate instrumentation suite: do not consume the legacy stress/Monkey budget. */
+    private fun stressMemory39() {
+        val samples = File(targetContext.filesDir, "leak39.jsonl")
+        samples.writeText("") // never report a prior run if initialization fails
+        val selectedScene = checkNotNull(args.getString("leakScene"))
+        check(selectedScene in listOf("browser", "preview", "conversation")) { "unknown leak39 scene" }
+        val app = host.application
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.McpServerRepository.init(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
+        seedConversations()
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
+        runOnMainSync { host.setContent { } }
+        waitForIdleSync()
+        SystemClock.sleep(1000)
+        fun attachedWindows(): Int {
+            var count = -1
+            runOnMainSync {
+                count = android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.isAttachedToWindow }
+            }
+            return count
+        }
+        val expectedWindows = attachedWindows()
+        check(expectedWindows > 0 && host.hasWindowFocus() && browser == null && preview == null)
+        fun assertClosed() {
+            waitForIdleSync()
+            check(browser == null && preview == null && host.hasWindowFocus())
+            check(attachedWindows() == expectedWindows) { "leak39 attached windows did not return to baseline" }
+        }
+        // Weak references are observations, never strong references to a retired tree.
+        // Their survival identifies a retention candidate but not its reference chain.
+        fun measureScene(scene: String, retireObservable: Boolean, action: (Int, (Activity, View) -> Unit) -> Unit) {
+            val oldActivities = mutableListOf<java.lang.ref.WeakReference<Activity>>()
+            val oldViews = mutableListOf<java.lang.ref.WeakReference<View>>()
+            val retired: (Activity, View) -> Unit = { activity, view ->
+                oldActivities += java.lang.ref.WeakReference(activity)
+                oldViews += java.lang.ref.WeakReference(view)
+            }
+            fun snapshot(round: Int) {
+                assertClosed()
+                // Request full collection and finalization only in this disposable stress
+                // driver. Android may still retain some objects; do not zero the counters.
+                Runtime.getRuntime().gc()
+                System.runFinalization()
+                Runtime.getRuntime().gc()
+                SystemClock.sleep(150)
+                waitForIdleSync()
+                assertClosed()
+                val runtime = Runtime.getRuntime()
+                val memory = android.os.Debug.MemoryInfo()
+                android.os.Debug.getMemoryInfo(memory)
+                val row = org.json.JSONObject()
+                    .put("schema", 1).put("scene", scene).put("round", round).put("gc_requested", true)
+                    .put("java_used_bytes", runtime.totalMemory() - runtime.freeMemory())
+                    .put("native_alloc_bytes", android.os.Debug.getNativeHeapAllocatedSize())
+                    .put("pss_kib", memory.totalPss).put("attached_windows", attachedWindows())
+                    .put("retired_activity_alive", if (retireObservable) oldActivities.count { it.get() != null } else org.json.JSONObject.NULL)
+                    .put("retired_view_alive", if (retireObservable) oldViews.count { it.get() != null } else org.json.JSONObject.NULL)
+                samples.appendText(row.toString() + "\n")
+                sendStatus(1, Bundle().apply { putString("leak39", row.toString()) })
+                // The harness itself must not accumulate already-cleared reference wrappers.
+                oldActivities.removeAll { it.get() == null }
+                oldViews.removeAll { it.get() == null }
+            }
+            // Separate 10 warm-up rounds from the 60 measured rounds; don't silently
+            // count the old 30-round smoke or a partially opened scene as warm-up.
+            repeat(10) { index -> action(index, retired); assertClosed() }
+            snapshot(0)
+            repeat(60) { index ->
+                action(index + 10, retired)
+                assertClosed()
+                if ((index + 1) % 10 == 0) snapshot(index + 1)
+            }
+        }
+        if (selectedScene == "browser") measureScene("browser", true) { _, retired ->
+            val route = AppRoute.Browser()
+            check(browser == null && host.hasWindowFocus())
+            runOnMainSync { host.startActivity(AgentBrowserActivity.createIntent(host, route.sessionKey)) }
+            waitBrowser(true)
+            val opened = checkNotNull(browser)
+            val decor = opened.window.decorView
+            runOnMainSync { check(decor.isAttachedToWindow) }
+            check(attachedWindows() > expectedWindows)
+            closeBrowser()
+            runOnMainSync {
+                check(!decor.isAttachedToWindow && opened.isDestroyed)
+                retired(opened, decor)
+            }
+        }
+        if (selectedScene == "preview") measureScene("preview", true) { step, retired ->
+            exercisePreview(step + 100, retired)
+        }
+        if (selectedScene == "conversation") measureScene("conversation", false) { step, _ ->
+            for ((id, expected) in listOf("crawl-a" to "帮我查一下明天的天气", "crawl-b" to "旅行行程规划")) {
+                runOnMainSync {
+                    host.setContent { key(step, id) {
+                        AgentAppTheme(AppearanceSettings(), true) {
+                            AgentAppRoot(initialRoute = AppRoute.Home, requestedConversationId = id)
+                        }
+                    } }
+                }
+                val deadline = SystemClock.uptimeMillis() + 12_000
+                var ready = false
+                while (!ready && SystemClock.uptimeMillis() < deadline) {
+                    waitForIdleSync()
+                    runOnMainSync { ready = foregroundContains(expected) }
+                    if (!ready) SystemClock.sleep(100)
+                }
+                check(ready) { "leak39 seeded conversation did not render" }
+            }
+            runOnMainSync { host.setContent { } }
+            waitForIdleSync()
+            SystemClock.sleep(150)
+        }
     }
     /** Wait out the rotation / resize before putting a probe into the resumed activity. */
     private fun awaitPageWindow(index: Int) {
@@ -511,6 +629,9 @@ class SmokeDriver : Instrumentation() {
             SystemClock.sleep(500)
         }
     }
+    private fun relativeTiming39(event: Long, start: Long): Long =
+        if (event < 0 || event < start) -1 else event - start
+
     private fun overlay() {
         lateinit var view: ComposeView
         lateinit var capsule: DesktopCapsuleWindow
@@ -530,8 +651,66 @@ class SmokeDriver : Instrumentation() {
         val type = if (island) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         var tapOffset = 0
+        val outsideY = host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4
+        // Same host/screen recording/size as the production overlay test. The
+        // control changes only a blank view's colour on click. Record callback
+        // time, not a claim that the display presented this frame.
+        var controlEventAt = -1L
+        var controlDispatchAt = -1L
+        var controlDrawAt = -1L
+        var controlChanged = false
         runOnMainSync {
-            host.setContentView(View(host).apply { setBackgroundColor(Color.WHITE); setOnClickListener { taps.incrementAndGet() } })
+            val control = object : View(host) {
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    canvas.drawColor(if (controlChanged) Color.GRAY else Color.WHITE)
+                    if (controlChanged && controlDrawAt < 0) controlDrawAt = SystemClock.uptimeMillis()
+                }
+            }.apply {
+                setOnTouchListener { _, event ->
+                    if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                        controlEventAt = event.eventTime
+                        controlDispatchAt = SystemClock.uptimeMillis()
+                    }
+                    false
+                }
+                setOnClickListener {
+                    controlChanged = true
+                    invalidate()
+                }
+            }
+            host.setContentView(control)
+        }
+        waitForIdleSync()
+        val controlCommandAt = SystemClock.uptimeMillis()
+        command("input tap 15 " + outsideY)
+        val controlCommandEnd = SystemClock.uptimeMillis()
+        SystemClock.sleep(500)
+        runOnMainSync {
+            sendStatus(1, Bundle().apply {
+                putString("overlayControl39",
+                    "commandMs=${controlCommandEnd - controlCommandAt}" +
+                        " upEventMs=" + relativeTiming39(controlEventAt, controlCommandAt) +
+                        " upDispatchMs=" + relativeTiming39(controlDispatchAt, controlCommandAt) +
+                        " changedDrawMs=" + relativeTiming39(controlDrawAt, controlCommandAt))
+            })
+        }
+        var hostUpEvent = -1L
+        var hostUpDispatch = -1L
+        var commandAt = -1L
+        runOnMainSync {
+            host.setContentView(View(host).apply {
+                setBackgroundColor(Color.WHITE)
+                setOnClickListener { taps.incrementAndGet() }
+                setOnTouchListener { _, event ->
+                    if (commandAt >= 0 && hostUpDispatch < 0 &&
+                        event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                        hostUpEvent = event.eventTime
+                        hostUpDispatch = SystemClock.uptimeMillis()
+                    }
+                    false
+                }
+            })
             if (island) {
                 val screen = checkNotNull(CameraHoles.screen(windowHost))
                 val detected = CameraHoles.detected(windowHost, screen)
@@ -590,11 +769,35 @@ class SmokeDriver : Instrumentation() {
         val resize = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
             areas.add((r - l).toLong() * (b - t))
         }
+        var expandedArea = -1L
+        var firstShrinkAt = -1L
+        var firstDrawAt = -1L
+        var firstDrawAfterUpAt = -1L
+        // Independent of the existing 500ms sampling window: a delayed shrink
+        // remains observable, but cannot change its pass/fail status.
+        val timingResize = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            if (commandAt >= 0 && firstShrinkAt < 0 && (r - l).toLong() * (b - t) < expandedArea)
+                firstShrinkAt = SystemClock.uptimeMillis()
+        }
+        val timingDraw = android.view.ViewTreeObserver.OnDrawListener {
+            if (commandAt >= 0) {
+                val now = SystemClock.uptimeMillis()
+                if (firstDrawAt < 0) firstDrawAt = now
+                if (hostUpDispatch >= 0 && firstDrawAfterUpAt < 0) firstDrawAfterUpAt = now
+            }
+        }
+        lateinit var drawObserver: android.view.ViewTreeObserver
         runOnMainSync {
-            areas.add(view.width.toLong() * view.height)
+            expandedArea = view.width.toLong() * view.height
+            areas.add(expandedArea)
             view.addOnLayoutChangeListener(resize)
+            view.addOnLayoutChangeListener(timingResize)
+            drawObserver = view.viewTreeObserver
+            drawObserver.addOnDrawListener(timingDraw)
+            commandAt = SystemClock.uptimeMillis()
         }
         command("input tap 15 " + host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4)
+        val commandEnd = SystemClock.uptimeMillis()
         SystemClock.sleep(500)
         var settled = false
         runOnMainSync {
@@ -602,7 +805,25 @@ class SmokeDriver : Instrumentation() {
             settled = view.height <= start && areas.zipWithNext().all { (a, b) -> a >= b }
         }
         sendStatus(1, Bundle().apply { putString("shrink", "areas=$areas settled500=$settled") })
-        check(at("collapsed") <= start && settled && taps.get() == 1)
+        try {
+            check(at("collapsed") <= start && settled && taps.get() == 1)
+        } finally {
+            runOnMainSync {
+                view.removeOnLayoutChangeListener(timingResize)
+                if (drawObserver.isAlive) drawObserver.removeOnDrawListener(timingDraw)
+                else view.viewTreeObserver.removeOnDrawListener(timingDraw)
+                sendStatus(1, Bundle().apply {
+                    putString("overlayTiming39",
+                        "commandMs=${commandEnd - commandAt}" +
+                            " upEventMs=" + relativeTiming39(hostUpEvent, commandAt) +
+                            " upDispatchMs=" + relativeTiming39(hostUpDispatch, commandAt) +
+                            " firstShrinkMs=" + relativeTiming39(firstShrinkAt, commandAt) +
+                            " firstDrawMs=" + relativeTiming39(firstDrawAt, commandAt) +
+                            " firstDrawAfterUpMs=" + relativeTiming39(firstDrawAfterUpAt, commandAt) +
+                            " settled500=$settled taps=${taps.get()}")
+                })
+            }
+        }
         runOnMainSync { host.window.insetsController?.hide(WindowInsets.Type.statusBars()) }
         // The production watcher samples once per second then settles and tucks the window to 1px.
         SystemClock.sleep(2200)

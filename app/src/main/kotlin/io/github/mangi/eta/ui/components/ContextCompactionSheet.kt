@@ -22,6 +22,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.AgentContextCompactor
+import io.github.mangi.eta.agent.model.CriticalContext39
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.markdown.StaticMarkdown
@@ -99,7 +100,13 @@ internal fun ContextCompactionSheet(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
-    val copyContent = summaryText?.trim().orEmpty()
+    val (retainedLines, body) = remember(summaryText) { CriticalContext39.split(summaryText?.trim().orEmpty()) }
+    val retainedTitle = stringResource(R.string.codex39_11_retained_title)
+    val copyContent = if (retainedLines.isEmpty()) body else buildString {
+        append(retainedTitle).append('\n')
+        retainedLines.forEach { append("• ").append(it).append('\n') }
+        append('\n').append(body)
+    }
     var copied by remember(copyContent) { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
@@ -138,7 +145,19 @@ internal fun ContextCompactionSheet(
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             if (copyContent.isNotEmpty()) {
                 SelectionContainer {
-                    StaticMarkdown(content = copyContent, tone = MarkdownTone.Answer, modifier = Modifier.fillMaxWidth())
+                    Column(Modifier.fillMaxWidth()) {
+                        if (retainedLines.isNotEmpty()) {
+                            Text(retainedTitle, style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+                            retainedLines.forEach { line ->
+                                Text("• $line", modifier = Modifier.padding(top = 8.dp),
+                                    style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary)
+                            }
+                            Text(stringResource(R.string.codex39_11_retained_note),
+                                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                        }
+                        StaticMarkdown(content = body, tone = MarkdownTone.Answer, modifier = Modifier.fillMaxWidth())
+                    }
                 }
             } else {
                 Text(

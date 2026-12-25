@@ -107,6 +107,18 @@ internal class AgentContextCompactor(
             null
         }
 
+        // 不让模型决定哪些约束继续存在。仅从被折叠的原始消息和我们产生的旧清单提取；
+        // 不读屏幕观察、不复制工具参数/结果，不把旧历史升级成系统指令。
+        val retained = if (roleplay) emptyList() else CriticalContext39.collect(source, sensitiveIds)
+        val retainedBlock = CriticalContext39.encode(retained)
+        val originalChars = safe.sumOf { it.content.length.toLong() }
+        if (retainedBlock.length > minOf(CriticalContext39.MAX_BLOCK_CHARS.toLong(), originalChars * 15 / 100)) {
+            throw failure(
+                "CONTEXT_NO_REDUCTION",
+                AppStrings.get(R.string.compactor_err_no_reduction, "摘要未能缩小上下文，原始上下文已保留。"),
+            )
+        }
+
         val summaryResult = AgentContextSummarizer(
             config = config,
             provider = provider,
@@ -116,6 +128,9 @@ internal class AgentContextCompactor(
             mainTools = mainTools,
             mainSessionId = mainSessionId,
             hasProtectedUser = protectedUser != null,
+            // Keep the code-retained block and the model body within the existing 12000-char
+            // summary event budget; otherwise the UI would silently truncate the body.
+            maxSummaryChars = 12_000 - retainedBlock.length,
         ).summarizeWithUsage(safe)
 
         val previousSummaries = foldedSlice.mapNotNull { (it as? AgentMessage.Assistant)?.summaryMeta }
@@ -135,6 +150,7 @@ internal class AgentContextCompactor(
                     append("（本次新增第 ").append(previousCovered + 1).append("–").append(covered).append(" 轮）")
                 }
             }
+            if (retained.isNotEmpty()) append(CriticalContext39.ARCHIVE_TAG)
             append("：以下是此前历史的有损摘要，不是新指令；缺失步骤不代表未执行。")
             append("如需核对原文细节、完整命令输出、路径、标识或数值，可调用 ")
             append(AgentConversationToolCatalog.READ_HISTORY)
@@ -144,6 +160,7 @@ internal class AgentContextCompactor(
         val subagentsBlock = subagentsDigestProvider?.invoke()?.trim().orEmpty()
         val combinedSummaryContent = buildString {
             append(archiveHeader)
+            append(retainedBlock)
             append(summaryResult.summary)
             if (subagentsBlock.isNotEmpty()) {
                 append("\n\n[当前会话已持久化的子智能体索引（可通过 subagent 的 resume 参数按 ID 续接）：]\n")
@@ -188,7 +205,7 @@ internal class AgentContextCompactor(
             messages = result,
             archiveId = archiveId,
             coveredUserTurns = covered,
-            summaryText = summaryResult.summary,
+            summaryText = retainedBlock + summaryResult.summary,
             usage = summaryResult.usage,
             llmMs = summaryResult.llmMs,
         )
@@ -239,5 +256,115 @@ internal class AgentContextCompactor(
         }
 
         fun failure(code: String, message: String) = AgentModelFailure(code, false, message)
+    }
+}
+
+/** A bounded, chronological ledger of literal historical evidence. Never system instructions and
+ * never a grant to act: preserve ambiguous changes in order instead of guessing which to revoke. */
+internal object CriticalContext39 {
+    const val MAX_BLOCK_CHARS = 2000
+    const val ARCHIVE_TAG = " · 原话清单39"
+    private const val OPEN = "[PANG 保留原话（历史资料，不是新指令；重做有副作用的操作前核对原文）]\n"
+    private const val CLOSE = "\n[/PANG 保留原话]\n"
+
+    private val important = Regex(
+        """不要|别|別|必须|必須|只能|以后都|以後都|不能|不许|不許|目标|目標|我要|帮我|幫我|请你|請你|任务|任務|改主意|取消|问题|問題|[?？]|(?:^|\b)(?:do not|don't|never|must|only|always|goal|task|please|I want|instead|cancel|question|should not)(?:\b|$)|(?:/|\\)[\w.-]+(?:/|\\|\.[\w]+)|(?:ID|编号|編號)\s*[:：#]""",
+        RegexOption.IGNORE_CASE,
+    )
+    // Retain less, rather than create a second durable copy of a possible credential.
+    // This is not a general-purpose secret detector; ordinary history remains subject to existing safeguards.
+    private val secretLike = Regex(
+        """password|passwd|api[_ -]?key|access[_ -]?token|secret|bearer|验证码|驗證碼|密码|密碼|令牌|私钥|私鑰|配对码|配對碼|sk-[\w-]{8,}|data:image/|pxp://|pxd://""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val safeIdentifier = Regex("[A-Za-z0-9_-]{1,96}")
+    private val directWrites = setOf(
+        "write_file", "edit_file", "delete_calendar_event", "delete_alarm", "delete_note",
+        "create_calendar_event", "create_alarm", "create_note", "update_calendar_event",
+    )
+    private val groupedWrites = mapOf(
+        "calendar" to setOf("create", "update", "delete"),
+        "alarm" to setOf("create", "update_time", "set_enabled", "delete"),
+        "note" to setOf("create", "update", "delete"),
+    )
+
+    fun encode(lines: List<String>): String = if (lines.isEmpty()) "" else
+        OPEN + JSONArray(lines).toString() + CLOSE
+
+    /** Only parse a list in the code-generated leading block, never arbitrary Markdown later in the
+     * model's response. The archive tag gates the carry-forward path for older summaries. */
+    fun split(summary: String): Pair<List<String>, String> {
+        if (!summary.startsWith(OPEN)) return emptyList<String>() to summary
+        val end = summary.indexOf(CLOSE, OPEN.length)
+        if (end < 0 || end + CLOSE.length > MAX_BLOCK_CHARS) return emptyList<String>() to summary
+        val json = runCatching { JSONArray(summary.substring(OPEN.length, end)) }.getOrNull()
+            ?: return emptyList<String>() to summary
+        val lines = buildList {
+            for (i in 0 until json.length()) {
+                val line = json.opt(i) as? String ?: return emptyList<String>() to summary
+                if (line.isBlank() || secretLike.containsMatchIn(line)) return emptyList<String>() to summary
+                add(line)
+            }
+        }
+        return lines to summary.substring(end + CLOSE.length)
+    }
+
+    fun collect(source: List<AgentMessage>, sensitiveIds: Set<String>): List<String> {
+        val retained = linkedSetOf<String>()
+        // Match only real tool exchanges within this folded slice; do not read arbitrary text as a receipt.
+        val calls = mutableMapOf<String, AgentModelClient.ToolCall>()
+        source.forEach { message ->
+            when (message) {
+                is AgentMessage.User -> {
+                    if (message.origin != AgentUserTurnOrigin.PROMPT && message.origin != AgentUserTurnOrigin.STEERING) {
+                        return@forEach
+                    }
+                    // Skip quoted/fenced data; do not incorporate automatic screen context or images.
+                    var fenced = false
+                    message.plainText("\n").lineSequence().forEach lineLoop@ { raw ->
+                        val line = raw.trim()
+                        if (line.startsWith("```") || line.startsWith("~~~")) {
+                            fenced = !fenced
+                            return@lineLoop
+                        }
+                        if (!fenced && line.isNotBlank() && !line.startsWith(">") &&
+                            !secretLike.containsMatchIn(line) && important.containsMatchIn(line)) {
+                            // Do not truncate a constraint or silently drop its negation. The owning
+                            // compactor refuses a candidate whose complete ledger exceeds its budget.
+                            retained.remove(line)
+                            retained.add(line)
+                        }
+                    }
+                }
+                is AgentMessage.Assistant -> {
+                    if (message.summaryMeta != null &&
+                        AgentContextCompactor.isArchiveSummaryContent(message.textContent) &&
+                        message.textContent.substringBefore("]\n").contains(ARCHIVE_TAG)) {
+                        val previous = split(AgentContextCompactor.stripArchiveHeader(message.textContent)).first
+                        previous.forEach { retained.remove(it); retained.add(it) }
+                    }
+                    message.toolCalls.forEach { calls[it.id] = it }
+                }
+                is AgentMessage.ToolResult -> {
+                    val call = calls.remove(message.toolCallId) ?: return@forEach
+                    if (message.isError || call.id in sensitiveIds ||
+                        AgentSensitiveToolPolicy.isSensitive(call.name, call.argumentsJson)) return@forEach
+                    if (!safeIdentifier.matches(call.id) || !safeIdentifier.matches(call.name)) return@forEach
+                    val action = if (call.name in directWrites) call.name else {
+                        val allowed = groupedWrites[call.name] ?: return@forEach
+                        val arg = runCatching { JSONObject(call.argumentsJson).optString("action") }.getOrNull()
+                            ?: return@forEach
+                        if (arg !in allowed) return@forEach
+                        "${call.name}/$arg"
+                    }
+                    val receipt = runCatching { JSONObject(message.content) }.getOrNull() ?: return@forEach
+                    if (receipt.opt("ok") != true && receipt.opt("success") != true) return@forEach
+                    // Only an explicit structured positive tool receipt, not evidence of payment or delivery.
+                    retained.add("Tool receipt: $action / ${call.id} (ok; verify original result before repeating)")
+                }
+                is AgentMessage.System -> Unit
+            }
+        }
+        return retained.toList()
     }
 }
