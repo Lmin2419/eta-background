@@ -2,6 +2,10 @@ package io.github.mangi.eta.ui.markdown
 
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.components.LocalAnswerSources
+import io.github.mangi.eta.ui.components.inlineContent
+import io.github.mangi.eta.ui.components.markSources
+import io.github.mangi.eta.ui.components.sourceRanges
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -199,7 +203,16 @@ private fun MarkdownText(
     softWrap: Boolean = true,
     maxInlineMathWidth: Dp? = null,
 ) {
-    val inlineContent = if (block.inlineMath.isEmpty()) {
+    val sources = LocalAnswerSources.current
+    val ranges = if (sources.isEmpty() || block !is MarkdownParagraph || scope.style.tone != MarkdownTone.Answer) {
+        emptyList()
+    } else remember(block, sources) {
+        block.text.sourceRanges(sources).filter { range ->
+            block.inlineMath.none { it.rangeStart < range.end && it.rangeEnd > range.start }
+        }
+    }
+    val text = if (ranges.isEmpty()) block.text else remember(block, ranges) { block.text.markSources(ranges) }
+    val math = if (block.inlineMath.isEmpty()) {
         emptyMap()
     } else {
         rememberInlineMathContentMap(
@@ -210,11 +223,14 @@ private fun MarkdownText(
             maxInlineWidthDp = maxInlineMathWidth,
         )
     }
+    val inlineContent = if (ranges.isEmpty()) math else remember(ranges, math, sources) {
+        math + ranges.associate { it.key to it.inlineContent(sources[it.index]) }
+    }
     val reveal = scope.reveal
     // 空单元格没有可显现的文字，也不占用显现协调器的 key。
     if (reveal == null || block.text.isEmpty()) {
         Text(
-            text = block.text,
+            text = text,
             style = style,
             softWrap = softWrap,
             inlineContent = inlineContent,
@@ -223,17 +239,18 @@ private fun MarkdownText(
         return
     }
     val revealState = rememberSmoothTextRevealState(block.revealKey, reveal)
-    val atomicSpans = if (block.inlineMath.isEmpty()) {
+    val atomicSpans = if (block.inlineMath.isEmpty() && ranges.isEmpty()) {
         emptyList()
     } else {
-        remember(block.inlineMath) {
-            block.inlineMath.map { RevealAtomicSpan(it.rangeStart, it.rangeEnd) }
+        remember(block.inlineMath, ranges) {
+            (block.inlineMath.map { RevealAtomicSpan(it.rangeStart, it.rangeEnd) } +
+                ranges.map { RevealAtomicSpan(it.start, it.end) }).sortedBy { it.start }
         }
     }
     // 显现裁剪按字素边界逐帧变化，关闭像素对齐可避免裁剪边缘抖动。
     val animatedStyle = remember(style) { style.copy(textMotion = TextMotion.Animated) }
     Text(
-        text = block.text,
+        text = text,
         style = animatedStyle,
         softWrap = softWrap,
         inlineContent = inlineContent,

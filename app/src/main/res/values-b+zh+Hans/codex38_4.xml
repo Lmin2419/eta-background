@@ -1,0 +1,6 @@
+<resources>
+    <plurals name="answer_source_count">
+        <item quantity="one">1 个来源</item>
+        <item quantity="other">%1$d 个来源</item>
+    </plurals>
+</resources>

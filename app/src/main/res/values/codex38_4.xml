@@ -1,0 +1,6 @@
+<resources>
+    <plurals name="answer_source_count">
+        <item quantity="one">1 source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+</resources>

@@ -157,7 +157,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
         }
     }
     items.openedUrl?.let { url ->
-        MessageSourcesPill("evidence-$runId", listOf(io.github.mangi.eta.ui.model.MessageSourceUi(url)))
+        CardAttachmentRow(EtaSymbols.OpenInNew, sourceDisplayHost(url)) { openSourceUrl(context, url) }
     }
     if (!hasSources && items.screenshot == null && items.documents.isEmpty() && items.images.isEmpty() && items.openedUrl == null) Text(stringResource(R.string.task_card_no_evidence))
     if (items.screenshot == null) CardAction(R.string.task_evidence_add_picture, true) {

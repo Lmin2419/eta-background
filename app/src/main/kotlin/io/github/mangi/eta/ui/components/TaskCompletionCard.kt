@@ -99,9 +99,6 @@ internal fun TaskCompletionCard(
         val elapsed = stringResource(R.string.task_card_time, summary.elapsedMs / 1000.0)
         val stats = summary.reportedTokens?.let { stringResource(R.string.run_performance_tokens, elapsed, it) } ?: elapsed
         Text(stats, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
-        if (sources.isNotEmpty() && reply != null) {
-            MessageSourcesPill(reply.id, sources)
-        }
         if (runId != null) TaskEvidenceContent(runId, sources.isNotEmpty())
         else if (sources.isEmpty()) {
             Text(stringResource(R.string.task_card_no_evidence), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
