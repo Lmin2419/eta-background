@@ -139,3 +139,7 @@
 - 本机从 `2747d94` 启动的 Gradle 结果已出，读取 XML 合计 4308 项，4284 通过、18 失败、6 跳过。PageCrawlTest 11/11，报告共 73 条场景，含一页多次进入的情况。Browser 路由只启动独立的 AgentBrowserActivity 后退回首页，普通巡检和外屏 Browser 图片不能用作浏览器内容验收。
 - 15 项环境问题见上文。另三项逐一重现并改在各自分支。第 3 块 `4dcf227` 清理新增标题及骨架测试销毁 Activity 留下的主线程消息。按原顺序跑标题再跑分页，从 5 项中 1 失败到 5/5，加上骨架 7/7。第 6 块 `e58f976` 按第 6.3 项真实入口点「更多」，核查两个任务行高度、选中和点击，Stage8LayoutTest 11/11。第 4 块 `b9b6b4e` 修正首字等待读取默认动效的问题，MotionTokenSourceTest 4/4。单独工作树缺 Android 单测资源，改用合成资源配新编译的等待代码，PendingReplyIndicatorTest 和 AnswerDetails38Test 7/7。
 - 上述改动已合成 `983b68f`。新旧两次全量运行、单类定向复验和手机实测分别计，不拿复验替换初次失败。最新云端任务见[合成分支运行](https://github.com/Lmin2419/eta-background/actions?query=branch%3Acodex38%2Fall)。
+
+### 附件 C · 36 项复查
+
+按 `753df95` 的合成画面和已保存的测量，三组交叉复核完成，见[逐项依据、反例与未覆盖范围](checklist-c.md)。仅播放三角位置这一项有足够依据整体打勾。局部测试通过仍列出其余页面缺口。下续补测单列。
