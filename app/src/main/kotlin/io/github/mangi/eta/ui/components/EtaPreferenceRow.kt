@@ -111,6 +111,9 @@ internal fun EtaPreferenceRow(
     endActions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
+    // Only the accessibility-sized dropdown value uses this stacked structure.
+    // Its arrow lives on the header; text beneath it can use the whole remaining row.
+    val separateValue = titleValue != null && titleContent == null
     Column(
         modifier = modifier.fillMaxWidth()
             .background(if (holdDownState) EtaTheme.colors.pressed else Color.Transparent)
@@ -129,11 +132,13 @@ internal fun EtaPreferenceRow(
                         if (title != null) Text(
                             text = title,
                             // 23 号第 19.1 节：列表行标题 17 常规字重（苹果设置页同款），不加粗。
-                            style = EtaTheme.type.rowTitle,
+                            style = if (separateValue) EtaTheme.type.rowTitle.copy(
+                                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading,
+                            ) else EtaTheme.type.rowTitle,
                             color = if (enabled) titleColor.color else titleColor.disabledColor,
                         )
-                        titleValue?.invoke()
-                        if (summary != null) Text(
+                        if (!separateValue) titleValue?.invoke()
+                        if (!separateValue && summary != null) Text(
                             text = summary,
                             // 与 COUI 列表副标题一致：13sp，与标题间隔 2dp。
                             modifier = Modifier.padding(top = 2.dp),
@@ -142,6 +147,15 @@ internal fun EtaPreferenceRow(
                         )
                     }
                 }
+                if (separateValue) Column(Modifier.fillMaxWidth()) {
+                    titleValue?.invoke()
+                    if (summary != null) Text(
+                        text = summary,
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        style = EtaTheme.type.footnote,
+                        color = if (enabled) summaryColor.color else summaryColor.disabledColor,
+                    )
+                }
                 if (endActions != null) Row(verticalAlignment = Alignment.CenterVertically, content = endActions)
             },
         ) { measurables, constraints ->
@@ -149,6 +163,7 @@ internal fun EtaPreferenceRow(
             var index = 0
             val leading = if (startAction != null) measurables[index++].measure(loose) else null
             val text = measurables[index++]
+            val detail = if (separateValue) measurables[index++] else null
             val leadingCell = if (leading != null) maxOf(leading.width, EtaPreferenceDefaults.IconSize.roundToPx()) else 0
             val leadingWidth = leadingCell + if (leading != null) EtaPreferenceDefaults.IconTextGap.roundToPx() else 0
             val available = (constraints.maxWidth - leadingWidth).coerceAtLeast(0)
@@ -161,12 +176,29 @@ internal fun EtaPreferenceRow(
             val actionWidth = maxOf((shared * 0.45f).toInt(), shared - titleKeep)
             val actions = if (endActions != null) measurables[index].measure(loose.copy(maxWidth = actionWidth)) else null
             val titleBlock = text.measure(loose.copy(maxWidth = (available - actionGap - (actions?.width ?: 0)).coerceAtLeast(0)))
-            val height = maxOf(leading?.height ?: 0, titleBlock.height, actions?.height ?: 0)
-                .coerceIn(constraints.minHeight, constraints.maxHeight)
+            val headerHeight = maxOf(leading?.height ?: 0, titleBlock.height, actions?.height ?: 0)
+            val details = detail?.measure(loose.copy(
+                minWidth = available, maxWidth = available,
+                maxHeight = if (constraints.hasBoundedHeight) (constraints.maxHeight - headerHeight).coerceAtLeast(0)
+                    else Constraints.Infinity,
+            ))
+            val contentHeight = headerHeight + (details?.height ?: 0)
+            val height = contentHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
             layout(constraints.maxWidth, height) {
-                leading?.placeRelative((leadingCell - leading.width) / 2, (height - leading.height) / 2)
-                titleBlock.placeRelative(leadingWidth, (height - titleBlock.height) / 2)
-                actions?.placeRelative(constraints.maxWidth - actions.width, (height - actions.height) / 2)
+                if (details == null) {
+                    // Keep ordinary row positions exactly, including pixel rounding.
+                    leading?.placeRelative((leadingCell - leading.width) / 2, (height - leading.height) / 2)
+                    titleBlock.placeRelative(leadingWidth, (height - titleBlock.height) / 2)
+                    actions?.placeRelative(constraints.maxWidth - actions.width, (height - actions.height) / 2)
+                } else {
+                    // The stacked value does not push the header arrow/icon down into
+                    // the middle of the separate detail text.
+                    val top = ((height - contentHeight) / 2).coerceAtLeast(0)
+                    leading?.placeRelative((leadingCell - leading.width) / 2, top + (headerHeight - leading.height) / 2)
+                    titleBlock.placeRelative(leadingWidth, top + (headerHeight - titleBlock.height) / 2)
+                    actions?.placeRelative(constraints.maxWidth - actions.width, top + (headerHeight - actions.height) / 2)
+                    details.placeRelative(leadingWidth, top + headerHeight)
+                }
             }
         }
         bottomAction?.let { action ->
