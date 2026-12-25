@@ -15,12 +15,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,7 +44,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 回答底部的轻量参考来源胶囊：正文保持纯净不插入角标，点开是居中小框列出完整来源（上游 1a36a162，弹窗形态按本仓库）。
+ * 回答末尾只保留一个可展开的数量。编号和列表用同一顺序。
  */
 @Composable
 internal fun MessageSourcesPill(
@@ -54,45 +54,15 @@ internal fun MessageSourcesPill(
 ) {
     if (sources.isEmpty()) return
     var showSheet by rememberSaveable(messageId) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(percent = 50)
-    val contentTint = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    Text(
+        text = pluralStringResource(R.plurals.answer_source_count, sources.size, sources.size),
+        style = EtaTheme.type.footnote,
+        color = EtaTheme.colors.textSecondary,
+        modifier = modifier.clip(EtaShapes.radiusSm)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { showSheet = true }
+            .padding(vertical = 12.dp),
+    )
 
-    Row(
-        modifier = modifier
-            .height(28.dp)
-            .clip(shape)
-            .background(MiuixTheme.colorScheme.surfaceContainer, shape)
-            .clickable { showSheet = true }
-            .padding(start = 10.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Icon(
-            imageVector = EtaSymbols.Language,
-            contentDescription = null,
-            modifier = Modifier.size(13.dp),
-            tint = contentTint.copy(alpha = 0.78f),
-        )
-        Text(
-            text = stringResource(R.string.chat_sources_pill, sources.size),
-            style = MiuixTheme.textStyles.footnote1.copy(
-                fontSize = EtaTypography.caption.fontSize,
-                lineHeight = EtaTypography.caption.lineHeight,
-                fontWeight = FontWeight.Medium,
-                fontFeatureSettings = "tnum",
-            ),
-            color = contentTint,
-            maxLines = 1,
-        )
-        Icon(
-            imageVector = EtaSymbols.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = contentTint.copy(alpha = 0.52f),
-        )
-    }
-
-    // 和全 App 的弹窗一样用居中小框（EtaSheet），不用半屏面板。
     EtaSheet(
         show = showSheet,
         title = stringResource(R.string.chat_sources_sheet_title, sources.size),
@@ -197,7 +167,7 @@ private fun MessageSourceRow(
                         fontSize = EtaTypography.caption.fontSize,
                         lineHeight = EtaTypography.caption.lineHeight,
                     ),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.72f),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
@@ -225,10 +195,10 @@ internal fun sourceDisplayHost(url: String): String {
         .substringBefore('/')
 }
 
-private fun openSourceUrl(context: Context, url: String) {
+internal fun openSourceUrl(context: Context, url: String) {
     val uri = runCatching { Uri.parse(url) }.getOrNull()
     val scheme = uri?.scheme.orEmpty()
-    if (uri == null || (!scheme.equals("https", ignoreCase = true) && !scheme.equals("http", ignoreCase = true))) {
+    if (uri == null || uri.host.isNullOrBlank() || uri.userInfo != null || (!scheme.equals("https", ignoreCase = true) && !scheme.equals("http", ignoreCase = true))) {
         return
     }
     try {
@@ -242,5 +212,13 @@ private fun openSourceUrl(context: Context, url: String) {
         EtaToastCenter.show(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT)
     } catch (_: SecurityException) {
         EtaToastCenter.show(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT)
+    }
+}
+
+@Composable
+internal fun CompletionSources(sources: List<MessageSourceUi>) {
+    val context = LocalContext.current
+    sources.forEachIndexed { index, item ->
+        MessageSourceRow(index + 1, item) { openSourceUrl(context, item.url) }
     }
 }

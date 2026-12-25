@@ -3,6 +3,8 @@ package io.github.mangi.eta.measure
 import android.content.ComponentName
 import android.content.Intent
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.ExperimentalMetricApi
+import androidx.benchmark.macro.MemoryUsageMetric
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.MacrobenchmarkScope
@@ -45,12 +47,21 @@ private fun MacrobenchmarkScope.openConversation() {
 private fun MacrobenchmarkScope.scrollHistory() {
     val list = checkNotNull(device.wait(Until.findObject(By.scrollable(true)
         .hasDescendant(By.textContains("Benchmark message 499"))), waitMs))
-    list.setGestureMargin(list.visibleBounds.width() / 8)
-    list.fling(androidx.test.uiautomator.Direction.UP)
-    check(device.wait(Until.gone(By.textContains("Benchmark message 499")), waitMs))
+    // UiObject2 reverses UP to a downward finger movement. The list extends under
+    // both the title and the composer. A width-based top inset can hit the title.
+    val bounds = list.visibleBounds
+    val x = bounds.centerX()
+    val y = bounds.top + bounds.height() / 3
+    val bottom = bounds.bottom - bounds.height() / 4
+    check(device.swipe(x, y, x, bottom, 12)) { "HISTORY_GESTURE_REJECTED" }
+    val last = By.textContains("Benchmark message 499")
+    check(device.wait(Until.gone(last), waitMs)) { "HISTORY_STILL_AT_END" }
     device.waitForIdle()
+    check(!device.hasObject(last)) { "HISTORY_SNAPPED_BACK" }
+    check(device.hasObject(By.textStartsWith("Benchmark message "))) { "HISTORY_LOST" }
 }
 
+@OptIn(ExperimentalMetricApi::class)
 @RunWith(AndroidJUnit4::class)
 class ChatBenchmark {
     private val mode = if (InstrumentationRegistry.getArguments().getString("profile") == "none")
@@ -69,7 +80,7 @@ class ChatBenchmark {
     ) { openConversation() }
 
     @Test fun scrollLongConversation() = benchmark.measureRepeated(
-        packageName = target, compilationMode = mode, metrics = listOf(FrameTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(FrameTimingMetric(), MemoryUsageMetric(MemoryUsageMetric.Mode.Max)), iterations = 5,
         setupBlock = { killProcess(); openConversation() },
     ) { scrollHistory() }
 }
@@ -91,10 +102,20 @@ class ChatBaselineProfile {
             device.waitForIdle()
         }
         open("Back", "CHAT_BACK_MISSING")
+        // The hub is composed underneath the exiting chat. An early click on its menu
+        // button is delivered to the outgoing toolbar even though the node exists.
+        check(device.wait(Until.gone(By.desc("Back")), waitMs)) { "CHAT_TOOLBAR_STILL_VISIBLE" }
+        check(device.wait(Until.gone(By.textStartsWith("Benchmark message ")), waitMs)) { "CHAT_STILL_VISIBLE" }
+        check(device.wait(Until.hasObject(By.desc("Tasks")), waitMs)) { "HUB_NOT_READY" }
+        device.waitForIdle()
         open("Open sidebar", "DRAWER_MISSING")
+        check(device.wait(Until.hasObject(By.desc("Close sidebar")), waitMs)) { "DRAWER_NOT_OPEN" }
+        device.waitForIdle()
         open("Settings", "SETTINGS_MISSING")
         check(device.wait(Until.hasObject(By.text("Settings")), waitMs)) { "SETTINGS_NOT_OPEN" }
         device.pressBack()
+        check(device.wait(Until.gone(By.text("Settings")), waitMs)) { "SETTINGS_STILL_VISIBLE" }
+        check(device.wait(Until.hasObject(By.desc("Open sidebar")), waitMs)) { "HUB_NOT_RESTORED" }
         device.waitForIdle()
         open("Tasks", "TASKS_MISSING")
         check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }

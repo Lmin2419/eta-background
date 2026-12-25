@@ -1124,7 +1124,7 @@ internal fun AgentConversationMessages(
             state = scrollState,
             verticalArrangement = Arrangement.spacedBy(separation),
             modifier = Modifier
-                .align(Alignment.TopCenter).widthIn(max = if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) 600.dp else 720.dp).fillMaxSize()
+                .align(Alignment.TopCenter).widthIn(max = if (preset == io.github.mangi.eta.data.model.AppearanceThemePreset.MULBERRY) 600.dp else 640.dp).fillMaxSize()
                 .scrollEndHaptic()
                 .nestedScroll(historyPaging.scrollConnection)
                 .then(chromeScroll)

@@ -72,7 +72,7 @@ internal class MarkdownInlineBuilder(
         } else {
             inlineMathSpecs.filter { it.rangeEnd <= trimmed.length }
         }
-        return MarkdownInlineContent(text = trimmed, inlineMath = retainedMath)
+        return MarkdownInlineContent(text = trimmed.readableBoundaries(retainedMath), inlineMath = retainedMath)
     }
 
     /** 软换行后的缩进与引用前缀（`>`）属于块结构，不属于正文。 */
@@ -413,7 +413,7 @@ internal class MarkdownInlineBuilder(
 
     private fun linkAnnotation(url: String) = LinkAnnotation.Url(
         url = url,
-        styles = TextLinkStyles(style = SpanStyle(color = style.linkColor, fontWeight = FontWeight.Medium)),
+        styles = TextLinkStyles(style = SpanStyle(color = style.linkColor, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
     )
 
     private fun codeSpanText(node: ASTNode): String {

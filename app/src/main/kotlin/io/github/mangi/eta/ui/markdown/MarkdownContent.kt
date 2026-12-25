@@ -2,14 +2,19 @@ package io.github.mangi.eta.ui.markdown
 
 import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.ActionGlyph
+import io.github.mangi.eta.ui.components.LocalAnswerSources
+import io.github.mangi.eta.ui.components.inlineContent
+import io.github.mangi.eta.ui.components.markSources
+import io.github.mangi.eta.ui.components.sourceRanges
 import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateContentSize
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -38,6 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -68,8 +76,6 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -106,9 +112,9 @@ internal fun LazyMarkdownContent(
     val density = LocalDensity.current
     androidx.compose.foundation.lazy.LazyColumn(modifier = modifier, contentPadding = contentPadding) {
         document.blocks.forEachIndexed { index, block ->
-            val gap = markdownBlockGap(document.blocks.getOrNull(index - 1), block, style.tone)
+            val gap = density.readingGap(document.blocks.getOrNull(index - 1), block, style.tone)
             item(key = block.offset) {
-                if (gap.value > 0f) Spacer(Modifier.height(with(density) { gap.toDp() }))
+                if (gap > 0.dp) Spacer(Modifier.height(gap))
                 MarkdownBlockView(block, scope)
             }
         }
@@ -140,11 +146,11 @@ private fun MarkdownBlockColumn(
             key(block.offset) {
                 val previous = blocks.getOrNull(index - 1)
                 val gap = if (compact) {
-                    markdownCompactGap(previous, scope.style.tone)
+                    with(density) { markdownCompactGap(previous, scope.style.tone).toDp() }
                 } else {
-                    markdownBlockGap(previous, block, scope.style.tone)
+                    density.readingGap(previous, block, scope.style.tone)
                 }
-                if (gap.value > 0f) Spacer(Modifier.height(with(density) { gap.toDp() }))
+                if (gap > 0.dp) Spacer(Modifier.height(gap))
                 MarkdownBlockView(block, scope)
             }
         }
@@ -181,7 +187,7 @@ private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) 
         is MarkdownRule -> Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp)
+                .padding(vertical = 6.dp)
                 .height(0.5.dp)
                 .background(scope.style.dividerColor),
         )
@@ -197,7 +203,16 @@ private fun MarkdownText(
     softWrap: Boolean = true,
     maxInlineMathWidth: Dp? = null,
 ) {
-    val inlineContent = if (block.inlineMath.isEmpty()) {
+    val sources = LocalAnswerSources.current
+    val ranges = if (sources.isEmpty() || block !is MarkdownParagraph || scope.style.tone != MarkdownTone.Answer) {
+        emptyList()
+    } else remember(block, sources) {
+        block.text.sourceRanges(sources).filter { range ->
+            block.inlineMath.none { it.rangeStart < range.end && it.rangeEnd > range.start }
+        }
+    }
+    val text = if (ranges.isEmpty()) block.text else remember(block, ranges) { block.text.markSources(ranges) }
+    val math = if (block.inlineMath.isEmpty()) {
         emptyMap()
     } else {
         rememberInlineMathContentMap(
@@ -208,11 +223,14 @@ private fun MarkdownText(
             maxInlineWidthDp = maxInlineMathWidth,
         )
     }
+    val inlineContent = if (ranges.isEmpty()) math else remember(ranges, math, sources) {
+        math + ranges.associate { it.key to it.inlineContent(sources[it.index]) }
+    }
     val reveal = scope.reveal
     // 空单元格没有可显现的文字，也不占用显现协调器的 key。
     if (reveal == null || block.text.isEmpty()) {
         Text(
-            text = block.text,
+            text = text,
             style = style,
             softWrap = softWrap,
             inlineContent = inlineContent,
@@ -221,17 +239,18 @@ private fun MarkdownText(
         return
     }
     val revealState = rememberSmoothTextRevealState(block.revealKey, reveal)
-    val atomicSpans = if (block.inlineMath.isEmpty()) {
+    val atomicSpans = if (block.inlineMath.isEmpty() && ranges.isEmpty()) {
         emptyList()
     } else {
-        remember(block.inlineMath) {
-            block.inlineMath.map { RevealAtomicSpan(it.rangeStart, it.rangeEnd) }
+        remember(block.inlineMath, ranges) {
+            (block.inlineMath.map { RevealAtomicSpan(it.rangeStart, it.rangeEnd) } +
+                ranges.map { RevealAtomicSpan(it.start, it.end) }).sortedBy { it.start }
         }
     }
     // 显现裁剪按字素边界逐帧变化，关闭像素对齐可避免裁剪边缘抖动。
     val animatedStyle = remember(style) { style.copy(textMotion = TextMotion.Animated) }
     Text(
-        text = block.text,
+        text = text,
         style = animatedStyle,
         softWrap = softWrap,
         inlineContent = inlineContent,
@@ -246,19 +265,26 @@ private fun MarkdownText(
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     val style = scope.style
     val shape = EtaShapes.radiusMd
-    // 代码块：浅灰标题栏（左语言名、右复制）+ 细分隔线 + 代码区，整体一圈极细描边。
+    val raw = block.text.text
+    val cut = remember(raw) { codePreviewEnd(raw) }
+    var expanded by rememberSaveable(block.offset) { mutableStateOf(false) }
+    val palette = EtaTheme.colors
+    val motion = EtaTheme.motion
+    val painted = remember(block, expanded, palette) {
+        val preview = if (expanded || cut == raw.length) raw else raw.substring(0, cut)
+        block.copy(text = codeInk(preview, block.language, palette))
+    }
+    val floor = with(LocalDensity.current) { style.code.lineHeight.toDp() * 2 }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(style.codeBackground)
-            .border(0.5.dp, style.dividerColor, shape),
+            .background(style.codeBackground),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(style.dividerColor.copy(alpha = 0.35f))
-                .heightIn(min = 34.dp).padding(start = 14.dp, end = 4.dp),
+                .heightIn(min = 44.dp).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -272,14 +298,28 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
             CopyButton(text = block.text.text, tint = style.secondaryColor)
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(style.dividerColor))
+        val scroll = rememberScrollState()
         // 代码不折行，长行横向滚动，保留缩进与对齐。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
+                .then(if (cut < raw.length && !motion.reduceMotion) Modifier.animateContentSize(motion.calm()) else Modifier)
+                .readingEdge(scroll, style.codeBackground)
+                .horizontalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .heightIn(min = floor),
         ) {
-            MarkdownText(block, style.code, scope, softWrap = false)
+            MarkdownText(painted, style.code, scope, softWrap = false)
+        }
+        if (cut < raw.length) {
+            Text(
+                text = stringResource(if (expanded) R.string.speech_collapse else R.string.speech_expand),
+                color = style.textColor,
+                style = EtaTheme.type.subhead.copy(fontWeight = FontWeight.SemiBold),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                    .heightIn(min = 44.dp).padding(vertical = 12.dp),
+            )
         }
     }
 }
@@ -345,7 +385,7 @@ private fun MarkdownQuoteBlock(block: MarkdownQuote, scope: MarkdownRenderScope)
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind {
-                val width = 3.dp.toPx()
+                val width = 2.dp.toPx()
                 drawLine(
                     color = barColor,
                     start = Offset(width / 2, width / 2),
@@ -354,7 +394,7 @@ private fun MarkdownQuoteBlock(block: MarkdownQuote, scope: MarkdownRenderScope)
                     cap = StrokeCap.Round,
                 )
             }
-            .padding(start = 14.dp),
+            .padding(start = 16.dp),
     )
 }
 
@@ -425,13 +465,14 @@ private fun MarkdownListBlock(block: MarkdownList, scope: MarkdownRenderScope) {
     val depth = LocalListDepth.current
     val answer = scope.style.tone == MarkdownTone.Answer
     val itemGap = when {
-        block.loose -> if (answer) 10.dp else 8.dp
-        else -> if (answer) 4.dp else 2.dp
+        answer -> 6.dp
+        block.loose -> 8.dp
+        else -> 2.dp
     }
     // 序号按本列表最长的数字预留宽度，各项正文左边缘对齐。
     val markerWidth = if (block.ordered) {
         val digits = (block.items.lastOrNull()?.number ?: 1).toString().length
-        (digits * 9 + 8).dp
+        with(LocalDensity.current) { scope.style.body.fontSize.toDp() * (.62f * digits) + 8.dp }
     } else {
         14.dp
     }
@@ -527,13 +568,21 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
     val bodyStyles = remember(style, block.alignments) {
         block.alignments.map { align -> style.table.copy(textAlign = align.textAlign) }
     }
-    val headerStyles = remember(bodyStyles) {
-        bodyStyles.map { it.copy(fontWeight = FontWeight.Bold) }
+    val end = remember(style) { style.table.copy(textAlign = TextAlign.End) }
+    val headerStyles = remember(bodyStyles, block.rows) {
+        bodyStyles.mapIndexed { column, body ->
+            val numeric = block.rows.isNotEmpty() && block.rows.all { numericCell(it[column].text.text) }
+            (if (numeric) end else body).copy(fontWeight = FontWeight.SemiBold)
+        }
     }
     var grid by remember { mutableStateOf(TableGrid.Empty) }
     val lineColor = style.dividerColor
     val headerColor = style.tableHeaderBackground
     val columns = block.header.size
+    if (columns == 0) return
+    val background = EtaTheme.colors.canvas
+    val fixedEdge = EtaTheme.colors.outlineStrong
+    val scroll = rememberScrollState()
     val rows = remember(block) { listOf(block.header) + block.rows }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -541,37 +590,49 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .clip(EtaShapes.radiusMd)
+                .readingEdge(scroll, background)
+                .horizontalScroll(scroll),
         ) {
             Layout(
                 modifier = Modifier
-                    .squircleBorder(width = 1.dp, color = lineColor, cornerRadius = 10.dp)
-                    .squircleClip(cornerRadius = 10.dp)
                     .drawBehind {
                         val current = grid
                         val headerHeight = current.rowHeights.firstOrNull() ?: return@drawBehind
                         drawRect(headerColor, size = Size(size.width, headerHeight.toFloat()))
-                        val stroke = 1.dp.toPx()
+                        val stroke = 0.5.dp.toPx()
                         var y = 0f
                         current.rowHeights.dropLast(1).forEach { height ->
                             y += height
                             drawLine(lineColor, Offset(0f, y), Offset(size.width, y), stroke)
                         }
-                        var x = 0f
-                        current.columnWidths.dropLast(1).forEach { width ->
-                            x += width
-                            drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), stroke)
-                        }
                     },
                 content = {
                     rows.forEachIndexed { rowIndex, row ->
                         row.forEachIndexed { column, cell ->
+                            val cellStyle = when {
+                                rowIndex == 0 -> headerStyles[column]
+                                numericCell(cell.text.text) -> end
+                                else -> bodyStyles[column]
+                            }
+                            // Paint all the way to the bottom of a tall row, including any
+                            // space below a short label. Scrolling cells run behind this layer.
+                            val label = if (column != 0) Modifier else Modifier.drawBehind {
+                                val height = grid.rowHeights.getOrNull(rowIndex)?.toFloat() ?: size.height
+                                drawRect(if (rowIndex == 0) headerColor else background, size = Size(size.width, height))
+                                if (rowIndex < rows.lastIndex) {
+                                    drawLine(lineColor, Offset(0f, height), Offset(size.width, height), .5.dp.toPx())
+                                }
+                                if (scroll.canScrollBackward) {
+                                    drawLine(fixedEdge, Offset(size.width, 0f), Offset(size.width, height), 1.dp.toPx())
+                                }
+                            }
                             MarkdownText(
                                 block = cell,
-                                style = if (rowIndex == 0) headerStyles[column] else bodyStyles[column],
+                                style = cellStyle,
                                 scope = scope,
                                 // 单元格以固定宽度测量，不需要 fill；fill 会干扰列宽的固有尺寸查询。
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                modifier = label.padding(horizontal = 12.dp, vertical = 8.dp),
                                 maxInlineMathWidth = TableMaxColumnWidth - 24.dp,
                             )
                         }
@@ -581,25 +642,12 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                 val rowCount = measurables.size / columns
                 val minWidth = TableMinColumnWidth.roundToPx()
                 val maxWidth = TableMaxColumnWidth.roundToPx()
-                val widths = IntArray(columns) { column ->
+                val natural = IntArray(columns) { column ->
                     (0 until rowCount).maxOf { row ->
                         measurables[row * columns + column].maxIntrinsicWidth(Constraints.Infinity)
-                    }.coerceIn(minWidth, maxWidth)
-                }
-                val natural = widths.sum()
-                if (natural in 1 until availableWidth) {
-                    val extra = availableWidth - natural
-                    var assigned = 0
-                    for (column in 0 until columns) {
-                        val share = if (column == columns - 1) {
-                            extra - assigned
-                        } else {
-                            (extra.toLong() * widths[column] / natural).toInt()
-                        }
-                        widths[column] += share
-                        assigned += share
                     }
                 }
+                val widths = tableColumnWidths(natural, availableWidth, minWidth, maxWidth)
                 val placeables = measurables.mapIndexed { index, measurable ->
                     measurable.measure(Constraints.fixedWidth(widths[index % columns]))
                 }
@@ -613,7 +661,9 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                     for (row in 0 until rowCount) {
                         var x = 0
                         for (column in 0 until columns) {
-                            placeables[row * columns + column].place(x, y)
+                            val cell = placeables[row * columns + column]
+                            if (column == 0) cell.placeRelative(scroll.value, y, zIndex = 1f)
+                            else cell.placeRelative(x, y)
                             x += widths[column]
                         }
                         y += heights[row]
@@ -641,3 +691,16 @@ private val MarkdownColumnAlign.textAlign: TextAlign
 
 private val TableMinColumnWidth = 72.dp
 private val TableMaxColumnWidth = 260.dp
+
+/** Fade only the last 24dp of overflowing content. Scroll changes invalidate drawing only. */
+private fun Modifier.readingEdge(scroll: ScrollState, background: Color) = drawWithContent {
+    drawContent()
+    if (scroll.canScrollForward) {
+        val left = (size.width - 24.dp.toPx()).coerceAtLeast(0f)
+        drawRect(
+            brush = Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background), left, size.width),
+            topLeft = Offset(left, 0f),
+            size = Size(size.width - left, size.height),
+        )
+    }
+}

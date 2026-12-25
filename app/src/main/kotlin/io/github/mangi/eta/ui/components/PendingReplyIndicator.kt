@@ -1,17 +1,14 @@
 package io.github.mangi.eta.ui.components
 
 import android.os.SystemClock
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,7 +21,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.delay
 
@@ -69,27 +65,19 @@ internal fun PendingReplyIndicator(
     nowElapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val start = remember(pendingMessageId) { PendingReplyClock.startedAt(pendingMessageId, nowElapsedRealtime()) }
-    var elapsed by remember(pendingMessageId) { mutableLongStateOf(nowElapsedRealtime() - start) }
-    LaunchedEffect(pendingMessageId) {
-        while (true) {
-            elapsed = nowElapsedRealtime() - start
-            // 对齐到下一个整秒，避免秒数在两帧之间跳两格。
-            delay(1000 - elapsed.coerceAtLeast(0) % 1000)
+    var ready by remember(pendingMessageId) { mutableStateOf(nowElapsedRealtime() - start >= FirstWordWaitMs) }
+    if (!ready) {
+        LaunchedEffect(pendingMessageId) {
+            delay((FirstWordWaitMs - (nowElapsedRealtime() - start)).coerceAtLeast(0))
+            ready = true
         }
     }
-    val label = pendingReplyLabel(elapsed)
     val announcement = stringResource(R.string.chat_waiting_reply)
-    val text = when (label.phase) {
-        PendingReplyPhase.Waiting -> announcement
-        PendingReplyPhase.Counting -> stringResource(R.string.chat_waiting_reply_seconds, label.seconds)
-        PendingReplyPhase.SlowStart -> stringResource(R.string.chat_waiting_reply_slow, label.seconds)
-    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // 与「工作过程」行同一套边距，状态圈和下一轮的工作过程上下对齐。
-            .padding(horizontal = if (assistantOverlay) 12.dp else 16.dp, vertical = if (assistantOverlay) 2.dp else 0.dp)
-            .heightIn(min = WorkRowHeight)
+            .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp)
+            .heightIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() })
             .testTag(PendingReplyTestTag)
             // 读屏只在出现时读一次固定文案，不随秒数每秒播报。
             .clearAndSetSemantics {
@@ -98,17 +86,7 @@ internal fun PendingReplyIndicator(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = Modifier.width(WorkGutterWidth), contentAlignment = Alignment.Center) {
-            EtaThinkingMark(size = 18.dp)
-        }
-        Spacer(modifier = Modifier.width(WorkGutterGap))
-        ShimmerText(
-            text = text,
-            active = true,
-            style = EtaTheme.type.footnote,
-            color = EtaTheme.colors.textSecondary,
-            modifier = Modifier.weight(1f, fill = false),
-        )
+        if (ready) EtaThinkingMark(size = 22.dp)
     }
 }
 

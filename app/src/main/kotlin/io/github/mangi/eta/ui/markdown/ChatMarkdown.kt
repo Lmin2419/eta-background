@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -31,6 +33,11 @@ internal fun StaticMarkdown(
 ) {
     val style = rememberMarkdownStyle(tone)
     val reusable = parsed?.takeIf { it.inlineStyle == style.inline }
+    if (reusable == null && remember(content) { shortPlainLine(content) }) {
+        val line = remember(content) { AnnotatedString(content).readableBoundaries() }
+        Text(text = line, style = style.body, modifier = modifier)
+        return
+    }
     val document = reusable ?: produceState(
         initialValue = staticMarkdownDocumentCache.get(content, style.inline),
         content,
@@ -88,7 +95,8 @@ internal fun StreamingMarkdown(
 ) {
     val style = rememberMarkdownStyle(tone)
     // 思考紧跟已收到的增量，避免高速思考先排版占位、再受正文逐字速度限制而积压。
-    val reveal = state.revealCoordinator.takeIf { tone == MarkdownTone.Answer }
+    val reduced = io.github.mangi.eta.ui.theme.EtaTheme.motion.reduceMotion
+    val reveal = state.revealCoordinator.takeIf { tone == MarkdownTone.Answer && !reduced }
     val snapshot = state.snapshot
     val currentContent by rememberUpdatedState(content)
     val currentIsStreaming by rememberUpdatedState(isStreaming)
@@ -121,7 +129,11 @@ internal fun StreamingMarkdown(
         }
         // 等终态文档完成组合与排版后，再等待尾部字符的显现收口。
         withFrameNanos { }
-        if (reveal != null && !reveal.drained.value) reveal.drained.filter { it }.first()
+        if (reveal != null && !reveal.drained.value) {
+            reveal.drained.filter { it }.first()
+            // Allow the final fading glyphs to settle before swapping in static content.
+            kotlinx.coroutines.delay(io.github.mangi.eta.ui.theme.EtaMotion.StreamSettleMillis.toLong())
+        }
         if (isStreamingMarkdownTargetComplete(
                 currentContent,
                 currentIsStreaming,
@@ -154,3 +166,9 @@ internal fun StreamingMarkdown(
         },
     )
 }
+
+/** Only bypass the parser for a single, unambiguous line. Whitespace, entities,
+ * links, escapes, math, code and GFM punctuation stay on the document path. */
+internal fun shortPlainLine(content: String): Boolean =
+    content.length in 1..256 && content.first() != ' ' && content.last() != ' ' &&
+        content.all { it.isLetterOrDigit() || it in " ，。？！、" }

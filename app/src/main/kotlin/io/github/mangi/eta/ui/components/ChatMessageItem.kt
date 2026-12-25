@@ -317,24 +317,26 @@ internal fun ChatMessageItem(
             onDelete = { onDeleteMessage(message.id) },
             modifier = modifier,
         )
-        is AgentMessageUi -> AgentMessageBlock(
-            message = message,
-            allowSpeech = true,
-            assistantOverlay = assistantOverlay,
-            retainedStreamingState = retainedStreamingState,
-            showCopyAction = showCopyAction,
-            showMessageActions = showMessageActions,
-            showBranchAction = showBranchAction,
-            showBranchButton = showBranchButton,
-            branchEnabled = branchEnabled,
-            onBranch = { onBranchMessage(message.id) },
-            messageActionsEnabled = messageActionsEnabled,
-            onDelete = { onDeleteMessage(message.id) },
-            onRegenerate = { onRegenerateMessage(message.id) },
-            onEdit = { onEditMessage(message.id) },
-            onSelectCandidate = { onSelectReplyCandidate(message.id, it) },
-            modifier = modifier,
-        )
+        is AgentMessageUi -> androidx.compose.runtime.CompositionLocalProvider(LocalAnswerSources provides message.sources) {
+            AgentMessageBlock(
+                message = message,
+                allowSpeech = true,
+                assistantOverlay = assistantOverlay,
+                retainedStreamingState = retainedStreamingState,
+                showCopyAction = showCopyAction,
+                showMessageActions = showMessageActions,
+                showBranchAction = showBranchAction,
+                showBranchButton = showBranchButton,
+                branchEnabled = branchEnabled,
+                onBranch = { onBranchMessage(message.id) },
+                messageActionsEnabled = messageActionsEnabled,
+                onDelete = { onDeleteMessage(message.id) },
+                onRegenerate = { onRegenerateMessage(message.id) },
+                onEdit = { onEditMessage(message.id) },
+                onSelectCandidate = { onSelectReplyCandidate(message.id, it) },
+                modifier = modifier,
+            )
+        }
         is SystemNoticeMessageUi -> if (message.code == SystemNoticeCode.ContextCompaction) {
             ContextCompactionMarker(message = message, modifier = modifier)
         } else if (message.code == SystemNoticeCode.RunPerformance) {
@@ -471,11 +473,11 @@ private fun UserMessageBubble(
         .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) } else Modifier)
         .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
         Column(Modifier.align(if (article) Alignment.CenterStart else Alignment.CenterEnd)
-            .widthIn(max = if (article) maxWidth else maxWidth * 0.85f)
+            .widthIn(max = if (article) maxWidth else maxWidth * 0.8f)
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
             if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-            Column(Modifier.etaRiseIn(sentFromComposer, sent = true).etaMenuAnchor(couiAnchor)
+            Column(Modifier.etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
@@ -483,16 +485,16 @@ private fun UserMessageBubble(
                         drawRect(quoteInk, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
                     }
                     // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
-                    focus -> Modifier.background(EtaTheme.colors.accentSoft, shape)
+                    focus -> Modifier.sentBackground(sentFromComposer, EtaTheme.colors.accentSoft, shape)
                     // 你发的消息放在暖灰气泡里，和不加气泡的回答一眼分开。
-                    else -> Modifier.background(EtaTheme.colors.userBubble, shape)
+                    else -> Modifier.sentBackground(sentFromComposer, EtaTheme.colors.userBubble, shape)
                 })
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.outlineStrong, shape) else Modifier)
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
                     onLongClick = {
                         if (selecting) return@combinedClickable
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menu = true }
-                    }).padding(horizontal = 16.dp, vertical = 11.dp)) {
+                    }).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
@@ -508,6 +510,7 @@ private fun UserMessageBubble(
             }
         }
     }
+    if (!messageMenuMounted(message.id, menu)) return
     EtaContextMenu(menu, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
         EtaMenuItem(stringResource(R.string.ui_copy_4edd1d), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); menu = false
@@ -734,13 +737,14 @@ private fun AgentMessageBlock(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     var menu by remember(message.id) { mutableStateOf(false) }
+    var historyActions by remember(message.id) { mutableStateOf(false) }
     var selectingText by remember(message.id) { mutableStateOf(false) }
     val export = LocalChatHomeShortcuts.current.onExportConversation
     var copied by remember(message.id) { mutableStateOf(false) }
     val keepStreamingMarkdown = remember(message.id) { message.isStreaming }
-    DisposableEffect(retainedStreamingState) {
-        retainedStreamingState?.attachContent()
-        onDispose { retainedStreamingState?.detachContent() }
+    if (retainedStreamingState != null) DisposableEffect(retainedStreamingState) {
+        retainedStreamingState.attachContent()
+        onDispose { retainedStreamingState.detachContent() }
     }
     var streamingRevealComplete by remember(message.id) {
         mutableStateOf(!keepStreamingMarkdown)
@@ -756,14 +760,12 @@ private fun AgentMessageBlock(
         ?.snapshot?.completedDocumentFor(message.content)
     val revealComplete = streamingRevealComplete && !message.isStreaming &&
         (streamingState == null || completedDocument != null)
-    LaunchedEffect(retainedStreamingState, revealComplete, message.content) {
-        retainedStreamingState?.revealedContent = message.content.takeIf { revealComplete }
+    if (retainedStreamingState != null) LaunchedEffect(retainedStreamingState, revealComplete, message.content) {
+        retainedStreamingState.revealedContent = message.content.takeIf { revealComplete }
     }
-    LaunchedEffect(copied) {
-        if (copied) {
-            kotlinx.coroutines.delay(1_400)
-            copied = false
-        }
+    if (copied) LaunchedEffect(message.id) {
+        kotlinx.coroutines.delay(1_400)
+        copied = false
     }
 
     val couiAnchor = rememberEtaMenuAnchor()
@@ -781,7 +783,8 @@ private fun AgentMessageBlock(
             .selectionHighlight(isSelected)
             .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) }
                 else Modifier.combinedClickable(enabled = showMessageActions && messageActionsEnabled && revealComplete,
-                    onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } }))
+                    onClick = { if (!showCopyAction) historyActions = !historyActions },
+                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } }))
             .padding(
                 horizontal = if (assistantOverlay) 16.dp else 20.dp,
                 vertical = if (assistantOverlay) 8.dp else 0.dp,
@@ -856,39 +859,44 @@ private fun AgentMessageBlock(
             TurnStatsLine(usage = message.usage)
         }
 
-        // 回答显现完成后才出现操作行；淡入展开避免贴底滚动时整页突然跳动一行高度。
-        AnimatedVisibility(
-            visible = (showCopyAction || showBranchButton) &&
-                !message.isStreaming &&
-                message.content.isNotBlank() &&
-                revealComplete,
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + expandVertically(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
-        ) {
-            // 往左让出触控区的留白，图标左边和正文左边对齐。
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp).offset(x = -AnswerActionCenterOffset), verticalAlignment = Alignment.CenterVertically) {
-                if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
-                    message.selectedCandidate, message.candidateCount, messageActionsEnabled, onSelectCandidate)
-                AnswerActionButton(if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
-                    stringResource(if (copied) R.string.copy_copied else R.string.copy_answer), {
-                        clipboardManager.setText(AnnotatedString(message.content)); copied = true
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    }, tint = if (copied) EtaTheme.colors.textPrimary else null)
-                // 更早的回复只有复制和分支；重答、朗读、更多只放在最新一条回复下，长会话不挂满一排图标。
-                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
-                if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
-                if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
-                // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
-                val recheck = LocalRecheckAction.current
-                val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
-                if (recheck != null && showMessageActions && recheck.latestAnswerId == message.id && recheck.offers(gaveUp)) {
-                    val prompt = stringResource(R.string.eta_recheck_prompt)
-                    RecheckChip(enabled = recheck.enabled && messageActionsEnabled) { recheck.submit(prompt) }
+        // Keep the same action slot before and after the last character is committed.
+        val actions = showCopyAction || showBranchButton || historyActions
+        Box(Modifier.fillMaxWidth().then(
+            if (actions && (message.isStreaming || message.content.isNotBlank())) Modifier.heightIn(min = 48.dp) else Modifier,
+        )) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = actions && message.content.isNotBlank() && revealComplete,
+                enter = if (uiMotion.reduceMotion) androidx.compose.animation.EnterTransition.None
+                    else fadeIn(tween(uiMotion.short, delayMillis = if (keepStreamingMarkdown) uiMotion.micro else 0)),
+                exit = if (uiMotion.reduceMotion) androidx.compose.animation.ExitTransition.None
+                    else fadeOut(tween(uiMotion.micro)),
+            ) {
+                // 往左让出触控区的留白，图标左边和正文左边对齐。
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp).offset(x = -AnswerActionCenterOffset), verticalAlignment = Alignment.CenterVertically) {
+                    if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
+                        message.selectedCandidate, message.candidateCount, messageActionsEnabled, onSelectCandidate)
+                    AnswerActionButton(if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
+                        stringResource(if (copied) R.string.copy_copied else R.string.copy_answer), {
+                            clipboardManager.setText(AnnotatedString(message.content)); copied = true
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        }, tint = if (copied) EtaTheme.colors.textPrimary else null)
+                    // 更早的回复轻点展开操作。电脑会话保留常驻的分支按钮。
+                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
+                    if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
+                    if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
+                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
+                    // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
+                    val recheck = LocalRecheckAction.current
+                    val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
+                    if (recheck != null && showMessageActions && recheck.latestAnswerId == message.id && recheck.offers(gaveUp)) {
+                        val prompt = stringResource(R.string.eta_recheck_prompt)
+                        RecheckChip(enabled = recheck.enabled && messageActionsEnabled) { recheck.submit(prompt) }
+                    }
                 }
             }
         }
     }
+    if (!messageMenuMounted(message.id, menu)) return
     // 选择文字仍用底部面板（需要整段可选的大区域）；其余操作是贴着回答弹出的气泡菜单。
     // 整轮的思考与回答在同一个可选区域里：可以从思考一直选到回答（手机对话、电脑会话一样）。
     val segmentsOf = LocalTurnSegments.current
@@ -936,6 +944,15 @@ private fun AgentMessageBlock(
         EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.IosShare, onClick = { menu = false; export() })
         if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
+}
+
+/** Do not build menus, speech controls and sheets while scrolling history.
+ * Keep the subtree once opened so the menu can finish closing and hand off to a sheet. */
+@Composable
+private fun messageMenuMounted(id: String, visible: Boolean): Boolean {
+    var mounted by remember(id) { mutableStateOf(false) }
+    if (visible && !mounted) androidx.compose.runtime.SideEffect { mounted = true }
+    return visible || mounted
 }
 
 /** 思考卡片与运行记录等全宽描边卡片共用的圆角与描边强度，相邻时轮廓一致。 */
@@ -1060,9 +1077,9 @@ internal fun ThinkingRow(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    DisposableEffect(retainedStreamingState) {
-        retainedStreamingState?.attachContent()
-        onDispose { retainedStreamingState?.detachContent() }
+    if (retainedStreamingState != null) DisposableEffect(retainedStreamingState) {
+        retainedStreamingState.attachContent()
+        onDispose { retainedStreamingState.detachContent() }
     }
     // null 表示跟随思考生命周期；用户点过之后只认手动选择。
     var manualExpanded by rememberSaveable(message.id) { mutableStateOf<Boolean?>(null) }

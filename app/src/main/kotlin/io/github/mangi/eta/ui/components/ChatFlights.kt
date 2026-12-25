@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.geometry.*
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.layout.*
@@ -20,38 +21,66 @@ internal val LocalDraftAnchor = staticCompositionLocalOf<DraftAnchor?> { null }
 
 @Composable
 internal fun ReplyMark(modifier: Modifier, phase: () -> Float, collapse: () -> Float) {
-    val color = EtaTheme.colors.textSecondary
     fun foot(sign: Float) = PawPose(padAppear = {
         .86f + sign * .14f * kotlin.math.sin(phase() * 6.283185f)
     })
     val left = remember(phase) { foot(1f) }
     val right = remember(phase) { foot(-1f) }
-    Canvas(modifier) {
-        val p = collapse().coerceIn(0f, 1f)
-        if (p < 1f) scale(1 - p) { drawTwoPaws(left, right) }
-        if (p > 0f) drawLine(color.copy(alpha = p), center.copy(y = size.height * .22f),
-            center.copy(y = size.height * .78f), 2.dp.toPx(), StrokeCap.Round)
+    Canvas(modifier.graphicsLayer { alpha = 1f - collapse().coerceIn(0f, 1f) }) {
+        drawTwoPaws(left, right)
     }
 }
+
+internal val FirstWordWaitMs get() = EtaMotion.Default.skeletonDelayMillis
 
 @Composable
 internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
     val motion = EtaTheme.motion
-    val collapse = remember { Animatable(if (waiting) 0f else 1f) }
-    var mark by remember { mutableStateOf(waiting) }
+    val fade = remember { Animatable(0f) }
+    var mark by remember { mutableStateOf(false) }
     LaunchedEffect(waiting, motion) {
-        if (waiting) { collapse.snapTo(0f); mark = true }
-        else if (mark) { collapse.animateTo(1f, motion.calm()); mark = false }
+        if (waiting) {
+            if (!mark) kotlinx.coroutines.delay(FirstWordWaitMs)
+            fade.snapTo(0f)
+            mark = true
+        } else if (mark) {
+            if (!motion.reduceMotion) fade.animateTo(1f, tween(motion.duration(EtaMotion.FirstWordFadeMillis)))
+            mark = false
+        }
     }
-    Box {
-        if (!waiting) content()
+    val line = with(androidx.compose.ui.platform.LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() }
+    Box(Modifier.heightIn(min = line)) {
+        if (!waiting) {
+            // Keep a single layout node while the last frame of paw ink clears.
+            Box(Modifier.graphicsLayer { alpha = if (mark && fade.value <= .9f) 0f else 1f }) { content() }
+        }
         if (mark) {
             val beat = if (waiting && !motion.reduceMotion)
                 rememberInfiniteTransition(label = "steps").animateFloat(0f, 1f,
                     infiniteRepeatable(tween(motion.pawPeriod, easing = LinearEasing)), label = "pulse") else null
-            ReplyMark(Modifier.padding(top = 4.dp).size(22.dp).graphicsLayer {
-                translationX = -size.width * .72f * collapse.value
-            }, { beat?.value ?: 0f }, { collapse.value })
+            ReplyMark(Modifier.padding(top = 2.dp).size(22.dp), { beat?.value ?: 0f }, { fade.value })
+        }
+    }
+}
+
+/** Grow only the background, leaving every line of the sent message at its final width. */
+@Composable
+internal fun Modifier.sentBackground(sent: Boolean, color: Color, shape: Shape): Modifier {
+    val motion = EtaTheme.motion
+    if (!sent || motion.reduceMotion) return background(color, shape)
+    val anchor = LocalDraftAnchor.current
+    val entry = remember { Animatable(0f) }
+    LaunchedEffect(entry) {
+        anchor?.origin = null
+        entry.animateTo(1f, motion.calm())
+    }
+    return drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        onDrawBehind {
+            val p = entry.value.coerceIn(0f, 1f)
+            scale(.85f + .15f * p, .6f + .4f * p, Offset(size.width, size.height)) {
+                drawOutline(outline, color, alpha = p)
+            }
         }
     }
 }
