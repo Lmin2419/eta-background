@@ -26,7 +26,11 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
-internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
+internal fun ArtifactViewer(
+    item: Artifact,
+    version: Int = 1,
+    tableContent: (@Composable () -> Unit)? = null,
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var failed by remember(item) { mutableStateOf(false) }
@@ -79,7 +83,9 @@ internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (item.type == ArtifactType.CHART) {
+                if (tableContent != null) {
+                    tableContent()
+                } else if (item.type == ArtifactType.CHART) {
                     val other = stringResource(R.string.artifact_others)
                     remember(item, other) { Chart.parse(item.body, other) }?.let { ChartPreview(it, layer) }
                 } else {

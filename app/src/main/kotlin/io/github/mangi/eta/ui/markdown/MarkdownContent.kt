@@ -53,6 +53,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.AlignmentLine
+import io.github.mangi.eta.ui.artifact.ArtifactViewer
+import io.github.mangi.eta.ui.artifact.asCsvArtifact
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -177,7 +181,14 @@ private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) 
         is MarkdownQuote -> MarkdownQuoteBlock(block, scope)
         is MarkdownAlert -> MarkdownAlertBlock(block, scope)
         is MarkdownList -> MarkdownListBlock(block, scope)
-        is MarkdownTable -> MarkdownTableBlock(block, scope)
+        is MarkdownTable -> {
+            MarkdownTableBlock(block, scope)
+            // 与 CSV 围栏的门槛一致，首行表头加八行数据。全屏仍使用同一份表格布局。
+            if (scope.reveal == null && scope.style.tone == MarkdownTone.Answer && block.rows.size >= 8) {
+                val item = remember(block) { block.asCsvArtifact() }
+                ArtifactViewer(item) { MarkdownTableBlock(block, scope) }
+            }
+        }
         is MarkdownTableCell -> MarkdownText(
             block = block,
             style = scope.style.table,
@@ -626,12 +637,14 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                             // space below a short label. Scrolling cells run behind this layer.
                             val label = if (column != 0) Modifier else Modifier.drawBehind {
                                 val height = grid.rowHeights.getOrNull(rowIndex)?.toFloat() ?: size.height
-                                drawRect(if (rowIndex == 0) headerColor else background, size = Size(size.width, height))
+                                val top = -(grid.firstOffsets.getOrNull(rowIndex) ?: 0).toFloat()
+                                drawRect(if (rowIndex == 0) headerColor else background,
+                                    topLeft = Offset(0f, top), size = Size(size.width, height))
                                 if (rowIndex < rows.lastIndex) {
-                                    drawLine(lineColor, Offset(0f, height), Offset(size.width, height), .5.dp.toPx())
+                                    drawLine(lineColor, Offset(0f, top + height), Offset(size.width, top + height), .5.dp.toPx())
                                 }
                                 if (scroll.canScrollBackward) {
-                                    drawLine(fixedEdge, Offset(size.width, 0f), Offset(size.width, height), 1.dp.toPx())
+                                    drawLine(fixedEdge, Offset(size.width, top), Offset(size.width, top + height), 1.dp.toPx())
                                 }
                             }
                             MarkdownText(
@@ -658,19 +671,28 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                 val placeables = measurables.mapIndexed { index, measurable ->
                     measurable.measure(Constraints.fixedWidth(widths[index % columns]))
                 }
+                val baselines = IntArray(placeables.size) { placeables[it][FirstBaseline] }
+                val offsets = IntArray(placeables.size)
                 val heights = IntArray(rowCount) { row ->
-                    (0 until columns).maxOf { column -> placeables[row * columns + column].height }
+                    val cells = row * columns until (row + 1) * columns
+                    val baseline = cells.maxOf { baselines[it] }
+                    cells.maxOf { i ->
+                        if (baselines[i] != AlignmentLine.Unspecified) offsets[i] = baseline - baselines[i]
+                        placeables[i].height + offsets[i]
+                    }
                 }
-                val next = TableGrid(widths.toList(), heights.toList())
+                val next = TableGrid(widths.toList(), heights.toList(), List(rowCount) { offsets[it * columns] })
                 if (next != grid) grid = next
                 layout(widths.sum(), heights.sum()) {
                     var y = 0
                     for (row in 0 until rowCount) {
                         var x = 0
                         for (column in 0 until columns) {
-                            val cell = placeables[row * columns + column]
-                            if (column == 0) cell.placeRelative(scroll.value, y, zIndex = 1f)
-                            else cell.placeRelative(x, y)
+                            val index = row * columns + column
+                            val cell = placeables[index]
+                            val top = y + offsets[index]
+                            if (column == 0) cell.placeRelative(scroll.value, top, zIndex = 1f)
+                            else cell.placeRelative(x, top)
                             x += widths[column]
                         }
                         y += heights[row]
@@ -683,7 +705,7 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
 
 /** 测量结果供绘制阶段画网格；只在绘制中读取，写入不会引起重组。 */
 @Immutable
-private data class TableGrid(val columnWidths: List<Int>, val rowHeights: List<Int>) {
+private data class TableGrid(val columnWidths: List<Int>, val rowHeights: List<Int>, val firstOffsets: List<Int> = emptyList()) {
     companion object {
         val Empty = TableGrid(emptyList(), emptyList())
     }
