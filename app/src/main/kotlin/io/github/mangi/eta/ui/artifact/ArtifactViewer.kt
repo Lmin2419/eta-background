@@ -1,0 +1,85 @@
+package io.github.mangi.eta.ui.artifact
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.theme.EtaTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Text
+
+@Composable
+internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var failed by remember(item) { mutableStateOf(false) }
+    var visible by remember(item) { mutableStateOf(false) }
+    val source = remember { arrayOfNulls<Rect>(1) }
+    if (item.type == ArtifactType.HTML || item.type == ArtifactType.SVG) {
+        EtaButton(stringResource(if (failed) R.string.artifact_retry else R.string.artifact_open), {
+            scope.launch {
+                failed = runCatching {
+                    val intent = withContext(Dispatchers.IO) { ArtifactWebActivity.prepare(context, item.body) }
+                    context.startActivity(intent)
+                }.isFailure
+            }
+        })
+        return
+    }
+    EtaButton(stringResource(R.string.artifact_open), { visible = true },
+        modifier = Modifier.onGloballyPositioned { source[0] = it.boundsInWindow() })
+    if (!visible) return
+    var closing by remember { mutableStateOf(false) }
+    val motion = EtaTheme.motion
+    val colors = EtaTheme.colors
+    val travel = remember { Animatable(if (motion.reduceMotion) 1f else 0f) }
+    LaunchedEffect(closing, motion.reduceMotion) {
+        travel.animateTo(if (closing) 0f else 1f, motion.sharedPage(!closing))
+        if (closing) visible = false
+    }
+    Dialog(onDismissRequest = { closing = true }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        BackHandler { closing = true }
+        Column(Modifier.fillMaxSize().graphicsLayer {
+            val p = travel.value.coerceIn(0f, 1f)
+            val bounds = source[0]
+            if (bounds != null && bounds.left >= 0 && bounds.top >= 0 && bounds.right <= size.width &&
+                bounds.bottom <= size.height && !bounds.isEmpty) {
+                translationX = (bounds.center.x - size.width / 2) * (1f - p)
+                translationY = (bounds.center.y - size.height / 2) * (1f - p)
+                scaleX = p + (1f - p) * bounds.width / size.width
+                scaleY = p + (1f - p) * bounds.height / size.height
+            }
+            alpha = p
+        }.background(colors.canvas).safeDrawingPadding().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(stringResource(R.string.artifact_version, version), style = EtaTheme.type.caption, color = colors.textSecondary)
+            Text(item.title.ifBlank { stringResource(item.type.label) }, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (item.type == ArtifactType.CHART) {
+                    val other = stringResource(R.string.artifact_others)
+                    remember(item, other) { Chart.parse(item.body, other) }?.let { ChartPreview(it) }
+                } else {
+                    Text(item.body, Modifier.horizontalScroll(rememberScrollState()),
+                        color = colors.textPrimary, style = EtaTheme.type.mono)
+                }
+            }
+            EtaButton(stringResource(R.string.artifact_close), { closing = true })
+        }
+    }
+}

@@ -1,9 +1,6 @@
 package io.github.mangi.eta.ui.artifact
 
 import androidx.compose.foundation.background
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -38,19 +35,7 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
             Text(item.body.lineSequence().drop(1).take(3).joinToString("\n") { it.take(64) },
                 color = colors.textPrimary, style = EtaTheme.type.mono, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        if (item.complete && item.type in setOf(ArtifactType.HTML, ArtifactType.SVG)) {
-            val scope = rememberCoroutineScope()
-            val context = androidx.compose.ui.platform.LocalContext.current
-            var failed by remember(item) { mutableStateOf(false) }
-            EtaButton(stringResource(if (failed) R.string.artifact_retry else R.string.artifact_open), {
-                scope.launch {
-                    failed = runCatching {
-                        val intent = withContext(Dispatchers.IO) { ArtifactWebActivity.prepare(context, item.body) }
-                        context.startActivity(intent)
-                    }.isFailure
-                }
-            })
-        }
+        if (item.complete) ArtifactViewer(item)
         EtaButton(stringResource(if (expanded) R.string.artifact_hide else R.string.artifact_source),
             { expanded = !expanded })
         if (expanded) source()

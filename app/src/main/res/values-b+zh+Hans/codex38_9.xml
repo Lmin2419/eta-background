@@ -13,4 +13,10 @@
     <string name="artifact_view_chart">查看图表</string>
     <string name="artifact_retry">预览已停止，重新打开</string>
     <string name="artifact_leave">在外部打开链接？</string>
+    <string name="artifact_version">第 %1$d 版</string>
+    <string name="artifact_save">保存</string>
+    <string name="artifact_share">分享</string>
+    <string name="artifact_close">关闭</string>
+    <string name="artifact_saved">已保存</string>
+    <string name="artifact_failed">导出失败</string>
 </resources>

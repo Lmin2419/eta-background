@@ -13,4 +13,10 @@
     <string name="artifact_view_chart">Show chart</string>
     <string name="artifact_retry">Preview stopped · Reopen</string>
     <string name="artifact_leave">Open outside this preview?</string>
+    <string name="artifact_version">Version %1$d</string>
+    <string name="artifact_save">Save</string>
+    <string name="artifact_share">Share</string>
+    <string name="artifact_close">Close</string>
+    <string name="artifact_saved">Saved</string>
+    <string name="artifact_failed">Could not export</string>
 </resources>
