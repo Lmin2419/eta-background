@@ -302,7 +302,6 @@
   <string name="ui_misc_mcp_tools_enabled_header">%1$s · 已啟用 %2$d</string>
   <string name="ui_misc_collapse_description">收合說明</string>
   <string name="ui_misc_expand_description">展開說明</string>
-  <string name="chat_sources_pill">參考來源 · %1$d</string>
   <string name="chat_sources_sheet_title">參考來源 (%1$d)</string>
   <string name="chat_sources_open_desc">在瀏覽器中開啟</string>
   <string name="chat_sources_open_failed">無法開啟該連結</string>

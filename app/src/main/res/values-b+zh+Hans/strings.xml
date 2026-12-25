@@ -264,7 +264,6 @@
   <string name="conversation_persistence_failed">无法保存对话，请重试</string>
   <string name="system_notice_interrupted">任务已中断。已保留部分输出，未自动重试尚未完成的操作。</string>
   <string name="tool_status_unknown">结果未知</string>
-  <string name="voice_listening">在听…</string>
   <string name="voice_say_something">说说要做什么</string>
   <string name="voice_processing">正在处理…</string>
   <string name="voice_tap_to_speak">点击说话</string>
@@ -325,8 +324,6 @@
   <string name="ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f">允许模型调用 Provider 提供的网页搜索</string>
   <string name="ui_allow_reading_of_sensitive_device_information_feaec0">允许读取敏感设备信息</string>
   <string name="ui_about_bed172">关于</string>
-  <string name="ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23">关闭后不注入记忆，也不允许模型读写；已有内容会保留</string>
-  <string name="ui_built_in_09ceea">内置</string>
   <string name="ui_built_in_skills_1ceedf">内置</string>
   <string name="ui_analyze_current_screen_ebf08f">分析当前屏幕</string>
   <string name="ui_delete_3755f5">删除</string>
@@ -381,7 +378,6 @@
   <string name="ui_permissions_and_status_35f368">权限与状态</string>
   <string name="ui_permission_health_3048bb">权限健康</string>
   <string name="ui_check_memory_pressure_2d9600">查看内存压力</string>
-  <string name="ui_core_memory_injection_budget_48b5d5">核心记忆注入预算</string>
   <string name="ui_model_provider_e8c7f5">模型提供商</string>
   <string name="ui_model_management_183414">模型管理</string>
   <string name="ui_test_connection_10b7d8">测试连接</string>
@@ -450,10 +446,6 @@
   <string name="tool_status_failed">失败</string>
   <string name="tool_browser_loading">正在加载 · %1$d%%</string>
   <string name="tool_browser_preview">页面预览</string>
-  <plurals name="work_processing_step">
-    <item quantity="other">正在处理 · 第 %d 步</item>
-  </plurals>
-  <string name="work_analyzing">正在分析任务</string>
   <plurals name="work_completed_steps">
     <item quantity="other">已完成 %d 个步骤</item>
   </plurals>
@@ -1057,7 +1049,6 @@
   <string name="skills_checking_package">正在检查 Skill 包</string>
   <string name="skills_import_zip">从文件或二维码导入</string>
   <string name="skills_installing_package">正在验证并安装，请稍候</string>
-  <string name="skills_choose_package">选择含 SKILL.md 的 ZIP，或选择技能二维码图片。</string>
   <string name="skills_choose_zip">从文件或二维码导入</string>
   <string name="skills_replace_summary">已存在用户 Skill“%1$s”（%2$s）。替换会覆盖它当前的全部文件。</string>
   <string name="settings_context_extensions">上下文与扩展</string>
@@ -1085,7 +1076,6 @@
   <string name="context_compact_action">压缩上下文</string>
   <string name="settings_auto_compaction">自动压缩上下文</string>
   <string name="context_usage_description">上下文用量：%1$s</string>
-  <string name="memory_budget_summary">每轮最多注入 %1$s 字符，详细内容由模型按需读取</string>
   <string name="memory_over_limit">已超过 1 MiB 上限，请删减</string>
   <string name="memory_unsaved_changes">未保存的更改</string>
   <string name="memory_saving">保存中</string>
@@ -1469,9 +1459,6 @@
   <string name="web_tools_backend_deepseek">DeepSeek</string>
   <string name="web_tools_backend_custom">自定义接口</string>
   <string name="web_tools_overview_builtin_note">内置方案免配置开箱即用；切换为 DeepSeek 或自定义接口可获得更佳的检索质量与 Markdown 正文提取。</string>
-  <string name="web_tools_overview_remote_note">远端网页读取失败时会自动回退到本地静态抓取；同一网页翻页复用当前运行缓存，不重复请求。</string>
-  <string name="web_tools_deepseek_linked_note">已自动关联 DeepSeek 模型提供商的 API Key；也可在此填写独立密钥覆盖。</string>
-  <string name="web_tools_deepseek_note">调用 DeepSeek /v1/tools/search 与 /v1/tools/fetch 接口；留空时将尝试复用 DeepSeek 模型提供商的密钥。</string>
   <string name="web_tools_group_custom_search">自定义搜索</string>
   <string name="web_tools_group_custom_fetch">自定义读取</string>
   <string name="web_tools_http_method">请求方式</string>
@@ -1539,7 +1526,6 @@
   <string name="eta_good_morning">早上好</string>
   <string name="eta_good_afternoon">下午好</string>
   <string name="eta_good_evening">晚上好</string>
-  <string name="eta_home_subtitle">说一句，我在前台或后台帮你做完。</string>
   <string name="eta_example_coffee">点杯咖啡</string>
   <string name="eta_prompt_coffee">在后台帮我点一杯咖啡</string>
   <string name="eta_example_notifications">未读通知</string>
@@ -1901,7 +1887,6 @@
     <string name="eta_new_session">新建会话</string>
     <string name="eta_good_late">夜深了</string>
     <string name="settings_haptics_title">触感反馈</string>
-    <string name="settings_haptics_summary">发送、开关、长按菜单和任务完成时轻轻振动一下</string>
     <string name="pull_to_refresh">下拉刷新</string>
   <string name="conversation_branch">在新对话中分支</string>
   <string name="conversation_branch_title">%1$s · 分支</string>
@@ -1938,7 +1923,6 @@
   <string name="appearance_glass_standard">标准</string>
   <string name="appearance_glass_frosted">磨砂</string>
   <string name="appearance_turn_stats">回复下方显示速度与用量</string>
-  <string name="appearance_turn_stats_summary">在每条回复下方显示生成速度、首字时间和总用时</string>
   <string name="turn_stats_ttft">首字 %1$s</string>
   <string name="turn_stats_open">查看本轮统计</string>
   <string name="turn_stats_title">本轮统计</string>
@@ -1973,7 +1957,6 @@
   <string name="eta_task_failed_notice">「%1$s」出错了</string>
   <string name="eta_task_notice_open">查看</string>
   <string name="appearance_render_diagnostics">渲染诊断</string>
-  <string name="appearance_render_diagnostics_summary">页面顶部显示帧数、超时帧和背景采样源，点一下复制报告</string>
   <string name="eta_render_diag_line">%1$dHz · %2$d 帧 · 超时 %3$d · 平均 %4$sms · 采样源 %5$d</string>
   <string name="eta_render_diag_copied">已复制诊断报告</string>
   <string name="eta_turn_thinking_label">思考</string>
@@ -1983,9 +1966,7 @@
   <string name="eta_turn_duration_min_sec">%1$d 分 %2$d 秒</string>
   <string name="eta_turn_duration_sec">%1$d 秒</string>
   <string name="appearance_fold_process">过程收成一行</string>
-  <string name="appearance_fold_process_summary">回复完成后，思考和步骤收成一行，点一下展开</string>
   <string name="model_presets_title">模型预设</string>
-  <string name="model_presets_summary">存好的「模型 + 思考强度」，标题胶囊里一键切换</string>
   <string name="model_presets_save">存为预设…</string>
   <string name="model_presets_save_title">存为预设</string>
   <string name="model_presets_name_hint">预设名字，比如「日常」「深度」</string>
@@ -2014,7 +1995,6 @@
     <item quantity="other">回答前还有 %d 个失败没解决，已让它先排查、能修就修，再给结论。</item>
   </plurals>
   <string name="light_gui_round_effort_setting">界面操作后少想一点</string>
-  <string name="light_gui_round_effort_setting_summary">上一步只是点按或看屏幕、而且成了，下一轮就少想一点，更快</string>
   <string name="settings_keep_screen_on">运行期间保持屏幕常亮</string>
   <string name="assistant_role_status_unset">未设置</string>
   <string name="assistant_role_status_other">其他应用</string>
@@ -2075,7 +2055,6 @@
   <string name="scheduled_action_run_now">立即试跑</string>
   <string name="scheduled_action_stop">停止运行</string>
   <string name="scheduled_toggle_failed">更新定时任务开关失败</string>
-  <string name="scheduled_intro">定时任务在后台静默运行，只在有需要你关注的结果时通知；也可以直接在聊天里对 PANG 说「每天晚上十点帮我总结今天的重要通知」。</string>
   <string name="scheduled_all_tasks">全部任务 · %1$d/%2$d 已开启</string>
   <string name="scheduled_quick_start">快速开始</string>
   <string name="scheduled_untitled">未命名任务</string>
@@ -2084,8 +2063,6 @@
   <string name="keep_screen_on_mode_foreground">前台和对话</string>
   <string name="keep_screen_on_mode_all">所有任务</string>
   <string name="keep_screen_on_mode_off_summary">任务执行时不额外常亮，按系统设置息屏</string>
-  <string name="keep_screen_on_mode_foreground_summary">在主屏上操作手机、普通对话、或你正看着 PANG 时常亮；后台虚拟屏和定时任务不常亮</string>
-  <string name="keep_screen_on_mode_all_summary">任何任务执行时都常亮，包括后台虚拟屏和定时任务（更耗电）</string>
   <string name="scheduled_auto_paused_title">已自动暂停</string>
   <string name="scheduled_action_stop_summary">停止这次运行</string>
   <string name="scheduled_action_run_now_summary">不改排期、不受免打扰限制，马上在后台跑一次</string>
@@ -2121,10 +2098,7 @@
   <string name="imagegen_field_api_key_local">API Key（只存在本机，加密保存）</string>
   <string name="imagegen_loading">加载中…</string>
   <string name="imagegen_gallery_header_with_delete">%1$s · 长按可删除</string>
-  <string name="scheduled_ed_health_battery_summary">深度休眠时受限应用约 10 秒后会被切断后台网络，开启「电池无限制」定时任务才能稳定跑完。</string>
-  <string name="scheduled_ed_health_exact_alarm_summary">没开时定时任务可能晚几分钟触发；开启后可以准点唤醒执行。</string>
   <string name="scheduled_ed_health_exact_alarm_action">去授权</string>
-  <string name="scheduled_ed_health_notification_summary">定时任务照常在后台执行，但收不到结果摘要和失败提醒。</string>
   <string name="catalog_add_from_catalog">从目录添加</string>
   <string name="catalog_add_from_catalog_summary">浏览可用提供商并选择模型</string>
   <string name="catalog_selected_of_total">已选 %1$d / %2$d 个模型</string>
@@ -2546,13 +2520,11 @@
   <string name="usage_week">最近 7 天</string>
   <string name="usage_day_value">%1$s：%2$s tokens</string>
   <string name="usage_by_model">按模型（7 天）</string>
-  <string name="usage_empty">还没有记录</string>
   <string name="usage_limit_title">每日提醒线</string>
   <string name="usage_limit_value">一天超过 %1$s tokens 提醒一次</string>
   <string name="usage_limit_off">不提醒</string>
   <string name="usage_limit_message">今天的 token 超过这条线时提醒你一次（一天一次）。</string>
   <string name="usage_alert_toast">今天的用量超过了提醒线：%1$s tokens</string>
-  <string name="usage_note">从这一版开始记录，只算这台手机上的对话和任务（电脑会话的用量在电脑那边）；不估算花费，各家价格不一样。</string>
   <string name="turn_save_common">存为常用</string>
   <string name="turn_repeat_daily">每天再做</string>
   <string name="turn_remember">记住这个办法</string>
@@ -2592,7 +2564,6 @@
   <string name="task_card_time">用时 %1$.1f 秒</string>
   <string name="task_card_no_evidence">没有附带证据</string>
   <string name="task_card_failure_details">查看失败详情</string>
-  <string name="task_card_more">更多</string>
   <string name="task_evidence_screenshot">查看截图</string>
   <string name="task_evidence_add_picture">添加截图</string>
   <string name="task_evidence_open_document">用其他应用打开文件</string>

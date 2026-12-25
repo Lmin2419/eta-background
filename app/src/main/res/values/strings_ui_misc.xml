@@ -313,7 +313,6 @@
   <string name="ui_misc_mcp_tools_enabled_header">%1$s · %2$d enabled</string>
   <string name="ui_misc_collapse_description">Collapse</string>
   <string name="ui_misc_expand_description">Expand</string>
-  <string name="chat_sources_pill">Sources · %1$d</string>
   <string name="chat_sources_sheet_title">Sources (%1$d)</string>
   <string name="chat_sources_open_desc">Open in browser</string>
   <string name="chat_sources_open_failed">Unable to open link</string>

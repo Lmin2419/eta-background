@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="background_app_takeover_paused">應用已移出背景，任務已暫停</string>
-    <string name="web_tools_overview_resilient_note">內建搜尋優先使用必應，失敗時嘗試 DuckDuckGo；每個來源的網路逾時預算為 10 秒。DeepSeek 和自訂介面依所選設定執行。</string>
     <string name="overlay_settings_choose_app">請在系統懸浮窗權限列表中選擇 PANG。</string>
     <string name="overlay_settings_app_details">已開啟應用程式資訊，請在權限設定中管理懸浮窗權限。</string>
     <string name="overlay_settings_unavailable">無法開啟系統設定，請手動前往系統設定 → 應用程式 → PANG 管理懸浮窗權限。</string>
@@ -25,7 +24,6 @@
     <string name="background_notifications_enabled">已開啟，點選管理系統任務通知</string>
     <string name="background_notifications_disabled">通知已關閉，開啟後可查看背景任務進度</string>
     <string name="background_diagnostics_title">匯出執行診斷</string>
-    <string name="background_diagnostics_summary">匯出任務狀態、螢幕恢復結果與本機當機記錄</string>
     <string name="background_diagnostics_saved">診斷檔案已儲存</string>
     <string name="background_diagnostics_failed">診斷檔案儲存失敗</string>
     <string name="background_task_queued">等待執行</string>

@@ -2,7 +2,6 @@
 <resources>
   <!-- 运行提示（外观页，2026122105）：手机任务、电脑任务在跑时屏幕上怎么提示。 -->
   <string name="run_indicators_title">Run Indicators</string>
-  <string name="run_indicators_entry_summary">Screen glow, floating capsule or system live updates while tasks run</string>
   <string name="run_indicators_desktop_entry_summary">Choose the glow and floating capsule for computer tasks in Appearance</string>
   <string name="run_indicators_phone_group">While a phone task runs</string>
   <string name="run_indicators_desktop_group">While a computer task runs</string>

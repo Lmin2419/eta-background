@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="background_app_takeover_paused">应用已移出后台，任务已暂停</string>
-    <string name="web_tools_overview_resilient_note">内置搜索优先使用必应，失败时尝试 DuckDuckGo；每个来源的网络超时预算为 10 秒。DeepSeek 和自定义接口按所选配置执行。</string>
     <string name="overlay_settings_choose_app">请在系统悬浮窗权限列表中选择 PANG。</string>
     <string name="overlay_settings_app_details">已打开应用信息，请在权限设置中管理悬浮窗权限。</string>
     <string name="overlay_settings_unavailable">无法打开系统设置，请手动进入系统设置 → 应用 → PANG 管理悬浮窗权限。</string>
@@ -25,7 +24,6 @@
     <string name="background_notifications_enabled">已开启，点击管理系统任务通知</string>
     <string name="background_notifications_disabled">通知已关闭，开启后可查看后台任务进度</string>
     <string name="background_diagnostics_title">导出运行诊断</string>
-    <string name="background_diagnostics_summary">导出任务状态、屏幕恢复结果和本地崩溃记录</string>
     <string name="background_diagnostics_saved">诊断文件已保存</string>
     <string name="background_diagnostics_failed">诊断文件保存失败</string>
     <string name="background_task_queued">等待执行</string>

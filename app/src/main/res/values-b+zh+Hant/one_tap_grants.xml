@@ -3,9 +3,7 @@
   <!-- 33 号方案第 5 节：一键全部开启权限。 -->
   <string name="one_tap_title">一鍵全部開啟</string>
   <string name="one_tap_summary">點一下，PANG 要用的都開啟：無障礙、懸浮窗、通知、背景執行、所有檔案、使用情況、麥克風、位置、日曆等。不想給哪項，以後在系統設定裡單獨關掉。</string>
-  <string name="one_tap_summary_pair">有 Root 點一下就行。沒有 Root，用手機內建的「無線偵錯」配對一次，不用裝別的 App。之後點一下全部開啟，不用一項項去系統設定裡找。</string>
   <string name="one_tap_summary_all_on">全部開好了</string>
-  <string name="one_tap_summary_all_on_adb">全部開好了。藍牙、深色模式、省電這些系統開關，AI 也能經無線偵錯直接切。</string>
   <string name="one_tap_action">全部開啟</string>
   <string name="one_tap_running">正在開啟…</string>
   <string name="one_tap_have_root">我有 Root</string>

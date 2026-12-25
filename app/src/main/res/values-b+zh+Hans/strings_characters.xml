@@ -3,9 +3,7 @@
   <string name="character_library_title">角色</string>
   <string name="character_library_search_hint">搜索名称或标签</string>
   <string name="character_library_empty_title">还没有角色</string>
-  <string name="character_library_empty_summary">创建一个角色，或导入 PNG、JSON 角色卡开始对话</string>
   <string name="character_library_no_results_title">没有找到匹配的角色</string>
-  <string name="character_library_no_results_summary">换个关键词试试，搜索会匹配名称与标签</string>
   <string name="character_library_section_mine">我的</string>
 
   <string name="character_action_create">创建角色</string>

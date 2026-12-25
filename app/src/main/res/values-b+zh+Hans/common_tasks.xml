@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="common_tasks_title">常用任务</string>
-    <string name="common_tasks_description">保存经常使用的指令，每次在新会话中执行，使用当前选择的模型。</string>
     <string name="common_tasks_create">新建任务</string>
     <string name="common_tasks_edit">编辑任务</string>
     <string name="common_tasks_copy">复制任务</string>

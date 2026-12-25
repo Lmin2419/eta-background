@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="common_tasks_title">常用任務</string>
-    <string name="common_tasks_description">儲存經常使用的指令，每次在新對話中執行，使用目前選擇的模型。</string>
     <string name="common_tasks_create">新增任務</string>
     <string name="common_tasks_edit">編輯任務</string>
     <string name="common_tasks_copy">複製任務</string>

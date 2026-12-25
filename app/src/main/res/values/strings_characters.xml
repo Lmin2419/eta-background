@@ -3,9 +3,7 @@
   <string name="character_library_title">Characters</string>
   <string name="character_library_search_hint">Search by name or tag</string>
   <string name="character_library_empty_title">No Characters Yet</string>
-  <string name="character_library_empty_summary">Create a character or import a PNG or JSON character card to start chatting</string>
   <string name="character_library_no_results_title">No Matching Characters</string>
-  <string name="character_library_no_results_summary">Try another keyword — search matches names and tags</string>
   <string name="character_library_section_mine">Mine</string>
 
   <string name="character_action_create">Create Character</string>

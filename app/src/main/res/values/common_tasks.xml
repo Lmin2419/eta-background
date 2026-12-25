@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="common_tasks_title">Common tasks</string>
-    <string name="common_tasks_description">Save an instruction you use often. Each run starts a new conversation with the currently selected model.</string>
     <string name="common_tasks_create">New task</string>
     <string name="common_tasks_edit">Edit task</string>
     <string name="common_tasks_copy">Make a copy</string>

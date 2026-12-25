@@ -284,7 +284,6 @@
   <string name="conversation_persistence_failed">Couldn’t save the conversation. Please try again.</string>
   <string name="system_notice_interrupted">The run was interrupted. Partial output is preserved; unfinished actions were not retried.</string>
   <string name="tool_status_unknown">Result unknown</string>
-  <string name="voice_listening">Listening…</string>
   <string name="voice_say_something">What would you like me to do?</string>
   <string name="voice_processing">Processing…</string>
   <string name="voice_tap_to_speak">Tap to speak</string>
@@ -333,8 +332,6 @@
   <string name="ui_allows_the_model_to_call_web_searches_provided_by_th_2f752f">Allows the model to call web searches provided by the Provider</string>
   <string name="ui_allow_reading_of_sensitive_device_information_feaec0">Allow Reading of Sensitive Device Information</string>
   <string name="ui_about_bed172">About</string>
-  <string name="ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23">After closing, no memory will be injected, and the model will not be allowed to read or write; existing content will be retained.</string>
-  <string name="ui_built_in_09ceea">built-in</string>
   <string name="ui_built_in_skills_1ceedf">Built-in</string>
   <string name="ui_analyze_current_screen_ebf08f">Analyze current screen</string>
   <string name="ui_delete_3755f5">delete</string>
@@ -389,7 +386,6 @@
   <string name="ui_permissions_and_status_35f368">Permissions and status</string>
   <string name="ui_permission_health_3048bb">Permissions</string>
   <string name="ui_check_memory_pressure_2d9600">Check memory pressure</string>
-  <string name="ui_core_memory_injection_budget_48b5d5">Core memory injection budget</string>
   <string name="ui_model_provider_e8c7f5">Model Providers</string>
   <string name="ui_model_management_183414">Model management</string>
   <string name="ui_test_connection_10b7d8">test connection</string>
@@ -458,11 +454,6 @@
   <string name="tool_status_failed">Failed</string>
   <string name="tool_browser_loading">Loading · %1$d%%</string>
   <string name="tool_browser_preview">Page preview</string>
-  <plurals name="work_processing_step">
-    <item quantity="one">Working · step %d</item>
-    <item quantity="other">Working · step %d</item>
-  </plurals>
-  <string name="work_analyzing">Analyzing task</string>
   <plurals name="work_completed_steps">
     <item quantity="one">Completed %d step</item>
     <item quantity="other">Completed %d steps</item>
@@ -1076,7 +1067,6 @@
   <string name="skills_checking_package">Checking skill package</string>
   <string name="skills_import_zip">Import a skill file or QR image</string>
   <string name="skills_installing_package">Verifying and installing. Please wait</string>
-  <string name="skills_choose_package">Choose a ZIP containing SKILL.md, or a skill QR image.</string>
   <string name="skills_choose_zip">Import a skill file or QR image</string>
   <string name="skills_replace_summary">A user skill named “%1$s” (%2$s) already exists. Replacing it will overwrite all of its current files.</string>
   <string name="settings_context_extensions">Context &amp; extensions</string>
@@ -1101,7 +1091,6 @@
   <string name="context_usage_after_response">Measured after the first response</string>
   <string name="context_usage_previous_response">%1$s\nMeasured last turn</string>
   <string name="context_usage_description">Context usage: %1$s</string>
-  <string name="memory_budget_summary">Inject up to %1$s characters per turn. The model reads detailed content as needed</string>
   <string name="memory_over_limit">Over the 1 MiB limit. Remove some content</string>
   <string name="memory_unsaved_changes">Unsaved changes</string>
   <string name="memory_saving">Saving</string>
@@ -1484,9 +1473,6 @@
   <string name="web_tools_backend_deepseek">DeepSeek</string>
   <string name="web_tools_backend_custom">Custom API</string>
   <string name="web_tools_overview_builtin_note">内置方案免配置开箱即用；切换为 DeepSeek 或自定义接口可获得更佳的检索质量与 Markdown 正文提取。</string>
-  <string name="web_tools_overview_remote_note">远端网页读取失败时会自动回退到本地静态抓取；同一网页翻页复用当前运行缓存，不重复请求。</string>
-  <string name="web_tools_deepseek_linked_note">已自动关联 DeepSeek 模型提供商的 API Key；也可在此填写独立密钥覆盖。</string>
-  <string name="web_tools_deepseek_note">调用 DeepSeek /v1/tools/search 与 /v1/tools/fetch 接口；留空时将尝试复用 DeepSeek 模型提供商的密钥。</string>
   <string name="web_tools_group_custom_search">Custom search</string>
   <string name="web_tools_group_custom_fetch">Custom reading</string>
   <string name="web_tools_http_method">Request method</string>
@@ -1539,7 +1525,6 @@
   <string name="eta_good_morning">Good morning</string>
   <string name="eta_good_afternoon">Good afternoon</string>
   <string name="eta_good_evening">Good evening</string>
-  <string name="eta_home_subtitle">Ask, and I will help in the foreground or background.</string>
   <string name="eta_example_coffee">Order coffee</string>
   <string name="eta_prompt_coffee">Help me order a coffee in the background</string>
   <string name="eta_example_notifications">Unread notifications</string>
@@ -1904,7 +1889,6 @@
     <string name="eta_new_session">New chat</string>
     <string name="eta_good_late">Still up?</string>
     <string name="settings_haptics_title">Haptic Feedback</string>
-    <string name="settings_haptics_summary">A light tap when you send, flip a switch, open a menu or a task finishes</string>
     <string name="pull_to_refresh">Pull to refresh</string>
   <string name="conversation_branch">Branch into a new conversation</string>
   <string name="conversation_branch_title">%1$s · Branch</string>
@@ -1941,7 +1925,6 @@
   <string name="appearance_glass_standard">Standard</string>
   <string name="appearance_glass_frosted">Frosted</string>
   <string name="appearance_turn_stats">Speed Under Replies</string>
-  <string name="appearance_turn_stats_summary">Show generation speed, time to first token and total time under each reply</string>
   <string name="turn_stats_ttft">TTFT %1$s</string>
   <string name="turn_stats_open">Show stats for this reply</string>
   <string name="turn_stats_title">This Reply</string>
@@ -1976,7 +1959,6 @@
   <string name="eta_task_failed_notice">“%1$s” ran into an error</string>
   <string name="eta_task_notice_open">Open</string>
   <string name="appearance_render_diagnostics">Render Diagnostics</string>
-  <string name="appearance_render_diagnostics_summary">Show frame rate, late frames and background sampling sources at the top of the page. Tap the line to copy a report</string>
   <string name="eta_render_diag_line">%1$dHz · %2$d frames · %3$d late · avg %4$sms · %5$d sources</string>
   <string name="eta_render_diag_copied">Diagnostics copied</string>
   <string name="eta_turn_thinking_label">Thinking</string>
@@ -1986,9 +1968,7 @@
   <string name="eta_turn_duration_min_sec">%1$dm %2$ds</string>
   <string name="eta_turn_duration_sec">%1$ds</string>
   <string name="appearance_fold_process">Fold Finished Process</string>
-  <string name="appearance_fold_process_summary">After a reply finishes, its thinking and steps collapse into one line; tap to expand</string>
   <string name="model_presets_title">Model Presets</string>
-  <string name="model_presets_summary">Model and thinking combos for one-tap switching</string>
   <string name="model_presets_save">Save as preset…</string>
   <string name="model_presets_save_title">Save as Preset</string>
   <string name="model_presets_name_hint">Preset name, e.g. Daily or Deep work</string>
@@ -2020,7 +2000,6 @@
     <item quantity="other">%d failed steps weren\'t resolved before answering, so it re-checked and retried first.</item>
   </plurals>
   <string name="light_gui_round_effort_setting">Lighter thinking after screen steps</string>
-  <string name="light_gui_round_effort_setting_summary">Thinks less right after a tap or screen check that went well, so it moves faster</string>
   <string name="settings_keep_screen_on">Keep Screen On While Running</string>
   <string name="assistant_role_status_unset">Not set</string>
   <string name="assistant_role_status_other">Other app</string>
@@ -2082,7 +2061,6 @@
   <string name="scheduled_action_run_now">Run Now</string>
   <string name="scheduled_action_stop">Stop</string>
   <string name="scheduled_toggle_failed">Couldn\'t update the scheduled task</string>
-  <string name="scheduled_intro">Scheduled tasks run quietly in the background and only notify you when something needs your attention. You can also just tell PANG in chat, e.g. “Every night at 10, summarise today\'s important notifications”.</string>
   <string name="scheduled_all_tasks">All tasks · %1$d/%2$d on</string>
   <string name="scheduled_quick_start">Quick start</string>
   <string name="scheduled_untitled">Untitled task</string>
@@ -2096,8 +2074,6 @@
   <string name="keep_screen_on_mode_foreground">Foreground</string>
   <string name="keep_screen_on_mode_all">All tasks</string>
   <string name="keep_screen_on_mode_off_summary">Running tasks never keep the screen awake; it sleeps as the system decides</string>
-  <string name="keep_screen_on_mode_foreground_summary">Stays on while operating the main screen, chatting, or while you are looking at PANG. Background-screen work and scheduled tasks let the screen sleep</string>
-  <string name="keep_screen_on_mode_all_summary">Any running task keeps the screen on, including background-screen work and scheduled tasks (uses more battery)</string>
   <string name="scheduled_auto_paused_title">Auto-paused</string>
   <string name="scheduled_action_stop_summary">Stop this run</string>
   <string name="scheduled_action_run_now_summary">Run once in the background right now; the schedule and quiet hours are not affected</string>
@@ -2133,10 +2109,7 @@
   <string name="imagegen_field_api_key_local">API Key (stored only on this device, encrypted)</string>
   <string name="imagegen_loading">Loading…</string>
   <string name="imagegen_gallery_header_with_delete">%1$s · long-press to delete</string>
-  <string name="scheduled_ed_health_battery_summary">When the phone sleeps deeply, restricted apps lose background network after about 10 seconds. Turn on unrestricted battery so scheduled tasks can finish.</string>
-  <string name="scheduled_ed_health_exact_alarm_summary">Without it, tasks may start a few minutes late; with it they wake up on time.</string>
   <string name="scheduled_ed_health_exact_alarm_action">Allow</string>
-  <string name="scheduled_ed_health_notification_summary">Tasks still run in the background, but you won\'t get result summaries or failure alerts.</string>
   <string name="catalog_add_from_catalog">Add from catalog</string>
   <string name="catalog_add_from_catalog_summary">Browse available providers and pick models</string>
   <string name="catalog_selected_of_total">%1$d of %2$d models selected</string>
@@ -2569,13 +2542,11 @@
   <string name="usage_week">Last 7 days</string>
   <string name="usage_day_value">%1$s: %2$s tokens</string>
   <string name="usage_by_model">By model (7 days)</string>
-  <string name="usage_empty">Nothing recorded yet</string>
   <string name="usage_limit_title">Daily Reminder</string>
   <string name="usage_limit_value">Remind me once a day above %1$s tokens</string>
   <string name="usage_limit_off">Off</string>
   <string name="usage_limit_message">When today\'s tokens go past this line, you get one reminder (once a day).</string>
   <string name="usage_alert_toast">Today\'s usage passed your reminder line: %1$s tokens</string>
-  <string name="usage_note">Counted from this version on, for chats and tasks on this phone only (computer sessions are counted on the computer). No cost estimate — prices differ by provider.</string>
   <string name="turn_save_common">Save as a common task</string>
   <string name="turn_repeat_daily">Do this every day</string>
   <string name="turn_remember">Remember how</string>
@@ -2615,7 +2586,6 @@
   <string name="task_card_time">%1$.1f s</string>
   <string name="task_card_no_evidence">No evidence attached</string>
   <string name="task_card_failure_details">Failure details</string>
-  <string name="task_card_more">More</string>
   <string name="task_evidence_screenshot">View screenshot</string>
   <string name="task_evidence_add_picture">Attach a screenshot</string>
   <string name="task_evidence_open_document">Open file with another app</string>

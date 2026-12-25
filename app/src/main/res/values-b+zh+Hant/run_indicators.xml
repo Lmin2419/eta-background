@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="run_indicators_title">執行提示</string>
-  <string name="run_indicators_entry_summary">任務在跑時的螢幕流光、懸浮膠囊或系統實況</string>
   <string name="run_indicators_desktop_entry_summary">電腦任務的流光和懸浮膠囊在「外觀」裡選</string>
   <string name="run_indicators_phone_group">手機任務執行時</string>
   <string name="run_indicators_desktop_group">電腦任務執行時</string>
