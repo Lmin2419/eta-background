@@ -71,9 +71,48 @@ internal fun DocumentPreview(
     EtaOverlayBackHandler(visible, close)
     val window = LocalEtaOverlay.current?.origin ?: Offset.Zero
     val body: @Composable () -> Unit = {
-        DocumentPage(source, owner, draft, origin?.translate(-window), { progress.value }, close)
+        key(source, owner, draft) {
+            DocumentPage(source, owner, draft, origin?.translate(-window), { progress.value }, close)
+        }
     }
     if (!EtaOverlayEntry(visible, body) && visible) body()
+}
+
+/** 只记读过的起点。上一组的最后一段不一定从整齐的字符边界开始。 */
+internal class PreviewPosition(
+    val selection: DocumentSelection,
+    private val previous: PreviewPosition? = null,
+) {
+    fun adjacent(slice: DocumentSlice, forward: Boolean): PreviewPosition? {
+        val text = slice.unit == DocumentUnit.Line || slice.unit == DocumentUnit.Paragraph
+        if (text) {
+            if (!forward && previous != null) return previous
+            if (!forward && selection.offset > 0) return PreviewPosition(selection.copy(offset = 0))
+            val offset = slice.nextOffset
+            if (forward && offset != null && offset > selection.offset) {
+                return PreviewPosition(selection.copy(offset = offset), this)
+            }
+        }
+        // 表格按坐标，图片和 PDF 按整页翻动，不能将摘录中间的字符当成新单元格或新页。
+        val table = slice.unit == DocumentUnit.Row
+        val first = if (table) CellWindow.parse(selection.range).top else selection.page
+        val step = when (slice.unit) {
+            DocumentUnit.Paragraph -> 20
+            DocumentUnit.Line -> 100
+            DocumentUnit.Row -> if (selection.range == null) 8 else 30
+            else -> 1
+        }
+        if (!forward && first <= 1) return null
+        val destination = when {
+            !forward -> (first - step).coerceAtLeast(1)
+            text && selection.through > first -> selection.through + 1
+            else -> first + step
+        }
+        if (forward && destination > slice.count) return null
+        val next = if (table) DocumentSelection(sheet = slice.sheet, range = "A$destination")
+            else DocumentSelection(destination)
+        return PreviewPosition(next, if (text && forward) this else null)
+    }
 }
 
 private data class Rendered(val data: DocumentSlice, val bitmap: android.graphics.Bitmap?)
@@ -85,16 +124,15 @@ private fun DocumentPage(
     val app = LocalContext.current
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
-    var selection by remember(source) { mutableStateOf(source.selection) }
-    var rendered by remember(source) { mutableStateOf<Rendered?>(null) }
-    var error by remember(source) { mutableStateOf<DocumentFailure?>(null) }
+    var position by remember { mutableStateOf(PreviewPosition(source.selection)) }
+    val selection = position.selection
+    var rendered by remember(selection) { mutableStateOf<Rendered?>(null) }
+    var error by remember(selection) { mutableStateOf<DocumentFailure?>(null) }
     val pull = remember { Animatable(0f) }
     var drag by remember { mutableFloatStateOf(0f) }
     val flash = remember { Animatable(0f) }
     LaunchedEffect(selection) {
-        error = null
         flash.snapTo(0f)
-        rendered = null
         try {
             rendered = withContext(Dispatchers.IO) {
                 if (!draft && (owner == null || !DocumentShelf.owns(app, source.path, owner)))
@@ -121,17 +159,8 @@ private fun DocumentPage(
     val d = content?.data
     val table = d?.unit == DocumentUnit.Row
     val first = if (table) CellWindow.parse(selection.range).top else selection.page
-    val step = when (d?.unit) {
-        DocumentUnit.Paragraph -> 20
-        DocumentUnit.Line -> 100
-        DocumentUnit.Row -> if (selection.range == null) 8 else 30
-        else -> 1
-    }
-    fun shift(direction: Int) {
-        val destination = (first + direction * step).coerceAtLeast(1)
-        selection = if (!table) DocumentSelection(destination)
-        else DocumentSelection(sheet = d?.sheet, range = "A$destination")
-    }
+    val previous = d?.let { position.adjacent(it, forward = false) }
+    val next = d?.let { position.adjacent(it, forward = true) }
     val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.toPx() }
     val dragState = rememberDraggableState { dragDelta -> drag = (drag + dragDelta).coerceAtLeast(0f) }
     Column(Modifier.fillMaxSize().drawWithCache {
@@ -176,7 +205,7 @@ private fun DocumentPage(
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 d.outline.forEach { title ->
-                    EtaButton(title, { selection = DocumentSelection(sheet = title) },
+                    EtaButton(title, { position = PreviewPosition(DocumentSelection(sheet = title)) },
                         size = EtaButtonSize.Small, kind = if (title == d.sheet) EtaButtonKind.Primary else EtaButtonKind.Tonal)
                 }
             }
@@ -204,9 +233,9 @@ private fun DocumentPage(
                 }
             }
         }
-        if (d != null && d.count > 1) {
+        if (d != null && (previous != null || next != null || d.count > 1)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                EtaIconButton({ shift(-1) }, enabled = first > 1) { Icon(EtaSymbols.ChevronLeft, stringResource(R.string.doc_previous)) }
+                EtaIconButton({ previous?.let { position = it } }, enabled = previous != null) { Icon(EtaSymbols.ChevronLeft, stringResource(R.string.doc_previous)) }
                 val label = when (d.unit) {
                     DocumentUnit.Row, DocumentUnit.Line -> R.string.doc_line_number
                     DocumentUnit.Paragraph -> R.string.doc_paragraph_number
@@ -214,7 +243,7 @@ private fun DocumentPage(
                 }
                 Text(stringResource(label, first, d.count), Modifier.weight(1f), style = EtaTheme.type.footnote,
                     color = colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                EtaIconButton({ shift(1) }, enabled = first + step <= d.count) { Icon(EtaSymbols.ChevronRight, stringResource(R.string.doc_next)) }
+                EtaIconButton({ next?.let { position = it } }, enabled = next != null) { Icon(EtaSymbols.ChevronRight, stringResource(R.string.doc_next)) }
             }
         }
     }

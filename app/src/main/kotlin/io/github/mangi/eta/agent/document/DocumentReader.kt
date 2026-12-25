@@ -57,6 +57,8 @@ internal class Excerpt(private val offset: Int, private val budget: Int) {
     // Trimmed whitespace still consumes source characters. Retain a split surrogate for the next read.
     fun consumed(): Int = out.length - if (out.lastOrNull()?.isHighSurrogate() == true) 1 else 0
 
+    fun continuationText(): String = out.substring(0, consumed())
+
     override fun toString(): String = out.toString().trimEnd().dropLastWhile { it.isHighSurrogate() }
 }
 
@@ -98,7 +100,12 @@ internal object DocumentReader {
             }
             progress(length, length)
             val next = selection.offset + out.consumed()
-            if (out.more && next > selection.offset && next <= MAX_BYTES) slice.copy(nextOffset = next) else slice
+            if (out.more && next > selection.offset && next <= MAX_BYTES) {
+                // 下一段从实际消耗的字符数开始，保留截断处的空格和换行。
+                val text = if (render && (slice.unit == DocumentUnit.Line || slice.unit == DocumentUnit.Paragraph))
+                    out.continuationText() else slice.text
+                slice.copy(text = text, nextOffset = next)
+            } else slice
         } catch (e: DocumentException) {
             throw e
         } catch (e: CancellationException) {
@@ -156,9 +163,11 @@ private fun readLines(file: File, ext: String, sel: DocumentSelection, out: Exce
         if (!written && (text.startsWith("# ") || text.startsWith("## ")) && outline.size < 24)
             outline += "$line " + text.trim().take(96)
         if (line >= sel.page && line <= last && !out.more) {
-            if (!written) out.append("L$line ")
+            if (!written) {
+                if (line > sel.page) out.append("\n")
+                out.append("L$line ")
+            }
             out.append(text)
-            if (end) out.append("\n")
         }
         part.clear()
         written = !end
