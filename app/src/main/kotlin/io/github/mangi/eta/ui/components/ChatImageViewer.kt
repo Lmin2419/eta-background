@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import io.github.mangi.eta.ui.navigation.PageGrowth
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
@@ -662,26 +663,23 @@ internal fun HeroZoomableImageCanvas(
         val targetRight = targetLeft + fitW
         val targetBottom = targetTop + fitH
 
-        val src = sourceRect?.takeIf { it.width > 1f && it.height > 1f }
+        val src = sourceRect?.takeIf { PageGrowth.usable(it, Rect(0f, 0f, viewW, viewH)) }
         if (src != null && p < 0.999f) {
             // 从缩略图的 Crop 矩形连续插值到全屏 Fit 矩形，亚像素浮点矩阵变换无抖动。
             val cropScale = maxOf(src.width / fitW, src.height / fitH)
             val currentScale = lerp(cropScale, 1f, p) * scale.value
             val centerX = lerp(src.center.x, viewW / 2f, p) + offsetX.value * p
             val centerY = lerp(src.center.y, viewH / 2f, p) + offsetY.value * p
-            val clipLeft = lerp(src.left, targetLeft, p)
-            val clipTop = lerp(src.top, targetTop, p)
-            val clipRight = lerp(src.right, targetRight, p)
-            val clipBottom = lerp(src.bottom, targetBottom, p)
-            val corner = lerp(sourceCornerPx, 0f, p)
+            val mask = PageGrowth.bounds(src, Rect(targetLeft, targetTop, targetRight, targetBottom), p, media = true)
+            val corner = PageGrowth.corner(sourceCornerPx, p)
 
             clipPath.reset()
             clipPath.addRoundRect(
                 RoundRect(
-                    left = clipLeft,
-                    top = clipTop,
-                    right = clipRight,
-                    bottom = clipBottom,
+                    left = mask.left,
+                    top = mask.top,
+                    right = mask.right,
+                    bottom = mask.bottom,
                     cornerRadius = CornerRadius(corner, corner),
                 ),
             )
