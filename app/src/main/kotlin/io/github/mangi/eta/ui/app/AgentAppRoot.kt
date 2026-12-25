@@ -373,6 +373,7 @@ fun AgentAppRoot(
         hubBarEditing = false
     }
     var hubDictationPending by remember { mutableStateOf(false) }
+    val draftRelay = remember { io.github.mangi.eta.ui.components.HomeDraftRelay() }
     var newDraftGeneration by rememberSaveable { mutableIntStateOf(0) }
     var showHub by rememberSaveable {
         mutableStateOf(io.github.mangi.eta.ui.app.hub.HubLaunch.showHubOnColdStart(
@@ -597,6 +598,7 @@ fun AgentAppRoot(
     }
 
     fun selectConversation(conversationId: String) {
+        draftRelay.trip = null
         paneReturn = PaneReturn.Current
         returnToSearch = false
         hubDictationPending = false
@@ -618,7 +620,7 @@ fun AgentAppRoot(
         workbenchReturnId = if (showHub) null else WorkbenchBack.returnTargetOnNew(agentState.conversationPaneState.selectedConversationId, workbenchReturnId)
         showHub = false
         tasksPanelOpen = false
-        focusManager.clearFocus()
+        if (!draftRelay.departing) focusManager.clearFocus()
         newDraftGeneration++
         agentState.createConversation(initialInput, projectId)
         navigator.popToHome()
@@ -1148,8 +1150,14 @@ fun AgentAppRoot(
                 val backShowsHub = HomeBackRules.previewsHub(returnToSearch, selectedId, workbenchReturnId) { id ->
                     agentState.conversationPaneState.conversations.any { it.id == id }
                 }
+                io.github.mangi.eta.ui.components.HomeDraftHost(
+                    draftRelay, showHub,
+                    if (showHub) hubTab == HubTab.Chat && !hubDrawerOpen && !hubManage.value
+                    else !conversationPaneOpen && !tasksPanelOpen,
+                    newDraftGeneration, selectedId,
+                ) { composing ->
                 io.github.mangi.eta.ui.navigation.EtaLevelHost(
-                    deep = !showHub,
+                    deep = !showHub, composerArrival = composing,
                     destination = selectedId, captureRows = true,
                     backState = chatBackState,
                     previewBack = backShowsHub,
@@ -1311,6 +1319,7 @@ fun AgentAppRoot(
                             ?.let { stringResource(R.string.project_hub_input_placeholder, it.name) },
                     )
                     }
+                }
                 }
                 }
                 }

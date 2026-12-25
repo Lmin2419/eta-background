@@ -167,7 +167,10 @@ internal fun MainHub(
                 PangTabRail(tabs, tab, onTab, badges, Modifier.align(Alignment.CenterStart).width(80.dp).fillMaxHeight()
                     .statusBarsPadding().navigationBarsPadding())
             } else if (!externalRail && !keyboardVisible) {
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().etaBottomFog(pageBackground).navigationBarsPadding()
+                val departure = io.github.mangi.eta.ui.components.LocalHomeDraft.current?.trip
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .graphicsLayer { translationY = (departure?.bar?.value ?: 0f) * size.height }
+                    .etaBottomFog(pageBackground).navigationBarsPadding()
                     .padding(horizontal = 8.dp)) {
                     PangTabBar(tabs, tab, onTab, badges, onEditBar, Modifier.widthIn(max = 480.dp).align(Alignment.Center))
                 }

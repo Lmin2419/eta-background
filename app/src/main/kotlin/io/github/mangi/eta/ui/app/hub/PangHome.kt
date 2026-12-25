@@ -25,7 +25,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import io.github.mangi.eta.ui.components.Anchor
+import io.github.mangi.eta.ui.components.DraftPlace
+import io.github.mangi.eta.ui.components.LocalHomeDraft
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -39,6 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -51,7 +59,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -102,7 +109,8 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = if (tabletop || compact) Arrangement.Bottom else Arrangement.Center,
             ) {
-                if (!compact) HomeGreeting()
+                val departure = LocalHomeDraft.current?.trip
+                if (!compact) Box(Modifier.graphicsLayer { alpha = departure?.greeting?.value ?: 1f }) { HomeGreeting() }
                 Box(Modifier.fillMaxWidth().tabletopInputArea().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                     HomeComposer(modelLabel, actions, touchSize, shortHint, Modifier.widthIn(max = 640.dp))
                 }
@@ -140,46 +148,58 @@ internal fun HomeTouchTargets(content: @Composable () -> Unit) {
 /** 首页输入卡：和对话页的输入条同一块材质，多一行放模型；打字发出去就开一个新对话。 */
 @Composable
 private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize: Dp, shortHint: Boolean, modifier: Modifier = Modifier) {
-    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    var draft by rememberSaveable(stateSaver = TextFieldState.Saver) { mutableStateOf(TextFieldState()) }
+    val relay = LocalHomeDraft.current
+    val place = remember(draft) { DraftPlace(draft) }
     val colors = EtaTheme.colors
-    val submit: () -> Unit = {
-        val typed = draft.text.trim()
-        if (typed.isNotEmpty()) { actions.onSendPrompt(typed); draft = TextFieldValue() }
+    fun open(action: () -> Unit, sending: Boolean = false) {
+        if (relay == null) action() else relay.take(place, sending) {
+            draft = TextFieldState()
+            action()
+        }
     }
-    Column(modifier.fillMaxWidth().composerCard().testTag("home-composer")) {
-        BasicTextField(
-            value = draft, onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = touchSize).testTag("home-composer-field")
-                .onPreviewKeyEvent { event ->
-                    val key = event.nativeKeyEvent
-                    if (!submitOnEnter(key.keyCode, key.hasNoModifiers(), key.flags, draft.composition != null)) false
-                    else {
-                        if (event.type == KeyEventType.KeyDown && key.repeatCount == 0) submit()
-                        true
-                    }
-                },
-            textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
-            cursorBrush = SolidColor(colors.textPrimary),
-            minLines = 1, maxLines = 6,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { submit() }),
-            decorationBox = { field ->
-                Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (draft.text.isEmpty()) Text(stringResource(if (shortHint) R.string.layout_home_short_prompt else R.string.hub_compose_hint), style = EtaTheme.type.body,
-                        color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    field()
-                }
-            },
-        )
+    val submit: () -> Unit = {
+        val typed = place.state.text.toString().trim()
+        if (typed.isNotEmpty()) open(action = {
+            place.state.clearText()
+            actions.onSendPrompt(typed)
+        }, sending = true)
+    }
+    Column(modifier.fillMaxWidth().onGloballyPositioned { place.card = it.boundsInRoot() }
+        .graphicsLayer { alpha = if (relay?.trip != null) 0f else 1f }
+        .composerCard().testTag("home-composer")) {
+        val keys = Modifier.onPreviewKeyEvent { event ->
+            val key = event.nativeKeyEvent
+            if (!submitOnEnter(key.keyCode, key.hasNoModifiers(), key.flags, place.state.composition != null)) false
+            else {
+                if (event.type == KeyEventType.KeyDown && key.repeatCount == 0) submit()
+                true
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = touchSize)
+            .padding(vertical = if (relay == null) 12.dp else 0.dp), contentAlignment = Alignment.CenterStart) {
+            if (draft.text.isEmpty()) Text(stringResource(if (shortHint) R.string.layout_home_short_prompt else R.string.hub_compose_hint),
+                style = EtaTheme.type.body, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (relay != null) place.Anchor(relay, true, keys, 6, submit)
+            else BasicTextField(
+                state = draft,
+                modifier = Modifier.fillMaxWidth().testTag("home-composer-field").then(keys),
+                textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
+                cursorBrush = SolidColor(colors.textPrimary),
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                onKeyboardAction = { submit() },
+            )
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EtaIconButton(actions.onCompose, minWidth = touchSize, minHeight = touchSize) {
+            EtaIconButton({ open(actions.onCompose) }, minWidth = touchSize, minHeight = touchSize) {
                 Icon(EtaSymbols.Add, stringResource(R.string.eta_new_session), Modifier.size(24.dp), tint = colors.textSecondary)
             }
             // 名字占住中间这一段。名字和空白各分一半的话，名字短时多出来的宽度会留在圆钮右边。
             Box(Modifier.weight(1f)) {
                 if (modelLabel != null) Box(
                     Modifier.heightIn(min = touchSize).widthIn(min = touchSize).clip(EtaTheme.shapes.radiusFull)
-                        .clickable(role = Role.Button, onClick = actions.onCompose)
+                        .clickable(role = Role.Button, onClick = { open(actions.onCompose) })
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -192,7 +212,8 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
             val label = stringResource(if (typed) R.string.focus_send else R.string.hub_compose_voice)
             val press = remember { MutableInteractionSource() }
             val pressed by press.collectIsPressedAsState()
-            Box(Modifier.size(touchSize).clickable(press, indication = null, role = Role.Button, onClick = if (typed) submit else actions.onVoice)
+            val action: () -> Unit = if (typed) submit else ({ open(actions.onVoice) })
+            Box(Modifier.size(touchSize).clickable(press, indication = null, role = Role.Button, onClick = action)
                 .semantics { contentDescription = label }.testTag(if (typed) "home-composer-send" else "home-composer-voice"),
                 contentAlignment = Alignment.Center) {
                 ComposerButtonFace(if (typed) EtaSymbols.ArrowUpward else EtaSymbols.Mic,

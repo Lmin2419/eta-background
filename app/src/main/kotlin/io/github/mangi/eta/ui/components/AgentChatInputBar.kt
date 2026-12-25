@@ -62,7 +62,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -207,7 +208,14 @@ internal fun AgentChatInputBar(
             onInputFocusHandled()
         }
     }
-    val textFieldState = rememberTextFieldState(initialText = input)
+    val relay = LocalArrivingDraft.current?.takeIf { remoteComposer == null }
+    val incoming = relay?.trip?.source?.state
+    val textFieldState = rememberSaveable(saver = TextFieldState.Saver) {
+        incoming?.also {
+            if (it.text.isEmpty() && input.isNotEmpty()) it.setTextAndPlaceCursorAtEnd(input)
+        } ?: TextFieldState(input)
+    }
+    val arrival = if (incoming === textFieldState) remember(textFieldState) { DraftPlace(textFieldState) } else null
     if (remoteComposer != null) {
         val onDraftChange by rememberUpdatedState(remoteComposer.onDraftChange)
         LaunchedEffect(textFieldState) {
@@ -385,7 +393,7 @@ internal fun AgentChatInputBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp).testTag("composer-draft-field")
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                    .padding(horizontal = 4.dp, vertical = if (arrival == null) 8.dp else 0.dp),
                 // 单行时文字和两边的按钮在同一条中线上；多行时框跟着长高，按钮留在最后一行旁边。
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -422,13 +430,7 @@ internal fun AgentChatInputBar(
                         color = EtaTheme.colors.textTertiary,
                     )
                 }
-                BasicTextField(
-                    state = textFieldState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 多行输入时高度用弹簧平滑变化，不跳。
-                        .animateContentSize(uiMotion.follow())
-                        .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }
+                val keys = Modifier
                         .focusRequester(focusRequester)
                         .onPreviewKeyEvent { event ->
                             val composing = textFieldState.composition != null
@@ -440,7 +442,14 @@ internal fun AgentChatInputBar(
                                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) submitCurrentDraft(false)
                                 true
                             } else false
-                        },
+                        }
+                if (relay != null && arrival != null) {
+                    arrival.Anchor(relay, false, keys.onFocusChanged { composerFocused = it.hasFocus }
+                        .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }, inputMaxLines) { submitCurrentDraft(false) }
+                } else BasicTextField(
+                    state = textFieldState,
+                    modifier = Modifier.fillMaxWidth().animateContentSize(uiMotion.follow())
+                        .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }.then(keys),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
@@ -452,7 +461,9 @@ internal fun AgentChatInputBar(
             }
         }
         // 34 号第 3 节：一块输入卡装下全部——附件在上面，下面一行是加号、文字、圆钮；和首页的输入卡同一块材质。
-        Column(Modifier.fillMaxWidth().composerCard().onGloballyPositioned { inputContainerTopPx = it.positionInWindow().y.roundToInt() }) {
+        val appear = if (arrival == null) Modifier else Modifier.onGloballyPositioned { arrival.card = it.boundsInRoot() }
+            .graphicsLayer { alpha = relay?.trip?.move?.value ?: 1f }
+        Column(Modifier.fillMaxWidth().then(appear).composerCard().onGloballyPositioned { inputContainerTopPx = it.positionInWindow().y.roundToInt() }) {
             ComposerStripVisibility(pendingFileReferences.isNotEmpty()) {
                 PendingFileReferenceStrip(pendingFileReferences, onRemoveFileReference,
                     Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
