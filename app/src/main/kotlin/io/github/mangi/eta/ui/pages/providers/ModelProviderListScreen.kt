@@ -482,14 +482,13 @@ private fun ProviderListItem(
         titleContent = {
             Text(displayName, style = EtaTheme.type.rowTitle,
                 color = if (provider.isEnabled) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Detailed endpoints live in the connection form. Keep custom hosts distinct in this list.
             val host = remember(provider.baseUrl) { provider.baseUrl.toUri().host }
-            val protocol = provider.effectiveProtocol().listLabel
             val count = pluralStringResource(R.plurals.provider_models_count, provider.models.size, provider.models.size)
-            val label = if (provider.isBuiltIn) stringResource(R.string.ui_built_in_09ceea) else host
             // 默认的那家在说明里写明，右边只留一个安静的单选圈：十几行都挂「设为默认」按钮太吵（2026122401）。
-            Text(listOfNotNull(stringResource(R.string.provider_selected).takeIf { isSelected }, protocol, count, label).joinToString(" · "),
+            Text(listOfNotNull(stringResource(R.string.provider_selected).takeIf { isSelected }, count, host?.takeUnless { provider.isBuiltIn }).joinToString(" · "),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(top = 2.dp))
         },

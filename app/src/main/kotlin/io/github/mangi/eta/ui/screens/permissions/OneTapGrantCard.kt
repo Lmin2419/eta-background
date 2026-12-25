@@ -132,8 +132,8 @@ internal fun OneTapGrantCard(
                 }), good = channel != null && !working)
             }
             Text(stringResource(when {
-                channel == null -> R.string.one_tap_summary_pair
-                missing == 0 && wireless -> R.string.one_tap_summary_all_on_adb
+                channel == null -> R.string.layout_one_tap_summary_pair
+                missing == 0 && wireless -> R.string.layout_one_tap_summary_all_on_adb
                 missing == 0 -> R.string.one_tap_summary_all_on
                 else -> R.string.one_tap_summary
             }), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)

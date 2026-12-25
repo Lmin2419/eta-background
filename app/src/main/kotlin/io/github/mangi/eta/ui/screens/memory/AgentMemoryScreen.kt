@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,8 +60,7 @@ import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaWindowDialog
 import io.github.mangi.eta.ui.components.MiuixDialogActions
-import io.github.mangi.eta.ui.components.MiuixScaffold
-import io.github.mangi.eta.ui.layout.horizontalCutoutPadding
+import io.github.mangi.eta.ui.FixedContentPage
 import io.github.mangi.eta.ui.markdown.MarkdownTone
 import io.github.mangi.eta.ui.model.AgentMemoryAction
 import io.github.mangi.eta.ui.model.AgentMemoryUiState
@@ -104,7 +102,8 @@ internal fun AgentMemoryScreen(
     }
     val imeVisible = WindowInsets.isImeVisible
 
-    MiuixScaffold(
+    FixedContentPage(
+        compact = imeVisible,
         title = stringResource(R.string.ui_memory_b55ff5),
         onBack = { onAction(AgentMemoryAction.NavigateBack) },
         actions = {
@@ -128,16 +127,11 @@ internal fun AgentMemoryScreen(
                 )
             }
         },
-    ) { paddingValues, scrollBehavior, sidePadding ->
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .horizontalCutoutPadding()
-                .padding(top = paddingValues.calculateTopPadding())
-                .padding(horizontal = sidePadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .imePadding()
-                .navigationBarsPadding(),
+                .imePadding(),
         ) {
             io.github.mangi.eta.ui.components.EtaSegmented(
                 listOf(stringResource(R.string.memory_mode_preview), stringResource(R.string.memory_mode_edit)),
@@ -218,15 +212,15 @@ private fun MemorySettingsGroup(
     ) {
         EtaSwitchPreference(
             title = stringResource(R.string.ui_enable_memory_4b69b7),
-            summary = stringResource(R.string.ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23),
+            summary = stringResource(R.string.layout_memory_off),
             checked = state.enabled,
             enabled = !state.isLoading,
             onCheckedChange = { onAction(AgentMemoryAction.ToggleEnabled(it)) },
         )
         EtaPreferenceDivider(hasLeading = false)
         EtaPreference(
-            title = stringResource(R.string.ui_core_memory_injection_budget_48b5d5),
-            summary = stringResource(R.string.memory_budget_summary, formatNumber(state.coreBudgetChars)),
+            title = stringResource(R.string.layout_memory_per_turn),
+            summary = stringResource(R.string.layout_memory_budget_summary, formatNumber(state.coreBudgetChars)),
         )
     }
 }
@@ -285,7 +279,7 @@ private fun MemoryDocumentCard(
         )
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
-                state.isLoading -> io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
+                state.isLoading -> io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Document, rows = 3)
                 else -> Crossfade(targetState = mode, label = "memory_mode") { current ->
                     when (current) {
                         MemoryViewMode.Preview -> MemoryPreview(

@@ -13,7 +13,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,8 +24,6 @@ import io.github.mangi.eta.ui.components.EtaMenuItem
 import io.github.mangi.eta.ui.components.EtaPreference
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
-import io.github.mangi.eta.ui.components.EtaPreferenceColors
-import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.EtaSwitch
 import io.github.mangi.eta.ui.components.ItemDescriptionDialog
 import io.github.mangi.eta.ui.model.SkillItemUi
@@ -45,7 +42,6 @@ internal fun SkillSwitchRow(
     var showDescription by remember(skill.id) { mutableStateOf(false) }
     val description = skill.description.ifBlank { stringResource(R.string.skills_no_description) }
     EtaPreference(
-        startAction = { EtaPreferenceIcon(iconForSkill(skill.id), enabled = enabled, tint = EtaPreferenceColors.Violet) },
         endActions = {
             // 操作菜单用项目统一的 EtaContextMenu（Miuix 的下拉是选择列表，读屏会把每项念成「单选按钮」）。
             var menu by remember(skill.id) { mutableStateOf(false) }
@@ -81,6 +77,8 @@ internal fun SkillSwitchRow(
     ) {
         Text(
             text = skill.name,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MiuixTheme.textStyles.body1,
             fontWeight = FontWeight.Medium,
             color = if (enabled) MiuixTheme.colorScheme.onBackground else MiuixTheme.colorScheme.disabledOnSurface,
@@ -89,7 +87,7 @@ internal fun SkillSwitchRow(
             text = description,
             style = MiuixTheme.textStyles.body2,
             color = if (enabled) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.disabledOnSurface,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
         )
@@ -101,10 +99,4 @@ internal fun SkillSwitchRow(
             onDismiss = { showDescription = false },
         )
     }
-}
-
-internal fun iconForSkill(skillId: String): ImageVector = when (skillId) {
-    "self-improving-agent" -> EtaSymbols.Refresh
-    "skill-creator" -> EtaSymbols.DesignServices
-    else -> EtaSymbols.Extension
 }

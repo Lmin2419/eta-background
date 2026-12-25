@@ -1,7 +1,9 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.LoadingLayout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
-import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -12,10 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,15 +132,15 @@ internal fun CharacterLibraryScreen(
         when {
             store.busy && store.characters.isEmpty() -> {
                 item(key = "loading") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding).onSizeChanged { rowWidthPx = it.width },
+                    val loading = stringResource(R.string.list_loading)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding)
+                        .padding(bottom = CharacterGridSpacing)
+                        .onSizeChanged { rowWidthPx = it.width }
+                        .clearAndSetSemantics { contentDescription = loading },
                         horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing)) {
                         repeat(columns) {
-                            Column(Modifier.weight(1f)) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(CharacterPortraitAspect)
-                                    .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceSunken,
-                                        io.github.mangi.eta.ui.theme.EtaTheme.shapes.radiusLg))
-                                io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 1)
-                            }
+                            io.github.mangi.eta.ui.components.EtaListSkeleton(
+                                LoadingLayout.Portrait, Modifier.weight(1f).aspectRatio(CharacterPortraitAspect))
                         }
                     }
                 }
@@ -149,21 +149,14 @@ internal fun CharacterLibraryScreen(
                 item(key = "empty-library") {
                     ListEmptyState(
                         title = stringResource(R.string.character_library_empty_title),
-                        summary = stringResource(R.string.character_library_empty_summary),
                         icon = EtaSymbols.TheaterComedy,
                         action = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                EtaButton(
-                                    text = stringResource(R.string.character_action_restore_default),
-                                    onClick = { store.restoreDefaultCharacter() },
-                                    enabled = !store.busy,
-                                )
-                                EtaButton(
-                                    text = stringResource(R.string.character_action_create),
-                                    onClick = createCharacter,
-                                    kind = EtaButtonKind.Primary,
-                                )
-                            }
+                            // 新建、导入在顶栏，空态单独保留恢复入口。
+                            EtaButton(
+                                text = stringResource(R.string.character_action_restore_default),
+                                onClick = { store.restoreDefaultCharacter() },
+                                enabled = !store.busy,
+                            )
                         },
                     )
                 }
@@ -172,7 +165,6 @@ internal fun CharacterLibraryScreen(
                 item(key = "empty-search") {
                     ListEmptyState(
                         title = stringResource(R.string.character_library_no_results_title),
-                        summary = stringResource(R.string.character_library_no_results_summary),
                         icon = EtaSymbols.SearchOff,
                         action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.eta_clear_search), { store.query = "" }) },
                     )

@@ -2,6 +2,10 @@ package io.github.mangi.eta.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,16 +36,44 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
-/** 设置首页的一张卡片：几个分类入口。「权限与安全」缺权限时把缺几项写在说明的位置，不再单独占一张卡。 */
+/** 引擎、可选 Root 与权限页的计数口径一致。 */
+internal fun PermissionHealthUiState.missingCount() = items.count {
+    it.id != "engine" && it.id != "root" && it.status != PermissionStatusUi.Available
+}
+
 @Composable
-internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permissions: PermissionHealthUiState, onNavigate: (AppRoute) -> Unit) {
+internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permissions: PermissionHealthUiState,
+    onNavigate: (AppRoute) -> Unit) = SettingsCategoryCard(categories, permissions, emptyMap(), onNavigate)
+
+@Composable
+internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permissions: PermissionHealthUiState,
+    values: Map<SettingsCategory, String>, onNavigate: (AppRoute) -> Unit) {
     EtaListGroup {
-        categories.forEachIndexed { index, category ->
-            if (index > 0) SettingsEntryDivider()
-            val pending = if (category == SettingsCategory.Permissions) permissions.items.count { it.status != PermissionStatusUi.Available } else 0
-            SettingsEntryRow(stringResource(category.title),
-                if (pending > 0) stringResource(R.string.hub_me_permissions_pending, pending) else stringResource(category.summary),
-                category.icon, category.hue, { onNavigate(category.direct ?: AppRoute.SettingsCategory(category.name)) }, attention = pending > 0)
+        categories.forEach { category ->
+            val pending = if (category == SettingsCategory.Permissions) permissions.missingCount() else 0
+            val value = values[category] ?: stringResource(category.summary)
+            val title = stringResource(category.title)
+            val colors = EtaTheme.colors
+            val valueColor = if (pending > 0) colors.attentionText else colors.textSecondary
+            BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                onNavigate(category.direct ?: AppRoute.SettingsCategory(category.name))
+            }.padding(horizontal = 16.dp)) {
+                val stack = maxWidth < 288.dp || LocalDensity.current.fontScale > 1.3f
+                val limit = maxWidth * .42f
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    EtaHueTile(category.icon, category.hue, size = 32.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (stack) Text(value, style = EtaTheme.type.footnote, color = valueColor,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (!stack) Text(value, Modifier.padding(start = 8.dp).widthIn(max = limit),
+                        style = EtaTheme.type.footnote, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
@@ -58,7 +90,7 @@ internal fun SettingsEntryRow(title: String, summary: String?, icon: ImageVector
         Column(Modifier.weight(1f)) {
             Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
             if (!summary.isNullOrBlank() && summary != title) Text(summary, Modifier.padding(top = 2.dp), style = EtaTheme.type.footnote,
-                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (attention) colors.attentionText else colors.textSecondary)
         }
         Spacer(Modifier.width(8.dp))

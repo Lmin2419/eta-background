@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,7 +98,7 @@ fun AgentSkillsScreen(
     }
 
     MiuixScaffoldPage(
-        title = stringResource(R.string.route_skills),
+        title = stringResource(R.string.hub_tab_skills),
         onBack = { onAction(AgentSkillsAction.NavigateBack) },
         modifier = modifier,
     ) {
@@ -118,7 +119,7 @@ fun AgentSkillsScreen(
                     summary = if (state.isImporting) {
                         stringResource(R.string.skills_installing_package)
                     } else {
-                        stringResource(R.string.skills_choose_package)
+                        stringResource(R.string.layout_skills_choose_package)
                     },
                     startAction = {
                         if (state.isImporting) {
@@ -154,7 +155,7 @@ fun AgentSkillsScreen(
                     animateSize = true,
                 ) {
                     builtinInstalled.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         SkillSwitchRow(
                             skill = skill,
                             onShare = { shareId = skill.id },
@@ -178,7 +179,7 @@ fun AgentSkillsScreen(
                     animateSize = true,
                 ) {
                     userInstalled.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         SkillSwitchRow(
                             skill = skill,
                             onShare = { shareId = skill.id },
@@ -203,11 +204,10 @@ fun AgentSkillsScreen(
                     animateSize = true,
                 ) {
                     removed.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         EtaPreference(
                             title = skill.name,
                             summary = stringResource(R.string.ui_click_to_reinstall_dc60de),
-                            startAction = { EtaPreferenceIcon(iconForSkill(skill.id), enabled = !operationPending, tint = EtaPreferenceColors.Violet) },
                             enabled = !operationPending,
                             onClick = {
                                 onAction(AgentSkillsAction.ReinstallBuiltin(skill.id))
@@ -219,13 +219,13 @@ fun AgentSkillsScreen(
         }
 
         if (state.skills.isEmpty() && state.isLoading) {
-            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
+            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Skills) }
         }
         if (state.skills.isEmpty() && !state.isLoading) {
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.ui_no_skills_installed_yet_4e960f),
-                    summary = stringResource(R.string.skills_choose_package),
+                    summary = stringResource(R.string.layout_skills_choose_package),
                     icon = EtaSymbols.FolderZip,
                     action = {
                         EtaButton(

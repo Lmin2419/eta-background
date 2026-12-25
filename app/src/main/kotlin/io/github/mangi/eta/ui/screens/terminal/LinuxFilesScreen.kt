@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -127,7 +129,7 @@ internal fun LinuxFilesScreen(
             linuxDistribution == null -> {
                 item(key = "invalid-distribution") {
                     ListEmptyState(title = stringResource(R.string.linux_files_invalid_distribution), icon = EtaSymbols.Error,
-                    action = { EtaButton(stringResource(R.string.action_back), onBack) })
+                        action = { EtaButton(stringResource(R.string.ui_linux_tool_environment_314d22), onOpenEnvironment) })
                 }
             }
             !installed -> {
@@ -270,7 +272,7 @@ private fun StateMessage(message: String, icon: ImageVector, onReturn: () -> Uni
 
 @Composable
 private fun LoadingRow() {
-    io.github.mangi.eta.ui.components.EtaListSkeleton()
+    io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Files)
 }
 
 @Composable
@@ -296,8 +298,6 @@ private fun FileRow(
 ) {
     EtaPreferenceGroupItem(isFirst = isFirst, isLast = isLast, hasLeading = true) {
         EtaPreference(
-            title = name,
-            summary = summary,
             startAction = {
                 EtaPreferenceIcon(
                     icon = if (isDir) EtaSymbols.Folder else EtaSymbols.Draft,
@@ -305,6 +305,12 @@ private fun FileRow(
                 )
             },
             onClick = onClick,
-        )
+        ) {
+            Text(name, style = MiuixTheme.textStyles.body1,
+                maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            if (summary != null) Text(summary, style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

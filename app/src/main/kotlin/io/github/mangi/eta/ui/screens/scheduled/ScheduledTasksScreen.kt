@@ -5,11 +5,7 @@ import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.Context
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -20,7 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -132,7 +128,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     if (tasks.isEmpty()) {
         item(key = "intro") {
             Text(
-                text = stringResource(R.string.scheduled_intro),
+                text = stringResource(R.string.layout_scheduled_intro),
                 style = EtaTheme.type.subhead,
                 color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
@@ -144,7 +140,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
             EtaListGroup(title = stringResource(R.string.scheduled_all_tasks, enabledCount, tasks.size), animateSize = true) {
                 tasks.forEachIndexed { index, task ->
                     androidx.compose.runtime.key(task.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         val running = task.id in activeTaskIds
                         ScheduledTaskRow(
                             task = task,
@@ -161,11 +157,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     item(key = "presets") {
         EtaListGroup(title = stringResource(R.string.scheduled_quick_start)) {
             ScheduledTaskPresets.all.forEachIndexed { index, preset ->
-                if (index > 0) EtaPreferenceDivider()
+                if (index > 0) EtaPreferenceDivider(hasLeading = false)
                 EtaArrowPreference(
                     title = stringResource(preset.titleRes),
                     summary = "${ScheduledTaskScheduleCalculator.describeSchedule(preset.schedule)} · ${stringResource(preset.subtitleRes)}",
-                    startAction = { EtaPreferenceIcon(EtaSymbols.AutoAwesome, tint = EtaPreferenceColors.Violet) },
                     onClick = { onNavigate(AppRoute.ScheduledTaskEditor(presetId = preset.id)) },
                 )
             }
@@ -173,7 +168,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     }
     if (tasks.isNotEmpty()) {
         item(key = "hint") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.scheduled_intro))
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_scheduled_intro))
         }
     }
 }
@@ -221,32 +216,29 @@ private fun ScheduledTaskRow(
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
-    val dot = ScheduledTaskUiFormatting.statusDotColor(task.lastStatus, running, !task.autoDisabledReason.isNullOrBlank())
+    val title = task.name.ifBlank { stringResource(R.string.scheduled_untitled) }
+    val needsAttention = !task.autoDisabledReason.isNullOrBlank() || task.lastStatus?.isSuccess == false
+    val detail = if (running || needsAttention) buildStatusMetaLine(task, running, nowMs)
+        else buildScheduleMetaLine(task, nowMs)
     EtaPreference(
-        title = task.name.ifBlank { stringResource(R.string.scheduled_untitled) },
-        summary = buildScheduleMetaLine(task, nowMs) + "\n" + buildStatusMetaLine(task, running, nowMs),
-        startAction = {
-            Box(Modifier.padding(end = 12.dp)) {
-                EtaPreferenceIcon(EtaSymbols.Schedule, tint = if (task.enabled) EtaPreferenceColors.Blue else EtaPreferenceColors.Slate)
-                Box(
-                    Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(9.dp).clip(CircleShape).background(dot),
-                )
-            }
-        },
-        endActions = { EtaSwitch(checked = task.enabled, onCheckedChange = onToggle,
-            label = task.name.ifBlank { stringResource(R.string.scheduled_untitled) }) },
+        endActions = { EtaSwitch(checked = task.enabled, onCheckedChange = onToggle, label = title) },
         onClick = onClick,
-    )
+    ) {
+        Text(title, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(detail, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 internal fun buildScheduleMetaLine(task: ScheduledTask, nowMs: Long): String {
     val scheduleText = ScheduledTaskScheduleCalculator.describeSchedule(task.schedule)
     val deliveryText = ScheduledTaskUiFormatting.deliveryBadge(task.deliveryMode)
-    val nextText = if (task.enabled && task.nextRunAt != null) {
+    val nextRun = task.nextRunAt
+    val nextText = if (task.enabled && nextRun != null) {
         " · " + AppStrings.get(
             R.string.scheduled_meta_next_run,
             "下次 %1\$s",
-            ScheduledTaskScheduleCalculator.formatNextRunLabel(task.nextRunAt, nowMs),
+            ScheduledTaskScheduleCalculator.formatNextRunLabel(nextRun, nowMs),
         )
     } else ""
     return "$scheduleText · $deliveryText$nextText"
@@ -254,15 +246,16 @@ internal fun buildScheduleMetaLine(task: ScheduledTask, nowMs: Long): String {
 
 internal fun buildStatusMetaLine(task: ScheduledTask, isRunning: Boolean, nowMs: Long): String {
     if (isRunning) return AppStrings.get(R.string.scheduled_status_running_background, "正在后台运行…")
-    if (!task.autoDisabledReason.isNullOrBlank()) return task.autoDisabledReason
-    if (task.lastStatus == null) {
+    task.autoDisabledReason?.takeIf { it.isNotBlank() }?.let { return it }
+    val status = task.lastStatus
+    if (status == null) {
         return if (task.enabled) {
             AppStrings.get(R.string.scheduled_status_awaiting_first_run, "等待首次触发")
         } else {
             AppStrings.get(R.string.scheduled_status_paused, "已暂停")
         }
     }
-    val statusText = ScheduledTaskUiFormatting.statusLabel(task.lastStatus, runningNow = false)
+    val statusText = ScheduledTaskUiFormatting.statusLabel(status, runningNow = false)
     val timeText = ScheduledTaskUiFormatting.formatTimestamp(task.lastRunAt, nowMs)
     val summarySnippet = task.lastSummary.trim().take(36)
     return buildString {
@@ -276,17 +269,17 @@ internal fun buildStatusMetaLine(task: ScheduledTask, isRunning: Boolean, nowMs:
 private fun healthGuidance(health: ScheduledTaskHealthSnapshot): Triple<String, String, String> = when {
     !health.ignoringBatteryOptimizations -> Triple(
         stringResource(R.string.scheduled_health_battery_title),
-        stringResource(R.string.scheduled_ed_health_battery_summary),
+        stringResource(R.string.layout_scheduled_ed_health_battery_summary),
         stringResource(R.string.scheduled_health_battery_action),
     )
     !health.canScheduleExactAlarms -> Triple(
         stringResource(R.string.scheduled_health_exact_alarm_title),
-        stringResource(R.string.scheduled_ed_health_exact_alarm_summary),
+        stringResource(R.string.layout_scheduled_ed_health_exact_alarm_summary),
         stringResource(R.string.scheduled_ed_health_exact_alarm_action),
     )
     else -> Triple(
         stringResource(R.string.scheduled_health_notification_title),
-        stringResource(R.string.scheduled_ed_health_notification_summary),
+        stringResource(R.string.layout_scheduled_ed_health_notification_summary),
         stringResource(R.string.scheduled_health_notification_action),
     )
 }

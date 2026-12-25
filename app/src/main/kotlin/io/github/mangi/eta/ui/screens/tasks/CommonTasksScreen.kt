@@ -43,6 +43,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -112,7 +113,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
 
     val taskContent: LazyListScope.() -> Unit = {
         if (store.tasks.isNotEmpty()) item(key = "description") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.common_tasks_description))
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_common_tasks_description))
         }
         if (store.loadFailed) {
             item(key = "error") {
@@ -121,7 +122,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                     action = { EtaButton(stringResource(R.string.common_tasks_retry), store::refresh, enabled = !store.busy, loading = store.busy) })
             }
         } else if (store.tasks.isEmpty() && store.busy) {
-            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
+            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Task) }
         } else if (store.tasks.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(title = stringResource(R.string.common_tasks_empty), icon = EtaSymbols.Bookmark,
@@ -143,7 +144,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                         Text(task.name, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(task.instruction, style = EtaTheme.type.footnote,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     EtaButton(stringResource(R.string.common_tasks_run), { onRun(task) },
                         enabled = editable, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)

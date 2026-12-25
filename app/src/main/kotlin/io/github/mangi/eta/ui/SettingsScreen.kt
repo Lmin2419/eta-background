@@ -477,7 +477,7 @@ internal fun SettingsPageContent(
                     // 09 第三期 3.1：存好的「模型 + 思考强度」组合，标题胶囊菜单里一键切换。
                     EtaArrowPreference(
                         title = title,
-                        summary = stringResource(R.string.model_presets_summary),
+                        summary = stringResource(R.string.layout_model_presets_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.Bookmark, tint = EtaPreferenceColors.Blue) },
                         onClick = { onNavigate(AppRoute.ModelPresets) },
                     )
@@ -498,14 +498,14 @@ internal fun SettingsPageContent(
                     )
                 }
                 put(R.string.appearance_turn_stats) { label ->
-                    EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_turn_stats_summary),
+                    EtaSwitchPreference(title = label, summary = stringResource(R.string.layout_appearance_turn_stats_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.QueryStats, tint = EtaPreferenceColors.Blue) },
                         checked = appearance.showTurnStats, onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(showTurnStats = enabled) }
                         } })
                 }
                 put(R.string.appearance_fold_process) { label ->
-                    EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_fold_process_summary),
+                    EtaSwitchPreference(title = label, summary = stringResource(R.string.layout_appearance_fold_process_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.Compress, tint = EtaPreferenceColors.Blue) },
                         checked = appearance.foldFinishedProcess, onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(foldFinishedProcess = enabled) }
@@ -603,7 +603,7 @@ internal fun SettingsPageContent(
                 put(R.string.desktop_title) { title ->
                     EtaArrowPreference(
                         title = title,
-                        summary = stringResource(R.string.desktop_settings_entry_summary),
+                        summary = stringResource(R.string.layout_desktop_settings_entry_summary),
                         startAction = {
                             EtaPreferenceIcon(
                                 icon = EtaSymbols.Computer,
@@ -755,7 +755,7 @@ internal fun SettingsPageContent(
                 put(R.string.run_indicators_title) { title ->
                     // 31.1 的「运行进度显示在」2026122105 搬进外观页的「运行提示」，和流光、电脑任务的胶囊放在一起选。
                     EtaArrowPreference(title = title,
-                        summary = stringResource(R.string.run_indicators_entry_summary),
+                        summary = stringResource(R.string.layout_run_indicators_entry_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.Timelapse, tint = EtaPreferenceColors.Indigo) },
                         onClick = { onNavigate(AppRoute.AppearanceSettings) })
                 }
@@ -776,7 +776,7 @@ internal fun SettingsPageContent(
                 put(R.string.light_gui_round_effort_setting) { title ->
                     // 11 号方案：点完、等完而且做成了，看结果那一轮少想一点；2026122202 起默认开。
                     EtaSwitchPreference(title = title,
-                        summary = stringResource(R.string.light_gui_round_effort_setting_summary),
+                        summary = stringResource(R.string.layout_light_gui_round_effort_setting_summary),
                         checked = appearance.lightGuiRoundEffort,
                         startAction = { EtaPreferenceIcon(EtaSymbols.Speed, tint = EtaPreferenceColors.Indigo) },
                         onCheckedChange = { enabled -> coroutineScope.launch {
@@ -817,7 +817,7 @@ internal fun SettingsPageContent(
                         io.github.mangi.eta.ui.components.EtaHaptics.enabled
                     }.collectAsState()
                     EtaSwitchPreference(title = title,
-                        summary = stringResource(R.string.settings_haptics_summary),
+                        summary = stringResource(R.string.layout_settings_haptics_summary),
                         checked = hapticsOn,
                         startAction = { EtaPreferenceIcon(EtaSymbols.Vibration, tint = EtaPreferenceColors.Pink) },
                         onCheckedChange = { io.github.mangi.eta.ui.components.EtaHaptics.setEnabled(hapticsContext, it) })
@@ -1065,7 +1065,7 @@ internal fun SettingsPageContent(
             }
             settingGroup("section_about", R.string.ui_about_bed172) {
                 put(R.string.appearance_render_diagnostics) { label ->
-                    EtaSwitchPreference(title = label, summary = stringResource(R.string.appearance_render_diagnostics_summary),
+                    EtaSwitchPreference(title = label, summary = stringResource(R.string.layout_appearance_render_diagnostics_summary),
                         startAction = { EtaPreferenceIcon(EtaSymbols.MonitorHeart, tint = EtaPreferenceColors.Indigo) },
                         checked = appearance.renderDiagnosticsEnabled, onCheckedChange = { enabled -> coroutineScope.launch {
                             AppearanceSettingsRepository.update { it.copy(renderDiagnosticsEnabled = enabled) }
@@ -1148,7 +1148,32 @@ internal fun SettingsPageContent(
                 else -> {
                     for ((index, card) in SettingsCategory.homeCards.withIndex()) {
                         val shown = card.filter(categories::containsKey)
-                        if (shown.isNotEmpty()) put("categories-$index") { SettingsCategoryCard(shown, permissionHealthState, onNavigate) }
+                        if (shown.isNotEmpty()) put("categories-$index") {
+                            val values = shown.associateWith { entry ->
+                                when (entry) {
+                                    SettingsCategory.Models -> selectedModel?.displayName ?: stringResource(R.string.settings_model_not_selected)
+                                    SettingsCategory.Conversation -> startupConversationItems[startupConversationModes.indexOf(startupConversationMode)]
+                                    SettingsCategory.Tools -> featureValue(agentPrefs, Prefs.Keys.AGENT_BROWSER_TOOLS,
+                                        R.string.layout_web_on, R.string.layout_web_off)
+                                    SettingsCategory.PhoneTasks -> featureValue(agentPrefs, Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
+                                        R.string.layout_phone_on, R.string.layout_phone_off)
+                                    SettingsCategory.Computer -> {
+                                        val link by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
+                                        stringResource(if (link is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
+                                            R.string.desktop_link_connected else R.string.desktop_error_offline)
+                                    }
+                                    SettingsCategory.Assistant -> assistantRoleStatus.displayValue()
+                                    SettingsCategory.Permissions -> {
+                                        val missing = permissionHealthState.missingCount()
+                                        if (missing > 0) stringResource(R.string.layout_missing, missing)
+                                        else stringResource(R.string.eta_permissions_ready)
+                                    }
+                                    SettingsCategory.General -> resources.configuration.locales[0].let { it.getDisplayLanguage(it) }
+                                    SettingsCategory.About -> io.github.mangi.eta.BuildConfig.VERSION_CODE.toString()
+                                }
+                            }
+                            SettingsCategoryCard(shown, permissionHealthState, values, onNavigate)
+                        }
                     }
                     putAll(footer)
                 }
@@ -1234,6 +1259,21 @@ internal fun SettingsPageContent(
                 )
             }
         }
+}
+
+@Composable
+private fun featureValue(prefs: android.content.SharedPreferences?, key: String,
+    @androidx.annotation.StringRes enabled: Int, @androidx.annotation.StringRes disabled: Int): String {
+    val default = Prefs.Keys.BOOLEAN_DEFAULTS[key] ?: true
+    var checked by remember(prefs, key) { mutableStateOf(prefs?.getBoolean(key, default) ?: default) }
+    DisposableEffect(prefs, key) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { source, changed ->
+            if (changed == key || changed == null) checked = source.getBoolean(key, default)
+        }
+        prefs?.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs?.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return stringResource(if (checked) enabled else disabled)
 }
 
 @Composable
@@ -1326,8 +1366,8 @@ private fun KeepScreenOnMode.labelRes(): Int = when (this) {
 
 private fun KeepScreenOnMode.summaryRes(): Int = when (this) {
     KeepScreenOnMode.OFF -> R.string.keep_screen_on_mode_off_summary
-    KeepScreenOnMode.FOREGROUND -> R.string.keep_screen_on_mode_foreground_summary
-    KeepScreenOnMode.ALL -> R.string.keep_screen_on_mode_all_summary
+    KeepScreenOnMode.FOREGROUND -> R.string.layout_keep_screen_on_mode_foreground_summary
+    KeepScreenOnMode.ALL -> R.string.layout_keep_screen_on_mode_all_summary
 }
 
 // ── 带图标的布尔开关 ─────────────────────────────────────────────────────────
@@ -1450,7 +1490,7 @@ internal fun ExportDiagnosticsPreference() {
 
     EtaArrowPreference(
         title = stringResource(R.string.background_diagnostics_title),
-        summary = stringResource(R.string.background_diagnostics_summary),
+        summary = stringResource(R.string.layout_background_diagnostics_summary),
         startAction = { EtaPreferenceIcon(icon = EtaSymbols.IosShare, tint = EtaPreferenceColors.Indigo) },
         enabled = !exportingDiagnostics,
         onClick = { exportDiagnostics.launch("Etax-diagnostics-${System.currentTimeMillis()}.json") },

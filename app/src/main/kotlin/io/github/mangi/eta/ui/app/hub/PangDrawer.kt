@@ -32,6 +32,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import io.github.mangi.eta.ui.components.UnseenDot
+import io.github.mangi.eta.ui.components.UnseenLevel
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -168,6 +171,8 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
     }
     val pinned = remember(visible) { visible.filter { it.isPinned } }
     val recent = remember(visible) { visible.filterNot { it.isPinned }.take(RecentRows) }
+    val unseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
+    val firstRunning = pinned.firstOrNull { it.isActiveRun } ?: recent.firstOrNull { it.isActiveRun }
     ThemeConversationMenuHost(state, chat) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -177,23 +182,21 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
             LazyColumn(Modifier.weight(1f).fillMaxWidth().etaPageScroll(), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                 // 同一个会话跨分区时复用同一个节点，置顶和撤销都从当前位置让位。
                 if (pinned.isNotEmpty()) {
-                    item(key = "pinned-title") {
-                        Box(etaAnimateItem()) { SidebarSection(stringResource(R.string.sidebar_pinned)) }
+                    stickyHeader(key = "pinned-title") {
+                        SidebarSection(stringResource(R.string.sidebar_pinned))
                     }
                     items(pinned, key = { "conversation:" + it.id }) { row ->
-                        Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected) }
+                        Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
                     }
                 }
-                item(key = "recent-title") {
-                    Box(etaAnimateItem()) {
-                        SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
-                    }
+                stickyHeader(key = "recent-title") {
+                    SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
                 }
                 items(recent, key = { "conversation:" + it.id }) { row ->
-                    Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected) }
+                    Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
                 }
-                item(key = "more-title") {
-                    Box(etaAnimateItem()) { SidebarSection(stringResource(R.string.sidebar_more)) }
+                stickyHeader(key = "more-title") {
+                    SidebarSection(stringResource(R.string.sidebar_more))
                 }
                 items(side.entries, key = { "more:" + it.label }) { entry ->
                     Box(etaAnimateItem()) { SidebarEntryRow(entry, side.onPin) }
@@ -204,12 +207,12 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 CircleIconButton(EtaSymbols.Settings, stringResource(R.string.route_settings), side.onSettings)
                 val searchLabel = stringResource(R.string.hub_settings_search)
-                Row(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken)
+                Row(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken)
                     .clickable(role = Role.Button, onClickLabel = searchLabel, onClick = side.onSearch).padding(horizontal = 14.dp)
                     .testTag("sidebar-search"),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(EtaSymbols.Search, null, Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
-                    Text(searchLabel, style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, maxLines = 1)
+                    Text(searchLabel, style = EtaTheme.type.body, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 PrimaryCircleButton(EtaSymbols.EditSquare, stringResource(R.string.eta_new_session), side.onNewChat)
             }
@@ -232,10 +235,10 @@ internal fun PrimaryCircleButton(icon: ImageVector, description: String, onClick
 
 @Composable
 private fun SidebarSection(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(EtaTheme.colors.canvas).heightIn(min = 36.dp).padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         if (action != null && onAction != null) {
-            Row(Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onAction).heightIn(min = 40.dp)
+            Row(Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onAction).heightIn(min = 44.dp)
                 .padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(action, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                 Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
@@ -246,14 +249,19 @@ private fun SidebarSection(title: String, action: String? = null, onAction: (() 
 
 @Composable
 internal fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
+    SidebarConversation(item, onOpen, unseen = null, animate = false)
+}
+
+@Composable
+private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit, unseen: Boolean?, animate: Boolean) {
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = stringResource(R.string.action_more)
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(50))
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(EtaTheme.shapes.radiusMd)
         .themeConversationClick(item, onOpen, longPress, moreLabel).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        if (item.isActiveRun) {
-            StatusRing(TaskVisualStatus.Running, size = 14.dp)
-            Spacer(Modifier.width(10.dp))
+        Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterStart) {
+            if (item.isActiveRun) StatusRing(TaskVisualStatus.Running, size = 14.dp, visible = animate)
+            else if (unseen != null) UnseenDot(if (unseen) UnseenLevel.Failed else UnseenLevel.Done)
         }
         Text(item.title.ifBlank { item.preview }, Modifier.weight(1f), style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
             maxLines = 1, overflow = TextOverflow.Ellipsis)

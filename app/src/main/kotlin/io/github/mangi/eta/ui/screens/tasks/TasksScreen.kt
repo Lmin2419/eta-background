@@ -17,8 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import io.github.mangi.eta.ui.FixedContentPage
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -84,46 +83,38 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     LaunchedEffect(Unit) { store.refresh() }
     val completed = remember(snapshots, archive) { completedTaskRows(snapshots, archive) }
     var createRequests by remember { mutableIntStateOf(0) }
-    val inWindow = io.github.mangi.eta.ui.components.LocalEtaWindow.current != null
-    Column(Modifier.fillMaxSize().then(if (inWindow) Modifier else Modifier.background(EtaTheme.colors.canvas).statusBarsPadding())
-        .navigationBarsPadding()) {
-        val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
-        // 独立页顶栏留给返回与操作，标题另起一行。嵌入主页或横屏时保留紧凑布局。
-        val separateTitle = hubPage == null && !io.github.mangi.eta.ui.layout.rememberIsWideScreen() &&
-            !io.github.mangi.eta.ui.layout.rememberIsShortWindow()
-        Row(Modifier.fillMaxWidth().padding(horizontal = if (hubPage != null) 20.dp else 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
-            if (hubPage == null) MiuixBackButton(onClick = onBack)
-            if (separateTitle) Spacer(Modifier.weight(1f))
-            else Text(stringResource(R.string.eta_tasks), Modifier.weight(1f).semantics { heading() },
-                style = if (hubPage == null) EtaTheme.type.headline else EtaTheme.type.largeTitle,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
+    FixedContentPage(
+        title = stringResource(R.string.eta_tasks),
+        onBack = onBack,
+        actions = {
             if (tab == 2) CommonTaskCreateAction(store) { createRequests++ }
             EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
                 Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))
             }
-        }
-        if (separateTitle) Text(stringResource(R.string.eta_tasks),
-            Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = EtaTheme.type.largeTitle)
-        val order = TasksTabOrder
-        EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
-            stringResource(R.string.eta_tasks_completed)),
-            order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
-            when (tab) {
-                0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = EtaSymbols.TaskAlt,
-                        action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
-                    items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
-                    items(desktopRunning, key = { "desktop/${it.id}" }) { row ->
-                        DesktopRunningTaskCard(row.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.desktop_untitled)) { onOpenDesktopSession(row.id) }
+        },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            val order = TasksTabOrder
+            EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
+                stringResource(R.string.eta_tasks_completed)),
+                order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
+                when (tab) {
+                    0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = EtaSymbols.TaskAlt,
+                            action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
+                        items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
+                        items(desktopRunning, key = { "desktop/${it.id}" }) { row ->
+                            DesktopRunningTaskCard(row.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.desktop_untitled)) { onOpenDesktopSession(row.id) }
+                        }
                     }
+                    1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
+                        items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
+                    }
+                    else -> CommonTasksScreen(store, onBack, onRun, embedded = true, createRequests = createRequests)
                 }
-                1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
-                    items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
-                }
-                else -> CommonTasksScreen(store, onBack, onRun, embedded = true, createRequests = createRequests)
             }
         }
     }
@@ -134,7 +125,7 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
 private fun DesktopRunningTaskCard(title: String, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusLg).background(EtaTheme.colors.surface)
         .clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         io.github.mangi.eta.ui.components.StatusRing(TaskVisualStatus.Running, size = 14.dp)
         Icon(EtaSymbols.Computer, stringResource(R.string.desktop_entry), Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
         Text(title, Modifier.weight(1f), style = EtaTheme.type.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -151,37 +142,33 @@ internal fun ActiveTaskCard(task: TaskNotificationState, visible: Boolean, onCon
     val accessibleSummary = taskAccessibilitySummary(task)
     var confirmStop by remember(task.runId) { mutableStateOf(false) }
     val background = TaskPreviewRegistry.isBackground(task.runId)
-    EtaCard(Modifier.onGloballyPositioned { source.coords = it }.fillMaxWidth().then(if (status == TaskVisualStatus.Attention)
-        Modifier.border(1.5.dp, EtaTheme.colors.attention, EtaTheme.shapes.radiusMd) else Modifier), insideMargin = PaddingValues(16.dp)) {
+    val attention = status == TaskVisualStatus.Attention
+    val detail = task.streamPreview.lineSequence().lastOrNull { it.isNotBlank() }?.trim()
+    val progress = listOfNotNull(
+        task.step?.let { stringResource(R.string.hub_running_step, it) },
+        if (attention || paused) status.label() else null,
+        if (attention || paused) task.status.localizedText() else detail ?: task.status.localizedText(),
+    ).distinct().joinToString(" · ")
+    EtaCard(Modifier.onGloballyPositioned { source.coords = it }.fillMaxWidth(), insideMargin = PaddingValues(16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (LocalDensity.current.fontScale < 1.5f) Row(Modifier.clearAndSetSemantics { contentDescription = accessibleSummary }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TaskApplicationIcon(task.targetPackage, Modifier.size(24.dp))
-                Text(task.title, Modifier.weight(1f), style = EtaTheme.type.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                TaskStatusLabel(status)
-            } else Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = accessibleSummary }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TaskApplicationIcon(task.targetPackage, Modifier.size(24.dp))
-                    Text(task.title, Modifier.weight(1f), style = EtaTheme.type.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = accessibleSummary },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (background) TaskThumbnail(task, visible, Modifier.size(48.dp, 76.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(task.title, style = EtaTheme.type.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(progress, style = EtaTheme.type.tabular(EtaTheme.type.subhead),
+                        color = if (attention) EtaTheme.colors.attentionText else EtaTheme.colors.textSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.padding(start = 32.dp)) { TaskStatusLabel(status) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (background) TaskThumbnail(task, visible, Modifier.size(72.dp, 156.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(task.status.localizedText(), style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary)
-                    TaskElapsedText(task, visible)
-                    if (task.streamPreview.isNotBlank()) Text(task.streamPreview, style = EtaTheme.type.footnote,
-                        color = EtaTheme.colors.textTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        EtaButton(stringResource(R.string.eta_task_view), {
-                            if (background) openTaskPreview(context, task) else task.conversationId?.let { source.open(it, task.title); onConversation(it) }
-                        }, size = EtaButtonSize.Small, enabled = background || task.conversationId != null)
-                        EtaButton(stringResource(if (paused) R.string.overlay_resume else R.string.overlay_pause), {
-                            taskAction(task, if (paused) AgentExecutionService.ACTION_RESUME_RUN else AgentExecutionService.ACTION_PAUSE_RUN)
-                        }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
-                        EtaButton(stringResource(R.string.overlay_stop_task), { confirmStop = true }, kind = EtaButtonKind.Destructive, size = EtaButtonSize.Small)
-                    }
-                }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                EtaButton(stringResource(R.string.eta_task_view), {
+                    if (background) openTaskPreview(context, task) else task.conversationId?.let { source.open(it, task.title); onConversation(it) }
+                }, size = EtaButtonSize.Small, enabled = background || task.conversationId != null)
+                EtaButton(stringResource(if (paused) R.string.overlay_resume else R.string.overlay_pause), {
+                    taskAction(task, if (paused) AgentExecutionService.ACTION_RESUME_RUN else AgentExecutionService.ACTION_PAUSE_RUN)
+                }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
+                EtaButton(stringResource(R.string.overlay_stop_task), { confirmStop = true }, kind = EtaButtonKind.Destructive, size = EtaButtonSize.Small)
             }
         }
     }
@@ -218,12 +205,13 @@ internal fun CompletedTaskRow(task: CompletedTaskUi, onConversation: (String) ->
     }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatusRing(task.status)
         Column(Modifier.weight(1f)) {
-            Text(task.title, style = EtaTheme.type.rowTitle, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(task.title, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val duration = task.durationMs?.let {
                 stringResource(R.string.eta_task_elapsed, "${it / 60000}:${(it / 1000 % 60).toString().padStart(2, '0')}")
             }
             val detail = listOfNotNull(applicationName, task.completedAt?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)) }, duration).joinToString(" · ")
-            Text(detail.ifBlank { task.status.label() }, style = EtaTheme.type.footnote, color = EtaTheme.colors.textTertiary)
+            Text(detail.ifBlank { task.status.label() }, style = EtaTheme.type.tabular(EtaTheme.type.footnote),
+                color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (intent != null) EtaButton(stringResource(R.string.eta_open_app), { context.startActivity(intent) }, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)
     }

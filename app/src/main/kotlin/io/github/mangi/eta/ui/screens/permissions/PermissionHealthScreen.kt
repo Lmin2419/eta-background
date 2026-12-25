@@ -75,7 +75,16 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
     MiuixScaffoldPage(title = stringResource(R.string.ui_permission_health_3048bb),
         // 和其他设置类二级页一样用分组浅灰底：白卡片放在白底上分不出边（以前用 canvas，各项像浮在页面上）。
         onBack = { onAction(PermissionHealthAction.NavigateBack) }, modifier = modifier) {
-        // 33 号方案第 5 节：最上面一个「一键全部开启」，有 Root 用 Root，没有就用无线调试。
+        item(key = "coverage") {
+            io.github.mangi.eta.ui.DataHeadline(
+                if (missing.isEmpty() && granted.isEmpty()) stringResource(R.string.list_loading)
+                else if (missing.isEmpty()) stringResource(R.string.eta_permissions_ready)
+                else stringResource(R.string.permission_group_missing, missing.size),
+                listOf(granted.size.toLong(), missing.size.toLong()),
+                positive = true,
+            )
+        }
+        // 原有授权流程保持不变。
         item(key = "one_tap") {
             OneTapGrantCard(
                 rootReady = rootReady,
@@ -84,22 +93,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                 onOpenRoot = { onAction(PermissionHealthAction.OpenItemAction("root")) },
             )
         }
-        // 没开的一项一行、带说明和按钮；要单独开某一项时用。
         if (missing.isNotEmpty()) {
-            item(key = "group-missing") {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.permission_group_missing, missing.size),
-                        style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        repeat(granted.size + missing.size) { index ->
-                            Box(Modifier.weight(1f).height(4.dp).background(
-                                if (index < granted.size) EtaTheme.colors.success else EtaTheme.colors.outline,
-                                EtaTheme.shapes.radiusFull))
-                        }
-                    }
-                }
-            }
             itemsIndexed(missing, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == missing.lastIndex, hasLeading = true) {
                     PermissionRow(item, checking = false, onActionClick = { onAction(PermissionHealthAction.OpenItemAction(item.id)) })

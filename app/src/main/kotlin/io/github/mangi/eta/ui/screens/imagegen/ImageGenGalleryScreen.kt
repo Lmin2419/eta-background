@@ -64,6 +64,15 @@ private const val GALLERY_COLUMNS = 3
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
+    var settings by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (settings) {
+        androidx.navigationevent.compose.NavigationBackHandler(
+            state = androidx.navigationevent.compose.rememberNavigationEventState(androidx.navigationevent.NavigationEventInfo.None),
+            isBackEnabled = true, onBackCompleted = { settings = false },
+        )
+        ImageGenSettingsScreen(onBack = { settings = false }, onOpenGallery = { settings = false })
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val previewer = LocalChatImagePreviewer.current
@@ -147,10 +156,8 @@ internal fun ImageGenGalleryScreen(onBack: () -> Unit) {
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.imagegen_gallery_empty_title),
-                    summary = stringResource(R.string.imagegen_gallery_empty_summary),
                     icon = EtaSymbols.Image,
-                    modifier = Modifier.padding(top = 48.dp),
-                    action = { EtaButton(stringResource(R.string.desktop_refresh), ::reload) },
+                    action = { EtaButton(stringResource(R.string.image_gen_settings_title), { settings = true }) },
                 )
             }
             return@MiuixScaffoldPage
