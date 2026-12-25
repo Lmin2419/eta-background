@@ -76,6 +76,9 @@ record_host_exit() {
 }
 finish_host() {
   local code=$?
+  if [[ "${SUITE:-}" == overlay ]]; then
+    python3 etax/tools/ci39/overlay_timing.py "$report" > "$report/overlay-timing.json" || true
+  fi
   if [[ -n "${pid:-}" ]]; then
     host_diagnostics "$host_label" || true
     if host_exited; then record_host_exit || true; else

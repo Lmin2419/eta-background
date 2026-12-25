@@ -511,6 +511,9 @@ class SmokeDriver : Instrumentation() {
             SystemClock.sleep(500)
         }
     }
+    private fun relativeTiming39(event: Long, start: Long): Long =
+        if (event < 0 || event < start) -1 else event - start
+
     private fun overlay() {
         lateinit var view: ComposeView
         lateinit var capsule: DesktopCapsuleWindow
@@ -530,8 +533,66 @@ class SmokeDriver : Instrumentation() {
         val type = if (island) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         var tapOffset = 0
+        val outsideY = host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4
+        // Same host/screen recording/size as the production overlay test. The
+        // control changes only a blank view's colour on click. Record callback
+        // time, not a claim that the display presented this frame.
+        var controlEventAt = -1L
+        var controlDispatchAt = -1L
+        var controlDrawAt = -1L
+        var controlChanged = false
         runOnMainSync {
-            host.setContentView(View(host).apply { setBackgroundColor(Color.WHITE); setOnClickListener { taps.incrementAndGet() } })
+            val control = object : View(host) {
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    canvas.drawColor(if (controlChanged) Color.GRAY else Color.WHITE)
+                    if (controlChanged && controlDrawAt < 0) controlDrawAt = SystemClock.uptimeMillis()
+                }
+            }.apply {
+                setOnTouchListener { _, event ->
+                    if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                        controlEventAt = event.eventTime
+                        controlDispatchAt = SystemClock.uptimeMillis()
+                    }
+                    false
+                }
+                setOnClickListener {
+                    controlChanged = true
+                    invalidate()
+                }
+            }
+            host.setContentView(control)
+        }
+        waitForIdleSync()
+        val controlCommandAt = SystemClock.uptimeMillis()
+        command("input tap 15 " + outsideY)
+        val controlCommandEnd = SystemClock.uptimeMillis()
+        SystemClock.sleep(500)
+        runOnMainSync {
+            sendStatus(1, Bundle().apply {
+                putString("overlayControl39",
+                    "commandMs=${controlCommandEnd - controlCommandAt}" +
+                        " upEventMs=" + relativeTiming39(controlEventAt, controlCommandAt) +
+                        " upDispatchMs=" + relativeTiming39(controlDispatchAt, controlCommandAt) +
+                        " changedDrawMs=" + relativeTiming39(controlDrawAt, controlCommandAt))
+            })
+        }
+        var hostUpEvent = -1L
+        var hostUpDispatch = -1L
+        var commandAt = -1L
+        runOnMainSync {
+            host.setContentView(View(host).apply {
+                setBackgroundColor(Color.WHITE)
+                setOnClickListener { taps.incrementAndGet() }
+                setOnTouchListener { _, event ->
+                    if (commandAt >= 0 && hostUpDispatch < 0 &&
+                        event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                        hostUpEvent = event.eventTime
+                        hostUpDispatch = SystemClock.uptimeMillis()
+                    }
+                    false
+                }
+            })
             if (island) {
                 val screen = checkNotNull(CameraHoles.screen(windowHost))
                 val detected = CameraHoles.detected(windowHost, screen)
@@ -590,11 +651,35 @@ class SmokeDriver : Instrumentation() {
         val resize = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
             areas.add((r - l).toLong() * (b - t))
         }
+        var expandedArea = -1L
+        var firstShrinkAt = -1L
+        var firstDrawAt = -1L
+        var firstDrawAfterUpAt = -1L
+        // Independent of the existing 500ms sampling window: a delayed shrink
+        // remains observable, but cannot change its pass/fail status.
+        val timingResize = View.OnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            if (commandAt >= 0 && firstShrinkAt < 0 && (r - l).toLong() * (b - t) < expandedArea)
+                firstShrinkAt = SystemClock.uptimeMillis()
+        }
+        val timingDraw = android.view.ViewTreeObserver.OnDrawListener {
+            if (commandAt >= 0) {
+                val now = SystemClock.uptimeMillis()
+                if (firstDrawAt < 0) firstDrawAt = now
+                if (hostUpDispatch >= 0 && firstDrawAfterUpAt < 0) firstDrawAfterUpAt = now
+            }
+        }
+        lateinit var drawObserver: android.view.ViewTreeObserver
         runOnMainSync {
-            areas.add(view.width.toLong() * view.height)
+            expandedArea = view.width.toLong() * view.height
+            areas.add(expandedArea)
             view.addOnLayoutChangeListener(resize)
+            view.addOnLayoutChangeListener(timingResize)
+            drawObserver = view.viewTreeObserver
+            drawObserver.addOnDrawListener(timingDraw)
+            commandAt = SystemClock.uptimeMillis()
         }
         command("input tap 15 " + host.windowManager.currentWindowMetrics.bounds.height() * 3 / 4)
+        val commandEnd = SystemClock.uptimeMillis()
         SystemClock.sleep(500)
         var settled = false
         runOnMainSync {
@@ -602,7 +687,25 @@ class SmokeDriver : Instrumentation() {
             settled = view.height <= start && areas.zipWithNext().all { (a, b) -> a >= b }
         }
         sendStatus(1, Bundle().apply { putString("shrink", "areas=$areas settled500=$settled") })
-        check(at("collapsed") <= start && settled && taps.get() == 1)
+        try {
+            check(at("collapsed") <= start && settled && taps.get() == 1)
+        } finally {
+            runOnMainSync {
+                view.removeOnLayoutChangeListener(timingResize)
+                if (drawObserver.isAlive) drawObserver.removeOnDrawListener(timingDraw)
+                else view.viewTreeObserver.removeOnDrawListener(timingDraw)
+                sendStatus(1, Bundle().apply {
+                    putString("overlayTiming39",
+                        "commandMs=${commandEnd - commandAt}" +
+                            " upEventMs=" + relativeTiming39(hostUpEvent, commandAt) +
+                            " upDispatchMs=" + relativeTiming39(hostUpDispatch, commandAt) +
+                            " firstShrinkMs=" + relativeTiming39(firstShrinkAt, commandAt) +
+                            " firstDrawMs=" + relativeTiming39(firstDrawAt, commandAt) +
+                            " firstDrawAfterUpMs=" + relativeTiming39(firstDrawAfterUpAt, commandAt) +
+                            " settled500=$settled taps=${taps.get()}")
+                })
+            }
+        }
         runOnMainSync { host.window.insetsController?.hide(WindowInsets.Type.statusBars()) }
         // The production watcher samples once per second then settles and tucks the window to 1px.
         SystemClock.sleep(2200)
