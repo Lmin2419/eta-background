@@ -28,11 +28,12 @@ class FileNames38Test {
         val panel = Stage3TestPanel(controller.get(), blur = false) {
             Column {
                 CardAttachmentRow(EtaSymbols.Description, name, fileName = true) {}
-                CardAttachmentRow(EtaSymbols.Image, title) {}
+                CardAttachmentRow(EtaSymbols.Image, title, fileName = false) {}
             }
         }
         try {
             panel.advance(8)
+            panel.capture("filename38")
             val layouts = mutableListOf<TextLayoutResult>()
             panel.nodes().forEach { it.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) }
             val file = layouts.first { it.layoutInput.text.text == name }
@@ -45,6 +46,7 @@ class FileNames38Test {
         } finally {
             panel.close()
             controller.pause().stop().destroy()
+            flushMainLooperAfterTest()
         }
     }
 }

@@ -150,7 +150,7 @@ internal fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
 internal fun CardAttachmentRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    fileName: Boolean = false,
+    fileName: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = EtaTheme.colors

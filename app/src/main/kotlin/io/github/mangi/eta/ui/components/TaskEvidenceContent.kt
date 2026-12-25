@@ -142,7 +142,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean)
     val photosShown = if (items.screenshot == null) 0 else 1
     val total = photosShown + items.documents.size + items.images.size + if (items.openedUrl != null) 1 else 0
     val limit = if (more) total else 2
-    if (items.screenshot != null) CardAttachmentRow(EtaSymbols.Image, stringResource(R.string.task_evidence_screenshot)) { error = false; photo = true }
+    if (items.screenshot != null) CardAttachmentRow(EtaSymbols.Image, stringResource(R.string.task_evidence_screenshot), fileName = false) { error = false; photo = true }
     items.documents.take(limit - photosShown).forEach { doc ->
         val name = if (items.documents.count { it.name == doc.name } > 1) doc.relativePath else doc.name
         val label = if (doc.snapshot == null) stringResource(R.string.task_evidence_original, name) else name
@@ -154,7 +154,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean)
     }
     items.images.take((limit - photosShown - items.documents.size).coerceAtLeast(0)).forEachIndexed { index, id ->
         val label = stringResource(R.string.task_evidence_generated_image, index + 1)
-        CardAttachmentRow(EtaSymbols.Image, label) {
+        CardAttachmentRow(EtaSymbols.Image, label, fileName = false) {
             scope.launch {
                 val record = withContext(Dispatchers.IO) { io.github.mangi.eta.agent.imagegen.GeneratedImageStore.findById(context, id) }
                 error = record == null || runCatching {
@@ -166,7 +166,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean)
         }
     }
     items.openedUrl?.takeIf { total <= limit }?.let { url ->
-        CardAttachmentRow(EtaSymbols.OpenInNew, sourceDisplayHost(url)) { openSourceUrl(context, url) }
+        CardAttachmentRow(EtaSymbols.OpenInNew, sourceDisplayHost(url), fileName = false) { openSourceUrl(context, url) }
     }
     if (total > 2) {
         Text(if (more) stringResource(R.string.speech_collapse)
