@@ -3,7 +3,6 @@ package io.github.mangi.eta.agent.operate
 import androidx.core.content.edit
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.safety.ActionSafetySettings
-import io.github.mangi.eta.agent.safety.ProtectedAppDefaults
 import io.github.mangi.eta.agent.safety.ActionTimeline
 import org.json.JSONArray
 import org.json.JSONObject
@@ -13,6 +12,11 @@ import java.io.RandomAccessFile
 /** One ScreenLoop invocation. No package, model text, input, conversation or persistent identifiers. */
 internal class ScreenReview {
     private val steps = JSONArray()
+    private val frames = JSONObject()
+    fun rememberFrame(value: JSONObject?) {
+        if (value != null && steps.length() < 48) frames.put(steps.length().toString(), value)
+    }
+
     private val words = mutableMapOf<String, Int>()
     private var pending = "observe"
     private var target = -1
@@ -40,7 +44,11 @@ internal class ScreenReview {
             else -> "observe"
         }
         rationale = when {
-            act is ScreenAct.Scroll && act.until.isNotEmpty() -> "seek"
+            act is ScreenAct.Scroll -> "seek"
+            act is ScreenAct.LongPress -> "menu"
+            act is ScreenAct.Type || act is ScreenAct.Point && act.text != null -> "fill"
+            act is ScreenAct.Back -> "back"
+            act is ScreenAct.Turn -> "toggle"
             act is ScreenAct.Wait -> "settle"
             index != null -> "matched"
             x >= 0 -> "visual"
@@ -94,8 +102,11 @@ internal class ScreenReview {
         calls.clear()
     }
 
+    fun needsTerminalStep(code: String) = steps.length() == 0 ||
+        steps.getJSONObject(steps.length() - 1).optString("result") != code && code != "DONE"
+
     fun finish(code: String, last: JSONArray?, ms: Long): JSONObject {
-        if (steps.length() == 0 || steps.getJSONObject(steps.length() - 1).optString("result") != code && code != "DONE") {
+        if (needsTerminalStep(code)) {
             pending = "observe"
             target = -1
             x = -1
@@ -105,7 +116,11 @@ internal class ScreenReview {
             result(code, 0)
         }
         return JSONObject().put("format", 1).put("elapsed", ms.coerceAtLeast(0))
-            .put("stop", code).put("steps", steps)
+            .put("stop", code).put("steps", steps).apply {
+                if (code != "DONE" && frames.length() > 0 && ReviewArchive.enhanced) {
+                    put("detail", JSONObject().put("labels", JSONArray()).put("frames", frames))
+                }
+            }
     }
 
     companion object {
@@ -134,12 +149,15 @@ internal object ReviewArchive {
         val dir = directory ?: return
         runCatching {
             dir.mkdirs()
+            val success = task.optString("stop") == "DONE"
+            if (success) task.remove("detail")
             val body = task.toString()
             withArchiveLock(dir, wait = true) {
                 val tmp = File.createTempFile("run", ".tmp", dir)
                 try {
                     tmp.writeText(body)
-                    check(tmp.renameTo(File(dir, tmp.nameWithoutExtension + ".json")))
+                    val prefix = if (success) "done-" else ""
+                    check(tmp.renameTo(File(dir, prefix + tmp.nameWithoutExtension + ".json")))
                 } finally { tmp.delete() }
             }
             recent()
@@ -159,40 +177,17 @@ internal object ReviewArchive {
         get() = prefs?.getBoolean("failure_detail", false) == true
         set(value) { prefs?.edit { putBoolean("failure_detail", value) } }
 
-    fun permitted(pkg: String, nodes: JSONArray, extra: Set<String>): Boolean {
-        if (pkg.isBlank() || pkg in extra || ProtectedAppDefaults.apps.any { it.packageName == pkg } ||
-            nodes.length() == 0 || nodes.length() >= ScreenLoop.OBSERVE_NODES) return false
-        for (i in 0 until nodes.length()) {
-            val n = nodes.optJSONObject(i) ?: return false
-            val owner = n.optString("package").ifBlank { n.optString("pkg") }
-            if (owner.isNotBlank() && owner != pkg) return false
-            if (n.optBoolean("password") || n.optBoolean("editable") || secret.containsMatchIn(n.toString())) return false
-        }
-        return true
-    }
-    private val secret = Regex("password|passcode|pin.code|密码|密碼|验证码|驗證碼|口令|[0-9]{7,}", RegexOption.IGNORE_CASE)
+    /** Full semantic observations and visual-only observations have different evidence. */
+    fun permitted(pkg: String, nodes: JSONArray, extra: Set<String>): Boolean =
+        nodes.length() > 0 && ReviewPicture.allowed(pkg, nodes, extra)
 
-    /** An optional supplement to the final failed observation. Never issue an extra capture. */
-    fun detail(pkg: String, nodes: JSONArray, image: AgentModelClient.ModelImage?): JSONObject? {
-        if (!enhanced || !permitted(pkg, nodes, ActionSafetySettings.protectedApps().map { it.packageName }.toSet())) return null
-        val text = JSONArray()
-        repeat(nodes.length()) { i ->
-            val n = nodes.getJSONObject(i)
-            val word = n.optString("text").ifBlank { n.optString("desc") }.take(160)
-            if (word.isNotBlank()) text.put(word)
-        }
-        val detail = JSONObject().put("labels", text)
-        if (image != null && image.reference.length <= 5_000_000) {
-            val bitmap = ScreenPicture.decode(image, 480)
-            if (bitmap != null) try {
-                java.io.ByteArrayOutputStream().use { out ->
-                    if (bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out) && out.size() <= 600_000) {
-                        detail.put("jpeg", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP))
-                    }
-                }
-            } finally { bitmap.recycle() }
-        }
-        return detail
+    fun detail(pkg: String, nodes: JSONArray, image: AgentModelClient.ModelImage?, screen: JSONObject?): JSONObject? {
+        if (!enhanced) return null
+        val extra = ActionSafetySettings.protectedApps().map { it.packageName }.toSet()
+        val allowed = if (nodes.length() > 0) permitted(pkg, nodes, extra)
+            else image != null && ReviewPicture.allowed(pkg, nodes, extra)
+        if (!allowed) return null
+        return ReviewPicture.make(nodes, image, screen)
     }
     @Synchronized fun recent(): List<File> {
         var bytes = 0L
@@ -207,11 +202,19 @@ internal object ReviewArchive {
             }
         }
         return files.filter { it.extension == "json" }
-            .sortedByDescending { it.lastModified() }.filterIndexed { index, file ->
-                bytes += file.length()
-                val ok = index < LIMIT && file.lastModified() >= cutoff && bytes <= MAX_BYTES
-                if (!ok) file.delete()
-                ok
+            .sortedWith(compareBy<File> { it.name.startsWith("done-") }.thenByDescending { it.lastModified() })
+            .let { ordered ->
+                val kept = mutableListOf<File>()
+                for (file in ordered) {
+                    val size = file.length()
+                    if (kept.size >= LIMIT || file.lastModified() < cutoff || size > MAX_BYTES - bytes) {
+                        file.delete()
+                    } else {
+                        kept += file
+                        bytes += size
+                    }
+                }
+                kept.sortedByDescending { it.lastModified() }
             }
     }
     fun export(task: JSONObject, includeDetail: Boolean): String {

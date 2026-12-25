@@ -1,6 +1,6 @@
 <resources>
     <string name="review_keep">失敗時多留一份畫面</string>
-    <string name="review_limits">僅存本機，最多 20 次、14 天、50 MB。略過受保護的應用程式和密碼欄。</string>
+    <string name="review_limits">僅在本機儲存失敗步驟的遮蔽畫面。略過密碼欄、系統授權頁和受保護的應用程式。最多 20 次、14 天、50 MB。</string>
     <string name="review_title">操作複盤</string>
     <string name="review_play">慢放</string>
     <string name="review_pause">暫停</string>
@@ -15,14 +15,18 @@
     <string name="review_stop">在這一步停下了</string>
     <string name="review_seek">滑動尋找目標</string>
     <string name="review_settle">等待頁面更新</string>
-    <string name="review_match">找到了頁面上的控制項</string>
-    <string name="review_point">按截圖位置操作</string>
-    <string name="review_move">進入或離開頁面</string>
-    <string name="review_inspect">核對目前畫面</string>
+    <string name="review_match">此控制項符合選定的目標，因此嘗試開啟。</string>
+    <string name="review_point">沒有可靠的控制項編號，依畫面中目標的位置操作。</string>
+    <string name="review_move">先開啟目標應用程式，確認是否到達需要的頁面。</string>
+    <string name="review_inspect">需要核對頁面有沒有變化，才能繼續。</string>
     <string name="review_export">匯出複盤</string>
-    <string name="review_sensitive">包含保留的文字和截圖</string>
+    <string name="review_sensitive">附上各步遮蔽畫面</string>
     <string name="review_safe">包含位置、代號、動作、時間和結果，不含截圖。只儲存到你選擇的位置。</string>
-    <string name="review_warning">最後一屏可能有個人資料和聊天內容，儲存前請在上方核對。</string>
+    <string name="review_warning">遮蔽後仍可能看出頁面布局，請逐步查看再匯出。</string>
     <string name="review_saved">已儲存</string>
     <string name="review_failed">儲存失敗</string>
+    <string name="review_menu">長按目標以尋找更多選項。</string>
+    <string name="review_back">先返回上一層或收起遮擋目標的鍵盤。</string>
+    <string name="review_toggle">目前狀態與要求不符，需要切換。</string>
+    <string name="review_fill">已找到輸入位置，準備填寫。</string>
 </resources>
