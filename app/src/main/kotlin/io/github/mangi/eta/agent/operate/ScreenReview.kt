@@ -7,6 +7,7 @@ import io.github.mangi.eta.agent.safety.ActionTimeline
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.RandomAccessFile
 
 /** One ScreenLoop invocation. No package, model text, input, conversation or persistent identifiers. */
 internal class ScreenReview {
@@ -116,16 +117,30 @@ internal class ScreenReview {
 
 internal object ReviewArchive {
     private const val LIMIT = 20
+    private const val LOCK = ".archive.lock"
+    private val temporary = Regex("""run-?[0-9]{1,20}\.tmp""")
     @Volatile var directory: File? = null
+
+    // @Synchronized 只管本进程。多个进程会初始化归档，必须在创建临时文件之前持锁。
+    private fun withArchiveLock(dir: File, wait: Boolean, action: () -> Unit) {
+        RandomAccessFile(File(dir, LOCK), "rw").use { file ->
+            val lock = if (wait) file.channel.lock() else file.channel.tryLock()
+            lock?.use { action() }
+        }
+    }
+
     @Synchronized fun save(task: JSONObject) {
         val dir = directory ?: return
         runCatching {
             dir.mkdirs()
-            val tmp = File.createTempFile("run", ".tmp", dir)
-            try {
-                tmp.writeText(task.toString())
-                check(tmp.renameTo(File(dir, tmp.nameWithoutExtension + ".json")))
-            } finally { tmp.delete() }
+            val body = task.toString()
+            withArchiveLock(dir, wait = true) {
+                val tmp = File.createTempFile("run", ".tmp", dir)
+                try {
+                    tmp.writeText(body)
+                    check(tmp.renameTo(File(dir, tmp.nameWithoutExtension + ".json")))
+                } finally { tmp.delete() }
+            }
             recent()
             ActionTimeline.changed()
         }
@@ -181,7 +196,16 @@ internal object ReviewArchive {
     @Synchronized fun recent(): List<File> {
         var bytes = 0L
         val cutoff = System.currentTimeMillis() - MAX_AGE
-        return directory?.listFiles().orEmpty().filter { it.extension == "json" }
+        val dir = directory ?: return emptyList()
+        val files = dir.listFiles().orEmpty()
+        val leftovers = files.filter { temporary.matches(it.name) }
+        // 启动和打开记录不等另一个进程的写入。锁正忙时留到下次保存或读取再清。
+        if (leftovers.isNotEmpty()) runCatching {
+            withArchiveLock(dir, wait = false) {
+                leftovers.filter { it.isFile }.forEach { it.delete() }
+            }
+        }
+        return files.filter { it.extension == "json" }
             .sortedByDescending { it.lastModified() }.filterIndexed { index, file ->
                 bytes += file.length()
                 val ok = index < LIMIT && file.lastModified() >= cutoff && bytes <= MAX_BYTES
@@ -196,5 +220,15 @@ internal object ReviewArchive {
         if (includeDetail) task.optJSONObject("detail")?.let { projection.put("detail", it) }
         return projection.toString()
     }
-    @Synchronized fun clear() { directory?.deleteRecursively() }
+    @Synchronized fun clear() {
+        val dir = directory?.takeIf { it.isDirectory } ?: return
+        // 保留锁文件本身，等待者与下一个写入者须使用同一把锁。
+        runCatching {
+            withArchiveLock(dir, wait = true) {
+                dir.listFiles().orEmpty().filter {
+                    it.isFile && (it.extension == "json" || temporary.matches(it.name))
+                }.forEach { it.delete() }
+            }
+        }
+    }
 }
