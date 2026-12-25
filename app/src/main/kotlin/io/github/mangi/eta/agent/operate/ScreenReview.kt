@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.operate
 
+import androidx.core.content.edit
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.safety.ActionSafetySettings
 import io.github.mangi.eta.agent.safety.ProtectedAppDefaults
@@ -156,7 +157,7 @@ internal object ReviewArchive {
     }
     var enhanced: Boolean
         get() = prefs?.getBoolean("failure_detail", false) == true
-        set(value) { prefs?.edit()?.putBoolean("failure_detail", value)?.apply() }
+        set(value) { prefs?.edit { putBoolean("failure_detail", value) } }
 
     fun permitted(pkg: String, nodes: JSONArray, extra: Set<String>): Boolean {
         if (pkg.isBlank() || pkg in extra || ProtectedAppDefaults.apps.any { it.packageName == pkg } ||
