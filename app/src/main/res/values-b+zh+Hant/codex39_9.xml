@@ -15,4 +15,13 @@
   <string name="external_chat_preview_claude">Claude</string>
   <string name="external_chat_preview_item">%1$s · %2$d 則文字訊息</string>
   <string name="external_chat_preview_partial">顯示前 %1$d 個標題。</string>
+    <string name="longimage39_preview">預覽長圖</string>
+    <string name="longimage39_limit">僅預覽文字。圖片、圖表、公式及表格原版式暫不渲染，不分享或儲存檔案。</string>
+    <string name="longimage39_images_omitted">未包含圖片：%d 張</string>
+    <string name="longimage39_failed">未能產生或顯示完整預覽，請關閉後減少選取訊息重試。</string>
+    <string name="longimage39_loading">正在本機準備預覽…</string>
+    <string name="longimage39_page">%1$d / %2$d</string>
+    <string name="longimage39_previous">上一頁</string>
+    <string name="longimage39_next">下一頁</string>
+    <string name="longimage39_selection_changed">部分選取訊息無法預覽，請重新選取已完成的問答。</string>
 </resources>

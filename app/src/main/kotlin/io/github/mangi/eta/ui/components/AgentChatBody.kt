@@ -1505,7 +1505,25 @@ private fun MessageSelectionBottomBar(messages: List<AgentChatMessageUi>, select
     val copied = androidx.compose.ui.res.pluralStringResource(R.plurals.message_selection_copied, selected.size, selected.size)
     val shareTitle = stringResource(R.string.message_selection_share)
     fun text() = selectionPlainText(messages, selected, userName, assistantName)
+    var imagePreview by remember(selected) {
+        mutableStateOf<List<io.github.mangi.eta.ui.export.ConversationLongImage.Block>?>(null)
+    }
+    val changed = stringResource(R.string.longimage39_selection_changed)
+    imagePreview?.let { blocks ->
+        io.github.mangi.eta.ui.export.LongImagePreviewSheet(blocks, userName, assistantName) { imagePreview = null }
+    }
     ChatComposerSurface(showFade = showFade) {
+        EtaButton(
+            text = stringResource(R.string.longimage39_preview),
+            onClick = {
+                val blocks = io.github.mangi.eta.ui.export.ConversationLongImage.project(messages, selected)
+                if (blocks.isEmpty() || blocks.size != selected.size ||
+                    messages.count { it.id in selected } != selected.size) EtaToastCenter.show(context, changed)
+                else imagePreview = blocks
+            },
+            enabled = selected.isNotEmpty(), kind = EtaButtonKind.Ghost,
+            modifier = Modifier.fillMaxWidth(),
+        )
         MessageSelectionBar(selected.size,
             onCopy = {
                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(text()))
