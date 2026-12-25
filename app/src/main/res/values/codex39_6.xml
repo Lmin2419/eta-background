@@ -1,0 +1,8 @@
+<resources>
+    <string name="circle39_title">Select a region</string>
+    <string name="circle39_unavailable">No image is available for selection.</string>
+    <string name="circle39_instruction">Draw around the part you want to keep.</string>
+    <string name="circle39_image">Selected image</string>
+    <string name="circle39_select">Use selection</string>
+    <string name="circle39_cancel">Cancel</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="circle39_title">圈一下</string>
+    <string name="circle39_unavailable">当前没有可供圈选的画面。</string>
+    <string name="circle39_instruction">圈出想要保留的部分。</string>
+    <string name="circle39_image">已选择的画面</string>
+    <string name="circle39_select">使用选区</string>
+    <string name="circle39_cancel">取消</string>
+</resources>
