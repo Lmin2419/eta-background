@@ -260,6 +260,10 @@ internal class SpeechPlaybackController(
         }
     }
 
+    /** 只持有当前音轨。旧探测结束时，无法碰到下一条语音。 */
+    fun interruptionProbe(messageId: String): VoicePauseProbe? =
+        if (state.value.messageId == messageId && !state.value.loading) output?.let(::VoicePauseProbe) else null
+
     fun stop() {
         generation++
         readerJob?.cancel()
@@ -286,6 +290,8 @@ private const val PREFETCH_CHUNKS = 2
 internal interface SpeechAudioOutput : Closeable {
     fun write(bytes: ByteArray)
     fun finish()
+    fun pauseForSpeech(): Boolean = false
+    fun resumeAfterSpeech() = Unit
     fun startAvailable() = Unit
     fun position(): Long = Long.MAX_VALUE
     fun drained(): Boolean

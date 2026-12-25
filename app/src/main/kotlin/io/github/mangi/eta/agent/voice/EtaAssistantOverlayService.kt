@@ -114,8 +114,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var speechSettings by mutableStateOf<SpeechSettings?>(null)
     private var speechHeld = false
     private var manualCapture = false
+    private var reviewInterruption = false
     private var microphoneBusy by mutableStateOf(false)
-    private var monitorClosed: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+    private var monitoringPlayback = false
     private var pendingListen: Job? = null
     private var interruptHint by mutableStateOf(false)
     private val voicePrefs by lazy { VoiceConversation.preferences(this) }
@@ -146,11 +147,13 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     microphoneBusy = resultAccess == Access.Busy
                     return@SpeechInputController
                 }
-                when (VoiceConversation.reply(text)) {
+                val review = reviewInterruption
+                reviewInterruption = false
+                when (VoiceConversation.reply(text, review || activeRunId != null)) {
                     VoiceConversation.Reply.Close -> dismissAndStop()
                     VoiceConversation.Reply.TapRequired -> {
                         inputText = text
-                        showKeyboard()
+                        if (activeRunId == null) showKeyboard()
                     }
                     VoiceConversation.Reply.Ask -> submitPromptInternal(text, fromSpeech = true)
                 }
@@ -212,25 +215,29 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 interruptHint = false
                 if (id == null || !canInterrupt() || audio.activeRecordingConfigurations.isNotEmpty()) return@collectLatest
                 val detector = VoiceInterrupt(this@EtaAssistantOverlayService)
+                val probe = playback.interruptionProbe(id) ?: return@collectLatest
                 val ready = runCatching { detector.supported() && run { speechForeground.duplex(); true } }.getOrDefault(false)
-                val heard = if (ready) {
-                    val released = kotlinx.coroutines.CompletableDeferred<Unit>()
-                    monitorClosed = released
-                    try {
-                        detector.detect()
-                    } finally {
-                        monitorClosed = null
-                        released.complete(Unit)
+                try {
+                    val heard = if (ready) {
+                        monitoringPlayback = true
+                        try {
+                            detector.detect(probe)
+                        } finally {
+                            monitoringPlayback = false
+                        }
+                    } else false
+                    if (!canInterrupt() || playback.state.value.messageId != id) return@collectLatest
+                    if (heard) interruptAndListen()
+                    else {
+                        if (ready) runCatching { speechForeground.playback() }
+                        if (!voicePrefs.getBoolean(VoiceConversation.TAP_HINT, false)) {
+                            interruptHint = true
+                            voicePrefs.edit { putBoolean(VoiceConversation.TAP_HINT, true) }
+                        }
                     }
-                } else false
-                if (!canInterrupt() || playback.state.value.messageId != id) return@collectLatest
-                if (heard) interruptAndListen()
-                else {
-                    if (ready) runCatching { speechForeground.playback() }
-                    if (!voicePrefs.getBoolean(VoiceConversation.TAP_HINT, false)) {
-                        interruptHint = true
-                        voicePrefs.edit { putBoolean(VoiceConversation.TAP_HINT, true) }
-                    }
+                } finally {
+                    // 离场、切换音轨、取消探测都必须释放暂停，仅恢复仍存在的原音轨。
+                    probe.close()
                 }
             }
         }
@@ -368,7 +375,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             calling = audio.mode == android.media.AudioManager.MODE_IN_CALL ||
                 audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION,
             busy = if (capturing) recordings.size > 1 || recordings.any { it.isClientSilenced }
-                else monitorClosed != null || recordings.isNotEmpty(),
+                else monitoringPlayback || recordings.isNotEmpty(),
             manual = manual,
         )
     }
@@ -403,15 +410,19 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             microphoneAccess(manual, capturing = true) == Access.Closed) return
         stopAutoReading()
         playback.stop()
-        if (activeRunId != null) stopCurrentRun(returnToKeyboard = false)
-        whenMicrophoneFree(entryGeneration, manual) { startSpeech(manual = manual) }
+        // 打断只针对播报。运行中的任务仍由停止按钮控制，新说的话留作可确认的草稿。
+        val running = activeRunId
+        whenMicrophoneFree(entryGeneration, manual, running) {
+            startSpeech(manual = manual, interruptedRun = running)
+        }
     }
 
-    private fun whenMicrophoneFree(generation: Long, manual: Boolean, listen: () -> Unit) {
+    private fun whenMicrophoneFree(generation: Long, manual: Boolean, interruptedRun: String? = null, listen: () -> Unit) {
         pendingListen?.cancel()
         pendingListen = scope.launch(Dispatchers.Main.immediate) {
             val access = VoiceConversation.awaitMicrophone(probe = {
-                if (generation != entryGeneration || activeRunId != null || playback.state.value.messageId != null ||
+                if (generation != entryGeneration || (activeRunId != null && activeRunId != interruptedRun) ||
+                    playback.state.value.messageId != null ||
                     speechInput.state.value.active) Access.Closed else microphoneAccess(manual)
             })
             if (access == Access.Allowed) listen()
@@ -419,8 +430,10 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
     }
 
-    private fun startSpeech(holdToTalk: Boolean = false, manual: Boolean, continuing: Boolean = false) {
-        if (activeRunId != null || speechSettings?.recognitionEnabled != true || speechInput.state.value.active) return
+    private fun startSpeech(holdToTalk: Boolean = false, manual: Boolean, continuing: Boolean = false,
+        interruptedRun: String? = null) {
+        if ((activeRunId != null && activeRunId != interruptedRun) ||
+            speechSettings?.recognitionEnabled != true || speechInput.state.value.active) return
         entryInputPending = false
         val access = microphoneAccess(manual)
         microphoneBusy = access == Access.Busy
@@ -447,6 +460,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         speechLevel = 0f
         speechHeld = holdToTalk
         manualCapture = manual
+        reviewInterruption = interruptedRun != null
         endFollowUp()
         if (continuing) {
             followUp = true
@@ -585,7 +599,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             while (windowView === view) {
                 delay(100)
                 val active = speechInput.state.value.active
-                if (active || monitorClosed != null || followUp) {
+                if (active || monitoringPlayback || followUp) {
                     val access = microphoneAccess(manual = active && manualCapture, capturing = true)
                     if (access != Access.Allowed) releaseVoice(busy = access == Access.Busy)
                 }
@@ -877,7 +891,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         return messages
     }
 
-    private fun stopCurrentRun(returnToKeyboard: Boolean = true) {
+    private fun stopCurrentRun() {
         stopAutoReading()
         val runId = activeRunId
         if (runId != null) {
@@ -898,10 +912,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 ),
             )
             runMessageProjector.clearRun(runId)
-            if (returnToKeyboard) {
-                updateSoftInput(visible = true)
-                inputFocusRequestKey++
-            }
+            updateSoftInput(visible = true)
+            inputFocusRequestKey++
         } else {
             dismissAndStop()
         }

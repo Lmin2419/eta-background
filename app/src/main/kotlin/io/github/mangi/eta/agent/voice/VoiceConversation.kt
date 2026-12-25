@@ -37,7 +37,8 @@ internal object VoiceConversation {
 
     enum class Reply { Close, TapRequired, Ask }
 
-    fun reply(text: String): Reply {
+    fun reply(text: String, interruptedRun: Boolean = false): Reply {
+        if (interruptedRun) return Reply.TapRequired
         val normalized = text.trim().trimEnd('。', '！', '？', '.', '!', '?', ',', '，').trim().lowercase()
         return when (normalized) {
             "好了", "没事了", "沒事了", "that's all", "that’s all", "never mind" -> Reply.Close

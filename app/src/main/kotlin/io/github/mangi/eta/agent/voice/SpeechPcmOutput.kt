@@ -19,6 +19,7 @@ internal class SpeechPcmOutput : SpeechAudioOutput {
     private var frames = 0L
     private var started = false
     private var finished = false
+    private var pausedForSpeech = false
 
     override fun write(bytes: ByteArray) {
         var offset = 0
@@ -64,6 +65,21 @@ internal class SpeechPcmOutput : SpeechAudioOutput {
             audio.play()
             started = true
         }
+    }
+
+    // 暂停不清音轨，预取和句子游标随写入缓冲自然停住。误触时继续同一帧。
+    @Synchronized override fun pauseForSpeech(): Boolean {
+        val audio = track ?: return false
+        if (!started || pausedForSpeech || audio.playState != AudioTrack.PLAYSTATE_PLAYING || drained()) return false
+        audio.pause()
+        pausedForSpeech = true
+        return true
+    }
+
+    @Synchronized override fun resumeAfterSpeech() {
+        if (!pausedForSpeech) return
+        pausedForSpeech = false
+        track?.play()
     }
 
     @Synchronized override fun drained(): Boolean = track?.let {
