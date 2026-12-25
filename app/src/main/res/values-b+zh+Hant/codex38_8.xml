@@ -17,7 +17,13 @@
     <string name="doc_reading">正在讀取…</string>
     <string name="doc_ready">已讀取</string>
     <string name="doc_bytes">已讀取 %1$s</string>
-    <string name="doc_pages">%1$d 頁</string>
-    <string name="doc_paragraphs">%1$d 段</string>
-    <string name="doc_lines">%1$d 行</string>
+    <plurals name="doc_pages">
+        <item quantity="other">%1$d 頁</item>
+    </plurals>
+    <plurals name="doc_paragraphs">
+        <item quantity="other">%1$d 段</item>
+    </plurals>
+    <plurals name="doc_lines">
+        <item quantity="other">%1$d 行</item>
+    </plurals>
 </resources>

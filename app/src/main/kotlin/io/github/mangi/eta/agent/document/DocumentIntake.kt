@@ -7,7 +7,6 @@ import android.webkit.MimeTypeMap
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.BoundedFileCopy
 import io.github.mangi.eta.agent.model.AgentFileReference
-import java.io.File
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +76,8 @@ internal object DocumentIntake {
                 }
             }
         }
-        if (File(label).extension.isEmpty()) {
+        label = label.substringAfterLast('/').substringAfterLast('\\').trim()
+        if (label.substringAfterLast('.', "").isEmpty()) {
             val type = runCatching { resolver.getType(uri) }.getOrNull()
             MimeTypeMap.getSingleton().getExtensionFromMimeType(type)?.let { label += ".$it" }
         }

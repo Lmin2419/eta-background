@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import androidx.core.graphics.createBitmap
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -66,7 +67,7 @@ internal fun readPdf(file: File, sel: DocumentSelection, out: Excerpt, render: B
                 }
                 if (render || !found) {
                     val scale = LONG_EDGE.toDouble() / maxOf(page.width, page.height)
-                    val bitmap = Bitmap.createBitmap((page.width * scale).toInt().coerceAtLeast(1),
+                    val bitmap = createBitmap((page.width * scale).toInt().coerceAtLeast(1),
                         (page.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
                     try {
                         bitmap.eraseColor(Color.WHITE)

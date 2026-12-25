@@ -17,7 +17,16 @@
     <string name="doc_reading">Reading…</string>
     <string name="doc_ready">Ready</string>
     <string name="doc_bytes">%1$s read</string>
-    <string name="doc_pages">%1$d pages</string>
-    <string name="doc_paragraphs">%1$d paragraphs</string>
-    <string name="doc_lines">%1$d lines</string>
+    <plurals name="doc_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="doc_paragraphs">
+        <item quantity="one">%1$d paragraph</item>
+        <item quantity="other">%1$d paragraphs</item>
+    </plurals>
+    <plurals name="doc_lines">
+        <item quantity="one">%1$d line</item>
+        <item quantity="other">%1$d lines</item>
+    </plurals>
 </resources>

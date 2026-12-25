@@ -54,6 +54,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -314,12 +315,12 @@ private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = M
         error != null -> stringResource(error)
         state?.unit != null -> {
             val units = when (state.unit) {
-                DocumentUnit.Slide, DocumentUnit.Page -> R.string.doc_pages
-                DocumentUnit.Paragraph -> R.string.doc_paragraphs
-                DocumentUnit.Line, DocumentUnit.Row -> R.string.doc_lines
+                DocumentUnit.Slide, DocumentUnit.Page -> R.plurals.doc_pages
+                DocumentUnit.Paragraph -> R.plurals.doc_paragraphs
+                DocumentUnit.Line, DocumentUnit.Row -> R.plurals.doc_lines
                 else -> null
             }
-            listOfNotNull(units?.let { stringResource(it, state.count) }, stringResource(R.string.doc_ready)).joinToString(" · ")
+            listOfNotNull(units?.let { pluralStringResource(it, state.count, state.count) }, stringResource(R.string.doc_ready)).joinToString(" · ")
         }
         state != null && state.bytes > 0 -> stringResource(R.string.doc_bytes,
             android.text.format.Formatter.formatShortFileSize(context, state.bytes))
