@@ -6,6 +6,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,8 +50,8 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
         val kind = stringResource(item.type.label)
         Text(item.title.ifBlank { kind }, color = colors.textPrimary, style = EtaTheme.type.rowTitle,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(if (item.complete) stringResource(R.string.artifact_title, kind, item.body.length)
-            else stringResource(R.string.artifact_writing, text.length),
+        Text(if (item.complete) pluralStringResource(R.plurals.artifact_title, item.body.length, kind, item.body.length)
+            else pluralStringResource(R.plurals.artifact_writing, text.length, text.length),
             style = EtaTheme.type.caption, color = colors.textSecondary)
         if (item.complete && item.type == ArtifactType.CHART) {
             val other = stringResource(R.string.artifact_others)

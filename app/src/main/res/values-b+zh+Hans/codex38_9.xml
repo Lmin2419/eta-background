@@ -6,8 +6,12 @@
     <string name="artifact_source">查看代码</string>
     <string name="artifact_hide">收起代码</string>
     <string name="artifact_open">打开</string>
-    <string name="artifact_writing">生成中 · %1$d 字</string>
-    <string name="artifact_title">%1$s · %2$d 字</string>
+    <plurals name="artifact_writing">
+        <item quantity="other">生成中 · %1$d 字</item>
+    </plurals>
+    <plurals name="artifact_title">
+        <item quantity="other">%1$s · %2$d 字</item>
+    </plurals>
     <string name="artifact_others">其他</string>
     <string name="artifact_view_table">查看表格</string>
     <string name="artifact_view_chart">查看图表</string>

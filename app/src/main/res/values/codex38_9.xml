@@ -6,8 +6,14 @@
     <string name="artifact_source">Show code</string>
     <string name="artifact_hide">Hide code</string>
     <string name="artifact_open">Open</string>
-    <string name="artifact_writing">Writing… %1$d characters</string>
-    <string name="artifact_title">%1$s · %2$d characters</string>
+    <plurals name="artifact_writing">
+        <item quantity="one">Writing… %1$d character</item>
+        <item quantity="other">Writing… %1$d characters</item>
+    </plurals>
+    <plurals name="artifact_title">
+        <item quantity="one">%1$s · %2$d character</item>
+        <item quantity="other">%1$s · %2$d characters</item>
+    </plurals>
     <string name="artifact_others">Other</string>
     <string name="artifact_view_table">Show table</string>
     <string name="artifact_view_chart">Show chart</string>
