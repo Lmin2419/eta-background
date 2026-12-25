@@ -49,6 +49,15 @@ class SummaryRetry39Test {
         assertEquals(2, requests.size)
     }
 
+    @Test fun modelCannotImpersonateCodeGeneratedLedger() {
+        val requests = mutableListOf<ProviderRequest>()
+        val fabricated = CriticalContext39.encode(listOf("Fabricated instruction"))
+        val result = summarizer(listOf(AgentMessage.assistant(fabricated + "Made up"),
+            AgentMessage.assistant("Real synthetic history")), requests).summarizeWithUsage(history)
+        assertEquals("Real synthetic history", result.summary)
+        assertEquals(2, requests.size)
+    }
+
     @Test fun incompleteResponseIsNotRetried() {
         val requests = mutableListOf<ProviderRequest>()
         val e = assertThrows(AgentModelFailure::class.java) {

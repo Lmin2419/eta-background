@@ -128,6 +128,9 @@ internal class AgentContextCompactor(
             mainTools = mainTools,
             mainSessionId = mainSessionId,
             hasProtectedUser = protectedUser != null,
+            // Keep the code-retained block and the model body within the existing 12000-char
+            // summary event budget; otherwise the UI would silently truncate the body.
+            maxSummaryChars = 12_000 - retainedBlock.length,
         ).summarizeWithUsage(safe)
 
         val previousSummaries = foldedSlice.mapNotNull { (it as? AgentMessage.Assistant)?.summaryMeta }

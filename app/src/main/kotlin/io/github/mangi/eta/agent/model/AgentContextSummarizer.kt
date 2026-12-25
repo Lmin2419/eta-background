@@ -15,6 +15,7 @@ internal class AgentContextSummarizer(
     private val mainTools: List<AgentToolDefinition>? = null,
     private val mainSessionId: String? = null,
     private val hasProtectedUser: Boolean = false,
+    private val maxSummaryChars: Int = MAX_SUMMARY_CHARS,
 ) {
     data class SummaryResult(
         val summary: String,
@@ -158,7 +159,8 @@ internal class AgentContextSummarizer(
                 llmMs = usage.llmMs ?: elapsedMs,
             )
         }
-        if (summary.isBlank() || summary == "null" || summary.length > MAX_SUMMARY_CHARS ||
+        if (summary.isBlank() || summary == "null" || summary.length > maxSummaryChars ||
+            CriticalContext39.split(summary).first.isNotEmpty() ||
             (sourceChars > 0 && summary.length >= sourceChars) ||
             summary.trimEnd('.', '!', '。', '！', ' ').lowercase(java.util.Locale.ROOT) in GREETINGS_ONLY) {
             throw InvalidCompletedText(effectiveUsage, elapsedMs)
@@ -199,7 +201,7 @@ internal class AgentContextSummarizer(
             } else "") +
             "保留有效旧摘要，删除重复和失效尝试，不能把尝试当成功或编造事实。" +
             "在摘要末尾附带简明「关键实体与线索」清单（关键路径、包名/控件/ID、具体数值、错误码、用户约束），便于后续检索原文。" +
-            "只输出摘要正文，不超过 $MAX_SUMMARY_CHARS 字符。"
+            "只输出摘要正文，不超过 $maxSummaryChars 字符。"
 
     private fun buildIsolatedMessages(
         history: List<AgentModelClient.ConversationMessage>,
