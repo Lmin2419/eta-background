@@ -1,0 +1,11 @@
+<resources>
+    <string name="artifact_html">网页</string>
+    <string name="artifact_svg">矢量图</string>
+    <string name="artifact_csv">表格</string>
+    <string name="artifact_chart">图表</string>
+    <string name="artifact_source">查看代码</string>
+    <string name="artifact_hide">收起代码</string>
+    <string name="artifact_open">打开</string>
+    <string name="artifact_writing">生成中 · %1$d 字</string>
+    <string name="artifact_title">%1$s · %2$d 字</string>
+</resources>

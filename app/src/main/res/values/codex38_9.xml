@@ -1,0 +1,11 @@
+<resources>
+    <string name="artifact_html">Web page</string>
+    <string name="artifact_svg">Drawing</string>
+    <string name="artifact_csv">Table</string>
+    <string name="artifact_chart">Chart</string>
+    <string name="artifact_source">Show code</string>
+    <string name="artifact_hide">Hide code</string>
+    <string name="artifact_open">Open</string>
+    <string name="artifact_writing">Writing… %1$d characters</string>
+    <string name="artifact_title">%1$s · %2$d characters</string>
+</resources>

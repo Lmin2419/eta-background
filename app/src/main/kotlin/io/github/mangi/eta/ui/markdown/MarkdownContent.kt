@@ -244,6 +244,13 @@ private fun MarkdownText(
 
 @Composable
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
+    io.github.mangi.eta.ui.artifact.ArtifactCard(block.language, block.text.text, scope.reveal != null) {
+        MarkdownSourceBlock(block, scope)
+    }
+}
+
+@Composable
+private fun MarkdownSourceBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     val style = scope.style
     val shape = EtaShapes.radiusMd
     // 代码块：浅灰标题栏（左语言名、右复制）+ 细分隔线 + 代码区，整体一圈极细描边。
