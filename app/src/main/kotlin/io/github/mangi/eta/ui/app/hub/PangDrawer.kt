@@ -182,9 +182,9 @@ internal class SidebarRowMotion(private val motion: EtaMotion) {
     }
 }
 
-private fun LazyItemScope.sidebarRow(motion: SidebarRowMotion): Modifier = Modifier.animateItem(
-    fadeInSpec = motion.enter, placementSpec = motion.placement, fadeOutSpec = motion.exit,
-)
+private fun Modifier.sidebarRow(scope: LazyItemScope, motion: SidebarRowMotion): Modifier = with(scope) {
+    this@sidebarRow.animateItem(fadeInSpec = motion.enter, placementSpec = motion.placement, fadeOutSpec = motion.exit)
+}
 
 /**
  * 侧栏内容（30 号第 3 节）：顶部宋体「PANG」和收起钮；中间置顶、最近对话（长按是和「全部对话」同一个菜单）、
@@ -231,7 +231,7 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                     }
                     items(pinned, key = { "conversation:" + it.id }) { row ->
                         val moving = row.id in raised
-                        Box(sidebarRow(rows).zIndex(if (moving) 1f else 0f)) {
+                        Box(Modifier.sidebarRow(this, rows).zIndex(if (moving) 1f else 0f)) {
                             if (moving) {
                                 val shape = EtaTheme.shapes.radiusMd
                                 Box(Modifier.matchParentSize().graphicsLayer {
@@ -247,7 +247,7 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                     SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
                 }
                 items(recent, key = { "conversation:" + it.id }) { row ->
-                    Box(sidebarRow(rows)) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
+                    Box(Modifier.sidebarRow(this, rows)) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
                 }
                 stickyHeader(key = "more-title") {
                     SidebarSection(stringResource(R.string.sidebar_more))
