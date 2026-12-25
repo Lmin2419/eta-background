@@ -75,6 +75,7 @@ internal class AgentAppViewModel(
     val terminalStore = terminalHost.terminal
     val consoleStore = terminalHost.console
     init {
+        io.github.mangi.eta.ui.ask.ScreenQuestion(application, viewModelScope).start()
         savedStateHandle?.setSavedStateProvider(KEY_SESSION_STATE) {
             val current = state
             if (current == null) {

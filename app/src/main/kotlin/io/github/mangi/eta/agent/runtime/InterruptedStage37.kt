@@ -17,7 +17,7 @@ internal enum class InterruptedStage37(val label: Int) {
 
     companion object {
         private const val PAUSES = "eta_interrupted_pauses"
-        private val phone = setOf("tap", "tap_element", "swipe", "type_text", "press_key", "long_press", "scroll", "launch_app")
+        private val phone = setOf("operate_screen", "long_press_element", "tap", "tap_element", "swipe", "type_text", "press_key", "long_press", "scroll", "launch_app")
         private val confirm = setOf("request_user_input", "ask_user", "request_confirmation", "wait_for_user")
 
         fun rememberPause(context: Context, runId: String, paused: Boolean) {
