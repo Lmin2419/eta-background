@@ -135,7 +135,7 @@ class Stage6SurfacesTest {
             assertEquals(0, stopped)
             tap(io.github.mangi.eta.R.string.action_cancel)
             assertEquals(0, stopped)
-            tap(io.github.mangi.eta.R.string.action_more)
+            // 取消停止退回菜单，不是最外层：再点一次停止就行，不用重新打开「更多」。
             tap(io.github.mangi.eta.R.string.action_stop)
             tap(io.github.mangi.eta.R.string.overlay_stop_task)
             assertEquals(1, viewed); assertEquals(1, paused); assertEquals(1, stopped); assertFalse(supplement)
