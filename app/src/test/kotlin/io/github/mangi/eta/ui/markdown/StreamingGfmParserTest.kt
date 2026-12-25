@@ -56,6 +56,41 @@ class StreamingGfmParserTest {
     }
 
     @Test
+    fun headerNeverBecomesAParagraphBetweenStreamingChunks() {
+        val parser = StreamingGfmParserSession()
+        for (prefix in listOf("", "~~~text\nx\n~~~\n\n")) {
+            val header = "| A \\| B | 时间 | 价格 |"
+            val partial = header + "\n| :--- | ---: | :"
+            for (end in 1..partial.length) {
+                val source = prefix + partial.take(end)
+                val snapshot = parser.parse(source, false)
+                assertEquals(source, snapshot.originalSource)
+                assertEquals(source, prefix, snapshot.renderedSource)
+            }
+            for (suffix in listOf("---", "---: |", "---: |\n", "---: |\n| 快车 | 30 | 8 |")) {
+                val source = prefix + partial + suffix
+                val snapshot = parser.parse(source, false)
+                assertEquals(source, snapshot.renderedSource)
+                val table = snapshot.document.blocks.last() as MarkdownTable
+                assertEquals(listOf("A | B", "时间", "价格"), table.header.map { it.text.text })
+            }
+        }
+    }
+
+    @Test
+    fun streamingPipeLookaheadEndsAtTheFirstNonDelimiter() {
+        val header = "| 地点 | 里程 |"
+        for (tail in listOf("\n", "\r\n ", "\n| --- |", "\n  |---| :")) {
+            assertEquals("", StreamingGfmProjection.project(header + tail, false))
+        }
+        for (source in listOf("请选择 A | B", "执行 `a|b`", header + "\n正文", header + "\n\n")) {
+            assertEquals(source, StreamingGfmProjection.project(source, false))
+        }
+        assertEquals(header, StreamingGfmProjection.project(header, true))
+        assertEquals("~~~text\n| x |\n~~~", StreamingGfmProjection.project("~~~text\n| x |", false))
+    }
+
+    @Test
     fun ordinaryPipeTextIsReleasedWhenNextLineCannotBeATableDelimiter() {
         val source = "请选择 A | B\n这不是分隔行"
 
