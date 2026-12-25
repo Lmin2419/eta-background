@@ -833,9 +833,13 @@ internal class AgentExecutionService : Service() {
                 task?.targetPackage.isNullOrBlank() -> destination(context, task, id)
                 else -> TaskPreviewActivity.pendingIntent(context, task, id)
             }
+            val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+            val colors = if (night) io.github.mangi.eta.ui.theme.darkEtaColors() else io.github.mangi.eta.ui.theme.lightEtaColors()
             val builder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
+                .setColor(colors.accent.toArgb())
+                .setShowWhen(completed)
                 // 正文始终非空：只有标题的卡片在部分系统的实况通知模板里图标会压住按钮（上游 f1227440）。
                 .setContentTitle(if (redacted) publicTitle else fullTitle)
                 .setContentText(if (redacted) publicText else fullText)
@@ -849,7 +853,8 @@ internal class AgentExecutionService : Service() {
             // 用户允许显示后仍遵循系统的隐藏敏感通知设置。公开版一律不带步骤、按钮或结果。
             val publicBuilder = Notification.Builder(context, if (hasCompletionAlert) COMPLETION_CHANNEL else CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setColor(io.github.mangi.eta.ui.theme.lightEtaColors().accent.toArgb())
+                .setColor(colors.accent.toArgb())
+                .setShowWhen(completed)
                 .setContentTitle(publicTitle)
                 .setContentText(publicText)
                 .setContentIntent(contentIntent)

@@ -60,7 +60,10 @@ internal fun rememberCapsuleDrag(
         } else {
             val target = if (expanded) 1f else 0f
             if (state.value == target && state.release == 0) return@LaunchedEffect
-            animate(state.value, target, animationSpec = motion.capsuleFold(expanded)) { value, _ ->
+            // 外部点击到缩窗只有 500 ms。关闭用有限时长，让低帧率折叠屏也留出重排时间。
+            val spec = if (expanded || motion.reduceMotion) motion.capsuleFold(expanded)
+                else androidx.compose.animation.core.tween<Float>(motion.short, easing = motion.standard)
+            animate(state.value, target, animationSpec = spec) { value, _ ->
                 if (!state.dragging) state.value = value.coerceIn(0f, 1f)
             }
             if (!expanded && !state.dragging) collapse()

@@ -18,7 +18,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
@@ -28,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.agent.runtime.TaskNotificationState
-import io.github.mangi.eta.ui.components.EtaRollingNumber
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.model.toTaskVisualStatus
@@ -57,6 +61,7 @@ internal class CapsulePager(val tasks: List<OverlayTaskItem>, val index: Int) {
     var offset by mutableFloatStateOf(0f)
     var direction by mutableStateOf(0)
     var settling: Job? = null
+    var expanded = false
 
     fun move(fraction: Float) {
         offset = fraction.coerceIn(-1f, 1f)
@@ -97,7 +102,19 @@ internal fun Modifier.pageCapsule(pages: CapsulePager?, select: (String) -> Unit
     }
 }
 
-/** Translate the whole row together. A non-interactive neighbour follows its trailing edge. */
+private val LocalPage = compositionLocalOf<CapsulePager?> { null }
+
+@Composable
+internal fun Modifier.pageText(shift: Boolean = true): Modifier {
+    val page = LocalPage.current ?: return this
+    val steady = EtaTheme.motion.reduceMotion
+    return graphicsLayer {
+        if (!steady && shift) translationX = 8.dp.toPx() * page.offset
+        alpha = ((.42f - abs(page.offset)) / .12f).coerceIn(0f, 1f)
+    }
+}
+
+/** 换页只移动文字。环留在原位，标题先退后进。边缘只在有拖动时才需要额外的图层。 */
 @Composable
 internal fun PageHeader(pages: CapsulePager?, current: @Composable () -> Unit) {
     PageHeader(pages, null, current)
@@ -113,16 +130,31 @@ internal fun PageHeader(
         current()
         return
     }
-    Box(Modifier.clipToBounds()) {
-        Box(Modifier.graphicsLayer { translationX = pages.offset * size.width }) { current() }
+    val reduce = EtaTheme.motion.reduceMotion
+    val ink = EtaTheme.colors.textPrimary.copy(alpha = 1f)
+    val clear = ink.copy(alpha = 0f)
+    val swiping = pages.direction != 0
+    Box(Modifier.graphicsLayer {
+        compositingStrategy = if (swiping) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+    }.drawWithCache {
+        val edge = (12.dp.toPx() / size.width.coerceAtLeast(1f)).coerceAtMost(.5f)
+        val mask = Brush.horizontalGradient(0f to clear, edge to ink, 1f - edge to ink, 1f to clear)
+        onDrawWithContent {
+            drawContent()
+            if (swiping) drawRect(mask, blendMode = BlendMode.DstIn)
+        }
+    }) {
+        CompositionLocalProvider(LocalPage provides pages) {
+            Box(Modifier.graphicsLayer { alpha = 1f - abs(pages.offset) }) { current() }
+        }
         if (pages.direction != 0) {
             // Observe the existing, read-only feed only for the lifetime of the drag.
             val neighbour = pages.adjacent
             val cards by (snapshots ?: AgentExecutionService.taskSnapshots).collectAsState()
             val progress = adjacentProgress(neighbour.id, cards)
             Row(Modifier.matchParentSize().clearAndSetSemantics { }.graphicsLayer {
-                translationX = (pages.offset - pages.direction) * size.width
-            }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                alpha = abs(pages.offset)
+            }.padding(start = if (pages.expanded) 16.dp else CapsuleMetrics.RING_INSET_DP.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 key(neighbour.id) {
                     Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) {
                         if (progress == null) {
@@ -131,10 +163,17 @@ internal fun PageHeader(
                             CapsuleRing(progress.status, progress.fraction, painterResource(R.drawable.ic_notification))
                         }
                     }
-                    Text(neighbour.title, Modifier.weight(1f).padding(start = 10.dp, end = 6.dp),
-                        color = EtaTheme.colors.textPrimary, style = EtaTypography.subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(neighbour.title, Modifier.weight(1f).padding(start = 8.dp, end = 8.dp).graphicsLayer {
+                        alpha = ((abs(pages.offset) - .42f) / .12f).coerceIn(0f, 1f)
+                        if (!reduce) translationX = 8.dp.toPx() * (pages.offset - pages.direction)
+                    },
+                        color = EtaTheme.colors.textPrimary, style = if (pages.expanded) EtaTypography.headline else EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     progress?.count?.let { count ->
-                        EtaRollingNumber(count, color = EtaTheme.colors.textSecondary, style = EtaTypography.tabular(EtaTypography.footnote))
+                        Box(Modifier.graphicsLayer {
+                            alpha = ((abs(pages.offset) - .42f) / .12f).coerceIn(0f, 1f)
+                        }) {
+                            Text(count, color = EtaTheme.colors.textSecondary, style = EtaTypography.tabular(EtaTypography.footnote))
+                        }
                     }
                 }
             }

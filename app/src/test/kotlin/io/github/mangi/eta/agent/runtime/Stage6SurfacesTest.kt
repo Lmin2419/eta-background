@@ -127,9 +127,17 @@ class Stage6SurfacesTest {
                 panel.touch(MotionEvent.ACTION_DOWN, center.x, center.y, down); panel.advance()
                 panel.touch(MotionEvent.ACTION_UP, center.x, center.y, down); panel.advance(2)
             }
+            tap(io.github.mangi.eta.R.string.action_more)
             tap(io.github.mangi.eta.R.string.task_notice_view)
             tap(io.github.mangi.eta.R.string.overlay_pause)
+            tap(io.github.mangi.eta.R.string.action_more)
             tap(io.github.mangi.eta.R.string.action_stop)
+            assertEquals(0, stopped)
+            tap(io.github.mangi.eta.R.string.action_cancel)
+            assertEquals(0, stopped)
+            tap(io.github.mangi.eta.R.string.action_more)
+            tap(io.github.mangi.eta.R.string.action_stop)
+            tap(io.github.mangi.eta.R.string.overlay_stop_task)
             assertEquals(1, viewed); assertEquals(1, paused); assertEquals(1, stopped); assertFalse(supplement)
             panel.capture("stage6_capsule_expanded")
         } finally { panel.close(); host.pause().stop().destroy() }

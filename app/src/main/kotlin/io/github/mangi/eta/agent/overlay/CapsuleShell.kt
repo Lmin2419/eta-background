@@ -164,7 +164,7 @@ internal fun CapsuleReveal(
         // 和窗口宽度差成偶数：居中时两边一样多，不会因为取整左右抖 1 像素。
         val width = lerp(collapsed, full, CapsuleGrowth.width(open)).let { it + (full - it) % 2 }
         // 长出来的过程里按终点宽度排字，只是还没露出来，免得字先挤成「…」再展开。
-        val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f) wanted else 0)))
+        val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f && birth() < 1f) wanted else 0)))
         val content = bodySlot.firstOrNull()?.measure(
             Constraints(minWidth = full, maxWidth = full, maxHeight = bodyLimit.roundToPx()))
         val growth = CapsuleGrowth.height(open)
@@ -181,6 +181,9 @@ internal fun CapsuleReveal(
 }
 
 /** 标题行完全展开后有多高：标题行每次测量时写进来，下面的内容直接放到终点，不跟着标题行往下挪。 */
+internal data class CardCopy(val main: String, val detail: String?)
+internal val LocalCardCopy = androidx.compose.runtime.compositionLocalOf<CardCopy?> { null }
+
 internal class CapsuleOpenedHeight { var px = 0 }
 
 /**
@@ -204,6 +207,7 @@ internal fun CapsuleHeader(
 ) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
+    val card = LocalCardCopy.current
     // 展开后有了标题，这句话就退成说明；没有标题时它自己就是标题。
     val opening by remember(title) { derivedStateOf { title != null && progress() > 0.5f } }
     val ink by animateColorAsState(
@@ -216,7 +220,14 @@ internal fun CapsuleHeader(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
             {
-                if (title != null) Text(title, modifier = titleModifier, color = colors.textPrimary, style = EtaTypography.subhead,
+                if (card != null) androidx.compose.foundation.layout.Column(titleModifier.pageText(),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    val lines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) 3 else 2
+                    Text(card.main, color = if (attention) colors.attentionText else colors.textPrimary,
+                        style = EtaTypography.headline, maxLines = lines, overflow = TextOverflow.Ellipsis)
+                    if (card.detail != null) Text(card.detail, color = colors.textSecondary, style = EtaTypography.footnote,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else if (title != null) Text(title, modifier = titleModifier.pageText(), color = colors.textPrimary, style = EtaTypography.subhead,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             {
@@ -232,13 +243,15 @@ internal fun CapsuleHeader(
                     },
                     label = "capsule_text",
                 ) { shown ->
-                    Text(shown, color = ink, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
+                    Text(shown, modifier = Modifier.pageText(), color = ink, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             {
-                if (trailing != null) EtaRollingNumber(trailing, color = if (attention) ink else colors.textSecondary,
-                    timer = ':' in trailing, style = EtaTypography.tabular(EtaTypography.footnote))
+                if (trailing != null) Box(Modifier.pageText(shift = false)) {
+                    EtaRollingNumber(trailing, color = if (attention) ink else colors.textSecondary,
+                        timer = ':' in trailing, style = EtaTypography.tabular(EtaTypography.footnote))
+                }
             },
             {
                 Box(Modifier.graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }) {
@@ -269,13 +282,33 @@ internal fun CapsuleHeader(
         val taken = left + tailWidth + arrowWidth + end
         val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - taken).coerceAtLeast(0) else Constraints.Infinity
         val line = textSlot.first().measure(Constraints(maxWidth = room))
-        val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = room))
+        val headRoom = if (card != null && constraints.hasBoundedWidth)
+            (constraints.maxWidth - 32.dp.roundToPx() - arrow.width).coerceAtLeast(0) else room
+        val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = headRoom))
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else taken + line.width
         val rise = motion.capsuleLineDown(CapsuleGrowth.height(open))
         val headHeight = ((head?.height ?: 0) * rise).roundToInt()
         val block = headHeight + line.height
         val minimum = CapsuleMetrics.headerHeightDp(fontScale).dp.toPx()
         fun heightAt(open: Float, block: Int) = maxOf(lerp(minimum, minimum + 8.dp.toPx(), open), block + 2 * inset * open).roundToInt()
+        if (card != null && head != null) {
+            opened.px = maxOf(arrow.height, head.height) + 24.dp.roundToPx()
+            val height = lerp(minimum.roundToInt(), opened.px, rise)
+            // 原文留到标题接手前，不能在胶囊还没展开时就只剩一条进度。
+            val faded = ((.55f - CapsuleGrowth.height(open)) / .18f).coerceIn(0f, 1f)
+            return@Layout layout(width, height) {
+                if (faded > 0f) {
+                    ringPlaced.placeWithLayer(start, (height - ringPlaced.height) / 2) { alpha = faded }
+                    line.placeWithLayer(left, (height - line.height) / 2) { alpha = faded }
+                    tail?.placeWithLayer(width - end - tail.width, (height - tail.height) / 2) { alpha = faded }
+                }
+                val shown = motion.capsuleInk(CapsuleGrowth.height(open))
+                if (shown > 0f) {
+                    head.placeWithLayer(16.dp.roundToPx(), (height - head.height) / 2) { alpha = shown }
+                    arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
+                }
+            }
+        }
         val height = heightAt(rise, block)
         opened.px = heightAt(1f, (head?.height ?: 0) + line.height)
         layout(width, height) {
@@ -296,6 +329,11 @@ internal fun CapsuleHeader(
  */
 @Composable
 internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
+    CapsuleRing(status, fraction, glyph, moving = true)
+}
+
+@Composable
+internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter, moving: Boolean) {
     val colors = EtaTheme.colors
     val lastFraction = remember { androidx.compose.runtime.mutableFloatStateOf(.74f) }
     if (status == TaskVisualStatus.Running) {
@@ -304,11 +342,19 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
     if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
         val motion = EtaTheme.motion
         val success = status == TaskVisualStatus.Success
-        val arc = remember(status) { Animatable(if (motion.reduceMotion) 1f else lastFraction.floatValue) }
+        val arc = remember(status) { Animatable(if (motion.reduceMotion && success) 1f else lastFraction.floatValue) }
         val mark = remember(status) { Animatable(if (motion.reduceMotion) 1f else 0f) }
-        LaunchedEffect(status) {
-            if (success && !motion.reduceMotion) arc.animateTo(1f, tween(motion.short, easing = motion.standard))
-            mark.animateTo(1f, if (success) motion.pop() else motion.calm())
+        LaunchedEffect(status, motion) {
+            if (motion.reduceMotion) {
+                if (success) arc.snapTo(1f)
+                mark.snapTo(1f)
+                return@LaunchedEffect
+            }
+            if (success) {
+                kotlinx.coroutines.delay(motion.micro.toLong())
+                arc.animateTo(1f, tween(motion.short, easing = motion.standard))
+            }
+            mark.animateTo(1f, tween(motion.alertExit, easing = motion.standard))
         }
         val tint = if (success) colors.textPrimary else colors.danger
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -316,10 +362,13 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
             val stroke = 1.8.dp.toPx()
             val box = Size(size.width - stroke, size.height - stroke)
             drawArc(tint, -90f, 360f * arc.value, false, Offset(stroke / 2, stroke / 2), box,
-                alpha = 1f - p, style = Stroke(stroke, cap = StrokeCap.Round))
+                alpha = if (success) 1f - p else 1f - .68f * p, style = Stroke(stroke, cap = StrokeCap.Round))
             if (p > 0f) {
-                fun point(x: Float, y: Float) = center + Offset(size.width * x, size.height * y) *
-                    mark.value.coerceAtLeast(.8f)
+                val angle = (arc.value + 1f) * PI - PI / 2
+                val origin = if (success) center else center + Offset(kotlin.math.cos(angle).toFloat(),
+                    sin(angle).toFloat()) * (.44f * size.minDimension * (1f - p))
+                val scale = if (success) .90f + .10f * p + .12f * sin(PI * p).toFloat() else p
+                fun point(x: Float, y: Float) = origin + Offset(size.width * x, size.height * y) * scale
                 if (success) {
                     val start = point(-.29f, 0f)
                     val joint = point(-.085f, .2f)
@@ -340,9 +389,9 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (fraction == null) {
-            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, contentDescription = null)
+            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, visible = moving, contentDescription = null)
         } else {
-            StepRing(fraction)
+            StepRing(fraction, moving)
         }
         Icon(glyph, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(11.dp))
     }
@@ -353,11 +402,11 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
  * 看得出还在做。每一帧只重画，不重组。
  */
 @Composable
-private fun StepRing(fraction: Float) {
+private fun StepRing(fraction: Float, moving: Boolean) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
     val swept = animateFloatAsState(fraction.coerceIn(0f, 1f), motion.morph(), label = "capsule_steps")
-    val glide = if (motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
+    val glide = if (!moving || motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
         infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "capsule_glide")
     val track = colors.textPrimary.copy(alpha = 0.12f)
     val aurora = colors.aurora
@@ -430,4 +479,21 @@ internal fun Modifier.capsuleDrop(drop: () -> Float): Modifier {
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
         }
     }
+}
+
+
+// 这里只是无新进度的业务超时，不改变任务生命周期。
+private const val INACTIVE_AFTER_MS = 30_000L
+
+@Composable
+internal fun rememberIdleCapsule(enabled: Boolean, identity: Any?, progress: Any?): Boolean {
+    val quiet = remember(identity) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(enabled, identity, progress) {
+        quiet.value = false
+        if (enabled) {
+            kotlinx.coroutines.delay(INACTIVE_AFTER_MS)
+            quiet.value = true
+        }
+    }
+    return quiet.value
 }

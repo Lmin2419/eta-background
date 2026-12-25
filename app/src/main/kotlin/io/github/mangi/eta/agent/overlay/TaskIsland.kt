@@ -6,11 +6,7 @@ import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -73,8 +69,6 @@ import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.theme.darkEtaColors
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -219,7 +213,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { androidx.compose.runtime.key(taskKey) { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) } },
+                { androidx.compose.runtime.key(taskKey, busy) { IslandTail(copy.tail, ink) } },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
@@ -330,9 +324,9 @@ internal fun TaskIsland(
     }
 }
 
-/** 右边：数字换了往上翻一格；没有数字时三个小点轮流亮，表示在动。 */
+/** 右边保留数字，没有数字时三点静止，只让左侧的圆环转。 */
 @Composable
-private fun IslandTail(text: String?, ink: Color, busy: Boolean) {
+private fun IslandTail(text: String?, ink: Color) {
     val motion = EtaTheme.motion
     AnimatedContent(text, contentKey = { it != null }, transitionSpec = {
         (slideInVertically(tween(motion.short, motion.micro)) { it / 2 } + fadeIn(tween(motion.short, motion.micro))) togetherWith
@@ -340,19 +334,16 @@ private fun IslandTail(text: String?, ink: Color, busy: Boolean) {
     }, contentAlignment = Alignment.Center, label = "island_tail") { shown ->
         if (shown != null) EtaRollingNumber(shown, color = ink, timer = ':' in shown,
             style = EtaTypography.tabular(EtaTypography.footnote).copy(fontWeight = FontWeight.SemiBold))
-        else IslandDots(ink, busy && !motion.reduceMotion)
+        else IslandDots(ink)
     }
 }
 
 @Composable
-private fun IslandDots(ink: Color, moving: Boolean) {
-    val phase = if (!moving) null else rememberInfiniteTransition(label = "island_dots").animateFloat(0f, 1f,
-        infiniteRepeatable(tween(EtaTheme.motion.pawPeriod, easing = LinearEasing)), label = "island_dots_phase")
+private fun IslandDots(ink: Color) {
     Canvas(Modifier.size(width = 17.dp, height = IslandPlan.RING_DP.dp)) {
         val radius = 1.75.dp.toPx()
         for (index in 0..2) {
-            val wave = phase?.let { (1f + cos(2 * PI * (it.value - index * 0.18f)).toFloat()) / 2 } ?: 0.4f
-            drawCircle(ink.copy(alpha = ink.alpha * (0.35f + 0.65f * wave)), radius,
+            drawCircle(ink.copy(alpha = ink.alpha * .61f), radius,
                 Offset(radius + (size.width - 2 * radius) * index / 2, size.height / 2))
         }
     }
@@ -364,11 +355,11 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
     val colors = EtaTheme.colors
     Row(
         Modifier.revealRow().fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
-            .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f).then(taskInk), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(copy.title, color = colors.textPrimary, style = EtaTypography.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).then(taskInk).pageText(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(copy.title, color = if (attention) colors.attentionText else colors.textPrimary, style = EtaTypography.headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (copy.detail != null) Text(copy.detail, color = if (attention) colors.attentionText else colors.textSecondary,
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

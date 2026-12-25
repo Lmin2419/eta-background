@@ -66,15 +66,19 @@ internal fun DesktopTaskCapsule(
 ) {
     val tuck by rememberUpdatedState(onTucked)
     LaunchedEffect(fullscreen) { tuck(fullscreen) }
+    if (tasks.isEmpty()) return
+    val stale = rememberIdleCapsule(!expanded && !fullscreen, tasks.first().id, tasks)
+    val dim = animateFloatAsState(if (stale) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_quiet")
+    val reduce = EtaTheme.motion.reduceMotion
     val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
     val label = desktopCapsuleLabel(tasks)
     if (island != null) {
         val resources = androidx.compose.ui.platform.LocalResources.current
         TaskIsland(island, remember(tasks, resources) { desktopIslandCopy(resources, tasks) }, expanded, attention = false,
             description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
-            ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph) },
+            ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, taskInk = Modifier, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
             Column {
                 CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
@@ -93,7 +97,14 @@ internal fun DesktopTaskCapsule(
             progress = { expansion.value },
             birth = { birth.value },
             modifier = Modifier
-                .graphicsLayer { alpha = 1f - gone.value; translationY = -12.dp.toPx() * gone.value }
+                .graphicsLayer {
+                    alpha = (1f - gone.value) * (1f - .22f * dim.value)
+                    if (!reduce) {
+                        scaleX = 1f - .08f * dim.value
+                        scaleY = scaleX
+                        translationY = -12.dp.toPx() * gone.value
+                    }
+                }
                 .capsuleDrop { drop.value }
                 .capsuleMargin()
                 .testTag(DESKTOP_CAPSULE_TAG)
@@ -101,7 +112,7 @@ internal fun DesktopTaskCapsule(
                 .capsuleSurface(attention = false) { expansion.value },
             header = { opened ->
                 CapsuleHeader(
-                    ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph) },
+                    ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded) },
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),
