@@ -108,18 +108,32 @@ class ChatBaselineProfile {
         check(device.wait(Until.gone(By.textStartsWith("Benchmark message ")), waitMs)) { "CHAT_STILL_VISIBLE" }
         check(device.wait(Until.hasObject(By.desc("Tasks")), waitMs)) { "HUB_NOT_READY" }
         device.waitForIdle()
+        // A wide workspace displays a permanent Settings link beside the hub. Remember
+        // exactly those nodes so the route title cannot be mistaken for the link on exit.
+        fun settingsBounds() = device.findObjects(By.text("Settings")).map { it.visibleBounds }
+        val hubLinks = settingsBounds()
+        val model = By.textContains("Default Model")
+        check(!device.hasObject(model)) { "SETTINGS_VISIBLE_BEFORE_OPEN" }
         open("Open sidebar", "DRAWER_MISSING")
         check(device.wait(Until.hasObject(By.desc("Close sidebar")), waitMs)) { "DRAWER_NOT_OPEN" }
         device.waitForIdle()
         open("Settings", "SETTINGS_MISSING")
         check(device.wait(Until.hasObject(By.text("Settings")), waitMs)) { "SETTINGS_NOT_OPEN" }
+        check(device.wait(Until.hasObject(model), waitMs)) { "SETTINGS_BODY_MISSING" }
         // Wait until the outgoing drawer is gone. The entering page title can already
         // be visible while the drawer is still handling system back.
         check(device.wait(Until.gone(By.desc("Close sidebar")), waitMs)) { "DRAWER_STILL_OPEN" }
+        device.waitForIdle()
+        check(settingsBounds().any { it !in hubLinks }) { "SETTINGS_TITLE_MISSING" }
         open("Back", "SETTINGS_BACK_MISSING")
-        check(device.wait(Until.gone(By.text("Settings")), waitMs)) { "SETTINGS_STILL_VISIBLE" }
+        check(device.wait(Until.gone(By.desc("Back")), waitMs)) { "SETTINGS_BACK_STILL_VISIBLE" }
+        check(device.wait(Until.gone(model), waitMs)) { "SETTINGS_BODY_STILL_VISIBLE" }
+        if (hubLinks.isEmpty()) {
+            check(device.wait(Until.gone(By.text("Settings")), waitMs)) { "SETTINGS_STILL_VISIBLE" }
+        }
         check(device.wait(Until.hasObject(By.desc("Open sidebar")), waitMs)) { "HUB_NOT_RESTORED" }
         device.waitForIdle()
+        check(settingsBounds() == hubLinks) { "SETTINGS_TITLE_OR_LINK_MISMATCH" }
         open("Tasks", "TASKS_MISSING")
         check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }
         device.waitForIdle()
