@@ -1575,7 +1575,6 @@
     <string name="desktop_approval_allow">允許一次</string>
     <string name="desktop_approval_reject">拒絕</string>
     <string name="desktop_attachments_unsupported">桌面會話暫只支援圖片附件</string>
-    <string name="desktop_failed">失敗：%1$s</string>
     <string name="desktop_retry_prompt">繼續</string>
     <string name="desktop_attachment">附件</string>
     <string name="desktop_image">圖片</string>
@@ -1732,7 +1731,6 @@
     <string name="desktop_error_busy">會話還在執行，先停止再操作</string>
     <string name="desktop_error_not_live">這個會話在電腦上沒有執行，請到電腦上回答</string>
     <string name="desktop_error_old_plugin">電腦上的外掛版本太舊，不支援這個操作。請更新 dsh-bridge 並重新啟動 DSH。</string>
-    <string name="desktop_error_internal">電腦端沒能完成這個操作（可能是外掛和 DSH 版本不相符）：%1$s</string>
     <string name="desktop_error_offline">未連接到電腦</string>
     <string name="desktop_diag_dsh">DSH %1$s</string>
     <string name="desktop_diag_dsh_legacy">DSH（版本未知，舊版介面）</string>
