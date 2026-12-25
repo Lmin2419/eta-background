@@ -78,7 +78,7 @@ internal val LocalHomeDraft = staticCompositionLocalOf<HomeDraftRelay?> { null }
 internal val LocalArrivingDraft = staticCompositionLocalOf<HomeDraftRelay?> { null }
 
 @Composable
-internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, keys: Modifier, maxLines: Int, send: () -> Unit) {
+internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, modifier: Modifier, maxLines: Int, send: () -> Unit) {
     DisposableEffect(relay, this) {
         if (home) relay.home = this@Anchor else relay.chat = this@Anchor
         onDispose {
@@ -87,7 +87,7 @@ internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, keys: Modif
         }
     }
     SideEffect {
-        this.keys = keys
+        this.keys = modifier
         lines = maxLines
         submit = send
     }
