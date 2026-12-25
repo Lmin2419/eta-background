@@ -18,6 +18,7 @@ internal class ScreenReview {
     }
 
     private val words = mutableMapOf<String, Int>()
+    private var choice = JSONObject()
     private var pending = "observe"
     private var target = -1
     private var x = -1
@@ -28,6 +29,11 @@ internal class ScreenReview {
 
     fun decide(act: ScreenAct, index: Int?, snapshot: JSONArray?) {
         nodes = snapshot ?: JSONArray()
+        choice = JSONObject().apply {
+            if (act is ScreenAct.Point && HandBackLabels.matches(act.name)) put("confirmation", true)
+            if (act is ScreenAct.Turn) put("on", act.on)
+            if (act is ScreenAct.Scroll) put("direction", act.direction)
+        }
         target = index ?: -1
         x = (act as? ScreenAct.Point)?.x ?: -1
         y = (act as? ScreenAct.Point)?.y ?: -1
@@ -88,17 +94,22 @@ internal class ScreenReview {
             }
             view.put(JSONObject().put("i", n.optInt("index", i)).put("kind", kind)
                 .put("box", JSONArray(bounds)).put("click", n.optBoolean("clickable") && n.optBoolean("enabled", true))
-                .put("text", token).put("class", category).put("length", text.length))
+                .put("text", token).put("class", category).put("length", text.length).apply {
+                    if (n.optBoolean("long_clickable")) put("long_click", true)
+                    if (n.has("checked")) put("checked", n.optBoolean("checked"))
+                    if (!n.optBoolean("editable") && HandBackLabels.matches(text)) put("confirmation", true)
+                })
         }
         return view
     }
 
     fun result(code: String, ms: Long) {
         if (steps.length() >= 48) return
-        steps.put(JSONObject().put("decision", pending).put("why", rationale).put("target", target)
+        steps.put(choice.put("decision", pending).put("why", rationale).put("target", target)
             .put("x", x).put("y", y).put("calls", JSONArray(calls)).put("ms", ms.coerceAtLeast(0))
             .put("result", code).put("nodes", project(nodes)))
         nodes = JSONArray()
+        choice = JSONObject()
         calls.clear()
     }
 

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Offline review of a bounded Eta task export. Never contact a device or execute text."""
 import json
+import os
 import pathlib
+import subprocess
+import tempfile
 import re
 import sys
 
@@ -65,13 +68,36 @@ def replay(data):
     return len(task["steps"]), "DONE"
 
 
+def decide(data):
+    """Use only a bounded copy. Never pass a filename or tool arguments from JSON to the shell."""
+    task = decode(data)
+    root = pathlib.Path(__file__).resolve().parents[2]
+    report = root / "app/build/reports/decision-replay38.txt"
+    with tempfile.TemporaryDirectory() as directory:
+        sample = pathlib.Path(directory) / "review.json"
+        sample.write_text(json.dumps(task, ensure_ascii=False), encoding="utf-8")
+        report.unlink(missing_ok=True)
+        result = subprocess.run(
+            ["bash", "gradlew", "--offline", ":app:testDebugUnitTest", "--tests",
+             "io.github.mangi.eta.agent.operate.DecisionReplay38Test.suppliedReviewOrLocalSample"],
+            cwd=root, env=dict(os.environ, ETA_REVIEW_SAMPLE=str(sample)), check=False,
+        )
+        if result.returncode or not report.is_file():
+            sys.exit("Replay unavailable. Build the offline Android unit test environment first.")
+        print(report.read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     try:
-        require(len(sys.argv) == 2)
-        path = pathlib.Path(sys.argv[1])
+        rerun = len(sys.argv) == 3 and sys.argv[1] == "--decide"
+        require(len(sys.argv) == 2 or rerun)
+        path = pathlib.Path(sys.argv[-1])
         require(path.is_file() and not path.is_symlink())
         with path.open("rb") as source:
-            result = replay(source.read(LIMIT + 1))
+            data = source.read(LIMIT + 1)
+        result = replay(data)
         print("step=%d stop=%s" % result)
+        if rerun:
+            decide(data)
     except (OSError, ValueError, TypeError, KeyError, RecursionError, OverflowError):
         sys.exit("Invalid or unsupported review")
