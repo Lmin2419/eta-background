@@ -139,7 +139,10 @@ internal enum class ComposerButtonTone { Primary, Plain, Disabled }
  * 没事可做时只有图标；能发、能停时黑色圆底弹出来；按下缩一点，按住说话时反过来长大。
  */
 @Composable
-internal fun ComposerButtonFace(icon: ImageVector, tone: ComposerButtonTone, pressed: Boolean = false, held: Boolean = false) {
+internal fun ComposerButtonFace(
+    icon: ImageVector, tone: ComposerButtonTone, pressed: Boolean = false, held: Boolean = false,
+    singleContour: Boolean = false,
+) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
     val fill by animateColorAsState(when (tone) {
@@ -160,7 +163,7 @@ internal fun ComposerButtonFace(icon: ImageVector, tone: ComposerButtonTone, pre
     Box(Modifier.requiredSize(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }, contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().graphicsLayer { scaleX = disc; scaleY = disc }.background(fill, CircleShape))
         if (icon == EtaSymbols.Mic || icon == EtaSymbols.Stop || icon == EtaSymbols.ArrowUpward) {
-            ComposerActionInk(icon, tint)
+            ComposerActionInk(icon, tint, singleContour)
         } else AnimatedContent(icon, transitionSpec = {
             if (motion.reduceMotion) fadeIn(tween(motion.micro)) togetherWith fadeOut(tween(motion.micro))
             else (fadeIn(tween(motion.short)) + scaleIn(motion.pop(), initialScale = 0.5f)) togetherWith
@@ -173,7 +176,7 @@ internal fun ComposerButtonFace(icon: ImageVector, tone: ComposerButtonTone, pre
 
 /** 话筒沿用原轮廓变化，箭头和停止方块同向移动。反向时从当前进度接着走。 */
 @Composable
-private fun ComposerActionInk(icon: ImageVector, tint: Color) {
+private fun ComposerActionInk(icon: ImageVector, tint: Color, singleContour: Boolean) {
     val motion = EtaTheme.motion
     val target = when (icon) {
         EtaSymbols.Mic -> -1f
@@ -190,6 +193,12 @@ private fun ComposerActionInk(icon: ImageVector, tint: Color) {
         val toMic = target < 0f || phase.value < 0f
         phase.animateTo(target, if (toMic) motion.calm()
             else tween(EtaMotion.SendSwitchMillis, easing = LinearEasing))
+    }
+    if (singleContour) {
+        // The voice panel is simultaneously growing. Keep its real button legible
+        // as one centered morph; the phase/callback is still the same current action.
+        ActionStroke(StrokeKind.Composer, tint, Modifier.size(22.dp), null) { phase.value }
+        return
     }
     // 控制在 40dp 圆底内，移动半径加半个图标的距离，终点完全离开可见区。
     Box(Modifier.requiredSize(40.dp).clip(CircleShape), contentAlignment = Alignment.Center) {

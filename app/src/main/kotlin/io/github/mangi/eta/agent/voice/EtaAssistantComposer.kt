@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -278,6 +279,7 @@ private fun AssistantTrailingButton(
     Box(
         modifier = modifier
             .size(48.dp)
+            .testTag("voice-primary-action")
             // 手势检测不产生无障碍动作；读屏用户只需要点击语义，按住说话依赖触摸时长不适合读屏。
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -323,6 +325,7 @@ private fun AssistantTrailingButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        ComposerButtonFace(action.icon, if (enabled) ComposerButtonTone.Primary else ComposerButtonTone.Disabled, pressed, held)
+        ComposerButtonFace(action.icon, if (enabled) ComposerButtonTone.Primary else ComposerButtonTone.Disabled,
+            pressed, held, singleContour = true)
     }
 }

@@ -151,8 +151,8 @@ class LibraryScenes39Test {
                         var clickable = node
                         while (clickable.config.getOrNull(SemanticsActions.OnClick) == null)
                             clickable = clickable.parent ?: error("No $label click action")
-                        assertTrue("$label touch width", clickable.boundsInRoot.width >= 44f)
-                        assertTrue("$label touch height", clickable.boundsInRoot.height >= 44f)
+                        assertTrue("$label touch width; bounds=${clickable.boundsInRoot}", clickable.boundsInRoot.width >= 44f)
+                        assertTrue("$label touch height; bounds=${clickable.boundsInRoot}", clickable.boundsInRoot.height >= 44f)
                     }
                     assertTrue(nodes.any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "A · 20" } })
                     if (layout == LibraryLayout.Gallery && scale == 1f)
