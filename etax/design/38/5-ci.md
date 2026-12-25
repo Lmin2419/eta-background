@@ -13,3 +13,8 @@
 - [从最近任务提起已有窗口](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java#2906) 还会走 [ActivityStarter](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/ActivityStarter.java#1633) 的 restart 通知。普通新 Intent 投给顶层也能走此分支，单凭它接管会误把后台内容挪上主屏。
 - 在已有监听器分开记当前任务的 raise 和 restart，后者限同一后台屏，只记任务号、屏号、主屏桌面或最近任务类型和布尔量。逐次点击比较两种回调计数。接管路径未接入 restart。仍要求本次产生新接管记录、原任务到主屏、原画面状态保留。
 - 用假日志核对同名数字前缀、错屏、普通 restart、raise、忙时忽略、真实接管分别计数，额外文本和非法类型未入回执。未编译，尚未取得新回调云端证据，06 未通过。
+
+## shell 作业取插件时的 429
+
+- [bb539cc 的 shell](https://github.com/Lmin2419/eta-background/actions/runs/51759157844/job/160010085720) 在 Build debug 解析 classpath 时访问 Maven Central 的 KSP 2.3.15 标记 POM，HEAD 返回 429，后续仓库禁用。尚未启动模拟器，不能把这次失败计入 06 的样本。
+- 模拟器的 pluginManagement 已经有相同 KSP 组镜像，buildscript 的同一镜像却只允许 Kotlin。给 buildscript 也纳入 com.google.devtools.ksp，原有仓库、版本、验证规则都保留。该 POM 在镜像 HEAD 200，GET 的 SHA-256 与 gradle/verification-metadata.xml:336 完全一致。YAML 和步骤 bash -n 检查通过。镜像也可能限流，待新云端结果确认。

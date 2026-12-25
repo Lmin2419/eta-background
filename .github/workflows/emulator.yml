@@ -73,6 +73,8 @@ jobs:
                   url = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
                   content {
                       includeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?")
+                      // buildscript resolves the marker again on its own classpath.
+                      includeGroup("com.google.devtools.ksp")
                   }
               }
           }
