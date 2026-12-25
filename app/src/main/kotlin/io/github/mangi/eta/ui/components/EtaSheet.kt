@@ -30,7 +30,9 @@ import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.coui.*
 import io.github.mangi.eta.ui.theme.EtaTheme
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -60,7 +62,6 @@ internal fun EtaSheet(
     scrollContent: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val locals = currentCompositionLocalContext
     var expanded by rememberSaveable(show) { mutableStateOf(initiallyExpanded) }
     val windowSize = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current
@@ -75,20 +76,57 @@ internal fun EtaSheet(
     val dismiss = { if (allowDismiss) onDismissRequest?.invoke(); Unit }
     val resize = stringResource(if (expanded) R.string.hig_sheet_half else R.string.hig_sheet_expand)
     val closeLabel = stringResource(R.string.action_close)
-    val backdrop = etaOverlayBackdrop()
+    val frameHeight = remember { mutableIntStateOf(1) }
+    val extra = if (expanded) 0f else with(density) { 8.dp.toPx() }
     val pull = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(show) { if (show) pull.floatValue = 0f }
     val scroll = rememberScrollState()
     val bodyScroll = remember(show) { SheetBodyScroll() }
     val rebound = androidx.compose.animation.core.animateFloatAsState(
-        pull.floatValue, if (pull.floatValue > 0f) snap() else motion.calm(), label = "sheetDrag",
+        pull.floatValue, if (pull.floatValue != 0f) snap() else motion.calm(), label = "sheetDrag",
     )
     val currentDismiss by rememberUpdatedState(dismiss)
-    GlassBottomSheet(show = show, onDismissRequest = dismiss, onDismissFinished = onDismissFinished,
-        backdrop = backdrop, title = null, allowDismiss = allowDismiss,
-        enableNestedScroll = enableNestedScroll, renderInRootScaffold = renderInRootScaffold,
-        containerColor = EtaTheme.colors.surfaceRaised, progressiveBlur = backdrop != null,
-        stroke = null, cornerRadius = radius,
-        modifier = modifier.padding(horizontal = if (expanded) 0.dp else 8.dp)
+    val latestShow by rememberUpdatedState(show)
+    // If the caller vetoes dismissal, settle after the next frame. Otherwise keep the
+    // release position while the shared progress takes the sheet off-screen.
+    val releasing = remember { mutableStateOf(false) }
+    LaunchedEffect(releasing.value, show) {
+        if (releasing.value && show) {
+            withFrameNanos { }
+            if (latestShow) pull.floatValue = 0f
+        }
+        releasing.value = false
+    }
+    val nested = remember(enableNestedScroll, allowDismiss, density, motion) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || available.y >= 0f) return Offset.Zero
+                val take = minOf(pull.floatValue.coerceAtLeast(0f), -available.y)
+                pull.floatValue -= take
+                return Offset(0f, -take)
+            }
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source != NestedScrollSource.UserInput || !enableNestedScroll || !allowDismiss ||
+                    motion.reduceMotion || available.y <= 0f || consumed.y != 0f) return Offset.Zero
+                pull.floatValue = (pull.floatValue + available.y).coerceAtMost(frameHeight.intValue.toFloat())
+                return Offset(0f, available.y)
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pull.floatValue <= 0f) return Velocity.Zero
+                if (sheetDismiss(pull.floatValue, frameHeight.intValue, available.y / density.density)) {
+                    releasing.value = true
+                    currentDismiss()
+                } else pull.floatValue = 0f
+                return Velocity(0f, available.y)
+            }
+        }
+    }
+    val drag = { if (pull.floatValue != 0f) pull.floatValue else rebound.value }
+    EtaModal(show, allowDismiss, dismiss, onDismissFinished, centered = false, renderInRoot = renderInRootScaffold,
+        pull = { drag() / (frameHeight.intValue + extra) }) { progress, opening ->
+        Column(modifier.widthIn(max = 600.dp).fillMaxWidth().padding(horizontal = if (expanded) 0.dp else 8.dp)
             .padding(bottom = if (expanded) 0.dp else 8.dp)
             .then(if (motion.reduceMotion || WindowInsets.ime.getBottom(density) > 0) Modifier else Modifier.animateContentSize(motion.calm()))
             // 2026-12-09：原来固定半屏高，内容高过半屏就被截掉又不能滚（新会话的工作模式、模型列表拉不到底）。
@@ -97,6 +135,8 @@ internal fun EtaSheet(
                 title?.let { paneTitle = it }
                 customActions = listOf(CustomAccessibilityAction(resize) { expanded = !expanded; true })
             }
+            .onSizeChanged { frameHeight.intValue = it.height.coerceAtLeast(1) }
+            .nestedScroll(nested)
             .pointerInput(allowDismiss, expanded, motion.reduceMotion) {
                 // Claim vertical drags on the handle only; fields, lists and header buttons keep their gestures.
                 try { awaitEachGesture {
@@ -115,25 +155,39 @@ internal fun EtaSheet(
                         tracker.addPosition(change.uptimeMillis, change.position)
                         if (!dragging && kotlin.math.abs(dy) > viewConfiguration.touchSlop) dragging = true
                         if (dragging) {
-                            if (allowDismiss && !motion.reduceMotion) pull.floatValue = dy.coerceIn(0f, size.height * .7f)
+                            if (allowDismiss && !motion.reduceMotion) {
+                                val limit = 24.dp.toPx()
+                                pull.floatValue = if (dy < 0f && !expanded) dy * limit / (limit - dy)
+                                    else dy.coerceIn(0f, size.height.toFloat())
+                            }
                             change.consume()
                         }
                     } while (change.pressed)
-                    pull.floatValue = 0f
                     if (dragging) {
                         val speed = tracker.calculateVelocity().y
                         when {
                             dy < -viewConfiguration.touchSlop && (dy < -48.dp.toPx() || speed < -600.dp.toPx()) -> expanded = true
-                            allowDismiss && dy > viewConfiguration.touchSlop && speed >= 0f && (dy > size.height * .25f || speed > 800.dp.toPx()) -> currentDismiss()
+                            allowDismiss && dy > viewConfiguration.touchSlop && sheetDismiss(dy, size.height, speed / density.density) -> {
+                                releasing.value = true
+                                currentDismiss()
+                            }
                             expanded && dy > 48.dp.toPx() -> expanded = false
                         }
                     }
-                } } finally { pull.floatValue = 0f }
-            }.graphicsLayer { translationY = if (pull.floatValue > 0f) pull.floatValue else rebound.value }
-            .etaElevation(EtaElevation.E2, shape).clip(shape),
-        outsideMargin = DpSize(0.dp, 0.dp), insideMargin = insideMargin,
-        // 整个头部一行放进起始槽（占满宽度），标题和两侧按钮自己排，长标题不会压到按钮上。
-        startAction = {
+                    if (!releasing.value) pull.floatValue = 0f
+                } } finally { if (latestShow) pull.floatValue = 0f }
+            }.graphicsLayer {
+                val offset = if (expanded) 0f else 8.dp.toPx()
+                translationY = (1f - progress()) * (size.height + offset) + drag().coerceAtMost(0f)
+            }
+            .etaElevation(EtaElevation.E2, shape).clip(shape)
+            .background(EtaTheme.colors.surfaceRaised)
+            .pointerInput(Unit) { detectTapGestures {} }
+            .padding(horizontal = insideMargin.width)
+            .padding(bottom = insideMargin.height)) {
+            Box(Modifier.fillMaxWidth().height(24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Spacer(Modifier.size(40.dp, 4.dp).background(EtaTheme.colors.outlineStrong, EtaTheme.shapes.radiusFull))
+            }
             val spec = sink.spec
             val start: (@Composable () -> Unit)? = startAction ?: spec?.let { action ->
                 { EtaSheetTextAction(action.cancelText, { sink.onCancel() }, enabled = action.cancelEnabled) }
@@ -144,17 +198,15 @@ internal fun EtaSheet(
             } ?: if (closeText != "" && allowDismiss) {
                 { EtaSheetCloseButton(closeText ?: closeLabel, dismiss) }
             } else null
-            // 头部画在根容器里，和内容一样带上调用处的主题（外观设成深色而外层还是浅色时，标题不会变成深字压深底）。
-            CompositionLocalProvider(locals) { EtaSheetHeader(title, start, end) }
-        },
-    ) { header ->
-        CompositionLocalProvider(locals) {
-            Column(Modifier.fillMaxWidth().then(if (expanded) Modifier.fillMaxHeight() else Modifier).padding(header)) {
+            Box(Modifier.graphicsLayer { alpha = motion.capsuleBody(opening()) }) { EtaSheetHeader(title, start, end) }
+            Column(Modifier.fillMaxWidth().weight(1f, fill = expanded).padding(top = insideMargin.height)
+                .graphicsLayer { alpha = motion.capsuleBody(opening() - (1f - opening()) * .4f) }) {
                 summary?.let {
                     top.yukonga.miuix.kmp.basic.Text(it, Modifier.fillMaxWidth().padding(bottom = 8.dp), style = EtaTheme.type.subhead,
                         color = EtaTheme.colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
                 Column(Modifier.fillMaxWidth().weight(1f, fill = expanded)
+                    .graphicsLayer { alpha = motion.capsuleBody(opening() - (1f - opening())) }
                     .etaSheetFog(EtaTheme.colors.surfaceRaised) {
                         if (scrollContent) scroll.canScrollBackward else bodyScroll.pastTop
                     }
@@ -254,3 +306,6 @@ private class SheetBodyScroll : NestedScrollConnection {
         return Offset.Zero
     }
 }
+
+internal fun sheetDismiss(dy: Float, height: Int, speedDp: Float) =
+    speedDp > 600f || dy > height / 2f && speedDp > -600f

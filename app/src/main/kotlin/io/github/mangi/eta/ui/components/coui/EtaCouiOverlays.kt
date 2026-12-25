@@ -2,6 +2,9 @@ package io.github.mangi.eta.ui.components.coui
 
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.etaElevation
@@ -78,7 +81,6 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -535,13 +537,13 @@ internal fun EtaDialogButtons(sink: EtaDialogActionSink, closeText: String?, onC
 private fun EtaDialogHeader(
     title: String?,
     summary: String?,
-    summaryColor: Color = MiuixTheme.colorScheme.onSurfaceSecondary,
+    summaryColor: Color = EtaTheme.colors.textSecondary,
 ) {
     if (title != null) {
         Text(
             title, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp).semantics { heading() },
             style = EtaTheme.type.dialogTitle, textAlign = TextAlign.Center,
-            color = MiuixTheme.colorScheme.onBackground,
+            color = EtaTheme.colors.textPrimary,
         )
     }
     if (summary != null) {
@@ -556,7 +558,7 @@ private fun EtaDialogHeader(
 internal val EtaDialogCenteredMinHeight = 560.dp
 
 /**
- * 玻璃对话框：居中小框（手机上也居中、缩放淡入），背后的页面透过液态玻璃；标题、说明、内容，底部按钮行。
+ * 居中小框，标题、说明、内容，底部按钮行。
  * 内容里的 MiuixDialogActions 会变成底部按钮；没有声明按钮时底部是「关闭」。
  */
 @Composable
@@ -577,41 +579,42 @@ internal fun EtaCouiDialog(
     val locals = currentCompositionLocalContext
     val sink = remember { EtaDialogActionSink() }
     WarnIfNoHost(show, "dialog")
-    // 居中小框最高只到窗口的 2/3。矮窗口（小折叠外屏约 400dp 高、横屏手机）里 2/3 放不下标题、内容和按钮，
-    // 改成贴底弹出，可用到状态栏下面。
+    // 矮窗口里靠下排列，内容与操作行共享扣除系统边距后的高度。
     val tall = with(androidx.compose.ui.platform.LocalDensity.current) {
         androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() >= EtaDialogCenteredMinHeight
     }
     val motion = EtaTheme.motion
-    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(show, motion) { reveal.animateTo(if (show) 1f else 0f, motion.calm()) }
-    GlassDialog(
-        show = show,
-        onDismissRequest = { if (dismissible) onDismissRequest() },
-        backdrop = etaOverlayBackdrop(),
-        modifier = modifier.graphicsLayer {
-            val p = reveal.value
-            scaleX = motion.panelScale(p, show)
-            scaleY = scaleX
-            alpha = motion.panelAlpha(p)
-        }.etaElevation(EtaElevation.E2, EtaShapes.radiusXl).semantics { title?.let { paneTitle = it } },
-        largeScreen = tall,
-        insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),
-        stroke = null, cornerRadius = EtaShapes.xl, containerColor = EtaTheme.colors.surfaceRaised,
-        onDismissFinished = onDismissFinished,
-    ) {
-        EtaDialogHeader(title, message)
-        CallSiteContent(locals) {
-            Column(Modifier.fillMaxWidth()) {
-                CompositionLocalProvider(LocalEtaDialogActionSink provides sink) {
-                    // 内容按列排布；限制最大高度，里面的列表可以自己滚动。按钮行先量、内容分剩下的高度：
-                    // 窗口矮时内容被压短（列表自己滚），按钮不会被挤出框外。
-                    Column(
-                        Modifier.fillMaxWidth().weight(1f, fill = false)
-                            .then(if (maxContentHeight != Dp.Unspecified) Modifier.heightIn(max = maxContentHeight) else Modifier),
-                    ) { content() }
+    EtaModal(show, dismissible, onDismissRequest, onDismissFinished, centered = tall) { progress, _ ->
+        Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 16.dp).then(modifier)
+                .widthIn(max = 420.dp).fillMaxWidth()
+                .graphicsLayer {
+                    val p = progress()
+                    scaleX = motion.panelScale(p, true)
+                    scaleY = scaleX
+                    alpha = motion.panelAlpha(p)
                 }
-                EtaDialogButtons(sink, closeText, onDismissRequest, dismissible)
+                .etaElevation(EtaElevation.E2, EtaShapes.radiusXl)
+                .clip(EtaShapes.radiusXl)
+                .background(EtaTheme.colors.surfaceRaised)
+                .pointerInput(Unit) { detectTapGestures {} }
+                .semantics { title?.let { paneTitle = it } }
+                .padding(horizontal = contentPadding, vertical = EtaGlassTokens.DialogInsideVertical)
+                .graphicsLayer { alpha = motion.panelInk(progress()) },
+        ) {
+            EtaDialogHeader(title, message)
+            CallSiteContent(locals) {
+                Column(Modifier.fillMaxWidth()) {
+                    CompositionLocalProvider(LocalEtaDialogActionSink provides sink) {
+                        // 内容按列排布；限制最大高度，里面的列表可以自己滚动。按钮行先量、内容分剩下的高度：
+                        // 窗口矮时内容被压短（列表自己滚），按钮不会被挤出框外。
+                        Column(
+                            Modifier.fillMaxWidth().weight(1f, fill = false)
+                                .then(if (maxContentHeight != Dp.Unspecified) Modifier.heightIn(max = maxContentHeight) else Modifier),
+                        ) { content() }
+                    }
+                    EtaDialogButtons(sink, closeText, onDismissRequest, dismissible)
+                }
             }
         }
     }

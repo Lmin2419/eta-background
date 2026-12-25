@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.mangi.eta.ui.components.EtaOverlayBackHandler
 import io.github.mangi.eta.ui.components.glass.EtaGlassTokens
-import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlin.math.max
 import kotlin.math.min
@@ -119,7 +118,7 @@ internal fun EtaMenuPanel(
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow().round() }
-            .drawBehind { if (dim) drawRect(colors.scrim.copy(alpha = 1f), alpha = EtaMotion.ScrimAlpha * fraction()) }
+            .drawBehind { if (dim) drawRect(colors.scrim.modalScrim(fraction())) }
             // 收起动画期间不再拦触摸，点按直接落到背后的页面。
             .then(if (show && replay == null) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
     ) {
