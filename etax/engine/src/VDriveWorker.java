@@ -3015,6 +3015,21 @@ class VDriveWorker implements VDrive.Worker {
         } catch (Throwable error) { log("recents tap listener cleanup: " + error.getClass().getSimpleName()); }
     }
 
+    // Android 16 can omit the raise when this is already the top task on its display.
+    // This callback also covers START_DELIVERED_TO_TOP. It must never initiate a handoff.
+    void observeRestartAttempt(Object info, int taskId, boolean home, boolean cleared, boolean visible) {
+        if (retired || taskId <= 0 || taskId != launchedTaskId) return;
+        final int reported = readInt(info.getClass(), info, "displayId");
+        if (reported <= 0 || reported != displayId) return;
+        final boolean busy = selfRaiseRunning || !selfRaiseQuiet(SystemClock.elapsedRealtime());
+        work.post(() -> {
+            if (retired || takenOver || current == null || taskId != launchedTaskId || reported != displayId) return;
+            log("event=recents_restart_signal task=" + taskId + " display=" + reported + " busy=" + busy
+                    + " primaryType=" + visibleLauncherType() + " home=" + home
+                    + " cleared=" + cleared + " visible=" + visible);
+        });
+    }
+
     /** Binder thread: the system raised a task. Decide on the work thread, where commands also run. */
     void onTaskRaised(Object info, int taskId) {
         if (retired || taskId <= 0) return;
@@ -3023,6 +3038,10 @@ class VDriveWorker implements VDrive.Worker {
         final boolean engineBusy = selfRaiseRunning || !selfRaiseQuiet(at);
         final int reportedDisplay = info == null ? -1 : readInt(info.getClass(), info, "displayId");
         work.post(() -> {
+            if (!retired && taskId == launchedTaskId && displayId > 0) {
+                log("event=recents_raise_signal task=" + taskId + " display=" + reportedDisplay
+                        + " busy=" + engineBusy);
+            }
             try { recentsTap(taskId, reportedDisplay, at, engineBusy); }
             catch (Throwable error) { log("recents tap: " + error); }
         });
@@ -3064,20 +3083,22 @@ class VDriveWorker implements VDrive.Worker {
     }
 
     /** Home or Recents is visible on the main screen (where a Recents card tap starts). */
-    boolean mainScreenShowsLauncher() {
+    boolean mainScreenShowsLauncher() { return visibleLauncherType() > 0; }
+
+    private int visibleLauncherType() {
         try {
             List<?> tasks = rootTasksSnapshot();
-            if (tasks == null) return false;
+            if (tasks == null) return -1;
             for (Object ti : tasks) {
                 if (readInt(ti.getClass(), ti, "displayId") != Display.DEFAULT_DISPLAY) continue;
                 int type = activityTypeOf(ti);
                 if (type != 2 && type != 3) continue;   // WindowConfiguration.ACTIVITY_TYPE_HOME / _RECENTS
                 Object visible = readField(ti, "visible");
                 if (visible == null) visible = readField(ti, "isVisible");
-                if (!(visible instanceof Boolean) || (Boolean) visible) return true;
+                if (!(visible instanceof Boolean) || (Boolean) visible) return type;
             }
         } catch (Throwable ignored) { }
-        return false;
+        return -1;
     }
 
     int activityTypeOf(Object taskInfo) {

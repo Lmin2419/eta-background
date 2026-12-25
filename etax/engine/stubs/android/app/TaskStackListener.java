@@ -10,4 +10,7 @@ public abstract class TaskStackListener extends android.os.Binder {
     public void onTaskMovedToFront(ActivityManager.RunningTaskInfo taskInfo) throws android.os.RemoteException { }
 
     public void onTaskMovedToFront(int taskId) throws android.os.RemoteException { }
+
+    public void onActivityRestartAttempt(ActivityManager.RunningTaskInfo task, boolean homeTaskVisible,
+            boolean clearedTask, boolean wasVisible) throws android.os.RemoteException { }
 }

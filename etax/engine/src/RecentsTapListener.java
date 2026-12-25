@@ -17,6 +17,15 @@ final class RecentsTapListener extends android.app.TaskStackListener {
         if (w != null && info != null) w.onTaskRaised(info, info.taskId);
     }
 
+    /** Existing-task launches include ordinary new intents. Keep these separate from actual raises. */
+    @Override
+    public void onActivityRestartAttempt(ActivityManager.RunningTaskInfo info, boolean homeTaskVisible,
+            boolean clearedTask, boolean wasVisible) {
+        VDriveWorker w = worker.get();
+        if (w != null && info != null)
+            w.observeRestartAttempt(info, info.taskId, homeTaskVisible, clearedTask, wasVisible);
+    }
+
     /** Older frameworks only call this form. */
     @Override
     public void onTaskMovedToFront(int taskId) {

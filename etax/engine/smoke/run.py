@@ -406,7 +406,9 @@ class Smoke:
     def recents_counts(self, task, display):
         log = self.shell("cat", LOG)
         return (len(re.findall(rf"\bevent=recents_takeover task={task} from={display}\b", log)),
-                len(re.findall(rf"\bevent=recents_raise_ignored task={task}\b", log)))
+                len(re.findall(rf"\bevent=recents_raise_ignored task={task}\b", log)),
+                len(re.findall(rf"\bevent=recents_raise_signal task={task}\b", log)),
+                len(re.findall(rf"\bevent=recents_restart_signal task={task} display={display}\b", log)))
 
     def task_signals(self, task):
         # Count events after the tap only. A task id can coincide with a user/display id.
@@ -439,7 +441,8 @@ class Smoke:
         self.main_frame(f"06-after-{attempt}")
         self.record(f"06-task after tap main={self.resumed_fixture_task(0)} hidden={self.resumed_fixture_task(display)}")
         self.record(f"06-recents tap {attempt} x={card[0]} y={card[1]} task={task} "
-                    f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]}")
+                    f"takeover={before[0]}->{after[0]} ignored={before[1]}->{after[1]} "
+                    f"raised={before[2]}->{after[2]} restarted={before[3]}->{after[3]}")
 
     def exercise(self):
         self.install()
@@ -560,6 +563,8 @@ class Smoke:
                 lines.append("input=release_failed")
             if event:
                 fields = re.findall(r"\b(?:task|display|from|to|parked|busy|sinceSelf)=(?:-?\d+|true|false)\b", line)
+                if event[1] == "recents_restart_signal":
+                    fields += re.findall(r"\bprimaryType=(?:-1|2|3)\b|\b(?:home|cleared|visible)=(?:true|false)\b", line)
                 if "reason=main_screen_in_app" in line:
                     fields.append("reason=main_screen_in_app")
                 lines.append(" ".join([event.group(), *fields]))
