@@ -222,12 +222,24 @@ PYTHON
     adb install -r -t app/build/outputs/apk/androidTest/debug/*.apk
     driver verify
     mv "$report/verify.txt" "$report/after-upgrade.txt"
+    # Instrumentation.finish reports OK before its MainActivity necessarily exits.
+    # Do not deliver the launch to that dying activity or kill a replacement process.
+    stage wait-for-verify-exit
+    for n in {1..50}; do
+      # Handle pidof's "no match" on the device. Transport failures must still fail.
+      active=$(adb shell "pidof '$pkg' || test \$? -eq 1" | tr -d '\r')
+      [[ -z "$active" ]] && break
+      sleep 0.2
+    done
+    if [[ -n "$active" ]]; then stage verify-still-running; exit 1; fi
     stage process-loss
-    adb shell am start -W -n "$component"
-    sleep 2
-    adb shell input keyevent HOME
+    adb shell am start -W -n "$component" | tee "$report/loss-start.txt"
+    grep -Eq '^LaunchState: COLD[[:space:]]*$' "$report/loss-start.txt"
     previous=$(adb shell pidof "$pkg" | tr -d '\r')
     [[ "$previous" =~ ^[1-9][0-9]*$ ]]
+    sleep 2
+    adb shell input keyevent HOME
+    [[ "$(adb shell pidof "$pkg" | tr -d '\r')" == "$previous" ]]
     # Only the debug app on this disposable device. am kill skips foreground services.
     name=$(adb exec-out run-as "$pkg" cat "/proc/$previous/cmdline" | tr '\000' '\n' | sed -n '1p')
     [[ "$name" == "$pkg" && "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
