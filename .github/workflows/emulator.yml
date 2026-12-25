@@ -34,9 +34,20 @@ jobs:
           shell-tools: 'false'
       - name: Resolve current and benchmark dependencies
         run: |
+          bash etax/tools/ci39/prewarm.sh
           bash etax/tools/ci39/prewarm.sh -Peta.benchmark=true
           bash etax/embed_engine.sh
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -Peta.benchmark=true :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBenchmark :macrobenchmark:assembleBenchmark
+      - name: Compile dependency-bearing debug tasks sequentially
+        run: |
+          # Keep the known successful Etax compiler memory budget, and avoid
+          # scheduling debug, instrumentation and benchmark variants together.
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:assembleDebug
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:assembleDebugAndroidTest
+      - name: Compile benchmark dependencies separately
+        if: contains(fromJSON(needs.select.outputs.suites), 'profile')
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -Peta.benchmark=true :app:assembleBenchmark
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" -Peta.benchmark=true :macrobenchmark:assembleBenchmark
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         if: contains(fromJSON(needs.select.outputs.suites), 'recovery')
         with:
@@ -52,7 +63,8 @@ jobs:
           mkdir -p app/src/androidTest/kotlin/io/github/mangi/eta
           cp ../app/src/androidTest/AndroidManifest.xml app/src/androidTest/
           cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
-          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:assembleDebug
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:assembleDebugAndroidTest
       - name: Pack dependency cache
         run: bash etax/tools/ci39/dependency_cache.sh pack
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
