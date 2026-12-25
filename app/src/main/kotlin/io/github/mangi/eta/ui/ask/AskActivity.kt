@@ -89,6 +89,7 @@ class AskActivity : ComponentActivity() {
         var answer by rememberSaveable { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var replace by rememberSaveable { mutableStateOf(false) }
+        var failed by rememberSaveable { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         fun submit(command: String, rewrite: Boolean) {
             if (busy || command.isBlank()) return
@@ -96,6 +97,7 @@ class AskActivity : ComponentActivity() {
             current = controller
             busy = true
             replace = false
+            failed = false
             answer = ""
             scope.launch {
                 try {
@@ -106,14 +108,15 @@ class AskActivity : ComponentActivity() {
                             extraSystemContext = getString(R.string.ask_policy),
                             toolExecutor = { AgentModelClient.ToolResult("{}") },
                             toolFilter = { JSONArray() }, maxRounds = 1, runController = controller,
-                        ).content.take(24_000)
+                        ).content
                     }
-                    answer = reply.ifBlank { getString(R.string.ask_error) }
-                    replace = rewrite && reply.isNotBlank() && editable
+                    answer = reply.take(24_000)
+                    failed = answer.isBlank()
+                    replace = rewrite && !failed && editable && answer.length == reply.length
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    answer = getString(R.string.ask_error)
+                    failed = true
                 } finally {
                     busy = false
                     current = null
@@ -145,7 +148,8 @@ class AskActivity : ComponentActivity() {
                 if (question.isNotBlank()) EtaButton(stringResource(R.string.ask_pang), { submit(question, false) }, enabled = !busy)
             }
             if (busy) Text(stringResource(R.string.ask_busy), color = colors.textSecondary)
-            if (answer.isNotEmpty()) Text(answer, color = colors.textPrimary)
+            if (failed) Text(stringResource(R.string.ask_error), color = colors.textPrimary)
+            else if (answer.isNotEmpty()) Text(answer, color = colors.textPrimary)
             if (replace) EtaButton(stringResource(R.string.ask_replace), {
                 setResult(Activity.RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, answer))
                 finish()
@@ -153,7 +157,11 @@ class AskActivity : ComponentActivity() {
             EtaButton(stringResource(if (shared.isEmpty()) R.string.ask_chat else R.string.ask_continue), {
                 val draft = Intent(this@AskActivity, MainActivity::class.java)
                     .setAction(if (shared.isNotEmpty()) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND)
-                    .setType(if (shared.isNotEmpty()) "*/*" else "text/plain")
+                    .setType(when {
+                        shared.isEmpty() -> "text/plain"
+                        shared.size == 1 && intent.type?.startsWith("image/", ignoreCase = true) == true -> "image/*"
+                        else -> "*/*"
+                    })
                     .putExtra(Intent.EXTRA_TEXT, listOf(selection, question, answer)
                         .filter { it.isNotBlank() }.joinToString("\n\n"))
                 if (shared.isNotEmpty()) {
