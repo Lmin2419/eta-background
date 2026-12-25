@@ -17,6 +17,17 @@ class ReviewTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     replay(json.dumps(case).encode())
 
+    def test_failed_recovery_stops_only_on_last_frame(self):
+        steps = [
+            dict(decision="tap", result="SKIPPED", nodes=[], ms=1, calls=["tap_element"]),
+            dict(decision="open", result="ACTION_FAILED", nodes=[], ms=2, calls=["launch_app"]),
+        ]
+        task = dict(format=1, steps=steps, stop="ACTION_FAILED")
+        self.assertEqual((2, "ACTION_FAILED"), replay(json.dumps(task).encode()))
+        steps[0]["result"] = "ACTION_FAILED"
+        with self.assertRaises(ValueError):
+            replay(json.dumps(task).encode())
+
     def test_rejects_excess(self):
         for value in (b"[" * 10000, b" " * (LIMIT + 1), b'{"a":true,"a":true}'):
             with self.assertRaises(ValueError):

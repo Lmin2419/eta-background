@@ -110,7 +110,7 @@ internal class ScreenReview {
         private val numbers = Regex("-?[0-9]+")
         private val common = setOf("设置", "搜索", "返回", "确定")
         private val tools = setOf("launch_app", "tap", "tap_element", "long_press", "long_press_element",
-            "type_text", "press_key", "scroll", "swipe", "observe_screen")
+            "type_text", "press_key", "scroll", "scroll_element", "swipe", "observe_screen")
     }
 }
 

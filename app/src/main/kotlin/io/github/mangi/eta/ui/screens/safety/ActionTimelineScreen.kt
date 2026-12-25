@@ -257,6 +257,7 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                 "SENSITIVE", "PERMISSION_REQUIRED" -> R.string.review_private
                 "CONFUSED" -> R.string.review_unsure
                 "DONE", "RETURNED" -> R.string.review_done
+                "SKIPPED" -> R.string.review_skipped
                 "STILL_LOADING" -> R.string.review_loading
                 "USER_MESSAGE" -> R.string.review_interrupt
                 else -> R.string.review_stop

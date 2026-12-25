@@ -11,6 +11,7 @@
     <string name="review_done">这一步已返回结果</string>
     <string name="review_loading">页面仍在加载</string>
     <string name="review_interrupt">收到了新指令</string>
+    <string name="review_skipped">已跳过这一步</string>
     <string name="review_stop">在这一步停下了</string>
     <string name="review_seek">滑动寻找目标</string>
     <string name="review_settle">等待页面更新</string>
