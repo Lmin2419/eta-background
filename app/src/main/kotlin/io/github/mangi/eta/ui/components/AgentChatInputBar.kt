@@ -289,7 +289,7 @@ internal fun AgentChatInputBar(
     val documentState = if (pendingFileReferences.isEmpty()) emptyMap()
         else io.github.mangi.eta.agent.document.DocumentIntake.states.collectAsState().value
     val waitingForFile = pendingFileReferences.any { pending ->
-        documentState[pending.reference.absolutePath]?.let { it.unit == null || it.error != null } == true
+        documentState[pending.reference.absolutePath]?.let { (it.unit == null && !it.attachmentOnly) || it.error != null } == true
     }
     val canSend = !waitingForFile && (textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
@@ -457,6 +457,22 @@ internal fun AgentChatInputBar(
                 PendingFileReferenceStrip(pendingFileReferences, onRemoveFileReference,
                     Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
                     onBounds = { fileOrigin = it })
+            }
+            if (modelPickerState.selectedModel?.vision != true && pendingFileReferences.any {
+                    documentState[it.reference.absolutePath]?.needsVision == true
+                }) {
+                val alternative = modelPickerState.providerGroups.firstNotNullOfOrNull { group ->
+                    group.models.firstOrNull { it.vision }
+                }
+                val canSwitch = alternative != null && !modelPickerState.isChanging && !isStreaming
+                Text(
+                    if (canSwitch) stringResource(R.string.doc_switch_vision, alternative!!.displayName)
+                    else stringResource(R.string.doc_vision),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                        .clickable(enabled = canSwitch) { alternative?.let { onModelSelected(it.id) } }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    color = EtaTheme.colors.attentionText, style = EtaTheme.type.footnote,
+                )
             }
             ComposerStripVisibility(pendingImages.isNotEmpty()) {
                 PendingImageStrip(pendingImages, onRemoveImage, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp))

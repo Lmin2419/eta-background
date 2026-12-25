@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 internal data class AttachmentReadState(
     val bytes: Long = 0L, val size: Long = 0L,
     val unit: DocumentUnit? = null, val count: Int = 0, val error: Int? = null, val needsVision: Boolean = false,
+    val attachmentOnly: Boolean = false,
 )
 
 /** One status per opaque handle. No payload in Compose state; the bounded cache holds the model preview. */
@@ -30,15 +31,18 @@ internal object DocumentIntake {
         }
     }
 
-    fun blockReason(refs: List<AgentFileReference>, vision: Boolean): Int? {
+    fun blockReason(refs: List<AgentFileReference>): Int? {
         for (ref in refs) {
             val state = status.value[ref.absolutePath] ?: continue
             if (state.error != null) return state.error
-            if (state.unit == null) return R.string.doc_reading
-            if (state.needsVision && !vision) return R.string.doc_vision
+            if (state.unit == null && !state.attachmentOnly) return R.string.doc_reading
         }
         return null
     }
+
+    // Archives and media are opaque attachments. No extraction, decoder or byte upload.
+    fun attachmentOnly(path: String) =
+        DocumentShelf.alias(path)?.let { !DocumentReader.supports(it.substringAfterLast('.')) } == true
 
     fun cached(path: String): DocumentSlice? = previews.get(path)
 
@@ -60,7 +64,8 @@ internal object DocumentIntake {
 
     /** Run on IO; publish on the main thread only while the original draft still owns the request. */
     suspend fun select(
-        context: Context, uri: Uri, publish: suspend (AgentFileReference) -> Boolean,
+        context: Context, uri: Uri, original: AgentFileReference? = null,
+        publish: suspend (AgentFileReference) -> Boolean,
     ): Int? {
         val resolver = context.contentResolver
         if (uri.scheme != "content") return R.string.capability_import_denied
@@ -83,6 +88,11 @@ internal object DocumentIntake {
         }
         val ref = try { DocumentShelf.allocate(label) } catch (error: DocumentException) { return error.reason.messageRes }
         val path = ref.absolutePath
+        if (original != null && (size ?: 0) > DocumentReader.MAX_BYTES) {
+            // Large originals are path references only. Do not copy them into the reader.
+            publish(original)
+            return null
+        }
         set(path, AttachmentReadState(size = size ?: 0))
         if (!publish(ref)) {
             status.update { it - path }
@@ -100,7 +110,17 @@ internal object DocumentIntake {
                     }
                 }
             }
-            preview(context, path)
+            if (path !in status.value) {
+                DocumentShelf.discardDraft(context, ref)
+                return null
+            }
+            original?.let { DocumentShelf.rememberSource(context, ref, it.absolutePath) }
+            if (attachmentOnly(path)) {
+                val length = DocumentShelf.snapshot(context, path).length()
+                set(path, AttachmentReadState(length, length, attachmentOnly = true))
+            } else {
+                preview(context, path)
+            }
             null
         } catch (e: CancellationException) {
             remove(context, ref)
