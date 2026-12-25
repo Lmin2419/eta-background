@@ -55,7 +55,7 @@ internal object EtaGreeting {
 internal fun HomeGreeting() {
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         EtaPawArrival(size = 52.dp)
-        Text(stringResource(EtaGreeting.now()), Modifier.padding(top = 12.dp).semantics { heading() },
+        Text(stringResource(EtaGreeting.now()), Modifier.fillMaxWidth().padding(top = 12.dp).semantics { heading() },
             style = EtaTheme.type.greeting, color = EtaTheme.colors.textPrimary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }

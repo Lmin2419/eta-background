@@ -248,6 +248,11 @@ private fun SidebarSection(title: String, action: String? = null, onAction: (() 
 }
 
 @Composable
+internal fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit) {
+    SidebarConversation(item, onOpen, unseen = null, animate = false)
+}
+
+@Composable
 private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit, unseen: Boolean?, animate: Boolean) {
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = stringResource(R.string.action_more)
