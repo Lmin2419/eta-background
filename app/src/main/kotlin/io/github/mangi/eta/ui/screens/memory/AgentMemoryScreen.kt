@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -278,7 +279,7 @@ private fun MemoryDocumentCard(
         )
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
-                state.isLoading -> io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 3)
+                state.isLoading -> io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Document, rows = 3)
                 else -> Crossfade(targetState = mode, label = "memory_mode") { current ->
                     when (current) {
                         MemoryViewMode.Preview -> MemoryPreview(

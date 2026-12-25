@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -218,7 +219,7 @@ fun AgentSkillsScreen(
         }
 
         if (state.skills.isEmpty() && state.isLoading) {
-            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
+            item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Skills) }
         }
         if (state.skills.isEmpty() && !state.isLoading) {
             item(key = "empty") {

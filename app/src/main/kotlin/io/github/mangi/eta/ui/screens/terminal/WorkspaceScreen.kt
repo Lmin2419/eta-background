@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -211,7 +212,7 @@ internal fun WorkspaceScreen(onBack: () -> Unit) {
             }
         }
         when {
-            currentEntries == null -> item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton() }
+            currentEntries == null -> item(key = "loading") { io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Files) }
             currentEntries.isEmpty() -> item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.capability_workspace_empty),

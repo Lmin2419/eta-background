@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import io.github.mangi.eta.ui.components.LoadingLayout
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -271,7 +272,7 @@ private fun StateMessage(message: String, icon: ImageVector, onReturn: () -> Uni
 
 @Composable
 private fun LoadingRow() {
-    io.github.mangi.eta.ui.components.EtaListSkeleton()
+    io.github.mangi.eta.ui.components.EtaListSkeleton(LoadingLayout.Files)
 }
 
 @Composable

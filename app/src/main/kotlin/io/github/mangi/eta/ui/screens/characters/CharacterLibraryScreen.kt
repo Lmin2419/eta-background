@@ -1,5 +1,8 @@
 package io.github.mangi.eta.ui.screens.characters
 
+import io.github.mangi.eta.ui.components.LoadingLayout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import io.github.mangi.eta.ui.components.EtaToolbarActions
 import io.github.mangi.eta.ui.components.EtaToolbarAction
@@ -11,10 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -131,15 +132,15 @@ internal fun CharacterLibraryScreen(
         when {
             store.busy && store.characters.isEmpty() -> {
                 item(key = "loading") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding).onSizeChanged { rowWidthPx = it.width },
+                    val loading = stringResource(R.string.list_loading)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = CharacterCardPadding)
+                        .padding(bottom = CharacterGridSpacing)
+                        .onSizeChanged { rowWidthPx = it.width }
+                        .clearAndSetSemantics { contentDescription = loading },
                         horizontalArrangement = Arrangement.spacedBy(CharacterGridSpacing)) {
                         repeat(columns) {
-                            Column(Modifier.weight(1f)) {
-                                Box(Modifier.fillMaxWidth().aspectRatio(CharacterPortraitAspect)
-                                    .background(io.github.mangi.eta.ui.theme.EtaTheme.colors.surfaceSunken,
-                                        io.github.mangi.eta.ui.theme.EtaTheme.shapes.radiusLg))
-                                io.github.mangi.eta.ui.components.EtaListSkeleton(rows = 1)
-                            }
+                            io.github.mangi.eta.ui.components.EtaListSkeleton(
+                                LoadingLayout.Portrait, Modifier.weight(1f).aspectRatio(CharacterPortraitAspect))
                         }
                     }
                 }
