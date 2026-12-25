@@ -663,14 +663,19 @@ internal fun HeroZoomableImageCanvas(
         val targetRight = targetLeft + fitW
         val targetBottom = targetTop + fitH
 
+        val pullScale = if (scale.value == 1f) PageGrowth.pullScale(offsetY.value, viewH) else 1f
         val src = sourceRect?.takeIf { PageGrowth.usable(it, Rect(0f, 0f, viewW, viewH)) }
         if (src != null && p < 0.999f) {
             // 从缩略图的 Crop 矩形连续插值到全屏 Fit 矩形，亚像素浮点矩阵变换无抖动。
             val cropScale = maxOf(src.width / fitW, src.height / fitH)
-            val currentScale = lerp(cropScale, 1f, p) * scale.value
+            val currentScale = lerp(cropScale, pullScale, p) * scale.value
             val centerX = lerp(src.center.x, viewW / 2f, p) + offsetX.value * p
             val centerY = lerp(src.center.y, viewH / 2f, p) + offsetY.value * p
-            val mask = PageGrowth.bounds(src, Rect(targetLeft, targetTop, targetRight, targetBottom), p, media = true)
+            val insetX = fitW * (1f - pullScale) / 2f
+            val insetY = fitH * (1f - pullScale) / 2f
+            val shift = if (scale.value == 1f) offsetY.value else 0f
+            val mask = PageGrowth.bounds(src, Rect(targetLeft + insetX, targetTop + insetY + shift,
+                targetRight - insetX, targetBottom - insetY + shift), p, media = true)
             val corner = PageGrowth.corner(sourceCornerPx, p)
 
             clipPath.reset()
@@ -702,7 +707,7 @@ internal fun HeroZoomableImageCanvas(
             }
         } else {
             val fallbackAlpha = if (src == null) p else 1f
-            val fallbackScale = if (src == null) lerp(0.94f, 1f, p) else 1f
+            val fallbackScale = if (src == null) lerp(0.94f, pullScale, p) else pullScale
             val totalScaleX = (fitW / bmpW.toFloat()) * fallbackScale * scale.value
             val totalScaleY = (fitH / bmpH.toFloat()) * fallbackScale * scale.value
             val centerX = viewW / 2f + offsetX.value

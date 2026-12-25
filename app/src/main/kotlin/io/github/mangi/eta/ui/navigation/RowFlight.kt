@@ -70,10 +70,10 @@ internal fun rowBodyAlpha(progress: Float, delay: Float) =
 @Composable
 internal fun RowFlightTitle(label: String, origin: Rect, progress: () -> Float) {
     Text(label, Modifier.padding(end = 58.dp).graphicsLayer {
-        val p = progress().coerceIn(0f, 1f)
+        val p = (progress() / .74f).coerceIn(0f, 1f)
         translationX = (origin.left + 16f * density) * (1 - p) + 52f * density * p
         translationY = (origin.center.y - size.height / 2) * (1 - p) + 40f * density * p
-        alpha = PageGrowth.title(p)
+        alpha = PageGrowth.title(progress())
     }.clearAndSetSemantics { }, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
 }

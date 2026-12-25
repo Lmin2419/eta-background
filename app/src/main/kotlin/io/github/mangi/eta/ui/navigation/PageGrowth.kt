@@ -28,14 +28,17 @@ internal object PageGrowth {
         if (media) return interpolate(start, end, p)
         // A row reaches both sides first. A photo instead keeps its crop centred throughout.
         val x = (p / .64f).coerceAtMost(1f).let { it * (2f - it) }
-        val y = ((p - .12f) / .88f).coerceIn(0f, 1f)
+        val y = ((p - .2f) / .55f).coerceIn(0f, 1f)
         return Rect(start.left + (end.left - start.left) * x, start.top + (end.top - start.top) * y,
             start.right + (end.right - start.right) * x, start.bottom + (end.bottom - start.bottom) * y)
     }
 
     fun corner(radius: Float, progress: Float) = radius * (1f - progress.coerceIn(0f, 1f))
-    fun title(p: Float) = ((.72f - p) / .22f).coerceIn(0f, 1f)
-    fun content(p: Float) = ((p - .72f) / .28f).coerceIn(0f, 1f)
+    fun siblings(p: Float) = (1f - p / .40f).coerceIn(0f, 1f)
+    fun pullScale(distance: Float, height: Float): Float =
+        1f - .28f * (distance / height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+    fun title(p: Float) = ((.74f - p) / .055f).coerceIn(0f, 1f)
+    fun content(p: Float) = ((p - .74f) / .19f).coerceIn(0f, 1f)
 }
 
 internal fun Modifier.growingPage(
@@ -47,6 +50,7 @@ internal fun Modifier.growingPage(
     onDrawWithContent {
         val start = source()
         val p = progress()
+        if (start != null && p <= 0f) return@onDrawWithContent
         if (start == null || p >= 1f) {
             drawContent()
         } else {

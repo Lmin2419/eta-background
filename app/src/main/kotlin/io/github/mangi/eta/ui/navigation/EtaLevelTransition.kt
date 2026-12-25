@@ -173,7 +173,7 @@ internal fun EtaLevelHost(
     }.drawBehind {
         // 过渡中上一层变暗：透出下面的黑底。
         val p = progress.value
-        if (!reduce && p > 0f && p < 1f) drawRect(Color.Black)
+        if (!reduce && p > 0f && p < 1f) drawRect(if (flying == null) Color.Black else if (baseColor.isSpecified) baseColor else page)
     }) {
         if (baseWarm || baseNeeded) {
             Box(
@@ -183,7 +183,7 @@ internal fun EtaLevelHost(
                         if (!reduce) {
                             val p = progress.value
                             translationX = if (flying != null) 0f else direction * EtaLevelGeometry.baseOffset(p) * size.width
-                            alpha = EtaLevelGeometry.baseAlpha(p)
+                            alpha = if (flying == null) EtaLevelGeometry.baseAlpha(p) else PageGrowth.siblings(p)
                         }
                     }
                     // 完全盖住、没在过渡时：不量、不放、不画（里面的玻璃录制也跟着停），只留组合。
