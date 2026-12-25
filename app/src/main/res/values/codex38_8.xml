@@ -8,4 +8,10 @@
     <string name="doc_range">Choose an existing page, sheet or cell</string>
     <string name="doc_unavailable">Select this file again to restore access</string>
     <string name="doc_vision">This page needs a model that accepts images</string>
+    <string name="doc_source">Source</string>
+    <string name="doc_previous">Previous</string>
+    <string name="doc_next">Next</string>
+    <string name="doc_page_number">Page %1$d of %2$d</string>
+    <string name="doc_paragraph_number">Paragraph %1$d of %2$d</string>
+    <string name="doc_line_number">Line %1$d of %2$d</string>
 </resources>

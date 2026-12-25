@@ -8,4 +8,10 @@
     <string name="doc_range">請確認頁碼、工作表名稱和儲存格範圍</string>
     <string name="doc_unavailable">檔案無法使用，請重新選擇</string>
     <string name="doc_vision">這一頁沒有可讀文字，請換能看圖的模型</string>
+    <string name="doc_source">原文</string>
+    <string name="doc_previous">上一頁</string>
+    <string name="doc_next">下一頁</string>
+    <string name="doc_page_number">第 %1$d 頁，共 %2$d 頁</string>
+    <string name="doc_paragraph_number">第 %1$d 段，共 %2$d 段</string>
+    <string name="doc_line_number">第 %1$d 行，共 %2$d 行</string>
 </resources>

@@ -8,4 +8,10 @@
     <string name="doc_range">请确认页码、工作表名和单元格范围</string>
     <string name="doc_unavailable">文件不可用，请重新选择</string>
     <string name="doc_vision">这一页没有可读文字，请换能看图的模型</string>
+    <string name="doc_source">原文</string>
+    <string name="doc_previous">上一页</string>
+    <string name="doc_next">下一页</string>
+    <string name="doc_page_number">第 %1$d 页，共 %2$d 页</string>
+    <string name="doc_paragraph_number">第 %1$d 段，共 %2$d 段</string>
+    <string name="doc_line_number">第 %1$d 行，共 %2$d 行</string>
 </resources>
