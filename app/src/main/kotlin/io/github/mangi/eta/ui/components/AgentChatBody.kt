@@ -728,12 +728,15 @@ internal fun AgentConversationMessages(
     val previousTimelineEntries = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
     // 电脑会话里子代理结束、定时任务等也会开启新一轮；它们和用户消息一样是轮次分界。
     val turnBoundaryIds = LocalTurnBoundaryIds.current
+    val completed = remember(pageMessages) {
+        io.github.mangi.eta.ui.artifact.ArtifactHistory.completedWindow(pageMessages)
+    }
     val revisions by androidx.compose.runtime.produceState(
         initialValue = emptyMap<String, io.github.mangi.eta.ui.artifact.Revisions>(),
-        key1 = pageMessages,
+        key1 = completed,
     ) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            io.github.mangi.eta.ui.artifact.ArtifactHistory.groups(pageMessages)
+            io.github.mangi.eta.ui.artifact.ArtifactHistory.groups(completed)
         }
     }
     val rawTimelineEntries = remember(pageMessages) {
@@ -1160,22 +1163,23 @@ internal fun AgentConversationMessages(
                 val sent = (entry as? AgentTimelineEntry.Message)?.message is io.github.mangi.eta.ui.model.UserMessageUi
                 val fresh = remember(entry.key) { entry.key in freshTimelineKeys }
                 val startsTurn = index > 0 && sent
-                val itemModifier = Modifier.padding(top = if (startsTurn) 12.dp else 0.dp).animateItem(
-                    fadeInSpec = if (sent && fresh) null else tween(durationMillis = io.github.mangi.eta.ui.theme.EtaTheme.motion.medium, easing = io.github.mangi.eta.ui.theme.EtaTheme.motion.emphasizedDecelerate),
-                    placementSpec = null,
-                    // 历史轮次被编辑、删除或重新生成时必须立即退出；退出动画会让已从
-                    // 状态中裁掉的旧消息继续绘制，并与同位置的新流式消息短暂重叠。
-                    fadeOutSpec = null,
-                ).etaRiseIn(fresh && !sent).then(
-                    if (find?.highlight == entry.key) Modifier.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
-                    else Modifier
-                )
+                val padding = if (startsTurn) Modifier.padding(top = 12.dp) else Modifier
+                // Historical rows never animate placement or exit. Avoid a lazy animation
+                // node and a tween per row recreated at each viewport boundary.
+                val arrival = if (!fresh || sent) padding else {
+                    val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
+                    padding.animateItem(
+                        fadeInSpec = tween(durationMillis = motion.medium, easing = motion.emphasizedDecelerate),
+                        placementSpec = null, fadeOutSpec = null,
+                    ).etaRiseIn(true)
+                }
+                val itemModifier = if (find?.highlight == entry.key) {
+                    arrival.background(io.github.mangi.eta.ui.theme.EtaTheme.colors.accentSoft)
+                } else arrival
                 when (entry) {
                     is AgentTimelineEntry.Message -> {
                         val message = entry.message
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            io.github.mangi.eta.ui.artifact.LocalRevisions provides revisions[message.id],
-                        ) {
+                        WithAnswerRevisions(if (revisions.isEmpty()) null else revisions[message.id]) {
                             ChatMessageItem(
                                 message = message,
                                 sentFromComposer = fresh && sent,
@@ -1684,3 +1688,13 @@ private fun EmptyChatState(showSuggestions: Boolean, onSuggestionClick: (String)
  */
 internal fun historyPagingEnabled(isStreaming: Boolean, whileStreaming: Boolean, editing: Boolean): Boolean =
     (!isStreaming || whileStreaming) && !editing
+
+
+@Composable
+private inline fun WithAnswerRevisions(
+    revisions: io.github.mangi.eta.ui.artifact.Revisions?,
+    crossinline content: @Composable () -> Unit,
+) {
+    if (revisions == null) content()
+    else CompositionLocalProvider(io.github.mangi.eta.ui.artifact.LocalRevisions provides revisions) { content() }
+}
