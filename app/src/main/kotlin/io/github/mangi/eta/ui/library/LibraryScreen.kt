@@ -3,11 +3,10 @@ package io.github.mangi.eta.ui.library
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -88,6 +87,7 @@ internal fun filterLibrary(entries: List<LibraryEntry>, filter: LibraryKind?, qu
     entries.filter { (filter == null || it.kind == filter || filter == LibraryKind.WEB && it.kind == LibraryKind.GRAPHIC) &&
         (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LibraryContent(
     state: LibraryState,
@@ -121,7 +121,8 @@ internal fun LibraryContent(
         }
         EtaTextField(query, { query = it }, Modifier.fillMaxWidth(), label = stringResource(R.string.library39_search),
             singleLine = true, useLabelAsPlaceholder = true)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
             filters.forEach { item ->
                 val active = filter == item
                 EtaButton(stringResource(item?.labelRes() ?: R.string.library39_all), { filter = item },
@@ -175,9 +176,12 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
     }
     val colors = EtaTheme.colors
     val title = entry.title.ifBlank { stringResource(entry.kind.labelRes()) }
+    val compact = preview == LibraryPreview.OpenOriginal || preview == LibraryPreview.Missing ||
+        preview == LibraryPreview.LocalFile || preview == LibraryPreview.ExternalFile
     val previewPane: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }
-            .clip(EtaShapes.radiusMd).background(colors.surfaceSunken).padding(12.dp),
+            .clip(EtaShapes.radiusMd).background(if (colors.isDark) colors.surfaceRaised else colors.surfaceSunken)
+            .border(1.dp, colors.outline, EtaShapes.radiusMd).padding(12.dp),
             contentAlignment = Alignment.Center) {
             PreviewContent(preview, entry)
         }
@@ -189,10 +193,10 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
     }
     if (horizontal) Row(Modifier.fillMaxWidth().clickable { onOpen(bounds) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        previewPane(Modifier.width(120.dp).height(104.dp))
+        previewPane(Modifier.width(120.dp).heightIn(min = 56.dp).then(if (compact) Modifier else Modifier.height(104.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
     } else Column(Modifier.fillMaxWidth().clickable { onOpen(bounds) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        previewPane(Modifier.fillMaxWidth().aspectRatio(1.25f))
+        previewPane(Modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(1.25f)))
         labels()
     }
 }
@@ -211,44 +215,51 @@ private fun PreviewContent(preview: LibraryPreview?, entry: LibraryEntry) {
             if (chart.kind == ChartKind.NUMBER) {
                 Text(marks.first().value.toString().removeSuffix(".0"), color = ink, style = EtaTheme.type.headline,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-            } else Canvas(Modifier.fillMaxSize()) {
-                val low = minOf(0.0, marks.minOf { it.value })
-                val high = maxOf(0.0, marks.maxOf { it.value })
-                val range = (high - low).takeIf { it > 0 } ?: 1.0
-                fun y(value: Double) = size.height * (1f - ((value - low) / range).toFloat())
-                val step = size.width / marks.size
-                when (chart.kind) {
-                    ChartKind.SHARE -> {
-                        var angle = -90f
-                        val total = marks.sumOf { it.value }
-                        marks.forEachIndexed { index, mark ->
-                            val sweep = (mark.value / total * 360).toFloat()
-                            val diameter = minOf(size.width, size.height)
-                            drawArc(if (index == 0) accent else ink.copy(alpha = (.9f - index * .12f).coerceAtLeast(.25f)),
-                                angle, sweep, true, Offset((size.width-diameter)/2, (size.height-diameter)/2), Size(diameter,diameter))
-                            angle += sweep
+            } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // Use ordinary scaled text for an exact category/value, rather than
+                // packing tiny labels onto every narrow bar. The full original is a tap away.
+                val highlight = marks.maxBy { kotlin.math.abs(it.value) }
+                Text("${highlight.label} · ${highlight.value.toString().removeSuffix(".0")}",
+                    color = ink, style = EtaTheme.type.footnote, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Canvas(Modifier.fillMaxWidth().weight(1f)) {
+                    val low = minOf(0.0, marks.minOf { it.value })
+                    val high = maxOf(0.0, marks.maxOf { it.value })
+                    val range = (high - low).takeIf { it > 0 } ?: 1.0
+                    fun y(value: Double) = size.height * (1f - ((value - low) / range).toFloat())
+                    val step = size.width / marks.size
+                    when (chart.kind) {
+                        ChartKind.SHARE -> {
+                            var angle = -90f
+                            val total = marks.sumOf { it.value }
+                            marks.forEachIndexed { index, mark ->
+                                val sweep = (mark.value / total * 360).toFloat()
+                                val diameter = minOf(size.width, size.height)
+                                drawArc(if (mark == highlight) accent else ink.copy(alpha = (.9f - index * .12f).coerceAtLeast(.25f)),
+                                    angle, sweep, true, Offset((size.width-diameter)/2, (size.height-diameter)/2), Size(diameter,diameter))
+                                angle += sweep
+                            }
                         }
-                    }
-                    ChartKind.BAR -> {
-                        drawLine(colors.outlineStrong, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.dp.toPx())
-                        marks.forEachIndexed { index, mark ->
-                            val value = y(mark.value)
-                            val zero = y(0.0)
-                            drawRect(if (index == 0) accent else ink, Offset(step * (index + .2f), minOf(value, zero)),
-                                Size(step * .6f, kotlin.math.abs(value - zero)))
+                        ChartKind.BAR -> {
+                            drawLine(colors.outlineStrong, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.dp.toPx())
+                            marks.forEachIndexed { index, mark ->
+                                val value = y(mark.value)
+                                val zero = y(0.0)
+                                drawRect(if (mark == highlight) accent else ink, Offset(step * (index + .2f), minOf(value, zero)),
+                                    Size(step * .6f, kotlin.math.abs(value - zero)))
+                            }
                         }
-                    }
-                    else -> {
-                        val path = Path()
-                        val xy = marks.mapIndexed { index, mark -> Offset(step * (index + .5f), y(mark.value)) }
-                        if (chart.kind == ChartKind.AREA) {
-                            path.moveTo(xy.first().x, y(0.0))
-                            xy.forEach { path.lineTo(it.x, it.y) }
-                            path.lineTo(xy.last().x, y(0.0)); path.close()
-                            drawPath(path, accent.copy(alpha = .22f))
+                        else -> {
+                            val path = Path()
+                            val xy = marks.mapIndexed { index, mark -> Offset(step * (index + .5f), y(mark.value)) }
+                            if (chart.kind == ChartKind.AREA) {
+                                path.moveTo(xy.first().x, y(0.0))
+                                xy.forEach { path.lineTo(it.x, it.y) }
+                                path.lineTo(xy.last().x, y(0.0)); path.close()
+                                drawPath(path, accent.copy(alpha = .22f))
+                            }
+                            xy.zipWithNext().forEach { (a, b) -> drawLine(ink, a, b, strokeWidth = 2.dp.toPx()) }
+                            if (xy.size == 1) drawCircle(accent, 3.dp.toPx(), xy.first())
                         }
-                        xy.zipWithNext().forEach { (a, b) -> drawLine(ink, a, b, strokeWidth = 2.dp.toPx()) }
-                        if (xy.size == 1) drawCircle(accent, 3.dp.toPx(), xy.first())
                     }
                 }
             }
