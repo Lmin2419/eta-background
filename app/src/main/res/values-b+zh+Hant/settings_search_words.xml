@@ -6,7 +6,7 @@
   <string name="settings_words_permissions">一鍵授權、一鍵全部開啟、無線偵錯、ADB、配對碼、Shizuku、Root、無障礙、懸浮窗、通知、電池、背景執行、麥克風、位置、定位、日曆、所有檔案、引擎、免 Root 背景螢幕、虛擬螢幕</string>
   <string name="settings_words_power_key">電源鍵、側鍵、長按、喚醒、助手、數位助理、預設助理、Gemini、Bixby、小愛、小布</string>
   <string name="settings_words_computer">電腦、桌面、DeepSeek Harness、DSH、配對、對話、團隊、遠端</string>
-  <string name="settings_words_speech">語音辨識、聽寫、語音輸入、朗讀、播報、麥克風、音色</string>
+  <string name="settings_words_speech">語音辨識、聽寫、語音輸入、朗讀、播報、麥克風、音色、連續對話、繼續聽、自動接著聽</string>
   <string name="settings_words_models">金鑰、API Key、登入、帳號、DeepSeek、OpenAI、Claude、Gemini、自訂介面</string>
   <string name="settings_words_scheduled">定時、鬧鐘、每天、自動執行、重複、Cron</string>
   <string name="settings_words_safety">付款、支付、轉帳、銀行、傳送、刪除、不碰的應用程式、操作記錄</string>

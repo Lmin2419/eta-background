@@ -15,6 +15,11 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun AppearanceSettingsScreen(onBack: () -> Unit, onCalibrateIsland: () -> Unit = {}) {
+    EtaThemeModePage { AppearancePreferenceList(onBack, onCalibrateIsland) }
+}
+
+@Composable
+private fun AppearancePreferenceList(onBack: () -> Unit, onCalibrateIsland: () -> Unit) {
     val appearance = LocalAppearanceSettings.current
     val scope = rememberCoroutineScope()
     fun update(transform: (AppearanceSettings) -> AppearanceSettings) { scope.launch { AppearanceSettingsRepository.update(transform) } }
@@ -49,9 +54,10 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit, onCalibrateIsland: () 
                 EtaSwitchPreference(title = stringResource(R.string.appearance_swipe_dismiss), checked = appearance.swipeDismissEnabled,
                     onCheckedChange = { enabled -> update { it.copy(swipeDismissEnabled = enabled) } })
                 EtaPreferenceDivider(hasLeading = false)
-                EtaOverlayDropdownPreference(title = stringResource(R.string.appearance_theme_mode),
-                    items = listOf(stringResource(R.string.appearance_theme_system), stringResource(R.string.appearance_theme_light), stringResource(R.string.appearance_theme_dark)),
-                    selectedIndex = appearance.themeMode.ordinal, onSelectedIndexChange = { n -> update { it.copy(themeMode = AppearanceThemeMode.entries[n]) } })
+                EtaThemeModePreference(
+                    selectedIndex = appearance.themeMode.ordinal,
+                    onSelectedIndexChange = { n -> update { it.copy(themeMode = AppearanceThemeMode.entries[n]) } },
+                )
             }
         }
     }

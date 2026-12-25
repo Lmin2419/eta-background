@@ -6,7 +6,7 @@
   <string name="settings_words_permissions">一键授权、一键全部开启、无线调试、ADB、配对码、Shizuku、Root、无障碍、悬浮窗、通知、电池、后台运行、麦克风、位置、定位、日历、所有文件、引擎、免 Root 后台屏、虚拟屏</string>
   <string name="settings_words_power_key">电源键、侧键、长按、唤醒、助手、数字助理、默认助手、Gemini、Bixby、小爱、小布</string>
   <string name="settings_words_computer">电脑、桌面、DeepSeek Harness、DSH、配对、会话、团队、远程</string>
-  <string name="settings_words_speech">语音识别、听写、语音输入、朗读、播报、麦克风、音色</string>
+  <string name="settings_words_speech">语音识别、听写、语音输入、朗读、播报、麦克风、音色、连续对话、继续听、自动接着听</string>
   <string name="settings_words_models">密钥、API Key、登录、账号、DeepSeek、OpenAI、Claude、Gemini、自定义接口</string>
   <string name="settings_words_scheduled">定时、闹钟、每天、自动执行、重复、Cron</string>
   <string name="settings_words_safety">付款、支付、转账、银行、发送、删除、不碰的应用、操作记录</string>

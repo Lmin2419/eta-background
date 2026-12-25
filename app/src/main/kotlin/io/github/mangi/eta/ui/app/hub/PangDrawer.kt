@@ -244,7 +244,8 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                     }
                 }
                 stickyHeader(key = "recent-title") {
-                    SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
+                    if (recent.isEmpty()) SidebarHistoryLink(side.onViewAll)
+                    else SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
                 }
                 items(recent, key = { "conversation:" + it.id }) { row ->
                     Box(Modifier.sidebarRow(this, rows)) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
@@ -284,6 +285,21 @@ internal fun PrimaryCircleButton(icon: ImageVector, description: String, onClick
             .background(EtaTheme.colors.primaryButton), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(20.dp), tint = EtaTheme.colors.onPrimaryButton)
         }
+    }
+}
+
+/** 没有未置顶的最近对话时，仍可从整行进入历史和最近删除。 */
+@Composable
+private fun SidebarHistoryLink(onViewAll: () -> Unit) {
+    val colors = EtaTheme.colors
+    Row(Modifier.fillMaxWidth().background(colors.canvas).heightIn(min = 48.dp)
+        .clip(EtaTheme.shapes.radiusMd)
+        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.theme_all_conversations), onClick = onViewAll)
+        .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(EtaSymbols.History, null, Modifier.size(20.dp), tint = colors.textPrimary)
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.sidebar_view_all), Modifier.weight(1f), style = EtaTheme.type.body, color = colors.textPrimary)
+        Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = colors.textSecondary)
     }
 }
 
