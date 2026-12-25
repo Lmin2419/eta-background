@@ -4,6 +4,7 @@ on:
     branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all, codex38/1, codex38/4, codex38/7, codex38/10, codex38/all, codex39/0, codex39/1, codex39/2, codex39/5, codex39/12, codex39/all]
 permissions:
   contents: read
+  actions: read
 jobs:
   select:
     runs-on: ubuntu-24.04
@@ -19,8 +20,49 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           python3 etax/engine/smoke/select_suites.py "$BEFORE" >> "$GITHUB_OUTPUT"
-  android:
+  dependencies:
     needs: select
+    if: ${{ needs.select.outputs.suites != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+      - name: Resolve current and benchmark dependencies
+        run: |
+          bash etax/tools/ci39/prewarm.sh -Peta.benchmark=true
+          bash etax/embed_engine.sh
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -Peta.benchmark=true :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleBenchmark :macrobenchmark:assembleBenchmark
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: contains(fromJSON(needs.select.outputs.suites), 'recovery')
+        with:
+          ref: 20dcd8c81d69c1950d7ffdc41fcc00ed9871da1e
+          path: old
+          persist-credentials: false
+      - name: Resolve previous package dependencies
+        if: contains(fromJSON(needs.select.outputs.suites), 'recovery')
+        working-directory: old
+        run: |
+          bash ../etax/tools/ci39/prewarm.sh
+          bash etax/embed_engine.sh
+          mkdir -p app/src/androidTest/kotlin/io/github/mangi/eta
+          cp ../app/src/androidTest/AndroidManifest.xml app/src/androidTest/
+          cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
+          ./gradlew --no-daemon --no-configuration-cache --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Pack dependency cache
+        run: bash etax/tools/ci39/dependency_cache.sh pack
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: eta-dependencies
+          path: ${{ runner.temp }}/eta-deps.tgz
+          if-no-files-found: error
+          retention-days: 2
+  android:
+    needs: [select, dependencies]
     if: ${{ needs.select.outputs.suites != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 95
@@ -36,12 +78,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-build
-      - name: Stage verified toolchain plugin
-        run: python3 etax/tools/ci36/plugin_seed.py "$RUNNER_TEMP/compile-cache/plugin-seed"
+      - name: Restore same-run dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -n eta-dependencies -D "$RUNNER_TEMP"
+          bash etax/tools/ci39/dependency_cache.sh restore
       - name: Build debug
         run: |
           bash etax/embed_engine.sh
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --offline --no-daemon :app:assembleDebug
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         if: matrix.suite == 'recovery'
         with:
@@ -56,12 +102,12 @@ jobs:
           mkdir -p app/src/androidTest/kotlin/io/github/mangi/eta
           cp ../app/src/androidTest/AndroidManifest.xml app/src/androidTest/
           cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+          ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
         if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery'
         run: |
           sudo apt-get install -y ffmpeg
-          ./gradlew :app:assembleDebugAndroidTest
+          ./gradlew --offline :app:assembleDebugAndroidTest
       - name: Enable hosted KVM
         run: |
           test -c /dev/kvm

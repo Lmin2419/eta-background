@@ -1,3 +1,4 @@
+if (System.getenv('ETA39_GRADLE_OFFLINE') == 'true') gradle.startParameter.offline = true
 // CI initialization only. Keep Gradle dependency verification enabled and let a
 // 404 fall through to the original repositories declared by the project.
 if (!gradle.ext.has('eta39MirrorInstalled')) {
