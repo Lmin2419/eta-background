@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +26,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.EtaHueTile
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.preferenceTrailingGlyph
 import io.github.mangi.eta.ui.model.PermissionHealthUiState
 import io.github.mangi.eta.ui.model.PermissionStatusUi
 import io.github.mangi.eta.ui.navigation.AppRoute
@@ -35,6 +35,10 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+
+private val EntrySide = 16.dp
+private val EntryIcon = 32.dp
+private val EntryIconGap = 12.dp
 
 /** 引擎、可选 Root 与权限页的计数口径一致。 */
 internal fun PermissionHealthUiState.missingCount() = items.count {
@@ -57,13 +61,13 @@ internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permission
             val valueColor = if (pending > 0) colors.attentionText else colors.textSecondary
             BoxWithConstraints(Modifier.fillMaxWidth().clickable(role = Role.Button) {
                 onNavigate(category.direct ?: AppRoute.SettingsCategory(category.name))
-            }.padding(horizontal = 16.dp)) {
+            }.padding(horizontal = EntrySide)) {
                 val stack = maxWidth < 288.dp || LocalDensity.current.fontScale > 1.3f
                 val limit = maxWidth * .42f
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    EtaHueTile(category.icon, category.hue, size = 32.dp)
-                    Spacer(Modifier.width(12.dp))
+                    EtaHueTile(category.icon, category.hue, size = EntryIcon)
+                    Spacer(Modifier.width(EntryIconGap))
                     Column(Modifier.weight(1f).then(if (stack) Modifier else Modifier.alignByBaseline())) {
                         Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -83,10 +87,10 @@ internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permission
 internal fun SettingsEntryRow(title: String, summary: String?, icon: ImageVector, hue: EtaHue, onClick: () -> Unit, attention: Boolean = false) {
     val colors = EtaTheme.colors
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = EntrySide, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        EtaHueTile(icon, hue)
-        Spacer(Modifier.width(14.dp))
+        EtaHueTile(icon, hue, size = EntryIcon)
+        Spacer(Modifier.width(EntryIconGap))
         Column(Modifier.weight(1f)) {
             Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
             if (!summary.isNullOrBlank() && summary != title) Text(summary, Modifier.padding(top = 2.dp), style = EtaTheme.type.footnote,
@@ -94,12 +98,12 @@ internal fun SettingsEntryRow(title: String, summary: String?, icon: ImageVector
                 color = if (attention) colors.attentionText else colors.textSecondary)
         }
         Spacer(Modifier.width(8.dp))
-        Icon(EtaSymbols.ChevronRight, null, Modifier.size(20.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f }, tint = colors.textTertiary)
+        Icon(EtaSymbols.ChevronRight, null, Modifier.preferenceTrailingGlyph().graphicsLayer { scaleX = if (rtl) -1f else 1f }, tint = colors.textTertiary)
     }
 }
 
-/** 入口行之间的分隔线：和标题左对齐（14 边距 + 36 图标 + 14 间距）。 */
+/** 入口行之间的分隔线：和标题左对齐（与分类行共用栏位）。 */
 @Composable
 internal fun SettingsEntryDivider() {
-    HorizontalDivider(Modifier.padding(start = 64.dp, end = 16.dp), thickness = 0.33.dp, color = EtaTheme.colors.outline)
+    HorizontalDivider(Modifier.padding(start = EntrySide + EntryIcon + EntryIconGap, end = EntrySide), thickness = 0.33.dp, color = EtaTheme.colors.outline)
 }

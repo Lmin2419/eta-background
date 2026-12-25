@@ -3,7 +3,6 @@ package io.github.mangi.eta.ui.components
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.size
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.layout.Row
@@ -93,7 +92,7 @@ internal fun EtaDropdownPreference(
             )
         }
         Row {
-            Icon(EtaSymbols.UnfoldMore, null, Modifier.size(20.dp), tint = color)
+            Icon(EtaSymbols.UnfoldMore, null, Modifier.preferenceTrailingGlyph(), tint = color)
         }
     }
     EtaContextMenu(

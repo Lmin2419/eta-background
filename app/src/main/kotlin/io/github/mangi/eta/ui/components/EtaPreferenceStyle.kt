@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled
@@ -44,6 +45,9 @@ internal object EtaPreferenceDefaults {
     val RowMinHeight = 48.dp
     val RowVerticalPadding = 10.dp
 }
+
+/** 20dp 行尾箭头的矢量外沿留约 7dp 空白；只补画面位置，不改变行宽或点击热区。 */
+internal fun Modifier.preferenceTrailingGlyph() = size(20.dp).offset(x = 7.dp)
 
 @Composable
 internal fun EtaPreferenceTheme(content: @Composable () -> Unit) {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -57,7 +56,7 @@ internal fun EtaArrowPreference(
             Icon(
                 imageVector = EtaSymbols.ChevronRight,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp).graphicsLayer {
+                modifier = Modifier.preferenceTrailingGlyph().graphicsLayer {
                     scaleX = if (direction == LayoutDirection.Rtl) -1f else 1f
                 },
                 tint = if (enabled) EtaTheme.colors.textTertiary

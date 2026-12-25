@@ -1,6 +1,20 @@
 package io.github.mangi.eta.ui.components
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.graphics.Color as ComposeColor
+import io.github.mangi.eta.ui.SettingsCategory
+import io.github.mangi.eta.ui.SettingsCategoryCard
+import io.github.mangi.eta.ui.SettingsEntryRow
+import io.github.mangi.eta.ui.model.PermissionHealthUiState
+import io.github.mangi.eta.ui.theme.EtaHue
+import java.io.File
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -79,6 +93,74 @@ class EtaPreferenceRenderingTest {
                 assertTrue(action.left > title.right)
                 assertEquals(304f, action.right, 0.5f)
             }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun settingsHomeCategoryAndEntryUseTheSameTitleColumn() = withContent({
+        Column {
+            SettingsCategoryCard(listOf(SettingsCategory.Models), PermissionHealthUiState(emptyList()), {})
+            EtaListGroup {
+                SettingsEntryRow("Usage", null, EtaSymbols.InsightsFilled, EtaHue.Teal, {})
+            }
+        }
+    }) { view ->
+        val ownerView = view.getChildAt(0)
+        val owner = ownerView.javaClass.getMethod("getSemanticsOwner").invoke(ownerView) as SemanticsOwner
+        val nodes = descendants(owner.unmergedRootSemanticsNode)
+        fun titleLeft(title: String): Float = nodes.first { n ->
+            n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == title } == true
+        }.boundsInRoot.left
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        try {
+            view.draw(Canvas(bitmap))
+            val out = File("build/reports/eta-stage2/edges38-left.png")
+            requireNotNull(out.parentFile).mkdirs()
+            out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally { bitmap.recycle() }
+        assertEquals(titleLeft(view.context.getString(SettingsCategory.Models.title)), titleLeft("Usage"), 0.5f)
+    }
+
+    /** Measure visible ink, rather than comparing the 20dp vector box to the switch box. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun trailingArrowDropdownAndSwitchHaveTheSameVisibleRightEdge() {
+        val bounds = mutableMapOf<String, Rect>()
+        fun position(name: String) = Modifier.fillMaxWidth().onGloballyPositioned { bounds[name] = it.boundsInRoot() }
+        withContent({
+            Column(Modifier.background(ComposeColor.White)) {
+                EtaArrowPreference("Arrow", modifier = position("arrow"), onClick = {})
+                EtaDropdownPreference("Options", listOf(top.yukonga.miuix.kmp.basic.DropdownItem(text = "One")),
+                    selectedIndex = 0, modifier = position("dropdown"), onSelectedIndexChange = {})
+                EtaSwitchPreference("Switch", checked = true, onCheckedChange = {}, modifier = position("switch"))
+            }
+        }) { view ->
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            try {
+                view.draw(Canvas(bitmap))
+                // Only the trailing area is examined. The short labels don't reach this area;
+                // use a region at least 8px away from the row boundary to exclude corner/edge effects.
+                fun rightInk(name: String): Int {
+                    val row = requireNotNull(bounds[name])
+                    val x0 = (row.right - 76).toInt().coerceAtLeast(0)
+                    val x1 = (row.right - 8).toInt().coerceAtMost(bitmap.width - 1)
+                    val y0 = (row.top + 8).toInt().coerceAtLeast(0)
+                    val y1 = (row.bottom - 8).toInt().coerceAtMost(bitmap.height - 1)
+                    for (x in x1 downTo x0) for (y in y0..y1) {
+                        val p = bitmap.getPixel(x, y)
+                        val contrast = 765 - Color.red(p) - Color.green(p) - Color.blue(p)
+                        if (Color.alpha(p) > 200 && contrast > 55) return x
+                    }
+                    error("No visible trailing ink for $name in $row")
+                }
+                val edges = listOf("arrow", "dropdown", "switch").map(::rightInk)
+                val out = File("build/reports/eta-stage2/edges38-right.png")
+                requireNotNull(out.parentFile).mkdirs()
+                out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                val switchEdge = edges.last()
+                assertTrue("arrow/dropdown/switch right ink edges: $edges", edges.all { abs(it - switchEdge) <= 2 })
+            } finally { bitmap.recycle() }
         }
     }
 
