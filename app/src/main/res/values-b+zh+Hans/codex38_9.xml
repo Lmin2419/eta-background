@@ -19,4 +19,5 @@
     <string name="artifact_close">关闭</string>
     <string name="artifact_saved">已保存</string>
     <string name="artifact_failed">导出失败</string>
+    <string name="artifact_previous">查看旧版源码</string>
 </resources>

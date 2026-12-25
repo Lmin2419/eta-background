@@ -4,6 +4,18 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class Artifact38Test {
+    @Test fun mergeOnlyConsecutiveExplicitRevisionsOfOneFile() {
+        val a = io.github.mangi.eta.ui.model.AgentMessageUi("a", "```html\n<html>one</html>\n```")
+        val b = a.copy(id = "b", content = a.content.replace("one", "two"))
+        val edit = io.github.mangi.eta.ui.model.UserMessageUi("edit", "颜色淡一点")
+        val groups = ArtifactHistory.groups(listOf(a, edit, b))
+        assertEquals(2, groups.getValue("b").items.size)
+        assertTrue(groups.getValue("a").superseded)
+        assertTrue(ArtifactHistory.groups(listOf(a, edit.copy(content = "新文件"), b)).isEmpty())
+        assertTrue(ArtifactHistory.groups(listOf(a, edit, b.copy(isStreaming = true))).isEmpty())
+        assertTrue(ArtifactHistory.groups(listOf(a, edit, b.copy(content = b.content + b.content))).isEmpty())
+    }
+
     @Test fun rejectsNonWebAndAutomaticNavigation() {
         val valid = "https://example.org/item"
         assertTrue(CardPolicy.external(valid, true))

@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.artifact
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,17 +16,40 @@ import io.github.mangi.eta.ui.theme.EtaShapes
 import top.yukonga.miuix.kmp.basic.Text
 
 @Composable
-internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, source: @Composable () -> Unit) {
-    val item = remember(language, text, streaming) { Artifact.read(language, text, streaming) }
-    if (item == null) { source(); return }
+internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, source: @Composable (String) -> Unit) {
+    val original = remember(language, text, streaming) { Artifact.read(language, text, streaming) }
+    if (original == null) { source(text); return }
+    val group = LocalRevisions.current?.takeIf { it.items.lastOrNull() == original }
+    val versions = group?.items ?: listOf(original)
+    var selected by remember(versions) { mutableIntStateOf(versions.lastIndex) }
+    val item = versions[selected]
+    if (group?.superseded == true) {
+        var reveal by remember(original) { mutableStateOf(false) }
+        EtaButton(stringResource(if (reveal) R.string.artifact_hide else R.string.artifact_previous), { reveal = !reveal })
+        if (reveal) source(text)
+        return
+    }
     val colors = EtaTheme.colors
     var expanded by remember(item.type) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(colors.surfaceRaised, EtaShapes.radiusMd).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (versions.size > 1) {
+            Row(Modifier.fillMaxWidth().pointerInput(versions) {
+                var distance = 0f
+                detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
+                    if (kotlin.math.abs(distance) >= 32.dp.toPx())
+                        selected = (selected + if (distance < 0) 1 else -1).coerceIn(versions.indices)
+                }) { change, dx -> change.consume(); distance += dx }
+            }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                EtaButton("‹", { if (selected > 0) selected-- }, enabled = selected > 0)
+                Text(stringResource(R.string.artifact_version, selected + 1), color = colors.textSecondary)
+                EtaButton("›", { if (selected < versions.lastIndex) selected++ }, enabled = selected < versions.lastIndex)
+            }
+        }
         val kind = stringResource(item.type.label)
         Text(item.title.ifBlank { kind }, color = colors.textPrimary, style = EtaTheme.type.rowTitle,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(if (item.complete) stringResource(R.string.artifact_title, kind, text.length)
+        Text(if (item.complete) stringResource(R.string.artifact_title, kind, item.body.length)
             else stringResource(R.string.artifact_writing, text.length),
             style = EtaTheme.type.caption, color = colors.textSecondary)
         if (item.complete && item.type == ArtifactType.CHART) {
@@ -35,9 +60,9 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
             Text(item.body.lineSequence().drop(1).take(3).joinToString("\n") { it.take(64) },
                 color = colors.textPrimary, style = EtaTheme.type.mono, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        if (item.complete) ArtifactViewer(item)
+        if (item.complete) ArtifactViewer(item, selected + 1)
         EtaButton(stringResource(if (expanded) R.string.artifact_hide else R.string.artifact_source),
             { expanded = !expanded })
-        if (expanded) source()
+        if (expanded) source(if (item == original) text else item.body)
     }
 }

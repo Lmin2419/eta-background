@@ -19,4 +19,5 @@
     <string name="artifact_close">Close</string>
     <string name="artifact_saved">Saved</string>
     <string name="artifact_failed">Could not export</string>
+    <string name="artifact_previous">Earlier source</string>
 </resources>

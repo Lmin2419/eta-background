@@ -245,7 +245,7 @@ private fun MarkdownText(
 @Composable
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     io.github.mangi.eta.ui.artifact.ArtifactCard(block.language, block.text.text, scope.reveal != null) {
-        MarkdownSourceBlock(block, scope)
+        MarkdownSourceBlock(if (it == block.text.text) block else block.copy(text = androidx.compose.ui.text.AnnotatedString(it)), scope)
     }
 }
 
