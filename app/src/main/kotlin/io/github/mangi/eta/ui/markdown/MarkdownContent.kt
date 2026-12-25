@@ -72,8 +72,6 @@ import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -553,13 +551,20 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
     val bodyStyles = remember(style, block.alignments) {
         block.alignments.map { align -> style.table.copy(textAlign = align.textAlign) }
     }
-    val headerStyles = remember(bodyStyles) {
-        bodyStyles.map { it.copy(fontWeight = FontWeight.Bold) }
+    val end = remember(style) { style.table.copy(textAlign = TextAlign.End) }
+    val headerStyles = remember(bodyStyles, block.rows) {
+        bodyStyles.mapIndexed { column, body ->
+            val numeric = block.rows.isNotEmpty() && block.rows.all { numericCell(it[column].text.text) }
+            (if (numeric) end else body).copy(fontWeight = FontWeight.SemiBold)
+        }
     }
     var grid by remember { mutableStateOf(TableGrid.Empty) }
     val lineColor = style.dividerColor
     val headerColor = style.tableHeaderBackground
     val columns = block.header.size
+    if (columns == 0) return
+    val background = EtaTheme.colors.canvas
+    val scroll = rememberScrollState()
     val rows = remember(block) { listOf(block.header) + block.rows }
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -567,37 +572,49 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .clip(EtaShapes.radiusMd)
+                .readingEdge(scroll, background)
+                .horizontalScroll(scroll),
         ) {
             Layout(
                 modifier = Modifier
-                    .squircleBorder(width = 1.dp, color = lineColor, cornerRadius = 10.dp)
-                    .squircleClip(cornerRadius = 10.dp)
                     .drawBehind {
                         val current = grid
                         val headerHeight = current.rowHeights.firstOrNull() ?: return@drawBehind
                         drawRect(headerColor, size = Size(size.width, headerHeight.toFloat()))
-                        val stroke = 1.dp.toPx()
+                        val stroke = 0.5.dp.toPx()
                         var y = 0f
                         current.rowHeights.dropLast(1).forEach { height ->
                             y += height
                             drawLine(lineColor, Offset(0f, y), Offset(size.width, y), stroke)
                         }
-                        var x = 0f
-                        current.columnWidths.dropLast(1).forEach { width ->
-                            x += width
-                            drawLine(lineColor, Offset(x, 0f), Offset(x, size.height), stroke)
-                        }
                     },
                 content = {
                     rows.forEachIndexed { rowIndex, row ->
                         row.forEachIndexed { column, cell ->
+                            val cellStyle = when {
+                                rowIndex == 0 -> headerStyles[column]
+                                numericCell(cell.text.text) -> end
+                                else -> bodyStyles[column]
+                            }
+                            // Paint all the way to the bottom of a tall row, including any
+                            // space below a short label. Scrolling cells run behind this layer.
+                            val label = if (column != 0) Modifier else Modifier.drawBehind {
+                                val height = grid.rowHeights.getOrNull(rowIndex)?.toFloat() ?: size.height
+                                drawRect(if (rowIndex == 0) headerColor else background, size = Size(size.width, height))
+                                if (rowIndex < rows.lastIndex) {
+                                    drawLine(lineColor, Offset(0f, height), Offset(size.width, height), .5.dp.toPx())
+                                }
+                                if (scroll.canScrollBackward) {
+                                    drawLine(lineColor, Offset(size.width, 0f), Offset(size.width, height), .5.dp.toPx())
+                                }
+                            }
                             MarkdownText(
                                 block = cell,
-                                style = if (rowIndex == 0) headerStyles[column] else bodyStyles[column],
+                                style = cellStyle,
                                 scope = scope,
                                 // 单元格以固定宽度测量，不需要 fill；fill 会干扰列宽的固有尺寸查询。
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                modifier = label.padding(horizontal = 12.dp, vertical = 8.dp),
                                 maxInlineMathWidth = TableMaxColumnWidth - 24.dp,
                             )
                         }
@@ -607,25 +624,12 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                 val rowCount = measurables.size / columns
                 val minWidth = TableMinColumnWidth.roundToPx()
                 val maxWidth = TableMaxColumnWidth.roundToPx()
-                val widths = IntArray(columns) { column ->
+                val natural = IntArray(columns) { column ->
                     (0 until rowCount).maxOf { row ->
                         measurables[row * columns + column].maxIntrinsicWidth(Constraints.Infinity)
-                    }.coerceIn(minWidth, maxWidth)
-                }
-                val natural = widths.sum()
-                if (natural in 1 until availableWidth) {
-                    val extra = availableWidth - natural
-                    var assigned = 0
-                    for (column in 0 until columns) {
-                        val share = if (column == columns - 1) {
-                            extra - assigned
-                        } else {
-                            (extra.toLong() * widths[column] / natural).toInt()
-                        }
-                        widths[column] += share
-                        assigned += share
                     }
                 }
+                val widths = tableColumnWidths(natural, availableWidth, minWidth, maxWidth)
                 val placeables = measurables.mapIndexed { index, measurable ->
                     measurable.measure(Constraints.fixedWidth(widths[index % columns]))
                 }
@@ -639,7 +643,9 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                     for (row in 0 until rowCount) {
                         var x = 0
                         for (column in 0 until columns) {
-                            placeables[row * columns + column].place(x, y)
+                            val cell = placeables[row * columns + column]
+                            if (column == 0) cell.placeRelative(scroll.value, y, zIndex = 1f)
+                            else cell.placeRelative(x, y)
                             x += widths[column]
                         }
                         y += heights[row]
