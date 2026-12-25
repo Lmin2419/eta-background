@@ -1,13 +1,17 @@
 package io.github.mangi.eta.ui.app
 
 import android.app.Application
+import io.github.mangi.eta.data.db.EtaDatabase
+import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import io.github.mangi.eta.ui.navigation.AppRoute
 import io.github.mangi.eta.ui.navigation.NewProviderType
 import java.io.File
+import java.util.UUID
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -41,8 +45,34 @@ class CoverScreenSweepTest {
 
     private fun pages(vararg routes: AppRoute) = routes.map { PageCrawler(it) }
 
+    // 两个用例都会保存示例会话。只把本用例的 Application 映射到独立库，避免沿用进程里的 eta.db。
+    private fun withConversationDatabase(block: () -> Unit) {
+        val app = RuntimeEnvironment.getApplication()
+        val name = "cover-conversations-${UUID.randomUUID()}.db"
+        EtaDatabase.openForTests(app, name)
+        try {
+            checkConversations(emptySet())
+            block()
+        } finally {
+            try {
+                flushMainLooperAfterTest()
+            } finally {
+                EtaDatabase.closeForTests(app)
+                app.deleteDatabase(name)
+            }
+        }
+    }
+
+    private fun checkConversations(expected: Set<String>) {
+        val ids = kotlinx.coroutines.runBlocking {
+            AgentConversationStore.loadAsync(RuntimeEnvironment.getApplication(), AgentConversationStore.InitialSelection.Blank)
+                .conversationsById.keys
+        }
+        check(ids == expected) { "外屏巡检会话不符，预期 $expected，实得 $ids" }
+    }
+
     private fun seedConversations() {
-        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val app = RuntimeEnvironment.getApplication()
         val a = io.github.mangi.eta.ui.model.AgentChatHomeUiState(messages = listOf(
             io.github.mangi.eta.ui.model.UserMessageUi("u1", "帮我查一下明天的天气"),
             io.github.mangi.eta.ui.model.AgentMessageUi("a1", "明天多云转晴，最高 18 度。\n\n- 早上带件外套\n- 下午适合出门\n\n| 时段 | 天气 | 温度 |\n|---|---|---|\n| 上午 | 多云 | 12° |\n| 下午 | 晴 | 18° |"),
@@ -54,15 +84,16 @@ class CoverScreenSweepTest {
             AgentConversationStore.save(app, "crawl-a", mapOf("crawl-a" to a, "crawl-b" to b),
                 mapOf("crawl-a" to "明天的天气", "crawl-b" to "旅行行程"), mapOf("crawl-a" to 2L, "crawl-b" to 1L))
         }
+        checkConversations(setOf("crawl-a", "crawl-b"))
     }
 
     /** 有消息的对话，边点边拍：消息长按菜单、顶栏菜单、模型选择面板。 */
-    @Test fun chat() {
+    @Test fun chat() = withConversationDatabase {
         seedConversations()
         sweep("chat", listOf(PageCrawler(AppRoute.Home, conversationId = "crawl-a").also { it.shotPrefix = "Chat" }), clicks = true)
     }
 
-    @Test fun home() {
+    @Test fun home() = withConversationDatabase {
         fun fromDrawer(prefix: String, item: String) = PageCrawler(AppRoute.Home, prepare = {
             it.tapControl("打开侧栏[Button]")
             it.tapControl(item)
@@ -76,6 +107,9 @@ class CoverScreenSweepTest {
         sweep("home-seeded", listOf(PageCrawler(AppRoute.Home).also { it.shotPrefix = "HomeSeeded" }, history))
 
         // 先保留两份完整报告。页面没打开、少测了示例对话，也不能算作热区合格。
+        check(emptyHistory.hig.texts.none { it.text == "明天的天气" || it.text == "旅行行程" }) {
+            "HomePane 空列表混入示例会话"
+        }
         for ((page, expected) in listOf(
             settings to listOf("默认模型"),
             emptyHistory to listOf("新建会话", "最近删除"),
