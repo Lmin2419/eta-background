@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.library.*
 import io.github.mangi.eta.ui.artifact.ArtifactViewer
+import io.github.mangi.eta.ui.app.LocalPlatformDensity
 import io.github.mangi.eta.ui.artifact.ChartKind
 import io.github.mangi.eta.ui.components.*
 import io.github.mangi.eta.ui.theme.EtaShapes
@@ -101,6 +103,10 @@ internal fun LibraryContent(
     onFilterTextLayout: ((String, TextLayoutResult) -> Unit)? = null,
 ) {
     val colors = EtaTheme.colors
+    val layoutDensity = LocalDensity.current
+    // The compact cover screen scales app density; retain a physical 44dp hit target.
+    val platformDensity = LocalPlatformDensity.current ?: layoutDensity
+    val filterTarget = maxOf(44.dp, (44f * platformDensity.density / layoutDensity.density).dp)
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var filter by rememberSaveable { mutableStateOf<LibraryKind?>(null) }
     val visible = remember(state.entries, filter, query) { filterLibrary(state.entries, filter, query) }
@@ -133,7 +139,7 @@ internal fun LibraryContent(
                     // The diagnostic callback is optional, the production layout branch is not.
                     onLabelLayout = { measured -> onFilterTextLayout?.invoke(label, measured) },
                     kind = if (active) EtaButtonKind.Primary else EtaButtonKind.Ghost,
-                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp), minHeight = 44.dp, minWidth = 44.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp), minHeight = filterTarget, minWidth = filterTarget,
                     cornerRadius = EtaShapes.sm)
             }
         }
