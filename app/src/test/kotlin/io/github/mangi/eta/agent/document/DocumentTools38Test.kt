@@ -15,6 +15,13 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class DocumentTools38Test {
+    @Test fun pageNumberFollowsRegularPhotosAndFitsTheTurn() {
+        assertEquals(2, pageImageIndex(1, 0))
+        assertEquals(8, pageImageIndex(7, 0))
+        assertNull(pageImageIndex(7, 1))
+        assertNull(pageImageIndex(8, 0))
+        assertNull(pageImageIndex(0, 2))
+    }
 
     @Test fun onlyTruncatedWindowsHaveAnOffset() {
         val app = RuntimeEnvironment.getApplication()
@@ -44,7 +51,7 @@ class DocumentTools38Test {
         val prompt = AgentFileReferencePromptCodec.format("读第二行", listOf(ref))
         val tool = DocumentReadTool(app, "original", false)
         assertEquals(0, tool.decorate(JSONArray()).length())
-        val input = prepareDocumentInput(app, "original", prompt, listOf(ref), false)
+        val input = prepareDocumentInput(app, "original", prompt, listOf(ref), false, precedingImages = 0)
         assertEquals(AgentFileReferencePromptCodec.parse(prompt), AgentFileReferencePromptCodec.parse(input.prompt))
         assertEquals(1, Regex("</document_data>").findAll(input.prompt).count())
         val tools = tool.decorate(JSONArray())
