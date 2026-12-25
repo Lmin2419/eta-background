@@ -6,6 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -160,7 +163,16 @@ internal fun AssistantComposer(
 @Composable
 private fun SpeechTranscript(speech: EtaSpeechState, text: String) {
     val colors = EtaTheme.colors
-    val style = EtaTheme.type.title3.copy(lineBreak = LineBreak.Heading)
+    val style = EtaTheme.type.title3.copy(lineBreak = LineBreak.Simple)
+    val motion = EtaTheme.motion
+    var displayed by remember { mutableStateOf(text) }
+    LaunchedEffect(text) {
+        // 引擎偶尔先撤销末尾几个字再送修订，保留这半拍，避免整行先收后放。
+        if (displayed.length > text.length && displayed.startsWith(text) && !motion.reduceMotion) {
+            kotlinx.coroutines.delay(motion.micro.toLong())
+        }
+        displayed = text
+    }
     val limit = if (LocalDensity.current.fontScale > 1.4f) 6 else 5
     Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
         if (speech.phase == EtaSpeechPhase.RECOGNIZING || speech.holdToTalk) {
@@ -168,12 +180,17 @@ private fun SpeechTranscript(speech: EtaSpeechState, text: String) {
                 Modifier.padding(bottom = 8.dp), color = colors.textSecondary, style = EtaTheme.type.footnote,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(
-            text.ifBlank { stringResource(R.string.voice_say_something) },
-            Modifier.fillMaxWidth(),
-            color = if (text.isBlank()) colors.textTertiary else colors.textPrimary,
-            style = style, maxLines = limit, overflow = TextOverflow.Ellipsis,
-        )
+        val measurer = rememberTextMeasurer()
+        val words = displayed.ifBlank { stringResource(R.string.voice_say_something) }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val width = constraints.maxWidth
+            val tail = remember(words, style, width, limit, measurer) {
+                val layout = measurer.measure(words, style, constraints = Constraints(maxWidth = width))
+                if (layout.lineCount <= limit) words else words.substring(layout.getLineStart(layout.lineCount - limit))
+            }
+            Text(tail, Modifier.fillMaxWidth(), color = if (displayed.isBlank()) colors.textTertiary else colors.textPrimary,
+                style = style, maxLines = limit, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

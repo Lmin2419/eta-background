@@ -45,6 +45,7 @@ class VoiceScenes38Test {
             else "建议八点一刻出发。去车站约二十五分钟，还能留二十分钟检票。"
         val user = UserMessageUi("q", question)
         val response = AgentMessageUi("a", answer)
+        var preview by mutableStateOf(question)
         var step by mutableStateOf(Step.Listen)
         var speaking by mutableStateOf(false)
         var explaining by mutableStateOf(false)
@@ -73,7 +74,7 @@ class VoiceScenes38Test {
             }
             val listening = step == Step.Listen
             EtaVoicePanel(
-                speechLevel = { if (listening) .55f else 0f }, state = state.copy(interruptible = speaking, interruptHint = explaining), input = if (listening) question else "",
+                speechLevel = { if (listening) .55f else 0f }, state = state.copy(interruptible = speaking, interruptHint = explaining), input = if (listening) preview else "",
                 speech = EtaSpeechState(phase = if (listening) EtaSpeechPhase.LISTENING else EtaSpeechPhase.IDLE),
                 recognitionEnabled = true, entranceComplete = true, onEntranceFinished = {}, onContentReady = {},
                 onInputFocus = {}, onMicrophone = {}, onCancelSpeech = {}, onFinishSpeech = {}, onDownloadModel = {},
@@ -104,6 +105,22 @@ class VoiceScenes38Test {
                     panel.advance(48)
                 }
             }
+            step = Step.Listen
+            preview = (question + " ").repeat(8) + "G152"
+            panel.advance(40)
+            panel.capture("voice38/$mode/LongPreview")
+            assertTrue(panel.nodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.endsWith("G152") }
+            })
+            preview = preview.dropLast(3)
+            panel.advance(2)
+            preview += "156"
+            panel.advance(18)
+            panel.capture("voice38/$mode/Corrected")
+            assertTrue(panel.nodes().any { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.endsWith("G156") }
+            })
+            preview = question
             step = Step.Answer
             speaking = true
             explaining = true
