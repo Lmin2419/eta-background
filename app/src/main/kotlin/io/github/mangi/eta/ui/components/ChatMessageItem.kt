@@ -477,7 +477,7 @@ private fun UserMessageBubble(
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
             if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-            Column(Modifier.etaRiseIn(sentFromComposer, sent = true).etaMenuAnchor(couiAnchor)
+            Column(Modifier.etaMenuAnchor(couiAnchor)
                 .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
@@ -485,16 +485,16 @@ private fun UserMessageBubble(
                         drawRect(quoteInk, size = androidx.compose.ui.geometry.Size(2.dp.toPx(), size.height))
                     }
                     // 留白：用主题的浅主色衬底，和 AI 的回答一眼分开（以前是没有底色的灰字）。
-                    focus -> Modifier.background(EtaTheme.colors.accentSoft, shape)
+                    focus -> Modifier.sentBackground(sentFromComposer, EtaTheme.colors.accentSoft, shape)
                     // 你发的消息放在暖灰气泡里，和不加气泡的回答一眼分开。
-                    else -> Modifier.background(EtaTheme.colors.userBubble, shape)
+                    else -> Modifier.sentBackground(sentFromComposer, EtaTheme.colors.userBubble, shape)
                 })
                 .then(if (isEditing) Modifier.border(1.dp, EtaTheme.colors.outlineStrong, shape) else Modifier)
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
                     onLongClick = {
                         if (selecting) return@combinedClickable
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menu = true }
-                    }).padding(horizontal = 16.dp, vertical = 11.dp)) {
+                    }).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
@@ -860,35 +860,39 @@ private fun AgentMessageBlock(
             TurnStatsLine(usage = message.usage)
         }
 
-        // 回答显现完成后才出现操作行；淡入展开避免贴底滚动时整页突然跳动一行高度。
-        AnimatedVisibility(
-            visible = (showCopyAction || showBranchButton || historyActions) &&
-                !message.isStreaming &&
-                message.content.isNotBlank() &&
-                revealComplete,
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + expandVertically(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
-        ) {
-            // 往左让出触控区的留白，图标左边和正文左边对齐。
-            Row(Modifier.fillMaxWidth().padding(top = 4.dp).offset(x = -AnswerActionCenterOffset), verticalAlignment = Alignment.CenterVertically) {
-                if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
-                    message.selectedCandidate, message.candidateCount, messageActionsEnabled, onSelectCandidate)
-                AnswerActionButton(if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
-                    stringResource(if (copied) R.string.copy_copied else R.string.copy_answer), {
-                        clipboardManager.setText(AnnotatedString(message.content)); copied = true
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                    }, tint = if (copied) EtaTheme.colors.textPrimary else null)
-                // 更早的回复轻点展开操作。电脑会话保留常驻的分支按钮。
-                if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
-                if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
-                if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
-                // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
-                val recheck = LocalRecheckAction.current
-                val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
-                if (recheck != null && showMessageActions && recheck.latestAnswerId == message.id && recheck.offers(gaveUp)) {
-                    val prompt = stringResource(R.string.eta_recheck_prompt)
-                    RecheckChip(enabled = recheck.enabled && messageActionsEnabled) { recheck.submit(prompt) }
+        // Keep the same action slot before and after the last character is committed.
+        val actions = showCopyAction || showBranchButton || historyActions
+        Box(Modifier.fillMaxWidth().then(
+            if (actions && (message.isStreaming || message.content.isNotBlank())) Modifier.heightIn(min = 48.dp) else Modifier,
+        )) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = actions && message.content.isNotBlank() && revealComplete,
+                enter = if (uiMotion.reduceMotion) androidx.compose.animation.EnterTransition.None
+                    else fadeIn(tween(uiMotion.short, delayMillis = if (keepStreamingMarkdown) uiMotion.micro else 0)),
+                exit = if (uiMotion.reduceMotion) androidx.compose.animation.ExitTransition.None
+                    else fadeOut(tween(uiMotion.micro)),
+            ) {
+                // 往左让出触控区的留白，图标左边和正文左边对齐。
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp).offset(x = -AnswerActionCenterOffset), verticalAlignment = Alignment.CenterVertically) {
+                    if (message.characterEditable && message.candidateCount > 1) CandidateSwitcher(
+                        message.selectedCandidate, message.candidateCount, messageActionsEnabled, onSelectCandidate)
+                    AnswerActionButton(if (copied) EtaSymbols.Check else EtaSymbols.ContentCopy,
+                        stringResource(if (copied) R.string.copy_copied else R.string.copy_answer), {
+                            clipboardManager.setText(AnnotatedString(message.content)); copied = true
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        }, tint = if (copied) EtaTheme.colors.textPrimary else null)
+                    // 更早的回复轻点展开操作。电脑会话保留常驻的分支按钮。
+                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
+                    if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
+                    if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
+                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
+                    // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
+                    val recheck = LocalRecheckAction.current
+                    val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
+                    if (recheck != null && showMessageActions && recheck.latestAnswerId == message.id && recheck.offers(gaveUp)) {
+                        val prompt = stringResource(R.string.eta_recheck_prompt)
+                        RecheckChip(enabled = recheck.enabled && messageActionsEnabled) { recheck.submit(prompt) }
+                    }
                 }
             }
         }

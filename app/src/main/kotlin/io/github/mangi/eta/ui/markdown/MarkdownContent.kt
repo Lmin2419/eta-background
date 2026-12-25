@@ -315,7 +315,7 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
             Text(
                 text = stringResource(if (expanded) R.string.speech_collapse else R.string.speech_expand),
                 color = style.textColor,
-                style = EtaTheme.type.subhead,
+                style = EtaTheme.type.subhead.copy(fontWeight = FontWeight.SemiBold),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
                     .heightIn(min = 44.dp).padding(vertical = 12.dp),
@@ -581,6 +581,7 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
     val columns = block.header.size
     if (columns == 0) return
     val background = EtaTheme.colors.canvas
+    val fixedEdge = EtaTheme.colors.outlineStrong
     val scroll = rememberScrollState()
     val rows = remember(block) { listOf(block.header) + block.rows }
 
@@ -623,7 +624,7 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                                     drawLine(lineColor, Offset(0f, height), Offset(size.width, height), .5.dp.toPx())
                                 }
                                 if (scroll.canScrollBackward) {
-                                    drawLine(lineColor, Offset(size.width, 0f), Offset(size.width, height), .5.dp.toPx())
+                                    drawLine(fixedEdge, Offset(size.width, 0f), Offset(size.width, height), 1.dp.toPx())
                                 }
                             }
                             MarkdownText(

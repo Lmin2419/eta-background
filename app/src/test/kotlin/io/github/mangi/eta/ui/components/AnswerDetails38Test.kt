@@ -72,4 +72,37 @@ class AnswerDetails38Test {
             }
         }
     }
+
+    @Test fun streamingPresentsOneRowAtATime() {
+        DeviceModeScreens.initEnvironment()
+        val parts = listOf("", "去", "去杭州，", "去杭州，记得留出换乘时间。", "\n\n~~~kotlin\n",
+            "val minutes = 30", "\n~~~\n\n", "| 线路 | 时间 |\n", "| --- | --- |\n", "| 快车 | 30分钟 |")
+        val packets = listOf("", parts[1], parts[2]) + parts.drop(3).runningReduce { a, b -> a + b }
+        for (night in listOf(false, true)) {
+            val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+            var content by mutableStateOf("")
+            var running by mutableStateOf(true)
+            val panel = Stage3TestPanel(controller.get(), dark = night, blur = false, reduceMotion = false) {
+                Box(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(top = 32.dp)) {
+                    ChatMessageItem(AgentMessageUi("stream", content, isStreaming = running), {}, {}, {}, false,
+                        showMessageActions = true)
+                }
+            }
+            try {
+                panel.advance(28)
+                repeat(16) { index ->
+                    if (index < packets.size) content = packets[index] else running = false
+                    panel.advance(if (index < 2) 3 else 10)
+                    panel.capture("stream38-$night/${index.toString().padStart(2, '0')}")
+                }
+                panel.advance(60)
+                assertTrue(panel.nodes().any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "快车" }
+                })
+            } finally {
+                panel.close()
+                controller.pause().stop().destroy()
+            }
+        }
+    }
 }

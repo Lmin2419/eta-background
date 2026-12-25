@@ -72,7 +72,7 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
             table = type.footnote.copy(color = textColor), textColor = textColor,
             secondaryColor = colors.textSecondary, markerColor = colors.textTertiary,
             dividerColor = colors.outline, codeBackground = colors.surfaceSunken,
-            tableHeaderBackground = colors.surfaceSunken,
+            tableHeaderBackground = if (colors.isDark) colors.surfaceRaised else colors.surfaceSunken,
             inline = MarkdownInlineStyle(linkColor = colors.accent, codeBackground = colors.surfaceSunken),
         )
     }

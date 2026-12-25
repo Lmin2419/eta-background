@@ -375,7 +375,7 @@ internal class SmoothTextRevealNode(
         }
     }
 
-    // 流式收尾：显现追上目标后，尾巴再用约 180ms 淡完，不在最后一帧「啪」地变实。
+    // 流式收尾：显现追上目标后，尾巴再用约 120ms 淡完，不在最后一帧「啪」地变实。
     private var settleLayout: TextLayoutResult? = null
     private var settle = 0f
     private var settleJob: kotlinx.coroutines.Job? = null
@@ -421,7 +421,7 @@ internal class SmoothTextRevealNode(
             val alpha = ((progress - middle) / TailWidth).coerceIn(0f, 1f)
             if (alpha <= 0f) continue
             clipPath(path) {
-                alphaPaint.alpha = alpha
+                alphaPaint.alpha = .4f + .6f * alpha
                 drawContext.canvas.saveLayer(Rect(Offset.Zero, size), alphaPaint)
                 try {
                     contentScope.drawContent()
@@ -441,7 +441,7 @@ internal class SmoothTextRevealNode(
             val started = withFrameNanos { it }
             while (settle < TailWidth) {
                 val now = withFrameNanos { it }
-                settle = ((now - started) / 1_000_000f / SettleMillis * TailWidth).coerceAtMost(TailWidth.toFloat())
+                settle = ((now - started) / 1_000_000f / io.github.mangi.eta.ui.theme.EtaMotion.StreamSettleMillis * TailWidth).coerceAtMost(TailWidth.toFloat())
                 invalidateDraw()
             }
         }
@@ -690,8 +690,7 @@ private const val MAX_FRAME_DELTA_SECONDS = 0.05f
 private const val BASE_REVEAL_GRAPHEMES_PER_SECOND = 36f
 private const val TARGET_CATCH_UP_SECONDS = 0.20f
 
-/** 渐变尾巴的长度（字形数）与分段：分 3 段各 2 个字，每帧最多 3 次离屏绘制。 */
-private const val TailBuckets = 3
-private const val TailBucketSize = 2
+/** 渐变尾巴的长度（字形数）与分段：分 4 段各 1 个字，每帧最多 4 次离屏绘制。 */
+private const val TailBuckets = 4
+private const val TailBucketSize = 1
 private const val TailWidth = TailBuckets * TailBucketSize
-private const val SettleMillis = 180f

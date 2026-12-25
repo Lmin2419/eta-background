@@ -4,7 +4,8 @@ package io.github.mangi.eta.ui.markdown
 internal fun tableColumnWidths(natural: IntArray, viewport: Int, minimum: Int, maximum: Int): IntArray {
     require(natural.isNotEmpty() && viewport >= 0)
     val widths = IntArray(natural.size) { natural[it].coerceIn(minimum, maximum) }
-    if (widths.size > 1) {
+    if (widths.size == 1) return intArrayOf(viewport)
+    if (widths.sum() > viewport) {
         widths[0] = minOf(widths.first(), maxOf(1, viewport * 2 / 5))
     }
     val total = widths.sum()

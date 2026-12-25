@@ -131,18 +131,21 @@ internal object StreamingGfmProjection {
         val tableSafeEnd = ambiguousTableStart(source) ?: source.length
         var projected = source.substring(0, tableSafeEnd)
 
-        val openFence = findOpenFence(projected)
+        val (openFence, tailStart) = fenceState(projected)
         if (openFence != null) {
             if (!projected.endsWith('\n')) projected += "\n"
             return projected + openFence.marker.toString().repeat(openFence.length)
         }
 
-        val pendingLinkStart = findPendingLinkStart(projected)
+        // A closed fence is a hard block boundary. Never treat the closing row of
+        // tildes as inline strikethrough, or a bracket in code as a pending link.
+        val tail = projected.substring(tailStart)
+        val pendingLinkStart = findPendingLinkStart(tail)
         if (pendingLinkStart != null) {
-            projected = projected.substring(0, pendingLinkStart)
+            projected = projected.substring(0, tailStart + pendingLinkStart)
         }
 
-        val inlineClosures = findInlineClosures(projected)
+        val inlineClosures = findInlineClosures(projected.substring(tailStart))
         return projected + inlineClosures
     }
 
@@ -179,8 +182,9 @@ internal object StreamingGfmProjection {
         }
     }
 
-    private fun findOpenFence(source: String): Fence? {
+    private fun fenceState(source: String): Pair<Fence?, Int> {
         var openFence: Fence? = null
+        var tailStart = 0
         source.toLineSlices().forEach { line ->
             val marker = line.fenceMarker() ?: return@forEach
             val current = openFence
@@ -192,9 +196,10 @@ internal object StreamingGfmProjection {
                 marker.isClosing
             ) {
                 openFence = null
+                tailStart = line.start + line.text.length
             }
         }
-        return openFence
+        return openFence to tailStart
     }
 
     private fun findPendingLinkStart(source: String): Int? {
