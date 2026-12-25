@@ -34,7 +34,8 @@ internal fun McpServerCallsScreen(onBack: () -> Unit) {
         if (visible.isEmpty()) {
             item(key = "empty") {
                 ListEmptyState(title = stringResource(R.string.mcp_host_calls_empty),
-                    action = { EtaButton(stringResource(R.string.action_back), onBack) })
+                    icon = io.github.mangi.eta.ui.components.EtaSymbols.Hub,
+                    action = { EtaButton(stringResource(R.string.mcp_host_title), onBack) })
             }
             return@MiuixScaffoldPage
         }

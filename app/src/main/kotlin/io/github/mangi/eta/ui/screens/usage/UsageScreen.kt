@@ -76,8 +76,8 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
         val empty = data.byModelWeek.isEmpty() && data.days.all { it.second.total == 0L }
         // 一周都没有记录：给一句话，不画一张空图表。
         if (empty) item(key = "empty") {
-            io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.usage_empty), summary = stringResource(R.string.usage_empty_summary),
-                icon = EtaSymbols.InsightsFilled, action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.action_back), onBack) })
+            io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.usage_empty_summary),
+                icon = EtaSymbols.InsightsFilled, action = { io.github.mangi.eta.ui.components.EtaButton(stringResource(R.string.usage_limit_title), { pickingLimit = true }) })
         }
         if (!empty) item(key = "today") { TodayCard(data.today) }
         if (!empty) item(key = "week") { WeekChart(data.days) }
@@ -86,7 +86,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
                 data.byModelWeek.forEach { (model, totals) -> ModelRow(model, totals) }
             }
         }
-        item(key = "limit") {
+        if (!empty) item(key = "limit") {
             EtaListGroup {
                 EtaArrowPreference(title = stringResource(R.string.usage_limit_title),
                     summary = if (limit > 0) stringResource(R.string.usage_limit_value, formatTokens(limit))
@@ -95,7 +95,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
                     onClick = { pickingLimit = true })
             }
         }
-        item(key = "note") {
+        if (!empty) item(key = "note") {
             io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.usage_note))
         }
     }

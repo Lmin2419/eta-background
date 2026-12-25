@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.ModelPreset
 import io.github.mangi.eta.data.model.enabledModel
+import io.github.mangi.eta.data.model.ReasoningEffort
+import io.github.mangi.eta.data.repository.RuntimeConfigRepository
+import io.github.mangi.eta.ui.app.LocalModelSettings37
 import io.github.mangi.eta.data.repository.ModelPresetRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.ui.components.EtaArrowPreference
@@ -41,6 +44,10 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val presets by remember { ModelPresetRepository.presetsFlow() }.collectAsState(initial = emptyList())
     val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
+    val selected by remember { RuntimeConfigRepository.selectedModelIdFlow() }.collectAsState(initial = null)
+    val current = remember(providers, selected) { providers.enabledModel(selected)?.model }
+    val settings = LocalModelSettings37.current
+    var creatingFor by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<ModelPreset?>(null) }
     var name by remember { mutableStateOf("") }
     MiuixScaffoldPage(
@@ -48,24 +55,36 @@ internal fun ModelPresetsScreen(onBack: () -> Unit) {
         onBack = onBack,
         overlay = {
             EtaCouiInputDialog(
-                visible = renaming != null,
-                title = stringResource(R.string.model_presets_rename),
+                visible = renaming != null || creatingFor != null,
+                title = stringResource(if (creatingFor != null) R.string.model_presets_save_title else R.string.model_presets_rename),
                 value = name,
                 onValueChange = { name = it },
                 confirmText = stringResource(R.string.action_save),
                 confirmEnabled = name.isNotBlank(),
                 onConfirm = {
-                    renaming?.let { preset -> scope.launch { ModelPresetRepository.rename(preset.id, name) } }
+                    val label = name.trim()
+                    renaming?.let { preset -> scope.launch { ModelPresetRepository.rename(preset.id, label) } }
+                    creatingFor?.let { id -> scope.launch { ModelPresetRepository.add(label, id, ReasoningEffort.DEFAULT) } }
+                    creatingFor = null
                     renaming = null
                 },
-                onDismissRequest = { renaming = null },
+                onDismissRequest = { renaming = null; creatingFor = null },
             )
         },
     ) {
         if (presets.isEmpty()) {
             item(key = "empty") {
-                ListEmptyState(title = stringResource(R.string.refine37_preset_guide),
-                    action = { EtaButton(stringResource(R.string.action_back), onBack) })
+                ListEmptyState(
+                    title = stringResource(if (current == null) R.string.layout_choose_model else R.string.layout_default_preset),
+                    icon = io.github.mangi.eta.ui.components.EtaSymbols.Bookmark,
+                    action = {
+                        if (current != null) EtaButton(stringResource(R.string.model_presets_save_title), {
+                            name = current.displayName
+                            creatingFor = current.id
+                        }) else if (settings != null) EtaButton(stringResource(R.string.ui_model_provider_e8c7f5), settings)
+                        else EtaButton(stringResource(R.string.action_back), onBack)
+                    },
+                )
             }
         } else {
             item(key = "presets") {

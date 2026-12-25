@@ -9,4 +9,6 @@
     <string name="layout_incidents">Errors recorded · %1$d</string>
     <string name="layout_unavailable">Could not load errors</string>
     <string name="layout_recent_start">Last launch · %1$s s</string>
+    <string name="layout_default_preset">Save with default reasoning</string>
+    <string name="layout_choose_model">Choose a model for your first preset</string>
 </resources>

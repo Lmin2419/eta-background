@@ -9,4 +9,6 @@
     <string name="layout_incidents">記錄到 %1$d 次異常</string>
     <string name="layout_unavailable">未能讀取異常記錄</string>
     <string name="layout_recent_start">上次啟動用時 %1$s 秒</string>
+    <string name="layout_default_preset">儲存模型與預設思考強度</string>
+    <string name="layout_choose_model">先選一個模型，再存為預設</string>
 </resources>
