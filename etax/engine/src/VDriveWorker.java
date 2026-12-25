@@ -1933,13 +1933,14 @@ class VDriveWorker implements VDrive.Worker {
             injectTouch(did, x, y, x, y, hold, 0);
             return new JSONObject().put("ok", true).put("via", "inject").put("nodeClickIgnored", true);
         }
+        boolean alive = screenAlive(did);
         settleFrames(did);
         JSONObject a = proxyA11y(new JSONObject().put("cmd", "tapnode")
                 .put("displayId", did).put("x", (int) x).put("y", (int) y)
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", 0)); // A short injected hold is still a tap, not ACTION_LONG_CLICK.
         if (a != null && a.optBoolean("ok")) {
-            if (nodeClickIgnored(a, spot, did)) {
+            if (nodeClickIgnored(a, spot, did, alive)) {
                 injectTouch(did, x, y, x, y, hold, 0);
                 return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
                         .put("target", a.optString("target", ""))
@@ -1956,8 +1957,12 @@ class VDriveWorker implements VDrive.Worker {
         return new JSONObject().put("ok", true).put("via", "inject");
     }
 
-    /** 无障碍点击之后再等这么久看有没有新画面。 */
-    private static final long TAP_FRAME_MS = 80;
+    /**
+     * 无障碍点击之后（那边已经等过半秒）再等这么久看有没有新画面。不能更短：有的按钮要过一会儿才有反应，
+     * 太早补触摸等于点了两下。
+     */
+    private static final long TAP_FRAME_MS = 200;
+    private static final long ALIVE_MS = 120;
     /** 无障碍点击没反应、补了真实触摸才有反应的应用（地图、画布这类自绘界面）。 */
     private final java.util.Set<String> touchOnly = new java.util.HashSet<>();
 
@@ -1970,16 +1975,23 @@ class VDriveWorker implements VDrive.Worker {
      * 只有节点树没变、画面也一动没动，才补一次真实触摸；有新画面就是已经生效了（比如只变了颜色），
      * 说不清时也不补，记下位置：看过屏幕还要再点同一个地方，下一次直接用真实触摸，见 [askedAgain]。
      */
-    private boolean nodeClickIgnored(JSONObject clicked, String spot, int did) throws Exception {
+    private boolean nodeClickIgnored(JSONObject clicked, String spot, int did, boolean alive) throws Exception {
         quietSpot = "";
         if (clicked.optBoolean("changed", true) || !clicked.has("editable") || clicked.optBoolean("editable")) return false;
         // 无障碍那边已经等过半秒，这期间到的画面都还排着，只要再等眼前这一两帧。
         if (Boolean.FALSE.equals(frameMoved(did, 0, TAP_FRAME_MS))) return true;
-        // 这个应用不理无障碍点击、只认真实触摸，之前已经证实过：画面在动多半是它自己的动画，直接补触摸。
-        if (current != null && touchOnly.contains(current.pkg)) return true;
+        // 点之前画面就自己在动，而且这个应用证实过只认真实触摸：新画面不说明点上了，直接补触摸。
+        // 点之前是静的，新画面就可能是这一下引起的，不能再补。
+        if (alive && current != null && touchOnly.contains(current.pkg)) return true;
         quietSpot = spot;
         quietAt = SystemClock.elapsedRealtime();
         return false;
+    }
+
+    /** 还没点，画面就一直有新的来（地图在载入、视频在放）。 */
+    private boolean screenAlive(int did) {
+        Frame fr = did == displayId ? frames.get(did) : null;
+        return fr != null && SystemClock.elapsedRealtime() - fr.receivedAt < ALIVE_MS;
     }
 
     private boolean askedAgain(JSONObject req, String spot, int did) throws Exception {
@@ -2001,13 +2013,14 @@ class VDriveWorker implements VDrive.Worker {
             injectTouch(did, x, y, x, y, hold, 0);
             return new JSONObject().put("ok", true).put("via", "inject").put("nodeClickIgnored", true).put("holdMs", hold);
         }
+        boolean alive = screenAlive(did);
         settleFrames(did);
         JSONObject a = proxyA11y(new JSONObject().put("cmd", "tapnode")
                 .put("displayId", did).put("x", (int) x).put("y", (int) y)
                 .put("expectedGeometry", req.optJSONObject("expectedGeometry"))
                 .put("holdMs", hold));
         if (a != null && a.optBoolean("ok")) {
-            if (nodeClickIgnored(a, spot, did)) {
+            if (nodeClickIgnored(a, spot, did, alive)) {
                 injectTouch(did, x, y, x, y, hold, 0);
                 return new JSONObject().put("ok", true).put("via", "a11y+inject").put("nodeClickIgnored", true)
                         .put("holdMs", hold).put("target", a.optString("target", ""));
