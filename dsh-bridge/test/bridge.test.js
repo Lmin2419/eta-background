@@ -1624,3 +1624,23 @@ test('the session list and the opening snapshot count subagents at work', async 
   c.ws.close()
   await handle.close()
 })
+
+test('fork workspace attach failure returns existing child and performs no title or model action', async () => {
+  const { fake, handle, url } = await setup()
+  let forks = 0
+  fake.controller.fork = async () => {
+    forks++
+    throw Object.assign(new Error('session "child-39" was created but could not attach to workspace "w1": its cwd resolves to \'/moved\''), {
+      code: 'session/workspace-attach-failed', details: { sessionId: 'child-39' },
+    })
+  }
+  fake.controller.rename = async () => { assert.fail('unexpected rename') }
+  fake.controller.selectModel = async () => { assert.fail('unexpected model selection') }
+  const c = await connect(url)
+  try {
+    const data = await c.call('sessions.fork', { sessionId: 's1', atSeq: 12 })
+    assert.equal(data.sessionId, 'child-39')
+    assert.equal(data.workspaceMoved.to, '/moved')
+    assert.equal(forks, 1)
+  } finally { c.ws.close(); await handle.close() }
+})

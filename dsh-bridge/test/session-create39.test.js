@@ -29,3 +29,45 @@ test('missing or malformed host ID is rejected instead of opening a phantom conv
       err => err.code === 'session-create/no-id')
   }
 })
+
+function movedError(details = { sessionId: 'already-created' }, code = 'session/workspace-attach-failed') {
+  return Object.assign(new Error('session "already-created" was created but could not attach to workspace "old": its cwd resolves to \'/new/project\''), { code, details })
+}
+
+test('workspace moved returns the single created session and attaches only to one exact existing workspace', async () => {
+  let creates = 0
+  const attached = []
+  const rows = [{ id: 'old', path: '/old/project' }, { id: 'new', path: '/new/project' }]
+  const registry = { list: () => rows, get: id => ({ path: rows.find(row => row.id === id).path, attachSession: async sid => attached.push([id, sid]) }) }
+  const controller = { async create() { creates++; throw movedError() } }
+  assert.deepEqual(await createDesktopSession(controller, { workspaceId: 'old' }, registry),
+    { sessionId: 'already-created', workspaceMoved: { from: '/old/project', to: '/new/project', attachedWorkspaceId: 'new' } })
+  assert.equal(creates, 1)
+  assert.deepEqual(attached, [['new', 'already-created']])
+  rows.push({ id: 'duplicate', path: '/new/project' })
+  assert.deepEqual(await createDesktopSession(controller, { workspaceId: 'old' }, registry),
+    { sessionId: 'already-created', workspaceMoved: { from: '/old/project', to: '/new/project' } })
+  assert.equal(creates, 2)
+  assert.equal(attached.length, 1)
+})
+
+test('workspace moved without matching registry or after attachment refusal stays ungrouped', async () => {
+  const controller = { async create() { throw movedError() } }
+  assert.deepEqual(await createDesktopSession(controller, { workspaceId: 'old' }), {
+    sessionId: 'already-created', workspaceMoved: { to: '/new/project' },
+  })
+  const registry = { list: () => [{ id: 'new', path: '/new/project' }],
+    get: () => ({ path: '/new/project', async attachSession() { throw new Error('changed') } }) }
+  assert.deepEqual(await createDesktopSession(controller, { workspaceId: 'old' }, registry), {
+    sessionId: 'already-created', workspaceMoved: { to: '/new/project' },
+  })
+})
+
+test('attach failure without a valid unique structured session ID or exact error code is unchanged', async () => {
+  for (const cause of [movedError({}), movedError({ sessionId: '' }), movedError({ sessionId: 'null' }),
+    movedError({ sessionId: 'wrong' }), movedError({ sessionId: ['already-created'] }),
+    movedError({ sessionId: 'already-created' }, 'internal')]) {
+    const controller = { async create() { throw cause } }
+    await assert.rejects(createDesktopSession(controller, { workspaceId: 'old' }), err => err === cause)
+  }
+})

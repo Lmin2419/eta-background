@@ -1,4 +1,4 @@
-import { createDesktopSession } from './session-create.js'
+import { createDesktopSession, recoverWorkspaceAttach } from './session-create.js'
 // Phone connection handling: request/response ops, Session follows with live
 // assistant streaming, global Session list updates, and tool approvals.
 // `host` is the narrow slice of DSH services the bridge uses, so tests can fake it.
@@ -940,7 +940,7 @@ class Client {
         return { items: result.items.map(item => ({ sessionId: String(item.sessionId), snippet: item.snippet })), hasMore: result.hasMore }
       }
       case 'sessions.create':
-        return createDesktopSession(controller, m)
+        return createDesktopSession(controller, m, this.host.workspaces)
       case 'sessions.prompt':
         return this.prompt(m)
       case 'sessions.fork':
@@ -1252,6 +1252,8 @@ class Client {
     try {
       created = await controller.fork(request)
     } catch (error) {
+      const recovered = await recoverWorkspaceAttach(error, this.host.workspaces)
+      if (recovered) return recovered
       const code = String(error?.code ?? '')
       if (code === 'session/fork-unavailable') throw new BridgeError('fork-unavailable', String(error?.message ?? 'nothing to branch from'))
       if (code === 'session/not-found') throw new BridgeError('not-found', 'the session no longer exists')

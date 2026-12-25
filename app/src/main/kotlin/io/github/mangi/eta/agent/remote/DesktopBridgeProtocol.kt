@@ -1007,3 +1007,24 @@ internal fun desktopCreatedSessionId(value: JsonElement): String? =
     (value as? JsonObject)?.string("sessionId")?.takeIf {
         it.isNotBlank() && it != "undefined" && it != "null"
     }
+
+
+internal data class DesktopCreatedSession(val sessionId: String, val workspaceMoved: Boolean = false)
+
+private val legacyWorkspaceCreated = Regex(
+    """^session "([A-Za-z0-9_-]{1,160})" was created but could not attach to workspace "[^"\r\n]+":""",
+)
+
+internal fun desktopLegacyWorkspaceCreatedSessionId(code: String, message: String): String? {
+    if (code != DESKTOP_WORKSPACE_ATTACH_FAILED) return null
+    val id = legacyWorkspaceCreated.find(message)?.groupValues?.get(1) ?: return null
+    return id.takeUnless { it == "null" || it == "undefined" }
+}
+
+internal fun desktopCreatedSession(value: JsonElement): DesktopCreatedSession? {
+    val id = desktopCreatedSessionId(value) ?: return null
+    return DesktopCreatedSession(id, (value as? JsonObject)?.get("workspaceMoved") is JsonObject)
+}
+
+internal fun desktopRecoveredWorkspaceSession(error: DesktopBridgeException): DesktopCreatedSession? =
+    error.workspaceCreatedSessionId?.let { DesktopCreatedSession(it, workspaceMoved = true) }

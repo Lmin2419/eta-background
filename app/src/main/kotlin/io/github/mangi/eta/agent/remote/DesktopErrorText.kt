@@ -14,3 +14,20 @@ internal fun safeDesktopError(raw: String): String {
     val redacted = urlAddress.replace(tokenValue.replace(safe, "•••"), "•••")
     return absolutePath.replace(redacted, "•••")
 }
+
+
+internal const val DESKTOP_WORKSPACE_ATTACH_FAILED = "session/workspace-attach-failed"
+
+// Keep the diagnostic drive and directory names for this confirmed relocation error.
+// Home directory account names, URL credentials and known token formats still get redacted.
+private val homeAccount = Regex("""(?i)([\\/](?:home|users|documents and settings)[\\/])[^\\/\r\n"']+""")
+
+internal fun safeDesktopWorkspaceError(raw: String): String {
+    val line = raw.take(4096)
+    val safe = secretField.replace(line) { it.groupValues[1] + "•••" }
+    val redacted = urlAddress.replace(tokenValue.replace(safe, "•••"), "•••")
+    return homeAccount.replace(redacted) { it.groupValues[1] + "•••" }
+}
+
+internal fun desktopErrorDetail(code: String, raw: String): String =
+    if (code == DESKTOP_WORKSPACE_ATTACH_FAILED) safeDesktopWorkspaceError(raw) else safeDesktopError(raw)

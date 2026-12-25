@@ -25,7 +25,7 @@
 | `files.complete` | `sessionId, query` | `{items:[{path,kind}]}`；0.6.2 起，握手声明 `file-references` 时可用。仅返回当前会话工作区相对路径，最多 24 项。 |
 | `sessions.list` | – | `{sessions:[SessionRow], workspaces:[{id,title,path}]}`（从 0.3.0 起归档会话也返回，带 `archived`） |
 | `sessions.search` | `query` | `{items:[{sessionId,snippet}], hasMore}` |
-| `sessions.create` | `workspaceId?` 或 `cwd?`、`agentPreset?` | `{sessionId}` |
+| `sessions.create` | `workspaceId?` 或 `cwd?`、`agentPreset?` | `{sessionId, workspaceMoved?}` |
 | `sessions.prompt` | `sessionId`、`text`、`mode?:"queue"\|"steer"`、`requestId?`、`images?:[{mediaType,data(base64),name?}]`、`files?:[{name,data(base64)}]`（0.5.0，经 DSH `fileUploads` 成为原生附件，最多 8 个）、`timeZone?` | `{accepted, requestId}` |
 | `attachments.image`（0.5.0） | `ref`（用户消息 `imageRefs` 里的附件引用） | `{mediaType, data(base64)}`，单张上限 8 MB |
 | `sessions.cancel` | `sessionId` | `{accepted}` |
@@ -120,7 +120,7 @@ DSH 注入给模型的上下文消息（`runtime-context`、`time-context` 等�
 
 | op | 参数 | data |
 |---|---|---|
-| `sessions.fork` | `sessionId`、`atSeq?`（含这一条的事件序号；省略时切在最近一轮结束处）、`increaseTitle?`（默认 true）、`keepModel?`（默认 true） | `{sessionId, title?, model?}`：新会话 id；标题按桌面规则改成「原标题 (n)」，模型沿用原会话。错误码：`fork-unavailable`（切点不存在或还没有完成的轮次）、`not-found`、`unsupported` |
+| `sessions.fork` | `sessionId`、`atSeq?`（含这一条的事件序号；省略时切在最近一轮结束处）、`increaseTitle?`（默认 true）、`keepModel?`（默认 true） | `{sessionId, title?, model?, workspaceMoved?}`：新会话 id；标题按桌面规则改成「原标题 (n)」，模型沿用原会话。错误码：`fork-unavailable`（切点不存在或还没有完成的轮次）、`not-found`、`unsupported` |
 | `sessions.retry` | `sessionId`、`requestId?` | `{accepted, requestId}`：上一轮出错时让 DSH 接着做（空消息续跑）。错误码：`not-retryable`（没有出错的轮次或已有新输入）、`unsupported`（DSH 不接受空消息，0.2.2-rc.1 及更早） |
 | `commands.list` | `sessionId` | `{commands:[{name, description, hint?}]}`：桌面输入框里的斜杠命令（最多 200 个）。没有命令服务时 `unavailable` |
 | `commands.run` | `sessionId`、`line`（以 `/` 开头的整行） | `{commandId, kind:"success"\|"error", text?}`：在电脑上执行，不发给模型，最多等 5 分钟。未知命令 `unknown-command` |
@@ -238,3 +238,5 @@ DSH 的后台子代理不挡父会话：父会话派出子代理后这一轮就�
 ## 1.1.1 修正（分支不是子代理）
 
 `SessionRow.parentId` 有两种来源：子代理（同时带 `subagent:true`）和电脑上「分支」出来的会话（`sessions.fork`，只带 `parentId`，指向分出它的会话）。1.1.0 的 `sessions.list` 把带 `parentId` 的行都当成子代理算进上级的 `subagentsRunning`，分支在跑时它上游的会话一路都被推成运行中。1.1.1 起只有 `subagent:true` 的行参与计数；分支是独立会话，手机照常列出（2026121803 起）。
+
+`workspaceMoved`：仅 DSH `session/workspace-attach-failed` 且 `details.sessionId` 为确切已建会话编号时返回 `{from?, to?, attachedWorkspaceId?}`。这表示会话已创建或分支已创建，不重试；路径等值并唯一的现存工作区才会尝试挂入，失败保持未分组。不创建、改名或删除工作区。手机打开该会话并提示，不自动发送之前待发内容。

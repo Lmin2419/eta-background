@@ -14,6 +14,7 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
     HostReady(R.string.desk39_host_ready),
     DuplicateHost(R.string.desk39_duplicate_host),
     SessionIdentity(R.string.desk39_missing_session),
+    WorkspaceMovedUnconfirmed(R.string.desk39_workspace_moved_unconfirmed),
 }
 
 // DSH can report a configuration failure on the first turn, after sessions.create succeeded.
@@ -21,6 +22,7 @@ internal enum class DesktopFailureHint(val label: Int, val chooseModel: Boolean 
 internal fun desktopFailureHint(code: String, message: String?): DesktopFailureHint? {
     val text = message.orEmpty().lowercase()
     return when {
+        code == io.github.mangi.eta.agent.remote.DESKTOP_WORKSPACE_ATTACH_FAILED -> DesktopFailureHint.WorkspaceMovedUnconfirmed
         "session search is unavailable" in text || "session search is disabled" in text -> DesktopFailureHint.Search
         code == "unknown-op" -> DesktopFailureHint.Plugin
         code in setOf("session-create/no-id", "bad-response") -> DesktopFailureHint.SessionIdentity
@@ -59,7 +61,7 @@ internal fun desktopPresetAction(presets: List<DesktopAgentPreset>): DesktopPres
 @androidx.compose.runtime.Composable
 internal fun DesktopFailureDetails(error: io.github.mangi.eta.agent.remote.DesktopBridgeException) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val detail = io.github.mangi.eta.agent.remote.safeDesktopError(error.message.orEmpty())
+    val detail = io.github.mangi.eta.agent.remote.desktopErrorDetail(error.code, error.message.orEmpty())
     val title = error.display(androidx.compose.ui.platform.LocalResources.current)
     val label = androidx.compose.ui.res.stringResource(R.string.desk37_copy)
     androidx.compose.foundation.layout.Column {

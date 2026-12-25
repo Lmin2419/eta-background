@@ -5,4 +5,7 @@
     <string name="desk39_missing_session">The computer did not return a new conversation. Refresh the list before trying again.</string>
     <string name="desk39_diagnose">The computer could not finish this operation. Check DSH and its plugin, or open Details.</string>
     <string name="desk39_timeout">The computer has not replied. Refresh the list before trying again.</string>
+    <string name="desk39_workspace_moved">This workspace folder has moved. Add it again on the computer to group new conversations together.</string>
+    <string name="desk39_workspace_moved_unsent">This workspace folder has moved. The new conversation is open; the previous message was not sent. Add it again on the computer to group new conversations.</string>
+    <string name="desk39_workspace_moved_unconfirmed">This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another.</string>
 </resources>

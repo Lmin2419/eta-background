@@ -35,7 +35,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
-internal class DesktopBridgeException(val code: String, message: String) : Exception(safeDesktopError(message))
+internal class DesktopBridgeException(val code: String, message: String) : Exception(desktopErrorDetail(code, message)) {
+    val workspaceCreatedSessionId: String? = desktopLegacyWorkspaceCreatedSessionId(code, message)
+}
 
 /**
  * 到 dsh-bridge 的单条 WebSocket 长连接。
