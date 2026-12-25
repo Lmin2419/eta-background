@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [34], application = android.app.Application::class)
 class LibraryIndex39Test {
     @get:Rule val folder = TemporaryFolder()
     private fun row(index: Int, body: String, type: String = "assistant") = ConversationMessageEntity(

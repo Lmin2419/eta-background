@@ -1,0 +1,297 @@
+package io.github.mangi.eta.ui.library
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.data.library.*
+import io.github.mangi.eta.ui.artifact.ArtifactViewer
+import io.github.mangi.eta.ui.artifact.ChartKind
+import io.github.mangi.eta.ui.components.*
+import io.github.mangi.eta.ui.theme.EtaShapes
+import io.github.mangi.eta.ui.theme.EtaTheme
+import java.text.DateFormat
+import java.util.Date
+import java.util.Calendar
+import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Text
+
+internal fun LibraryKind.labelRes(): Int = when (this) {
+    LibraryKind.WEB, LibraryKind.GRAPHIC -> R.string.library39_web
+    LibraryKind.CHART -> R.string.library39_chart
+    LibraryKind.TABLE -> R.string.library39_table
+    LibraryKind.IMAGE -> R.string.library39_image
+    LibraryKind.FILE -> R.string.library39_file
+}
+
+internal enum class LibraryLayout { Gallery, Timeline, Focus }
+
+@Composable
+internal fun LibraryScreen(onBack: () -> Unit, onOpenConversation: (String) -> Unit, initialQuery: String = "") {
+    val context = LocalContext.current.applicationContext
+    val repository = remember(context) { LibraryRepository(context) }
+    val loader = remember(repository) { LibraryPreviewLoader(context, repository) }
+    val state by remember(repository) { repository.observe() }.collectAsState(LibraryState())
+    val scope = rememberCoroutineScope()
+    var selected by remember { mutableStateOf<LibraryEntry?>(null) }
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val previewer = LocalChatImagePreviewer.current
+    val other = stringResource(R.string.artifact_others)
+    LibraryContent(state, onBack, onEntry = { entry, rect ->
+        bounds = rect
+        if (entry.kind == LibraryKind.IMAGE) {
+            scope.launch {
+                val preview = loader.load(entry, other)
+                if (preview is LibraryPreview.Photo && previewer != null) {
+                    previewer.open(listOf(preview.source), sourceBoundsProvider = { rect }, sourceCornerRadius = EtaShapes.md)
+                } else selected = entry
+            }
+        } else selected = entry
+    }, load = { loader.load(it, other) }, initialQuery = initialQuery)
+    selected?.let { entry ->
+        // A removed conversation must not continue exposing a cached preview.
+        LaunchedEffect(state.entries, state.scanning) {
+            if (!state.scanning && state.entries.none { it.id == entry.id }) selected = null
+        }
+        LibraryEntryDetail(entry, repository, { selected = null }, { bounds },
+            onOpenConversation = { selected = null; onOpenConversation(entry.conversationId) })
+    }
+}
+
+private val filters = listOf(null, LibraryKind.WEB, LibraryKind.CHART, LibraryKind.TABLE, LibraryKind.IMAGE, LibraryKind.FILE)
+internal fun filterLibrary(entries: List<LibraryEntry>, filter: LibraryKind?, query: String): List<LibraryEntry> =
+    entries.filter { (filter == null || it.kind == filter || filter == LibraryKind.WEB && it.kind == LibraryKind.GRAPHIC) &&
+        (query.isBlank() || it.title.contains(query.trim(), ignoreCase = true)) }
+
+@Composable
+internal fun LibraryContent(
+    state: LibraryState,
+    onBack: () -> Unit,
+    onEntry: (LibraryEntry, Rect?) -> Unit,
+    load: suspend (LibraryEntry) -> LibraryPreview,
+    layout: LibraryLayout = LibraryLayout.Gallery,
+    initialQuery: String = "",
+) {
+    val colors = EtaTheme.colors
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
+    var filter by rememberSaveable { mutableStateOf<LibraryKind?>(null) }
+    val visible = remember(state.entries, filter, query) { filterLibrary(state.entries, filter, query) }
+    val grouped = remember(visible) {
+        visible.groupBy { entry ->
+            Calendar.getInstance().apply {
+                timeInMillis = entry.time
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }.toSortedMap(compareByDescending { it })
+    }
+    val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
+    val grid = rememberLazyGridState()
+    val scroll by remember { derivedStateOf { grid.isScrollInProgress } }
+    Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            MiuixBackButton(onBack)
+            Text(stringResource(R.string.library39_title), color = colors.textPrimary, style = EtaTheme.type.headline)
+        }
+        EtaTextField(query, { query = it }, Modifier.fillMaxWidth(), label = stringResource(R.string.library39_search),
+            singleLine = true, useLabelAsPlaceholder = true)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            filters.forEach { item ->
+                val active = filter == item
+                EtaButton(stringResource(item?.labelRes() ?: R.string.library39_all), { filter = item },
+                    kind = if (active) EtaButtonKind.Primary else EtaButtonKind.Ghost,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp), minHeight = 44.dp, minWidth = 44.dp,
+                    cornerRadius = EtaShapes.sm)
+            }
+        }
+        if (visible.isEmpty()) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Text(stringResource(if (state.scanning) R.string.library39_scanning
+                    else if (query.isBlank() && filter == null) R.string.library39_empty else R.string.library39_no_matches),
+                    color = colors.textSecondary, style = EtaTheme.type.body)
+            }
+        } else {
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                val columns = when {
+                    layout == LibraryLayout.Timeline || maxWidth < 300.dp -> 1
+                    maxWidth >= 680.dp -> 3
+                    else -> 2
+                }
+                LazyVerticalGrid(GridCells.Fixed(columns), state = grid, modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    grouped.forEach { (time, entries) ->
+                        item(key = "date-$time", span = { GridItemSpan(maxLineSpan) }) {
+                            Text(dateFormat.format(Date(time)), color = colors.textSecondary, style = EtaTheme.type.footnote,
+                                modifier = Modifier.padding(top = 12.dp))
+                        }
+                        items(entries, key = { it.id }, span = { entry ->
+                            GridItemSpan(if (layout == LibraryLayout.Focus && entry === entries.first()) maxLineSpan else 1)
+                        }) { entry ->
+                            LibraryTile(entry, scroll, load, layout == LibraryLayout.Timeline,
+                                onOpen = { onEntry(entry, it) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend (LibraryEntry) -> LibraryPreview,
+                        horizontal: Boolean, onOpen: (Rect?) -> Unit) {
+    var preview by remember(entry) { mutableStateOf<LibraryPreview?>(null) }
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val currentLoader by rememberUpdatedState(loader)
+    LaunchedEffect(entry, scrolling) {
+        if (!scrolling && preview == null) preview = currentLoader(entry)
+    }
+    val colors = EtaTheme.colors
+    val title = entry.title.ifBlank { stringResource(entry.kind.labelRes()) }
+    val previewPane: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier.onGloballyPositioned { bounds = it.boundsInWindow() }
+            .clip(EtaShapes.radiusMd).background(colors.surfaceSunken).padding(12.dp),
+            contentAlignment = Alignment.Center) {
+            PreviewContent(preview, entry)
+        }
+    }
+    val labels: @Composable () -> Unit = {
+        Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (entry.versions.size > 1) Text(stringResource(R.string.artifact_version, entry.versions.size),
+            style = EtaTheme.type.caption, color = colors.textSecondary)
+    }
+    if (horizontal) Row(Modifier.fillMaxWidth().clickable { onOpen(bounds) },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        previewPane(Modifier.width(120.dp).height(104.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
+    } else Column(Modifier.fillMaxWidth().clickable { onOpen(bounds) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        previewPane(Modifier.fillMaxWidth().aspectRatio(1.25f))
+        labels()
+    }
+}
+
+@Composable
+private fun PreviewContent(preview: LibraryPreview?, entry: LibraryEntry) {
+    val colors = EtaTheme.colors
+    when (preview) {
+        is LibraryPreview.Photo -> Image(remember(preview.bitmap) { preview.bitmap.asImageBitmap() },
+            stringResource(R.string.library39_image), Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        is LibraryPreview.Plot -> {
+            val chart = preview.chart
+            val marks = chart.points
+            val ink = colors.textPrimary
+            val accent = colors.accent
+            if (chart.kind == ChartKind.NUMBER) {
+                Text(marks.first().value.toString().removeSuffix(".0"), color = ink, style = EtaTheme.type.headline,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            } else Canvas(Modifier.fillMaxSize()) {
+                val low = minOf(0.0, marks.minOf { it.value })
+                val high = maxOf(0.0, marks.maxOf { it.value })
+                val range = (high - low).takeIf { it > 0 } ?: 1.0
+                fun y(value: Double) = size.height * (1f - ((value - low) / range).toFloat())
+                val step = size.width / marks.size
+                when (chart.kind) {
+                    ChartKind.SHARE -> {
+                        var angle = -90f
+                        val total = marks.sumOf { it.value }
+                        marks.forEachIndexed { index, mark ->
+                            val sweep = (mark.value / total * 360).toFloat()
+                            val diameter = minOf(size.width, size.height)
+                            drawArc(if (index == 0) accent else ink.copy(alpha = (.9f - index * .12f).coerceAtLeast(.25f)),
+                                angle, sweep, true, Offset((size.width-diameter)/2, (size.height-diameter)/2), Size(diameter,diameter))
+                            angle += sweep
+                        }
+                    }
+                    ChartKind.BAR -> {
+                        drawLine(colors.outlineStrong, Offset(0f, y(0.0)), Offset(size.width, y(0.0)), 1.dp.toPx())
+                        marks.forEachIndexed { index, mark ->
+                            val value = y(mark.value)
+                            val zero = y(0.0)
+                            drawRect(if (index == 0) accent else ink, Offset(step * (index + .2f), minOf(value, zero)),
+                                Size(step * .6f, kotlin.math.abs(value - zero)))
+                        }
+                    }
+                    else -> {
+                        val path = Path()
+                        val xy = marks.mapIndexed { index, mark -> Offset(step * (index + .5f), y(mark.value)) }
+                        if (chart.kind == ChartKind.AREA) {
+                            path.moveTo(xy.first().x, y(0.0))
+                            xy.forEach { path.lineTo(it.x, it.y) }
+                            path.lineTo(xy.last().x, y(0.0)); path.close()
+                            drawPath(path, accent.copy(alpha = .22f))
+                        }
+                        xy.zipWithNext().forEach { (a, b) -> drawLine(ink, a, b, strokeWidth = 2.dp.toPx()) }
+                        if (xy.size == 1) drawCircle(accent, 3.dp.toPx(), xy.first())
+                    }
+                }
+            }
+        }
+        is LibraryPreview.Rows -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            preview.cells.forEachIndexed { row, cells ->
+                if (row != 0) Box(Modifier.height(1.dp).fillMaxWidth().background(colors.outline))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    cells.forEach { cell ->
+                        Text(cell, Modifier.weight(1f), color = if (row == 0) colors.textPrimary else colors.textSecondary,
+                            style = EtaTheme.type.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        else -> Text(stringResource(when (preview) {
+            LibraryPreview.Missing -> R.string.library39_missing
+            LibraryPreview.LocalFile, LibraryPreview.ExternalFile -> R.string.library39_file
+            LibraryPreview.OpenOriginal -> R.string.library39_original
+            else -> entry.kind.labelRes()
+        }), color = colors.textSecondary, style = EtaTheme.type.footnote)
+    }
+}
+
+@Composable
+private fun LibraryEntryDetail(entry: LibraryEntry, repository: LibraryRepository, onDismiss: () -> Unit,
+                               bounds: () -> Rect?, onOpenConversation: () -> Unit) {
+    var version by remember(entry) { mutableIntStateOf(entry.versions.lastIndex) }
+    val original by produceState<LibraryOriginal?>(null, entry, version) {
+        value = repository.original(entry, entry.versions[version])
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().clip(EtaShapes.radiusXl).background(EtaTheme.colors.canvas).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(entry.title.ifBlank { stringResource(entry.kind.labelRes()) }, style = EtaTheme.type.headline,
+                color = EtaTheme.colors.textPrimary)
+            if (entry.versions.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                EtaButton("‹", { version-- }, enabled = version > 0, minWidth = 44.dp)
+                Text(stringResource(R.string.artifact_version, version + 1), color = EtaTheme.colors.textSecondary)
+                EtaButton("›", { version++ }, enabled = version < entry.versions.lastIndex, minWidth = 44.dp)
+            }
+            val card = original as? LibraryOriginal.Card
+            if (card != null) ArtifactViewer(card.artifact, version + 1, cardBounds = bounds)
+            EtaButton(stringResource(R.string.library39_original), onOpenConversation, Modifier.fillMaxWidth(),
+                kind = EtaButtonKind.Primary)
+            EtaButton(stringResource(R.string.artifact_close), onDismiss, Modifier.fillMaxWidth(), kind = EtaButtonKind.Ghost)
+        }
+    }
+}

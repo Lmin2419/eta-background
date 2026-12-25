@@ -6,6 +6,7 @@ import io.github.mangi.eta.agent.imagegen.GeneratedImageActivityPayload
 import io.github.mangi.eta.agent.imagegen.ImageGenToolCatalog
 import io.github.mangi.eta.agent.terminal.FileActivityPayload
 import io.github.mangi.eta.data.db.ConversationMessageEntity
+import io.github.mangi.eta.data.db.ChunkedTextDao
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.ui.artifact.Artifact
 import io.github.mangi.eta.ui.artifact.ArtifactType
@@ -14,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
@@ -54,7 +56,7 @@ internal sealed interface LibraryOriginal {
 
 /** Interpret only completed explicit cards and successful structured tools. No text guessing or URL fetch. */
 internal object LibraryMessageReader {
-    private const val MAX_CARD_MESSAGE = 660_000
+    const val MAX_CARD_MESSAGE = 660_000
     private val revise = Regex("调整|調整|改为|改為|改成|改一下|换成|換成|一点|一點|改回|上一版|上个版本|上個版本|修改|修订|修訂|revise|change the|make it", RegexOption.IGNORE_CASE)
     fun revisionRequest(row: ConversationMessageEntity) = row.type == "user" && revise.containsMatchIn(row.content.take(160))
 
@@ -156,14 +158,14 @@ internal data class LibrarySnapshot(val format: Int = 1, val entries: List<Libra
 internal class LibraryIndexFile(file: File) {
     private val atomic = AtomicFile(file)
     private val json = Json { ignoreUnknownKeys = false }
-    fun read(): List<LibraryEntry> = runCatching {
+    fun read(): List<LibraryEntry> = synchronized(lock) { runCatching {
         val bytes = atomic.openRead().use { input -> input.readNBytes(MAX_INDEX_BYTES + 1) }
         if (bytes.size > MAX_INDEX_BYTES) return emptyList()
         val snapshot = json.decodeFromString<LibrarySnapshot>(bytes.decodeToString())
         if (snapshot.format != 1 || snapshot.entries.any { it.versions.isEmpty() }) emptyList() else snapshot.entries
-    }.getOrDefault(emptyList())
+    }.getOrDefault(emptyList()) }
 
-    fun replace(entries: List<LibraryEntry>): Boolean = runCatching {
+    fun replace(entries: List<LibraryEntry>): Boolean = synchronized(lock) { runCatching {
         val bytes = json.encodeToString(LibrarySnapshot(entries = entries)).encodeToByteArray()
         if (bytes.size > MAX_INDEX_BYTES) return false
         val output = atomic.startWrite()
@@ -175,9 +177,12 @@ internal class LibraryIndexFile(file: File) {
             throw failure
         }
         true
-    }.getOrDefault(false)
+    }.getOrDefault(false) }
 
-    companion object { private const val MAX_INDEX_BYTES = 8 * 1024 * 1024 }
+    companion object {
+        private const val MAX_INDEX_BYTES = 8 * 1024 * 1024
+        private val lock = Any()
+    }
 }
 
 internal data class LibraryState(val entries: List<LibraryEntry> = emptyList(), val scanning: Boolean = true)
@@ -195,6 +200,10 @@ internal class LibraryRepository(context: Context, private val db: EtaDatabase =
             val identities = dao.conversationIdentities().sortedByDescending { it.updatedAt }
             val byId = identities.associateBy { it.id }
             val cached = store.read().filter { byId[it.conversationId]?.updatedAt == it.time }
+                .groupBy { it.conversationId }.flatMap { (id, items) ->
+                    val sources = dao.branchMessages(id).associateBy { it.id }
+                    items.filter { entry -> entry.versions.all { sources[it.messageId]?.sortIndex == it.sortIndex } }
+                }
             emit(LibraryState(cached.sortedByDescending { it.time }))
             val entries = ArrayList<LibraryEntry>()
             for ((index, identity) in identities.withIndex()) {
@@ -206,7 +215,7 @@ internal class LibraryRepository(context: Context, private val db: EtaDatabase =
                     val rows = dao.branchMessageRows(identity.id, after, Int.MAX_VALUE, 12)
                     if (rows.isEmpty()) break
                     for (row in rows) {
-                        builder.add(if (row.type in setOf("assistant", "user", "tool")) dao.restoreMessage(row) else row)
+                        builder.add(relevantContent(row))
                     }
                     after = rows.last().sortIndex
                 }
@@ -221,12 +230,41 @@ internal class LibraryRepository(context: Context, private val db: EtaDatabase =
             emit(LibraryState(sorted, scanning = false))
         }.flowOn(Dispatchers.IO)
 
+    private suspend fun relevantContent(row: ConversationMessageEntity): ConversationMessageEntity {
+        val raw = row.content
+        if (row.type !in setOf("assistant", "user", "tool")) return row.copy(content = "")
+        if (!raw.startsWith(ChunkedTextDao.REFERENCE_PREFIX)) {
+            val limit = if (row.type == "user") 160 else LibraryMessageReader.MAX_CARD_MESSAGE
+            return row.copy(content = if (row.type == "user") raw.take(limit) else raw.takeIf { it.length <= limit }.orEmpty())
+        }
+        if (row.type == "user") {
+            val first = dao.textChunks("conversation_messages", row.id, "content", 1, 0).firstOrNull()
+            return row.copy(content = first?.content.orEmpty().take(160))
+        }
+        val length = raw.substringAfterLast(':').toIntOrNull()
+        if (length == null || length !in 1..LibraryMessageReader.MAX_CARD_MESSAGE) return row.copy(content = "")
+        val text = try {
+            dao.restoreText("conversation_messages", row.id, "content", raw)
+        } catch (cancel: kotlinx.coroutines.CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            ""
+        }
+        return row.copy(content = text)
+    }
+
+    suspend fun searchTitles(query: String): List<LibraryEntry> {
+        val term = query.trim()
+        if (term.isEmpty()) return emptyList()
+        return observe().first { !it.scanning }.entries.filter { it.title.contains(term, ignoreCase = true) }
+    }
+
     suspend fun original(entry: LibraryEntry, ref: LibraryReference): LibraryOriginal? =
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             if (ref !in entry.versions || dao.conversationMetadataRow(entry.conversationId) == null) return@withContext null
             val row = dao.branchMessageRows(entry.conversationId, ref.sortIndex - 1, ref.sortIndex, 1).singleOrNull()
                 ?.takeIf { it.id == ref.messageId } ?: return@withContext null
-            LibraryMessageReader.read(dao.restoreMessage(row)).getOrNull(ref.slot)
+            LibraryMessageReader.read(relevantContent(row)).getOrNull(ref.slot)
                 ?.takeIf { LibraryMessageReader.kind(it) == entry.kind }
         }
 }

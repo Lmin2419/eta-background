@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library39_title">成品庫</string>
+    <string name="library39_web">網頁</string>
+    <string name="library39_chart">圖表</string>
+    <string name="library39_table">表格</string>
+    <string name="library39_image">圖片</string>
+    <string name="library39_file">檔案</string>
+    <string name="library39_all">全部</string>
+    <string name="library39_search">搜尋標題</string>
+    <string name="library39_scanning">正在整理成品…</string>
+    <string name="library39_empty">讓 PANG 做個圖表，會出現在這裡。</string>
+    <string name="library39_no_matches">沒有找到符合條件的成品</string>
+    <string name="library39_missing">原檔案不在了</string>
+    <string name="library39_original">前往原對話</string>
+</resources>

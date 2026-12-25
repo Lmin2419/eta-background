@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library39_title">Library</string>
+    <string name="library39_web">Pages</string>
+    <string name="library39_chart">Charts</string>
+    <string name="library39_table">Tables</string>
+    <string name="library39_image">Pictures</string>
+    <string name="library39_file">Files</string>
+    <string name="library39_all">All</string>
+    <string name="library39_search">Search titles</string>
+    <string name="library39_scanning">Finding your creations…</string>
+    <string name="library39_empty">Ask PANG to make a chart. It will appear here.</string>
+    <string name="library39_no_matches">No matching creations</string>
+    <string name="library39_missing">Original file is missing</string>
+    <string name="library39_original">Go to the original chat</string>
+</resources>
