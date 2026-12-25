@@ -137,3 +137,32 @@
 | 1200 | 滑动 P95 | 47.11, 40.67, 40.13, 37.87, 38.20, 38.97, 35.08, 45.67, 44.75, 40.14 | 40.09, 33.79, 36.15, 45.53, 33.27, 31.29, 33.40, 42.91, 40.88, 41.26 | 40.14 | 38.12 | -5.0% | 8/10 |
 
 此为完整候选相对旧 bb539cc 的对比，包含多个候选共同效果，不能把全部收益单独归因于 completedWindow。前次 04033a6 与旧版十轮为另一云机/轮次，保留，不跨机器直接比较绝对数值。1200 条 P95 仍高，需关注真实设备，不因总体中位改善删除退步轮次。
+
+## 正式合成 69ae6ef2 的验证与另一套 profile 数据（2026-12-25）
+
+- 正式 [Etax 51785184396](https://github.com/Lmin2419/eta-background/actions/runs/51785184396) 复核 CompletedWindowReuse38Test 4/4，全量 4405 项、4399 通过、6 跳过、0 失败、0 错误；无跨分区重复，Lint 0 新增差异。上节十轮 500/1200 的实际对测是同一宿主、旧 bb539cc 对候选 c84a4645 的数据，原始证据和慢轮不变；此处正式 CI 并没有再执行一套新的十轮，不能将上节改称正式提交的独立新测量。
+- 正式 Android [profile 160093665109](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/job/160093665109) 的 [原报告](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/artifacts/17848169571) 比较同一模拟器上已有 bundled profile 与 none：采集规则 14,458 行，SHA256 `499778f805ee0298dc8889264f38faf27487e623967ad0ef41fee5cad60236d2`；日志标明新规则未实测，以下 ms 非手机帧率，也不是上述 500/1200 条新旧版本十轮对测。
+
+| 模拟器指标 | none | existing bundled |
+| --- | ---: | ---: |
+| 冷启动首帧 ms | 1338.140 | 1320.438 |
+| 打开长会话首帧 ms | 1256.530 | 1344.187 |
+| 打开长会话 CPU 帧时 P90 ms | 719.475 | 801.428 |
+| 打开长会话 CPU 帧时汇总 ms | 79.127 | 72.176 |
+| 滚动长会话 CPU 帧时 P90 ms | 33.614 | 24.916 |
+| 滚动长会话 CPU 帧时汇总 ms | 25.184 | 21.663 |
+| 滚动 heap max KB | 21589 | 19791 |
+| 滚动 RSS anon max KB | 71312 | 69760 |
+| 滚动 RSS file max KB | 115756 | 122720 |
+
+打开长会话首帧、P90 和 file RSS 有退步；不挑选改善项作为全部性能结论。
+
+- 正式 [stress 窗口/内存报告](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/artifacts/17850735293) 的 30轮/150采样窗口不累加（browser-open=2，其余=1）；前后 hprof 53,819,030→64,711,459 bytes、used 9,024,624→17,286,192 bytes、PSS 160,288→173,619 KB、native 19,621,728→24,075,344 bytes。记录内存增长，而非声称不存在泄漏；此数据也不代表长聊天 500/1200 的性能。Monkey seed361 在62s断开、宿主模拟器段错误，362–370均未执行，整套压力失败，不能从短时间窗口计数判断长期性能。
+
+- 正式合成同提交仅复跑 [overlay job 160111758442](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/job/160111758442)；三组面积展开→收合 59760→8262、201140→58384、193308→13528 px²，均 settled500=true，初始与收合矩形相同，八阶段 result OK/-1。初轮两尺寸宿主点击失败保留，复跑不能确认根因；不改变整套 Android 失败。
+
+## 最后候选 1948a92d 的长对话路径复核
+
+- c84a4645→1948a92d 唯一生产代码差异位于 DesktopSessionsScreen 私有 DesktopGroupHeader，调用范围为 DesktopSessionsContent 三处分组。实际长对话基准直接从 Stage3TestPanel 的 AgentAppTheme 渲染 AgentConversationMessages（不经过 MainHub 或 DesktopSessionsScreen），AgentChatLongConversationTest.kt、Stage3TestPanel.kt、AgentChatBody.kt 的 blob 完全相同，未改共享主题、Gradle 或测试负载；三类新测试不参加精确过滤的长对话测量。
+- 因此沿用上节真实的 c84a4645 相对 bb539cc 同机十轮（40 份实际测量），所有慢轮一并保留；没有在 1948a92d 或最终仅加记录的 SHA 直接重新跑十轮，也不把非测量路径静态等价当作整个 App 性能实测。
+- [1948a92d 独立 Etax](https://github.com/Lmin2419/eta-background/actions/runs/51792266229) 4412 项、4406 通过、6 原跳过、0 失败/错误；逐 testcase 对照 69ae6ef2，原 4405 项及结果全部一致，新增七项实际通过。Debug 40,915,241 bytes，仅比 69ae6ef2 多 96 bytes，Lint 无新增异常。

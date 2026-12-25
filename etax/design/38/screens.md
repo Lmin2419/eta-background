@@ -42,3 +42,19 @@ B08 任务 | 空态一个主入口、有记录后顶栏保留添加 | 桌面快�
 - 源：独立 Etax [51780638734](https://github.com/Lmin2419/eta-background/actions/runs/51780638734)，验证提交 `438b2b4b`，实际产品/测试树为 `c84a4645`。实际读取 [unit-0](https://github.com/Lmin2419/eta-background/actions/runs/51780638734/artifacts/17847486812)、[unit-1](https://github.com/Lmin2419/eta-background/actions/runs/51780638734/artifacts/17846852161) 中的真实渲染与 XML，分别覆盖图表、1–6行输入和设置边线。极窄长值的选中卡和表完整显示，坐标轴允许省略；大字设置下拉值会省略；多行浅深无碰撞但基线差仍在。没有对应旧场景时不用不匹配的图做前后对照。
 - 5015c425 的 [pages 图](https://github.com/Lmin2419/eta-background/actions/runs/51773906829/artifacts/17844916687)，旧 04033a6 真实 403 与新黑色竖屏、旋转中色块均为实拍，不是最终稳定网页合格图。第三批把合成页面像素和稳定帧检查加入 Android 测试；最终 `all` CI 出图后重新核对，保留失败采样。
 - A/B 独立验证真实 PNG 40 张（同设备主机测量），18/20 对末帧字节相同；不将多轮相似图都塞进最终包。最终包最多200张，仅真实最终证据、精确旧版匹配或明确同版操作前后，无三轮证据的条目保持缺口。
+
+## 正式合成 69ae6ef2 · 真实图最后一批证据
+
+- 正式 Etax [51785184396](https://github.com/Lmin2419/eta-background/actions/runs/51785184396) 的 [device-mode-screens](https://github.com/Lmin2419/eta-background/actions/runs/51785184396/artifacts/17849367288)、[ui-component-previews](https://github.com/Lmin2419/eta-background/actions/runs/51785184396/artifacts/17848996898)、[interface-checks](https://github.com/Lmin2419/eta-background/actions/runs/51785184396/artifacts/17849321600) 为本批正式图源。只按实际同场景、同尺寸的精确前后配对，保留先前来源的版本差异，不把独立验证图当作本批产物。最终包场景数与实图校验见下一节；上述图源数量不代表已完成三轮验收。
+- 正式 [pages 图源](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/artifacts/17849270805) 实读 `pages/page-900-LocalWeb.png`（1768×2208）和 `pages/page-901-LocalWebLandscape.png`（2208×1768）：周报标题和第二版、Save/Close、粉/青两块真实测试正文、相同 VIEW38 脚本标记俱可见，白底正文不黑屏；横向是完整稳定画面，不是之前旋转中间帧。严格的颜色采样、稳定标志和已保存 PNG 的色块采样签名一致检查通过，旋转标记一致。此为同版横竖操作对，旧页面样本的合成正文不同，只能作为明确标注的前一轮失败证据，不能冒充同一负载的视觉差分或普遍网页安全通过。
+- 正式 [overlay 初轮图源](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/artifacts/17848907923) 的 1768×2208、832×2268 三个 appear/expanded/collapsed 原图，均可见灰色遮罩及系统 Pixel Launcher 无响应对话框；[5015c425 旧图](https://github.com/Lmin2419/eta-background/actions/runs/51773906829/artifacts/17844761098) 同尺寸同状态无对话框、白底。收合几何一致，但新轮宿主点击断言失败（其他四阶段未执行），不得把这些受干扰图标为合格最终画面；若保留问题对照需注明失败。1080×2280 初轮实测通过。**overlay 正常复跑 job 160111758442：[真实复跑图源](https://github.com/Lmin2419/eta-background/actions/runs/51785184391/artifacts/17850592499)，三个尺寸均有 appear/expanded/collapsed/fullscreen/restored/rotate1/rotate0/finished 八阶段 PNG/TXT 和各自 OK/-1，ANR-before/after 均空，ZIP CRC 通过，SHA256 `960e8e6b2a2ed72b167c394fc23159dd1a77bf53c4311593f65d3d85aeb51998`。** 首次受 ANR 干扰的失败仍是真实证据；复跑图属于同版操作前后，不冒充跨版差分。
+- 最终图包仍限 200 张、保留每场景一张真实最终前后图；同版操作对明确标注；无可靠旧图或失败帧的缺口照录。未取到每条场景三轮观察证据，不以图包交付冒充三轮返修或真机帧率。
+
+
+## 最后一批真实图与交付包（1948a92d）
+
+- [独立 QA unit-1](https://github.com/Lmin2419/eta-background/actions/runs/51792266229/artifacts/17851752373) 的 `desktop-group-touch38-phone.png`、`desktop-group-touch38-cover.png`（411/250dp）实读：标题、搜索、状态、工作区名、折叠箭头/加号及空会话提示完整、未见相撞；不和不同夹具的旧图冒充同场景前后对照。严格热区/密度/相邻点击通过 2/2。
+- [独立 QA unit-2](https://github.com/Lmin2419/eta-background/actions/runs/51792266229/artifacts/17852135860) 的 `menu38/c18-expanded.png` 是持指等待原菜单展开的真实渲染，普通/禁用/危险三项黑/灰/红标签完整；无匹配旧夹具，不冒充版本差分，该静态图不证明连续滑选。过程的原指针轨迹和一次回调另有 JUnit 3/3。
+- 同一 DesktopScreensRenderTest 夹具 69ae6ef2 [旧 unit-2](https://github.com/Lmin2419/eta-background/actions/runs/51785184396/artifacts/17848993269) →1948a92d [新 unit-2](https://github.com/Lmin2419/eta-background/actions/runs/51792266229/artifacts/17852135860) 四张 822×1792 浅/深展开、浅折叠、搜索对照：前3图分组行间距更大控件分隔，未见明显剪裁，时间文字变化单独标注；搜索图 PNG 字节相同，不能称改进。
+- 已实际生成 `eta38-screens.zip` 最终产品树对应的图包，18,726,249 bytes，SHA256 `91ed275bd1ff175e24588b9fe443149acafca08121c059a1e33040fdce03daa8`；CRC、PNG 与索引链接全部核验通过，共 **124 张 PNG（86 版本对照、31 同版操作、4 失败现场、3 新夹具无旧图）**，小于 200 张。index.html 和 gaps.md 明确区分精确版本/实际来源、同版操作、首次失败及无旧图。69ae6ef2 的 117 张既有图保留，最后 7 张来自 1948a92d 的实际渲染（本轮只修改 desktop group，其他原 69ae6ef2 图源不能更名为新版本实拍）。
+- 未以图包数量或程序静态图声称所有 A/B/C 场景已三轮看图修改、真机点击/系统动画/耗电通过，也未把首次失败换成假成功。最后合成仅增文档，未对产品树再改；正式云测回执以该提交实际 Actions 为准。
