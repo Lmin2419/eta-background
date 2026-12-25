@@ -101,4 +101,60 @@ class ConversationLongImage39Test {
             }
         }
     }
+
+    @Test fun printedQuestionIsOneRoundedGroupAndAdjacentQuestionsStaySeparate() {
+        val palette = ConversationLongImage.Palette(Color.WHITE, Color.BLACK, Color.DKGRAY, Color.LTGRAY)
+        val twoQuestions = listOf(
+            ConversationLongImage.Block(ConversationLongImage.Speaker.USER, "First synthetic question"),
+            ConversationLongImage.Block(ConversationLongImage.Speaker.USER, "Second synthetic question"),
+            ConversationLongImage.Block(ConversationLongImage.Speaker.ASSISTANT, "A synthetic answer"),
+        )
+        val out = ByteArrayOutputStream()
+        val pages = ConversationLongImage.render("", twoQuestions, labels, palette,
+            ConversationLongImage.LayoutStyle.ARTICLE, watermark = false) { out }
+        assertEquals(1, pages.size)
+        val image = BitmapFactory.decodeByteArray(out.toByteArray(), 0, out.size())!!
+        try {
+            // x=68 is inside the card and before the measured text column at 76.
+            // One solid background run per question: a separate speaker stripe would give four.
+            var bands = 0
+            var inside = false
+            for (y in 0 until image.height) {
+                val filled = image.getPixel(68, y) == palette.question
+                if (filled && !inside) bands++
+                inside = filled
+            }
+            assertEquals(2, bands)
+            // At its rounded left edge, the card cannot be a solid sharp rectangle.
+            val firstFill = (0 until image.height).first { image.getPixel(68, it) == palette.question }
+            assertFalse(image.getPixel(61, firstFill) == palette.question)
+        } finally { image.recycle() }
+    }
+
+    @Test fun allThreeLayoutsKeepBoundedQuestionContinuationsAtNarrowWidth() {
+        val palette = ConversationLongImage.Palette(Color.WHITE, Color.BLACK, Color.DKGRAY, Color.LTGRAY)
+        val blocks = listOf(ConversationLongImage.Block(ConversationLongImage.Speaker.USER,
+            "Synthetic question line with 中文 and words\n".repeat(90)),
+            ConversationLongImage.Block(ConversationLongImage.Speaker.ASSISTANT, "Synthetic response"))
+        for (style in ConversationLongImage.LayoutStyle.entries) {
+            val recorded = mutableListOf<ConversationLongImage.Page>()
+            val streams = mutableListOf<ByteArrayOutputStream>()
+            val pages = ConversationLongImage.render("Fixture", blocks, labels, palette, style,
+                width = 240, maxHeight = 480) { page ->
+                recorded += page
+                ByteArrayOutputStream().also(streams::add)
+            }
+            assertTrue(pages.size > 1)
+            assertEquals(recorded, pages)
+            assertEquals((1..pages.size).toList(), pages.map { it.number })
+            assertTrue(pages.all { it.width == 240 && it.height in 1..480 })
+            pages.zip(streams).forEach { (page, stream) ->
+                val bytes = stream.toByteArray()
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                assertEquals(page.width, bounds.outWidth)
+                assertEquals(page.height, bounds.outHeight)
+            }
+        }
+    }
 }
