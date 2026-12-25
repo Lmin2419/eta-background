@@ -35,6 +35,8 @@ import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 
+internal val ComposerActionTargetSize = 48.dp
+
 internal enum class ComposerAction { Microphone, Send, Stop, Queue, Disabled }
 
 internal fun resolveComposerAction(streaming: Boolean, compacting: Boolean, hasContent: Boolean): ComposerAction = when {
@@ -72,7 +74,7 @@ internal fun ComposerActionButton(
     var pressed by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf(false) }
     // 固定尺寸：空间不够时让文字省略，按钮不变形（§2.3）。
-    Box(modifier.requiredSize(48.dp)
+    Box(modifier.requiredSize(ComposerActionTargetSize)
         .semantics {
             role = Role.Button
             contentDescription = label

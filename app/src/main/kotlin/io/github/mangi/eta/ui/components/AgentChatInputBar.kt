@@ -388,16 +388,21 @@ internal fun AgentChatInputBar(
             modifier = Modifier.background(EtaTheme.colors.primaryButton, EtaTheme.shapes.radiusFull)
                 .padding(horizontal = 12.dp, vertical = 6.dp))
         val draftField: @Composable () -> Unit = {
+            val inputTextStyle = EtaTheme.type.body
+            // 最后一行的中心贴着固定按钮热区的中心。正常字号 26sp 行高留下
+            // 上下各 (48-26)/2；放大字体时由实际行高决定，不再额外挤正文。
+            val textInset = with(LocalDensity.current) {
+                ((ComposerActionTargetSize - inputTextStyle.lineHeight.toDp()) / 2).coerceAtLeast(0.dp)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp).testTag("composer-draft-field")
-                    .padding(horizontal = 4.dp, vertical = if (arrival == null) 8.dp else 0.dp),
+                    .defaultMinSize(minHeight = ComposerActionTargetSize).testTag("composer-draft-field")
+                    .padding(horizontal = 4.dp, vertical = if (arrival == null) textInset else 0.dp),
                 // 单行时文字和两边的按钮在同一条中线上；多行时框跟着长高，按钮留在最后一行旁边。
                 contentAlignment = Alignment.CenterStart,
             ) {
                 // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
-                val inputTextStyle = EtaTheme.type.body
                 val character = LocalRoleplayChat.current
                 if (textFieldState.text.isBlank()) {
                     val hintColor by animateColorAsState(
