@@ -538,14 +538,14 @@
   <string name="page_you_are_taking_over_the_current_session_and_the_agen_2347ef">你正在接管目前的工作階段，Agent 的網頁操作已暫停；返回後可讓 Agent 繼續。</string>
   <string name="page_save_fadf24">儲存</string>
   <string name="page_saving_a032e8">儲存中</string>
-  <string name="page_saving_d70d42">儲存中...</string>
+  <string name="page_saving_d70d42">儲存中…</string>
   <string name="page_save_failed_40525a">儲存失敗</string>
   <string name="page_repair_590253">修復</string>
   <string name="page_stop_loading_c62fbc">停止載入</string>
   <string name="page_select_none_ba20eb">全不選</string>
   <string name="page_select_all_3e44b2">全選</string>
   <string name="page_delete_3755f5">刪除</string>
-  <string name="page_deleting_6f941d">刪除中...</string>
+  <string name="page_deleting_6f941d">刪除中…</string>
   <string name="page_refresh_38108e">重新整理</string>
   <string name="page_go_ahead_320ffe">前進</string>
   <string name="page_upgrade_tools_be5a84">升級工具</string>
@@ -569,7 +569,7 @@
   <string name="page_the_current_root_environment_cannot_create_an_isolat_4ca00a">目前 Root 環境無法建立隔離 mount namespace 或 chroot</string>
   <string name="page_current_model_a0af8f">預設模型</string>
   <string name="page_busy_0212cc">忙碌</string>
-  <string name="page_retrieving_a880c9">拉取中...</string>
+  <string name="page_retrieving_a880c9">拉取中…</string>
   <string name="page_support_thinking_5b9e4c">支援思考</string>
   <string name="page_no_description_2070d9">無描述</string>
   <string name="page_there_is_no_model_yet_please_pull_it_from_the_remote_ced865">暫無模型，請從遠端拉取或手動新增</string>
@@ -636,7 +636,7 @@
   <string name="page_picture_be8da6">圖片</string>
   <string name="page_please_grant_eta_root_permissions_in_kernelsu_7b1bc8">請在 KernelSU 中授予 PANG root 權限</string>
   <string name="page_please_grant_eta_root_permissions_in_magisk_298c7d">請在 Magisk 中授予 PANG root 權限</string>
-  <string name="page_processing_dde1db">處理中...</string>
+  <string name="page_processing_dde1db">處理中…</string>
   <string name="page_read_proc_meminfo_and_proc_pressure_focus_on_analyzi_43156d">讀取 /proc/meminfo 和 /proc/pressure/，重點分析 PSI（Pressure Stall Information）指標，總結目前記憶體壓力和系統狀態</string>
   <string name="page_remove_provider_9f848f">刪除供應商</string>
   <string name="page_reset_a0cc65">已重設</string>
@@ -654,7 +654,7 @@
   <string name="page_stop_a17f70">停止</string>
   <string name="page_system_default_assistant_576746">系統預設助手</string>
   <string name="page_take_a_screenshot_and_describe_the_current_screen_555fbd">截圖並描述當前螢幕</string>
-  <string name="page_testing_f43705">測試中...</string>
+  <string name="page_testing_f43705">測試中…</string>
   <string name="page_the_accessibility_protection_backend_is_unavailable__e50b64">無障礙保護後端不可用，請確認 system 作用域已啟用並重新啟動</string>
   <string name="page_the_installation_is_complete_and_will_take_effect_af_82329a">安裝完成，重開機後生效</string>
   <string name="page_there_is_currently_no_model_provider_please_add_one_78ab6a">尚無模型供應商，請新增</string>
@@ -2495,7 +2495,7 @@
   <string name="speech_voice_deepseek_stella">海星</string>
   <string name="speech_voice_deepseek_tide">暗潮</string>
   <string name="speech_filter_markdown">朗讀前過濾 Markdown 格式</string>
-  <string name="speech_mimo_voice_note">預設音色隨服務區域選擇。朗讀風格可填寫“自然、溫和，語速稍慢”，留空使用預設風格。手動填寫須使用當前模型支持的預置音色 ID，不會創建或克隆音色。</string>
+  <string name="speech_mimo_voice_note">預設音色隨服務區域選擇。朗讀風格可填寫「自然、溫和，語速稍慢」，留空使用預設風格。手動填寫須使用當前模型支持的預置音色 ID，不會創建或克隆音色。</string>
   <string name="speech_voice_manual">手動填寫音色 ID</string>
   <string name="speech_voice_mimo_default">預設</string>
   <string name="speech_voice_mimo_bingtang">冰糖</string>
@@ -2526,7 +2526,7 @@
   <string name="speech_gemini_connection_note">使用 Google AI Studio 的 API Key。自訂地址須支持 Gemini 語音介面，填寫服務根地址。</string>
   <string name="speech_minimax_connection_note">預設連接 MiniMax 中國站。海外帳號請填寫對應的服務根地址，API Key 須與站點比對。</string>
   <string name="speech_speed">語速</string>
-  <string name="speech_gemini_voice_note">音色可用于中文及其他支持的語言。朗讀風格可填寫“自然、溫和，語速稍慢”；留空使用預設風格。也可填寫帳號已有的音色 ID。</string>
+  <string name="speech_gemini_voice_note">音色可用於中文及其他支援的語言。朗讀風格可填寫「自然、溫和，語速稍慢」；留空使用預設風格。也可填寫帳號已有的音色 ID。</string>
   <string name="speech_minimax_voice_note">預設為普通話音色，也可填寫帳號已有的系統或自訂音色 ID。</string>
   <string name="speech_preview_text">試聽文本（最多 500 字）</string>
   <string name="speech_preview_default_text">你好，我是 PANG。今天下午三點半有一場會議，預計持續 45 分鐘。我們也可以用中文聊聊 Android 和 AI。</string>
