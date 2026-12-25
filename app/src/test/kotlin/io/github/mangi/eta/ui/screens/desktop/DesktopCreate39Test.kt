@@ -56,6 +56,8 @@ class DesktopCreate39Test {
         val code = DESKTOP_WORKSPACE_ATTACH_FAILED
         val raw = """session "created-abc_39" was created but could not attach to workspace "old": its cwd resolves to 'E:\Projects\New Folder'"""
         assertEquals("created-abc_39", desktopLegacyWorkspaceCreatedSessionId(code, raw))
+        assertEquals("created-abc_39", desktopLegacyWorkspaceCreatedSessionId(code, raw.replace("was created", "was forked")))
+        assertNull(desktopLegacyWorkspaceCreatedSessionId(code, raw.replace("was created", "might be forked")))
         assertNull(desktopLegacyWorkspaceCreatedSessionId("internal", raw))
         assertNull(desktopLegacyWorkspaceCreatedSessionId(code, "please inspect: " + raw))
         assertNull(desktopLegacyWorkspaceCreatedSessionId(code, raw.replace("created-abc_39", "undefined")))

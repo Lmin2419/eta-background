@@ -1630,7 +1630,7 @@ test('fork workspace attach failure returns existing child and performs no title
   let forks = 0
   fake.controller.fork = async () => {
     forks++
-    throw Object.assign(new Error('session "child-39" was created but could not attach to workspace "w1": its cwd resolves to \'/moved\''), {
+    throw Object.assign(new Error('session "child-39" was forked but could not attach to workspace "w1": its cwd resolves to \'/moved\''), {
       code: 'session/workspace-attach-failed', details: { sessionId: 'child-39' },
     })
   }

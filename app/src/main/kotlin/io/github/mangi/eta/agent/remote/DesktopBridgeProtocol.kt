@@ -1012,7 +1012,7 @@ internal fun desktopCreatedSessionId(value: JsonElement): String? =
 internal data class DesktopCreatedSession(val sessionId: String, val workspaceMoved: Boolean = false)
 
 private val legacyWorkspaceCreated = Regex(
-    """^session "([A-Za-z0-9_-]{1,160})" was created but could not attach to workspace "[^"\r\n]+":""",
+    """^session "([A-Za-z0-9_-]{1,160})" was (?:created|forked) but could not attach to workspace "[^"\r\n]+":""",
 )
 
 internal fun desktopLegacyWorkspaceCreatedSessionId(code: String, message: String): String? {

@@ -13,7 +13,7 @@ export async function recoverWorkspaceAttach(error, registry, requestedWorkspace
   const sessionId = recoveredId(error.details?.sessionId)
   if (!sessionId) return undefined
   const message = typeof error.message === 'string' ? error.message : ''
-  const prefix = /^session "([^"\r\n]+)" was created but could not attach to workspace "([^"\r\n]+)":/.exec(message)
+  const prefix = /^session "([^"\r\n]+)" was (?:created|forked) but could not attach to workspace "([^"\r\n]+)":/.exec(message)
   if (prefix && prefix[1] !== sessionId) return undefined
   const moved = {}
   // The error describes the actual cwd; never resolve arbitrary user input or use a path guess.
