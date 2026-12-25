@@ -97,7 +97,7 @@ fun AgentSkillsScreen(
     }
 
     MiuixScaffoldPage(
-        title = stringResource(R.string.route_skills),
+        title = stringResource(R.string.hub_tab_skills),
         onBack = { onAction(AgentSkillsAction.NavigateBack) },
         modifier = modifier,
     ) {

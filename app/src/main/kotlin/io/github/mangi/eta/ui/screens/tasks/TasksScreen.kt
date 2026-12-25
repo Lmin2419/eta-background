@@ -17,8 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import io.github.mangi.eta.ui.FixedContentPage
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
@@ -84,46 +83,38 @@ internal fun TasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRun: (Co
     LaunchedEffect(Unit) { store.refresh() }
     val completed = remember(snapshots, archive) { completedTaskRows(snapshots, archive) }
     var createRequests by remember { mutableIntStateOf(0) }
-    val inWindow = io.github.mangi.eta.ui.components.LocalEtaWindow.current != null
-    Column(Modifier.fillMaxSize().then(if (inWindow) Modifier else Modifier.background(EtaTheme.colors.canvas).statusBarsPadding())
-        .navigationBarsPadding()) {
-        val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
-        // 独立页顶栏留给返回与操作，标题另起一行。嵌入主页或横屏时保留紧凑布局。
-        val separateTitle = hubPage == null && !io.github.mangi.eta.ui.layout.rememberIsWideScreen() &&
-            !io.github.mangi.eta.ui.layout.rememberIsShortWindow()
-        Row(Modifier.fillMaxWidth().padding(horizontal = if (hubPage != null) 20.dp else 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            // 放在主页「任务」标签里时（16 号方案）没有上一页，不显示返回键。
-            if (hubPage == null) MiuixBackButton(onClick = onBack)
-            if (separateTitle) Spacer(Modifier.weight(1f))
-            else Text(stringResource(R.string.eta_tasks), Modifier.weight(1f).semantics { heading() },
-                style = if (hubPage == null) EtaTheme.type.headline else EtaTheme.type.largeTitle,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val hubPage = io.github.mangi.eta.ui.app.hub.LocalHubTabPage.current
+    FixedContentPage(
+        title = stringResource(R.string.eta_tasks),
+        onBack = onBack,
+        actions = {
             if (tab == 2) CommonTaskCreateAction(store) { createRequests++ }
             EtaIconButton(onClick = { onNavigate(io.github.mangi.eta.ui.navigation.AppRoute.ScheduledTasks) }) {
                 Icon(EtaSymbols.Schedule, stringResource(R.string.route_scheduled_tasks))
             }
-        }
-        if (separateTitle) Text(stringResource(R.string.eta_tasks),
-            Modifier.padding(horizontal = 16.dp).semantics { heading() }, style = EtaTheme.type.largeTitle)
-        val order = TasksTabOrder
-        EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
-            stringResource(R.string.eta_tasks_completed)),
-            order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
-            when (tab) {
-                0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = EtaSymbols.TaskAlt,
-                        action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
-                    items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
-                    items(desktopRunning, key = { "desktop/${it.id}" }) { row ->
-                        DesktopRunningTaskCard(row.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.desktop_untitled)) { onOpenDesktopSession(row.id) }
+        },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            val order = TasksTabOrder
+            EtaSegmented(listOf(stringResource(R.string.eta_tasks_running), stringResource(R.string.eta_tasks_saved),
+                stringResource(R.string.eta_tasks_completed)),
+                order.indexOf(tab), { tab = order[it] }, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            Box(Modifier.weight(1f).padding(bottom = hubPage?.bottomInset ?: 0.dp)) {
+                when (tab) {
+                    0 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (active.isEmpty() && desktopRunning.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_empty), icon = EtaSymbols.TaskAlt,
+                            action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
+                        items(active, key = { it.runId }) { task -> Box(etaAnimateItem()) { ActiveTaskCard(task, visible, onConversation) } }
+                        items(desktopRunning, key = { "desktop/${it.id}" }) { row ->
+                            DesktopRunningTaskCard(row.title?.takeIf(String::isNotBlank) ?: stringResource(R.string.desktop_untitled)) { onOpenDesktopSession(row.id) }
+                        }
                     }
+                    1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
+                        items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
+                    }
+                    else -> CommonTasksScreen(store, onBack, onRun, embedded = true, createRequests = createRequests)
                 }
-                1 -> LazyColumn(Modifier.fillMaxSize().etaPageScroll(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (completed.isEmpty()) item { ListEmptyState(stringResource(R.string.eta_tasks_no_completed), icon = EtaSymbols.TaskAlt, action = { EtaButton(stringResource(R.string.eta_tasks_start_saved), { tab = 2 }) }) }
-                    items(completed, key = { it.runId }) { task -> Box(etaAnimateItem()) { CompletedTaskRow(task, onConversation, onArchivedConversation) } }
-                }
-                else -> CommonTasksScreen(store, onBack, onRun, embedded = true, createRequests = createRequests)
             }
         }
     }

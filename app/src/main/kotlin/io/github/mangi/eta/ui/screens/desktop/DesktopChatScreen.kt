@@ -880,7 +880,7 @@ internal fun DesktopChatFrame(
                 CompositionLocalProvider(io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides pageSource) {
                     io.github.mangi.eta.ui.components.GlassPageTopBar(
                         title = title, subtitle = subtitle, onBack = onBack, onTitle = onTitle,
-                        opaque = false, trailing = trailing,
+                        opaque = true, trailing = trailing,
                     )
                     // 与手机对话首页一样：控件下方是任务胶囊（手机上在跑的任务、别的电脑会话）和「已完成 · 查看」提示条。
                     // 正在看的这个电脑会话不进胶囊、不弹提示。
