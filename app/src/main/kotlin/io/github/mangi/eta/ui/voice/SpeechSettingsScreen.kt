@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalContext
+import io.github.mangi.eta.agent.voice.VoiceConversation
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,9 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
     val scope = rememberCoroutineScope()
     val settings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsState(initial = null)
     val current = settings
+    val context = LocalContext.current
+    val preferences = remember(context) { VoiceConversation.preferences(context) }
+    var continuous by remember(preferences) { mutableStateOf(preferences.getBoolean(VoiceConversation.CONTINUOUS, true)) }
 
     MiuixScaffoldPage(
         title = stringResource(R.string.speech_settings_title),
@@ -92,6 +99,16 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                             scope.launch {
                                 SpeechSettingsRepository.save(current.copy(autoSpeak = enabled))
                             }
+                        },
+                    )
+                    EtaSwitchPreference(
+                        title = stringResource(R.string.voice38_continuous),
+                        summary = stringResource(R.string.voice38_continuous_hint),
+                        checked = continuous,
+                        enabled = current.recognitionEnabled && current.autoSpeak && current.tts != TtsProvider.NONE,
+                        onCheckedChange = { value ->
+                            continuous = value
+                            preferences.edit().putBoolean(VoiceConversation.CONTINUOUS, value).apply()
                         },
                     )
                 }

@@ -4,4 +4,6 @@
     <string name="voice38_link">附上了連結。</string>
     <string name="voice38_interrupt">點一下打斷</string>
     <string name="voice38_interrupt_info">不支援回音消除或外放太大聲時，請點一下打斷。</string>
+    <string name="voice38_continuous">連續對話</string>
+    <string name="voice38_continuous_hint">面板顯示時，唸完繼續聽。安靜 8 秒後收起。</string>
 </resources>

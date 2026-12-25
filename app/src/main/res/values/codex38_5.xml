@@ -4,4 +4,6 @@
     <string name="voice38_link">I included a link.</string>
     <string name="voice38_interrupt">Tap to interrupt</string>
     <string name="voice38_interrupt_info">Tap to interrupt when echo cancellation is unavailable or the speaker is too loud.</string>
+    <string name="voice38_continuous">Continuous conversation</string>
+    <string name="voice38_continuous_hint">Listen again after reading aloud while the panel is visible. Close after 8 seconds of silence.</string>
 </resources>

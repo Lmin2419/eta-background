@@ -114,7 +114,11 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var monitorClosed: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     private var pendingListen: Job? = null
     private var interruptHint by mutableStateOf(false)
-    private val voicePrefs by lazy { getSharedPreferences("assistant_voice", Context.MODE_PRIVATE) }
+    private val voicePrefs by lazy { VoiceConversation.preferences(this) }
+    private var followUp = false
+    private var quietJob: Job? = null
+    private var privacyJob: Job? = null
+    private var detectedSpeech = false
     private var speakRunId: String? = null
     private var reading: SpeechPlaybackController.Reading? = null
     private var readingId: String? = null
@@ -130,8 +134,17 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             beforeCapture = speechForeground::recording,
             afterCapture = speechForeground::stop,
             onResult = { text ->
+                endFollowUp()
                 speechState = EtaSpeechState()
-                submitPromptInternal(text, fromSpeech = true)
+                if (!canInterrupt()) return@SpeechInputController
+                when (VoiceConversation.reply(text)) {
+                    VoiceConversation.Reply.Close -> dismissAndStop()
+                    VoiceConversation.Reply.TapRequired -> {
+                        inputText = text
+                        showKeyboard()
+                    }
+                    VoiceConversation.Reply.Ask -> submitPromptInternal(text, fromSpeech = true)
+                }
             },
         )
     }
@@ -188,7 +201,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         scope.launch(Dispatchers.Main.immediate) {
             playback.state.map { if (!it.loading) it.messageId else null }.distinctUntilChanged().collectLatest { id ->
                 interruptHint = false
-                if (id == null || !canInterrupt()) return@collectLatest
+                if (id == null || !canInterrupt() || audio.activeRecordingConfigurations.isNotEmpty()) return@collectLatest
                 val detector = VoiceInterrupt(this@EtaAssistantOverlayService)
                 val ready = runCatching { detector.supported() && run { speechForeground.duplex(); true } }.getOrDefault(false)
                 val heard = if (ready) {
@@ -205,15 +218,16 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 if (heard) interruptAndListen()
                 else {
                     if (ready) runCatching { speechForeground.playback() }
-                    if (!voicePrefs.getBoolean("interrupt_hint", false)) {
+                    if (!voicePrefs.getBoolean(VoiceConversation.TAP_HINT, false)) {
                         interruptHint = true
-                        voicePrefs.edit().putBoolean("interrupt_hint", true).apply()
+                        voicePrefs.edit().putBoolean(VoiceConversation.TAP_HINT, true).apply()
                     }
                 }
             }
         }
         scope.launch(Dispatchers.Main.immediate) {
             speechInput.state.collect { state ->
+                if (followUp && (state.preview.isNotBlank() || state.level > .1f)) detectedSpeech = true
                 speechLevel = state.level
                 if (state.preview.isNotBlank()) inputText = state.preview
                 speechState = EtaSpeechState(
@@ -232,7 +246,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            AssistantSpeechForeground.ACTION_STOP -> { speechInput.cancel(); playback.stop() }
+            AssistantSpeechForeground.ACTION_STOP -> { cancelSpeech(); stopAutoReading(); playback.stop() }
             ACTION_SHOW -> showEntry(intent.getStringExtra(EXTRA_SCREEN_CONTEXT_ID))
             ACTION_HANDOFF_READY -> finishHandoff()
             else -> Unit
@@ -318,11 +332,58 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
     }
 
-    private fun canInterrupt(): Boolean =
-        speechSettings?.recognitionEnabled == true && !handoffExitRequested && !handoffInProgress &&
-            windowView?.isShown == true && !hiddenForForegroundOperation &&
-            getSystemService(PowerManager::class.java).isInteractive &&
-            !getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+    private val audio by lazy { getSystemService(android.media.AudioManager::class.java) }
+    private val modeListener = android.media.AudioManager.OnModeChangedListener { mode ->
+        if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) {
+            releaseVoice()
+        }
+    }
+    private val recordingListener = object : android.media.AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>) {
+            if (configs.size > 1 || configs.any { it.isClientSilenced }) releaseVoice()
+        }
+    }
+    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == VoiceConversation.CONTINUOUS && followUp && !continuous()) cancelSpeech()
+    }
+
+    private fun continuous() = voicePrefs.getBoolean(VoiceConversation.CONTINUOUS, true)
+
+    private fun canInterrupt(): Boolean = speechSettings?.recognitionEnabled == true && VoiceConversation.permitted(
+        visible = !handoffExitRequested && !handoffInProgress && windowView?.isShown == true && !hiddenForForegroundOperation,
+        locked = !getSystemService(PowerManager::class.java).isInteractive ||
+            getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked,
+        calling = audio.mode == android.media.AudioManager.MODE_IN_CALL ||
+            audio.mode == android.media.AudioManager.MODE_IN_COMMUNICATION,
+        busy = audio.activeRecordingConfigurations.size > 1,
+    )
+
+    private fun releaseVoice() {
+        pendingListen?.cancel()
+        endFollowUp()
+        stopAutoReading()
+        playback.stop()
+        speechInput.cancel()
+    }
+
+    private fun endFollowUp() {
+        quietJob?.cancel()
+        quietJob = null
+        followUp = false
+        detectedSpeech = false
+    }
+
+    private fun listenAgain(generation: Long) = whenMicrophoneFree(generation) {
+        if (!continuous() || checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED) return@whenMicrophoneFree
+        followUp = true
+        detectedSpeech = false
+        startSpeech()
+        quietJob = scope.launch(Dispatchers.Main.immediate) {
+            delay(VoiceConversation.SILENCE_MS)
+            if (followUp && !detectedSpeech && generation == entryGeneration) dismissAndStop()
+        }
+    }
 
     private fun interruptAndListen() {
         if (!canInterrupt() || playback.state.value.messageId == null) return
@@ -346,6 +407,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private fun startSpeech(holdToTalk: Boolean = false) {
         if (activeRunId != null || speechSettings?.recognitionEnabled != true) return
         entryInputPending = false
+        if (!canInterrupt() || audio.activeRecordingConfigurations.isNotEmpty()) return
         playback.stop()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             try {
@@ -373,6 +435,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     private fun cancelSpeech() {
         pendingListen?.cancel()
+        endFollowUp()
         speechInput.cancel()
         speechHeld = false
         speechState = EtaSpeechState()
@@ -380,6 +443,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     private fun switchToKeyboard() {
         pendingListen?.cancel()
+        endFollowUp()
         speechInput.cancel()
         speechState = EtaSpeechState()
         showKeyboard()
@@ -485,6 +549,17 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         windowManager = wm
         windowView = view
         windowParams = params
+        audio.addOnModeChangedListener(mainExecutor, modeListener)
+        audio.registerAudioRecordingCallback(recordingListener, mainHandler)
+        voicePrefs.registerOnSharedPreferenceChangeListener(prefListener)
+        privacyJob = scope.launch(Dispatchers.Main.immediate) {
+            while (windowView === view) {
+                delay(100)
+                if ((speechInput.state.value.active || monitorClosed != null || followUp) && !canInterrupt()) {
+                    releaseVoice()
+                }
+            }
+        }
         registerSystemBackCallback(view)
         view.requestFocus()
     }
@@ -546,6 +621,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private fun submitPromptInternal(prompt: String, fromSpeech: Boolean) {
         val normalized = prompt.trim()
         if (normalized.isBlank() || activeRunId != null) return
+        endFollowUp()
         entryInputPending = false
         inputFocusRequestKey = -1
         speechInput.cancel()
@@ -720,7 +796,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
         if (readingId != message.id) {
             readingId = message.id
-            reading = playback.readAsWritten(message.id, config)
+            val generation = entryGeneration
+            reading = playback.readAsWritten(message.id, config) { listenAgain(generation) }
         }
         reading?.update(message.content, final)
         if (final) speakRunId = null
@@ -809,6 +886,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
      * 进度/结果走通知；用户要停用通知里的「停止」。runJob 不 cancel，让它自然收尾并 ack。
      */
     private fun detachCurrentRun() {
+        endFollowUp()
         stopAutoReading()
         playback.stop()
         speechInput.cancel()
@@ -840,6 +918,14 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     private fun removeWindow(onComplete: ((Boolean) -> Unit)? = null) {
         pendingListen?.cancel()
+        if (privacyJob != null) {
+            privacyJob?.cancel()
+            privacyJob = null
+            audio.removeOnModeChangedListener(modeListener)
+            audio.unregisterAudioRecordingCallback(recordingListener)
+            voicePrefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+        }
+        endFollowUp()
         stopAutoReading()
         entryInputPending = false
         playback.stop()
@@ -955,6 +1041,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         if (handoffInProgress || handoffExitRequested || uiState.messages.isEmpty()) return
         val generation = entryGeneration
         handoffInProgress = true
+        releaseVoice()
         AndroidAgentLogger.info("Eta assistant handoff requested")
         updateSoftInput(visible = false)
         val intent = Intent(this, MainActivity::class.java)
