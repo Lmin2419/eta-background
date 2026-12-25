@@ -1,0 +1,4 @@
+<resources>
+    <string name="review_keep">失败时多留一份画面</string>
+    <string name="review_limits">仅存本机，最多 20 次、14 天、50 MB。跳过受保护的应用和密码框。</string>
+</resources>

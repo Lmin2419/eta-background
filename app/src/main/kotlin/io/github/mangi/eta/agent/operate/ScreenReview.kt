@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.operate
 
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.safety.ActionSafetySettings
+import io.github.mangi.eta.agent.safety.ProtectedAppDefaults
 import io.github.mangi.eta.agent.safety.ActionTimeline
 import org.json.JSONArray
 import org.json.JSONObject
@@ -123,11 +126,68 @@ internal object ReviewArchive {
                 tmp.writeText(task.toString())
                 check(tmp.renameTo(File(dir, tmp.nameWithoutExtension + ".json")))
             } finally { tmp.delete() }
-            recent().drop(LIMIT).forEach { it.delete() }
+            recent()
             ActionTimeline.changed()
         }
     }
-    @Synchronized fun recent() = directory?.listFiles().orEmpty().filter { it.extension == "json" }
-        .sortedByDescending { it.lastModified() }
+    private const val MAX_AGE = 14L * 24 * 60 * 60 * 1000
+    private const val MAX_BYTES = 50L * 1024 * 1024
+    @Volatile private var prefs: android.content.SharedPreferences? = null
+    fun init(context: android.content.Context) {
+        val app = context.applicationContext
+        directory = File(app.noBackupFilesDir, "screen-reviews")
+        prefs = app.getSharedPreferences("local_screen_review", android.content.Context.MODE_PRIVATE)
+        recent()
+    }
+    var enhanced: Boolean
+        get() = prefs?.getBoolean("failure_detail", false) == true
+        set(value) { prefs?.edit()?.putBoolean("failure_detail", value)?.apply() }
+
+    fun permitted(pkg: String, nodes: JSONArray, extra: Set<String>): Boolean {
+        if (pkg.isBlank() || pkg in extra || ProtectedAppDefaults.apps.any { it.packageName == pkg } ||
+            nodes.length() == 0 || nodes.length() >= ScreenLoop.OBSERVE_NODES) return false
+        for (i in 0 until nodes.length()) {
+            val n = nodes.optJSONObject(i) ?: return false
+            val owner = n.optString("package").ifBlank { n.optString("pkg") }
+            if (owner.isNotBlank() && owner != pkg) return false
+            if (n.optBoolean("password") || n.optBoolean("editable") || secret.containsMatchIn(n.toString())) return false
+        }
+        return true
+    }
+    private val secret = Regex("password|passcode|pin.code|密码|密碼|验证码|驗證碼|口令|[0-9]{7,}", RegexOption.IGNORE_CASE)
+
+    /** An optional supplement to the final failed observation. Never issue an extra capture. */
+    fun detail(pkg: String, nodes: JSONArray, image: AgentModelClient.ModelImage?): JSONObject? {
+        if (!enhanced || !permitted(pkg, nodes, ActionSafetySettings.protectedApps().map { it.packageName }.toSet())) return null
+        val text = JSONArray()
+        repeat(nodes.length()) { i ->
+            val n = nodes.getJSONObject(i)
+            val word = n.optString("text").ifBlank { n.optString("desc") }.take(160)
+            if (word.isNotBlank()) text.put(word)
+        }
+        val detail = JSONObject().put("labels", text)
+        if (image != null && image.reference.length <= 5_000_000) {
+            val bitmap = ScreenPicture.decode(image, 480)
+            if (bitmap != null) try {
+                java.io.ByteArrayOutputStream().use { out ->
+                    if (bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 60, out) && out.size() <= 600_000) {
+                        detail.put("jpeg", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP))
+                    }
+                }
+            } finally { bitmap.recycle() }
+        }
+        return detail
+    }
+    @Synchronized fun recent(): List<File> {
+        var bytes = 0L
+        val cutoff = System.currentTimeMillis() - MAX_AGE
+        return directory?.listFiles().orEmpty().filter { it.extension == "json" }
+            .sortedByDescending { it.lastModified() }.filterIndexed { index, file ->
+                bytes += file.length()
+                val ok = index < LIMIT && file.lastModified() >= cutoff && bytes <= MAX_BYTES
+                if (!ok) file.delete()
+                ok
+            }
+    }
     @Synchronized fun clear() { directory?.deleteRecursively() }
 }

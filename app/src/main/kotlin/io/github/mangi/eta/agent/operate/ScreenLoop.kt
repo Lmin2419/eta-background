@@ -705,7 +705,13 @@ internal class ScreenLoop(
 
     private fun result(started: Long, screen: Screen?, json: JSONObject): AgentModelClient.ToolResult {
         runCatching {
-            ReviewArchive.save(review.finish(json.optString("stopped", "DONE"), screen?.nodes, now() - started))
+            val code = json.optString("stopped", "DONE")
+            val task = review.finish(code, screen?.nodes, now() - started)
+            if (!sensitive && code !in setOf("DONE", PERMISSION, SENSITIVE, USER_MESSAGE) && screen != null) {
+                runCatching { ReviewArchive.detail(screen.app, screen.nodes, screen.images.firstOrNull()) }
+                    .getOrNull()?.let { task.put("detail", it) }
+            }
+            ReviewArchive.save(task)
         }
         json.put("steps", JSONArray(history.takeLast(MAX_STEPS)))
         if (notes.isNotEmpty()) json.put("notes", JSONArray(notes))

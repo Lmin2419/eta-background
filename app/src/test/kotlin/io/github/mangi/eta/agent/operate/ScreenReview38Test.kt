@@ -25,4 +25,29 @@ class ScreenReview38Test {
         assertEquals(nodes.getJSONObject(2).getString("text"), nodes.getJSONObject(3).getString("text"))
         assertEquals(21, nodes.getJSONObject(0).getJSONArray("box").getInt(1))
     }
+
+    @Test fun optedInStillRejectsSensitiveScreens() {
+        val safe = JSONArray().put(JSONObject().put("text", "title"))
+        assertTrue(ReviewArchive.permitted("sample", safe, emptySet()))
+        assertFalse(ReviewArchive.permitted("sample", safe, setOf("sample")))
+        assertFalse(ReviewArchive.permitted("com.icbc", safe, emptySet()))
+        assertFalse(ReviewArchive.permitted("sample", JSONArray(), emptySet()))
+        assertFalse(ReviewArchive.permitted("sample", safe.put(JSONObject().put("password", true)), emptySet()))
+    }
+
+    @Test fun enforcesEachLimitAndClears() {
+        val dir = java.nio.file.Files.createTempDirectory("review").toFile()
+        val old = ReviewArchive.directory
+        try {
+            ReviewArchive.directory = dir
+            repeat(22) { ReviewArchive.save(JSONObject().put("n", it)) }
+            assertEquals(20, ReviewArchive.recent().size)
+            ReviewArchive.recent().last().setLastModified(1L)
+            assertEquals(19, ReviewArchive.recent().size)
+            java.io.RandomAccessFile(ReviewArchive.recent().first(), "rw").use { it.setLength(51L * 1024 * 1024) }
+            assertTrue(ReviewArchive.recent().sumOf { it.length() } <= 50L * 1024 * 1024)
+            ReviewArchive.clear()
+            assertTrue(ReviewArchive.recent().isEmpty())
+        } finally { ReviewArchive.directory = old; dir.deleteRecursively() }
+    }
 }

@@ -1,0 +1,4 @@
+<resources>
+    <string name="review_keep">Save a screen on failure</string>
+    <string name="review_limits">Local only. Up to 20 tasks, 14 days or 50 MB. Excludes protected apps and password fields.</string>
+</resources>

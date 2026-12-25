@@ -30,6 +30,8 @@ import io.github.mangi.eta.agent.safety.ActionTimeline
 import io.github.mangi.eta.agent.safety.TimelineEntry
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaListGroup
+import io.github.mangi.eta.agent.operate.ReviewArchive
+import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.ListEmptyState
@@ -80,6 +82,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
             items.mapNotNull { it.packageName }.distinct().associateWith { appLabel(context, it) ?: it }
         }
     }
+    var extra by remember { mutableStateOf(ReviewArchive.enhanced) }
     var confirmClear by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -88,6 +91,14 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
     val byDay = items.groupBy { Instant.ofEpochMilli(it.atMs).atZone(zone).toLocalDate() }
 
     MiuixScaffoldPage(title = stringResource(R.string.timeline_title), onBack = onBack) {
+        item(key = "review-setting") {
+            EtaListGroup {
+                EtaSwitchPreference(stringResource(R.string.review_keep), extra, {
+                    extra = it
+                    ReviewArchive.enhanced = it
+                }, summary = stringResource(R.string.review_limits))
+            }
+        }
         item(key = "intro") {
             Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)

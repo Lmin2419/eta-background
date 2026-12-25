@@ -49,7 +49,7 @@ internal object ActionTimeline {
     internal fun changed() { version.value++ }
 
     fun init(context: Context) {
-        ReviewArchive.directory = File(context.applicationContext.noBackupFilesDir, "screen-reviews")
+        ReviewArchive.init(context)
         if (file == null) file = File(context.applicationContext.filesDir, "action_timeline.jsonl")
     }
 

@@ -146,7 +146,7 @@ internal object ScreenPicture {
     }
 
     /** 解码到短边不小于 [target] 的一半左右，够用就行。 */
-    private fun decode(image: AgentModelClient.ModelImage, target: Int): Bitmap? {
+    internal fun decode(image: AgentModelClient.ModelImage, target: Int): Bitmap? {
         val encoded = image.reference.substringAfter(";base64,", "").ifEmpty { return null }
         val bytes = Base64.decode(encoded, Base64.DEFAULT)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
