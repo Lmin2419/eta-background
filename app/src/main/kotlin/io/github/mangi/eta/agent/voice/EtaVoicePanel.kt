@@ -240,7 +240,11 @@ internal fun EtaVoicePanel(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = exitProgress.value }
+            .graphicsLayer {
+                alpha = if (handoffRunning && exitRequested) {
+                    (exitProgress.value / motion.voiceInkThreshold).coerceIn(0f, 1f)
+                } else exitProgress.value
+            }
             .drawBehind {
                 // 底下的页面不压灰：从上到下慢慢起一层页面底色的雾，面板和光落在干净的底上，上半屏照样看得清。
                 val fog = colors.canvas
@@ -288,7 +292,8 @@ internal fun EtaVoicePanel(
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = entryAlpha.value * if (handoffRunning && exitRequested) {
-                        ((exitProgress.value - .9f) * 10f).coerceIn(0f, 1f)
+                        ((exitProgress.value - motion.voiceInkThreshold) /
+                            (1f - motion.voiceInkThreshold)).coerceIn(0f, 1f)
                     } else 1f
                     translationY = (1f - entryProgress.value) * riseFromPx + (1f - exitProgress.value) * exitOffsetPx
                 },
