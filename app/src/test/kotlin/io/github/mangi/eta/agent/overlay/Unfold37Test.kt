@@ -23,11 +23,13 @@ class Unfold37Test {
                     if (CapsuleGrowth.opacity(fit) > 0f) {
                         assertTrue(ink <= top)
                         ink = top + row * fit
-                        assertTrue(ink <= edge + .001f)
+                        // 字在行正中，占行高四成：开始显的时候字的下沿最多差行高的 8%，那时还几乎全透明。
+                        assertTrue(row * .7f * CapsuleGrowth.scale(fit) <= row * fit + row * .08f)
                     }
                     top += row + 12 * density
                 }
-                assertTrue(edge - ink <= 48 * density)
+                // 200% 字号的行更高，露出六成要的距离也更长。
+                assertTrue(edge - ink <= (if (font > 1.35f) 68 else 48) * density)
             }
         }
     }

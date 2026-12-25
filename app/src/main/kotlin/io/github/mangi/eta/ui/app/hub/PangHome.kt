@@ -153,10 +153,12 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
             EtaIconButton(actions.onCompose) {
                 Icon(EtaSymbols.Add, stringResource(R.string.eta_new_session), Modifier.size(24.dp), tint = colors.textSecondary)
             }
-            if (modelLabel != null) Text(modelLabel, Modifier.weight(1f, fill = false).clip(EtaTheme.shapes.radiusFull)
-                .clickable(role = Role.Button, onClick = actions.onCompose).padding(horizontal = 10.dp, vertical = 8.dp),
-                style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.weight(1f))
+            // 名字占住中间这一段。名字和空白各分一半的话，名字短时多出来的宽度会留在圆钮右边。
+            Box(Modifier.weight(1f)) {
+                if (modelLabel != null) Text(modelLabel, Modifier.clip(EtaTheme.shapes.radiusFull)
+                    .clickable(role = Role.Button, onClick = actions.onCompose).padding(horizontal = 10.dp, vertical = 8.dp),
+                    style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             // 同一颗圆钮：没字是麦克风，打了字原地变成黑底箭头。
             val typed = draft.text.isNotBlank()
             val label = stringResource(if (typed) R.string.focus_send else R.string.hub_compose_voice)

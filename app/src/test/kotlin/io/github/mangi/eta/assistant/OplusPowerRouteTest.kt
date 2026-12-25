@@ -46,9 +46,10 @@ class OplusPowerRouteTest {
         assertFalse(OplusPowerContract.supported("OTHER", 37, 0, null))
         assertTrue(OplusPowerContract.supported("PMA110", 38, 0, true))
         assertFalse(OplusPowerContract.supported("PMA110", 37, 10, true))
-        // 系统小版本更新：框架 jar 变了但通道还在，照常支持，代码被预编译剥离读不到则拒绝。
+        // 系统小版本更新：框架 jar 变了但通道还在，照常支持。代码被预编译剥离读不到：只有实测过的 PMA110 / 37 放行。
         assertTrue(OplusPowerContract.supported("PMA110", 37, 0, true))
-        assertFalse(OplusPowerContract.supported("PMA110", 37, 0, null))
+        assertTrue(OplusPowerContract.supported("PMA110", 37, 0, null))
+        assertFalse(OplusPowerContract.supported("PMA110", 38, 0, null))
         device.snapshot = original.copy(supported = false)
         code("COLOROS_FIRMWARE_UNSUPPORTED") { route.enable() }
         assertTrue(device.writes.isEmpty())

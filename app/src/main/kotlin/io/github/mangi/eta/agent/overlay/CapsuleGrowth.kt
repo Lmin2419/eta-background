@@ -26,7 +26,11 @@ internal object CapsuleGrowth {
     fun fit(edge: Float, top: Float, height: Float): Float =
         ((edge - top).coerceAtLeast(0f) / height.coerceAtLeast(1f)).coerceAtMost(1f)
 
-    fun opacity(fit: Float) = ((fit - .32f) / .68f).coerceIn(0f, 1f)
+    /** 一行露出六成（字已经在边里面）才开始显，露全了正好显全。 */
+    fun opacity(fit: Float) = ((fit - .6f) / .4f).coerceIn(0f, 1f)
+
+    /** 只收一点点，看着是原位淡入，不是从很小的字放大出来。 */
+    fun scale(fit: Float) = .94f + .06f * opacity(fit)
 }
 
 private class Reveal(val edge: () -> Float) {
@@ -67,8 +71,8 @@ internal fun Modifier.revealRow(anchored: Boolean = false): Modifier {
         } else {
             alpha = CapsuleGrowth.opacity(fit)
             transformOrigin = TransformOrigin(.5f, 0f)
-            scaleX = fit
-            scaleY = fit
+            scaleX = CapsuleGrowth.scale(fit)
+            scaleY = scaleX
         }
     }
 }

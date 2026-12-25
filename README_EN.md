@@ -8,15 +8,16 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122401 · Smoother motion without ghosting, steadier background work**
+**3.3.5 · 2026122501 · Refinements: a smoother floating window, two panes on foldables, new widgets, messages kept while offline**
 
-- **No more ghosting**: old and new text no longer overlap while menus, dialogs and the pill open.
-- Conversations and tasks expand from the row you tapped; swipe the capsule to switch tasks, and it lingers briefly after a task succeeds.
-- **Model providers** has a quieter list that names the default one; page headers now follow two consistent styles.
-- **Background taps** are no longer sent twice; self-drawn controls that ignore the first click still get one real touch.
+- The **floating window** grows wider, then taller, revealing its rows one by one. Drag it open or push it back; the expanded card now focuses on the input and pause.
+- **Foldables** show the list on the left and the content on the right, keeping your draft and cursor when folding; hardware keyboard shortcuts are supported.
+- **Widgets** come in three sizes, with a microphone and progress. The lock screen hides task details by default; you can allow them in Settings.
+- Messages written **offline** are kept and sent only when you confirm; interrupted tasks say which step they stopped at.
+- **Power-key wake** covers more OnePlus and OPPO phones on a trial basis, adds a Samsung guide, and checks once at boot on Xiaomi.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122401.apk](https://github.com/Lmin2419/eta-background/actions/runs/51604966458) · [Changelog](etax/README.md#release-2026122401)
+[Changelog](etax/README.md#release-2026122501)
 
 ## What this branch adds
 

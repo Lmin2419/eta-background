@@ -65,6 +65,9 @@ class WorkspaceScreens37Test {
                 assertEquals(dp - sizes.reserved.toFloat(), detail.boundsInRoot.width, 1f)
                 assertEquals(draft, field().config[SemanticsProperties.EditableText].text)
                 assertEquals(TextRange(3), field().config[SemanticsProperties.TextSelectionRange])
+                // 模型名再短，发送键也贴着输入卡右边。
+                fun edge(tag: String) = panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == tag }.boundsInRoot.right
+                assertTrue(edge("home-composer") - edge("home-composer-send") in 0f..12f)
                 assertEquals(4, rows.firstVisibleItemIndex)
                 if (index < cover.size) {
                     val bitmap = panel.bitmap()

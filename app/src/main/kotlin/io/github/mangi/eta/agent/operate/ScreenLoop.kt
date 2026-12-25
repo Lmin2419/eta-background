@@ -350,7 +350,7 @@ internal class ScreenLoop(
             if ((presses && wanted?.editable != true || point != null || act is ScreenAct.Type && wanted?.editable == false) &&
                 (HandBackLabels.matches(label, start.rows) || HandBackLabels.matches(under, start.rows))) {
                 val actual = under.takeIf { HandBackLabels.matches(it, start.rows) } ?: label
-                return Outcome(stop = Stop(SENSITIVE, start, detail = "停在「$actual」，这一步需要本人核对。确认后请手动点该按钮。", next = wanted, spot = point))
+                return Outcome(stop = Stop(SENSITIVE, start, detail = "停在「$actual」，还没有按。", next = wanted, spot = point))
             }
             if (act is ScreenAct.Tap && wanted != null && !wanted.editable && start.covered(wanted)) {
                 if (hidIme) return Outcome(stop = Stop(BLOCKED_IME, start))
@@ -671,7 +671,8 @@ internal class ScreenLoop(
             .put("ok", stop.failure == null)
             .put("completed", false)
             .put("stopped", stop.code)
-            .put("reason", REASONS[stop.code] ?: stop.code)
+            // 密码框没有下一步可交：只能由用户自己填。按钮则交回主会话核对，用户要它按的照样能按。
+            .put("reason", if (stop.code == SENSITIVE && stop.next == null && stop.spot == null) PASSWORD_REASON else REASONS[stop.code] ?: stop.code)
         if (stop.detail.isNotBlank()) json.put("detail", stop.detail.take(DETAIL_CHARS))
         stop.next?.let { json.put("next", JSONObject().put("index", it.index).put("name", it.line.take(LINE_CHARS))) }
         stop.spot?.let { json.put("next", JSONObject().put("name", it.name).put("x", it.x).put("y", it.y).put("coordinate_space", "normalized")) }
@@ -799,12 +800,13 @@ internal class ScreenLoop(
         private val SCREEN_KEYS = listOf("execution_location", "observation_id", "package", "focus", "keyboard", "ui_tree_truncated",
             "coordinate_contract", "screenshot", "screenshot_reason", "frame_id")
         private val TRUE_FLAGS = listOf("clickable", "long_clickable", "scrollable", "editable", "focused", "selected", "password")
+        private const val PASSWORD_REASON = "停在密码框前。告诉用户位置，由用户本人填写，不要自己输，也不要重试"
         private val REASONS = mapOf(
             PERMISSION to "系统权限窗口需要你决定，请先检查用途，再选择允许或拒绝。",
             LOADING to "当前页面一直显示加载中，请检查网络，等内容出现后继续。",
             LIST_END to "列表已经到头，请核对筛选条件或返回上一页。",
             BLOCKED_IME to "键盘仍遮住目标，请收起键盘后继续。",
-            SENSITIVE to "已在敏感操作前停止。请告诉用户具体位置和原因，由用户本人处理，不能自动重试。",
+            SENSITIVE to "下一步是付款、发送、登录这类要慎重的按钮，没有按。核对这一屏的对象和内容，该按就用 tap_element 按 next.index；next 里是 x、y 就用 tap 按位置点，name 照写。拿不准就告诉用户停在哪、为什么",
             MODEL_STOPPED to "看着这一屏做不下去，原因在 detail",
             USER_MESSAGE to "用户刚补充了话，先看那句话再决定",
             LIMIT to "步数或时间到了，还没做完",

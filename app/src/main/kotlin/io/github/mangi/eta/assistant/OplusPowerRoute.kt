@@ -20,10 +20,10 @@ internal object OplusPowerContract {
         return if (recorded != null) recorded == device else model == "PMA110"
     }
 
-    /** Always require a positive firmware scan, including familiar phones. */
+    /** 要在固件里找到这条通道才算支持。PMA110 / Android 17 早先实测过，固件读不出 dex 时照旧放行，免得升级后已配好的失效。 */
     fun supported(model: String, sdk: Int, user: Int, frameworkHasRoute: Boolean?): Boolean {
         if (!isCandidate(model, sdk) || user != 0) return false
-        return frameworkHasRoute == true
+        return frameworkHasRoute ?: (model == "PMA110" && sdk == 37)
     }
 }
 
