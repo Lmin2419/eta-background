@@ -80,6 +80,7 @@ class CircleSelectionPanel39Test {
             gesture(MotionEvent.ACTION_UP, CirclePoint(101f, 163f), time)
             panel.advance(6)
             assertNull(selected)
+            panel.capture("circle39/$name/selection")
             assertTrue("Handle theme pair contrast", contrast >= 4.5f)
             val rendered = panel.bitmap()
             try {
@@ -117,7 +118,6 @@ class CircleSelectionPanel39Test {
             } finally {
                 rendered.recycle()
             }
-            panel.capture("circle39/$name/selection")
             fun label(id: Int) = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == host.get().getString(id) }
             }
@@ -136,6 +136,7 @@ class CircleSelectionPanel39Test {
             gesture(MotionEvent.ACTION_UP, CirclePoint(330f, 450f), resizeTime)
             panel.advance(4)
             assertNull(selected)
+            panel.capture("circle39/$name/resized")
             panel.click(label(R.string.circle39_select))
             val resized = requireNotNull(selected)
             assertTrue(abs(resized.left - expected.left) <= 2)
