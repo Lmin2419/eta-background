@@ -19,7 +19,13 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          python3 etax/engine/smoke/select_suites.py "$BEFORE" >> "$GITHUB_OUTPUT"
+          # Block 0's final evidence commit may follow several [skip ci]
+          # changes. Validate every available suite, not just its last diff.
+          if [[ "$GITHUB_REF_NAME" == codex39/0 ]]; then
+            python3 etax/engine/smoke/select_suites.py --all >> "$GITHUB_OUTPUT"
+          else
+            python3 etax/engine/smoke/select_suites.py "$BEFORE" >> "$GITHUB_OUTPUT"
+          fi
   dependencies:
     needs: select
     if: ${{ needs.select.outputs.suites != '[]' }}
