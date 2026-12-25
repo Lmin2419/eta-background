@@ -74,7 +74,7 @@ internal fun GlassPageTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onClick = onBack)
+            CircleIconButton(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), onClick = rememberSinglePress(onBack))
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Column(
                     Modifier.heightIn(min = 44.dp).widthIn(max = 300.dp).clip(EtaTheme.shapes.radiusMd)

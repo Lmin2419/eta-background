@@ -31,6 +31,11 @@ class CoverBack38Test {
             assertTrue(bounds.toString(), bounds.width >= 44f && bounds.height >= 44f)
             panel.click(target)
             assertEquals(1, backs)
+            panel.click(target)
+            assertEquals("double tap", 1, backs)
+            panel.advance(20)
+            panel.click(target)
+            assertEquals("later intentional tap", 2, backs)
         }) { MiuixScaffoldPage("设置", { backs++ }) {} }.bitmap.recycle()
     }
 }

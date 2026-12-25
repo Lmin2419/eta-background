@@ -18,7 +18,7 @@ fun MiuixBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val window = LocalEtaWindow.current
     if (window != null && window.depth <= 1) return
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    EtaIconButton(onClick = onClick, modifier = modifier) {
+    EtaIconButton(onClick = rememberSinglePress(onClick), modifier = modifier) {
         Icon(EtaSymbols.ChevronLeft, stringResource(R.string.action_back),
             Modifier.size(20.dp).graphicsLayer { scaleX = if (rtl) -1f else 1f }, tint = EtaTheme.colors.textPrimary)
     }

@@ -64,7 +64,11 @@ internal fun ComposerActionButton(
     val supportsHold = action == ComposerAction.Queue || action == ComposerAction.Microphone
     val haptics = rememberEtaHaptics()
     val trigger = { haptics.tick(); click() }
-    val latestTrigger by rememberUpdatedState(trigger)
+    // Only guard repeated submits. A deliberate stop, mic press or hold remains available immediately.
+    val submit = rememberSinglePress(trigger)
+    val latestTrigger by rememberUpdatedState(
+        if (action == ComposerAction.Send || action == ComposerAction.Queue) submit else trigger,
+    )
     var pressed by remember { mutableStateOf(false) }
     var held by remember { mutableStateOf(false) }
     // 固定尺寸：空间不够时让文字省略，按钮不变形（§2.3）。

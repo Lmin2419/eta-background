@@ -102,6 +102,7 @@ private fun rememberEtaPageBackdrop(base: Color): LayerBackdrop? {
 /** 顶栏左侧的返回键：玻璃圆钮。 */
 @Composable
 internal fun EtaCouiPageBackButton(onClick: () -> Unit) {
+    val back = io.github.mangi.eta.ui.components.rememberSinglePress(onClick)
     val icon: @Composable () -> Unit = {
         Icon(
             imageVector = EtaSymbols.ChevronLeft,
@@ -113,9 +114,9 @@ internal fun EtaCouiPageBackButton(onClick: () -> Unit) {
     val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
     if (touch > 48.dp) {
         // Give the control real space in the bar instead of overlapping adjacent actions.
-        io.github.mangi.eta.ui.components.EtaIconButton(onClick = onClick, content = icon)
-    } else if (EtaCouiSupport.liquidControls) GlassIconButton(onClick = onClick, content = icon)
-    else top.yukonga.miuix.kmp.basic.IconButton(onClick = onClick, content = icon)
+        io.github.mangi.eta.ui.components.EtaIconButton(onClick = back, content = icon)
+    } else if (EtaCouiSupport.liquidControls) GlassIconButton(onClick = back, content = icon)
+    else top.yukonga.miuix.kmp.basic.IconButton(onClick = back, content = icon)
 }
 
 /**
