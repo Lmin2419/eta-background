@@ -58,6 +58,23 @@ class Unfold37Test {
         assertEquals(0f, CapsuleGrowth.height(.15f), 0f)
     }
 
+    @Test fun closingLeavesRoomForWindowLayoutWithoutClippingTheLastFrame() {
+        // Reserve the rest of the 500ms outside-tap budget for dispatch and relayout.
+        val close = TargetBasedAnimation(motion.capsuleFold(false), Float.VectorConverter, 1f, 0f)
+        assertTrue("close took ${close.durationNanos}ns", close.durationNanos <= 300_000_000L)
+        assertEquals(0f, close.getValueFromNanos(close.durationNanos), 0f)
+        var previous = 1f
+        for (i in 0..30) {
+            val next = close.getValueFromNanos(i * 10_000_000L)
+            assertTrue(next in 0f..previous)
+            previous = next
+        }
+        val open = TargetBasedAnimation(motion.capsuleFold(true), Float.VectorConverter, 0f, 1f)
+        assertTrue(open.getValueFromNanos(250_000_000L) in 0.87f..0.94f)
+        val snap = TargetBasedAnimation(EtaMotion(true).capsuleFold(false), Float.VectorConverter, 1f, 0f)
+        assertEquals(0L, snap.durationNanos)
+    }
+
     @Test fun quickFlickWinsOverPosition() {
         val state = CapsuleDrag(false)
         state.move(10f, 200f)

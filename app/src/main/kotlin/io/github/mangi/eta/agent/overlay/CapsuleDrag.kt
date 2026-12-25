@@ -60,7 +60,7 @@ internal fun rememberCapsuleDrag(
         } else {
             val target = if (expanded) 1f else 0f
             if (state.value == target && state.release == 0) return@LaunchedEffect
-            animate(state.value, target, animationSpec = motion.unfold(expanded)) { value, _ ->
+            animate(state.value, target, animationSpec = motion.capsuleFold(expanded)) { value, _ ->
                 if (!state.dragging) state.value = value.coerceIn(0f, 1f)
             }
             if (!expanded && !state.dragging) collapse()

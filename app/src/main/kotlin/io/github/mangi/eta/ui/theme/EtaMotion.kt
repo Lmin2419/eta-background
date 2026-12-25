@@ -41,6 +41,9 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     /** 胶囊与岛共用临界阻尼，约 250 / 200ms 走完九成。 */
     fun <T> unfold(opening: Boolean = true): androidx.compose.animation.core.FiniteAnimationSpec<T> =
         springOrSnap(1f, if (opening) 240f else 380f)
+    /** 桌面和手机浮窗要把末帧后的时间留给系统窗口重排。语音面板仍用原曲线。 */
+    fun capsuleFold(opening: Boolean): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+        if (opening) unfold() else springOrSnap(1f, CapsuleCloseStiffness)
     /** 底部面板、侧栏松手吸附，约 400ms。 */
     fun <T> settle(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(1f, SettleStiffness)
     /** 发送变形、面板和菜单互变，约 370ms，终点不到 1% 回弹。 */
@@ -122,6 +125,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         // 菜单和收藏、播放等单色图标共用。约 240ms 走完大部分路程。
         const val CalmDamping = 1f
         const val CalmStiffness = 550f
+        const val CapsuleCloseStiffness = 550f
         const val SettleStiffness = 380f
         const val MorphDamping = 0.95f
         const val MorphStiffness = 500f

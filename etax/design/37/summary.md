@@ -110,7 +110,7 @@
 
 ## 下一位审核者可微调的参数
 
-先看 EtaMotion.unfold 的展开刚度 240 和收起刚度 380，保持临界阻尼。再看宽度完成点 45%、高度启动点 15%，最后看 180dp 行程与 560dp/s 松手阈值。低端机赶帧不应通过缩短全部动画掩盖。加载延迟 300ms、滑块按压比例 1.12、深色凹槽层差建议单独对照。禁止为达标删掉静态帧或统一强制动画。
+先看 EtaMotion.capsuleFold 的展开刚度 240 和窗口收起刚度 550，保持临界阻尼。再看宽度完成点 45%、高度启动点 15%，最后看 180dp 行程与 560dp/s 松手阈值。低端机赶帧不应通过缩短全部动画掩盖。加载延迟 300ms、滑块按压比例 1.12、深色凹槽层差建议单独对照。禁止为达标删掉静态帧或统一强制动画。
 
 ## 真机优先级与判据
 
@@ -129,3 +129,5 @@
 
 - f4dcee4 [整合检查](https://github.com/Lmin2419/eta-background/actions/runs/51691510659) 中共享编译、包体积、接线、五版本 DSH 通过，下载报告按原基准计算 Lint 1000 条存量告警、0 条新增。单测汇总 4193 项，仅生成图片菜单删除后撤销失败，按第 2 块记录修正，独立复跑 1/1 通过。[模拟器](https://github.com/Lmin2419/eta-background/actions/runs/51691510648) 冷启动、页面和恢复通过。Root 和 Shell 都卡在 06，profile 在 ChatBenchmark.kt:50 等待第 499 条离开屏幕超时。尚未判明手势是否被截获或列表回贴，未削弱检查。
 - 本地 79029e5 Gradle 定向 60 个测试类，555 项中通过 554、失败 1、跳过 0。AdbAssistantChannelTest 的本地回环端在 FakeAdbd.kt:39 创建 PKCS12 时出现 JDK Framework jar verification can not be initialized，客户端报 TLS 握手关闭，含诊断复测三次失败，未改 TLS 和测试条件。云端 f4dcee4 单测第 0 片的 XML 证实该类两项和 AdaptiveConversationRootTest 两项均已通过。
+- 0677312 [云端 Etax Build](https://github.com/Lmin2419/eta-background/actions/runs/51694183082) 的单测汇总为 unit 4193 []，页面巡检、包体积、五版 DSH、部署和接线全过。Lint 为 1000 条告警，0 条新增。本地实际编译和重跑菜单、图片、横滑、折叠、对比度与浮窗 16/16，通过 Debug 构建。更早的本机 79029e5 离线 Lint 有 2 条超出基准，一条是已处理的桌面语言刷新，另一条是版本目录的更新提醒，未升级依赖。
+- 0677312 [云端模拟器](https://github.com/Lmin2419/eta-background/actions/runs/51694183055) 的 1768×2208 档收起超过 500ms，按 1.1 调整后复拍 34 组并通过 34/34 本地回归。Root 和 Shell 最近任务、profile 的 499 行滑出问题仍失败，均已在多轮复现，不靠调低验收要求解决。
