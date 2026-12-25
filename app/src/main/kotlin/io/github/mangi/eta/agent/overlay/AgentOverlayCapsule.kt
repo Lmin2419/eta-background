@@ -245,6 +245,10 @@ internal fun AgentOverlayCapsule(
     val controls: @Composable () -> Unit = {
         val scroll = rememberScrollState()
         LaunchedEffect(selectedTaskId, more, confirm, supplementMode) { scroll.scrollTo(0) }
+        // 药丸主标题和步数先出来，任务名和思考尾句再跟上。岛有自己的标题和展开节奏。
+        val secondary = if (island == null) Modifier.graphicsLayer {
+            alpha = motion.capsuleInk(CapsuleGrowth.height(expansion.value))
+        } else Modifier
         Column(
             Modifier.verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -252,10 +256,10 @@ internal fun AgentOverlayCapsule(
             if (plan != null) {
                 PlanSteps(plan.current, plan.total)
                 if (tasks.size > 1 && title != null && !more && !confirm && title != main) Text(title,
-                    Modifier.revealRow(), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
+                    secondary.revealRow(), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!more && !confirm && !supplementMode) key(selectedTaskId) { ThoughtLine(thought) }
+            if (!more && !confirm && !supplementMode) key(selectedTaskId) { ThoughtLine(thought, secondary) }
             if (confirm) {
                 Text(stringResource(R.string.eta_task_stop_confirm), Modifier.revealRow(),
                     color = EtaTheme.colors.textPrimary, style = EtaTypography.headline)
@@ -458,7 +462,7 @@ private fun PlanSteps(current: Int, total: Int) {
  * 出现过一次以后就一直占着这一行，内容空了只淡出，避免卡片上下跳动。
  */
 @Composable
-private fun ThoughtLine(thought: String) {
+private fun ThoughtLine(thought: String, modifier: Modifier = Modifier) {
     val motion = EtaTheme.motion
     val shown = thought.isNotBlank()
     val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(motion.short, easing = motion.standard), label = "thought_alpha")
@@ -472,7 +476,7 @@ private fun ThoughtLine(thought: String) {
         maxLines = 1,
         // 起始端省略：保留尾部最新的推理，像滚动字幕一样向前推进。
         overflow = TextOverflow.StartEllipsis,
-        modifier = Modifier.revealRow().graphicsLayer { this.alpha = alpha },
+        modifier = modifier.revealRow().graphicsLayer { this.alpha = alpha },
     )
 }
 

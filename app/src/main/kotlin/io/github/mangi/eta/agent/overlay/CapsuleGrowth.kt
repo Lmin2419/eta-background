@@ -23,6 +23,13 @@ internal object CapsuleGrowth {
 
     fun height(progress: Float) = ((progress - .15f) / .85f).coerceIn(0f, 1f)
 
+    /** 手机药丸的旧行退完，标题区刚好展开到全高。两份文字共用一个交接点，反拖也不叠字。 */
+    fun headerOpacity(growth: Float, expanded: Boolean): Float {
+        val distance = if (expanded) growth - .5f else .5f - growth
+        val p = (distance / .12f).coerceIn(0f, 1f)
+        return p * (2f - p)
+    }
+
     fun fit(edge: Float, top: Float, height: Float): Float =
         ((edge - top).coerceAtLeast(0f) / height.coerceAtLeast(1f)).coerceAtMost(1f)
 
