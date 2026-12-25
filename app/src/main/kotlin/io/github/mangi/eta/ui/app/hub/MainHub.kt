@@ -135,6 +135,10 @@ internal fun MainHub(
     content: @Composable (HubTab) -> Unit,
 ) {
     val holder = rememberSaveableStateHolder()
+    val selected = tabs.indexOf(tab).coerceAtLeast(0)
+    val travel = rememberHubTravel(selected, tabs.size)
+    val reduced = EtaTheme.motion.reduceMotion
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
     val shortcuts = tabs.filter { it != tab }.map { dest ->
         CustomAccessibilityAction(hubTabLabel(dest)) { onTab(dest); true }
     }
@@ -145,7 +149,12 @@ internal fun MainHub(
         val page = HubTabPage(bottomInset = if (wide || externalRail) 0.dp else HubBarReserve)
         Box(Modifier.fillMaxSize().padding(start = if (wide) 80.dp else 0.dp)) {
             CompositionLocalProvider(LocalHubTabPage provides page) {
-                HubTabFade(tab) { holder.SaveableStateProvider(tab.name) { content(tab) } }
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    val offset = if (reduced) 0f else (selected - travel.value).coerceIn(-1f, 1f)
+                    val sign = if (direction == androidx.compose.ui.unit.LayoutDirection.Rtl) -1f else 1f
+                    translationX = sign * offset * 16.dp.toPx()
+                    alpha = 1f - .24f * kotlin.math.abs(offset)
+                }) { holder.SaveableStateProvider(tab.name) { content(tab) } }
             }
         }
         // 底栏图标不跟着系统字号放大（只有读屏和滑动标签名用文字）；标签名最多放大到 1.3 倍。
@@ -153,7 +162,7 @@ internal fun MainHub(
         val barDensity = remember(density) {
             androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, HubBarMaxFontScale))
         }
-        CompositionLocalProvider(LocalDensity provides barDensity) {
+        CompositionLocalProvider(LocalDensity provides barDensity, LocalHubTravel provides travel) {
             if (wide) {
                 PangTabRail(tabs, tab, onTab, badges, Modifier.align(Alignment.CenterStart).width(80.dp).fillMaxHeight()
                     .statusBarsPadding().navigationBarsPadding())

@@ -1,7 +1,6 @@
 package io.github.mangi.eta.ui.app.hub
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.ColorFilter
@@ -36,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -61,9 +59,6 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.components.rememberEtaHaptics
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaTypography
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.math.abs
@@ -79,8 +74,8 @@ private enum class BarGesture { Tap, Scrub, Hold, Cancel }
  * 30 号第 3 节的底栏：只有图标，选中项垫一块浅灰胶囊（56×36dp）。
  *
  * - 点：换页。
- * - 按住在底栏上左右滑：胶囊**前沿先冲过去**（`lively`，回弹约 3%），**后沿晚 70ms 再跟上**（`livelyTrail`），
- *   中间被拉长；当前格上方弹出黑色标签名；松手进入那一页。
+ * - 按住在底栏上左右滑：胶囊和页面共用同一个位置，
+ *   当前格上方弹出黑色标签名；松手进入那一页。
  * - 按住不动到长按时间：打开「底部导航」设置（[onLongPress] 为空时按住也算滑动，只弹标签名）。
  * - 读屏：每格是一个标签，有名字、选中状态，点按就是换页；长按动作是打开设置。
  */
@@ -99,23 +94,10 @@ internal fun PangTabBar(
     val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
     val labels = tabs.map { hubTabLabel(it) }
     val haptics = rememberEtaHaptics()
-    // 胶囊的左右两条边，单位是「第几格」：相等时是一块普通胶囊，不等时被拉长横跨几格。
-    val left = remember { Animatable(selectedIndex.toFloat()) }
-    val right = remember { Animatable(selectedIndex.toFloat()) }
+    val travel = LocalHubTravel.current ?: rememberHubTravel(selectedIndex, count)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     var target by remember { mutableIntStateOf(selectedIndex) }
-    var scrubbing by remember { mutableStateOf(false) }
-    LaunchedEffect(selectedIndex) { if (!scrubbing) target = selectedIndex }
-    LaunchedEffect(target, count) {
-        val goal = target.coerceIn(0, count - 1).toFloat()
-        // 往右走右边先动，往左走左边先动；后沿晚一点、不回弹地跟上。
-        val towardRight = goal >= (left.value + right.value) / 2f
-        val lead = if (towardRight) right else left
-        val trail = if (towardRight) left else right
-        coroutineScope {
-            launch { lead.animateTo(goal, motion.lively()) }
-            launch { delay(motion.livelyTrailLag); trail.animateTo(goal, motion.livelyTrail()) }
-        }
-    }
+    val scrubbing by remember(travel) { androidx.compose.runtime.derivedStateOf { travel.finger != null } }
     val currentTabs by rememberUpdatedState(tabs)
     val currentOnTab by rememberUpdatedState(onTab)
     val currentLongPress by rememberUpdatedState(onLongPress)
@@ -126,14 +108,16 @@ internal fun PangTabBar(
             Modifier.fillMaxWidth().fillMaxHeight()
                 .drawBehind {
                     val cellPx = size.width / count
-                    val w = PillWidth.toPx()
+                    val w = minOf(PillWidth.toPx(), cellPx)
                     val h = PillHeight.toPx()
-                    val x0 = cellPx * (minOf(left.value, right.value) + 0.5f) - w / 2f
-                    val x1 = cellPx * (maxOf(left.value, right.value) + 0.5f) + w / 2f
+                    val pos = if (rtl) count - 1f - travel.value else travel.value
+                    val x0 = cellPx * (pos + 0.5f) - w / 2f
+                    val x1 = x0 + w
                     drawRoundRect(pill, Offset(x0, (size.height - h) / 2f), Size(x1 - x0, h), CornerRadius(h / 2f))
                 }
-                .pointerInput(count) {
-                    fun cellAt(x: Float) = (x / (size.width.toFloat() / count)).toInt().coerceIn(0, count - 1)
+                .pointerInput(count, travel, rtl) {
+                    fun position(x: Float) = hubPosition(x, size.width, count, rtl)
+                    fun cellAt(x: Float) = (position(x) + .5f).toInt()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val start = down.position
@@ -154,7 +138,7 @@ internal fun PangTabBar(
                                 do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
                             }
                             BarGesture.Scrub -> {
-                                scrubbing = true
+                                travel.finger = position(start.x)
                                 var at = cellAt(start.x)
                                 target = at
                                 try {
@@ -165,11 +149,12 @@ internal fun PangTabBar(
                                             currentTabs.getOrNull(at)?.let(currentOnTab)
                                             break
                                         }
+                                        travel.finger = position(change.position.x)
                                         val now = cellAt(change.position.x)
                                         if (now != at) { at = now; target = now; haptics.tick() }
                                     }
                                 } finally {
-                                    scrubbing = false
+                                    travel.release()
                                 }
                             }
                             BarGesture.Cancel -> Unit
@@ -194,7 +179,7 @@ internal fun PangTabBar(
                     contentAlignment = Alignment.Center,
                 ) {
                     Box {
-                        AnimatedTabInk(tab, isSelected)
+                        TabInk(tab, Modifier.size(24.dp)) { 1f - abs(travel.value - i).coerceAtMost(1f) }
                         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp)) { PangBadge(badge) }
                     }
                 }
