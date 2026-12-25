@@ -14,4 +14,10 @@
     <string name="doc_page_number">第 %1$d 頁，共 %2$d 頁</string>
     <string name="doc_paragraph_number">第 %1$d 段，共 %2$d 段</string>
     <string name="doc_line_number">第 %1$d 行，共 %2$d 行</string>
+    <string name="doc_reading">正在讀取…</string>
+    <string name="doc_ready">已讀取</string>
+    <string name="doc_bytes">已讀取 %1$s</string>
+    <string name="doc_pages">%1$d 頁</string>
+    <string name="doc_paragraphs">%1$d 段</string>
+    <string name="doc_lines">%1$d 行</string>
 </resources>

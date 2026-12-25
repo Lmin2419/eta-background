@@ -286,9 +286,14 @@ internal fun AgentChatInputBar(
     var interruptArmed by remember { mutableStateOf(false) }
     var wasEditingMessage by remember { mutableStateOf(isEditingMessage) }
     var syncedVersion by remember { mutableIntStateOf(inputSyncVersion) }
-    val canSend = textFieldState.text.isNotBlank() ||
+    val documentState = if (pendingFileReferences.isEmpty()) emptyMap()
+        else io.github.mangi.eta.agent.document.DocumentIntake.states.collectAsState().value
+    val waitingForFile = pendingFileReferences.any { pending ->
+        documentState[pending.reference.absolutePath]?.let { it.unit == null || it.error != null } == true
+    }
+    val canSend = !waitingForFile && (textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
-        pendingFileReferences.isNotEmpty()
+        pendingFileReferences.isNotEmpty())
     val anchor = LocalDraftAnchor.current
     val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
         if (canSend && !isCompacting) {

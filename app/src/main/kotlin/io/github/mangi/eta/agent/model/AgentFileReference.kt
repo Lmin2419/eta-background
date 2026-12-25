@@ -20,7 +20,10 @@ internal object AgentFileReferencePolicy {
     fun canSend(
         references: List<AgentFileReference>,
         terminalToolsEnabled: Boolean,
-    ): Boolean = references.isEmpty() || terminalToolsEnabled
+    ): Boolean = terminalToolsEnabled || references.all {
+        it.kind == AgentFileReferenceKind.File &&
+            io.github.mangi.eta.agent.document.DocumentShelf.alias(it.absolutePath) != null
+    }
 
     fun titleSource(
         request: String,
