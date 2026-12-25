@@ -48,6 +48,14 @@ internal class SpeechPcmOutput : SpeechAudioOutput {
     }
 
     @Synchronized override fun finish() {
+        startAvailable()
+        finished = true
+    }
+
+    @Synchronized override fun position(): Long =
+        track?.playbackHeadPosition?.toLong()?.and(0xffffffffL) ?: Long.MAX_VALUE
+
+    @Synchronized override fun startAvailable() {
         val audio = track ?: throw CancellationException("Speech playback stopped")
         if (finished) return
         // 短音频可能永远填不满启动阈值，结束输入时按实际帧数启动，不补静音或截掉正文。
@@ -56,7 +64,6 @@ internal class SpeechPcmOutput : SpeechAudioOutput {
             audio.play()
             started = true
         }
-        finished = true
     }
 
     @Synchronized override fun drained(): Boolean = track?.let {

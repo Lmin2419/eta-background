@@ -781,7 +781,7 @@ internal val LocalSpeechPlayback = staticCompositionLocalOf<SpeechPlaybackContro
 internal val LocalSpeechPlaybackEnabled = compositionLocalOf { false }
 
 /**
- * 聊天页自动朗读：一轮回答在本页流式生成并正常结束后，朗读这一轮的最终回答。
+ * 聊天页自动朗读：本页正在写的新回答按句预取，终态只补最后半句。
  * 只认在本页看到过流式生成的回答，切换会话、打开历史或停止、失败的回合都不会补读。
  */
 @Composable
@@ -790,32 +790,28 @@ internal fun SpeechAutoReadAloud(messages: List<AgentChatMessageUi>, isStreaming
     val settings by remember { SpeechSettingsRepository.settingsFlow() }.collectAsState(initial = null)
     val enabled = settings?.let { it.chatAutoSpeak && it.tts != TtsProvider.NONE } == true
     var watchedId by remember { mutableStateOf<String?>(null) }
-    val currentMessages by rememberUpdatedState(messages)
-    LaunchedEffect(messages) {
-        messages.lastOrNull { it is AgentMessageUi && it.isStreaming }?.let { watchedId = it.id }
-        // 被观察的回答不在当前列表里，说明已经切到别的会话。
-        if (watchedId != null && messages.none { it.id == watchedId }) watchedId = null
-    }
-    LaunchedEffect(isStreaming) {
-        if (isStreaming) return@LaunchedEffect
-        val watched = watchedId ?: return@LaunchedEffect
-        watchedId = null
-        if (!enabled) return@LaunchedEffect
-        val list = currentMessages
-        if (list.none { it.id == watched }) return@LaunchedEffect
-        val answerIndex = list.indexOfLast { it is AgentMessageUi }
-        val answer = list.getOrNull(answerIndex) as? AgentMessageUi ?: return@LaunchedEffect
-        val interrupted = list.drop(answerIndex + 1).any {
+    var reading by remember { mutableStateOf<SpeechPlaybackController.Reading?>(null) }
+    val currentSettings by rememberUpdatedState(settings)
+    LaunchedEffect(messages, isStreaming, enabled) {
+        val config = currentSettings
+        val answerIndex = messages.indexOfLast { it is AgentMessageUi }
+        val answer = messages.getOrNull(answerIndex) as? AgentMessageUi
+        val interrupted = messages.drop(answerIndex + 1).any {
             it is SystemNoticeMessageUi && it.code in setOf(SystemNoticeCode.Stopped, SystemNoticeCode.RuntimeFailed)
         }
-        if (!interrupted && answer.content.isNotBlank()) controller.speak(answer.id, answer.content)
+        if (!enabled || config == null || answer == null || interrupted || watchedId != null && answer.id != watchedId) {
+            reading?.cancel()
+            reading = null
+            watchedId = null
+        }
+        if (!enabled || config == null || answer == null || interrupted) return@LaunchedEffect
+        if (isStreaming && answer.isStreaming && watchedId == null) {
+            watchedId = answer.id
+            reading = controller.readAsWritten(answer.id, config)
+        }
+        if (watchedId == answer.id) reading?.update(answer.content, final = !isStreaming)
     }
-    // 关闭自动朗读视同“别再读了”，正在进行的朗读一并停止。
-    var wasEnabled by remember { mutableStateOf(enabled) }
-    LaunchedEffect(enabled) {
-        if (wasEnabled && !enabled) controller.stop()
-        wasEnabled = enabled
-    }
+    DisposableEffect(controller) { onDispose { reading?.cancel() } }
 }
 
 /**

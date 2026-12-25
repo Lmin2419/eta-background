@@ -54,9 +54,14 @@ internal fun EtaAssistantGlow(
     val insets = WindowInsets.ime.union(WindowInsets.navigationBars)
     val landing = remember { Animatable(if (still) 1f else 0f) }
     val finished by rememberUpdatedState(onEntranceFinished)
+    val awake by rememberUpdatedState(active)
     LaunchedEffect(Unit) {
-        if (!still) landing.animateTo(1f, tween(motion.long, easing = androidx.compose.animation.core.LinearEasing))
-        finished()
+        if (!still) {
+            landing.animateTo(1f, tween(motion.long, easing = androidx.compose.animation.core.LinearEasing))
+            // 光收住再交接输入焦点。短暂停留不用帧时钟，退出会取消等待。
+            kotlinx.coroutines.delay(motion.short.toLong())
+        }
+        if (awake) finished()
     }
     val opacity = animateFloatAsState(if (active) 1f else 0f, motion.calm(), label = "voice-edge")
     val amplitude = animateFloatAsState(

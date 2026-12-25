@@ -32,6 +32,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -813,6 +818,7 @@ private fun VoiceMessages(
         state.messages.filterNot { it is ThinkingMessageUi || it is ToolActivityMessageUi }
     }
     val answer = rows.lastOrNull() as? AgentMessageUi
+    val playback = LocalSpeechPlayback.current?.state?.collectAsState()?.value
     // 用户向上读时不拉回，跟底时只补当前视口的溢出。
     val scrolling by rememberUpdatedState(state.phase == EtaVoicePhase.PROCESSING && answer != null)
     LaunchedEffect(list) {
@@ -845,7 +851,21 @@ private fun VoiceMessages(
             contentPadding = PaddingValues(bottom = 8.dp),
         ) {
             items(rows, key = { it.id }) { message ->
-                ChatMessageItem(message, onSuggestionClick, {}, {}, false,
+                val part = playback?.sentence?.takeIf { message.id == playback.messageId }
+                if (part != null && message is AgentMessageUi && part.end <= message.content.length &&
+                    message.content.substring(part.start, part.end).trim() == part.text && plainSpeech(message)) {
+                    Text(
+                        buildAnnotatedString {
+                            append(message.content.substring(0, part.start))
+                            withStyle(SpanStyle(background = EtaTheme.colors.brand.copy(alpha = .16f))) {
+                                append(message.content.substring(part.start, part.end))
+                            }
+                            append(message.content.substring(part.end))
+                        },
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+                    )
+                } else ChatMessageItem(message, onSuggestionClick, {}, {}, false,
                     modifier = Modifier.graphicsLayer { alpha = if (message === answer) ink.value else 1f },
                     assistantOverlay = true, showCopyAction = false,
                     showMessageActions = message === answer, messageActionsEnabled = state.phase != EtaVoicePhase.PROCESSING,
@@ -862,3 +882,7 @@ private fun VoiceMessages(
         }
     }
 }
+
+/** 富文本保留它的排版、来源和操作，不用原始 Markdown 覆盖屏幕。 */
+private fun plainSpeech(message: AgentMessageUi): Boolean =
+    message.images.isEmpty() && message.sources.isEmpty() && message.content.none { it in "\n|*`#[]_~<>" }

@@ -108,6 +108,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var speechState by mutableStateOf(EtaSpeechState())
     private var speechSettings by mutableStateOf<SpeechSettings?>(null)
     private var speechHeld = false
+    private var speakRunId: String? = null
+    private var reading: SpeechPlaybackController.Reading? = null
+    private var readingId: String? = null
     private val speechForeground by lazy { AssistantSpeechForeground(this) }
     private val playback by lazy {
         SpeechPlaybackController(this, scope, beforePlayback = speechForeground::playback, afterPlayback = speechForeground::stop)
@@ -166,6 +169,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             SpeechSettingsRepository.settingsFlow().collect { settings ->
                 val wasEnabled = speechSettings?.recognitionEnabled == true
                 speechSettings = settings
+                if (!settings.autoSpeak || settings.tts == TtsProvider.NONE) stopAutoReading()
                 if (wasEnabled && !settings.recognitionEnabled) {
                     cancelSpeech()
                     if (windowView != null && activeRunId == null) entryInputPending = true
@@ -484,6 +488,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         inputText = ""
         activeRunId = UUID.randomUUID().toString()
         val runId = activeRunId ?: return
+        speakRunId = runId.takeIf { fromSpeech && speechSettings?.autoSpeak == true }
+        reading = null
+        readingId = null
         uiState = uiState.copy(
             phase = EtaVoicePhase.PROCESSING,
             status = EtaVoiceStatus.Reasoning,
@@ -494,7 +501,6 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         )
         updateSoftInput(visible = false)
         runJob = scope.launch {
-            val speechConfig = if (fromSpeech) SpeechSettingsRepository.settings() else null
             val screen = capture?.snapshot() ?: EtaAssistantScreenContext.Snapshot()
             val runImages = listOfNotNull(screen.image)
             val config = AgentModelClient.loadConfig()
@@ -545,12 +551,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                         messages = finishRunMessages(runId, result),
                     )
                 }
-                if (!hiddenForForegroundOperation && windowView?.isShown == true && result.ok &&
-                    getSystemService(PowerManager::class.java).isInteractive &&
-                    speechConfig?.autoSpeak == true && speechConfig.tts != TtsProvider.NONE) {
-                    val messageId = uiState.messages.filterIsInstance<AgentMessageUi>().lastOrNull()?.id ?: runId
-                    playback.speak(messageId, result.content, settings = speechConfig)
-                }
+                if (result.ok) submitReading(runId, uiState.messages, final = true) else stopAutoReading()
                 if (!hiddenForForegroundOperation) {
                     updateSoftInput(visible = false)
                 }
@@ -630,7 +631,39 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             -> status = EtaVoiceStatus.Reasoning
             else -> Unit
         }
+        if (event is AgentEvent.RunFailed) stopAutoReading()
+        else if (event is AgentEvent.AssistantBlockDelta && event.kind == AgentEvent.AssistantBlockKind.TEXT) {
+            submitReading(runId, messages, final = false)
+        }
         return state.copy(messages = messages, phase = phase, status = status)
+    }
+
+    private fun submitReading(runId: String, messages: List<AgentChatMessageUi>, final: Boolean) {
+        val config = speechSettings ?: return
+        if (speakRunId != runId || !config.autoSpeak || config.tts == TtsProvider.NONE ||
+            hiddenForForegroundOperation || handoffInProgress || handoffExitRequested || windowView?.isShown != true ||
+            !getSystemService(PowerManager::class.java).isInteractive) {
+            if (speakRunId == runId) stopAutoReading()
+            return
+        }
+        val message = messages.lastOrNull { it is AgentMessageUi && it.id.startsWith("assistant-$runId") } as? AgentMessageUi
+        if (message == null) {
+            if (final) stopAutoReading()
+            return
+        }
+        if (readingId != message.id) {
+            readingId = message.id
+            reading = playback.readAsWritten(message.id, config)
+        }
+        reading?.update(message.content, final)
+        if (final) speakRunId = null
+    }
+
+    private fun stopAutoReading() {
+        speakRunId = null
+        reading?.cancel()
+        reading = null
+        readingId = null
     }
 
     private fun finishRunMessages(
@@ -667,6 +700,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private fun stopCurrentRun() {
+        stopAutoReading()
         val runId = activeRunId
         if (runId != null) {
             flushPendingDelta(runId)
@@ -706,6 +740,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
      * 进度/结果走通知；用户要停用通知里的「停止」。runJob 不 cancel，让它自然收尾并 ack。
      */
     private fun detachCurrentRun() {
+        stopAutoReading()
         playback.stop()
         speechInput.cancel()
         speechState = EtaSpeechState()
@@ -735,6 +770,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private fun removeWindow(onComplete: ((Boolean) -> Unit)? = null) {
+        stopAutoReading()
         entryInputPending = false
         playback.stop()
         speechInput.cancel()
