@@ -514,10 +514,10 @@ private fun UserMessageBubble(
         EtaMenuItem(stringResource(R.string.ui_copy_4edd1d), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); menu = false
         })
-        EtaMenuItem(stringResource(R.string.ui_edit_a7f814), icon = EtaSymbols.Edit, onClick = { menu = false; onEdit() })
+        if (!assistantOverlay) EtaMenuItem(stringResource(R.string.ui_edit_a7f814), icon = EtaSymbols.Edit, onClick = { menu = false; onEdit() })
         if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = EtaSymbols.Checklist,
             onClick = { menu = false; selection.start(message.id) })
-        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
+        if (!assistantOverlay && LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
 }
 
@@ -882,7 +882,7 @@ private fun AgentMessageBlock(
                             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         }, tint = if (copied) EtaTheme.colors.textPrimary else null)
                     // 更早的回复轻点展开操作。电脑会话保留常驻的分支按钮。
-                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
+                    if (!assistantOverlay && showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
                     if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
                     if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
                     if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
@@ -919,7 +919,7 @@ private fun AgentMessageBlock(
             clipboardManager.setText(AnnotatedString(message.content)); copied = true; menu = false
         })
         if (allowSpeech) SpeechReadAloudMenuItem(message.id, message.content) { menu = false }
-        EtaMenuItem(regenerateLabel, icon = EtaSymbols.Refresh, enabled = messageActionsEnabled,
+        if (!assistantOverlay) EtaMenuItem(regenerateLabel, icon = EtaSymbols.Refresh, enabled = messageActionsEnabled,
             onClick = { menu = false; onRegenerate() })
         if (regenerateWith != null && regenerateWith.models.providerGroups.any { it.models.isNotEmpty() }) {
             EtaMenuItem(stringResource(R.string.regenerate_with_model_ellipsis), icon = EtaSymbols.SwapHoriz,
@@ -941,8 +941,8 @@ private fun AgentMessageBlock(
             onClick = { menu = false; onBranch() })
         if (selection != null) EtaMenuItem(stringResource(R.string.message_selection_menu), icon = EtaSymbols.Checklist,
             enabled = messageActionsEnabled, onClick = { menu = false; selection.start(message.id) })
-        EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.IosShare, onClick = { menu = false; export() })
-        if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
+        if (!assistantOverlay) EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.IosShare, onClick = { menu = false; export() })
+        if (!assistantOverlay && LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
 }
 
