@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -83,8 +85,32 @@ private fun ChartBody(chart: Chart, table: Boolean) {
 private fun RowScope.ChartDatum(point: Mark, numbered: Int? = null) {
     val ink = EtaTheme.colors.textPrimary
     val label = if (numbered == null) point.label else "$numbered. ${point.label}"
-    Text(label, Modifier.weight(1f).alignByBaseline(), style = EtaTheme.type.subhead, color = ink)
-    Text(point.value.shortForm(), Modifier.alignByBaseline(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = ink)
+    val value = point.value.shortForm()
+    val labelStyle = EtaTheme.type.subhead
+    val valueStyle = EtaTheme.type.tabular(EtaTheme.type.headline)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.weight(1f)) {
+        // Reserve enough room for the label before letting a long value take a row.
+        // In a narrow window (or with large text), keep both instead of squeezing
+        // the label. The scrollable value still retains every digit.
+        val fitsSideBySide = with(LocalDensity.current) {
+            val valueWidth = measurer.measure(value, valueStyle, maxLines = 1).size.width.toDp()
+            val firstLabelWidth = measurer.measure(label.take(4), labelStyle, maxLines = 1).size.width.toDp()
+            valueWidth + 8.dp + firstLabelWidth.coerceAtMost(72.dp * fontScale) <= maxWidth
+        }
+        if (fitsSideBySide) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(label, Modifier.weight(1f).alignByBaseline(), style = labelStyle, color = ink)
+                Text(value, Modifier.alignByBaseline(), style = valueStyle, color = ink)
+            }
+        } else {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(label, style = labelStyle, color = ink)
+                Text(value, Modifier.horizontalScroll(rememberScrollState()),
+                    style = valueStyle, color = ink, maxLines = 1)
+            }
+        }
+    }
 }
 
 @Composable

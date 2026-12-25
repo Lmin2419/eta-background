@@ -32,6 +32,44 @@ class ChartScenes38Test {
     @Test @Config(qualifiers = "zh-rCN-w250dp-h640dp-mdpi")
     fun narrow() = render(true, 1f, "cover")
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w250dp-h640dp-mdpi")
+    fun wideValueKeepsItsLabelAtLargeFontScale() {
+        io.github.mangi.eta.ui.app.DeviceModeScreens.initEnvironment()
+        val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val label = "非常长的中文分类名称"
+        val value = "123456789012345"
+        val panel = Stage3TestPanel(host.get(), true, 2f) {
+            Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(16.dp)) {
+                ChartPreview(Chart(ChartKind.BAR, "本周", listOf(Mark(label, value.toDouble()))))
+            }
+        }
+        try {
+            fun text(label: String) = panel.nodes().single { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+            }
+            fun assertSeparate(label: String) {
+                val name = text(label)
+                val number = text(value)
+                assertTrue(name.boundsInRoot.width > 0f)
+                assertTrue(name.boundsInRoot.bottom <= number.boundsInRoot.top)
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(number.config[SemanticsActions.GetTextLayoutResult].action!!(layouts))
+                assertEquals(value, layouts.single().layoutInput.text.text)
+            }
+            panel.advance(4)
+            assertSeparate(label)
+            panel.capture("charts38/cover-large-value/BAR")
+            panel.click(text(host.get().getString(R.string.artifact_view_table)))
+            panel.advance(4)
+            assertSeparate("1. $label")
+            panel.capture("charts38/cover-large-value/TABLE")
+        } finally {
+            panel.close()
+            host.pause().stop().destroy()
+        }
+    }
+
     private fun render(dark: Boolean, scale: Float, mode: String = if (dark) "dark" else "light-$scale") {
         io.github.mangi.eta.ui.app.DeviceModeScreens.initEnvironment()
         val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
