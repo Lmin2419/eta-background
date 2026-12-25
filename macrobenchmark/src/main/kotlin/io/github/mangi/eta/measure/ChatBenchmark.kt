@@ -113,7 +113,10 @@ class ChatBaselineProfile {
         device.waitForIdle()
         open("Settings", "SETTINGS_MISSING")
         check(device.wait(Until.hasObject(By.text("Settings")), waitMs)) { "SETTINGS_NOT_OPEN" }
-        device.pressBack()
+        // Wait until the outgoing drawer is gone. The entering page title can already
+        // be visible while the drawer is still handling system back.
+        check(device.wait(Until.gone(By.desc("Close sidebar")), waitMs)) { "DRAWER_STILL_OPEN" }
+        open("Back", "SETTINGS_BACK_MISSING")
         check(device.wait(Until.gone(By.text("Settings")), waitMs)) { "SETTINGS_STILL_VISIBLE" }
         check(device.wait(Until.hasObject(By.desc("Open sidebar")), waitMs)) { "HUB_NOT_RESTORED" }
         device.waitForIdle()
