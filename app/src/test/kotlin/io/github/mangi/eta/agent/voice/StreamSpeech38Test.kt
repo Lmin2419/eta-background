@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.voice
 
 import android.app.Application
 import android.os.Looper
+import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
@@ -10,7 +11,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,6 +24,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN")
 class StreamSpeech38Test {
+    @Before fun bindCurrentLanguage() {
+        // This fixture uses Application, so EtaApp does not bind the current sandbox's resources.
+        AppStrings.init(RuntimeEnvironment.getApplication())
+    }
+
+    @After fun clearLanguage() {
+        AppStrings.resetForTest()
+    }
+
     @Test fun everyPrefixOfMarkdownOmitsDestinationsAndCells() {
         val parts = SpokenSentences()
         val input = "出发。\n```txt\nhidden。\n```\n\n| 时间 | 地点 |\n| --- | --- |\n| hidden | hidden |\n\n" +
