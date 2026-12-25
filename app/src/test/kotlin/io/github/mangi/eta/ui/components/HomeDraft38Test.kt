@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.components
 
 import android.app.Application
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.*
@@ -53,7 +55,14 @@ class HomeDraft38Test {
         val draft = "帮我整理这周的安排"
         fun start() {
             panel.advance(24)
-            panel.click(editor())
+            val bounds = editor().boundsInRoot
+            assertTrue("editor needs the full touch height", bounds.height >= 44f)
+            val down = SystemClock.uptimeMillis()
+            panel.touch(MotionEvent.ACTION_DOWN, bounds.left + 6f, bounds.top + 6f, down)
+            panel.advance(2)
+            panel.touch(MotionEvent.ACTION_UP, bounds.left + 6f, bounds.top + 6f, down)
+            panel.advance(4)
+            assertTrue("real press must focus the field", editor().config[SemanticsProperties.Focused])
             assertTrue(editor().config[SemanticsActions.SetText].action!!(AnnotatedString(draft)))
             panel.advance(3)
             assertTrue(editor().config[SemanticsActions.SetSelection].action!!(2, 2, false))
@@ -79,10 +88,13 @@ class HomeDraft38Test {
             if (send) assertTrue(before.config[SemanticsActions.OnImeAction].action!!.invoke())
             else panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty()
                 .any { label -> label.text == "PANG" } })
+            val tops = mutableListOf<Float>()
             repeat(16) { frame ->
                 panel.advance()
                 panel.capture("home38/$name-" + frame.toString().padStart(2, '0'))
                 val field = editor()
+                tops += field.boundsInRoot.top
+                assertFalse("source must have a measured height", relay.trip!!.from.isEmpty)
                 assertEquals("editor replaced at $frame", id, field.id)
                 assertTrue("focus lost at $frame", field.config[SemanticsProperties.Focused])
                 if (!send) {
@@ -94,6 +106,11 @@ class HomeDraft38Test {
             assertSame(state, relay.chat!!.state)
             assertTrue(editor().boundsInRoot.top > top)
             assertTrue(editor().boundsInRoot.width > 0)
+            assertTrue(editor().boundsInRoot.height >= 44f)
+            if (!reduced) {
+                val bottom = editor().boundsInRoot.top
+                assertTrue("field did not travel with its card: $tops", tops.any { it in (top + 8f)..(bottom - 8f) })
+            }
             assertEquals(if (interrupt) 2 else if (send) 1 else 0, prompts.size)
             assertTrue(editor().config[SemanticsActions.SetText].action!!(AnnotatedString("换个时间")))
             panel.advance(3)
