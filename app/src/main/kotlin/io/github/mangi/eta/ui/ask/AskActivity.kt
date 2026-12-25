@@ -30,6 +30,11 @@ internal fun quotedText(text: CharSequence?): String =
     text?.take(12_000)?.toString()?.filterNot { it.isISOControl() && it !in "\n\t" ||
         it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069' }?.trim().orEmpty()
 
+internal fun allowedShare(scheme: String?, authority: String?, length: Int, granted: Boolean, own: String): Boolean =
+    granted && scheme == "content" && length in 1..2048 && !authority.isNullOrBlank() &&
+        authority.all { it.isLetterOrDigit() || it in "_-." } &&
+        !authority.equals(own, ignoreCase = true) && !authority.startsWith("$own.", ignoreCase = true)
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 class AskActivity : ComponentActivity() {
     private var current: AgentRunController? = null
@@ -48,9 +53,11 @@ class AskActivity : ComponentActivity() {
                 val count = clips?.itemCount ?: 0
                 require(count <= 16 && items.size <= 16)
                 val all = items + (0 until count).mapNotNull { clips?.getItemAt(it)?.uri }
-                shared = ArrayList(all.distinct().filter { it.scheme == "content" && it.toString().length <= 2048 &&
-                    !it.authority.isNullOrBlank() && it.authority?.startsWith(packageName) == false &&
-                    intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
+                shared = ArrayList(all.distinct().filter {
+                    allowedShare(it.scheme, it.authority, it.toString().length,
+                        intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0, packageName) &&
+                        checkUriPermission(it, android.os.Process.myPid(), android.os.Process.myUid(),
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED
                 }.take(16))
                 val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
                     ?: if (count > 0) clips?.getItemAt(0)?.text else null
