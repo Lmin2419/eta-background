@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.document
 
-import android.net.Uri
+import androidx.core.net.toUri
 
 /** A citation selects a place in one already granted snapshot, never an Android content URI or a disk path. */
 internal data class DocumentCitation(
@@ -10,7 +10,8 @@ internal data class DocumentCitation(
     val highlight: Boolean = true,
 ) {
     fun url(): String {
-        val builder = Uri.parse(ROOT + (DocumentShelf.alias(path) ?: reject(DocumentFailure.Unavailable))).buildUpon()
+        val alias = DocumentShelf.alias(path) ?: reject(DocumentFailure.Unavailable)
+        val builder = (ROOT + alias).toUri().buildUpon()
         if (selection.range == null) builder.appendQueryParameter("page", selection.page.toString())
         selection.sheet?.let { builder.appendQueryParameter("sheet", it) }
         selection.range?.let { builder.appendQueryParameter("range", it) }
@@ -22,7 +23,7 @@ internal data class DocumentCitation(
         const val ROOT = "https://files.pang.invalid/"
         fun parse(url: String): DocumentCitation? {
             if (url.length > 1024 || !url.startsWith(ROOT)) return null
-            val uri = Uri.parse(url)
+            val uri = url.toUri()
             if (uri.fragment != null || uri.pathSegments.size != 1) return null
             val path = DocumentShelf.PREFIX + uri.pathSegments.single()
             if (DocumentShelf.alias(path) == null) return null

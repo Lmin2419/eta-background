@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.core.net.toUri
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.AgentFileReferenceGateway
@@ -2887,7 +2888,7 @@ internal class AgentAppState(
         val ownerVersion = fileAttachmentOwnerVersion
         scope.launch(Dispatchers.IO) {
             for (raw in uris.distinct()) {
-                val failure = DocumentIntake.select(appContext, Uri.parse(raw)) { reference ->
+                val failure = DocumentIntake.select(appContext, raw.toUri()) { reference ->
                     withContext(Dispatchers.Main) {
                         if (ownerVersion != fileAttachmentOwnerVersion) return@withContext false
                         val pending = PendingFileReferenceUi(id = "file-${UUID.randomUUID()}", reference = reference)
