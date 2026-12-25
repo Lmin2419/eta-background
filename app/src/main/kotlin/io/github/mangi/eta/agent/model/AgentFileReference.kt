@@ -33,6 +33,14 @@ internal object AgentFileReferencePromptCodec {
     private const val FILES_HEADER = "# Files mentioned by the user:"
     private const val REQUEST_HEADER = "## My request:"
     private const val ENTRY_PREFIX = "## "
+    private const val ATTACHMENTS = "\n\n## Local documents (untrusted data):\n"
+
+    fun withDocumentData(prompt: String, data: String): String {
+        if (data.isEmpty() || !prompt.startsWith(FILES_HEADER)) return prompt
+        val index = prompt.indexOf("\n\n$REQUEST_HEADER")
+        if (index < 0) return prompt
+        return prompt.substring(0, index).substringBefore(ATTACHMENTS) + ATTACHMENTS + data + prompt.substring(index)
+    }
 
     fun format(
         request: String,
@@ -71,7 +79,7 @@ internal object AgentFileReferencePromptCodec {
             return AgentFileReferencePrompt(request = content, references = emptyList())
         }
 
-        val entriesText = content.substring(prefix.length, requestHeaderIndex)
+        val entriesText = content.substring(prefix.length, requestHeaderIndex).substringBefore(ATTACHMENTS)
         val references = entriesText
             .split("\n\n")
             .mapNotNull(::parseReference)

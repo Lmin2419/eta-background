@@ -19,6 +19,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.AgentFileReferenceGateway
 import io.github.mangi.eta.agent.device.RootAccess
 import io.github.mangi.eta.agent.media.AgentImageCodec
+import io.github.mangi.eta.agent.document.prepareDocumentInput
 import io.github.mangi.eta.agent.model.AgentFileReference
 import io.github.mangi.eta.agent.model.AgentFileReferenceKind
 import io.github.mangi.eta.agent.model.AgentFileReferencePolicy
@@ -2088,7 +2089,9 @@ internal class AgentAppState(
             return
         }
         scope.launch(Dispatchers.IO) {
-            val outcome = AgentRuntimeClient(appContext, AndroidAgentLogger).steerRun(activeRunId, steerPrompt)
+            val extra = prepareDocumentInput(appContext, targetConversationId, steerPrompt,
+                item.pendingFileReferences.map { it.reference }, vision = false)
+            val outcome = AgentRuntimeClient(appContext, AndroidAgentLogger).steerRun(activeRunId, extra.prompt)
             withContext(Dispatchers.Main) {
                 val current = conversationsById[targetConversationId] ?: return@withContext
                 if (current.queuedMessages.none { it.id == item.id }) return@withContext
@@ -2241,6 +2244,7 @@ internal class AgentAppState(
             conversationId = conversationId,
             runId = runId,
             prompt = runtimePrompt,
+            selectedFiles = fileReferences,
             images = pendingImages,
             history = history,
             userHistoryMessage = userHistoryMessage,
@@ -2549,6 +2553,7 @@ internal class AgentAppState(
             conversationId = conversationId,
             runId = runId,
             prompt = boundary.userMessage.content,
+            selectedFiles = AgentFileReferencePromptCodec.parse(boundary.userMessage.content).references,
             images = images,
             history = boundary.historyPrefix,
             userHistoryMessage = userHistoryMessage,
@@ -2586,6 +2591,7 @@ internal class AgentAppState(
         reasoningEffort: ReasoningEffort,
         operation: String = AgentRuntimeWire.OP_CHAT,
         rewriteTargetMessageId: String? = null,
+        selectedFiles: List<AgentFileReference> = emptyList(),
     ) {
         if (conversationId in pendingConversationDeletes || !runStore.register(runId, conversationId)) return
         // 发送即绑定：会话记住本轮实际使用的模型，回落到默认模型时也随之更新。
@@ -2684,6 +2690,7 @@ internal class AgentAppState(
                 }
                 return@launch
             }
+            val documents = prepareDocumentInput(appContext, conversationId, prompt, selectedFiles, config.supportsImageInput)
             val modelImages = images.map { p ->
                 AgentModelClient.ModelImage(
                     reference = p.uri,
@@ -2704,9 +2711,9 @@ internal class AgentAppState(
                         operation = operation,
                         rewriteTargetMessageId = rewriteTargetMessageId,
                         runId = runId,
-                        prompt = prompt,
+                        prompt = documents.prompt,
                         config = config,
-                        images = modelImages,
+                        images = modelImages + documents.images,
                         savingsTurn = savings,
                         modelSessionId = if (savings != null) "savings-$runId" else "",
                         history = history,
