@@ -55,6 +55,7 @@ class RemoteRetry38Test {
             assertNull(label(R.string.chat_image_remote_failed))
             assertNull(label(R.string.action_retry))
             assertNotNull(label(R.string.action_save))
+            panel.capture("retry38-after")
         } finally {
             panel.close()
             host.pause().stop().destroy()
