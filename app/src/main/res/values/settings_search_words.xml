@@ -10,6 +10,6 @@
   <string name="settings_words_models">API key, sign in, DeepSeek, OpenAI, Claude, Gemini, custom endpoint</string>
   <string name="settings_words_scheduled">Timer, alarm, every day, automation, repeat, cron</string>
   <string name="settings_words_safety">Payment, pay, transfer, bank, send, delete, blocked apps, activity log</string>
-  <string name="settings_words_backup">Export, import, restore, migrate, new phone</string>
+  <string name="settings_words_backup">Export, import, restore, migrate, new phone, ChatGPT, Claude, chat export</string>
   <string name="settings_words_diagnostics">Crash, startup time, log, safe mode, engine test report</string>
 </resources>

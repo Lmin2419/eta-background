@@ -10,6 +10,6 @@
   <string name="settings_words_models">金鑰、API Key、登入、帳號、DeepSeek、OpenAI、Claude、Gemini、自訂介面</string>
   <string name="settings_words_scheduled">定時、鬧鐘、每天、自動執行、重複、Cron</string>
   <string name="settings_words_safety">付款、支付、轉帳、銀行、傳送、刪除、不碰的應用程式、操作記錄</string>
-  <string name="settings_words_backup">匯出、匯入、還原、遷移、換手機</string>
+  <string name="settings_words_backup">匯出、匯入、還原、遷移、換手機、ChatGPT、Claude、聊天記錄</string>
   <string name="settings_words_diagnostics">當機、閃退、啟動耗時、日誌、安全模式、引擎測試報告</string>
 </resources>

@@ -70,6 +70,7 @@ internal fun DataBackupScreen(
     val scope = rememberCoroutineScope()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var busy by remember { mutableStateOf(false) }
+    val externalPreview = rememberExternalChatPreview(context)
     var showRestoreGuide by rememberSaveable { mutableStateOf(false) }
     var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var encryptedImport by remember(importUri) { mutableStateOf<Boolean?>(null) }
@@ -176,7 +177,7 @@ internal fun DataBackupScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.backup_encrypted_export),
                     summary = stringResource(R.string.backup_encrypted_export_summary),
-                    enabled = !busy,
+                    enabled = !busy && !externalPreview.active,
                     startAction = { BackupIcon(EtaSymbols.Lock, false) },
                     onClick = { askExportPassword = true },
                 )
@@ -184,7 +185,7 @@ internal fun DataBackupScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.data_backup_export),
                     summary = stringResource(R.string.data_backup_export_summary),
-                    enabled = !busy,
+                    enabled = !busy && !externalPreview.active,
                     startAction = {
                         BackupIcon(
                             icon = EtaSymbols.Download,
@@ -199,7 +200,7 @@ internal fun DataBackupScreen(
                 EtaArrowPreference(
                     title = stringResource(R.string.data_backup_import),
                     summary = stringResource(R.string.data_backup_import_summary),
-                    enabled = !busy,
+                    enabled = !busy && !externalPreview.active,
                     startAction = {
                         BackupIcon(
                             icon = EtaSymbols.Description,
@@ -209,6 +210,14 @@ internal fun DataBackupScreen(
                     onClick = {
                         importLauncher.launch(arrayOf("*/*"))
                     },
+                )
+                EtaPreferenceDivider(hasLeading = true)
+                EtaArrowPreference(
+                    title = stringResource(R.string.external_chat_preview_title),
+                    summary = stringResource(R.string.external_chat_preview_entry_summary),
+                    enabled = !busy && !externalPreview.active,
+                    startAction = { BackupIcon(EtaSymbols.Description, false) },
+                    onClick = externalPreview.open,
                 )
             }
         }

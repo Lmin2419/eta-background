@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="external_chat_preview_title">預覽聊天記錄</string>
+  <string name="external_chat_preview_entry_summary">讀取 ChatGPT 或 Claude 的 JSON 或 ZIP 匯出檔案</string>
+  <string name="external_chat_preview_notice">僅供預覽，不會匯入、傳送或執行內容，也不會載入圖片和工具。</string>
+  <string name="external_chat_preview_loading">正在檢查所選檔案…</string>
+  <string name="external_chat_preview_unknown">這不是可辨識的 ChatGPT 或 Claude 匯出檔案。</string>
+  <string name="external_chat_preview_limit">檔案超出預覽限制。</string>
+  <string name="external_chat_preview_invalid">檔案損壞或壓縮檔含有不安全項目。</string>
+  <string name="external_chat_preview_unreadable">無法讀取所選檔案。</string>
+  <string name="external_chat_preview_count">共 %1$d 段對話</string>
+  <string name="external_chat_preview_dates">時間範圍：%1$s 至 %2$s</string>
+  <string name="external_chat_preview_untitled">未命名對話</string>
+  <string name="external_chat_preview_chatgpt">ChatGPT</string>
+  <string name="external_chat_preview_claude">Claude</string>
+  <string name="external_chat_preview_item">%1$s · %2$d 則文字訊息</string>
+  <string name="external_chat_preview_partial">顯示前 %1$d 個標題。</string>
+</resources>

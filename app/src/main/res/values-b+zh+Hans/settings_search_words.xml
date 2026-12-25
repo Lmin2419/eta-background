@@ -10,6 +10,6 @@
   <string name="settings_words_models">密钥、API Key、登录、账号、DeepSeek、OpenAI、Claude、Gemini、自定义接口</string>
   <string name="settings_words_scheduled">定时、闹钟、每天、自动执行、重复、Cron</string>
   <string name="settings_words_safety">付款、支付、转账、银行、发送、删除、不碰的应用、操作记录</string>
-  <string name="settings_words_backup">导出、导入、恢复、迁移、换手机</string>
+  <string name="settings_words_backup">导出、导入、恢复、迁移、换手机、ChatGPT、Claude、聊天记录</string>
   <string name="settings_words_diagnostics">崩溃、闪退、启动耗时、日志、安全模式、引擎测试报告</string>
 </resources>
