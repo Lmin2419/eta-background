@@ -31,6 +31,14 @@ internal fun ReplyMark(modifier: Modifier, phase: () -> Float, collapse: () -> F
     }
 }
 
+// 共享同一条时间轴，前段只减淡脚印，后段才在原位显字。
+private const val FirstWordHandoff = .45f
+
+internal fun firstWordMarkFade(progress: Float) = (progress / FirstWordHandoff).coerceIn(0f, 1f)
+
+internal fun firstWordTextAlpha(progress: Float) =
+    ((progress - FirstWordHandoff) / (1f - FirstWordHandoff)).coerceIn(0f, 1f)
+
 @Composable
 internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
     val motion = EtaTheme.motion
@@ -42,21 +50,23 @@ internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
             fade.snapTo(0f)
             mark = true
         } else if (mark) {
-            if (!motion.reduceMotion) fade.animateTo(1f, tween(motion.duration(EtaMotion.FirstWordFadeMillis)))
+            if (!motion.reduceMotion) fade.animateTo(1f, tween(EtaMotion.FirstWordFadeMillis, easing = LinearEasing))
             mark = false
         }
     }
+    val handoff = mark && !motion.reduceMotion
     val line = with(androidx.compose.ui.platform.LocalDensity.current) { EtaTheme.type.body.lineHeight.toDp() }
     Box(Modifier.heightIn(min = line)) {
         if (!waiting) {
             // Keep a single layout node while the last frame of paw ink clears.
-            Box(Modifier.graphicsLayer { alpha = if (mark && fade.value <= .9f) 0f else 1f }) { content() }
+            Box(Modifier.graphicsLayer { alpha = if (handoff) firstWordTextAlpha(fade.value) else 1f }) { content() }
         }
-        if (mark) {
+        if (mark && (waiting || handoff)) {
             val beat = if (waiting && !motion.reduceMotion)
                 rememberInfiniteTransition(label = "steps").animateFloat(0f, 1f,
                     infiniteRepeatable(tween(motion.pawPeriod, easing = LinearEasing)), label = "pulse") else null
-            ReplyMark(Modifier.padding(top = 2.dp).size(22.dp), { beat?.value ?: 0f }, { fade.value })
+            ReplyMark(Modifier.padding(top = 2.dp).size(22.dp), { beat?.value ?: 0f },
+                { if (waiting) 0f else firstWordMarkFade(fade.value) })
         }
     }
 }
