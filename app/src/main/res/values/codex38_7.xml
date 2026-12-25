@@ -29,4 +29,25 @@
     <string name="review_back">Go back or dismiss the keyboard covering the target.</string>
     <string name="review_toggle">The current setting differs from the requested state.</string>
     <string name="review_fill">The input position is ready for text.</string>
+    <string name="review_final_status">Final task status: %1$s</string>
+    <string name="review_final_status_code">Final task status: %1$s (%2$s)</string>
+    <string name="review_recording_limit">The %1$d-step recording limit was reached. Later steps may not be saved; the last recorded step may not be where the task stopped.</string>
+    <string name="review_no_recorded_steps">No steps were recorded.</string>
+    <string name="review_final_completed">Task completed</string>
+    <string name="review_final_loop">Stopped to avoid repeating actions</string>
+    <string name="review_final_no_change">The screen did not change</string>
+    <string name="review_final_sensitive">Stopped for a sensitive action</string>
+    <string name="review_final_permission">Stopped at a permission page</string>
+    <string name="review_final_confused">Could not identify the next action</string>
+    <string name="review_final_loading">The page was still loading</string>
+    <string name="review_final_interrupted">Stopped after a new instruction</string>
+    <string name="review_final_list_end">Reached the end of the list</string>
+    <string name="review_final_keyboard">The keyboard blocked the action</string>
+    <string name="review_final_gave_up">No further action was selected</string>
+    <string name="review_final_limit">Reached the task execution limit</string>
+    <string name="review_final_unreadable">Could not read the screen</string>
+    <string name="review_final_model_failed">The model returned an error</string>
+    <string name="review_final_observe_failed">Could not observe the screen</string>
+    <string name="review_final_action_failed">An action failed</string>
+    <string name="review_final_unknown">Unknown</string>
 </resources>

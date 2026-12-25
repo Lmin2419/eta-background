@@ -29,4 +29,25 @@
     <string name="review_back">先返回上一级或收起遮挡目标的键盘。</string>
     <string name="review_toggle">当前状态和要求不一致，需要切换。</string>
     <string name="review_fill">已定位输入位置，准备填写。</string>
+    <string name="review_final_status">任务最终状态：%1$s</string>
+    <string name="review_final_status_code">任务最终状态：%1$s（%2$s）</string>
+    <string name="review_recording_limit">已达到记录上限（%1$d 步），后续步骤可能未保存。最后记录不一定是停止位置。</string>
+    <string name="review_no_recorded_steps">没有保存任何步骤。</string>
+    <string name="review_final_completed">任务已完成</string>
+    <string name="review_final_loop">发现重复操作，任务已停下</string>
+    <string name="review_final_no_change">画面没有变化</string>
+    <string name="review_final_sensitive">遇到敏感操作，任务已停下</string>
+    <string name="review_final_permission">停在系统授权页面</string>
+    <string name="review_final_confused">没能确定下一步操作</string>
+    <string name="review_final_loading">页面仍在加载</string>
+    <string name="review_final_interrupted">收到新指令，任务已停下</string>
+    <string name="review_final_list_end">已到列表末尾</string>
+    <string name="review_final_keyboard">键盘挡住了操作位置</string>
+    <string name="review_final_gave_up">未选择后续操作</string>
+    <string name="review_final_limit">达到任务执行上限</string>
+    <string name="review_final_unreadable">无法读取画面</string>
+    <string name="review_final_model_failed">模型请求失败</string>
+    <string name="review_final_observe_failed">无法取得画面观察结果</string>
+    <string name="review_final_action_failed">操作执行失败</string>
+    <string name="review_final_unknown">不明</string>
 </resources>

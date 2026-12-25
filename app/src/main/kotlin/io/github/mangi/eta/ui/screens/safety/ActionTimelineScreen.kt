@@ -212,10 +212,17 @@ private data class ReviewFile(val file: java.io.File, val task: org.json.JSONObj
 @Composable
 private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
     val task = review.task
+    val overview = ReviewOverview38.from(task)
+    val count = overview.recordedCount
+    if (count == 0) {
+        androidx.activity.compose.BackHandler(onBack = onClose)
+        MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
+            item { ReviewOverviewHeader(overview) }
+        }
+        return
+    }
     val steps = task.getJSONArray("steps")
-    val count = steps.length()
-    if (count == 0) return
-    val pager = rememberPagerState(initialPage = if (task.optString("stop") == "DONE") 0 else count - 1) { count }
+    val pager = rememberPagerState(initialPage = if (overview.finalStatus == ReviewFinalStatus.DONE) 0 else count - 1) { count }
     var play by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(play) {
@@ -230,6 +237,7 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
     }
     androidx.activity.compose.BackHandler(onBack = onClose)
     MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
+        item { ReviewOverviewHeader(overview) }
         item {
             HorizontalPager(pager, Modifier.fillMaxWidth()) { pos ->
                 val step = steps.getJSONObject(pos)
@@ -299,6 +307,36 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                         style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReviewOverviewHeader(overview: ReviewOverview38) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val status = stringResource(overview.finalStatus.label)
+        val code = overview.finalStatus.knownCode
+        Text(
+            if (code == null) stringResource(R.string.review_final_status, status)
+            else stringResource(R.string.review_final_status_code, status, code),
+            style = EtaTheme.type.rowTitle,
+            color = EtaTheme.colors.textPrimary,
+        )
+        if (overview.reachedRecordingLimit) {
+            Text(
+                stringResource(R.string.review_recording_limit, ReviewOverview38.RECORDING_LIMIT),
+                style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary,
+            )
+        } else if (overview.recordedCount == 0) {
+            Text(
+                stringResource(R.string.review_no_recorded_steps),
+                style = EtaTheme.type.footnote,
+                color = EtaTheme.colors.textSecondary,
+            )
         }
     }
 }
