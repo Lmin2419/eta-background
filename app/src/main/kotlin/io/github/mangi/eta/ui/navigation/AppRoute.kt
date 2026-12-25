@@ -28,6 +28,9 @@ sealed interface AppRoute : NavKey {
     data object ImageGenGallery : AppRoute
 
     @Serializable
+    data class ArtifactLibrary(val initialQuery: String = "", val initialEntryId: String? = null) : AppRoute
+
+    @Serializable
     data object Skills : AppRoute
 
     @Serializable
@@ -211,6 +214,6 @@ val AppRoute.presentation: AppRoutePresentation
     get() = when (this) {
         is AppRoute.Home, is AppRoute.Browser, is AppRoute.Terminal, is AppRoute.Workspace,
         is AppRoute.LinuxFiles, is AppRoute.CharacterDetail, is AppRoute.CharacterEditor,
-        is AppRoute.DesktopChat -> AppRoutePresentation.Page
+        is AppRoute.DesktopChat, is AppRoute.ArtifactLibrary -> AppRoutePresentation.Page
         else -> AppRoutePresentation.Window
     }

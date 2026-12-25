@@ -16,6 +16,10 @@ import io.github.mangi.eta.ui.components.ChatCommandKind
 import io.github.mangi.eta.ui.components.matchingCommands
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import io.github.mangi.eta.data.library.LibraryEntry
+import io.github.mangi.eta.data.library.LibraryState
+import io.github.mangi.eta.ui.library.filterLibrary
 import top.yukonga.miuix.kmp.basic.Text
 
 internal class GlobalSearchSources(
@@ -24,11 +28,19 @@ internal class GlobalSearchSources(
     val commands: () -> List<ChatCommand>,
     val openChat: (String) -> Unit,
     val draft: (ChatCommand) -> Unit,
+    val creations: Flow<LibraryState>? = null,
+    val openCreation: (LibraryEntry, String) -> Unit = { _, _ -> },
 )
 
 internal data class SearchRow(val id: String, val title: String, val open: () -> Unit)
 internal data class SearchGroup(val label: Int, val rows: List<SearchRow>)
-internal data class GlobalResults(val groups: List<SearchGroup>, val complete: Boolean, val failed: Boolean)
+internal data class GlobalResults(
+    val groups: List<SearchGroup>,
+    val complete: Boolean,
+    val failed: Boolean,
+    val creationsComplete: Boolean = true,
+    val creationsFailed: Boolean = false,
+)
 
 @Composable
 internal fun globalSearchGroups(query: String, sources: GlobalSearchSources): GlobalResults {
@@ -52,12 +64,19 @@ internal fun globalSearchGroups(query: String, sources: GlobalSearchSources): Gl
     fun commands(kind: ChatCommandKind) = matched.filter { it.kind == kind }.map { item ->
         SearchRow(item.key, item.name) { current.draft(item) }
     }
+    // Flow is remembered at the route; changing a non-empty query filters recent
+    // metadata locally. The collection stops when the query clears or the page leaves.
+    val creations = sources.creations?.collectAsState(LibraryState())?.value ?: LibraryState(scanning = false)
+    val matchedCreations = remember(creations.entries, query) { filterLibrary(creations.entries, null, query) }
     val unnamed = stringResource(R.string.desktop_untitled)
     return GlobalResults(listOf(
         SearchGroup(R.string.search_chats, chats.map { chat -> SearchRow(chat.id, chat.text.ifBlank { unnamed }) { current.openChat(chat.id) } }),
         SearchGroup(R.string.search_tasks, commands(ChatCommandKind.Task)),
         SearchGroup(R.string.search_skills, commands(ChatCommandKind.Skill)),
-    ), complete, failed)
+        SearchGroup(R.string.library39_title, matchedCreations.map { item ->
+            SearchRow(item.id, item.title.ifBlank { unnamed }) { current.openCreation(item, query) }
+        }),
+    ), complete, failed, !creations.scanning, creations.failed)
 }
 
 internal fun globalResultIndex(groups: List<SearchGroup>, expanded: Set<Int>, key: String): Int? {
@@ -75,7 +94,8 @@ internal fun globalResultIndex(groups: List<SearchGroup>, expanded: Set<Int>, ke
 }
 
 internal fun LazyListScope.globalRows(
-    groups: List<SearchGroup>, expanded: Set<Int>, expand: (Int) -> Unit, failed: Boolean, onOpen: (String) -> Unit,
+    groups: List<SearchGroup>, expanded: Set<Int>, expand: (Int) -> Unit, failed: Boolean,
+    creationsFailed: Boolean = false, onOpen: (String) -> Unit,
 ) {
     for ((label, rows) in groups) {
         if (rows.isEmpty()) continue
@@ -97,6 +117,9 @@ internal fun LazyListScope.globalRows(
     }
     if (failed) item { Text(stringResource(R.string.search_chats_unavailable), Modifier.padding(16.dp),
         color = EtaTheme.colors.textSecondary, style = EtaTheme.type.subhead) }
+    if (creationsFailed) item(key = "global-creations-unavailable") {
+        Text(stringResource(R.string.library39_failed), Modifier.padding(16.dp), color = EtaTheme.colors.textSecondary, style = EtaTheme.type.subhead)
+    }
     if (groups.any { it.rows.isNotEmpty() }) item(key = "global-settings") { SearchHeading(R.string.search_settings_group) }
 }
 

@@ -49,7 +49,12 @@ internal fun LibraryKind.labelRes(): Int = when (this) {
 internal enum class LibraryLayout { Gallery, Timeline, Focus }
 
 @Composable
-internal fun LibraryScreen(onBack: () -> Unit, onOpenConversation: (String) -> Unit, initialQuery: String = "") {
+internal fun LibraryScreen(
+    onBack: () -> Unit,
+    onOpenConversation: (String) -> Unit,
+    initialQuery: String = "",
+    initialEntryId: String? = null,
+) {
     val context = LocalContext.current.applicationContext
     val repository = remember(context) { LibraryRepository(context) }
     val loader = remember(repository) { LibraryPreviewLoader(context, repository) }
@@ -62,7 +67,7 @@ internal fun LibraryScreen(onBack: () -> Unit, onOpenConversation: (String) -> U
     var bounds by remember { mutableStateOf<Rect?>(null) }
     val previewer = LocalChatImagePreviewer.current
     val other = stringResource(R.string.artifact_others)
-    LibraryContent(state, onBack, onEntry = { entry, rect ->
+    fun openEntry(entry: LibraryEntry, rect: Rect?) {
         bounds = rect
         if (entry.kind == LibraryKind.IMAGE) {
             scope.launch {
@@ -72,14 +77,39 @@ internal fun LibraryScreen(onBack: () -> Unit, onOpenConversation: (String) -> U
                 } else selected = entry
             }
         } else selected = entry
-    }, load = { loader.load(it, other) }, initialQuery = initialQuery)
+    }
+    var openingResult by rememberSaveable(initialEntryId) { mutableStateOf(initialEntryId != null) }
+    LaunchedEffect(initialEntryId, state.entries, state.scanning) {
+        if (openingResult) {
+            val result = state.entries.firstOrNull { it.id == initialEntryId }
+            // Re-resolve the exact source before opening even a cached result.
+            // No full-library scan is needed once this one original is verified.
+            if (result != null && repository.original(result, result.latest) != null) {
+                openingResult = false
+                openEntry(result, null)
+            } else if (!state.scanning) {
+                openingResult = false
+            }
+        }
+    }
+    LibraryContent(state, onBack, onEntry = ::openEntry, load = { loader.load(it, other) }, initialQuery = initialQuery)
     selected?.let { entry ->
         // A removed conversation must not continue exposing a cached preview.
         LaunchedEffect(state.entries, state.scanning) {
             if (!state.scanning && state.entries.none { it.id == entry.id }) selected = null
         }
         LibraryEntryDetail(entry, repository, { selected = null }, { bounds },
-            onOpenConversation = { selected = null; onOpenConversation(entry.conversationId) })
+            onOpenConversation = {
+                scope.launch {
+                    if (repository.original(entry, entry.latest) != null) {
+                        selected = null
+                        onOpenConversation(entry.conversationId)
+                    } else {
+                        selected = null
+                        EtaToastCenter.show(context, R.string.library39_missing)
+                    }
+                }
+            })
     }
 }
 

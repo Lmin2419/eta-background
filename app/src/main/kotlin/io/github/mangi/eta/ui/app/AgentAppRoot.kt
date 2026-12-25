@@ -868,6 +868,9 @@ fun AgentAppRoot(
                 if (io.github.mangi.eta.ui.app.hub.HubTab.Tasks !in hubBarTabs) add(entry(sym.TaskAlt, stringResource(R.string.hub_tab_tasks), io.github.mangi.eta.ui.app.hub.HubTab.Tasks) {
                     hubDrawerOpen = false; openTasks() })
                 add(entry(sym.Image, stringResource(R.string.hub_tab_images), io.github.mangi.eta.ui.app.hub.HubTab.Images) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Images) { pushRoute(AppRoute.ImageGenGallery) } })
+                add(entry(sym.Inventory2, stringResource(R.string.library39_title), null) {
+                    hubDrawerOpen = false; pushRoute(AppRoute.ArtifactLibrary())
+                })
                 add(entry(sym.Schedule, stringResource(R.string.hub_tab_scheduled), io.github.mangi.eta.ui.app.hub.HubTab.Scheduled) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Scheduled) { pushRoute(AppRoute.ScheduledTasks) } })
                 add(entry(sym.MenuBook, stringResource(R.string.hub_tab_skills), io.github.mangi.eta.ui.app.hub.HubTab.Skills) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Skills) { pushRoute(AppRoute.Skills) } })
                 add(entry(sym.Neurology, stringResource(R.string.hub_tab_memory), io.github.mangi.eta.ui.app.hub.HubTab.Memory) { openTabOr(io.github.mangi.eta.ui.app.hub.HubTab.Memory) { pushRoute(AppRoute.Memory) } })
@@ -1426,6 +1429,17 @@ fun AgentAppRoot(
             entry<AppRoute.ImageGenGallery>(swipeDismiss = swipeDismiss) {
                 ImageGenGalleryScreen(onBack = ::popRoute)
             }
+            entry<AppRoute.ArtifactLibrary>(swipeDismiss = swipeDismiss) { route ->
+                io.github.mangi.eta.ui.library.LibraryScreen(
+                    onBack = ::popRoute,
+                    onOpenConversation = { id ->
+                        if (agentState.conversationPaneState.conversations.any { it.id == id }) selectConversation(id)
+                        else io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, R.string.library39_missing)
+                    },
+                    initialQuery = route.initialQuery,
+                    initialEntryId = route.initialEntryId,
+                )
+            }
             entry<AppRoute.ScheduledTasks>(swipeDismiss = swipeDismiss) {
                 ScheduledTasksScreen(onNavigate = { route -> pushRoute(route) }, onBack = ::popRoute)
             }
@@ -1719,12 +1733,16 @@ fun AgentAppRoot(
                 else io.github.mangi.eta.ui.SettingsCategoryScreen(context, category, onNavigate = { pushRoute(it) }, onBack = ::popRoute)
             }
             entry<AppRoute.SettingsSearch>(swipeDismiss = swipeDismiss) {
+                // One cancellable local index stream for this search page, never one full DB scan per keystroke.
+                val creationFlow = remember(appContext) { io.github.mangi.eta.data.library.LibraryRepository(appContext).observe() }
                 searchState.SaveableStateProvider("results") {
                     io.github.mangi.eta.ui.app.hub.SettingsSearchScreen(onNavigate = { pushRoute(it) }, onBack = ::popRoute,
                         global = GlobalSearchSources(
                             refresh = skills::refreshSkills,
                             conversations = agentState::searchConversationTitles,
                             commands = { chatCommands(commonTasks.tasks, skills.skillsState.skills, emptyList()) },
+                            creations = creationFlow.takeIf { navigator.current() == AppRoute.SettingsSearch && !navigator.windowClosing },
+                            openCreation = { item, term -> pushRoute(AppRoute.ArtifactLibrary(term, item.id)) },
                             openChat = { id ->
                                 selectConversation(id)
                                 returnToSearch = true

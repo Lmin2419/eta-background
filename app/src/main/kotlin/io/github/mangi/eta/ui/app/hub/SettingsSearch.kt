@@ -36,8 +36,10 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
     var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
     var openedOffset by rememberSaveable { mutableIntStateOf(0) }
     val restoredRow = remember { openedRow }
-    LaunchedEffect(restoredRow, extra?.complete) {
-        if (restoredRow != null && openedRow == restoredRow && extra?.complete == true) {
+    val restoredCreation = restoredRow?.startsWith("global-${R.string.library39_title}-") == true
+    LaunchedEffect(restoredRow, extra?.complete, extra?.creationsComplete) {
+        if (restoredRow != null && openedRow == restoredRow && extra?.complete == true &&
+            (!restoredCreation || extra.creationsComplete)) {
             val index = globalResultIndex(extra.groups, expanded.toSet(), restoredRow)
             if (index != null) results.scrollToItem(index, -openedOffset)
             openedRow = null
@@ -74,7 +76,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                         onSearch = { focusManager.clearFocus() })
                     LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f).etaPageScroll(),
                         contentPadding = PaddingValues(bottom = 16.dp)) {
-                        if (extra != null) globalRows(extra.groups, expanded.toSet(), { expanded += it }, extra.failed) { key ->
+                        if (extra != null) globalRows(extra.groups, expanded.toSet(), { expanded += it }, extra.failed, extra.creationsFailed) { key ->
                             openedRow = key
                             openedOffset = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0
                             focusManager.clearFocus()
