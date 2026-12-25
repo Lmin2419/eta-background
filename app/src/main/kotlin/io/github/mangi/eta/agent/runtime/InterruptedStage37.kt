@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.runtime
 import androidx.core.content.edit
 import android.content.Context
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.model.AgentUnifiedOperationCatalog
 
 /** Reflect durable evidence only. Never restore an input grant or replay a tool call. */
 internal enum class InterruptedStage37(val label: Int) {
@@ -17,7 +18,8 @@ internal enum class InterruptedStage37(val label: Int) {
 
     companion object {
         private const val PAUSES = "eta_interrupted_pauses"
-        private val phone = setOf("operate_screen", "long_press_element", "tap", "tap_element", "swipe", "type_text", "press_key", "long_press", "scroll", "launch_app")
+        private val phone = AgentUnifiedOperationCatalog.observationBound +
+            setOf("operate_screen", "launch_app", "open_uri", "open_system_panel")
         private val confirm = setOf("request_user_input", "ask_user", "request_confirmation", "wait_for_user")
 
         fun rememberPause(context: Context, runId: String, paused: Boolean) {
@@ -39,7 +41,12 @@ internal enum class InterruptedStage37(val label: Int) {
                 when (event) {
                     is AgentEvent.ToolStarted -> pending[event.toolCallId] = event.name
                     is AgentEvent.HostedToolStarted -> pending[event.toolCallId] = event.name
-                    is AgentEvent.ToolFinished -> { pending.remove(event.toolCallId); last = Recorded }
+                    is AgentEvent.ToolFinished -> {
+                        pending.remove(event.toolCallId)
+                        // A locally gated operation returned a result without executing.
+                        // Use the recorded code only, never infer a grant from screen text.
+                        last = if (event.failureCode == "USER_CONFIRMATION_REQUIRED") Confirm else Recorded
+                    }
                     is AgentEvent.HostedToolFinished -> { pending.remove(event.toolCallId); last = Recorded }
                     is AgentEvent.AssistantBlockDelta -> last = Streaming
                     is AgentEvent.RunFinished -> last = Saving

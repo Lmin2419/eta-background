@@ -467,6 +467,58 @@ class AgentRuntimeScreenOnTest {
     }
 
     @Test
+    fun capsuleKeepsOnlyThePhoneOwnerUntilReleaseAndIgnoresLateGestures() {
+        val host = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = host.get()
+            val background = service.registerRun("background", ownsGui = false)
+            val phone = service.registerRun("phone")
+            val coordinator = service.field<GuiControlCoordinator>("guiControl")
+            val items = service.field<MutableState<List<io.github.mangi.eta.agent.overlay.OverlayTaskItem>>>("taskItems")
+            val expanded = service.field<MutableState<Boolean>>("capsuleExpanded")
+            val resume = AgentRuntimeService::class.java.getDeclaredMethod("resumeFromCapsule", RuntimeRunRegistry.Run::class.java)
+                .apply { isAccessible = true }
+            service.invoke("publishExecutionState")
+            assertEquals(listOf(phone.runId), items.value.map { it.id })
+            assertEquals(setOf(phone.runId, background.runId), AgentRuntimeService.tasks.value.map { it.runId }.toSet())
+
+            service.invokeForRun("requestPause", phone.runId)
+            shadowOf(Looper.getMainLooper()).idle()
+            expanded.value = true
+            service.invokeForRun("selectOverlayTask", background.runId)
+            resume.invoke(service, background)
+            assertTrue(expanded.value)
+            assertEquals(phone, service.field<RuntimeRunRegistry.Run>("displayedRun"))
+            assertEquals(listOf(phone.runId), items.value.map { it.id })
+            assertEquals(phone.runId, coordinator.state.value.ownerRunId)
+            assertTrue(coordinator.state.value.userPaused)
+            assertTrue(phone.session.controller.isPaused)
+            assertFalse(background.session.controller.isPaused)
+
+            expanded.value = false
+            resume.invoke(service, phone)
+            assertFalse(phone.session.controller.isPaused)
+            assertFalse(coordinator.state.value.userPaused)
+            assertEquals(phone.runId, coordinator.state.value.ownerRunId)
+            guiRuns.single().release()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNull(coordinator.state.value.ownerRunId)
+            assertEquals(setOf(phone.runId, background.runId), items.value.map { it.id }.toSet())
+            service.invokeForRun("selectOverlayTask", background.runId)
+            assertEquals(background, service.field<RuntimeRunRegistry.Run>("displayedRun"))
+            service.invokeForRun("requestPause", background.runId)
+            resume.invoke(service, phone)
+            assertTrue(background.session.controller.isPaused)
+            assertFalse(phone.session.controller.isPaused)
+            resume.invoke(service, background)
+            assertFalse(background.session.controller.isPaused)
+            assertNull(coordinator.state.value.ownerRunId)
+        } finally {
+            host.destroy()
+        }
+    }
+
+    @Test
     fun pauseResumeAndCancellationUpdateBothAppAndGuiWindowState() {
         val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
         try {
