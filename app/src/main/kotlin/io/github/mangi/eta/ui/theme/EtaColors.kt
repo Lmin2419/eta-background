@@ -44,12 +44,14 @@ data class EtaColors(
     /** 你发的消息气泡：和圆钮、选中行同一档暖灰（34 号第 3 节；原来的浅蓝灰在暖色页面里显得跳）。 */
     val userBubble: Color = surfaceSunken,
 ) {
+    internal val mediaShade: Color get() = if (isDark && !increasedContrast) Color.Black.copy(alpha = .12f) else Color.Transparent
+    internal val barButtonFill: Color get() = if (isDark) surfaceRaised else surfaceSunken
     val groupedPageBackground: Color get() = groupedCanvas
     /** 开关打开：和「完成」同一枚绿（34 号第 4 节），比系统默认的亮绿安静。 */
     val switchOn: Color get() = success
     val attentionText: Color get() = if (isDark) attention else Color(0xFF1F56B8)
     val successText: Color get() = if (isDark) success else Color(0xFF157A40)
-    val dangerText: Color get() = danger
+    val dangerText: Color get() = if (isDark) Color(0xFFFFADA7) else danger
     val statusGlyph: Color get() = if (isDark) Color(0xFF15161A) else Color.White
     val running: Color get() = brand
     val runningSoft: Color get() = accentSoft
@@ -81,10 +83,10 @@ data class EtaColors(
     fun tileBackground(@Suppress("UNUSED_PARAMETER") color: Color): Color = surfaceSunken
 
     /**
-     * 搜索框和分段控件轨道的填充：主文字色 6%（深色 12%），半透明，叠在白底和外框暖灰底上都看得出形状。
+     * 搜索框和分段控件轨道的填充：主文字色 6%（深色 9%），半透明，叠在白底和外框暖灰底上都看得出形状。
      * surfaceSunken（#F0EFEC）和外框底（#F3F2EF）太近，放在外框底上会消失，所以这里不用它。
      */
-    val controlFill: Color get() = if (isDark) Color(0x1FF2F1EE) else Color(0x0F1A1A19)
+    val controlFill: Color get() = if (isDark) Color(0x17F2F1EE) else Color(0x0F1A1A19)
 
     /**
      * 图标只保留三种颜色：焦糖（默认）、绿色（与「正常/完成」相关）、石板灰（系统/次要）。
@@ -142,7 +144,7 @@ fun darkEtaColors() = EtaColors(
     canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF282725),
     surfaceRaised = Color(0xFF333230), surfaceSunken = Color(0xFF1B1A19),
     outline = Color(0xFF34332F), outlineStrong = Color(0xFF46443F),
-    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFBCB9B2), textTertiary = Color(0xFFA6A49F),
+    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFCDCAC4), textTertiary = Color(0xFFBAB7B1),
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),
     accentSoft = Color(0xFF2B2A28), onAccentSoft = Color(0xFFF2F1EE),

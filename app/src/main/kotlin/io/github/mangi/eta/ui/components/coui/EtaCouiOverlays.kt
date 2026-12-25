@@ -501,6 +501,7 @@ private fun EtaGlassDialogButton(text: String, role: GlassDialogButtonRole, enab
         Text(
             text,
             style = MiuixTheme.textStyles.button,
+            color = if (role == GlassDialogButtonRole.Destructive && enabled) EtaTheme.colors.dangerText else Color.Unspecified,
             maxLines = 2,
             textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
