@@ -37,3 +37,8 @@ B08 任务 | 空态一个主入口、有记录后顶栏保留添加 | 桌面快�
 ## 续开发阶段证据（非最终）
 - 实际下载 [04033a6 interface-checks](https://github.com/Lmin2419/eta-background/actions/runs/51768472807/artifacts/17842514669)，日志核对旧图基点为 bb539cc / 51759157828，新图为 04033a6 / 51768472807。86 张 PNG，78 张是真实前后/差分、7 张仅新、1 张仅旧。曾去重选出 75 张版本对照及 6 张同版任务岛操作前后（3 个尺寸），81 图阶段压缩包经 CRC 校验；云机重连后文件不在，须从确切产物重建。二批修复后尚无最终图包，未拿静态截图或设计稿作动效验收。
 - [pages 截图](https://github.com/Lmin2419/eta-background/actions/runs/51768472841/artifacts/17842117984) 的 Weekly report Version 2 顶栏有 Save/Close，正文实际 `net::ERR_HTTP_RESPONSE_CODE_FAILURE`。不能将顶栏可见算网页成功，待新 CI 验正文/旋转/脚本状态及隔离边界。
+
+## 第三批真实渲染与尚缺的画面
+- 源：独立 Etax [51780638734](https://github.com/Lmin2419/eta-background/actions/runs/51780638734)，验证提交 `438b2b4b`，实际产品/测试树为 `c84a4645`。实际读取 [unit-0](https://github.com/Lmin2419/eta-background/actions/runs/51780638734/artifacts/17847486812)、[unit-1](https://github.com/Lmin2419/eta-background/actions/runs/51780638734/artifacts/17846852161) 中的真实渲染与 XML，分别覆盖图表、1–6行输入和设置边线。极窄长值的选中卡和表完整显示，坐标轴允许省略；大字设置下拉值会省略；多行浅深无碰撞但基线差仍在。没有对应旧场景时不用不匹配的图做前后对照。
+- 5015c425 的 [pages 图](https://github.com/Lmin2419/eta-background/actions/runs/51773906829/artifacts/17844916687)，旧 04033a6 真实 403 与新黑色竖屏、旋转中色块均为实拍，不是最终稳定网页合格图。第三批把合成页面像素和稳定帧检查加入 Android 测试；最终 `all` CI 出图后重新核对，保留失败采样。
+- A/B 独立验证真实 PNG 40 张（同设备主机测量），18/20 对末帧字节相同；不将多轮相似图都塞进最终包。最终包最多200张，仅真实最终证据、精确旧版匹配或明确同版操作前后，无三轮证据的条目保持缺口。
