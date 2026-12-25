@@ -3,6 +3,8 @@ package io.github.mangi.eta.measure
 import android.content.ComponentName
 import android.content.Intent
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.ExperimentalMetricApi
+import androidx.benchmark.macro.MemoryUsageMetric
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.MacrobenchmarkScope
@@ -45,12 +47,21 @@ private fun MacrobenchmarkScope.openConversation() {
 private fun MacrobenchmarkScope.scrollHistory() {
     val list = checkNotNull(device.wait(Until.findObject(By.scrollable(true)
         .hasDescendant(By.textContains("Benchmark message 499"))), waitMs))
-    list.setGestureMargin(list.visibleBounds.width() / 8)
-    list.fling(androidx.test.uiautomator.Direction.UP)
-    check(device.wait(Until.gone(By.textContains("Benchmark message 499")), waitMs))
+    // UiObject2 reverses UP to a downward finger movement. The list extends under
+    // both the title and the composer. A width-based top inset can hit the title.
+    val bounds = list.visibleBounds
+    val x = bounds.centerX()
+    val y = bounds.top + bounds.height() / 3
+    val bottom = bounds.bottom - bounds.height() / 4
+    check(device.swipe(x, y, x, bottom, 12)) { "HISTORY_GESTURE_REJECTED" }
+    val last = By.textContains("Benchmark message 499")
+    check(device.wait(Until.gone(last), waitMs)) { "HISTORY_STILL_AT_END" }
     device.waitForIdle()
+    check(!device.hasObject(last)) { "HISTORY_SNAPPED_BACK" }
+    check(device.hasObject(By.textStartsWith("Benchmark message "))) { "HISTORY_LOST" }
 }
 
+@OptIn(ExperimentalMetricApi::class)
 @RunWith(AndroidJUnit4::class)
 class ChatBenchmark {
     private val mode = if (InstrumentationRegistry.getArguments().getString("profile") == "none")
@@ -69,7 +80,7 @@ class ChatBenchmark {
     ) { openConversation() }
 
     @Test fun scrollLongConversation() = benchmark.measureRepeated(
-        packageName = target, compilationMode = mode, metrics = listOf(FrameTimingMetric()), iterations = 5,
+        packageName = target, compilationMode = mode, metrics = listOf(FrameTimingMetric(), MemoryUsageMetric(MemoryUsageMetric.Mode.Max)), iterations = 5,
         setupBlock = { killProcess(); openConversation() },
     ) { scrollHistory() }
 }

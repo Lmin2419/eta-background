@@ -30,9 +30,19 @@ def read_mode(directory):
             series = b["sampledMetrics"][metric]
             runs = series["runs"]
             value = series["P50"]
+            p90 = series["P90"]
+            if not math.isfinite(p90) or p90 < value:
+                raise ValueError(f"Invalid P90 for {name}/{metric}")
+            out[name + "." + metric + ".P90"] = round(p90, 3)
         if len(runs) != 5 or not math.isfinite(value) or value <= 0:
             raise ValueError(f"Incomplete result for {name}/{metric}")
         out[name + "." + metric] = round(value, 3)
+    for metric, values in data["scrollLongConversation"]["metrics"].items():
+        if metric.startswith("memory"):
+            runs = values["runs"]
+            if len(runs) != 5 or not all(math.isfinite(x) and x >= 0 for x in runs):
+                raise ValueError(f"Incomplete memory result for {metric}")
+            out["scrollLongConversation." + metric] = statistics.median(runs)
     return out
 
 
