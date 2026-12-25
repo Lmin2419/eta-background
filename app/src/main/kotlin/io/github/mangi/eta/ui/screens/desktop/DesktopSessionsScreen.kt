@@ -583,14 +583,17 @@ private fun DesktopGroupHeader(
     createEnabled: Boolean = true,
 ) {
     val uiMotion = EtaTheme.motion
+    // 外屏正文缩放时给相邻的两个操作各自留出系统坐标里的 44dp。
+    val groupTouch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
     val state = stringResource(if (expanded) R.string.desktop_group_expanded else R.string.desktop_group_collapsed)
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = 44.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(min = groupTouch),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = groupTouch)
                 .clip(EtaTheme.shapes.radiusMd)
                 .clickable(onClickLabel = state, role = Role.Button, onClick = onToggle)
                 .semantics { stateDescription = state }
@@ -621,9 +624,9 @@ private fun DesktopGroupHeader(
             )
         }
         // 「+」列始终占位，没有新建入口的分组（最近、其他、已归档）也对齐。
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(groupTouch), contentAlignment = Alignment.Center) {
             if (onCreate != null) {
-                EtaIconButton(onClick = onCreate, enabled = createEnabled, modifier = Modifier.size(44.dp)) {
+                EtaIconButton(onClick = onCreate, enabled = createEnabled, modifier = Modifier.size(groupTouch)) {
                     Icon(EtaSymbols.Add, contentDescription = stringResource(R.string.desktop_new_session_in, title), modifier = Modifier.size(20.dp))
                 }
             }
