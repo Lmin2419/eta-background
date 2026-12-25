@@ -36,3 +36,9 @@
 - [bb539cc 的 stress](https://github.com/Lmin2419/eta-background/actions/runs/51759157844/job/160010086152) 完成 30 轮窗口循环，第一个 Monkey 种子 361 在 62 秒退出 255。09:10:31 UTC 宿主明确报 emulator 进程段错误。362 至 370 全部离线，十轮均未达要求。未能确定模拟器段错误的起因。
 - 脚本建立快照后会把 work-avd 中的 .ini 复制进缓存。之前换目录按缓存路径前缀替换，遇到 .ini 已指向 work-avd 时，新机仍可能指向刚退出的旧目录。没有启动日志能证明这就是九次离线的唯一原因。
 - 仅将每个新副本的 .ini 绑定到本副本的绝对路径，清除该副本里的锁。GPU、快照方式、种子、超时、失败退出和断言原样保留。bash -n 通过。临时目录模拟首次复制、快照回拷旧路径、恢复复制，确认工作机和缓存锁仍在，副本无锁，已有目录和软链不被覆盖。未操作设备。
+
+## 04033a6 完整终态（2026-12-25 10:52:53 UTC）
+
+两条指定工作流均已结束。Etax 失败：实际合并 XML 4391 项，4385 通过、6 跳过、0 失败/错误，Lint 两项新增（UnusedResources、UseKtx），待恢复合成验证。模拟器 5 成功、4 失败：select、profile、overlay、recovery、launch 成功；root、shell、pages、stress 失败。root/shell 原接管断言未通过，pages 首次 local web 失败，均不可写成通过。
+
+实际下载 [stress 17842434944](https://github.com/Lmin2419/eta-background/actions/runs/51768472841/artifacts/17842434944) 并读原文件：30 轮预览关闭全数 released/destroyed/detached/hostFocused=true，instrumentation result=OK；seed 361 `rc=124 elapsed=300`，达到原时长/退出码条件。seed 362 `rc=255 elapsed=44 disconnected`，seed 363–370 全部 UNEXECUTED: offline，整体 stress 失败。不能凭这些证据确定离线源于产品或模拟器基础设施，保留原断言。不得用 30 轮通过抵消 Monkey 失败。profile 已完成但只比较已有 bundled 与 none，未测新规则。
