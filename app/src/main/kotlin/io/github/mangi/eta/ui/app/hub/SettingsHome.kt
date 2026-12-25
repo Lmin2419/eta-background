@@ -74,7 +74,7 @@ internal fun settingsHomeHeader(state: SettingsHomeState, actions: SettingsHomeA
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
             val missing = state.permissions.missingCount()
             if (missing > 0) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = actions.onPermissions)
+                Row(Modifier.fillMaxWidth().heightIn(min = homeTouchHeight(44.dp)).clickable(role = Role.Button, onClick = actions.onPermissions)
                     .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.hub_me_permissions_pending, missing), Modifier.weight(1f),
                         color = EtaTheme.colors.attentionText, style = EtaTheme.type.subhead)
@@ -111,8 +111,9 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
     if (models != null) io.github.mangi.eta.ui.components.RegenerateModelChooser(choosing, anchor, models,
         onPick = { id -> choosing = false; onPick(id) }, onDismiss = { choosing = false },
         titleOverride = stringResource(R.string.hub_me_pick_default_model))
+    val touchHeight = homeTouchHeight()
     Column(
-        Modifier.fillMaxWidth().clip(EtaShapes.radiusLg)
+        Modifier.fillMaxWidth().heightIn(min = touchHeight).clip(EtaShapes.radiusLg)
             .then(if (models != null) Modifier.etaMenuAnchor(anchor) else Modifier)
             .clickable(role = Role.Button) { if (models != null) anchor.open { choosing = true } else onModels() }
             .padding(vertical = 8.dp),
@@ -122,7 +123,8 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.hub_me_default_model), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
                 Text(state.modelLabel ?: stringResource(R.string.hub_me_no_model), style = EtaTheme.type.rowTitle,
-                    color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    color = EtaTheme.colors.textPrimary, maxLines = if (touchHeight > 48.dp) 2 else 1,
+                    overflow = TextOverflow.Ellipsis)
             }
             if (models != null) Icon(EtaSymbols.ChevronRight, stringResource(R.string.hub_me_pick_default_model),
                 Modifier.size(18.dp).graphicsLayer { rotationZ = 90f }, tint = EtaTheme.colors.textSecondary)
