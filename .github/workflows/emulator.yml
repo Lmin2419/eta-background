@@ -1,7 +1,7 @@
 name: Eta disposable Android
 on:
   push:
-    branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all]
+    branches: [codex36/a, codex36/all, codex37/1, codex37/7, codex37/9, codex37/all, codex38/1, codex38/4, codex38/7, codex38/10, codex38/all]
 permissions:
   contents: read
 jobs:

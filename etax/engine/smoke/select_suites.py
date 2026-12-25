@@ -27,7 +27,7 @@ def suites_for_avd(base):
 def select(paths, base=None):
     selected = set()
     for path in paths:
-        if path.startswith(("etax/design/36/", "etax/design/37/")) and path.endswith(".md"):
+        if path.startswith("etax/design/") and path.endswith(".md"):
             continue
         if path.endswith("/select_suites.py"):
             selected.add("launch")
