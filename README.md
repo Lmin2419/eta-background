@@ -15,7 +15,7 @@
 - **长按电源键**支持更多一加、OPPO 机型（先试用），三星有设置引导，小米开机检查一次。
 - 以上都有自动测试，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122501)
+[下载签名 APK：PANG-3.3.5-2026122501.apk](https://github.com/Lmin2419/eta-background/actions/runs/51720915268) · [更新记录](etax/README.md#release-2026122501)
 
 ## 我们新增与改进的功能
 
