@@ -6,4 +6,5 @@
     <string name="voice38_interrupt_info">不支持回声消除或外放太响时，请点一下打断。</string>
     <string name="voice38_continuous">连续对话</string>
     <string name="voice38_continuous_hint">面板显示时，念完继续听。安静 8 秒后收起。</string>
+    <string name="voice38_microphone_busy">麦克风正在被占用。结束通话或停止其他录音后，再点麦克风。</string>
 </resources>
