@@ -71,3 +71,12 @@ test('attach failure without a valid unique structured session ID or exact error
     await assert.rejects(createDesktopSession(controller, { workspaceId: 'old' }), err => err === cause)
   }
 })
+
+test('conflicting structured workspace identity never attaches to guessed destination', async () => {
+  const cause = movedError({ sessionId: 'already-created', workspaceId: 'another' })
+  const controller = { async create() { throw cause } }
+  const registry = { list: () => [{ id: 'new', path: '/new/project' }],
+    get: () => ({ path: '/new/project', async attachSession() { assert.fail('must not attach') } }) }
+  assert.deepEqual(await createDesktopSession(controller, { workspaceId: 'old' }, registry),
+    { sessionId: 'already-created', workspaceMoved: { to: '/new/project' } })
+})

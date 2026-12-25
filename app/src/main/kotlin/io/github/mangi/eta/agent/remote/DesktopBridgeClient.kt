@@ -37,6 +37,7 @@ import kotlin.coroutines.resume
 
 internal class DesktopBridgeException(val code: String, message: String) : Exception(desktopErrorDetail(code, message)) {
     val workspaceCreatedSessionId: String? = desktopLegacyWorkspaceCreatedSessionId(code, message)
+    val diagnosticDetail: String = safeDesktopDiagnostic(message)
 }
 
 /**

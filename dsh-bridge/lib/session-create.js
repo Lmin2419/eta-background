@@ -19,7 +19,8 @@ export async function recoverWorkspaceAttach(error, registry, requestedWorkspace
   // The error describes the actual cwd; never resolve arbitrary user input or use a path guess.
   const destinations = [...message.matchAll(/its cwd resolves to '([^'\r\n]+)'/g)]
   if (prefix && destinations.length === 1) {
-    const originalId = requestedWorkspaceId ?? prefix[2]
+    const structuredWorkspaceId = error.details?.workspaceId
+    const originalId = requestedWorkspaceId ?? (typeof structuredWorkspaceId === 'string' ? structuredWorkspaceId : prefix[2])
     const to = destinations[0][1]
     moved.to = to
     try {
@@ -27,7 +28,9 @@ export async function recoverWorkspaceAttach(error, registry, requestedWorkspace
       const old = Array.isArray(rows) ? rows.find(row => String(row.id) === originalId) : undefined
       if (typeof old?.path === 'string') moved.from = old.path
       // Attach only when the selected workspace is consistent with the error and the destination is unique.
-      if (requestedWorkspaceId !== undefined && requestedWorkspaceId !== prefix[2]) return { sessionId, workspaceMoved: moved }
+      if (originalId !== prefix[2] || (structuredWorkspaceId !== undefined && structuredWorkspaceId !== originalId)) {
+        return { sessionId, workspaceMoved: moved }
+      }
       const matches = Array.isArray(rows) ? rows.filter(row =>
         String(row.id) !== originalId && typeof row.path === 'string' && row.path === to) : []
       if (matches.length === 1 && typeof registry?.get === 'function') {

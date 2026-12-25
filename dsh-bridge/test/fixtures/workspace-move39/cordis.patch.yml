@@ -1,0 +1,4 @@
+# Test-only plugin: installed only in the temporary host-smoke profile.
+- insert:
+    - id: eta-workspace-move-fixture39
+      name: eta-workspace-move-fixture39

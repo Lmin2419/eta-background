@@ -97,4 +97,34 @@ class DesktopCreate39Test {
         assertEquals(redacted, desktopErrorDetail(DESKTOP_WORKSPACE_ATTACH_FAILED, redacted))
     }
 
+
+    @Test fun ordinaryErrorKeepsSummaryAndOnlyShowsSanitizedPathsInLocalDetails() {
+        val raw = """
+            ENOENT F:\Users\Sample Account\Project Folder\doc.txt
+            Missing /home/sample-user/Repo Folder/log.txt
+            file:///E:/Users/Encoded%20Name/Project%20Folder/doc.txt?access_token=private-query
+            file://sample:password@server/share/folder/document.txt
+            https://account:private-pass@example.invalid/?token=private-url
+            Authorization: Bearer private-bearer
+            api_key: sk-private-key
+        """.trimIndent()
+        val error = DesktopBridgeException("workspace/not-found", raw)
+        val summary = error.message.orEmpty()
+        val detail = error.diagnosticDetail
+        assertFalse(summary.contains("Project Folder"))
+        assertFalse(summary.contains("Repo Folder"))
+        assertFalse(summary.contains("Project%20Folder"))
+        for (part in listOf("F:\\Users\\•••\\Project Folder\\doc.txt", "/home/•••/Repo Folder/log.txt",
+            "file:///E:/Users/•••/Project%20Folder/doc.txt", "file://•••@server/share/folder/document.txt")) {
+            assertTrue(part, detail.contains(part))
+        }
+        for (secret in listOf("Sample Account", "sample-user", "Encoded%20Name", "sample:password",
+            "private-query", "private-pass", "private-url", "private-bearer", "sk-private-key")) {
+            assertFalse(secret, detail.contains(secret, ignoreCase = true))
+            assertFalse(secret, summary.contains(secret, ignoreCase = true))
+        }
+        assertNull(error.workspaceCreatedSessionId)
+        assertEquals(DesktopFailureHint.Workspace, desktopFailureHint(error.code, error.message))
+    }
+
 }

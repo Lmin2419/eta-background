@@ -1644,3 +1644,16 @@ test('fork workspace attach failure returns existing child and performs no title
     assert.equal(forks, 1)
   } finally { c.ws.close(); await handle.close() }
 })
+
+test('workspace attach error with no structured session ID preserves exact code and legacy message over websocket', async () => {
+  const { fake, handle, url } = await setup()
+  const message = 'session "legacy-created-39" was created but could not attach to workspace "w1": its cwd resolves to \'/moved\''
+  fake.controller.create = async () => {
+    throw Object.assign(new Error(message), { code: 'session/workspace-attach-failed', details: {} })
+  }
+  const c = await connect(url)
+  try {
+    await assert.rejects(c.call('sessions.create', { workspaceId: 'w1' }),
+      error => error.code === 'session/workspace-attach-failed' && error.message === message)
+  } finally { c.ws.close(); await handle.close() }
+})
