@@ -137,6 +137,12 @@ class SmokeDriver : Instrumentation() {
             if (suite == "pages") {
                 val pdf = io.github.mangi.eta.agent.document.documentSmoke38(targetContext)
                 sendStatus(1, Bundle().apply { putString("document", pdf) })
+                resumePageHost()
+                artifactPageSmoke(driver, host, { command("wm user-rotation lock $it") }, ::snap)
+                val returnedBy = SystemClock.uptimeMillis() + 10_000
+                while (!host.hasWindowFocus() && SystemClock.uptimeMillis() < returnedBy) SystemClock.sleep(80)
+                check(host.hasWindowFocus())
+                sendStatus(1, Bundle().apply { putString("localWeb", "script,dialog-cancel,header,rotation,return") })
             }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
         } catch (e: Throwable) {
