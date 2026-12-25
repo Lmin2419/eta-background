@@ -14,7 +14,7 @@ internal data class TimelineEntry(
     val tool: String,
     /** 应用包名（打开应用时是目标应用；点按时是被点的元素所在应用）。 */
     val packageName: String?,
-    /** 按钮文字、应用名、链接的域名、「输入 12 个字」这类简短说明。 */
+    /** 通用按钮名、目标字数、应用名、链接域名等简短说明。 */
     val detail: String,
     val outcome: Outcome,
     val background: Boolean,
@@ -86,6 +86,17 @@ internal object ActionTimeline {
         version.value++
     }
 
+    private val commonLabels = setOf(
+        "设置", "搜索", "返回", "确定", "发送", "設定", "搜尋", "確定", "發送", "傳送",
+        "Settings", "Search", "Back", "OK", "Send",
+    )
+
+    /** 不截取前缀。联系人、消息正文等也可能成为点按目标。 */
+    private fun targetLabel(target: ActionTarget?): String {
+        val label = target?.text?.ifBlank { target.description }.orEmpty().trim()
+        return if (label.isEmpty() || label in commonLabels) label else "… ×${label.codePointCount(0, label.length)}"
+    }
+
     /** 要记的工具和一句话说明；不在这里的工具（读文件、搜网页等）不记。输入的文字只记字数。 */
     fun describe(name: String, args: JSONObject, target: ActionTarget?): String? {
         fun short(value: String) = value.trim().replace(Regex("\\s+"), " ").take(40)
@@ -94,7 +105,7 @@ internal object ActionTimeline {
             "open_uri" -> runCatching { android.net.Uri.parse(args.optString("uri")) }.getOrNull()
                 ?.let { uri -> listOfNotNull(uri.scheme, uri.host).joinToString("://") }.orEmpty()
             "tap", "tap_element", "long_press", "long_press_element" ->
-                short(target?.text?.ifBlank { target.description }.orEmpty())
+                targetLabel(target)
             "type_text" -> args.optString("text").length.toString()
             "press_key" -> short(args.optString("button"))
             "swipe", "scroll", "scroll_element" -> short(args.optString("direction"))
