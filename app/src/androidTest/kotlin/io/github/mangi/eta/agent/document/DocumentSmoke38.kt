@@ -12,7 +12,8 @@ import java.io.File
 internal fun documentSmoke38(context: Context): String {
     fun sample(count: Int, scanned: Boolean): File {
         val input = File.createTempFile("sample-", ".pdf", context.cacheDir)
-        PdfDocument().use { pdf ->
+        val pdf = PdfDocument()
+        try {
             val ink = Paint().apply { color = Color.BLACK; textSize = 18f }
             repeat(count) { i ->
                 val page = pdf.startPage(PdfDocument.PageInfo.Builder(612, 792, i + 1).create())
@@ -21,6 +22,8 @@ internal fun documentSmoke38(context: Context): String {
                 pdf.finishPage(page)
             }
             input.outputStream().use(pdf::writeTo)
+        } finally {
+            pdf.close()
         }
         return input
     }
