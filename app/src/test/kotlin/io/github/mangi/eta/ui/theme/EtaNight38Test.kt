@@ -18,6 +18,16 @@ class EtaNight38Test {
         assertTrue(c.barButtonFill.luminance() > c.canvas.luminance())
     }
 
+    @Test fun disabledLabelsRemainLegibleOnFilledLightControls() {
+        val c = lightEtaColors()
+        for (background in listOf(c.groupedCanvas, c.surfaceSunken, c.canvas)) {
+            val field = c.controlFill.compositeOver(background)
+            for (ink in listOf(c.textPrimary, c.textSecondary, c.textTertiary)) {
+                assertTrue((field.luminance() + .05f) / (ink.luminance() + .05f) >= 4.5f)
+            }
+        }
+    }
+
     @Test fun dimOnlyDarkThumbnailsAndKeepMonogramsReadable() {
         assertEquals(0f, lightEtaColors().mediaShade.alpha)
         val c = darkEtaColors()

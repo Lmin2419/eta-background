@@ -124,8 +124,8 @@ fun lightEtaColors() = EtaColors(
     canvas = Color.White, groupedCanvas = Color(0xFFF3F2EF), surface = Color.White,
     surfaceRaised = Color.White, surfaceSunken = Color(0xFFF0EFEC),
     outline = Color(0xFFE9E8E4), outlineStrong = Color(0xFFD6D4CF),
-    textPrimary = Color(0xFF1A1A19), textSecondary = Color(0xFF6B6A66), textTertiary = Color(0xFF6E6C67),
-    // 弱文字 #6E6C67：设计稿的 #A3A29D 在填充底上只有约 2.4，看不清；那个值只给禁用态（textQuiet）。
+    textPrimary = Color(0xFF1A1A19), textSecondary = Color(0xFF555450), textTertiary = Color(0xFF605F5C),
+    // 弱文字在分组底叠加输入框填充或按压色后仍需可读。
     scrim = Color.Black.copy(alpha = 0.20f), pressed = Color.Black.copy(alpha = 0.06f),
     // 主色（主题色，可在「配色」里换）：文字可读的深珊瑚；「柔和主色」是中性填充，选中行不泛橘。
     accent = Color(0xFFAD4F2C), onAccent = Color.White,
