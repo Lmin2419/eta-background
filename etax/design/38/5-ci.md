@@ -24,3 +24,9 @@
 - [71ca288](https://github.com/Lmin2419/eta-background/actions/runs/51756252958/job/160000649252) 的 page=2 是 AppearanceSettings，08:44:36 已报 ready 和 back=2 finishing=false，约 29 秒后 shell 退出 255，无 instrumentation 最终结果。该处在下一次 resumePageHost 前后，日志不足以确认应用崩溃、卡死或传输断开。bb539cc 的同一路径跑过 70 页和 69 个返回。
 - 仅在该命令管道失败时留两端退出码、模拟器进程存活、传输状态、该测试包近期 ANR/崩溃/终止事件时间和固定类别。不给原始系统日志，不重试，原样返回失败码。后续所有页面、前台、返回、文件和图像断言不变。
 - bash -n 及临时 Bash 桩测试通过。成功不写诊断，退出 255、9、23 各自保真。另测传输超时、非法状态、其它包同名前缀及附带私文均未漏出原文。未操作设备。
+
+## 06 追加云测取证
+
+- [Android 16 启动最近任务](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java#2858) 在系统最近任务调用的常规路径先提起主屏 Home 根任务，再提起目标。用现有 AVD 的事件记录核对同一系统线程、相邻且间隔不超过 100 ms 的两次新置顶。这个时间只用于分类取证。
+- [Launcher3 的 TaskView](https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/tags/android-16.0.0_r1/quickstep/src/com/android/quickstep/views/TaskView.kt#1383) 在静态卡片调用成功后打印精确任务号。仅在一次性模拟器按当前桌面 UID、TaskView 标签、指定任务号的完整固定消息对比点击前后次数，主屏对照也测。镜像可能关闭调试日志或不走静态卡，零次数不能反推没有点中。
+- 只增加 smoke/run.py 取证。报告不导出桌面包名、UID、窗口或日志原文。引擎不读系统日志，接管三项原断言照旧。临时假数据验证正确顺序、错线程、错屏、过时、相似任务号、重复旧记录与来源未知，两个新信号都出现但未接管时接管计数仍为零。等待真实云测，未认作 06 通过。

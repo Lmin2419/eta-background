@@ -77,6 +77,7 @@ class Smoke:
         self.out.mkdir(parents=True, exist_ok=True)
         self.verified_avd = False
         self.recents_task = None
+        self.home_task = self.launcher_uid = None
 
     def adb(self, *args, data=None, timeout=45):
         return subprocess.run(["adb", "-s", self.args.serial, *map(str, args)], input=data,
@@ -372,9 +373,44 @@ class Smoke:
             return any("mCurrentFocus=" in line and "launcher" in line.lower()
                        for line in self.shell("dumpsys", "window").splitlines())
         wait_for(launcher_ready, "launcher focus before " + name)
+        self.home_task = self.launcher_uid = None
+        # Probe only the disposable AVD's current launcher. Never persist its window dump.
+        try:
+            windows = self.shell("dumpsys", "window")
+            focus = re.search(r"mCurrentFocus=[^\n]*?\bu0 ([\w.]+)/", windows)
+            if focus and "launcher" in focus[1].lower():
+                packages = self.shell("cmd", "package", "list", "packages", "-U", focus[1])
+                uid = re.search(rf"(?m)^package:{re.escape(focus[1])}\s+uid:(\d+)$", packages)
+                if uid:
+                    self.launcher_uid = int(uid[1])
+            tasks = re.split(r"(?m)^\s*Display #(\d+)\b", self.shell("dumpsys", "activity", "activities"))
+            for number, section in zip(tasks[1::2], tasks[2::2]):
+                home = re.search(r"Task\{[0-9a-f]+ #(\d+) type=home\b", section)
+                if number == "0" and home:
+                    self.home_task = int(home[1])
+        except subprocess.CalledProcessError:
+            self.record(name + " launcher metadata unavailable")
         self.main_frame(name + "-home")
         self.shell("input", "-d", "0", "keyevent", "KEYCODE_APP_SWITCH")
         self.main_frame(name + "-opening")
+
+    def launcher_taps(self, task):
+        # Launcher3 TaskView.launchAsStaticTile logs after a successful startActivityFromRecents.
+        # Missing debug logs are inconclusive. They never count as a takeover.
+        if not self.verified_avd or self.launcher_uid is None:
+            return None
+        message = rf"launchAsStaticTile - startActivityFromRecents: \[{task}\]"
+        try:
+            lines = self.shell("logcat", "-b", "main", "-v", "epoch", "-d", "-t", "2000",
+                               f"--uid={self.launcher_uid}", "-e", message, "-s", "TaskView:D")
+        except subprocess.CalledProcessError:
+            return None
+        return {line for line in lines.splitlines() if re.search(rf"\bTaskView\s*:\s*{message}$", line)}
+
+    def record_launcher_taps(self, task, before, label):
+        after = self.launcher_taps(task)
+        count = len(after - before) if after is not None and before is not None else "unknown"
+        self.record(f"{label} launcher_static_launches={count}")
 
     def main_overview_control(self):
         # Stage 06 and its final log are already immutable. Compare the same card,
@@ -392,6 +428,7 @@ class Smoke:
         self.home_to_overview("control")
         card = wait_for(lambda: self.overview_card(expected, "control-overview", require_swatch=True),
                         "full original fixture card on main")
+        launches = self.launcher_taps(task)
         signals = self.task_signals(task)
         self.record(f"CONTROL main task={task} card tap x={card[0]} y={card[1]}")
         self.shell("input", "-d", "0", "tap", *card)
@@ -399,6 +436,7 @@ class Smoke:
                  "same control task and its live button after Overview tap")
         check(self.dimensions(self.main_frame("control-returned"), expected), "control lost its state")
         delta = self.task_signals(task) - signals
+        self.record_launcher_taps(task, launches, "CONTROL")
         for event in ("wm_task_moved", "wm_task_to_front", "wm_task_display_changed"):
             self.record(f"CONTROL {event} count={sum(event in line for line in delta)}")
         self.record(f"PASS CONTROL main: original task {task} and live fixture restored")
@@ -410,10 +448,28 @@ class Smoke:
                 len(re.findall(rf"\bevent=recents_raise_signal task={task}\b", log)),
                 len(re.findall(rf"\bevent=recents_restart_signal task={task} display={display}\b", log)))
 
-    def task_signals(self, task):
+    def task_signals(self, task, moves=None):
         # Count events after the tap only. A task id can coincide with a user/display id.
         lines = self.shell("logcat", "-b", "events", "-v", "epoch", "-d", "-t", "500")
+        if moves is not None:
+            moves.extend(line for line in lines.splitlines() if "wm_task_moved" in line)
         return {line for line in lines.splitlines() if self.matches_task(line, task)}
+
+    def count_home_pairs(self, task, display, changes, moves):
+        # Android 16 startActivityFromRecents promotes the primary Home root first.
+        # Look for new adjacent moves on one system thread within 100 ms.
+        if self.home_task is None:
+            return "unknown"
+        prefix = r"^\s*(\d+\.\d+)\s+(\d+)\s+(\d+)\s+I\s+wm_task_moved\s*:\s*\["
+        first = re.compile(prefix + rf"{self.home_task},{self.home_task},0,1,-?\d+\]")
+        second = re.compile(prefix + rf"{task},{task},{display},1,-?\d+\]")
+        count = 0
+        for left, right in zip(moves, moves[1:]):
+            a, b = first.match(left), second.match(right)
+            if (a and b and a.groups()[1:] == b.groups()[1:] and right in changes
+                    and 0 <= float(b[1]) - float(a[1]) <= 0.1):
+                count += 1
+        return count
 
     @staticmethod
     def matches_task(line, task):
@@ -425,11 +481,18 @@ class Smoke:
 
     def tap_overview(self, card, task, display, attempt):
         before = self.recents_counts(task, display)
-        signals = self.task_signals(task)
+        launches = self.launcher_taps(task)
+        previous_moves = []
+        signals = self.task_signals(task, previous_moves)
         self.shell("input", "-d", "0", "tap", *card)
         time.sleep(2)
         after = self.recents_counts(task, display)
-        changes = self.task_signals(task) - signals
+        moves = []
+        changes = self.task_signals(task, moves) - signals
+        new_moves = [line for line in moves if line not in previous_moves]
+        pairs = self.count_home_pairs(task, display, changes, new_moves)
+        self.record(f"06-events tap={attempt} consecutive_home_task_moves={pairs}")
+        self.record_launcher_taps(task, launches, f"06-events tap={attempt}")
         for signal in ("wm_task_moved", "wm_task_to_front", "wm_task_removed", "wm_task_created",
                        "wm_task_display_changed"):
             count = sum(signal in line for line in changes)
