@@ -13,12 +13,16 @@ internal object ArtifactHistory {
     private val adjust = Regex("调整|改为|改成|改一下|换成|一点|改回|上一版|上个版本|修改|修订|revise|change the|make it", RegexOption.IGNORE_CASE)
 
     private fun single(content: String): Artifact? {
-        val start = content.indexOf("```")
+        val backtick = content.indexOf("```")
+        val tilde = content.indexOf("~~~")
+        if (backtick >= 0 && tilde >= 0) return null
+        val marker = if (tilde >= 0) "~~~" else "```"
+        val start = maxOf(backtick, tilde)
         if (start < 0 || start > 0 && content[start - 1] != '\n') return null
         val first = content.indexOf('\n', start + 3)
         if (first !in start + 4..start + 15) return null
-        val end = content.indexOf("```", first)
-        if (end <= first || content[end - 1] != '\n' || content.indexOf("```", end + 3) >= 0) return null
+        val end = content.indexOf(marker, first)
+        if (end <= first || content[end - 1] != '\n' || content.indexOf(marker, end + 3) >= 0) return null
         return Artifact.read(content.substring(start + 3, first), content.substring(first + 1, end), false)
     }
 
@@ -34,7 +38,7 @@ internal object ArtifactHistory {
                 continue
             }
             if (message !is AgentMessageUi || message.isStreaming) continue
-            val card = if (message.content.length <= 330_000 && "```" in message.content) {
+            val card = if (message.content.length <= 330_000 && ("```" in message.content || "~~~" in message.content)) {
                 budget -= message.content.length
                 if (budget < 0) break
                 single(message.content)
