@@ -46,7 +46,7 @@ class ControlGallery38Test {
                     GalleryRow("输入框", 104.dp) { state ->
                         Column {
                             EtaTextField(if (state == State.Error) "" else "周五出发", {}, enabled = state.active,
-                                label = "时间", modifier = state.press(Modifier.fillMaxWidth()))
+                                label = "时间", modifier = Modifier.fillMaxWidth().press(state))
                             if (state.status != null) Text(if (state == State.Error) "请填写出发时间" else state.status,
                                 style = EtaTheme.type.footnote, color = state.ink)
                         }
@@ -59,24 +59,24 @@ class ControlGallery38Test {
                             loading = state == State.Busy)
                     }
                     GalleryRow("开关", 78.dp) { state ->
-                        Row(state.press(Modifier.fillMaxWidth().padding(horizontal = 8.dp)),
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).press(state),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(state.status ?: "到站提醒", Modifier.weight(1f), color = state.ink)
                             EtaSwitch(state != State.Error, {}, enabled = state.active)
                         }
                     }
                     GalleryRow("分段", 92.dp) { state ->
-                        EtaSegmented(listOf("全部", state.status ?: "未读"), 0, {}, state.press(Modifier), state.active)
+                        EtaSegmented(listOf("全部", state.status ?: "未读"), 0, {}, Modifier.press(state), state.active)
                     }
                     GalleryRow("滑块", 160.dp) { state ->
                         Column {
                             EtaEffortSlider(listOf(ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH),
-                                ReasoningEffort.MEDIUM, {}, state.press(Modifier), state.active)
+                                ReasoningEffort.MEDIUM, {}, Modifier.press(state), state.active)
                             if (state.status != null) Text(state.status, color = state.ink, style = EtaTheme.type.footnote)
                         }
                     }
                     GalleryRow("提示条", 94.dp) { state ->
-                        EtaToast(state.status ?: "已保存", {}, state.press(Modifier),
+                        EtaToast(state.status ?: "已保存", {}, Modifier.press(state),
                             actionLabel = if (state.active) "查看" else null, onAction = {})
                     }
                     GalleryRow("菜单", 180.dp) { state ->
@@ -86,7 +86,7 @@ class ControlGallery38Test {
                             anchor = Rect(b.left + 42f, b.top + 8f, b.left + 86f, b.top + 32f)
                         }) {
                             EtaMenuPanel(true, anchor, false, false, {}, replay = { 1f }) {
-                                EtaButton(state.status ?: "查看详情", {}, state.press(Modifier.fillMaxWidth()),
+                                EtaButton(state.status ?: "查看详情", {}, Modifier.fillMaxWidth().press(state),
                                     enabled = state.active, kind = EtaButtonKind.Ghost)
                                 EtaButton("关闭", {}, Modifier.fillMaxWidth(), kind = EtaButtonKind.Ghost)
                             }
@@ -95,7 +95,7 @@ class ControlGallery38Test {
                     GalleryRow("面板", 230.dp) { state ->
                         Scaffold(Modifier.fillMaxSize().clip(EtaTheme.shapes.radiusLg)) {
                             EtaSheet(true, title = "提醒", renderInRootScaffold = false, onDismissRequest = {}) {
-                                EtaButton(state.status ?: "提前十分钟", {}, state.press(Modifier.fillMaxWidth()),
+                                EtaButton(state.status ?: "提前十分钟", {}, Modifier.fillMaxWidth().press(state),
                                     enabled = state.active)
                             }
                         }
@@ -144,9 +144,9 @@ class ControlGallery38Test {
             }
             return source
         }
-
-        @Composable
-        fun press(modifier: Modifier) = if (this != Down) modifier
-            else modifier.background(EtaTheme.colors.pressed, EtaTheme.shapes.radiusLg)
     }
+
+    @Composable
+    private fun Modifier.press(state: State): Modifier = if (state != State.Down) this
+        else background(EtaTheme.colors.pressed, EtaTheme.shapes.radiusLg)
 }
