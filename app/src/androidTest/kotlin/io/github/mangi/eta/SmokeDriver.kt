@@ -115,7 +115,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "stress", "leak39")) {
+            if (suite in listOf("pages", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -131,6 +131,7 @@ class SmokeDriver : Instrumentation() {
                 "pages" -> pages()
                 "stress" -> stress()
                 "leak39" -> stressMemory39()
+                "endurance39" -> endurance39()
                 "seed", "verify" -> upgrade(suite == "seed")
                 "lossVerify" -> recoverySmoke(host.application, suite)
                 else -> error("unknown suite")
@@ -566,6 +567,194 @@ class SmokeDriver : Instrumentation() {
             SystemClock.sleep(150)
         }
     }
+    /** 200 completed local-component cycles. No model call, external navigation or background action. */
+    private fun endurance39() {
+        val output = File(targetContext.filesDir, "endurance39.jsonl")
+        output.writeText("")
+        val variant = checkNotNull(args.getString("enduranceFixture"))
+        check(variant in listOf("small", "large")) { "unknown endurance39 fixture" }
+        val large = variant == "large"
+        val app = host.application
+        io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
+        io.github.mangi.eta.data.repository.McpServerRepository.init(app)
+        io.github.mangi.eta.data.repository.ScheduledTaskRepository.init(app)
+        io.github.mangi.eta.data.repository.ProviderRepository.init(app)
+        val ids: List<String>
+        val labels: List<String>
+        fun seedLargeFixture(): Pair<List<String>, List<String>> {
+            // Keep fixture construction in its own call; do not retain the full synthetic
+            // state map in the 200-round measurement stack after durable seeding.
+            val keys = List(1000) { "endurance39-$it" }
+            val longId = keys.last()
+            val states = keys.associateWith { id ->
+                val messages: List<io.github.mangi.eta.ui.model.AgentChatMessageUi> = if (id == longId) {
+                    List(2000) { n ->
+                        if (n % 2 == 0) io.github.mangi.eta.ui.model.UserMessageUi("u-$n", "Synthetic question $n")
+                        else io.github.mangi.eta.ui.model.AgentMessageUi("a-$n", "Synthetic answer $n")
+                    }
+                } else listOf(io.github.mangi.eta.ui.model.UserMessageUi("u-$id", "Synthetic short $id"))
+                io.github.mangi.eta.ui.model.AgentChatHomeUiState(messages = messages,
+                    input = "", isStreaming = false, thinkingEnabled = false)
+            }
+            kotlinx.coroutines.runBlocking {
+                AgentConversationStore.save(app, keys.first(), states,
+                    keys.associateWith { "Synthetic $it" }, keys.withIndex().associate { (n, key) -> key to n.toLong() })
+                val stored = AgentConversationStore.loadAsync(app, AgentConversationStore.InitialSelection.Blank)
+                check(stored.titles.keys.containsAll(keys))
+                check(AgentConversationStore.loadAllMessages(app, longId).size == 2000)
+            }
+            return listOf(keys.first(), longId) to
+                listOf("Synthetic short " + keys.first(), "Synthetic answer 1999")
+        }
+        if (large) {
+            val fixture = seedLargeFixture()
+            ids = fixture.first
+            labels = fixture.second
+        } else {
+            seedConversations()
+            ids = listOf("crawl-a", "crawl-b")
+            labels = listOf("帮我查一下明天的天气", "旅行行程规划")
+        }
+        runOnMainSync { host.setContent { } }
+        waitForIdleSync()
+        fun windows(): Int {
+            var count = -1
+            runOnMainSync {
+                count = android.view.inspector.WindowInspector.getGlobalWindowViews().count { it.isAttachedToWindow }
+            }
+            return count
+        }
+        val baseline = windows()
+        check(baseline > 0 && host.hasWindowFocus())
+        fun awaitMain(label: String, condition: () -> Boolean) {
+            val deadline = SystemClock.uptimeMillis() + 15_000
+            while (SystemClock.uptimeMillis() < deadline) {
+                waitForIdleSync()
+                var ready = false
+                runOnMainSync { ready = condition() }
+                if (ready) return
+                SystemClock.sleep(50)
+            }
+            error("endurance39 fixture did not settle: $label")
+        }
+        fun timed(action: () -> Unit): Long {
+            val start = SystemClock.elapsedRealtimeNanos()
+            action()
+            return ((SystemClock.elapsedRealtimeNanos() - start) / 1_000_000L).coerceAtLeast(0)
+        }
+        // Only query the package's visible synthetic document in the existing isolated WebView
+        // activity. No screenshots, no node text export, and no shell/permission operation.
+        fun awaitLocalWeb(label: String) {
+            val deadline = SystemClock.uptimeMillis() + 20_000
+            fun hasText(node: android.view.accessibility.AccessibilityNodeInfo): Boolean {
+                if (node.isVisibleToUser && node.text?.toString()?.contains(label) == true) return true
+                return (0 until node.childCount).any { index -> node.getChild(index)?.let(::hasText) == true }
+            }
+            while (SystemClock.uptimeMillis() < deadline) {
+                val root = driver.rootInActiveWindow
+                if (root != null && root.packageName?.toString() == targetContext.packageName &&
+                    hasText(root)) return
+                SystemClock.sleep(80)
+            }
+            error("endurance39 isolated local document was not visible")
+        }
+        repeat(200) { index ->
+            val round = index + 1
+            // Open two known, distinct conversations using the actual application root and
+            // persisted fixture. Timings are semantic-ready wall-clock, not display FPS.
+            fun openConversation(which: Int): Long = timed {
+                runOnMainSync {
+                    host.setContent { key(round, ids[which]) {
+                        AgentAppTheme(AppearanceSettings(), true) {
+                            AgentAppRoot(initialRoute = AppRoute.Home, requestedConversationId = ids[which])
+                        }
+                    } }
+                }
+                awaitMain("conversation") {
+                    foregroundContains(labels[which]) && !foregroundContains(labels[1 - which])
+                }
+            }
+            val first = openConversation(0)
+            val second = openConversation(1)
+            var viewer: io.github.mangi.eta.ui.components.ChatImagePreviewer? = null
+            runOnMainSync {
+                host.setContent {
+                    AgentAppTheme(AppearanceSettings(), true) {
+                        io.github.mangi.eta.ui.components.ChatImagePreviewHost {
+                            viewer = io.github.mangi.eta.ui.components.LocalChatImagePreviewer.current
+                        }
+                    }
+                }
+            }
+            awaitMain("image host") { viewer != null }
+            val bitmap = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+            val bytes = java.io.ByteArrayOutputStream()
+            try {
+                bitmap.eraseColor(Color.rgb(index, 70, 180))
+                check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bytes))
+            } finally { bitmap.recycle() }
+            val imageSource = "data:image/png;base64," +
+                android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
+            val photo = host.getString(R.string.chat_image_attachment)
+            val imageOpen = timed {
+                runOnMainSync {
+                    val previewer = checkNotNull(viewer)
+                    check(previewer.request == null)
+                    previewer.open(listOf(imageSource))
+                }
+                awaitMain("image rendered") {
+                    viewer?.targetOpen == true && foregroundContains(photo) &&
+                        foregroundContains(host.getString(R.string.action_save))
+                }
+            }
+            val imageClose = timed {
+                runOnMainSync { checkNotNull(viewer).dismiss() }
+                awaitMain("image dismissed") { viewer?.request == null && !foregroundContains(photo) }
+            }
+            runOnMainSync { host.setContent { }; viewer = null }
+            waitForIdleSync()
+            val marker = "Synthetic local document $round"
+            // Real, non-exported local preview in :artifact with network blocked by production
+            // code. Unlike a normal browser session this has no URL or external destination.
+            val intent = io.github.mangi.eta.ui.artifact.ArtifactWebActivity.prepare(targetContext,
+                "<html><head><title>Synthetic report</title></head><body><h2>$marker</h2></body></html>")
+            val token = checkNotNull(intent.getStringExtra("card"))
+            check(token.matches(Regex("[a-f0-9-]{36}")))
+            val ownFile = File(targetContext.cacheDir, "artifact-view/$token")
+            val webOpen = timed {
+                runOnMainSync { host.startActivity(intent) }
+                awaitLocalWeb(marker)
+            }
+            val webReturn = timed {
+                // Back is directed only after verifying the visible fixture belongs to our package.
+                sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+                awaitMain("local return") { host.hasWindowFocus() }
+                val cleanupDeadline = SystemClock.uptimeMillis() + 5_000
+                while (ownFile.exists() && SystemClock.uptimeMillis() < cleanupDeadline) SystemClock.sleep(50)
+                check(!ownFile.exists()) { "endurance39 isolated document was not disposed" }
+            }
+            val returned = openConversation(1)
+            runOnMainSync { host.setContent { } }
+            awaitMain("closed") { host.hasWindowFocus() && browser == null && preview == null }
+            check(windows() == baseline)
+            // No explicit GC: report actual aggregate process usage at the completed round.
+            // Main process only; isolated artifact process memory is not represented.
+            val runtime = Runtime.getRuntime()
+            val memory = android.os.Debug.MemoryInfo()
+            android.os.Debug.getMemoryInfo(memory)
+            val row = org.json.JSONObject().put("schema", 1).put("fixture", variant)
+                .put("round", round).put("conversation_first_ms", first)
+                .put("conversation_second_ms", second).put("image_open_ms", imageOpen)
+                .put("image_close_ms", imageClose).put("local_web_open_ms", webOpen)
+                .put("local_web_return_ms", webReturn).put("conversation_return_ms", returned)
+                .put("main_java_used_bytes", runtime.totalMemory() - runtime.freeMemory())
+                .put("main_native_alloc_bytes", android.os.Debug.getNativeHeapAllocatedSize())
+                .put("main_pss_kib", memory.totalPss).put("main_attached_windows", windows())
+            output.appendText(row.toString() + "\n")
+            sendStatus(1, Bundle().apply { putString("endurance39", row.toString()) })
+        }
+    }
+
     /** Wait out the rotation / resize before putting a probe into the resumed activity. */
     private fun awaitPageWindow(index: Int) {
         val deadline = SystemClock.uptimeMillis() + 15_000
