@@ -36,6 +36,9 @@ internal class MarkdownStyle(
     val tableHeaderBackground: Color,
     val inline: MarkdownInlineStyle,
 ) {
+    // Whole-paragraph optimization pays off for prose, not one-line list labels.
+    val prose = if (tone == MarkdownTone.Answer) body.copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph) else body
+
     fun heading(level: Int): TextStyle = headings[(level - 1).coerceIn(0, headings.lastIndex)]
 
     /** 引用块内的弱化样式：文字退到次要色，结构与字号不变。 */
@@ -65,8 +68,6 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
         val textColor = if (answer) colors.textPrimary else colors.textSecondary
         val body = (if (answer) bodyOverride ?: type.body else type.subhead.copy(lineHeight = THINKING_LINE_HEIGHT_SP.sp)).copy(
             color = textColor,
-            lineBreak = if (answer) androidx.compose.ui.text.style.LineBreak.Paragraph
-                else androidx.compose.ui.text.style.LineBreak.Simple,
         )
         MarkdownStyle(
             tone = tone, body = body,
