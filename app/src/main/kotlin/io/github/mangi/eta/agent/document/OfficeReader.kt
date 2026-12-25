@@ -15,17 +15,7 @@ internal class OfficeReader private constructor(private val archive: ZipFile) {
             if (signature == 0xd0cf) reject(DocumentFailure.Encrypted)
             if (signature != 0x504b) reject(DocumentFailure.Invalid)
             return ZipFile(file).use { zip ->
-                if (zip.size() > 5000) reject(DocumentFailure.TooLarge)
-                var size = 0L
-                val entries = zip.entries()
-                while (entries.hasMoreElements()) {
-                    val item = entries.nextElement()
-                    if (item.size !in 0..(200L * 1024 * 1024 - size)) reject(DocumentFailure.TooLarge)
-                    if (item.name.startsWith('/') || '\\' in item.name || ".." in item.name.split('/'))
-                        reject(DocumentFailure.Unsafe)
-                    size += item.size
-                }
-                progress(0, size)
+                OfficeLimits.verify(zip, progress)
                 val doc = OfficeReader(zip)
                 when (ext) {
                     "docx" -> doc.word(sel, out)
