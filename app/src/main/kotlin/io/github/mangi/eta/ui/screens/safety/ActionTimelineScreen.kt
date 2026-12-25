@@ -247,6 +247,7 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                 EtaButton(stringResource(if (play) R.string.review_pause else R.string.review_play), { play = !play })
             }
         }
+        item { ExportReview(task) }
         items(count) { i ->
             val s = steps.getJSONObject(i)
             val active = i == pager.currentPage
@@ -313,5 +314,46 @@ private fun ScreenMap(step: org.json.JSONObject, image: android.graphics.Bitmap?
         }
         if (step.optInt("x", -1) >= 0) point = origin + Offset(step.optInt("x") * k * w / 999, step.optInt("y") * k * h / 999)
         point?.let { drawCircle(colors.accent, 8.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
+    }
+}
+
+@Composable
+private fun ExportReview(task: org.json.JSONObject) {
+    var include by remember(task) { mutableStateOf(false) }
+    var notice by remember(task) { mutableStateOf(0) }
+    var approved by remember(task) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val snapshot = approved
+        approved = null
+        if (snapshot != null && uri != null) scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
+                        it.write(snapshot)
+                    }
+                }.isSuccess
+            }
+            notice = if (saved) R.string.review_saved else R.string.review_failed
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.review_safe), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        if (task.has("detail")) {
+            EtaSwitchPreference(stringResource(R.string.review_sensitive), include, { include = it })
+            if (include) {
+                Text(stringResource(R.string.review_warning), color = EtaTheme.colors.dangerText)
+                Text(task.getJSONObject("detail").getJSONArray("labels").join(" · "),
+                    color = EtaTheme.colors.textPrimary)
+            }
+        }
+        EtaButton(stringResource(R.string.review_export), {
+            approved = ReviewArchive.export(task, include)
+            picker.launch("eta-screen-review.json")
+        }, enabled = approved == null)
+        if (notice != 0) Text(stringResource(notice), color = EtaTheme.colors.textSecondary)
     }
 }

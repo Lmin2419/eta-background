@@ -18,4 +18,10 @@
     <string name="review_point">Use a location in the screenshot</string>
     <string name="review_move">Navigate within the app</string>
     <string name="review_inspect">Check the current screen</string>
+    <string name="review_export">Export review</string>
+    <string name="review_sensitive">Include saved text and screenshot</string>
+    <string name="review_safe">Positions, labels replaced with codes, actions, time and results. No screenshot. Saved only where you choose.</string>
+    <string name="review_warning">The last screen can reveal personal details and messages. Check it above before saving.</string>
+    <string name="review_saved">Saved</string>
+    <string name="review_failed">Could not save</string>
 </resources>

@@ -189,5 +189,12 @@ internal object ReviewArchive {
                 ok
             }
     }
+    fun export(task: JSONObject, includeDetail: Boolean): String {
+        // Rebuild from an allowlist. A later local field must not silently become part of exports.
+        val projection = JSONObject()
+        for (key in listOf("format", "elapsed", "stop", "steps")) projection.put(key, task.get(key))
+        if (includeDetail) task.optJSONObject("detail")?.let { projection.put("detail", it) }
+        return projection.toString()
+    }
     @Synchronized fun clear() { directory?.deleteRecursively() }
 }

@@ -18,4 +18,10 @@
     <string name="review_point">按截圖位置操作</string>
     <string name="review_move">進入或離開頁面</string>
     <string name="review_inspect">核對目前畫面</string>
+    <string name="review_export">匯出複盤</string>
+    <string name="review_sensitive">包含保留的文字和截圖</string>
+    <string name="review_safe">包含位置、代號、動作、時間和結果，不含截圖。只儲存到你選擇的位置。</string>
+    <string name="review_warning">最後一屏可能有個人資料和聊天內容，儲存前請在上方核對。</string>
+    <string name="review_saved">已儲存</string>
+    <string name="review_failed">儲存失敗</string>
 </resources>
