@@ -38,4 +38,5 @@
     <string name="layout_web_tools_overview_resilient_note">Switch to DuckDuckGo if Bing fails</string>
     <string name="layout_web_tools_deepseek_linked_note">Using the model key unless you enter another</string>
     <string name="layout_web_tools_deepseek_note">Leave blank to try the DeepSeek model key</string>
+    <string name="layout_pc_disconnected">Disconnected</string>
 </resources>

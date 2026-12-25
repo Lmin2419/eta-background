@@ -38,4 +38,5 @@
     <string name="layout_web_tools_overview_resilient_note">Bing 搜尋失敗時改用 DuckDuckGo</string>
     <string name="layout_web_tools_deepseek_linked_note">留空就用 DeepSeek 模型的金鑰</string>
     <string name="layout_web_tools_deepseek_note">留空時嘗試用 DeepSeek 模型的金鑰</string>
+    <string name="layout_pc_disconnected">未連線</string>
 </resources>
