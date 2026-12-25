@@ -9,6 +9,7 @@ import io.github.mangi.eta.agent.model.AgentFileReference
 import io.github.mangi.eta.agent.model.AgentFileReferenceKind
 import io.github.mangi.eta.agent.model.hasUnsupportedControlCharacter
 import io.github.mangi.eta.agent.terminal.TerminalPrivateStorage
+import io.github.mangi.eta.agent.terminal.isPrimarySharedChild
 import io.github.mangi.eta.core.AgentLogger
 import java.io.File
 import java.io.IOException
@@ -67,8 +68,7 @@ internal class AgentFileReferenceGateway(
         return resolved.reference.takeIf { isSharedFile(it.absolutePath) }
     }
 
-    private fun isSharedFile(path: String) = (path.startsWith("$SHARED_STORAGE_ROOT/") ||
-        path.startsWith("/sdcard/") || REMOVABLE.matches(path)) &&
+    private fun isSharedFile(path: String) = (isPrimarySharedChild(path) || REMOVABLE.matches(path)) &&
         !path.hasUnsupportedControlCharacter() && path.split('/').none { it == ".." || it == "." }
 
     fun resolveDocumentUri(

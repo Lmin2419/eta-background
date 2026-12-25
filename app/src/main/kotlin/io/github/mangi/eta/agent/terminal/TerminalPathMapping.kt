@@ -72,3 +72,7 @@ internal fun TerminalExecutionContext.isLinuxPrivatePath(linuxPath: String): Boo
 }
 
 private fun String.isWithin(base: String): Boolean = this == base || startsWith("$base/")
+
+/** Match a child of shared storage on the Android host, never an identically prefixed directory. */
+internal fun isPrimarySharedChild(path: String): Boolean =
+    path.startsWith("$SHARED_STORAGE/") || path.startsWith("$SDCARD/")
