@@ -50,6 +50,19 @@ internal class DraftTrip(val source: DraftPlace, val from: Rect, val surface: Re
     var conversation: String? = null
     var generation: Int? = null
     var landed by mutableStateOf(false)
+
+    /** Crossfade only once the two outlines are within a stroke of each other. */
+    fun destinationAlpha(place: DraftPlace, tolerance: Float): Float {
+        if (landed) return 1f
+        if (place === source) return 0f
+        val destination = place.card
+        if (surface.isEmpty || destination.isEmpty) return move.value
+        val travel = maxOf(
+            (surface.topLeft - destination.topLeft).getDistance(),
+            (surface.bottomRight - destination.bottomRight).getDistance(),
+        )
+        return (1f - travel * (1f - move.value) / tolerance).coerceIn(0f, 1f)
+    }
 }
 
 internal class DraftPlace(val state: TextFieldState) {
@@ -170,7 +183,7 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
                 }
             }.graphicsLayer {
                 // Keep suggestion labels covered while the real field crosses their row.
-                alpha = ((1f - trip.move.value) / .035f).coerceIn(0f, 1f)
+                alpha = 1f - trip.destinationAlpha(place, 2.dp.toPx())
             }.composerCard())
         }
         val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
