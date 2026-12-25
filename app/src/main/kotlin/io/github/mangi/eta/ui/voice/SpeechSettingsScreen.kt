@@ -4,6 +4,7 @@ import io.github.mangi.eta.ui.components.EtaSymbols
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.core.content.edit
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -108,7 +109,7 @@ internal fun SpeechSettingsScreen(onBack: () -> Unit, onNavigate: (AppRoute) -> 
                         enabled = current.recognitionEnabled && current.autoSpeak && current.tts != TtsProvider.NONE,
                         onCheckedChange = { value ->
                             continuous = value
-                            preferences.edit().putBoolean(VoiceConversation.CONTINUOUS, value).apply()
+                            preferences.edit { putBoolean(VoiceConversation.CONTINUOUS, value) }
                         },
                     )
                 }
