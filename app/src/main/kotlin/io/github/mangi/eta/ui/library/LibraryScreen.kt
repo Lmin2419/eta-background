@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -97,6 +98,7 @@ internal fun LibraryContent(
     layout: LibraryLayout = LibraryLayout.Gallery,
     grid: LazyGridState = rememberLazyGridState(),
     initialQuery: String = "",
+    onFilterTextLayout: ((String, TextLayoutResult) -> Unit)? = null,
 ) {
     val colors = EtaTheme.colors
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
@@ -125,7 +127,11 @@ internal fun LibraryContent(
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             filters.forEach { item ->
                 val active = filter == item
-                EtaButton(stringResource(item?.labelRes() ?: R.string.library39_all), { filter = item },
+                val label = stringResource(item?.labelRes() ?: R.string.library39_all)
+                EtaButton(label, { filter = item },
+                    // Always use the real fully measured layout for these six accessible labels.
+                    // The diagnostic callback is optional, the production layout branch is not.
+                    onLabelLayout = { measured -> onFilterTextLayout?.invoke(label, measured) },
                     kind = if (active) EtaButtonKind.Primary else EtaButtonKind.Ghost,
                     insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp), minHeight = 44.dp, minWidth = 44.dp,
                     cornerRadius = EtaShapes.sm)

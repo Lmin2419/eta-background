@@ -12,6 +12,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -43,6 +45,9 @@ internal fun EtaButton(
     kind: EtaButtonKind = EtaButtonKind.Tonal,
     size: EtaButtonSize = EtaButtonSize.Regular,
     loading: Boolean = false,
+    /** Opt in to the actual full label layout, rather than the lightweight String node's
+     * re-created accessibility layout. Default buttons retain the unchanged fast path. */
+    onLabelLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val palette = EtaTheme.colors
     val (background, foreground) = when (kind) {
@@ -79,8 +84,14 @@ internal fun EtaButton(
         propagateMinConstraints = false,
     ) {
         // Retain the label's measurement and semantics while loading.
-        Text(text, color = contentColor, style = textStyle ?: if (small) EtaTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold) else EtaTheme.type.callout,
-            modifier = Modifier.graphicsLayer { alpha = if (showRing) 0f else 1f })
+        if (onLabelLayout == null) {
+            Text(text, color = contentColor, style = textStyle ?: if (small) EtaTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold) else EtaTheme.type.callout,
+                modifier = Modifier.graphicsLayer { alpha = if (showRing) 0f else 1f })
+        } else {
+            Text(AnnotatedString(text), color = contentColor,
+                style = textStyle ?: if (small) EtaTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold) else EtaTheme.type.callout,
+                onTextLayout = onLabelLayout, modifier = Modifier.graphicsLayer { alpha = if (showRing) 0f else 1f })
+        }
         if (showRing) StatusRing(TaskVisualStatus.Running, size = 16.dp, monochrome = contentColor)
     }
 }
