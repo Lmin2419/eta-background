@@ -16,6 +16,23 @@ import androidx.compose.ui.platform.LocalContext
 
 @Immutable
 data class EtaMotion(val reduceMotion: Boolean = false) {
+    /** Navigation phases share the same curve. Followers wait only during entry. */
+    enum class Beat { Lead, Follow, Finish }
+    fun <T> beat(phase: Beat = Beat.Lead): androidx.compose.animation.core.FiniteAnimationSpec<T> {
+        if (reduceMotion) return androidx.compose.animation.core.snap()
+        return when (phase) {
+            Beat.Lead -> androidx.compose.animation.core.tween(short, easing = standard)
+            Beat.Follow -> androidx.compose.animation.core.tween(short, delayMillis = 50, easing = standard)
+            Beat.Finish -> androidx.compose.animation.core.tween(micro, easing = standard)
+        }
+    }
+    fun navigate(opening: Boolean): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+        if (reduceMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.tween(if (opening) page else exitDuration(page), easing = pageEasing)
+    fun returnGesture(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+        if (reduceMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = FollowStiffness, visibilityThreshold = .001f)
+
     val micro: Int get() = duration(100)
     val short: Int get() = duration(180)
     val medium: Int get() = duration(260)

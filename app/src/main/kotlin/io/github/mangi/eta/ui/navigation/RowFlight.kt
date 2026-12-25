@@ -16,15 +16,20 @@ import top.yukonga.miuix.kmp.basic.Text
 internal class RowFlight {
     var id: String? = null
     var title = ""
+    var anchor: Rect? = null
     var owner: FlightSource? = null
     fun visibleIn(host: LayoutCoordinates?, destination: String?, preview: Boolean): Rect? {
         if (!preview || destination == null || destination != id || host?.isAttached != true) return null
         val row = owner?.coords?.takeIf { it.isAttached } ?: return null
         // Local bounds account for side rails, split panes, scroll and clipping.
         if (host.findRootCoordinates() !== row.findRootCoordinates()) return null
-        return host.localBoundingBoxOf(row, clipBounds = true).takeIf { it.isFinite && !it.isEmpty }
+        val full = host.localBoundingBoxOf(row, clipBounds = false)
+        val original = anchor ?: return null
+        if (!PageGrowth.same(original, row.boundsInRoot()) ||
+            !PageGrowth.same(full, host.localBoundingBoxOf(row, clipBounds = true))) return null
+        return full.takeIf { PageGrowth.usable(it, Rect(0f, 0f, host.size.width.toFloat(), host.size.height.toFloat())) }
     }
-    fun clear() { owner = null; id = null; title = "" }
+    fun clear() { owner = null; anchor = null; id = null; title = "" }
 }
 
 internal val LocalRowFlight = staticCompositionLocalOf<RowFlight?> { null }
@@ -35,7 +40,7 @@ internal class FlightSource(private val flight: RowFlight?) {
         flight?.clear()
         val rect = coords?.takeIf { it.isAttached }?.boundsInRoot() ?: return
         if (!rect.isFinite || rect.isEmpty) return
-        flight?.apply { this.id = id; this.title = title; owner = this@FlightSource }
+        flight?.apply { anchor = rect; this.id = id; this.title = title; owner = this@FlightSource }
     }
 }
 
@@ -65,10 +70,10 @@ internal fun rowBodyAlpha(progress: Float, delay: Float) =
 @Composable
 internal fun RowFlightTitle(label: String, origin: Rect, progress: () -> Float) {
     Text(label, Modifier.padding(end = 58.dp).graphicsLayer {
-        val p = progress().coerceIn(0f, 1f)
+        val p = (progress() / .74f).coerceIn(0f, 1f)
         translationX = (origin.left + 16f * density) * (1 - p) + 52f * density * p
         translationY = (origin.center.y - size.height / 2) * (1 - p) + 40f * density * p
-        alpha = 1f - p
+        alpha = PageGrowth.title(progress())
     }.clearAndSetSemantics { }, maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = EtaTheme.type.rowTitle, color = EtaTheme.colors.textPrimary)
 }

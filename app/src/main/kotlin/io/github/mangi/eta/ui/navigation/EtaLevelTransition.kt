@@ -3,8 +3,6 @@ package io.github.mangi.eta.ui.navigation
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,6 +84,9 @@ internal fun EtaLevelHost(
     val host = remember { arrayOfNulls<LayoutCoordinates>(1) }
     var flying by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var label by remember { mutableStateOf("") }
+    var window by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val face = EtaTheme.colors.surfaceRaised
+    val page = if (topColor.isSpecified) topColor else EtaTheme.colors.canvas
     val outerCovered = LocalEtaLevelCovered.current
     val progress = remember { Animatable(if (deep) 1f else 0f) }
     var dragging by remember { mutableStateOf(false) }
@@ -121,6 +122,10 @@ internal fun EtaLevelHost(
             label = flight.title
         }
         if (motion.reduceMotion) { progress.snapTo(if (deep) 1f else 0f); flying = null; return@LaunchedEffect }
+        if ((!deep || dragging) && flying != null) {
+            val current = flight.visibleIn(host[0], flight.id, previewBack)
+            if (current == null || !PageGrowth.same(checkNotNull(flying), current)) flying = null
+        }
         if (dragging) return@LaunchedEffect
         val target = if (deep) 1f else 0f
         if (progress.value == target) {
@@ -129,8 +134,8 @@ internal fun EtaLevelHost(
         }
         val spec = when {
             flying != null -> motion.sharedPage(deep)
-            fromGesture[0] -> spring(dampingRatio = EtaMotion.FollowDamping, stiffness = EtaMotion.FollowStiffness, visibilityThreshold = 0.001f)
-            else -> tween(motion.page, easing = motion.pageEasing)
+            fromGesture[0] -> motion.returnGesture()
+            else -> motion.navigate(deep)
         }
         fromGesture[0] = false
         progress.animateTo(target, spec)
@@ -154,10 +159,19 @@ internal fun EtaLevelHost(
     val direction = if (rtl) -1f else 1f
     val reduce = motion.reduceMotion
 
-    Box(modifier.fillMaxSize().onGloballyPositioned { host[0] = it }.drawBehind {
+    Box(modifier.fillMaxSize().onGloballyPositioned {
+        if (window != it.size) {
+            if (window != androidx.compose.ui.unit.IntSize.Zero) {
+                flight.clear()
+                flying = null
+            }
+            window = it.size
+        }
+        host[0] = it
+    }.drawBehind {
         // 过渡中上一层变暗：透出下面的黑底。
         val p = progress.value
-        if (!reduce && p > 0f && p < 1f) drawRect(Color.Black)
+        if (!reduce && p > 0f && p < 1f) drawRect(if (flying == null) Color.Black else if (baseColor.isSpecified) baseColor else page)
     }) {
         if (baseWarm || baseNeeded) {
             Box(
@@ -167,7 +181,7 @@ internal fun EtaLevelHost(
                         if (!reduce) {
                             val p = progress.value
                             translationX = if (flying != null) 0f else direction * EtaLevelGeometry.baseOffset(p) * size.width
-                            alpha = EtaLevelGeometry.baseAlpha(p)
+                            alpha = if (flying == null) EtaLevelGeometry.baseAlpha(p) else PageGrowth.siblings(p)
                         }
                     }
                     // 完全盖住、没在过渡时：不量、不放、不画（里面的玻璃录制也跟着停），只留组合。
@@ -197,9 +211,9 @@ internal fun EtaLevelHost(
                         val p = progress.value
                         val source = flying
                         if (reduce) alpha = p
-                        else if (source != null) rowFrame(source, p)
-                        else translationX = direction * EtaLevelGeometry.topOffset(p) * size.width
+                        else if (source == null) translationX = direction * EtaLevelGeometry.topOffset(p) * size.width
                     }
+                    .growingPage({ flying }, { progress.value }, face, page)
                     // 上面这一层总是接住触摸，下面那一层永远收不到。
                     // 退出动画期间它已经不算当前页：不响应点击、对读屏隐藏。
                     .pointerInput(deep) {
@@ -211,10 +225,10 @@ internal fun EtaLevelHost(
                         }
                     }
                     .then(if (!deep) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier)
-                    .then(if (topColor.isSpecified) Modifier.background(topColor) else Modifier),
+                    .then(if (topColor.isSpecified && (flying == null || baseSettledUnder)) Modifier.background(topColor) else Modifier),
             ) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    alpha = if (flying == null) 1f else rowBodyAlpha(progress.value, motion.bodyDelayFraction)
+                    alpha = if (flying == null) 1f else PageGrowth.content(progress.value)
                 }) { CompositionLocalProvider(LocalEtaLevelCovered provides outerCovered) { top() } }
             }
         }
