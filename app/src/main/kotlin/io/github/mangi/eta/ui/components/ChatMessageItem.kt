@@ -168,7 +168,7 @@ internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Mo
 
 /** Keep the same preview bounds throughout loading, retries and the transition to the viewer. */
 @Composable
-private fun MessageThumbnail(source: String, frame: Modifier, canOpen: Boolean, open: () -> Unit) {
+private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolean, open: () -> Unit) {
     val remote = source.startsWith("dsh-image:")
     val loader = if (remote) LocalRemoteImageLoader.current else null
     val maxDimensionPx = 1600
@@ -206,7 +206,7 @@ private fun MessageThumbnail(source: String, frame: Modifier, canOpen: Boolean, 
     val opacity = animateFloatAsState(if (image == null) 0f else 1f,
         if (motion.reduceMotion) androidx.compose.animation.core.snap() else tween(motion.short, easing = motion.standard),
         label = "messageThumbnail")
-    Box(frame.background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
+    Box(modifier.background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
         if (image != null) {
             Image(image, stringResource(R.string.chat_image_attachment),
                 Modifier.matchParentSize().graphicsLayer { alpha = opacity.value }

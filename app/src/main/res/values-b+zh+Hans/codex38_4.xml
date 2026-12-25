@@ -1,6 +1,5 @@
 <resources>
     <plurals name="answer_source_count">
-        <item quantity="one">1 个来源</item>
         <item quantity="other">%1$d 个来源</item>
     </plurals>
     <string name="completion_show_details">详情</string>
@@ -9,7 +8,6 @@
     <string name="completion_searching">正在搜</string>
     <string name="completion_working">正在操作</string>
     <plurals name="completion_more">
-        <item quantity="one">还有 1 件</item>
         <item quantity="other">还有 %1$d 件</item>
     </plurals>
 </resources>
