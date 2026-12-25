@@ -1160,7 +1160,7 @@ internal fun SettingsPageContent(
                                     SettingsCategory.Computer -> {
                                         val link by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
                                         stringResource(if (link is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
-                                            R.string.desktop_link_connected else R.string.desktop_error_offline)
+                                            R.string.desktop_link_connected else R.string.layout_pc_disconnected)
                                     }
                                     SettingsCategory.Assistant -> assistantRoleStatus.displayValue()
                                     SettingsCategory.Permissions -> {
