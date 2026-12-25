@@ -17,7 +17,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - With large system text, settings, the island and the voice panel no longer squeeze or cut words.
 - Covered by automated tests; not yet verified on a real phone.
 
-Download link added once the build is signed · [Changelog](etax/README.md#release-2026122601)
+[Download the signed APK: PANG-3.3.5-2026122601.apk](https://github.com/Lmin2419/eta-background/actions/runs/51835140753) · [Changelog](etax/README.md#release-2026122601)
 
 ## What this branch adds
 

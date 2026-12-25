@@ -15,7 +15,7 @@
 - 系统字号调大时，设置、灵动岛和语音面板不再挤或被切掉。
 - 以上都有自动测试，真机还没验证。
 
-下载链接出包后补上 · [更新记录](etax/README.md#release-2026122601)
+[下载签名 APK：PANG-3.3.5-2026122601.apk](https://github.com/Lmin2419/eta-background/actions/runs/51835140753) · [更新记录](etax/README.md#release-2026122601)
 
 ## 我们新增与改进的功能
 
