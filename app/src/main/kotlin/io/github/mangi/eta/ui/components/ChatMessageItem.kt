@@ -471,7 +471,7 @@ private fun UserMessageBubble(
         .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) } else Modifier)
         .padding(horizontal = if (assistantOverlay) 16.dp else 20.dp, vertical = if (assistantOverlay) 4.dp else 0.dp)) {
         Column(Modifier.align(if (article) Alignment.CenterStart else Alignment.CenterEnd)
-            .widthIn(max = if (article) maxWidth else maxWidth * 0.85f)
+            .widthIn(max = if (article) maxWidth else maxWidth * 0.8f)
             .then(if (article) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
             if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
@@ -734,6 +734,7 @@ private fun AgentMessageBlock(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     var menu by remember(message.id) { mutableStateOf(false) }
+    var historyActions by remember(message.id) { mutableStateOf(false) }
     var selectingText by remember(message.id) { mutableStateOf(false) }
     val export = LocalChatHomeShortcuts.current.onExportConversation
     var copied by remember(message.id) { mutableStateOf(false) }
@@ -781,7 +782,8 @@ private fun AgentMessageBlock(
             .selectionHighlight(isSelected)
             .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) }
                 else Modifier.combinedClickable(enabled = showMessageActions && messageActionsEnabled && revealComplete,
-                    onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } }))
+                    onClick = { if (!showCopyAction) historyActions = !historyActions },
+                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } }))
             .padding(
                 horizontal = if (assistantOverlay) 16.dp else 20.dp,
                 vertical = if (assistantOverlay) 8.dp else 0.dp,
@@ -858,7 +860,7 @@ private fun AgentMessageBlock(
 
         // 回答显现完成后才出现操作行；淡入展开避免贴底滚动时整页突然跳动一行高度。
         AnimatedVisibility(
-            visible = (showCopyAction || showBranchButton) &&
+            visible = (showCopyAction || showBranchButton || historyActions) &&
                 !message.isStreaming &&
                 message.content.isNotBlank() &&
                 revealComplete,
@@ -874,11 +876,11 @@ private fun AgentMessageBlock(
                         clipboardManager.setText(AnnotatedString(message.content)); copied = true
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     }, tint = if (copied) EtaTheme.colors.textPrimary else null)
-                // 更早的回复只有复制和分支；重答、朗读、更多只放在最新一条回复下，长会话不挂满一排图标。
-                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
+                // 更早的回复轻点展开操作。电脑会话保留常驻的分支按钮。
+                if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
                 if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
                 if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
-                if (showMessageActions && showCopyAction) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
+                if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
                 // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
                 val recheck = LocalRecheckAction.current
                 val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }

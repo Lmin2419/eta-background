@@ -106,9 +106,9 @@ internal fun LazyMarkdownContent(
     val density = LocalDensity.current
     androidx.compose.foundation.lazy.LazyColumn(modifier = modifier, contentPadding = contentPadding) {
         document.blocks.forEachIndexed { index, block ->
-            val gap = markdownBlockGap(document.blocks.getOrNull(index - 1), block, style.tone)
+            val gap = density.readingGap(document.blocks.getOrNull(index - 1), block, style.tone)
             item(key = block.offset) {
-                if (gap.value > 0f) Spacer(Modifier.height(with(density) { gap.toDp() }))
+                if (gap > 0.dp) Spacer(Modifier.height(gap))
                 MarkdownBlockView(block, scope)
             }
         }
@@ -140,11 +140,11 @@ private fun MarkdownBlockColumn(
             key(block.offset) {
                 val previous = blocks.getOrNull(index - 1)
                 val gap = if (compact) {
-                    markdownCompactGap(previous, scope.style.tone)
+                    with(density) { markdownCompactGap(previous, scope.style.tone).toDp() }
                 } else {
-                    markdownBlockGap(previous, block, scope.style.tone)
+                    density.readingGap(previous, block, scope.style.tone)
                 }
-                if (gap.value > 0f) Spacer(Modifier.height(with(density) { gap.toDp() }))
+                if (gap > 0.dp) Spacer(Modifier.height(gap))
                 MarkdownBlockView(block, scope)
             }
         }
@@ -181,7 +181,7 @@ private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) 
         is MarkdownRule -> Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp)
+                .padding(vertical = 6.dp)
                 .height(0.5.dp)
                 .background(scope.style.dividerColor),
         )
@@ -345,7 +345,7 @@ private fun MarkdownQuoteBlock(block: MarkdownQuote, scope: MarkdownRenderScope)
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind {
-                val width = 3.dp.toPx()
+                val width = 2.dp.toPx()
                 drawLine(
                     color = barColor,
                     start = Offset(width / 2, width / 2),
@@ -354,7 +354,7 @@ private fun MarkdownQuoteBlock(block: MarkdownQuote, scope: MarkdownRenderScope)
                     cap = StrokeCap.Round,
                 )
             }
-            .padding(start = 14.dp),
+            .padding(start = 16.dp),
     )
 }
 
@@ -425,13 +425,14 @@ private fun MarkdownListBlock(block: MarkdownList, scope: MarkdownRenderScope) {
     val depth = LocalListDepth.current
     val answer = scope.style.tone == MarkdownTone.Answer
     val itemGap = when {
-        block.loose -> if (answer) 10.dp else 8.dp
-        else -> if (answer) 4.dp else 2.dp
+        answer -> 6.dp
+        block.loose -> 8.dp
+        else -> 2.dp
     }
     // 序号按本列表最长的数字预留宽度，各项正文左边缘对齐。
     val markerWidth = if (block.ordered) {
         val digits = (block.items.lastOrNull()?.number ?: 1).toString().length
-        (digits * 9 + 8).dp
+        with(LocalDensity.current) { scope.style.body.fontSize.toDp() * (.62f * digits) + 8.dp }
     } else {
         14.dp
     }

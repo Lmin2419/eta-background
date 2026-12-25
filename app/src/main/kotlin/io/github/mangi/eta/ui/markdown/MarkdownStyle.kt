@@ -66,7 +66,7 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
         val body = (if (answer) bodyOverride ?: type.body else type.subhead.copy(lineHeight = THINKING_LINE_HEIGHT_SP.sp)).copy(color = textColor)
         MarkdownStyle(
             tone = tone, body = body,
-            headings = if (answer) listOf(type.markdownH1, type.markdownH2, type.markdownH3, body.copy(fontWeight = FontWeight.SemiBold))
+            headings = if (answer) listOf(type.title1.copy(fontWeight = FontWeight.SemiBold), type.markdownH1, type.markdownH3, body.copy(fontWeight = FontWeight.Medium))
                 .map { it.copy(color = textColor) } else listOf(body.copy(fontSize = EtaTypography.subhead.fontSize, fontWeight = FontWeight.SemiBold)),
             code = type.mono.copy(color = textColor, fontSize = if (answer) type.mono.fontSize else type.caption.fontSize, lineHeight = if (answer) type.mono.lineHeight else type.caption.lineHeight),
             table = type.footnote.copy(color = textColor), textColor = textColor,
