@@ -28,8 +28,18 @@ internal object ConversationLongImage {
     fun project(messages: List<AgentChatMessageUi>, selected: Set<String>): List<Block> =
         messages.asSequence().filter { it.id in selected }.mapNotNull {
             when (it) {
-                is UserMessageUi -> Block(Speaker.USER,
-                    AgentFileReferencePromptCodec.parse(it.content).request, it.images.size)
+                is UserMessageUi -> {
+                    val parsed = AgentFileReferencePromptCodec.parse(it.content)
+                    // Malformed internal envelopes are returned verbatim by the shared codec.
+                    // Do not export their potentially private metadata; a normal user's text
+                    // that merely mentions the reserved phrase is not an envelope.
+                    val reservedHeader = "# Files mentioned by the user:"
+                    val hasReservedHeader = it.content == reservedHeader ||
+                        it.content.startsWith("$reservedHeader\n") ||
+                        it.content.startsWith("$reservedHeader\r")
+                    if (hasReservedHeader && parsed.references.isEmpty()) null
+                    else Block(Speaker.USER, parsed.request, it.images.size)
+                }
                 is AgentMessageUi -> if (it.isStreaming) null else Block(Speaker.ASSISTANT, it.content, it.images.size)
                 else -> null
             }

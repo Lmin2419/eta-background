@@ -41,6 +41,27 @@ class ConversationLongImage39Test {
         assertFalse(blocks.toString().contains("private"))
     }
 
+    @Test fun damagedInternalAttachmentEnvelopeIsOmittedButOrdinaryTextSurvives() {
+        val valid = AgentFileReferencePromptCodec.format("Summarize", listOf(
+            AgentFileReference("fixture.txt", "/fixture/private.txt", AgentFileReferenceKind.File),
+        ))
+        val damaged = valid.replace("## My request:", "## damaged request:")
+        assertTrue(AgentFileReferencePromptCodec.parse(damaged).references.isEmpty())
+        val wrongPrefix = valid.replaceFirst("\n\n", "\n")
+        assertTrue(AgentFileReferencePromptCodec.parse(wrongPrefix).references.isEmpty())
+        val ordinary = "I wrote # Files mentioned by the user: in my notes."
+        val ordinaryPrefix = "# Files mentioned by the user: example prose"
+        val blocks = ConversationLongImage.project(listOf(
+            UserMessageUi("bad", damaged),
+            UserMessageUi("wrong-prefix", wrongPrefix, images = listOf("synthetic_image")),
+            UserMessageUi("ordinary", ordinary),
+            UserMessageUi("ordinary-prefix", ordinaryPrefix),
+            UserMessageUi("valid", valid),
+        ), setOf("bad", "wrong-prefix", "ordinary", "ordinary-prefix", "valid"))
+        assertEquals(listOf(ordinary, ordinaryPrefix, "Summarize"), blocks.map { it.text })
+        assertFalse(blocks.toString().contains("/fixture/"))
+    }
+
     @Test fun pageLimitsAndRealNativeRendering() {
         val messages = listOf(
             ConversationLongImage.Block(ConversationLongImage.Speaker.USER, "请解释一下这个表格"),
