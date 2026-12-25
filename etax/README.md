@@ -98,7 +98,7 @@
 
 **还没做好**：从最近任务点回正在后台跑的应用，接管仍然失败（云端安卓 16 模拟器上能复现）；复盘画面的马赛克很粗，只能看个大概。
 
-测试：4415 条单测 4409 条通过、6 条跳过，Lint 和 DSH 五个版本的检查通过（[run 51798105886](https://github.com/Lmin2419/eta-background/actions/runs/51798105886)）；页面巡检三组里两组通过，另一组被下载限流挡住，在重跑；真机没有验证。[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/runs/51798097289)，SHA-256 `9c0778ef28325bb33fb0f7fce1055ac9412becddc23d9e2c175c06c21779b6ab`。
+测试：4415 条单测 4409 条通过、6 条跳过，巡检、Lint 和 DSH 五个版本的检查都通过（[run 51798105886](https://github.com/Lmin2419/eta-background/actions/runs/51798105886)，其中一组巡检被下载限流挡住，重跑后通过）；真机没有验证。[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/runs/51798097289)，SHA-256 `9c0778ef28325bb33fb0f7fce1055ac9412becddc23d9e2c175c06c21779b6ab`。
 
 <a id="release-2026122501"></a>
 
