@@ -11,8 +11,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -207,15 +208,17 @@ internal fun EtaVoicePanel(
     val exitFinished by rememberUpdatedState(onExitFinished)
     val handoff = remember { Animatable(0f) }
     val exitOffsetPx = with(density) { if (motion.reduceMotion || handoffRunning) 0f else 40.dp.toPx() }
-    LaunchedEffect(handoffRunning) {
-        handoff.animateTo(if (handoffRunning) 1f else 0f, tween(motion.medium, easing = motion.standard))
+    LaunchedEffect(handoffRunning, motion.reduceMotion) {
+        val target = if (handoffRunning) 1f else 0f
+        if (motion.reduceMotion) handoff.snapTo(target)
+        else handoff.animateTo(target, tween(motion.medium, easing = motion.standard))
     }
     LaunchedEffect(exitRequested, handoffRunning) {
         if (exitRequested) {
             keyboard?.hide()
             // 主会话通知 ready 且铺满屏幕后才交接。早到的 ready 不能把面板截在半路。
             if (handoffRunning) snapshotFlow { handoff.value }.first { it == 1f }
-            exitProgress.animateTo(0f, tween(if (handoffRunning) motion.micro else motion.exitDuration(motion.long),
+            exitProgress.animateTo(0f, tween(if (handoffRunning) motion.voiceHandoffExit else motion.exitDuration(motion.long),
                 easing = motion.accelerate))
             exitFinished()
         }
@@ -356,7 +359,7 @@ internal fun EtaVoicePanel(
 }
 
 @Composable
-private fun BoxScope.AssistantPanel(
+private fun BoxWithConstraintsScope.AssistantPanel(
     state: EtaVoiceUiState,
     speechLevel: () -> Float,
     transcriptInk: () -> Float,
@@ -670,12 +673,15 @@ private fun BoxScope.AssistantPanel(
         }
     }
 
+    // 浮层消息内边距 16dp，对话页 20dp。消息列表每边只需外留 4dp，
+    // 从首帧就按对话页的行宽居中排版。卡片仍留 12dp，展开只改变底板和高度。
+    val messageWidth = (minOf(maxWidth, PANEL_MAX_WIDTH) - 8.dp).coerceAtLeast(0.dp)
     val sheetShape = EtaTheme.shapes.radiusXl
     val colors = EtaTheme.colors
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .widthIn(max = 640.dp).fillMaxWidth()
+            .widthIn(max = PANEL_MAX_WIDTH).fillMaxWidth()
             .onSizeChanged { onPanelMeasured(it.height) }
             // IME 已由系统逐帧插值；布局阶段直接消费，避免组合阶段旧值或二次动画造成追赶。
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
@@ -712,7 +718,7 @@ private fun BoxScope.AssistantPanel(
                 },
             )
             if (hasMessages) {
-                VoiceMessages(state, speech.active, listState, onSuggestionClick, Modifier.weight(1f))
+                VoiceMessages(state, speech.active, listState, onSuggestionClick, Modifier.weight(1f).requiredWidth(messageWidth))
                 LaunchedEffect(listState) {
                     snapshotFlow { listState.isScrollInProgress }.collect { dragging ->
                         if (!dragging) keepBottomAnchored = !listState.canScrollForward
@@ -749,6 +755,7 @@ private fun BoxScope.AssistantPanel(
 
 /** 有对话时面板顶上那一行的高度。 */
 private val HEADER_HEIGHT = 48.dp
+private val PANEL_MAX_WIDTH = 640.dp
 
 /** 顶上一行：中间把手，右边打开完整对话。往上拉把手和点右边是同一件事。 */
 @Composable
