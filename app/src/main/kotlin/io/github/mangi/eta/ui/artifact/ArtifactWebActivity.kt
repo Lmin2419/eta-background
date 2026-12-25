@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.*
 import android.widget.*
+import androidx.core.net.toUri
 import io.github.mangi.eta.R
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -123,7 +124,7 @@ internal class ArtifactWebActivity : Activity() {
                 if (request.isForMainFrame && CardPolicy.external(url, request.hasGesture())) {
                     AlertDialog.Builder(this@ArtifactWebActivity).setTitle(R.string.artifact_leave).setMessage(url)
                         .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->
-                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)) }
                         }.show()
                 }
                 return true
