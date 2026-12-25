@@ -9,14 +9,14 @@ import androidx.compose.ui.graphics.Color
  * 图形和底色的对比度都在 4.5 以上（[EtaHueTest]）。
  */
 enum class EtaHue(private val lightSoft: Long, private val lightInk: Long, private val darkSoft: Long, private val darkInk: Long) {
-    Coral(0xFFF9E8E1, 0xFFA94A29, 0xFF3A2720, 0xFFF0A587),
-    Amber(0xFFF7EDD8, 0xFF85560A, 0xFF362B17, 0xFFE3B566),
-    Green(0xFFE2F0E6, 0xFF2B6C40, 0xFF1F3325, 0xFF86CB9A),
-    Teal(0xFFDEEFEE, 0xFF1D6967, 0xFF1B3332, 0xFF7CC7C4),
-    Blue(0xFFE3ECF8, 0xFF2D5B9F, 0xFF202E42, 0xFF93B7EC),
-    Violet(0xFFECE7F7, 0xFF6046A5, 0xFF302944, 0xFFBBA6F0),
-    Rose(0xFFF8E5EC, 0xFF9F3861, 0xFF3F2630, 0xFFED9DBA),
-    Slate(0xFFEAE9E5, 0xFF52514C, 0xFF32312E, 0xFFBDBBB5),
+    Coral(0xFFF9E8E1, 0xFFA94A29, 0xFF402D26, 0xFFF0A587),
+    Amber(0xFFF7EDD8, 0xFF85560A, 0xFF3B301C, 0xFFE3B566),
+    Green(0xFFE2F0E6, 0xFF2B6C40, 0xFF223628, 0xFF86CB9A),
+    Teal(0xFFDEEFEE, 0xFF1D6967, 0xFF1E3635, 0xFF7CC7C4),
+    Blue(0xFFE3ECF8, 0xFF2D5B9F, 0xFF243246, 0xFF93B7EC),
+    Violet(0xFFECE7F7, 0xFF6046A5, 0xFF352E49, 0xFFBBA6F0),
+    Rose(0xFFF8E5EC, 0xFF9F3861, 0xFF432A34, 0xFFED9DBA),
+    Slate(0xFFEAE9E5, 0xFF52514C, 0xFF33322F, 0xFFBDBBB5),
     ;
 
     fun soft(dark: Boolean): Color = Color(if (dark) darkSoft else lightSoft)

@@ -44,12 +44,14 @@ data class EtaColors(
     /** 你发的消息气泡：和圆钮、选中行同一档暖灰（34 号第 3 节；原来的浅蓝灰在暖色页面里显得跳）。 */
     val userBubble: Color = surfaceSunken,
 ) {
+    internal val mediaShade: Color get() = if (isDark && !increasedContrast) Color.Black.copy(alpha = .12f) else Color.Transparent
+    internal val barButtonFill: Color get() = if (isDark) surfaceRaised else surfaceSunken
     val groupedPageBackground: Color get() = groupedCanvas
     /** 开关打开：和「完成」同一枚绿（34 号第 4 节），比系统默认的亮绿安静。 */
     val switchOn: Color get() = success
     val attentionText: Color get() = if (isDark) attention else Color(0xFF1F56B8)
     val successText: Color get() = if (isDark) success else Color(0xFF157A40)
-    val dangerText: Color get() = danger
+    val dangerText: Color get() = if (isDark) Color(0xFFFFADA7) else danger
     val statusGlyph: Color get() = if (isDark) Color(0xFF15161A) else Color.White
     val running: Color get() = brand
     val runningSoft: Color get() = accentSoft
@@ -59,7 +61,10 @@ data class EtaColors(
     val toastForeground: Color get() = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F3)
     /** 提示条上的按钮字：跟着主色走（浅色主题里提示条是深底，用浅一档；深色主题反过来）。 */
     val toastAction: Color get() = brand.withHslLightness(if (isDark) 0.30f else 0.80f)
-    val shadow: Color get() = Color(0xFF1A1612)
+    val shadow: Color get() = Color(0xFF33251A)
+    internal val shadowNear: Color get() = shadow.copy(alpha = .10f)
+    internal val shadowFar: Color get() = shadow.copy(alpha = .09f)
+    internal val surfaceEdge: Color get() = textPrimary.copy(alpha = if (isDark) .065f else .075f)
     /** 围着摄像头的灵动岛：和摄像头孔一样的纯黑，深浅色都不变，才能和孔连成一片。 */
     val island: Color get() = Color.Black
     val tileBlue: Color get() = Color(0xFF3B82F6)
@@ -78,10 +83,10 @@ data class EtaColors(
     fun tileBackground(@Suppress("UNUSED_PARAMETER") color: Color): Color = surfaceSunken
 
     /**
-     * 搜索框和分段控件轨道的填充：主文字色 6%（深色 12%），半透明，叠在白底和外框暖灰底上都看得出形状。
+     * 搜索框和分段控件轨道的填充：主文字色 6%（深色 9%），半透明，叠在白底和外框暖灰底上都看得出形状。
      * surfaceSunken（#F0EFEC）和外框底（#F3F2EF）太近，放在外框底上会消失，所以这里不用它。
      */
-    val controlFill: Color get() = if (isDark) Color(0x1FF2F1EE) else Color(0x0F1A1A19)
+    val controlFill: Color get() = if (isDark) Color(0x17F2F1EE) else Color(0x0F1A1A19)
 
     /**
      * 图标只保留三种颜色：焦糖（默认）、绿色（与「正常/完成」相关）、石板灰（系统/次要）。
@@ -119,8 +124,8 @@ fun lightEtaColors() = EtaColors(
     canvas = Color.White, groupedCanvas = Color(0xFFF3F2EF), surface = Color.White,
     surfaceRaised = Color.White, surfaceSunken = Color(0xFFF0EFEC),
     outline = Color(0xFFE9E8E4), outlineStrong = Color(0xFFD6D4CF),
-    textPrimary = Color(0xFF1A1A19), textSecondary = Color(0xFF6B6A66), textTertiary = Color(0xFF6E6C67),
-    // 弱文字 #6E6C67：设计稿的 #A3A29D 在填充底上只有约 2.4，看不清；那个值只给禁用态（textQuiet）。
+    textPrimary = Color(0xFF1A1A19), textSecondary = Color(0xFF555450), textTertiary = Color(0xFF605F5C),
+    // 弱文字在分组底叠加输入框填充或按压色后仍需可读。
     scrim = Color.Black.copy(alpha = 0.20f), pressed = Color.Black.copy(alpha = 0.06f),
     // 主色（主题色，可在「配色」里换）：文字可读的深珊瑚；「柔和主色」是中性填充，选中行不泛橘。
     accent = Color(0xFFAD4F2C), onAccent = Color.White,
@@ -136,10 +141,10 @@ fun lightEtaColors() = EtaColors(
 fun darkEtaColors() = EtaColors(
     isDark = true,
     // 深色单独调过，不是浅色反过来：外框、内容、卡片、浮层逐级提亮，凹槽降到内容底以下。
-    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF252422),
+    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF282725),
     surfaceRaised = Color(0xFF333230), surfaceSunken = Color(0xFF1B1A19),
     outline = Color(0xFF34332F), outlineStrong = Color(0xFF46443F),
-    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFBCB9B2), textTertiary = Color(0xFFA6A49F),
+    textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFCDCAC4), textTertiary = Color(0xFFBAB7B1),
     scrim = Color.Black.copy(alpha = 0.40f), pressed = Color.White.copy(alpha = 0.08f),
     accent = Color(0xFFE38D6F), onAccent = Color(0xFF2A1208),
     accentSoft = Color(0xFF2B2A28), onAccentSoft = Color(0xFFF2F1EE),

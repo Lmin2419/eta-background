@@ -27,9 +27,9 @@ internal fun EtaCard(
     colors: CardColors = CardDefaults.defaultColors(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalSquircleEnabled provides EtaCouiSupport.shaders) {
+    CompositionLocalProvider(LocalSquircleEnabled provides false) {
         Card(
-            modifier = modifier,
+            modifier = modifier.etaElevation(EtaElevation.E1, EtaTheme.shapes.radiusLg),
             cornerRadius = EtaCardDefaults.CornerRadius,
             insideMargin = insideMargin,
             colors = colors,

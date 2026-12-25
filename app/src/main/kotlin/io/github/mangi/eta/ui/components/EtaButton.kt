@@ -1,7 +1,5 @@
 package io.github.mangi.eta.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
@@ -55,23 +53,26 @@ internal fun EtaButton(
         EtaButtonKind.Destructive -> Color.Transparent to palette.dangerText
     }
     val container = colors?.let { if (enabled) it.color else it.disabledColor }
-        ?: background.copy(alpha = background.alpha * if (enabled) 1f else 0.38f)
+        ?: if (enabled || kind == EtaButtonKind.Ghost || kind == EtaButtonKind.Destructive) background
+        else palette.controlFill
     val contentColor = colors?.let { if (enabled) it.textColor else it.disabledTextColor }
-        ?: foreground.copy(alpha = if (enabled) 1f else 0.38f)
+        ?: if (enabled) foreground else palette.textTertiary
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(cornerRadius)
     val small = size == EtaButtonSize.Small
     val height = if (small && minHeight == EtaControlDefaults.ButtonMinHeight) 34.dp else minHeight
     val padding = if (small && insideMargin == EtaControlDefaults.ButtonPadding) PaddingValues(horizontal = 12.dp, vertical = 6.dp) else insideMargin
-    val pressedColor = palette.pressed
+    val pressedColor = if (kind == EtaButtonKind.Primary) palette.onPrimaryButton.copy(alpha = .14f) else palette.pressed
     Box(
-        modifier.graphicsLayer { alpha = if (pressed && enabled) 0.70f else 1f }
-            .heightIn(min = height).widthIn(min = minWidth)
+        modifier.heightIn(min = height).widthIn(min = minWidth)
             .clip(shape).background(container)
             .clickable(enabled = enabled && !loading, role = Role.Button,
                 interactionSource = source, indication = indication, onClick = onClick)
-            .drawWithContent { drawContent(); if (pressed && enabled) drawRect(pressedColor) }
+            .drawWithContent {
+                if (pressed && enabled && !loading) drawRect(pressedColor)
+                drawContent()
+            }
             .padding(padding),
         contentAlignment = Alignment.Center,
         propagateMinConstraints = false,

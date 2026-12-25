@@ -15,6 +15,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.mangi.eta.ui.theme.etaMediaShade
+import io.github.mangi.eta.ui.theme.EtaTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -117,7 +119,7 @@ internal fun CharacterAvatar(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.matchParentSize().etaMediaShade(),
             )
         } else {
             CharacterMonogram(name = name, size = size, modifier = Modifier.matchParentSize())
@@ -128,12 +130,12 @@ internal fun CharacterAvatar(
 @Composable
 internal fun CharacterMonogram(name: String, size: Dp, modifier: Modifier = Modifier.size(size)) {
     Box(
-        modifier = modifier.background(monogramColor(name)),
+        modifier = modifier.background(monogramColor(name)).background(EtaTheme.colors.mediaShade),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = name.trim().firstOrNull()?.uppercase() ?: "?",
-            color = Color.White,
+            color = if (EtaTheme.colors.isDark) EtaTheme.colors.textPrimary else EtaTheme.colors.onPrimaryButton,
             fontWeight = FontWeight.Medium,
             fontSize = (size.value * 0.42f).sp,
         )

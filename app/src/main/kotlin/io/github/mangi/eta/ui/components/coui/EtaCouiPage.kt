@@ -45,7 +45,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import io.github.mangi.eta.ui.components.etaBarFog
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
@@ -129,8 +129,6 @@ internal fun EtaCouiScaffold(
     }
     val capture = glassActive || demand?.isActive == true
     if (demand != null) SideEffect { demand.setDelegateAttached(capture) }
-    val surface = containerColor
-    val bandBrush = remember(surface) { GlassTopAppBarDefaults.bandBrush(surface) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = if (inWindow) Color.Transparent else containerColor,
@@ -140,7 +138,7 @@ internal fun EtaCouiScaffold(
             top.yukonga.miuix.kmp.theme.MiuixTheme(colors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme,
                 textStyles = styles.copy(title1 = EtaTheme.type.largeTitle, main = styles.main.copy(fontFamily = io.github.mangi.eta.ui.theme.EtaFixedWeight.SemiBold))) {
             GlassTopAppBar(
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.etaBarFog(containerColor, top = true) { glassActive }.semantics { heading() },
                 // 苹果的大标题和卡片左边对齐（离屏幕边 16）。Miuix 把大标题固定内缩 26 且不开放参数：
                 // 这里把顶栏内容层左右各放宽 10，再把返回钮、右侧按钮各往里推 10，按钮仍在原位，
                 // 大标题落到 16；收起后的小标题居中，两边对称放宽不影响。
@@ -161,7 +159,7 @@ internal fun EtaCouiScaffold(
                 progressiveBlur = pageBackdrop != null,
                 backdrop = if (glassActive) pageBackdrop else null,
                 scrollBehavior = behavior,
-                bandBrush = bandBrush,
+                backgroundAlpha = { 0f },
                 defaultWindowInsetsPadding = !inWindow,
                 // 放在主页标签里时（16 号方案）没有上一页，不显示返回键。
                 navigationIcon = {

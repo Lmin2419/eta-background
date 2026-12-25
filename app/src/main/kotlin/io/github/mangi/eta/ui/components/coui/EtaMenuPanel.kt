@@ -3,7 +3,6 @@ package io.github.mangi.eta.ui.components.coui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
+import io.github.mangi.eta.ui.theme.EtaElevation
+import io.github.mangi.eta.ui.theme.etaElevation
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import io.github.mangi.eta.ui.components.EtaOverlayBackHandler
 import io.github.mangi.eta.ui.components.glass.EtaGlassTokens
-import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlin.math.max
 import kotlin.math.min
@@ -119,7 +118,7 @@ internal fun EtaMenuPanel(
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInWindow().round() }
-            .drawBehind { if (dim) drawRect(colors.scrim.copy(alpha = 1f), alpha = EtaMotion.ScrimAlpha * fraction()) }
+            .drawBehind { if (dim) drawRect(colors.scrim.modalScrim(fraction())) }
             // 收起动画期间不再拦触摸，点按直接落到背后的页面。
             .then(if (show && replay == null) Modifier.pointerInput(Unit) { detectTapGestures { dismiss() } } else Modifier),
     ) {
@@ -134,11 +133,8 @@ internal fun EtaMenuPanel(
                 }
                     // 阴影画在这圈留白里：半透明的图层会按自己的大小裁一刀，不留就在淡入时看到阴影被切掉。
                     .padding(EtaGlassTokens.MenuShadowRoom)
-                    .shadow(16.dp, shape, clip = false,
-                        ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.6f else 0.18f),
-                        spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.6f else 0.22f))
+                    .etaElevation(EtaElevation.E2, shape)
                     .background(colors.surfaceRaised, shape)
-                    .border(1.dp, colors.outlineStrong, shape)
                     .clip(shape)
                     .testTag(ETA_MENU_TAG)
                     .semantics { isTraversalGroup = true }

@@ -75,8 +75,11 @@ internal fun EtaSegmented(
                     role = Role.Tab, onClick = { onSelectedIndexChange(index) }).padding(horizontal = 8.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center) {
                     Text(label, style = EtaTheme.type.subhead.copy(fontWeight = FontWeight.Medium),
-                        color = (if (index == selectedIndex) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary)
-                            .copy(alpha = if (enabled) 1f else 0.38f))
+                        color = when {
+                            !enabled -> EtaTheme.colors.textTertiary
+                            index == selectedIndex -> EtaTheme.colors.textPrimary
+                            else -> EtaTheme.colors.textSecondary
+                        })
                 }
             }
         }) { measurables, constraints ->
