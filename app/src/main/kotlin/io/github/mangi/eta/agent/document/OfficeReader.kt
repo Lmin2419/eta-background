@@ -63,7 +63,11 @@ internal class OfficeReader private constructor(private val archive: ZipFile) {
         xml("word/document.xml") { parser, event ->
             when {
                 event == XmlPullParser.START_TAG -> when (parser.name) {
-                    "p" -> { paragraph++; emit("¶$paragraph ") }
+                    "p" -> {
+                        paragraph++
+                        if (paragraph > sel.page) emit("\n")
+                        emit("¶$paragraph ")
+                    }
                     "pStyle" -> if (parser.attr("val")?.startsWith("Heading", true) == true) heading = StringBuilder()
                     "t" -> inside = true
                     "br", "cr" -> emit("\n")
@@ -72,7 +76,6 @@ internal class OfficeReader private constructor(private val archive: ZipFile) {
                 event == XmlPullParser.END_TAG && parser.name == "p" -> {
                     if (heading != null && headings.size < 24) headings += "$paragraph $heading"
                     heading = null
-                    emit("\n")
                 }
                 event == XmlPullParser.END_TAG && parser.name == "t" -> inside = false
                 event.isText() && inside -> emit(parser.text)
