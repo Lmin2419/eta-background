@@ -19,4 +19,6 @@
         <item quantity="other">%1$d shared items · Review in chat</item>
     </plurals>
     <string name="ask_continue">Open draft</string>
+    <string name="ask_unreadable">Some shared items could not be opened. Share them again from the original app.</string>
+    <string name="ask_open_error">Could not open this conversation. Try again.</string>
 </resources>
