@@ -78,8 +78,12 @@ internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, keys: Modif
         lines = maxLines
         submit = send
     }
+    val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
     Spacer(Modifier.fillMaxWidth().layout { measurable, constraints ->
-        val child = measurable.measure(constraints.copy(minHeight = height.coerceIn(constraints.minHeight, constraints.maxHeight)))
+        // Spacer reports zero intrinsic height unless the height is fixed. The coordinates
+        // must describe the actual field even when its first size callback has not arrived yet.
+        val h = maxOf(touch.roundToPx(), height).coerceIn(constraints.minHeight, constraints.maxHeight)
+        val child = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
         layout(child.width, child.height) { child.place(0, 0) }
     }.onGloballyPositioned {
         bounds = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat()))
@@ -164,7 +168,10 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     card.place((rect.left - root.value.x).roundToInt(), (rect.top - root.value.y).roundToInt())
                 }
-            }.graphicsLayer { alpha = 1f - trip.move.value * trip.move.value }.composerCard())
+            }.graphicsLayer {
+                // Keep suggestion labels covered while the real field crosses their row.
+                alpha = ((1f - trip.move.value) / .035f).coerceIn(0f, 1f)
+            }.composerCard())
         }
         val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
         BasicTextField(
