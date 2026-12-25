@@ -23,7 +23,9 @@ internal object ArtifactHistory {
         if (first !in start + 4..start + 15) return null
         val end = content.indexOf(marker, first)
         if (end <= first || content[end - 1] != '\n' || content.indexOf(marker, end + 3) >= 0) return null
-        return Artifact.read(content.substring(start + 3, first), content.substring(first + 1, end), false)
+        // Match MarkdownDocumentBuilder.codeFence: only the newline before the closing fence belongs to it.
+        val body = content.substring(first + 1, end).removeSuffix("\n").removeSuffix("\r")
+        return Artifact.read(content.substring(start + 3, first), body, false)
     }
 
     fun groups(messages: List<AgentChatMessageUi>): Map<String, Revisions> {

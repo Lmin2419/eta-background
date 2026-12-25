@@ -13,7 +13,6 @@ internal data class Artifact(val type: ArtifactType, val body: String, val title
         private val html = Regex("""^\s*(?:<!doctype\s+html\s*>\s*)?<html(?:\s|>)""", RegexOption.IGNORE_CASE)
         fun read(language: String?, body: String, streaming: Boolean): Artifact? {
             if (body.isBlank() || body.length > 320_000) return null
-            val value = body.trim()
             val type = when (language?.trim()?.lowercase()) {
                 "html", "htm" -> ArtifactType.HTML
                 "svg" -> ArtifactType.SVG
@@ -21,6 +20,8 @@ internal data class Artifact(val type: ArtifactType, val body: String, val title
                 "chart" -> ArtifactType.CHART
                 else -> return null
             }
+            // A tab can represent an empty outer cell. Only skip empty lines when sampling a table.
+            val value = if (type == ArtifactType.CSV) body.trim('\r', '\n') else body.trim()
             val ready = when (type) {
                 ArtifactType.HTML -> html.containsMatchIn(value) && value.endsWith("</html>", true)
                 ArtifactType.SVG -> value.startsWith("<svg", true) && value.getOrNull(4) in listOf(' ', '>', '\n', '\t') &&
@@ -31,7 +32,7 @@ internal data class Artifact(val type: ArtifactType, val body: String, val title
             if (!ready && !streaming) return null
             val title = if (type == ArtifactType.CHART) Chart.parse(value, "")?.title.orEmpty() else if (type == ArtifactType.CSV) value.lineSequence().first().take(64)
                 else heading.find(value)?.groupValues?.get(1).orEmpty().trim().take(64)
-            return Artifact(type, value, title, ready)
+            return Artifact(type, if (type == ArtifactType.CSV) body else value, title, ready)
         }
     }
 }

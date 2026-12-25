@@ -26,9 +26,13 @@ internal data class ExportKind(val mime: String, val extension: String)
 internal fun Artifact.exportKind(): ExportKind = when (type) {
     ArtifactType.CHART -> ExportKind("image/png", "png")
     ArtifactType.SVG -> ExportKind("image/svg+xml", "svg")
-    ArtifactType.CSV -> if ('\t' in body.substringBefore('\n')) ExportKind("text/tab-separated-values", "tsv")
+    ArtifactType.CSV -> if ('\t' in body.lineSequence().firstOrNull { it.isNotEmpty() }.orEmpty()) ExportKind("text/tab-separated-values", "tsv")
         else ExportKind("text/csv", "csv")
     ArtifactType.HTML -> ExportKind("text/html", "html")
+}
+
+internal fun Artifact.writeSource(stream: OutputStream) {
+    stream.write(body.toByteArray(Charsets.UTF_8))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -53,7 +57,7 @@ internal fun ExportActions(item: Artifact, layer: GraphicsLayer? = null) {
                 val share = withContext(Dispatchers.IO) {
                     fun export(stream: OutputStream) = stream.use {
                         if (bitmap != null) check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
-                        else it.write(item.body.toByteArray(Charsets.UTF_8))
+                        else item.writeSource(it)
                     }
                     if (to != null) {
                         export(checkNotNull(context.contentResolver.openOutputStream(to, "wt")))
