@@ -20,6 +20,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val short: Int get() = duration(180)
     val medium: Int get() = duration(260)
     val long: Int get() = duration(380)
+    val themeFade: Int get() = duration(240)
     fun duration(millis: Int): Int = if (reduceMotion) 150 else millis
     fun exitDuration(enterMillis: Int): Int = duration((enterMillis * 0.7f).toInt())
     val standard get() = Standard

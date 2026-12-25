@@ -38,6 +38,7 @@ internal fun EtaDropdownPreference(
     bottomAction: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     useWindow: Boolean = true,
+    onMenuAnchor: ((androidx.compose.ui.geometry.Rect?) -> Unit)? = null,
     onSelectedIndexChange: (Int) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -52,6 +53,11 @@ internal fun EtaDropdownPreference(
     // 与上游设置页一致：选项用 COUI 菜单从这一行展开，当前项打勾。
     val anchor = rememberEtaMenuAnchor()
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val notifyAnchor by androidx.compose.runtime.rememberUpdatedState(onMenuAnchor)
+    if (expanded && available && onMenuAnchor != null) androidx.compose.runtime.DisposableEffect(Unit) {
+        notifyAnchor?.invoke(bounds)
+        onDispose { notifyAnchor?.invoke(null) }
+    }
     @Suppress("UNUSED_VARIABLE") val unusedWindowChoice = useWindow
     EtaPreferenceRow(
         title = title,
