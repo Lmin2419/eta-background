@@ -605,7 +605,7 @@ private fun PaneBottomDock(
 @Composable
 internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, glass: Boolean = true,
     tint: Color? = null, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
-    CircleIconButton(icon, description, onClick, 48.dp, glass, tint, iconSize)
+    CircleIconButton(icon, description, onClick, io.github.mangi.eta.ui.app.hub.homeTouchHeight(), glass, tint, iconSize)
 }
 
 @Composable
