@@ -171,7 +171,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
         }
     }
 
-    // 新建放在顶栏右边的「+」（苹果的写法），不用右下角的浮动大按钮。嵌在「任务」页里时由那一页的顶栏发 [createRequests]。
+    // 空列表从正文新建第一条。有任务时由顶栏发起，嵌入任务页时使用宿主的 createRequests。
     LaunchedEffect(createRequests) { if (createRequests > 0 && canCreate(store)) edit(null) }
     if (embedded) Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().etaPageScroll(), state = listState, contentPadding = PaddingValues(bottom = 24.dp), content = taskContent)
@@ -247,6 +247,7 @@ internal fun canCreate(store: CommonTasksStore) =
 /** 顶栏右边的「+」：新建常用任务。 */
 @Composable
 internal fun CommonTaskCreateAction(store: CommonTasksStore, onCreate: () -> Unit) {
+    if (store.tasks.isEmpty()) return
     io.github.mangi.eta.ui.components.EtaIconButton(onClick = onCreate, enabled = canCreate(store)) {
         Icon(EtaSymbols.Add, stringResource(R.string.common_tasks_create))
     }
