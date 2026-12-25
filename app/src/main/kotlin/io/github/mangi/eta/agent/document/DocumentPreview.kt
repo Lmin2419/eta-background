@@ -185,7 +185,7 @@ private fun DocumentPage(
                 else -> key(selection) {
                     when {
                         content.bitmap != null -> DocumentImage(content.bitmap, stringResource(R.string.doc_source))
-                        table -> TableContent(d, flash.value)
+                        table -> TableContent(d, flash.value, selection.range)
                         else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                             d.text.lines().forEachIndexed { i, line ->
                                 Text(line, Modifier.fillMaxWidth().background(colors.accentSoft.copy(alpha = if (i == 0) flash.value else 0f))
@@ -235,14 +235,15 @@ private fun DocumentImage(bitmap: android.graphics.Bitmap, description: String) 
 }
 
 @Composable
-private fun TableContent(doc: DocumentSlice, flash: Float) {
+private fun TableContent(doc: DocumentSlice, flash: Float, range: String?) {
+    val target = remember(range) { CellWindow.parse(range) }
     val colors = EtaTheme.colors
     val cells = remember(doc) { doc.text.lineSequence().mapNotNull { line ->
         val key = line.substringBefore('=')
         if (key.isEmpty() || '=' !in line) null else runCatching { CellWindow.cell(key) to line.substringAfter('=') }.getOrNull()
     }.toMap() }
-    val columns = remember(cells) { cells.keys.map { it.first }.distinct().sorted() }
-    val rows = remember(cells) { cells.keys.map { it.second }.distinct().sorted() }
+    val columns = remember(cells, target) { (cells.keys.map { it.first } + target.left).distinct().sorted() }
+    val rows = remember(cells, target) { (cells.keys.map { it.second } + target.top).distinct().sorted() }
     Column(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).verticalScroll(rememberScrollState()).padding(12.dp)) {
         (listOf(0) + rows).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Min)) {
@@ -255,7 +256,7 @@ private fun TableContent(doc: DocumentSlice, flash: Float) {
                     }
                     val fill = when {
                         label -> colors.surfaceSunken
-                        column == columns.firstOrNull() && row == rows.firstOrNull() -> colors.accentSoft.copy(alpha = flash)
+                        column == target.left && row == target.top -> colors.accentSoft.copy(alpha = flash)
                         else -> colors.surface
                     }
                     Text(value, Modifier.padding(1.dp).fillMaxHeight().width(if (column == 0) 64.dp else 132.dp)
