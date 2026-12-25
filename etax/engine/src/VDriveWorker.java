@@ -998,6 +998,10 @@ class VDriveWorker implements VDrive.Worker {
                 JSONObject ready = awaitInputReady(inputDisplay, "", req, 1800);
                 if (!ready.optBoolean("ready")) {
                     inputLog("input rejected: " + ready);
+                    if (confirmedCrash(target, inputDisplay)) {
+                        return fail("APP_CRASHED", "目标应用已停止运行，本次输入没有发出")
+                                .put("inputState", ready).put("operationMayHaveRun", false);
+                    }
                     return fail("INPUT_NOT_READY", "目标显示屏尚无可操作窗口，请重新观察或诊断")
                             .put("inputState", ready).put("operationMayHaveRun", false);
                 }
@@ -1176,6 +1180,27 @@ class VDriveWorker implements VDrive.Worker {
                 .put("y", action.optDouble("y", action.optDouble("y1")));
         JSONObject result = proxyA11y(query, 400);
         return result != null && result.optBoolean("ok") ? result : null;
+    }
+
+    /** Only an affirmative platform crash record for our session is evidence. A missing PID, an
+     * unobservable display, and an activity being moved to another screen are not crash records. */
+    private boolean confirmedCrash(Session owner, int did) {
+        if (owner == null || owner != current || did <= 0 || owner.displayId != did ||
+                takenOver || owner.pkg == null || owner.pkg.isEmpty()) return false;
+        try {
+            android.app.ActivityManager am = ctx.getSystemService(android.app.ActivityManager.class);
+            java.util.List<android.app.ActivityManager.ProcessErrorStateInfo> errors =
+                    am == null ? null : am.getProcessesInErrorState();
+            if (errors == null) return false;
+            int uid = ctx.getPackageManager().getApplicationInfo(owner.pkg, 0).uid;
+            for (android.app.ActivityManager.ProcessErrorStateInfo state : errors) {
+                if (state.condition == android.app.ActivityManager.ProcessErrorStateInfo.CRASHED &&
+                        uid == state.uid && owner.pkg.equals(state.processName)) return true;
+            }
+        } catch (RuntimeException | android.content.pm.PackageManager.NameNotFoundException ignored) {
+            // Some platform builds expose only the caller's own errors.
+        }
+        return false;
     }
 
     JSONObject awaitInputReady(int did, String pkg, JSONObject action, long timeoutMs) throws Exception {

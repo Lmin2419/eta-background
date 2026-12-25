@@ -1,0 +1,27 @@
+<resources>
+    <string name="review_keep">Save a screen on failure</string>
+    <string name="review_limits">Local only. Up to 20 tasks, 14 days or 50 MB. Excludes protected apps and password fields.</string>
+    <string name="review_title">Screen steps</string>
+    <string name="review_play">Slow play</string>
+    <string name="review_pause">Pause</string>
+    <string name="review_nochange">The screen stayed the same</string>
+    <string name="review_loop">Stopped to avoid repeating the action</string>
+    <string name="review_private">This step needs your confirmation</string>
+    <string name="review_unsure">Could not identify a unique target</string>
+    <string name="review_done">Step returned</string>
+    <string name="review_loading">The page was still loading</string>
+    <string name="review_interrupt">A new instruction arrived</string>
+    <string name="review_stop">Stopped at this step</string>
+    <string name="review_seek">Scroll to find an item</string>
+    <string name="review_settle">Wait for the page</string>
+    <string name="review_match">Matched a control on the page</string>
+    <string name="review_point">Use a location in the screenshot</string>
+    <string name="review_move">Navigate within the app</string>
+    <string name="review_inspect">Check the current screen</string>
+    <string name="review_export">Export review</string>
+    <string name="review_sensitive">Include saved text and screenshot</string>
+    <string name="review_safe">Positions, labels replaced with codes, actions, time and results. No screenshot. Saved only where you choose.</string>
+    <string name="review_warning">The last screen can reveal personal details and messages. Check it above before saving.</string>
+    <string name="review_saved">Saved</string>
+    <string name="review_failed">Could not save</string>
+</resources>

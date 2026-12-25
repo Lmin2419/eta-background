@@ -1,0 +1,27 @@
+<resources>
+    <string name="review_keep">失败时多留一份画面</string>
+    <string name="review_limits">仅存本机，最多 20 次、14 天、50 MB。跳过受保护的应用和密码框。</string>
+    <string name="review_title">操作复盘</string>
+    <string name="review_play">慢放</string>
+    <string name="review_pause">暂停</string>
+    <string name="review_nochange">操作后画面没有变化</string>
+    <string name="review_loop">发现重复操作，已停下</string>
+    <string name="review_private">这一步需要本人确认</string>
+    <string name="review_unsure">没能确定唯一的目标</string>
+    <string name="review_done">这一步已返回结果</string>
+    <string name="review_loading">页面仍在加载</string>
+    <string name="review_interrupt">收到了新指令</string>
+    <string name="review_stop">在这一步停下了</string>
+    <string name="review_seek">滑动寻找目标</string>
+    <string name="review_settle">等待页面更新</string>
+    <string name="review_match">找到了页面上的控件</string>
+    <string name="review_point">按截图位置操作</string>
+    <string name="review_move">进入或离开页面</string>
+    <string name="review_inspect">核对当前画面</string>
+    <string name="review_export">导出复盘</string>
+    <string name="review_sensitive">包含保留的文字和截图</string>
+    <string name="review_safe">包含位置、代号、动作、时间和结果，不含截图。只保存到你选择的位置。</string>
+    <string name="review_warning">最后一屏可能有个人资料和聊天内容，保存前请在上面核对。</string>
+    <string name="review_saved">已保存</string>
+    <string name="review_failed">保存失败</string>
+</resources>

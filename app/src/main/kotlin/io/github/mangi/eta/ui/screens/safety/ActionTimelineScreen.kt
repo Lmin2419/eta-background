@@ -4,6 +4,22 @@ import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +46,8 @@ import io.github.mangi.eta.agent.safety.ActionTimeline
 import io.github.mangi.eta.agent.safety.TimelineEntry
 import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaListGroup
+import io.github.mangi.eta.agent.operate.ReviewArchive
+import io.github.mangi.eta.ui.components.EtaSwitchPreference
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.ListEmptyState
@@ -80,6 +98,13 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
             items.mapNotNull { it.packageName }.distinct().associateWith { appLabel(context, it) ?: it }
         }
     }
+    val runs by produceState(emptyList<java.io.File>(), version) {
+        value = withContext(Dispatchers.IO) { if (entries == null) ReviewArchive.recent() else emptyList() }
+    }
+    val scope = rememberCoroutineScope()
+    var review by remember { mutableStateOf<ReviewFile?>(null) }
+    review?.let { ReviewPlayer(it) { review = null }; return }
+    var extra by remember { mutableStateOf(ReviewArchive.enhanced) }
     var confirmClear by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -88,11 +113,34 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
     val byDay = items.groupBy { Instant.ofEpochMilli(it.atMs).atZone(zone).toLocalDate() }
 
     MiuixScaffoldPage(title = stringResource(R.string.timeline_title), onBack = onBack) {
+        item(key = "review-setting") {
+            EtaListGroup {
+                EtaSwitchPreference(stringResource(R.string.review_keep), extra, {
+                    extra = it
+                    ReviewArchive.enhanced = it
+                }, summary = stringResource(R.string.review_limits))
+            }
+        }
         item(key = "intro") {
             Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
                 style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         }
-        if (items.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), icon = EtaSymbols.History,
+        if (runs.isNotEmpty()) item(key = "runs") {
+            EtaListGroup(title = stringResource(R.string.review_title)) {
+                runs.forEach { file ->
+                    val date = Instant.ofEpochMilli(file.lastModified()).atZone(zone)
+                    EtaArrowPreference(title = dayFormat.format(date) + "  " + timeFormat.format(date), onClick = {
+                        scope.launch {
+                            review = withContext(Dispatchers.IO) { runCatching {
+                                require(file.length() in 1..4_000_000)
+                                ReviewFile(file, org.json.JSONObject(file.readText()))
+                            }.getOrNull() }
+                        }
+                    })
+                }
+            }
+        }
+        if (items.isEmpty() && runs.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), icon = EtaSymbols.History,
                     action = { EtaButton(stringResource(R.string.action_back), onBack) }) }
         byDay.forEach { (day, dayItems) ->
             item(key = "day-$day") {
@@ -109,7 +157,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
                 }
             }
         }
-        if (items.isNotEmpty()) item(key = "clear") {
+        if (items.isNotEmpty() || runs.isNotEmpty()) item(key = "clear") {
             EtaListGroup {
                 EtaArrowPreference(title = stringResource(R.string.timeline_clear),
                     startAction = { EtaPreferenceIcon(EtaSymbols.DeleteSweep, tint = EtaPreferenceColors.Pink) },
@@ -148,5 +196,164 @@ private fun TimelineRow(entry: TimelineEntry, time: String, app: String?) {
             Modifier.clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 8.dp, vertical = 3.dp),
             style = EtaTheme.type.caption,
             color = if (entry.outcome == TimelineEntry.Outcome.FAILED) EtaTheme.colors.dangerText else EtaTheme.colors.textSecondary)
+    }
+}
+
+private data class ReviewFile(val file: java.io.File, val task: org.json.JSONObject)
+
+@Composable
+private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
+    val task = review.task
+    val steps = task.getJSONArray("steps")
+    val count = steps.length()
+    if (count == 0) return
+    val pager = rememberPagerState(initialPage = if (task.optString("stop") == "DONE") 0 else count - 1) { count }
+    var play by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(play) {
+        if (play) {
+            if (pager.currentPage == count - 1) pager.scrollToPage(0)
+            while (pager.currentPage < count - 1) {
+                kotlinx.coroutines.delay(1_600L)
+                pager.animateScrollToPage(pager.currentPage + 1)
+            }
+            play = false
+        }
+    }
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    MiuixScaffoldPage(title = stringResource(R.string.review_title), onBack = onClose) {
+        item {
+            HorizontalPager(pager, Modifier.fillMaxWidth()) { pos ->
+                val step = steps.getJSONObject(pos)
+                val image by produceState<android.graphics.Bitmap?>(null, pos, review.file) {
+                    if (pos == count - 1) value = withContext(Dispatchers.Default) {
+                        val jpeg = task.optJSONObject("detail")?.optString("jpeg").orEmpty()
+                        if (jpeg.isBlank()) null else runCatching {
+                            val data = android.util.Base64.decode(jpeg, android.util.Base64.NO_WRAP)
+                            android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size)
+                        }.getOrNull()
+                    }
+                }
+                Box(Modifier.fillMaxWidth().padding(16.dp).height(210.dp)
+                    .background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd)) {
+                    ScreenMap(step, image)
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("${pager.currentPage + 1} / $count", color = EtaTheme.colors.textSecondary)
+                EtaButton(stringResource(if (play) R.string.review_pause else R.string.review_play), { play = !play })
+            }
+        }
+        item { ExportReview(task) }
+        items(count) { i ->
+            val s = steps.getJSONObject(i)
+            val active = i == pager.currentPage
+            val reason = when (s.optString("result")) {
+                "NO_CHANGE", "UNCHANGED" -> R.string.review_nochange
+                "LOOPING" -> R.string.review_loop
+                "SENSITIVE", "PERMISSION_REQUIRED" -> R.string.review_private
+                "CONFUSED" -> R.string.review_unsure
+                "DONE", "RETURNED" -> R.string.review_done
+                "STILL_LOADING" -> R.string.review_loading
+                "USER_MESSAGE" -> R.string.review_interrupt
+                else -> R.string.review_stop
+            }
+            Column(Modifier.fillMaxWidth().clickable {
+                play = false
+                scope.launch { pager.animateScrollToPage(i) }
+            }.padding(horizontal = 24.dp, vertical = 12.dp)) {
+                Text("${i + 1}   " + stringResource(reason),
+                    color = if (active) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary,
+                    style = EtaTheme.type.rowTitle)
+                if (active) {
+                    val why = when (s.optString("why")) {
+                        "seek" -> R.string.review_seek
+                        "settle" -> R.string.review_settle
+                        "matched" -> R.string.review_match
+                        "visual" -> R.string.review_point
+                        "navigate" -> R.string.review_move
+                        else -> R.string.review_inspect
+                    }
+                    Text(stringResource(why), color = EtaTheme.colors.textSecondary)
+                    Text(listOf(s.optString("decision"), s.optJSONArray("calls")?.join(" → ")?.replace("\"", "").orEmpty(),
+                        s.optString("result"), "${s.optLong("ms")} ms").filter { it.isNotEmpty() }.joinToString(" · "),
+                        style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenMap(step: org.json.JSONObject, image: android.graphics.Bitmap?) {
+    val colors = EtaTheme.colors
+    val bitmap = remember(image) { image?.asImageBitmap() }
+    val nodes = step.getJSONArray("nodes")
+    Canvas(Modifier.fillMaxSize().padding(8.dp)) {
+        val all = (0 until nodes.length()).map { nodes.getJSONObject(it) }
+        val w = image?.width ?: all.maxOfOrNull { it.getJSONArray("box").optInt(2) } ?: 1
+        val h = image?.height ?: all.maxOfOrNull { it.getJSONArray("box").optInt(3) } ?: 1
+        val k = minOf(size.width / w.coerceAtLeast(1), size.height / h.coerceAtLeast(1))
+        val origin = Offset((size.width - w * k) / 2, (size.height - h * k) / 2)
+        val mark = step.optInt("target", -1)
+        var point: Offset? = null
+        if (bitmap != null) drawImage(bitmap, dstOffset = IntOffset(origin.x.toInt(), origin.y.toInt()),
+            dstSize = IntSize((w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1)))
+        else for (node in all) {
+            val box = node.getJSONArray("box")
+            if (box.length() != 4) continue
+            val start = origin + Offset(box.getInt(0) * k, box.getInt(1) * k)
+            val end = origin + Offset(box.getInt(2) * k, box.getInt(3) * k)
+            if (start.x >= end.x || start.y >= end.y) continue
+            drawRect(if (node.optBoolean("click")) colors.textSecondary else colors.outlineStrong, start,
+                Size(end.x - start.x, end.y - start.y), style = Stroke(1.dp.toPx()))
+            if (mark >= 0 && node.optInt("i") == mark) point = (start + end) / 2f
+        }
+        if (step.optInt("x", -1) >= 0) point = origin + Offset(step.optInt("x") * k * w / 999, step.optInt("y") * k * h / 999)
+        point?.let { drawCircle(colors.accent, 8.dp.toPx(), it, style = Stroke(2.dp.toPx())) }
+    }
+}
+
+@Composable
+private fun ExportReview(task: org.json.JSONObject) {
+    var include by remember(task) { mutableStateOf(false) }
+    var notice by remember(task) { mutableStateOf(0) }
+    var approved by remember(task) { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        val snapshot = approved
+        approved = null
+        if (snapshot != null && uri != null) scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).bufferedWriter().use {
+                        it.write(snapshot)
+                    }
+                }.isSuccess
+            }
+            notice = if (saved) R.string.review_saved else R.string.review_failed
+        }
+    }
+    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.review_safe), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+        if (task.has("detail")) {
+            EtaSwitchPreference(stringResource(R.string.review_sensitive), include, { include = it })
+            if (include) {
+                Text(stringResource(R.string.review_warning), color = EtaTheme.colors.dangerText)
+                Text(task.getJSONObject("detail").getJSONArray("labels").join(" · "),
+                    color = EtaTheme.colors.textPrimary)
+            }
+        }
+        EtaButton(stringResource(R.string.review_export), {
+            approved = ReviewArchive.export(task, include)
+            picker.launch("eta-screen-review.json")
+        }, enabled = approved == null)
+        if (notice != 0) Text(stringResource(notice), color = EtaTheme.colors.textSecondary)
     }
 }

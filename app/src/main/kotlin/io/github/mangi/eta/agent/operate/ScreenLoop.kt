@@ -328,7 +328,24 @@ internal class ScreenLoop(
     /** [skipped]：屏幕在做之前已经变了，这一步没做，要重新问。 */
     private class Outcome(val screen: Screen? = null, val stop: Stop? = null, val skipped: Boolean = false)
 
+    private val review = ScreenReview()
+
     private fun perform(act: ScreenAct, start: Screen?, wanted: ScreenRow? = null, hurry: Boolean = false): Outcome {
+        val before = System.nanoTime()
+        review.decide(act, wanted?.index, start?.nodes)
+        val outcome = dispatch(act, start, wanted, hurry)
+        runCatching {
+            val status = outcome.stop?.code ?: when {
+                outcome.skipped -> "SKIPPED"
+                unchanged > 0 -> "UNCHANGED"
+                else -> "RETURNED"
+            }
+            review.result(status, (System.nanoTime() - before) / 1_000_000)
+        }
+        return outcome
+    }
+
+    private fun dispatch(act: ScreenAct, start: Screen?, wanted: ScreenRow? = null, hurry: Boolean = false): Outcome {
         val label = when (act) {
             is ScreenAct.Point -> act.name
             is ScreenAct.Open -> act.app
@@ -623,6 +640,7 @@ internal class ScreenLoop(
     private fun run(name: String, args: JSONObject): AgentModelClient.ToolResult {
         checkpoint()
         location?.let { args.put("execution_location", it) }
+        review.called(name)
         val result = tools.execute(AgentModelClient.ToolCall(id = "screen-${++sequence}", name = name, argumentsJson = args.toString()))
         if (result.sensitive) sensitive = true
         parse(result)?.optJSONObject("action_feedback")?.optJSONArray("texts")?.let { texts ->
@@ -686,6 +704,15 @@ internal class ScreenLoop(
     }
 
     private fun result(started: Long, screen: Screen?, json: JSONObject): AgentModelClient.ToolResult {
+        runCatching {
+            val code = json.optString("stopped", "DONE")
+            val task = review.finish(code, screen?.nodes, now() - started)
+            if (!sensitive && code !in setOf("DONE", PERMISSION, SENSITIVE, USER_MESSAGE) && screen != null) {
+                runCatching { ReviewArchive.detail(screen.app, screen.nodes, screen.images.firstOrNull()) }
+                    .getOrNull()?.let { task.put("detail", it) }
+            }
+            ReviewArchive.save(task)
+        }
         json.put("steps", JSONArray(history.takeLast(MAX_STEPS)))
         if (notes.isNotEmpty()) json.put("notes", JSONArray(notes))
         if (feedback.isNotEmpty()) json.put("feedback", JSONArray(feedback))

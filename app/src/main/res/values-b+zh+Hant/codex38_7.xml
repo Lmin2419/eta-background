@@ -1,0 +1,27 @@
+<resources>
+    <string name="review_keep">失敗時多留一份畫面</string>
+    <string name="review_limits">僅存本機，最多 20 次、14 天、50 MB。略過受保護的應用程式和密碼欄。</string>
+    <string name="review_title">操作複盤</string>
+    <string name="review_play">慢放</string>
+    <string name="review_pause">暫停</string>
+    <string name="review_nochange">操作後畫面沒有變化</string>
+    <string name="review_loop">發現重複操作，已停下</string>
+    <string name="review_private">這一步需要本人確認</string>
+    <string name="review_unsure">沒能確定唯一的目標</string>
+    <string name="review_done">這一步已傳回結果</string>
+    <string name="review_loading">頁面仍在載入</string>
+    <string name="review_interrupt">收到了新指令</string>
+    <string name="review_stop">在這一步停下了</string>
+    <string name="review_seek">滑動尋找目標</string>
+    <string name="review_settle">等待頁面更新</string>
+    <string name="review_match">找到了頁面上的控制項</string>
+    <string name="review_point">按截圖位置操作</string>
+    <string name="review_move">進入或離開頁面</string>
+    <string name="review_inspect">核對目前畫面</string>
+    <string name="review_export">匯出複盤</string>
+    <string name="review_sensitive">包含保留的文字和截圖</string>
+    <string name="review_safe">包含位置、代號、動作、時間和結果，不含截圖。只儲存到你選擇的位置。</string>
+    <string name="review_warning">最後一屏可能有個人資料和聊天內容，儲存前請在上方核對。</string>
+    <string name="review_saved">已儲存</string>
+    <string name="review_failed">儲存失敗</string>
+</resources>
