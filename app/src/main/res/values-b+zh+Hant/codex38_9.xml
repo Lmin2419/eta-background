@@ -1,0 +1,23 @@
+<resources>
+    <string name="artifact_html">網頁</string>
+    <string name="artifact_svg">向量圖</string>
+    <string name="artifact_csv">表格</string>
+    <string name="artifact_chart">圖表</string>
+    <string name="artifact_source">檢視程式碼</string>
+    <string name="artifact_hide">收合程式碼</string>
+    <string name="artifact_open">開啟</string>
+    <string name="artifact_writing">產生中 · %1$d 字</string>
+    <string name="artifact_title">%1$s · %2$d 字</string>
+    <string name="artifact_others">其他</string>
+    <string name="artifact_view_table">檢視表格</string>
+    <string name="artifact_view_chart">檢視圖表</string>
+    <string name="artifact_retry">預覽已停止，重新開啟</string>
+    <string name="artifact_leave">在外部開啟連結？</string>
+    <string name="artifact_version">第 %1$d 版</string>
+    <string name="artifact_save">儲存</string>
+    <string name="artifact_share">分享</string>
+    <string name="artifact_close">關閉</string>
+    <string name="artifact_saved">已儲存</string>
+    <string name="artifact_failed">匯出失敗</string>
+    <string name="artifact_previous">查看舊版原始碼</string>
+</resources>

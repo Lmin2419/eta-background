@@ -1,0 +1,23 @@
+<resources>
+    <string name="artifact_html">Web page</string>
+    <string name="artifact_svg">Drawing</string>
+    <string name="artifact_csv">Table</string>
+    <string name="artifact_chart">Chart</string>
+    <string name="artifact_source">Show code</string>
+    <string name="artifact_hide">Hide code</string>
+    <string name="artifact_open">Open</string>
+    <string name="artifact_writing">Writing… %1$d characters</string>
+    <string name="artifact_title">%1$s · %2$d characters</string>
+    <string name="artifact_others">Other</string>
+    <string name="artifact_view_table">Show table</string>
+    <string name="artifact_view_chart">Show chart</string>
+    <string name="artifact_retry">Preview stopped · Reopen</string>
+    <string name="artifact_leave">Open outside this preview?</string>
+    <string name="artifact_version">Version %1$d</string>
+    <string name="artifact_save">Save</string>
+    <string name="artifact_share">Share</string>
+    <string name="artifact_close">Close</string>
+    <string name="artifact_saved">Saved</string>
+    <string name="artifact_failed">Could not export</string>
+    <string name="artifact_previous">Earlier source</string>
+</resources>

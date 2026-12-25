@@ -263,6 +263,13 @@ private fun MarkdownText(
 
 @Composable
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
+    io.github.mangi.eta.ui.artifact.ArtifactCard(block.language, block.text.text, scope.reveal != null) {
+        MarkdownSourceBlock(if (it == block.text.text) block else block.copy(text = androidx.compose.ui.text.AnnotatedString(it)), scope)
+    }
+}
+
+@Composable
+private fun MarkdownSourceBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     val style = scope.style
     val shape = EtaShapes.radiusMd
     val raw = block.text.text
