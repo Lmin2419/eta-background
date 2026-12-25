@@ -59,7 +59,10 @@ data class EtaColors(
     val toastForeground: Color get() = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F3)
     /** 提示条上的按钮字：跟着主色走（浅色主题里提示条是深底，用浅一档；深色主题反过来）。 */
     val toastAction: Color get() = brand.withHslLightness(if (isDark) 0.30f else 0.80f)
-    val shadow: Color get() = Color(0xFF1A1612)
+    val shadow: Color get() = Color(0xFF33251A)
+    internal val shadowNear: Color get() = shadow.copy(alpha = .10f)
+    internal val shadowFar: Color get() = shadow.copy(alpha = .09f)
+    internal val surfaceEdge: Color get() = textPrimary.copy(alpha = if (isDark) .065f else .075f)
     /** 围着摄像头的灵动岛：和摄像头孔一样的纯黑，深浅色都不变，才能和孔连成一片。 */
     val island: Color get() = Color.Black
     val tileBlue: Color get() = Color(0xFF3B82F6)
@@ -136,7 +139,7 @@ fun lightEtaColors() = EtaColors(
 fun darkEtaColors() = EtaColors(
     isDark = true,
     // 深色单独调过，不是浅色反过来：外框、内容、卡片、浮层逐级提亮，凹槽降到内容底以下。
-    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF252422),
+    canvas = Color(0xFF1F1E1D), groupedCanvas = Color(0xFF161615), surface = Color(0xFF282725),
     surfaceRaised = Color(0xFF333230), surfaceSunken = Color(0xFF1B1A19),
     outline = Color(0xFF34332F), outlineStrong = Color(0xFF46443F),
     textPrimary = Color(0xFFF2F1EE), textSecondary = Color(0xFFBCB9B2), textTertiary = Color(0xFFA6A49F),

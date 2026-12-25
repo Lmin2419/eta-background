@@ -20,6 +20,7 @@ import io.github.mangi.eta.ui.components.coui.demandPageRecording
 import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.etaElevation
+import io.github.mangi.eta.ui.theme.fillAt
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -117,7 +118,7 @@ internal fun Modifier.etaGlass(
     blurAlpha: Float? = null,
     interactionSource: androidx.compose.foundation.interaction.InteractionSource? = null,
 ): Modifier = composed {
-    val base = tint ?: EtaTheme.colors.surface
+    val base = tint ?: EtaTheme.colors.fillAt(elevation ?: EtaElevation.E1)
     val layer = backdrop ?: if (useLocalBackdrop) LocalEtaGlassBackdrop.current else null
     val blurOn = etaGlassBlurOn()
     val strengthAlpha = etaGlassTintAlpha()
@@ -158,7 +159,7 @@ internal fun Modifier.etaGlass(
                 val p = pressed?.value ?: 0f
                 if (p > 0f) drawOutline(outline, press.copy(alpha = press.alpha * p))
             }
-        }.border(0.5.dp, hairline, shape)
+        }.then(if (elevation == null || elevation == EtaElevation.E0) Modifier.border(0.5.dp, hairline, shape) else Modifier)
     }
     m.drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)

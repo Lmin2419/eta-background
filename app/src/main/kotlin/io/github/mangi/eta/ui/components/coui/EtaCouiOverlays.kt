@@ -3,7 +3,8 @@ package io.github.mangi.eta.ui.components.coui
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.shadow
+import io.github.mangi.eta.ui.theme.EtaElevation
+import io.github.mangi.eta.ui.theme.etaElevation
 import androidx.compose.ui.zIndex
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -80,7 +81,6 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -281,7 +281,8 @@ internal fun Modifier.etaMenuAnchor(anchor: EtaMenuAnchor): Modifier =
         if (!anchor.previewing) Modifier else {
             val shape = EtaShapes.radiusMd
             val scale = if (EtaTheme.motion.reduceMotion) 1f else 1.025f
-            Modifier.zIndex(1f).shadow(6.dp, shape).graphicsLayer { scaleX = scale; scaleY = scale }
+            Modifier.zIndex(1f).graphicsLayer { scaleX = scale; scaleY = scale }
+                .etaElevation(EtaElevation.E2, shape)
                 .background(EtaTheme.colors.surfaceRaised, shape)
         }
     }.onGloballyPositioned { anchor.coordinates = it }
@@ -592,10 +593,10 @@ internal fun EtaCouiDialog(
             scaleX = motion.panelScale(p, show)
             scaleY = scaleX
             alpha = motion.panelAlpha(p)
-        }.semantics { title?.let { paneTitle = it } },
+        }.etaElevation(EtaElevation.E2, EtaShapes.radiusXl).semantics { title?.let { paneTitle = it } },
         largeScreen = tall,
         insideMargin = DpSize(contentPadding, EtaGlassTokens.DialogInsideVertical),
-        stroke = if (EtaCouiSupport.shaders && !EtaTheme.colors.increasedContrast) GlassDialogDefaults.stroke() else null,
+        stroke = null, cornerRadius = EtaShapes.xl, containerColor = EtaTheme.colors.surfaceRaised,
         onDismissFinished = onDismissFinished,
     ) {
         EtaDialogHeader(title, message)

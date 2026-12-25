@@ -3,7 +3,8 @@ package io.github.mangi.eta.ui.components
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.spring
+import io.github.mangi.eta.ui.theme.EtaElevation
+import io.github.mangi.eta.ui.theme.etaElevation
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -63,8 +64,7 @@ internal fun EtaSheet(
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val available = (height - status - 10.dp).coerceAtLeast(1.dp)
     val motion = EtaTheme.motion
-    val screenRadius = top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius()
-    val radius = if (screenRadius > 8.dp) screenRadius - 8.dp else 32.dp
+    val radius = EtaTheme.shapes.xl
     val shape = RoundedCornerShape(topStart = radius, topEnd = radius,
         bottomStart = if (expanded) 0.dp else radius, bottomEnd = if (expanded) 0.dp else radius)
     val sink = remember { EtaDialogActionSink() }
@@ -83,7 +83,7 @@ internal fun EtaSheet(
         containerColor = EtaTheme.colors.surfaceRaised, progressiveBlur = backdrop != null,
         stroke = null, cornerRadius = radius,
         modifier = modifier.padding(horizontal = if (expanded) 0.dp else 8.dp)
-            .padding(bottom = if (expanded) 0.dp else 8.dp).clip(shape)
+            .padding(bottom = if (expanded) 0.dp else 8.dp)
             .then(if (motion.reduceMotion || WindowInsets.ime.getBottom(density) > 0) Modifier else Modifier.animateContentSize(motion.calm()))
             // 2026-12-09：原来固定半屏高，内容高过半屏就被截掉又不能滚（新会话的工作模式、模型列表拉不到底）。
             .heightIn(max = available).then(if (expanded) Modifier.fillMaxHeight() else Modifier)
@@ -123,7 +123,8 @@ internal fun EtaSheet(
                         }
                     }
                 } } finally { pull.floatValue = 0f }
-            }.graphicsLayer { translationY = if (pull.floatValue > 0f) pull.floatValue else rebound.value },
+            }.graphicsLayer { translationY = if (pull.floatValue > 0f) pull.floatValue else rebound.value }
+            .etaElevation(EtaElevation.E2, shape).clip(shape),
         outsideMargin = DpSize(0.dp, 0.dp), insideMargin = insideMargin,
         // 整个头部一行放进起始槽（占满宽度），标题和两侧按钮自己排，长标题不会压到按钮上。
         startAction = {

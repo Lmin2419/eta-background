@@ -60,7 +60,7 @@ internal val LocalEtaWindow = compositionLocalOf<EtaWindowInfo?> { null }
 
 /**
  * 玻璃窗口（§3.3）：从底部升起，盖在当前页面上；顶部距状态栏 24dp、上圆角 36；外框是玻璃
- * （底色 `surfaceSunken` 0.90、E3），里面的卡片仍是实色。背后的页面缩小、变暗（由宿主按 [EtaOverlayController.windowProgress] 绘制）。
+ * （和菜单同一层），里面的卡片仍是实色。背后的页面缩小、变暗（由宿主按 [EtaOverlayController.windowProgress] 绘制）。
  * 顶部抓手可下拉：超过 30% 或速度超过 1200dp/s 关闭，否则回弹。宽屏居中 560dp、最高 86%、四角都是 36。
  *
  * [open] 为真时显示；[closing] 为真时播放关闭动画，播完调用 [onClosed]。
@@ -135,7 +135,7 @@ private fun EtaGlassWindowFrame(
                     translationY = (1f - p) * (if (wide) size.height * 0.25f + 48.dp.toPx() else size.height) + dragOffset.value
                     if (wide) alpha = p.coerceIn(0f, 1f)
                 }
-                .etaGlass(shape, tint = EtaTheme.colors.surfaceSunken, elevation = EtaElevation.E3,
+                .etaGlass(shape, elevation = EtaElevation.E2,
                     blurAlpha = EtaGlassDefaults.WindowAlpha, solidAlpha = 0.98f)
                 .clip(shape)
                 .clickable(remember { MutableInteractionSource() }, indication = null) { }
