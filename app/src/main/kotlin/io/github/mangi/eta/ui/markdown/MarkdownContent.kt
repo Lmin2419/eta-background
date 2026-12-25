@@ -138,6 +138,11 @@ private class MarkdownRenderScope(
 }
 
 /** 嵌套列表的层级只影响 marker 字形，用 CompositionLocal 传递，块组件不必逐层转发。 */
+private val unstyled = AnnotatedString("")
+
+// Includes every annotation type, including links, pronunciation and inline placeholders.
+internal fun AnnotatedString.hasPlainLayout() = hasEqualAnnotations(unstyled)
+
 private val LocalListDepth = compositionLocalOf { 0 }
 
 @Composable
@@ -243,6 +248,10 @@ private fun MarkdownText(
     val reveal = scope.reveal
     // 空单元格没有可显现的文字，也不占用显现协调器的 key。
     if (reveal == null || block.text.isEmpty()) {
+        if (inlineContent.isEmpty() && text.hasPlainLayout()) {
+            Text(text = text.text, style = style, softWrap = softWrap, modifier = modifier)
+            return
+        }
         Text(
             text = text,
             style = style,
