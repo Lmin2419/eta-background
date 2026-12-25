@@ -6,6 +6,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,7 +35,9 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
     }
     val colors = EtaTheme.colors
     var expanded by remember(item.type) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(colors.surfaceRaised, EtaShapes.radiusMd).padding(16.dp),
+    val bounds = remember { arrayOfNulls<Rect>(1) }
+    Column(Modifier.fillMaxWidth().onGloballyPositioned { bounds[0] = it.boundsInRoot() }
+        .background(colors.surfaceRaised, EtaShapes.radiusMd).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (versions.size > 1) {
             Row(Modifier.fillMaxWidth().pointerInput(versions) {
@@ -61,7 +66,7 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
             Text(item.body.lineSequence().drop(1).take(3).joinToString("\n") { it.take(64) },
                 color = colors.textPrimary, style = EtaTheme.type.mono, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        if (item.complete) ArtifactViewer(item, selected + 1)
+        if (item.complete) ArtifactViewer(item, selected + 1, cardBounds = { bounds[0] })
         EtaButton(stringResource(if (expanded) R.string.artifact_hide else R.string.artifact_source),
             { expanded = !expanded })
         if (expanded) source(if (item == original) text else item.body)

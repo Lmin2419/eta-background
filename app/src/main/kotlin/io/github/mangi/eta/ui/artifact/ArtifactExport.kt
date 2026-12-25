@@ -47,7 +47,11 @@ internal fun Artifact.writeSource(stream: OutputStream) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ExportActions(item: Artifact, layer: GraphicsLayer? = null) {
+internal fun ExportActions(
+    item: Artifact,
+    layer: GraphicsLayer? = null,
+    toolbar: (@Composable (save: () -> Unit, enabled: Boolean) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val kind = remember(item) { item.exportKind() }
@@ -98,10 +102,12 @@ internal fun ExportActions(item: Artifact, layer: GraphicsLayer? = null) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(kind.mime)) {
         if (it != null) write(it)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        EtaButton(stringResource(R.string.artifact_save), {
-            runCatching { picker.launch("PANG.${kind.extension}") }.onFailure { message = R.string.artifact_failed }
-        }, enabled = !working)
+    fun save() {
+        runCatching { picker.launch("PANG.${kind.extension}") }.onFailure { message = R.string.artifact_failed }
+    }
+    if (toolbar != null) toolbar(::save, !working)
+    else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        EtaButton(stringResource(R.string.artifact_save), ::save, enabled = !working)
         EtaButton(stringResource(R.string.artifact_share), { write(null) }, enabled = !working)
     }
     if (message != 0) Text(stringResource(message), color = EtaTheme.colors.textSecondary)

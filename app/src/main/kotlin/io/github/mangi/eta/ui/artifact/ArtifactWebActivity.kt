@@ -1,15 +1,34 @@
 package io.github.mangi.eta.ui.artifact
 
 import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.*
-import android.widget.*
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import io.github.mangi.eta.data.model.AppearanceSettings
+import io.github.mangi.eta.data.model.AppearanceThemeMode
+import io.github.mangi.eta.ui.app.AgentAppTheme
+import io.github.mangi.eta.ui.components.EtaButton
+import io.github.mangi.eta.ui.components.MiuixDialogActions
+import io.github.mangi.eta.ui.components.coui.EtaCouiDialog
+import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.core.net.toUri
 import io.github.mangi.eta.R
 import java.io.ByteArrayInputStream
@@ -41,7 +60,9 @@ private object CardProcess {
 }
 
 /** Non-exported activity in :artifact. No shared WebView, profile, app bridge or implicit URL handler. */
-internal class ArtifactWebActivity : Activity() {
+internal class ArtifactWebActivity : ComponentActivity() {
+    private var stopped by mutableStateOf(false)
+    private var pendingUrl by mutableStateOf<String?>(null)
     private var web: WebView? = null
     private var body = ""
     private lateinit var root: FrameLayout
@@ -55,22 +76,50 @@ internal class ArtifactWebActivity : Activity() {
             require(file.length() in 1..CardPolicy.LIMIT * 4L)
             file.readText().also { require(it.length <= CardPolicy.LIMIT) }
         }.getOrNull() ?: run { finish(); return }
+        val type = if (body.trimStart().startsWith("<svg", true)) "svg" else "html"
+        val item = Artifact.read(type, body, streaming = false) ?: run { finish(); return }
+        val version = intent.getIntExtra("version", 1).coerceAtLeast(1)
+        val dark = intent.getBooleanExtra("dark", false)
+        val bars = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        val appearance = AppearanceSettings(themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
+        // The activity handles size changes. Resizing the AndroidView must never call loadData again.
         root = FrameLayout(this)
-        setContentView(root)
         if (CardProcess.ready) open() else failed()
+        setContent {
+            AgentAppTheme(appearance, applyInterfaceScale = false, captureSceneBackdrop = false) {
+                Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).safeDrawingPadding()) {
+                    WebArtifactBar(item, version, ::finish)
+                    if (stopped) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        EtaButton(stringResource(R.string.artifact_retry), { if (CardProcess.ready) open() else finish() })
+                    } else AndroidView(factory = { root }, modifier = Modifier.fillMaxWidth().weight(1f))
+                }
+                val link = pendingUrl
+                EtaCouiDialog(link != null, stringResource(R.string.artifact_leave), null,
+                    onDismissRequest = { pendingUrl = null }, closeText = null) {
+                    Text(link.orEmpty(), Modifier.verticalScroll(rememberScrollState()), color = EtaTheme.colors.textPrimary)
+                    MiuixDialogActions(stringResource(R.string.artifact_open), onCancel = { pendingUrl = null }, onConfirm = {
+                        if (link != null && link == pendingUrl) {
+                            pendingUrl = null
+                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, link.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                        }
+                    })
+                }
+            }
+        }
     }
 
     private fun failed() {
         dispose()
-        root.addView(Button(this).apply {
-            setText(R.string.artifact_retry)
-            setOnClickListener { if (CardProcess.ready) open() else finish() }
-        })
+        pendingUrl = null
+        stopped = true
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun open() {
         root.removeAllViews()
+        stopped = false
         val view = WebView(this)
         web = view
         view.settings.apply {
@@ -122,10 +171,7 @@ internal class ArtifactWebActivity : Activity() {
             override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (request.isForMainFrame && CardPolicy.external(url, request.hasGesture())) {
-                    AlertDialog.Builder(this@ArtifactWebActivity).setTitle(R.string.artifact_leave).setMessage(url)
-                        .setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok) { _, _ ->
-                            runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)) }
-                        }.show()
+                    if (v === web && pendingUrl == null) pendingUrl = url
                 }
                 return true
             }
@@ -159,13 +205,14 @@ internal class ArtifactWebActivity : Activity() {
     }
 
     companion object {
-        fun prepare(context: Context, text: String): Intent {
+        fun prepare(context: Context, text: String, version: Int = 1, dark: Boolean = false): Intent {
             require(text.length in 1..CardPolicy.LIMIT)
             val dir = File(context.cacheDir, "artifact-view").apply { mkdirs() }
             dir.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86_400_000L }?.forEach(File::delete)
             val token = UUID.randomUUID().toString()
             File(dir, token).writeText(text)
             return Intent(context, ArtifactWebActivity::class.java).putExtra("card", token)
+                .putExtra("version", version).putExtra("dark", dark)
         }
     }
 }

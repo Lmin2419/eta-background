@@ -1,6 +1,9 @@
 package io.github.mangi.eta.ui.artifact
 
+import android.app.ActivityOptions
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalView
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -29,6 +32,7 @@ import top.yukonga.miuix.kmp.basic.Text
 internal fun ArtifactViewer(
     item: Artifact,
     version: Int = 1,
+    cardBounds: () -> Rect? = { null },
     tableContent: (@Composable () -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
@@ -37,14 +41,28 @@ internal fun ArtifactViewer(
     var visible by remember(item) { mutableStateOf(false) }
     val source = remember { arrayOfNulls<Rect>(1) }
     if (item.type == ArtifactType.HTML || item.type == ArtifactType.SVG) {
+        val view = LocalView.current
+        val dark = EtaTheme.colors.isDark
+        val reduce = EtaTheme.motion.reduceMotion
+        var launching by remember(item) { mutableStateOf(false) }
         EtaButton(stringResource(if (failed) R.string.artifact_retry else R.string.artifact_open), {
-            scope.launch {
+            if (!launching) scope.launch {
+                launching = true
                 failed = runCatching {
-                    val intent = withContext(Dispatchers.IO) { ArtifactWebActivity.prepare(context, item.body) }
-                    context.startActivity(intent)
+                    val intent = withContext(Dispatchers.IO) { ArtifactWebActivity.prepare(context, item.body, version, dark) }
+                    val origin = cardBounds()
+                    val viewport = Rect(0f, 0f, view.width.toFloat(), view.height.toFloat())
+                    val animation = when {
+                        reduce -> ActivityOptions.makeCustomAnimation(context, 0, 0)
+                        origin != null && PageGrowth.usable(origin, viewport) -> ActivityOptions.makeClipRevealAnimation(
+                            view, origin.left.roundToInt(), origin.top.roundToInt(), origin.width.roundToInt(), origin.height.roundToInt())
+                        else -> null
+                    }
+                    context.startActivity(intent, animation?.toBundle())
                 }.isFailure
+                launching = false
             }
-        })
+        }, enabled = !launching)
         ExportActions(item)
         return
     }

@@ -138,6 +138,8 @@
         </activity>
 
         <activity android:name=".ui.artifact.ArtifactWebActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:resizeableActivity="true" android:windowSoftInputMode="adjustResize"
             android:exported="false" android:process=":artifact"
             android:excludeFromRecents="true" android:theme="@style/Theme.Eta" />
 
