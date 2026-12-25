@@ -49,8 +49,9 @@ class VoiceScenes38Test {
         var step by mutableStateOf(Step.Listen)
         var speaking by mutableStateOf(false)
         var explaining by mutableStateOf(false)
+        var waitingForChat by mutableStateOf(false)
         var opened by mutableStateOf(false)
-        var closed = 0
+        var closed by mutableIntStateOf(0)
         val panel = Stage3TestPanel(host.get(), dark, fontScale = if (narrow) 2f else 1f, reduceMotion = narrow) {
             Column(Modifier.fillMaxSize().background(EtaTheme.colors.groupedCanvas).padding(20.dp)) {
                 Text(if (narrow) "Trips" else "我的行程", style = EtaTheme.type.title2, color = EtaTheme.colors.textPrimary)
@@ -73,13 +74,13 @@ class VoiceScenes38Test {
                     true, {}, modifier = Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(top = 48.dp))
             }
             val listening = step == Step.Listen
-            EtaVoicePanel(
+            if (closed == 0) EtaVoicePanel(
                 speechLevel = { if (listening) .55f else 0f }, state = state.copy(interruptible = speaking, interruptHint = explaining), input = if (listening) preview else "",
                 speech = EtaSpeechState(phase = if (listening) EtaSpeechPhase.LISTENING else EtaSpeechPhase.IDLE),
                 recognitionEnabled = true, entranceComplete = true, onEntranceFinished = {}, onContentReady = {},
                 onInputFocus = {}, onMicrophone = {}, onCancelSpeech = {}, onFinishSpeech = {}, onDownloadModel = {},
                 onOpenSpeechSettings = {}, onKeyboard = {}, inputFocusRequestKey = -1,
-                canOpenConversation = state.messages.isNotEmpty(), handoffRunning = opened, exitRequested = opened,
+                canOpenConversation = state.messages.isNotEmpty(), handoffRunning = waitingForChat || opened, exitRequested = opened,
                 onExitFinished = { closed++ }, onInputChange = {}, onSuggestionClick = {}, onSubmit = {},
                 onStop = {}, onClose = {}, onOpenConversation = {},
             )
@@ -88,6 +89,7 @@ class VoiceScenes38Test {
         fun strip(scene: String) {
             repeat(16) { index ->
                 panel.advance(if (index == 0) 1 else if (index % 2 == 0) 1 else 2)
+                if (scene == "Handoff" && index == 1 && !narrow) assertEquals("先铺满再交接", 0, closed)
                 panel.capture("voice38/$mode/$scene-${index.toString().padStart(2, '0')}")
             }
         }
@@ -134,10 +136,24 @@ class VoiceScenes38Test {
             strip("Interrupt")
             step = Step.Answer
             panel.advance(64)
+            // 只比交接前、窗口拆掉后的两份实排文字，避免量到已透明的旧气泡。
+            fun questionSize() = panel.nodes().first { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == question }
+            }.size
+            val before = if (narrow) null else questionSize()
+            // 第一次没有收到 ready，回到面板。减动效下也不能提前关闭。
+            waitingForChat = true
+            panel.advance(40)
+            assertEquals(0, closed)
+            if (before != null) assertEquals("面板上移不应改变问题的排版", before, questionSize())
+            waitingForChat = false
+            panel.advance(40)
+            assertEquals(0, closed)
             opened = true
             strip("Handoff")
             panel.advance(32)
             assertEquals(1, closed)
+            if (before != null) assertEquals("转到主会话时问题不应重新换行", before, questionSize())
         } finally {
             panel.close()
             host.pause().stop().destroy()

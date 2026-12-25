@@ -132,6 +132,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     val voiceAutoFraction get() = .5f
     // Keep the old and new lines on separate frames when the chat becomes ready.
     val voiceInkThreshold get() = .78f
+    val voiceHandoffExit get() = if (reduceMotion) 0 else 80
     val voiceFirstLight get() = .12f
 
     companion object {
