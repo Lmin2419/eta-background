@@ -5,8 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -33,11 +31,6 @@ internal fun StaticMarkdown(
 ) {
     val style = rememberMarkdownStyle(tone)
     val reusable = parsed?.takeIf { it.inlineStyle == style.inline }
-    if (reusable == null && remember(content) { shortPlainLine(content) }) {
-        val line = remember(content) { AnnotatedString(content).readableBoundaries() }
-        Text(text = line, style = style.body, modifier = modifier)
-        return
-    }
     val document = reusable ?: produceState(
         initialValue = staticMarkdownDocumentCache.get(content, style.inline),
         content,
@@ -166,9 +159,3 @@ internal fun StreamingMarkdown(
         },
     )
 }
-
-/** Only bypass the parser for a single, unambiguous line. Whitespace, entities,
- * links, escapes, math, code and GFM punctuation stay on the document path. */
-internal fun shortPlainLine(content: String): Boolean =
-    content.length in 1..256 && content.first() != ' ' && content.last() != ' ' &&
-        content.all { it.isLetterOrDigit() || it in " ，。？！、" }

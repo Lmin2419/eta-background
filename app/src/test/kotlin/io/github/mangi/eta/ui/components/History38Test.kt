@@ -22,20 +22,15 @@ class History38Test {
     @Test fun shortLinesKeepTheSameCharactersAndTypographyAsParsedParagraphs() {
         val parser = StreamingGfmParserSession()
         for (line in listOf("Benchmark message 499", "三张票共120元", "预留20km的里程", "你好，世界。")) {
-            assertTrue(shortPlainLine(line))
             val doc = parser.parse(line, true).document
             val regular = (doc.blocks.single() as MarkdownParagraph).text
             val direct = androidx.compose.ui.text.AnnotatedString(line).readableBoundaries()
             assertEquals(regular.text, direct.text)
             assertEquals(regular.spanStyles, direct.spanStyles)
         }
-        for (rich in listOf("", " ", "> 引用", "**加粗**", "你好\n世界", "https://example.com",
-            "a@b.com", "# 标题", "    缩进", "a|b", "[1]", "很长".repeat(300))) {
-            assertFalse(shortPlainLine(rich))
-        }
     }
 
-    @Test fun deferredMenuStillOffersSelectionAndCopyWhenAnOldAnswerIsLongPressed() {
+    @Test fun oldAnswerStillOffersSelectionAndCopyWhenLongPressed() {
         DeviceModeScreens.initEnvironment()
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         val panel = Stage3TestPanel(controller.get(), blur = false) {
