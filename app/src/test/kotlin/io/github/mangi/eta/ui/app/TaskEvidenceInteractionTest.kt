@@ -56,7 +56,10 @@ class TaskEvidenceInteractionTest {
     @Test fun missingSnapshotIdentifiesItsFileAndOtherCardStillOpens() {
         val app = RuntimeEnvironment.getApplication()
         val store = TaskEvidenceStore.get(app)
-        for ((style, dark, scale) in listOf(Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f))) {
+        for ((style, dark, scale) in listOf(
+            Triple("light", false, 1f), Triple("dark", true, 1f), Triple("font200", false, 2f), Triple("fallback", false, 1f),
+        )) {
+            val fallback = style == "fallback"
             val run = "missing-$style"
             val other = "available-$style"
             saveExample(run, "agenda.txt", "first attachment")
@@ -70,19 +73,55 @@ class TaskEvidenceInteractionTest {
                 assertTrue(panel.nodes().none { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { label -> label.text == "second attachment" } })
                 assertTrue(checkNotNull(store.list(run).documents.single().snapshot).delete())
                 panel.click(target)
-                panel.awaitNode(app.getString(R.string.task_evidence_unavailable_named, "agenda.txt"))
+                val full = app.getString(R.string.completion_copy_unavailable, "agenda.txt")
+                val short = app.getString(R.string.completion_copy_unreadable, "agenda.txt")
+                panel.awaitNode(if (fallback) short else full)
+                panel.awaitNode(if (fallback) app.getString(R.string.task_card_completed) else "整理会议议程")
+                val generic = app.getString(R.string.task_evidence_unavailable_named, "agenda.txt")
+                val duplicate = if (fallback) full else short
+                assertTrue(panel.nodes().none { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == generic || it.text == duplicate }
+                })
             }) {
                 Box(Modifier.fillMaxSize().background(EtaTheme.colors.groupedPageBackground)) {
                     TaskCompletionCard(
                         RunPerformanceSummary(8000, 0, 1000, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, emptyList(),
                             outcome = RunPerformanceSummary.Outcome.SUCCESS),
-                        AgentMessageUi(currentRun.value, if (currentRun.value == run) "整理会议议程" else "记录会议要点"),
+                        AgentMessageUi(currentRun.value, when {
+                            currentRun.value != run -> "记录会议要点"
+                            fallback -> ""
+                            else -> "整理会议议程"
+                        }),
                         actionsEnabled = false, runId = currentRun.value,
                     )
                 }
             }
             assertEquals(PixelCopy.SUCCESS, shot.result)
         }
+    }
+
+    @Test fun failedRunWithMissingCopyNeverAnnouncesTaskCompletion() {
+        val app = RuntimeEnvironment.getApplication()
+        val run = "failed-missing-copy"
+        val store = TaskEvidenceStore.get(app)
+        saveExample(run, "agenda.txt", "draft")
+        val shot = DeviceModeScreens.capture("evidence-missing-failed", deviceMode = false, act = { panel ->
+            val target = panel.awaitNode("agenda.txt")
+            assertTrue(checkNotNull(store.list(run).documents.single().snapshot).delete())
+            panel.click(target)
+            panel.awaitNode(app.getString(R.string.task_evidence_unavailable_named, "agenda.txt"))
+            val completed = app.getString(R.string.completion_copy_unavailable, "agenda.txt")
+            assertTrue(panel.nodes().none { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == completed }
+            })
+        }) {
+            TaskCompletionCard(
+                RunPerformanceSummary(8000, 0, 1000, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, emptyList(),
+                    outcome = RunPerformanceSummary.Outcome.FAILED),
+                AgentMessageUi(run, "会议邀请未发出"), actionsEnabled = false, runId = run,
+            )
+        }
+        assertEquals(PixelCopy.SUCCESS, shot.result)
     }
 
     @Test fun returningFromOriginalPickerIdentifiesTheRequestedFile() {

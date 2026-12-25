@@ -8,6 +8,8 @@
     <string name="completion_thinking">Preparing a reply</string>
     <string name="completion_searching">Searching</string>
     <string name="completion_working">Working</string>
+    <string name="completion_copy_unavailable">Task completed. The saved copy of %1$s could not be opened. Check the original file.</string>
+    <string name="completion_copy_unreadable">The saved copy of %1$s could not be opened. Check the original file.</string>
     <plurals name="completion_more">
         <item quantity="one">1 more item</item>
         <item quantity="other">%1$d more items</item>

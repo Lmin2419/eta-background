@@ -7,6 +7,8 @@
     <string name="completion_thinking">正在想</string>
     <string name="completion_searching">正在搜尋</string>
     <string name="completion_working">正在操作</string>
+    <string name="completion_copy_unavailable">任務已完成。「%1$s」的副本無法開啟，請查看原始檔案。</string>
+    <string name="completion_copy_unreadable">「%1$s」的副本無法開啟，請查看原始檔案。</string>
     <plurals name="completion_more">
         <item quantity="other">還有 %1$d 件</item>
     </plurals>

@@ -45,11 +45,20 @@ internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
 }
 
 @Composable
-internal fun CompletionEvidence(runId: String, hasSources: Boolean, details: Boolean) {
-    key(runId) { EvidenceForRun(runId, hasSources, details) }
+internal fun CompletionEvidence(
+    runId: String,
+    hasSources: Boolean,
+    details: Boolean,
+    @androidx.annotation.StringRes copyError: Int = R.string.task_evidence_unavailable_named,
+) {
+    key(runId) { EvidenceForRun(runId, hasSources, details, copyError) }
 }
 
-private data class DocumentNotice(@androidx.annotation.StringRes val message: Int, val path: String)
+private data class DocumentNotice(
+    @androidx.annotation.StringRes val message: Int,
+    val path: String,
+    val copyUnreadable: Boolean = false,
+)
 
 private sealed interface ScreenshotPreview {
     data object Loading : ScreenshotPreview
@@ -58,7 +67,7 @@ private sealed interface ScreenshotPreview {
 }
 
 @Composable
-private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean) {
+private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean, @androidx.annotation.StringRes copyError: Int) {
     val context = LocalContext.current
     val store = remember(context) { TaskEvidenceStore.get(context) }
     val revision by store.changes.collectAsState()
@@ -132,7 +141,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean)
                     }
                 } }
                 content.onSuccess { text = doc to it }.onFailure {
-                    documentNotice = DocumentNotice(R.string.task_evidence_unavailable_named, doc.relativePath)
+                    documentNotice = DocumentNotice(R.string.task_evidence_unavailable_named, doc.relativePath, copyUnreadable = true)
                 }
             }
         }
@@ -146,10 +155,13 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean)
     items.documents.take(limit - photosShown).forEach { doc ->
         val name = if (items.documents.count { it.name == doc.name } > 1) doc.relativePath else doc.name
         val label = if (doc.snapshot == null) stringResource(R.string.task_evidence_original, name) else name
-        CardAttachmentRow(EtaSymbols.Description, label, fileName = true) { open(doc) }
-        documentNotice?.takeIf { it.path == doc.relativePath }?.let {
-            Text(stringResource(it.message, name), style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
-                color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
+        val notice = documentNotice?.takeIf { it.path == doc.relativePath }
+        val icon = if (notice?.copyUnreadable == true) EtaSymbols.Warning else EtaSymbols.Description
+        CardAttachmentRow(icon, label, fileName = true) { open(doc) }
+        if (notice != null) {
+            // 只知道卡片上的副本读不到，不能据此推断原文件丢失或任务失败。
+            val message = if (notice.copyUnreadable) copyError else notice.message
+            Text(stringResource(message, name), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         }
     }
     items.images.take((limit - photosShown - items.documents.size).coerceAtLeast(0)).forEachIndexed { index, id ->

@@ -98,7 +98,14 @@ internal fun TaskCompletionCard(
             Text(headline, style = EtaTheme.type.title3, color = EtaTheme.colors.textPrimary,
                 maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        if (runId != null) CompletionEvidence(runId, sources.isNotEmpty(), expanded)
+        if (runId != null) CompletionEvidence(
+            runId, sources.isNotEmpty(), expanded,
+            copyError = when {
+                summary.outcome != RunPerformanceSummary.Outcome.SUCCESS -> R.string.task_evidence_unavailable_named
+                headline == fallback -> R.string.completion_copy_unreadable
+                else -> R.string.completion_copy_unavailable
+            },
+        )
         val reuse = LocalTurnReuse.current
         val success = summary.outcome == RunPerformanceSummary.Outcome.SUCCESS && reply != null
         val failed = !success && !text.isNullOrBlank()
