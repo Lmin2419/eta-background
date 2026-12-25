@@ -5,6 +5,7 @@ import io.github.mangi.eta.data.db.ConversationEntity
 import io.github.mangi.eta.data.db.ConversationMessageEntity
 import io.github.mangi.eta.data.db.EtaDatabase
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -41,6 +42,18 @@ class LibraryRepository39Test {
             assertEquals(LibraryKind.WEB, entry.kind)
             assertTrue(repository().original(entry, entry.latest) is LibraryOriginal.Card)
             assertTrue(cache.exists())
+            val image = LibraryEntry("fixture", LibraryKind.IMAGE, "", 2, listOf(LibraryReference("image-ref", 1, 0)))
+            val thumbs = File(folder.root, "thumbs").apply { mkdir() }
+            val key = MessageDigest.getInstance("SHA-256").digest("fixture:image-ref:0".encodeToByteArray())
+                .joinToString("") { "%02x".format(it) }
+            val liveThumb = File(thumbs, "$key-fixture.png").apply { writeText("fake thumbnail fixture") }
+            val staleThumb = File(thumbs, "unreferenced-fixture.png").apply { writeText("fake stale fixture") }
+            val loader = LibraryPreviewLoader(app, repository(), thumbs)
+            loader.retainActive(listOf(image))
+            assertTrue(liveThumb.isFile)
+            assertFalse(staleThumb.exists())
+            loader.retainActive(emptyList())
+            assertFalse(liveThumb.exists())
             cache.writeText("damaged")
             assertEquals(entries, repository().observe().first { !it.scanning }.entries)
             val impossible = File(File(folder.root, "not-directory").apply { writeText("fixture") }, "index")

@@ -54,6 +54,9 @@ internal fun LibraryScreen(onBack: () -> Unit, onOpenConversation: (String) -> U
     val repository = remember(context) { LibraryRepository(context) }
     val loader = remember(repository) { LibraryPreviewLoader(context, repository) }
     val state by remember(repository) { repository.observe() }.collectAsState(LibraryState())
+    LaunchedEffect(loader, state.entries, state.scanning, state.failed) {
+        if (!state.scanning && !state.failed) loader.retainActive(state.entries)
+    }
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf<LibraryEntry?>(null) }
     var bounds by remember { mutableStateOf<Rect?>(null) }
@@ -99,6 +102,7 @@ internal fun LibraryContent(
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var filter by rememberSaveable { mutableStateOf<LibraryKind?>(null) }
     val visible = remember(state.entries, filter, query) { filterLibrary(state.entries, filter, query) }
+    LaunchedEffect(query, filter) { grid.requestScrollToItem(0) }
     val grouped = remember(visible) {
         visible.groupBy { entry ->
             Calendar.getInstance().apply {
