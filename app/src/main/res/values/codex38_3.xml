@@ -39,4 +39,5 @@
     <string name="layout_web_tools_deepseek_linked_note">Using the model key unless you enter another</string>
     <string name="layout_web_tools_deepseek_note">Leave blank to try the DeepSeek model key</string>
     <string name="layout_pc_disconnected">Disconnected</string>
+    <string name="layout_home_short_prompt">Ask anything</string>
 </resources>
