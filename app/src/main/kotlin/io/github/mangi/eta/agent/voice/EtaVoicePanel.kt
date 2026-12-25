@@ -824,7 +824,8 @@ private fun VoiceMessages(
     val rows = remember(state.messages) {
         state.messages.filterNot { it is ThinkingMessageUi || it is ToolActivityMessageUi }
     }
-    val answer = rows.lastOrNull() as? AgentMessageUi
+    // 完成统计等提示可以排在回答之后，下一次发问时不沿用上轮的操作。
+    val answer = rows.lastOrNull { it is UserMessageUi || it is AgentMessageUi } as? AgentMessageUi
     val playback = LocalSpeechPlayback.current?.state?.collectAsState()?.value
     // 用户向上读时不拉回，跟底时只补当前视口的溢出。
     val scrolling by rememberUpdatedState(state.phase == EtaVoicePhase.PROCESSING && answer != null)
