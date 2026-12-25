@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import io.github.mangi.eta.ui.navigation.PageGrowth
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
@@ -58,13 +59,14 @@ internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
         BackHandler { closing = true }
         Column(Modifier.fillMaxSize().graphicsLayer {
             val p = travel.value.coerceIn(0f, 1f)
-            val bounds = source[0]
-            if (bounds != null && bounds.left >= 0 && bounds.top >= 0 && bounds.right <= size.width &&
-                bounds.bottom <= size.height && !bounds.isEmpty) {
-                translationX = (bounds.center.x - size.width / 2) * (1f - p)
-                translationY = (bounds.center.y - size.height / 2) * (1f - p)
-                scaleX = p + (1f - p) * bounds.width / size.width
-                scaleY = p + (1f - p) * bounds.height / size.height
+            val start = source[0]
+            val destination = Rect(0f, 0f, size.width, size.height)
+            if (start != null && PageGrowth.usable(start, destination)) {
+                val box = PageGrowth.bounds(start, destination, p, media = true)
+                translationX = box.center.x - destination.center.x
+                translationY = box.center.y - destination.center.y
+                scaleX = box.width / size.width
+                scaleY = box.height / size.height
             }
             alpha = p
         }.background(colors.canvas).safeDrawingPadding().padding(16.dp),
