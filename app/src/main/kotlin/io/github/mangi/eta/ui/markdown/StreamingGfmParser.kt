@@ -150,36 +150,22 @@ internal object StreamingGfmProjection {
     }
 
     private fun ambiguousTableStart(source: String): Int? {
-        if (hasOpenDisplayMathBlock(source)) return null
+        if (inCodeOrDisplayMath(source)) return null
         val lines = source.toLineSlices()
-        if (lines.isEmpty()) return null
-
-        val blockStart = lines.indexOfLast { it.text.isBlank() }
-            .let { blankIndex -> if (blankIndex == -1) 0 else blankIndex + 1 }
-        val blockLines = lines.subList(blockStart, lines.size)
-        if (blockLines.isEmpty()) return null
-
-        val confirmedTable = (1 until blockLines.size).any { index ->
-            containsUnescapedPipe(blockLines[index - 1].text) &&
-                isValidTableDelimiter(blockLines[index].text)
+        // The final slice can still become a delimiter. Only a completed blank line ends a block.
+        val blockStart = lines.subList(0, lines.lastIndex).indexOfLast { it.text.isBlank() } + 1
+        val current = lines.last()
+        val previous = lines.getOrNull(lines.lastIndex - 1)
+        val pending = when {
+            previous != null && previous.text.trimStart().startsWith('|') &&
+                (current.text.isBlank() || isTableDelimiterCandidate(current.text)) -> previous.start
+            current.text.trimStart().startsWith('|') -> current.start
+            else -> return null // Keep inline pipes in prose and code visible.
         }
-        if (confirmedTable) return null
-
-        val current = blockLines.last()
-        val previous = blockLines.getOrNull(blockLines.lastIndex - 1)
-
-        if (previous != null && containsUnescapedPipe(previous.text)) {
-            if (current.text.isEmpty()) {
-                return if (source.endsWith("\n\n")) null else previous.start
-            }
-            if (isTableDelimiterCandidate(current.text)) {
-                return if (isValidTableDelimiter(current.text)) null else previous.start
-            }
+        for (index in blockStart + 1 until lines.size) {
+            if (isValidTableDelimiter(lines[index - 1].text, lines[index].text)) return null
         }
-
-        return current.start.takeIf {
-            current.text.isNotBlank() && containsUnescapedPipe(current.text)
-        }
+        return pending
     }
 
     private fun fenceState(source: String): Pair<Fence?, Int> {
@@ -354,16 +340,22 @@ internal object StreamingGfmProjection {
         return end - start
     }
 
-    private fun containsUnescapedPipe(line: String): Boolean {
+    private fun headerColumns(line: String): Int {
+        val header = line.trim()
         var escaped = false
-        line.forEach { char ->
+        var columns = 1
+        var hasPipe = false
+        header.forEachIndexed { index, char ->
             when {
                 escaped -> escaped = false
                 char == '\\' -> escaped = true
-                char == '|' -> return true
+                char == '|' -> {
+                    hasPipe = true
+                    if (index != 0 && index != header.lastIndex) columns++
+                }
             }
         }
-        return false
+        return if (hasPipe) columns else 0
     }
 
     private fun isTableDelimiterCandidate(line: String): Boolean {
@@ -372,12 +364,13 @@ internal object StreamingGfmProjection {
             trimmed.all { char -> char == '|' || char == ':' || char == '-' || char.isWhitespace() }
     }
 
-    private fun isValidTableDelimiter(line: String): Boolean {
+    private fun isValidTableDelimiter(header: String, line: String): Boolean {
+        if ('|' !in line || '-' !in line) return false
         val trimmed = line.trim().removePrefix("|").removeSuffix("|")
         val cells = trimmed.split('|').map(String::trim)
-        return cells.isNotEmpty() && cells.all { cell ->
+        return cells.size == headerColumns(header) && cells.all { cell ->
             val withoutColons = cell.removePrefix(":").removeSuffix(":")
-            withoutColons.length >= 3 && withoutColons.all { it == '-' }
+            withoutColons.isNotEmpty() && withoutColons.all { it == '-' }
         }
     }
 
@@ -420,7 +413,7 @@ internal object StreamingGfmProjection {
         val isClosing: Boolean,
     )
 
-    private fun hasOpenDisplayMathBlock(source: String): Boolean {
+    private fun inCodeOrDisplayMath(source: String): Boolean {
         var openFence: Fence? = null
         var openDisplayMath = false
         for (line in source.toLineSlices()) {
@@ -456,7 +449,7 @@ internal object StreamingGfmProjection {
                 openDisplayMath = false
             }
         }
-        return openDisplayMath
+        return openDisplayMath || openFence != null
     }
 
     private fun String.isUnclosedTexMathTailAt(index: Int): Boolean {
