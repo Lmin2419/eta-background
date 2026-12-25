@@ -243,15 +243,20 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                         }
                     }
                 }
+                // 分区标题跟相邻会话一起补位，否则原地吸顶的底色会先盖住还没走完的字。
                 stickyHeader(key = "recent-title") {
-                    if (recent.isEmpty()) SidebarHistoryLink(side.onViewAll)
-                    else SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
+                    Box(Modifier.animateItem(fadeInSpec = null, placementSpec = rows.placement, fadeOutSpec = null)) {
+                        if (recent.isEmpty()) SidebarHistoryLink(side.onViewAll)
+                        else SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
+                    }
                 }
                 items(recent, key = { "conversation:" + it.id }) { row ->
                     Box(Modifier.sidebarRow(this, rows)) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
                 }
                 stickyHeader(key = "more-title") {
-                    SidebarSection(stringResource(R.string.sidebar_more))
+                    Box(Modifier.animateItem(fadeInSpec = null, placementSpec = rows.placement, fadeOutSpec = null)) {
+                        SidebarSection(stringResource(R.string.sidebar_more))
+                    }
                 }
                 items(side.entries, key = { "more:" + it.label }) { entry ->
                     Box(etaAnimateItem()) { SidebarEntryRow(entry, side.onPin) }
