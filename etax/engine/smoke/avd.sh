@@ -378,7 +378,7 @@ PYTHON
       if [[ "$mode" == collect ]]; then class=ChatBaselineProfile; fi
       stage "profile-$mode"
       mkdir -p "$report/$mode"
-      if ! ./gradlew -I "$RUNNER_TEMP/eta-plugin.gradle" -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
+      if ! ./gradlew -Peta.benchmark=true "-Pandroid.testInstrumentationRunnerArguments.class=io.github.mangi.eta.measure.$class" \
         "-Pandroid.testInstrumentationRunnerArguments.profile=$mode" \
         -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR \
         :macrobenchmark:connectedBenchmarkAndroidTest; then

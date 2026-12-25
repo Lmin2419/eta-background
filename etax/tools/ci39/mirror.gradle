@@ -1,0 +1,35 @@
+// CI initialization only. Keep Gradle dependency verification enabled and let a
+// 404 fall through to the original repositories declared by the project.
+if (!gradle.ext.has('eta39MirrorInstalled')) {
+    gradle.ext.eta39MirrorInstalled = true
+    def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    def seed = new File(System.getenv('RUNNER_TEMP') ?: System.getProperty('java.io.tmpdir'),
+        'compile-cache/plugin-seed')
+    beforeSettings { settings ->
+        def plugins = settings.pluginManagement.repositories
+        if (seed.isDirectory()) {
+            plugins.maven {
+                name = 'EtaVerifiedPluginSeed'
+                url = seed.toURI()
+                content {
+                    includeGroup('org.gradle.toolchains')
+                    includeGroup('org.gradle.toolchains.foojay-resolver-convention')
+                }
+            }
+        }
+        plugins.maven {
+            name = 'EtaCentralMirror'
+            url = URI.create(mirror)
+        }
+        settings.dependencyResolutionManagement.repositories.maven {
+            name = 'EtaCentralMirror'
+            url = URI.create(mirror)
+        }
+    }
+    beforeProject { project ->
+        project.buildscript.repositories.maven {
+            name = 'EtaCentralMirror'
+            url = URI.create(mirror)
+        }
+    }
+}
