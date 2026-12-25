@@ -82,7 +82,9 @@ fun AgentAppTheme(
     val colors = controller.currentColors()
     val highContrast = rememberHighContrast()
     val palette = resolveEtaColors(appearance, isDark, colors)
-    val etaColors = if (highContrast) palette.highContrast() else palette
+    val motion = io.github.mangi.eta.ui.theme.rememberEtaMotion()
+    val shift = remember { io.github.mangi.eta.ui.theme.EtaThemeShift() }
+    val etaColors = shift.palette(if (highContrast) palette.highContrast() else palette, appearance.themeMode, motion)
     val themedColors = remember(colors, etaColors) { etaColors.toMiuixColors(colors) }
 
     // 28.3（跟上游 49200eec）：同一帧里通知系统栏换色，不等下一帧的 LaunchedEffect。
@@ -105,6 +107,7 @@ fun AgentAppTheme(
         val appDensity = remember(platformDensity, windowWidthPx) { compactWindowDensity(platformDensity, windowWidthPx) }
         CompositionLocalProvider(
             LocalAppearanceSettings provides appearance,
+            io.github.mangi.eta.ui.theme.LocalEtaThemeShift provides shift,
             // 系统省电模式下真模糊自动降为磨砂底色。
             LocalBlurEnabled provides (io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls && !highContrast && !rememberPowerSaveMode()),
             LocalTopBarBlurStyle provides io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE,
@@ -117,7 +120,7 @@ fun AgentAppTheme(
                 top.yukonga.miuix.kmp.squircle.LocalSquircleEnabled provides io.github.mangi.eta.ui.components.EtaCouiSupport.liquidControls,
             ) {
                 run {
-                    EtaTheme(colors = etaColors) { io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback {
+                    EtaTheme(colors = etaColors, motion = motion) { io.github.mangi.eta.ui.components.ProvideEtaHapticFeedback {
                         if (couiOverlayHost) {
                             // 整窗内容按需记录，供玻璃对话框、菜单取样（不含这些弹层自己；没有弹层时不录）。
                             io.github.mangi.eta.ui.components.coui.EtaCouiOverlayRoot(LocalBlurEnabled.current && captureSceneBackdrop) { pageRecording ->
