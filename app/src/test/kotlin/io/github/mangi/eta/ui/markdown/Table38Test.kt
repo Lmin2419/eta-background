@@ -33,6 +33,56 @@ class Table38Test {
         assertFalse(numericCell("6 号线"))
     }
 
+    @Test fun shortOverflowKeepsPriceInkAndLosesOnlyTheHintAtTheEnd() {
+        DeviceModeScreens.initEnvironment()
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val source = """
+            | 型号 | 重量 | 价格 |
+            | --- | ---: | ---: |
+            | A | 185g | ¥99 |
+            | B | 365g | ¥219 |
+        """.trimIndent()
+        for (night in listOf(false, true)) {
+            val panel = Stage3TestPanel(activity.get(), dark = night, blur = false) {
+                val style = rememberMarkdownStyle(MarkdownTone.Answer)
+                val document = remember(style) { staticMarkdownDocumentCache.parse(source, style.inline) }
+                // 三列各 72dp，210dp 的视口只差 6dp，就像实图中价格靠右的情况。
+                MarkdownContent(document, style, Modifier.width(210.dp).background(EtaTheme.colors.canvas))
+            }
+            panel.advance(12)
+            val bitmap = panel.bitmap()
+            try {
+                val scroll = panel.nodes().single { it.config.contains(SemanticsProperties.HorizontalScrollAxisRange) }
+                val axis = scroll.config[SemanticsProperties.HorizontalScrollAxisRange]
+                assertEquals(6f, axis.maxValue(), 0f)
+                val price = panel.nodes().single {
+                    it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { item -> item.text == "¥219" }
+                }
+                val right = scroll.positionInRoot.x.toInt() + scroll.size.width
+                val y = price.positionInRoot.y.toInt() + price.size.height / 2
+                fun pricePixels(): IntArray {
+                    panel.draw(bitmap)
+                    val end = right - 12 + (axis.maxValue() - axis.value()).toInt()
+                    return IntArray(36 * 16).also { bitmap.getPixels(it, 0, 36, end - 36, y - 8, 36, 16) }
+                }
+                val start = pricePixels()
+                assertTrue(start.distinct().size > 1)
+                val edge = bitmap.getPixel(right - 1, y)
+                panel.capture("price-start38-$night")
+                assertTrue(scroll.config[SemanticsActions.ScrollBy].action!!(axis.maxValue(), 0f))
+                panel.advance(45)
+                assertEquals(axis.maxValue(), axis.value(), 0f)
+                panel.capture("price-end38-$night")
+                assertArrayEquals(start, pricePixels())
+                assertNotEquals(edge, bitmap.getPixel(right - 1, y))
+            } finally {
+                bitmap.recycle()
+                panel.close()
+            }
+        }
+        activity.pause().stop().destroy()
+    }
+
     @Test fun firstColumnStaysPutAndExpandingDoesNotMoveTheCodeHeader() {
         DeviceModeScreens.initEnvironment()
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()

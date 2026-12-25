@@ -35,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -182,7 +185,7 @@ private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) 
             block = block,
             style = scope.style.table,
             scope = scope,
-            maxInlineMathWidth = TableMaxColumnWidth - 24.dp,
+            maxInlineMathWidth = TableMaxColumnWidth - TableCellPadding * 2,
         )
         is MarkdownRule -> Box(
             modifier = Modifier
@@ -302,7 +305,13 @@ private fun MarkdownSourceBlock(block: MarkdownCode, scope: MarkdownRenderScope)
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            CopyButton(text = block.text.text, tint = style.secondaryColor)
+            // 已解析的代码可能仍排在前一段之后，等这一块开始显现再开放复制。
+            val reveal = scope.reveal
+            val codeKey = block.revealKey
+            val started by remember(reveal, codeKey) {
+                derivedStateOf { reveal == null || codeKey in reveal.started.value }
+            }
+            CopyButton(text = raw.takeIf { it.isNotBlank() && started }, tint = style.secondaryColor)
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(style.dividerColor))
         val scroll = rememberScrollState()
@@ -333,12 +342,12 @@ private fun MarkdownSourceBlock(block: MarkdownCode, scope: MarkdownRenderScope)
 
 /** 复制：图标 + 「复制」，点后变成对勾 +「已复制」1.4 秒，带缩放淡入。 */
 @Composable
-private fun CopyButton(text: String, tint: Color) {
+private fun CopyButton(text: String?, tint: Color) {
     val uiMotion = EtaTheme.motion
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val haptics = io.github.mangi.eta.ui.components.rememberEtaHaptics()
-    var copied by remember { mutableStateOf(false) }
+    var copied by remember(text != null) { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
             delay(1_400)
@@ -346,15 +355,21 @@ private fun CopyButton(text: String, tint: Color) {
         }
     }
     val color = if (copied) EtaTheme.colors.accent else tint
+    // 空壳仍测量本地化按钮的原宽高，不挂点击动作，也不向读屏暴露标签。
+    val action = if (text == null) {
+        Modifier.clearAndSetSemantics { hideFromAccessibility() }.graphicsLayer { alpha = 0f }
+    } else {
+        Modifier.clickable {
+            @Suppress("DEPRECATION")
+            clipboard.setText(AnnotatedString(text))
+            if (!copied) haptics.confirm()
+            copied = true
+        }
+    }
     Row(
         modifier = Modifier
             .clip(EtaShapes.radiusXs)
-            .clickable {
-                @Suppress("DEPRECATION")
-                clipboard.setText(AnnotatedString(text))
-                if (!copied) haptics.confirm()
-                copied = true
-            }
+            .then(action)
             .heightIn(min = 44.dp)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -598,7 +613,7 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(EtaShapes.radiusMd)
-                .readingEdge(scroll, background)
+                .readingEdge(scroll, fixedEdge, tablePadding = TableCellPadding)
                 .horizontalScroll(scroll),
         ) {
             Layout(
@@ -639,8 +654,8 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                                 style = cellStyle,
                                 scope = scope,
                                 // 单元格以固定宽度测量，不需要 fill；fill 会干扰列宽的固有尺寸查询。
-                                modifier = label.padding(horizontal = 12.dp, vertical = 8.dp),
-                                maxInlineMathWidth = TableMaxColumnWidth - 24.dp,
+                                modifier = label.padding(horizontal = TableCellPadding, vertical = 8.dp),
+                                maxInlineMathWidth = TableMaxColumnWidth - TableCellPadding * 2,
                             )
                         }
                     }
@@ -696,14 +711,21 @@ private val MarkdownColumnAlign.textAlign: TextAlign
         MarkdownColumnAlign.End -> TextAlign.End
     }
 
+private val TableCellPadding = 12.dp
 private val TableMinColumnWidth = 72.dp
 private val TableMaxColumnWidth = 260.dp
 
-/** Fade only the last 24dp of overflowing content. Scroll changes invalidate drawing only. */
-private fun Modifier.readingEdge(scroll: ScrollState, background: Color) = drawWithContent {
+/** 代码沿用 24dp。表格只淡出半个边距，最后几像素横滑时避开已经露全的右对齐数字。 */
+private fun Modifier.readingEdge(scroll: ScrollState, background: Color, tablePadding: Dp? = null) = drawWithContent {
     drawContent()
     if (scroll.canScrollForward) {
-        val left = (size.width - 24.dp.toPx()).coerceAtLeast(0f)
+        val width = if (tablePadding == null) 24.dp.toPx() else {
+            val padding = tablePadding.roundToPx()
+            val remaining = scroll.maxValue - scroll.value
+            val gap = kotlin.math.abs(remaining - padding)
+            minOf(padding / 2f, gap.coerceAtLeast(1).toFloat())
+        }
+        val left = (size.width - width).coerceAtLeast(0f)
         drawRect(
             brush = Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background), left, size.width),
             topLeft = Offset(left, 0f),
