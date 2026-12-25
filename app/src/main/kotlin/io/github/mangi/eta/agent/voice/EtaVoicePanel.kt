@@ -178,15 +178,22 @@ internal fun EtaVoicePanel(
             listening = speech
         }
     }
+    // A cancelled follow-up has the same last user turn, even if its words
+    // happen to match a new transcription. Only hand off an appended turn.
+    var previousQuestion by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(speech.active) {
+        if (speech.active) {
+            previousQuestion = (state.messages.lastOrNull { it is UserMessageUi } as? UserMessageUi)?.id
+        }
         transcriptInk.animateTo(if (speech.active) 1f else 0f, tween(motion.micro, easing = motion.standard))
     }
     val holdingTranscript = !speech.active && transcriptInk.value > 0f && !motion.reduceMotion
-    val recentState = remember(state, holdingTranscript) {
-        val recent = recentAssistantRounds(state.messages)
-        state.copy(messages = if (holdingTranscript && state.status != EtaVoiceStatus.InputRequest) {
-            recent.take(recent.indexOfLast { it is UserMessageUi }.coerceAtLeast(0))
-        } else recent)
+    val recentState = remember(state, holdingTranscript, previousQuestion) {
+        val messages = state.messages
+        val index = if (holdingTranscript && state.status != EtaVoiceStatus.InputRequest)
+            messages.indexOfLast { it is UserMessageUi } else -1
+        val submitting = index >= 0 && (messages[index] as UserMessageUi).id != previousQuestion
+        state.copy(messages = recentAssistantRounds(if (submitting) messages.subList(0, index) else messages))
     }
     val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
