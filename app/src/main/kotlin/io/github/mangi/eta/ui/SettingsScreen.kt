@@ -4,6 +4,7 @@ import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import io.github.mangi.eta.ui.app.hub.HomeTouchTargets
+import io.github.mangi.eta.ui.app.hub.SettingsModelHeaderKey
 import io.github.mangi.eta.ui.app.hub.homeTouchHeight
 
 import io.github.mangi.eta.ui.components.EtaSymbols
@@ -1156,7 +1157,11 @@ internal fun SettingsPageContent(
                         if (shown.isNotEmpty()) put("categories-$index") {
                             val values = shown.associateWith { entry ->
                                 when (entry) {
-                                    SettingsCategory.Models -> selectedModel?.displayName ?: stringResource(R.string.settings_model_not_selected)
+                                    SettingsCategory.Models -> if (SettingsModelHeaderKey in header) {
+                                        // 页首已经展示模型名。这里标明服务商，方便分辨同名模型。
+                                        selectedProvider?.name?.takeIf { it.isNotBlank() && it != selectedModel?.displayName }
+                                            ?: stringResource(entry.summary)
+                                    } else selectedModel?.displayName ?: stringResource(R.string.settings_model_not_selected)
                                     SettingsCategory.Conversation -> startupConversationItems[startupConversationModes.indexOf(startupConversationMode)]
                                     SettingsCategory.Tools -> featureValue(agentPrefs, Prefs.Keys.AGENT_BROWSER_TOOLS,
                                         R.string.layout_web_on, R.string.layout_web_off)

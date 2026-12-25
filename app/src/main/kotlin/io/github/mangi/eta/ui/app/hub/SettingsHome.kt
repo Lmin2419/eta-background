@@ -68,9 +68,11 @@ internal class SettingsHomeActions(
     val onOnboarding: () -> Unit,
 )
 
+internal const val SettingsModelHeaderKey = "home-model"
+
 /** 交给设置页 `header`：搜索框下面的默认模型卡（键是列表项的 key）。 */
 internal fun settingsHomeHeader(state: SettingsHomeState, actions: SettingsHomeActions): Map<String, @Composable () -> Unit> = mapOf(
-    "home-model" to {
+    SettingsModelHeaderKey to {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
             val missing = state.permissions.missingCount()
             if (missing > 0) {
