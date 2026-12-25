@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.app.hub
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -47,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -61,7 +65,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.etaPageScroll
 import io.github.mangi.eta.ui.components.CircleIconButton
@@ -72,6 +78,8 @@ import io.github.mangi.eta.ui.model.ConversationPaneUiState
 import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.navigation.LocalEtaLevelCovered
+import io.github.mangi.eta.ui.theme.EtaElevation
+import io.github.mangi.eta.ui.theme.etaElevation
 import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlinx.coroutines.Job
@@ -160,6 +168,24 @@ internal class PangSidebarActions(
     val onPin: ((HubTab) -> Unit)? = null,
 )
 
+/** 只记最近分区的键。首次加载、重新打开侧栏和滚动都不抬升已有的置顶行。 */
+internal class SidebarRowMotion(private val motion: EtaMotion) {
+    val enter = if (motion.reduceMotion) null else tween<Float>(motion.short, motion.micro, motion.emphasizedDecelerate)
+    val placement = if (motion.reduceMotion) null else motion.settle<IntOffset>()
+    val exit = if (motion.reduceMotion) null else tween<Float>(motion.exitDuration(motion.medium), easing = motion.accelerate)
+    private var previousRecent = emptySet<String>()
+
+    fun newlyPinned(recent: Set<String>, pinned: Set<String>): Set<String> {
+        val moved = if (motion.reduceMotion) emptySet() else previousRecent.intersect(pinned)
+        previousRecent = recent
+        return moved
+    }
+}
+
+private fun LazyItemScope.sidebarRow(motion: SidebarRowMotion): Modifier = Modifier.animateItem(
+    fadeInSpec = motion.enter, placementSpec = motion.placement, fadeOutSpec = motion.exit,
+)
+
 /**
  * 侧栏内容（30 号第 3 节）：顶部宋体「PANG」和收起钮；中间置顶、最近对话（长按是和「全部对话」同一个菜单）、
  * 「查看全部 ›」；「更多」里是作品、定时、技能这些不在底栏的页面；最下面一行是 ⚙ 设置、搜索胶囊、黑色 ✎ 新对话。
@@ -171,6 +197,24 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
     }
     val pinned = remember(visible) { visible.filter { it.isPinned } }
     val recent = remember(visible) { visible.filterNot { it.isPinned }.take(RecentRows) }
+    val motion = EtaTheme.motion
+    val rows = remember(motion) { SidebarRowMotion(motion) }
+    val recentIds = remember(recent) { recent.map { it.id }.toSet() }
+    val pinnedIds = remember(pinned) { pinned.map { it.id }.toSet() }
+    val lift = remember(rows) { Animatable(0f) }
+    var raised by remember(rows) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(rows, recentIds, pinnedIds) {
+        val moved = rows.newlyPinned(recentIds, pinnedIds)
+        if (moved.isEmpty()) return@LaunchedEffect
+        lift.snapTo(0f)
+        raised = moved
+        try {
+            lift.animateTo(1f, tween(motion.micro, easing = motion.emphasizedDecelerate))
+            lift.animateTo(0f, tween(motion.short, motion.micro, motion.accelerate))
+        } finally {
+            raised = emptySet()
+        }
+    }
     val unseen by io.github.mangi.eta.agent.runtime.FinishedUnseen.state.collectAsState()
     val firstRunning = pinned.firstOrNull { it.isActiveRun } ?: recent.firstOrNull { it.isActiveRun }
     ThemeConversationMenuHost(state, chat) {
@@ -186,14 +230,24 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
                         SidebarSection(stringResource(R.string.sidebar_pinned))
                     }
                     items(pinned, key = { "conversation:" + it.id }) { row ->
-                        Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
+                        val moving = row.id in raised
+                        Box(sidebarRow(rows).zIndex(if (moving) 1f else 0f)) {
+                            if (moving) {
+                                val shape = EtaTheme.shapes.radiusMd
+                                Box(Modifier.matchParentSize().graphicsLayer {
+                                    alpha = lift.value
+                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                }.etaElevation(EtaElevation.E1, shape).background(EtaTheme.colors.surface, shape))
+                            }
+                            SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning)
+                        }
                     }
                 }
                 stickyHeader(key = "recent-title") {
                     SidebarSection(stringResource(R.string.history_recent), stringResource(R.string.sidebar_view_all), side.onViewAll)
                 }
                 items(recent, key = { "conversation:" + it.id }) { row ->
-                    Box(etaAnimateItem()) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
+                    Box(sidebarRow(rows)) { SidebarConversation(row, chat.onConversationSelected, unseen[row.id], row == firstRunning) }
                 }
                 stickyHeader(key = "more-title") {
                     SidebarSection(stringResource(R.string.sidebar_more))
