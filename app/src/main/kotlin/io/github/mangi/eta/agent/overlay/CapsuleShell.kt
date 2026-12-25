@@ -181,6 +181,9 @@ internal fun CapsuleReveal(
 }
 
 /** 标题行完全展开后有多高：标题行每次测量时写进来，下面的内容直接放到终点，不跟着标题行往下挪。 */
+internal data class CardCopy(val main: String, val detail: String?)
+internal val LocalCardCopy = androidx.compose.runtime.compositionLocalOf<CardCopy?> { null }
+
 internal class CapsuleOpenedHeight { var px = 0 }
 
 /**
@@ -204,6 +207,7 @@ internal fun CapsuleHeader(
 ) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
+    val card = LocalCardCopy.current
     // 展开后有了标题，这句话就退成说明；没有标题时它自己就是标题。
     val opening by remember(title) { derivedStateOf { title != null && progress() > 0.5f } }
     val ink by animateColorAsState(
@@ -216,7 +220,13 @@ internal fun CapsuleHeader(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
             {
-                if (title != null) Text(title, modifier = titleModifier.pageText(), color = colors.textPrimary, style = EtaTypography.subhead,
+                if (card != null) androidx.compose.foundation.layout.Column(titleModifier.pageText(),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    Text(card.main, color = if (attention) colors.attentionText else colors.textPrimary,
+                        style = EtaTypography.headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (card.detail != null) Text(card.detail, color = colors.textSecondary, style = EtaTypography.footnote,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                } else if (title != null) Text(title, modifier = titleModifier.pageText(), color = colors.textPrimary, style = EtaTypography.subhead,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             {
@@ -271,13 +281,32 @@ internal fun CapsuleHeader(
         val taken = left + tailWidth + arrowWidth + end
         val room = if (constraints.hasBoundedWidth) (constraints.maxWidth - taken).coerceAtLeast(0) else Constraints.Infinity
         val line = textSlot.first().measure(Constraints(maxWidth = room))
-        val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = room))
+        val headRoom = if (card != null && constraints.hasBoundedWidth)
+            (constraints.maxWidth - 32.dp.roundToPx() - arrow.width).coerceAtLeast(0) else room
+        val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = headRoom))
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else taken + line.width
         val rise = motion.capsuleLineDown(CapsuleGrowth.height(open))
         val headHeight = ((head?.height ?: 0) * rise).roundToInt()
         val block = headHeight + line.height
         val minimum = CapsuleMetrics.headerHeightDp(fontScale).dp.toPx()
         fun heightAt(open: Float, block: Int) = maxOf(lerp(minimum, minimum + 8.dp.toPx(), open), block + 2 * inset * open).roundToInt()
+        if (card != null && head != null) {
+            opened.px = maxOf(arrow.height, head.height) + 24.dp.roundToPx()
+            val height = lerp(minimum.roundToInt(), opened.px, rise)
+            val faded = (1f - 2f * rise).coerceIn(0f, 1f)
+            return@Layout layout(width, height) {
+                if (faded > 0f) {
+                    ringPlaced.placeWithLayer(start, (height - ringPlaced.height) / 2) { alpha = faded }
+                    line.placeWithLayer(left, (height - line.height) / 2) { alpha = faded }
+                    tail?.placeWithLayer(width - end - tail.width, (height - tail.height) / 2) { alpha = faded }
+                }
+                val shown = motion.capsuleInk(CapsuleGrowth.height(open))
+                if (shown > 0f) {
+                    head.placeWithLayer(16.dp.roundToPx(), (height - head.height) / 2) { alpha = shown }
+                    arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
+                }
+            }
+        }
         val height = heightAt(rise, block)
         opened.px = heightAt(1f, (head?.height ?: 0) + line.height)
         layout(width, height) {

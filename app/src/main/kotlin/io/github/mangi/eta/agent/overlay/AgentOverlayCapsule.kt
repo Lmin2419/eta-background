@@ -7,6 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -35,10 +35,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -57,9 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.ui.components.ActionStroke
-import io.github.mangi.eta.ui.components.StrokeKind
-import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.label
 import io.github.mangi.eta.ui.model.TaskVisualStatus
@@ -119,8 +114,8 @@ internal fun AgentOverlayState.islandCopy(resources: Resources, taskCount: Int, 
 
 /**
  * 手机任务的悬浮胶囊（2026122205 重做，样子见 CapsuleShell.kt）。
- * 收起时只有一枚圆环和一句当前步骤；点开长成一张卡片：标题是用户说的那件事，下面是进度、刚想到哪，
- * 再往下是「补充一句」和暂停、停止。位置固定，不随 Agent 的点击位置移动。
+ * 收起时是一枚圆环和当前步骤。展开后把这一步放大，下面留给进度、暂停和补充。
+ * 点更多可以切任务或打开会话，停止前还要确认。
  * [island] 不为空时画成围着摄像头的灵动岛（[TaskIsland]），否则是状态栏下方居中的药丸；两种样子点开后内容一样。
  */
 @Composable
@@ -240,14 +235,33 @@ internal fun AgentOverlayCapsule(
         .takeIf { state.phase == AgentOverlayPhase.RUNNING }.orEmpty())
     val phase = heldUnless(live, state.phase)
     val taskInk = Modifier.rememberTaskInk(selectedTaskId, tasks, motion)
+    var more by remember(selectedTaskId, expanded) { mutableStateOf(false) }
+    var confirm by remember(selectedTaskId, expanded) { mutableStateOf(false) }
+    val main = plan?.text?.takeIf(String::isNotBlank) ?: state.status.localizedText(resources)
+    val detail = if (plan != null) stringResource(R.string.widget_step, plan.current, plan.total) else title
     val controls: @Composable () -> Unit = {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (plan != null) PlanSteps(plan.current, plan.total)
-            key(selectedTaskId) { ThoughtLine(thought) }
-            if (supplementMode) {
+            if (plan != null) {
+                PlanSteps(plan.current, plan.total)
+                if (tasks.size > 1 && title != null && !more && !confirm && title != main) Text(title,
+                    Modifier.revealRow(), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!more && !confirm) key(selectedTaskId) { ThoughtLine(thought) }
+            if (confirm) {
+                Text(stringResource(R.string.eta_task_stop_confirm), Modifier.revealRow(),
+                    color = EtaTheme.colors.textPrimary, style = EtaTypography.headline)
+                Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CapsuleAction(R.string.action_cancel, Modifier.weight(1f)) { confirm = false }
+                    CapsuleAction(R.string.overlay_stop_task, Modifier.weight(1f), primary = true) {
+                        confirm = false
+                        onStop()
+                    }
+                }
+            } else if (supplementMode) {
                 Box(Modifier.revealRow()) { OverlaySupplementInput(
                     value = supplementText,
                     onValueChange = { supplementText = it },
@@ -259,20 +273,33 @@ internal fun AgentOverlayCapsule(
                     paused = phase == AgentOverlayPhase.PAUSED,
                 ) }
             } else {
-                // 只有一件事时标题已经写着它了，不再列一遍。
-                if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
-                // 圆钮的触控范围比看到的大一圈（48 / 40），往右挪 4dp，看到的边缘和上面对齐。
-                key(selectedTaskId) { Row(Modifier.revealRow().fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SupplementEntry(Modifier.weight(1f)) { setSupplementMode(true) }
-                    if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
-                        val pause = phase == AgentOverlayPhase.RUNNING
-                        RoundAction(if (pause) EtaSymbols.Pause else EtaSymbols.PlayArrow,
-                            if (pause) R.string.overlay_pause else R.string.overlay_resume,
-                            if (pause) onPause else onResume, primary = true)
+                if (more) {
+                    if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
+                    CapsuleAction(R.string.overlay_open_conversation_short, Modifier.revealRow().fillMaxWidth()) {
+                        more = false
+                        onOpenConversation()
                     }
-                    RoundAction(EtaSymbols.Stop, R.string.action_stop, onStop, danger = true)
-                } }
-                if (onCalibrate != null) CalibrateHint(onCalibrate)
+                    CapsuleAction(R.string.task_notice_view, Modifier.revealRow().fillMaxWidth()) {
+                        more = false
+                        onOpenPreview()
+                    }
+                    CapsuleAction(R.string.action_stop, Modifier.revealRow().fillMaxWidth()) {
+                        more = false
+                        confirm = true
+                    }
+                    if (onCalibrate != null) CalibrateHint(onCalibrate)
+                } else {
+                    Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
+                            val pause = phase == AgentOverlayPhase.RUNNING
+                            CapsuleAction(if (pause) R.string.overlay_pause else R.string.overlay_resume,
+                                Modifier.weight(1f), onClick = if (pause) onPause else onResume)
+                        }
+                        CapsuleAction(R.string.overlay_supplement_short, Modifier.weight(1f), primary = true) {
+                            setSupplementMode(true)
+                        }
+                    }
+                }
             }
         }
     }
@@ -302,13 +329,26 @@ internal fun AgentOverlayCapsule(
         }
     }
     val links: (@Composable () -> Unit)? = if (!supplementMode) {
-        { HeaderDestinations(onOpenConversation, onOpenPreview) }
+        {
+            val label = stringResource(R.string.action_more)
+            val stop = stringResource(R.string.overlay_stop_task)
+            Box(Modifier.size(48.dp).clip(CircleShape)
+                .combinedClickable(role = Role.Button, onLongClickLabel = stop,
+                    onLongClick = { more = false; confirm = true },
+                    onClick = { if (confirm) confirm = false else more = !more })
+                .semantics {
+                    this[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription] =
+                        if (confirm || more) listOf(label) else listOf(label, stop)
+                }, contentAlignment = Alignment.Center) {
+                Icon(EtaSymbols.MoreHoriz, null, Modifier.size(24.dp), tint = EtaTheme.colors.textSecondary)
+            }
+        }
     } else null
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         val tail = key(selectedTaskId) { heldUnless(!completed, words.tail) }
-        TaskIsland(island, words.copy(tail = tail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
+        TaskIsland(island, words.copy(tail = tail, title = main, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
             taskKey = selectedTaskId, expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
@@ -338,11 +378,13 @@ internal fun AgentOverlayCapsule(
                 .capsuleSurface(attention) { expansion.value },
             header = { opened ->
                 // 同一任务的步骤照常过渡。换任务时不把上一条状态画在新标题下。
-                PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
+                androidx.compose.runtime.CompositionLocalProvider(LocalCardCopy provides CardCopy(main, detail)) {
+                    PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = trailing, title = title, attention = attention,
                     progress = { expansion.value }, description = description, opened = opened, links = links, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), titleModifier = taskInk, onClick = onToggleExpanded,
-                ) } }
+                    ) } }
+                }
             },
             body = {
                 if (live) controls()
@@ -395,21 +437,13 @@ internal fun CalibrateHint(onClick: () -> Unit) {
         modifier = Modifier.revealRow().fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onClick).padding(vertical = 10.dp))
 }
 
-/** 计划走到第几步：一格一步，走过的填满，正在走的那格半填。步数太多时画成一条。 */
+/** 只留一条连续的进度。 */
 @Composable
 private fun PlanSteps(current: Int, total: Int) {
     val colors = EtaTheme.colors
-    val gap = if (total <= 12) 3.dp else 0.dp
-    Row(Modifier.revealRow().fillMaxWidth().height(4.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(gap)) {
-        repeat(total.coerceAtMost(48)) { index ->
-            val step = if (total <= 48) index + 1 else (index + 1) * total / 48
-            Box(Modifier.weight(1f).height(4.dp).clip(if (gap > 0.dp) CircleShape else androidx.compose.ui.graphics.RectangleShape)
-                .background(when {
-                    step < current -> colors.brand
-                    step == current -> colors.brand.copy(alpha = 0.55f)
-                    else -> colors.controlFill
-                }))
-        }
+    val fraction = (current.toFloat() / total).coerceIn(0f, 1f)
+    Box(Modifier.revealRow().fillMaxWidth().height(4.dp).clip(CircleShape).background(colors.controlFill)) {
+        Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(CircleShape).background(colors.brand))
     }
 }
 
@@ -458,57 +492,17 @@ private fun TaskSwitcher(tasks: List<OverlayTaskItem>, selectedTaskId: String?, 
     }
 }
 
-/** 看着像输入框的一条：点一下就地变成真的输入框。 */
 @Composable
-private fun SupplementEntry(modifier: Modifier, onClick: () -> Unit) {
+private fun CapsuleAction(label: Int, modifier: Modifier, primary: Boolean = false, onClick: () -> Unit) {
     val colors = EtaTheme.colors
-    val label = stringResource(R.string.overlay_supplement_short)
-    Row(
-        modifier.clip(CircleShape).background(colors.controlFill).clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }.heightIn(min = 40.dp).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.overlay_supplement_prompt), color = colors.textSecondary, style = EtaTypography.subhead,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, primary: Boolean = false, danger: Boolean = false) {
-    val colors = EtaTheme.colors
-    val (fill, ink) = when {
-        primary -> colors.primaryButton to colors.onPrimaryButton
-        danger -> Color.Transparent to colors.danger
-        else -> colors.controlFill to colors.textPrimary
-    }
-    EtaIconButton(onClick = onClick, modifier = Modifier.offset(x = 4.dp), backgroundColor = fill) {
-        if (icon == EtaSymbols.Pause || icon == EtaSymbols.PlayArrow)
-            io.github.mangi.eta.ui.components.ActionGlyph(io.github.mangi.eta.ui.components.StrokeKind.Play,
-                icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
-        else if (danger) {
-            val text = stringResource(label)
-            ActionStroke(StrokeKind.Send, ink, Modifier.size(22.dp), text) { 1f }
-        } else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
-    }
-}
-
-@Composable
-private fun HeaderDestinations(openChat: () -> Unit, openPreview: () -> Unit) {
-    val colors = EtaTheme.colors
-    // 一个紧凑入口保留两个独立的触摸和读屏目标，不多点一次菜单。
-    Row(Modifier.clip(CircleShape).background(colors.controlFill), verticalAlignment = Alignment.CenterVertically) {
-        Destination(EtaSymbols.Chat, R.string.overlay_open_conversation_short, openChat)
-        Box(Modifier.size(1.dp, 14.dp).background(colors.outline))
-        Destination(EtaSymbols.Visibility, R.string.task_notice_view, openPreview)
-    }
-}
-
-@Composable
-private fun Destination(icon: ImageVector, label: Int, open: () -> Unit) {
-    val text = stringResource(label)
-    Box(Modifier.size(42.dp).clip(CircleShape).clickable(role = Role.Button, onClick = open)
-        .semantics { contentDescription = text }, contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = EtaTheme.colors.textSecondary)
+    val name = stringResource(label)
+    Box(modifier.heightIn(min = 48.dp).clip(CircleShape)
+        .background(if (primary) colors.primaryButton else colors.controlFill)
+        .clickable(role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = name }.padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        Text(name, style = EtaTypography.subhead, color = if (primary) colors.onPrimaryButton else colors.textPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

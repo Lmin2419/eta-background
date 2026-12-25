@@ -364,7 +364,7 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
     val colors = EtaTheme.colors
     Row(
         Modifier.revealRow().fillMaxWidth().then(modifier).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCollapse)
-            .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f).then(taskInk).pageText(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
