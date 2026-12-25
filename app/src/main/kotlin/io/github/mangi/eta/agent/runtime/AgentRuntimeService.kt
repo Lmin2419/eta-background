@@ -1192,6 +1192,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun requestResume() = resume(displayedRun?.takeIf { runs.contains(it) })
 
+    // 旧窗口退场时送达的点击不能恢复新卡片的任务。保留原有的用户暂停和手动接管检查。
+    private fun resumeFromCapsule(target: RuntimeRunRegistry.Run?) {
+        if (displayedRun === target) requestResume()
+    }
+
     /** 用户在暂停时补充了一句：先把话交给任务，再恢复。用户自己正操作着屏幕时仍不抢（[resume] 会提醒）。 */
     private fun resumeIfPaused(run: RuntimeRunRegistry.Run) {
         if (!run.session.isTerminal && run.session.controller.isPaused) resume(run)
@@ -1383,11 +1388,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     private fun publishExecutionState() {
         if (destroyed) return
         val active = runs.all().filterNot { it.session.isTerminal }
-        taskItems.value = active.map { run ->
+        // 手机操作权仍在时，暂停也保留当前任务。只收窄胶囊选择项，后台任务和通知仍取完整列表。
+        val ownerId = guiControl.state.value.ownerRunId
+        val owner = active.firstOrNull { it.runId == ownerId }
+        val selectable = if (owner == null) active else listOf(owner)
+        taskItems.value = selectable.map { run ->
             io.github.mangi.eta.agent.overlay.OverlayTaskItem(run.runId, run.request.prompt.take(38))
         }
-        val selected = active.firstOrNull { it.runId == guiControl.state.value.ownerRunId }
-            ?: displayedRun?.takeIf { it in active } ?: active.lastOrNull()
+        val selected = owner ?: displayedRun?.takeIf { it in active } ?: active.lastOrNull()
         if (selected != null) {
             if (displayedRun !== selected) bindDisplayedRun(selected)
             state.value = selected.overlayState.copy(status = taskStatus(selected),
@@ -1443,7 +1451,10 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     )
 
     private fun selectOverlayTask(id: String) {
-        val run = runs.get(id) ?: return
+        // 横滑在吸附完成后才提交。手势开始后可能已有另一条任务拿到操作权，不能先拆窗口再切回来。
+        val ownerId = guiControl.state.value.ownerRunId
+        if (ownerId != null && ownerId != id && runs.get(ownerId)?.session?.isTerminal == false) return
+        val run = runs.get(id)?.takeUnless { it.session.isTerminal } ?: return
         val expanded = capsuleExpanded.value
         bindDisplayedRun(run)
         capsuleExpanded.value = expanded
@@ -1552,7 +1563,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         capsulePlace = CapsulePlacement.resolve(this, wm, overlayType())
         val island = capsulePlace.island
         val capsule = createOverlayComposeView {
-            val controlRunId = displayedRun?.runId
+            val controlRun = displayedRun
+            val controlRunId = controlRun?.runId
             // 每次点开重看一遍：任务跑着的时候校正过，提示就不再出现。
             val calibrate = remember(capsuleExpanded.value) {
                 (::openIslandCalibration).takeIf { island != null && io.github.mangi.eta.agent.overlay.CameraHoles.needsCheck(this) }
@@ -1571,7 +1583,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; capsuleFrame.tuck(hidden) },
                 onCalibrate = calibrate,
                 onPause = { requestPause(controlRunId) },
-                onResume = ::requestResume,
+                onResume = { resumeFromCapsule(controlRun) },
                 onStop = { requestStop(controlRunId) },
                 onSupplementModeChange = ::setCapsuleInputMode,
                 onSupplement = { requestSupplement(controlRunId, it) },
