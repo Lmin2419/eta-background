@@ -15,6 +15,7 @@ class PageGrowth38Test {
             assertEquals(bounds, bounds.intersect(page))
             assertTrue(PageGrowth.same(bounds, PageGrowth.bounds(list, page, 1f - (1f - p))))
             assertEquals(0f, PageGrowth.title(p) * PageGrowth.content(p))
+            assertTrue("missing title at $p", PageGrowth.title(p) + PageGrowth.content(p) >= .8f)
         }
         assertEquals(list, PageGrowth.bounds(list, page, -.1f))
         assertEquals(page, PageGrowth.bounds(list, page, 1.2f))

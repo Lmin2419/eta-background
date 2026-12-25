@@ -37,8 +37,10 @@ internal object PageGrowth {
     fun siblings(p: Float) = (1f - p / .40f).coerceIn(0f, 1f)
     fun pullScale(distance: Float, height: Float): Float =
         1f - .28f * (distance / height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-    fun title(p: Float) = ((.74f - p) / .055f).coerceIn(0f, 1f)
-    fun content(p: Float) = ((p - .74f) / .19f).coerceIn(0f, 1f)
+    // The row label stays at the endpoint until the page title takes its place.
+    // Only one text layer owns the baseline, including on a reversed gesture.
+    fun title(p: Float) = if (p < .78f) 1f else 0f
+    fun content(p: Float) = if (p < .78f) 0f else .80f + .20f * ((p - .78f) / .16f).coerceIn(0f, 1f)
 }
 
 internal fun Modifier.growingPage(
