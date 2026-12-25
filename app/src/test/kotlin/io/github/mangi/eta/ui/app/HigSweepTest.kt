@@ -44,9 +44,8 @@ class HigSweepTest {
         apply()
         val out = StringBuilder()
         val crawlers = routes.map { PageCrawler(it) } +
-            PageCrawler(AppRoute.Home, prepare = { it.tapControl("我[Tab]") }) +
-            // 看板（tide）首页没有最近对话时不显示「全部对话」，这时这一项量的还是首页。
-            PageCrawler(AppRoute.Home, prepare = { runCatching { it.tapControl("全部对话[Button]") } })
+            PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("设置[Button]") }) +
+            PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("查看全部[Button]") })
         for (crawler in crawlers) {
             apply() // 点开外观页会换主题，每页开始前换回来
             runCatching { crawler.crawl(clicks = clicks) }.onFailure {
