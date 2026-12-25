@@ -9,9 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,13 +25,23 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import io.github.mangi.eta.agent.document.DocumentShelf
+import io.github.mangi.eta.agent.document.DocumentCitation
+import io.github.mangi.eta.agent.document.DocumentPreview
+import io.github.mangi.eta.agent.document.DocumentIntake
+import io.github.mangi.eta.agent.document.DocumentUnit
+import io.github.mangi.eta.agent.document.messageRes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,10 +71,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.theme.LocalDismissState
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 
 internal val ChatInputPopupMargin = 8.dp
@@ -211,6 +215,7 @@ internal fun PendingFileReferenceStrip(
     references: List<PendingFileReferenceUi>,
     onRemoveReference: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onBounds: (Rect) -> Unit = {},
 ) {
     val uiMotion = EtaTheme.motion
     val listState = rememberLazyListState()
@@ -231,59 +236,15 @@ internal fun PendingFileReferenceStrip(
             items = references,
             key = { it.id },
         ) { pending ->
-            val reference = pending.reference
-            Row(
-                modifier = Modifier
-                    .animateItem(
-                        fadeInSpec = null,
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                        fadeOutSpec = tween(uiMotion.micro),
-                    )
-                    .attachmentItemEntrance()
-                    .height(42.dp)
-                    .widthIn(max = 250.dp)
-                    .background(EtaTheme.colors.controlFill, EtaTheme.shapes.radiusMd)
-                    .padding(start = 12.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = if (reference.kind == AgentFileReferenceKind.Directory) {
-                        EtaSymbols.FolderOpen
-                    } else {
-                        EtaSymbols.Description
+            AttachmentCard(
+                pending.reference,
+                Modifier.animateItem(fadeInSpec = null, placementSpec = uiMotion.calm(), fadeOutSpec = null)
+                    .attachmentItemEntrance().onGloballyPositioned { node ->
+                        val box = node.boundsInRoot()
+                        if (!box.isEmpty && listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key == pending.id) onBounds(box)
                     },
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = EtaTheme.colors.textSecondary,
-                )
-                Text(
-                    text = reference.displayName +
-                        if (reference.kind == AgentFileReferenceKind.Directory) "/" else "",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .clickable { onRemoveReference(pending.id) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = EtaSymbols.Close,
-                        contentDescription = stringResource(R.string.ui_remove_file_reference_04bbfc),
-                        modifier = Modifier.size(15.dp),
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    )
-                }
-            }
+                onRemove = { onRemoveReference(pending.id) },
+            )
         }
     }
 }
@@ -292,16 +253,10 @@ internal fun PendingFileReferenceStrip(
  * 附件胶囊与缩略图的入场动效：在 graphicsLayer 阶段驱动缩放、纵向微移与透明度，避免引发组合期重组。
  */
 internal fun Modifier.attachmentItemEntrance(): Modifier = composed {
+    val motion = EtaTheme.motion
+    if (motion.reduceMotion) return@composed this
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = 420f,
-            ),
-        )
-    }
+    LaunchedEffect(Unit) { progress.animateTo(1f, motion.settle()) }
     graphicsLayer {
         val p = progress.value
         alpha = p
@@ -323,45 +278,82 @@ internal fun SentFileReferenceFlow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        references.forEach { reference ->
-            Row(
-                modifier = Modifier
-                    .height(38.dp)
-                    .widthIn(max = 280.dp)
-                    .squircleSurface(
-                        color = MiuixTheme.colorScheme.surface,
-                        cornerRadius = 12.dp,
-                    )
-                    .squircleBorder(
-                        width = 0.5.dp,
-                        color = MiuixTheme.colorScheme.outline.copy(alpha = 0.45f),
-                        cornerRadius = 12.dp,
-                    )
-                    .padding(horizontal = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = if (reference.kind == AgentFileReferenceKind.Directory) {
-                        EtaSymbols.FolderOpen
-                    } else {
-                        EtaSymbols.Description
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(17.dp),
-                    tint = MiuixTheme.colorScheme.primary,
-                )
-                Text(
-                    text = reference.displayName +
-                        if (reference.kind == AgentFileReferenceKind.Directory) "/" else "",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        references.forEach { reference -> androidx.compose.runtime.key(reference.absolutePath) {
+            AttachmentCard(reference)
+        } }
+    }
+}
+
+@Composable
+private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null) {
+    val path = reference.absolutePath
+    val document = DocumentShelf.alias(path) != null
+    val folder = reference.kind == AgentFileReferenceKind.Directory
+    val owner = LocalChatHomeShortcuts.current.conversationId
+    val context = LocalContext.current
+    val state = if (document) DocumentIntake.states.collectAsState().value[path] else null
+    var failed by remember(path) { mutableStateOf<Int?>(null) }
+    var show by remember(path) { mutableStateOf(false) }
+    var bounds by remember(path) { mutableStateOf<Rect?>(null) }
+    LaunchedEffect(path, owner, state == null) {
+        if (document && state == null) {
+            failed = withContext(Dispatchers.IO) {
+                try {
+                    if (onRemove == null && (owner == null || !DocumentShelf.owns(context, path, owner))) R.string.doc_unavailable
+                    else { DocumentIntake.preview(context, path); null }
+                } catch (error: io.github.mangi.eta.agent.document.DocumentException) {
+                    error.reason.messageRes
+                }
             }
         }
     }
+    val error = state?.error ?: failed
+    val colors = EtaTheme.colors
+    val fraction = if (state != null && state.size > 0) (state.bytes.toFloat() / state.size).coerceIn(0f, 1f) else null
+    val detail = when {
+        error != null -> stringResource(error)
+        state?.unit != null -> {
+            val units = when (state.unit) {
+                DocumentUnit.Slide, DocumentUnit.Page -> R.string.doc_pages
+                DocumentUnit.Paragraph -> R.string.doc_paragraphs
+                DocumentUnit.Line, DocumentUnit.Row -> R.string.doc_lines
+                else -> null
+            }
+            listOfNotNull(units?.let { stringResource(it, state.count) }, stringResource(R.string.doc_ready)).joinToString(" · ")
+        }
+        state != null && state.bytes > 0 -> stringResource(R.string.doc_bytes,
+            android.text.format.Formatter.formatShortFileSize(context, state.bytes))
+        document -> stringResource(R.string.doc_reading)
+        else -> null
+    }
+    Row(modifier.widthIn(max = 276.dp).heightIn(min = 56.dp).clip(EtaTheme.shapes.radiusMd)
+        .background(colors.controlFill).onGloballyPositioned { bounds = it.boundsInWindow() }
+        .then(if (document && error == null && state?.unit != null) Modifier.clickable { show = true } else Modifier)
+        .padding(start = 12.dp, end = if (onRemove == null) 12.dp else 2.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (document) {
+            Text(reference.displayName.substringAfterLast('.').uppercase(), style = EtaTheme.type.caption,
+                color = if (error == null) colors.attentionText else colors.dangerText, maxLines = 1)
+        } else {
+            Icon(if (folder) EtaSymbols.FolderOpen else EtaSymbols.Description, null,
+                Modifier.size(20.dp), tint = colors.textSecondary)
+        }
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(reference.displayName + if (folder) "/" else "", style = EtaTheme.type.subhead,
+                color = colors.textPrimary, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            if (detail != null) Text(detail, style = EtaTheme.type.footnote,
+                color = if (error != null) colors.dangerText else colors.textSecondary,
+                maxLines = if (error == null) 1 else 4, overflow = TextOverflow.Ellipsis)
+            if (fraction != null && state?.unit == null && error == null) {
+                EtaProgressTrack(fraction, Modifier.fillMaxWidth().height(4.dp))
+            }
+        }
+        if (onRemove != null) EtaIconButton(onRemove) {
+            Icon(EtaSymbols.Close, stringResource(R.string.ui_remove_file_reference_04bbfc), Modifier.size(18.dp), tint = colors.textSecondary)
+        }
+    }
+    if (show) DocumentPreview(DocumentCitation(path, title = reference.displayName, highlight = false), owner,
+        draft = onRemove != null, origin = bounds, onClose = { show = false })
 }
 
 internal class InputPopupPositionProvider(

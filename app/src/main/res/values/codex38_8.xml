@@ -1,0 +1,23 @@
+<resources>
+    <string name="doc_legacy">Save as DOCX, XLSX, PPTX or PDF</string>
+    <string name="doc_encrypted">Unlock the file and export an unprotected copy</string>
+    <string name="doc_invalid">Could not read this file. Export a new copy.</string>
+    <string name="doc_unsupported">Export as PDF or plain text first</string>
+    <string name="doc_large">File too large. Split it into files under 50 MB.</string>
+    <string name="doc_unsafe">This file cannot be opened safely. Export a new copy.</string>
+    <string name="doc_range">Choose an existing page, sheet or cell</string>
+    <string name="doc_unavailable">Select this file again to restore access</string>
+    <string name="doc_vision">This page needs a model that accepts images</string>
+    <string name="doc_source">Source</string>
+    <string name="doc_previous">Previous</string>
+    <string name="doc_next">Next</string>
+    <string name="doc_page_number">Page %1$d of %2$d</string>
+    <string name="doc_paragraph_number">Paragraph %1$d of %2$d</string>
+    <string name="doc_line_number">Line %1$d of %2$d</string>
+    <string name="doc_reading">Reading…</string>
+    <string name="doc_ready">Ready</string>
+    <string name="doc_bytes">%1$s read</string>
+    <string name="doc_pages">%1$d pages</string>
+    <string name="doc_paragraphs">%1$d paragraphs</string>
+    <string name="doc_lines">%1$d lines</string>
+</resources>

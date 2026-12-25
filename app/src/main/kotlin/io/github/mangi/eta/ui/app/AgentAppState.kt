@@ -19,6 +19,8 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.AgentFileReferenceGateway
 import io.github.mangi.eta.agent.device.RootAccess
 import io.github.mangi.eta.agent.media.AgentImageCodec
+import io.github.mangi.eta.agent.document.DocumentIntake
+import io.github.mangi.eta.agent.document.prepareDocumentInput
 import io.github.mangi.eta.agent.model.AgentFileReference
 import io.github.mangi.eta.agent.model.AgentFileReferenceKind
 import io.github.mangi.eta.agent.model.AgentFileReferencePolicy
@@ -1986,6 +1988,12 @@ internal class AgentAppState(
             }
         }
         val fileReferences = pendingFileReferences.map { it.reference }
+        val hasVision = providers.enabledModel(homeState.effectiveModelId)?.model?.isKnownTextOnly != true
+        DocumentIntake.blockReason(fileReferences, hasVision)?.let { reason ->
+            updateCurrentConversation(homeState.copy(input = prompt, inputSyncVersion = homeState.inputSyncVersion + 1), updateTimestamp = false)
+            io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(reason), Toast.LENGTH_SHORT)
+            return
+        }
         if (
             !AgentFileReferencePolicy.canSend(
                 references = fileReferences,
@@ -2088,7 +2096,9 @@ internal class AgentAppState(
             return
         }
         scope.launch(Dispatchers.IO) {
-            val outcome = AgentRuntimeClient(appContext, AndroidAgentLogger).steerRun(activeRunId, steerPrompt)
+            val extra = prepareDocumentInput(appContext, targetConversationId, steerPrompt,
+                item.pendingFileReferences.map { it.reference }, vision = false)
+            val outcome = AgentRuntimeClient(appContext, AndroidAgentLogger).steerRun(activeRunId, extra.prompt)
             withContext(Dispatchers.Main) {
                 val current = conversationsById[targetConversationId] ?: return@withContext
                 if (current.queuedMessages.none { it.id == item.id }) return@withContext
@@ -2241,6 +2251,7 @@ internal class AgentAppState(
             conversationId = conversationId,
             runId = runId,
             prompt = runtimePrompt,
+            selectedFiles = fileReferences,
             images = pendingImages,
             history = history,
             userHistoryMessage = userHistoryMessage,
@@ -2549,6 +2560,7 @@ internal class AgentAppState(
             conversationId = conversationId,
             runId = runId,
             prompt = boundary.userMessage.content,
+            selectedFiles = AgentFileReferencePromptCodec.parse(boundary.userMessage.content).references,
             images = images,
             history = boundary.historyPrefix,
             userHistoryMessage = userHistoryMessage,
@@ -2586,6 +2598,7 @@ internal class AgentAppState(
         reasoningEffort: ReasoningEffort,
         operation: String = AgentRuntimeWire.OP_CHAT,
         rewriteTargetMessageId: String? = null,
+        selectedFiles: List<AgentFileReference> = emptyList(),
     ) {
         if (conversationId in pendingConversationDeletes || !runStore.register(runId, conversationId)) return
         // 发送即绑定：会话记住本轮实际使用的模型，回落到默认模型时也随之更新。
@@ -2684,6 +2697,7 @@ internal class AgentAppState(
                 }
                 return@launch
             }
+            val documents = prepareDocumentInput(appContext, conversationId, prompt, selectedFiles, config.supportsImageInput)
             val modelImages = images.map { p ->
                 AgentModelClient.ModelImage(
                     reference = p.uri,
@@ -2704,9 +2718,9 @@ internal class AgentAppState(
                         operation = operation,
                         rewriteTargetMessageId = rewriteTargetMessageId,
                         runId = runId,
-                        prompt = prompt,
+                        prompt = documents.prompt,
                         config = config,
-                        images = modelImages,
+                        images = modelImages + documents.images,
                         savingsTurn = savings,
                         modelSessionId = if (savings != null) "savings-$runId" else "",
                         history = history,
@@ -2866,13 +2880,21 @@ internal class AgentAppState(
 
     fun attachFiles(uris: List<String>) {
         if (uris.isEmpty()) return
-        resolveAndAttachFileReferences {
-            val gateway = AgentFileReferenceGateway(appContext, AndroidAgentLogger)
-            uris.map { uri ->
-                gateway.resolveDocumentUri(
-                    uri = Uri.parse(uri),
-                    expectedKind = AgentFileReferenceKind.File,
-                )
+        val ownerVersion = fileAttachmentOwnerVersion
+        scope.launch(Dispatchers.IO) {
+            for (raw in uris.distinct()) {
+                val failure = DocumentIntake.select(appContext, Uri.parse(raw)) { reference ->
+                    withContext(Dispatchers.Main) {
+                        if (ownerVersion != fileAttachmentOwnerVersion) return@withContext false
+                        val pending = PendingFileReferenceUi(id = "file-${UUID.randomUUID()}", reference = reference)
+                        updateCurrentConversation(homeState.copy(pendingFileReferences = homeState.pendingFileReferences + pending))
+                        true
+                    }
+                }
+                if (failure != null) withContext(Dispatchers.Main) {
+                    if (ownerVersion == fileAttachmentOwnerVersion)
+                        io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(failure), Toast.LENGTH_SHORT)
+                }
             }
         }
     }
@@ -2896,6 +2918,9 @@ internal class AgentAppState(
     }
 
     fun removePendingFileReference(id: String) {
+        homeState.pendingFileReferences.firstOrNull { it.id == id }?.let { pending ->
+            scope.launch(Dispatchers.IO) { DocumentIntake.remove(appContext, pending.reference) }
+        }
         updateCurrentConversation(
             homeState.copy(
                 pendingFileReferences = homeState.pendingFileReferences.filterNot { it.id == id }
@@ -2939,6 +2964,7 @@ internal class AgentAppState(
             val gateway = AgentFileReferenceGateway(appContext, AndroidAgentLogger)
             val resolvedImages = mutableListOf<PendingImageUi>()
             val resolvedFileReferences = mutableListOf<AgentFileReference>()
+            val sharedDocuments = mutableListOf<String>()
             val failures = mutableListOf<AgentFileReferenceGateway.Error>()
             request.uris.forEach { rawUri ->
                 val uri = Uri.parse(rawUri)
@@ -2969,6 +2995,10 @@ internal class AgentAppState(
                         }
                         AgentImageCodec.StageResult.InvalidImage -> Unit
                     }
+                }
+                if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                    sharedDocuments += rawUri
+                    return@forEach
                 }
                 when (val resolution = resolveSharedFileUri(gateway, uri)) {
                     is AgentFileReferenceGateway.Resolution.Success -> resolvedFileReferences += resolution.reference
@@ -3004,6 +3034,7 @@ internal class AgentAppState(
                         updateTimestamp = false,
                     )
                 }
+                attachFiles(sharedDocuments)
                 val addedCount = resolvedImages.size + fileAdditions.size
                 val message = when {
                     failures.size == 1 && addedCount == 0 -> failures.single().userMessage

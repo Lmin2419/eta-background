@@ -286,9 +286,15 @@ internal fun AgentChatInputBar(
     var interruptArmed by remember { mutableStateOf(false) }
     var wasEditingMessage by remember { mutableStateOf(isEditingMessage) }
     var syncedVersion by remember { mutableIntStateOf(inputSyncVersion) }
-    val canSend = textFieldState.text.isNotBlank() ||
+    val documentState = if (pendingFileReferences.isEmpty()) emptyMap()
+        else io.github.mangi.eta.agent.document.DocumentIntake.states.collectAsState().value
+    val waitingForFile = pendingFileReferences.any { pending ->
+        documentState[pending.reference.absolutePath]?.let { it.unit == null || it.error != null } == true
+    }
+    val canSend = !waitingForFile && (textFieldState.text.isNotBlank() ||
         pendingImages.isNotEmpty() ||
-        pendingFileReferences.isNotEmpty()
+        pendingFileReferences.isNotEmpty())
+    var fileOrigin by remember(pendingFileReferences) { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val anchor = LocalDraftAnchor.current
     val submitCurrentDraft: (Boolean) -> Unit = { interrupt ->
         if (canSend && !isCompacting) {
@@ -296,7 +302,7 @@ internal fun AgentChatInputBar(
             val submittedText = textFieldState.text.toString()
             textFieldState.clearText()
             hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-            anchor?.origin = anchor?.bounds
+            if (anchor != null) anchor.origin = fileOrigin ?: anchor.bounds
             if (interrupt) onInterruptAndSubmit(submittedText) else onSubmit(submittedText)
         }
     }
@@ -448,7 +454,9 @@ internal fun AgentChatInputBar(
         // 34 号第 3 节：一块输入卡装下全部——附件在上面，下面一行是加号、文字、圆钮；和首页的输入卡同一块材质。
         Column(Modifier.fillMaxWidth().composerCard().onGloballyPositioned { inputContainerTopPx = it.positionInWindow().y.roundToInt() }) {
             ComposerStripVisibility(pendingFileReferences.isNotEmpty()) {
-                PendingFileReferenceStrip(pendingFileReferences, onRemoveFileReference, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp))
+                PendingFileReferenceStrip(pendingFileReferences, onRemoveFileReference,
+                    Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
+                    onBounds = { fileOrigin = it })
             }
             ComposerStripVisibility(pendingImages.isNotEmpty()) {
                 PendingImageStrip(pendingImages, onRemoveImage, Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 2.dp))
