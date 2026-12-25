@@ -54,4 +54,29 @@ class ExternalChatImporterTest {
             app.deleteDatabase(name)
         }
     }
+
+    @Test fun wholeFileImportReportsProgressAndCountsKnownChats() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val name = "external-import-${java.util.UUID.randomUUID()}.db"
+        EtaDatabase.openForTests(app, name)
+        try {
+            val file = (1..3).joinToString(",", "[", "]") {
+                """{"uuid":"c$it","name":"Chat $it","chat_messages":[{"sender":"human","text":"hello $it"}]}"""
+            }
+            for ((expected, round) in listOf(3 to 0, 0 to 3)) {
+                val preview = ExternalChatPreview.stage(app.cacheDir, file.byteInputStream())
+                var added = 0
+                val progress = mutableListOf<Int>()
+                val receipt = ExternalChatImporter.importAll(EtaDatabase.get(app), preview, preview.items.map { it.key }.toSet(),
+                    { added++ }, { progress += it })
+                assertEquals(listOf(expected, round), listOf(receipt.imported, receipt.skipped))
+                assertEquals(expected, added)
+                assertEquals(listOf(1, 2, 3), progress)
+            }
+            assertEquals(3, EtaDatabase.get(app).conversationDao().conversationIdentities().size)
+        } finally {
+            EtaDatabase.closeForTests(app)
+            app.deleteDatabase(name)
+        }
+    }
 }

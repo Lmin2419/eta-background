@@ -104,9 +104,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
@@ -391,20 +389,9 @@ internal class AgentAppState(
         selected: Set<io.github.mangi.eta.data.importer.ExternalChatPreview.Key>,
         onProgress: (Int) -> Unit,
     ): io.github.mangi.eta.data.importer.ExternalChatPreview.Receipt = withStoredConversations(saveFirst = true) { committed ->
-        withContext(Dispatchers.IO) {
-            val job = currentCoroutineContext()
-            val database = io.github.mangi.eta.data.db.EtaDatabase.get(appContext)
-            val now = System.currentTimeMillis()
-            var done = 0
-            preview.applySelection(selected, job::ensureActive) { chat ->
-                kotlinx.coroutines.runBlocking {
-                    io.github.mangi.eta.data.importer.ExternalChatImporter.write(database, chat, now)
-                }.also { added ->
-                    if (added) committed()
-                    onProgress(++done)
-                }
-            }
-        }
+        io.github.mangi.eta.data.importer.ExternalChatImporter.importAll(
+            io.github.mangi.eta.data.db.EtaDatabase.get(appContext), preview, selected, committed, onProgress,
+        )
     }
 
     /**
