@@ -31,6 +31,7 @@ import android.view.inputmethod.InputMethodManager
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.compose.runtime.Composable
+import androidx.core.content.edit
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -220,7 +221,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     if (ready) runCatching { speechForeground.playback() }
                     if (!voicePrefs.getBoolean(VoiceConversation.TAP_HINT, false)) {
                         interruptHint = true
-                        voicePrefs.edit().putBoolean(VoiceConversation.TAP_HINT, true).apply()
+                        voicePrefs.edit { putBoolean(VoiceConversation.TAP_HINT, true) }
                     }
                 }
             }
