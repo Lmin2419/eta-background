@@ -86,7 +86,9 @@ internal class ScreenLoop(
     private val pictureApps = mutableSetOf<String>()
     private var looks = 0
     private var dismissedPopup = false
-    private var hidIme = false
+    private var hidIme = 0
+    private var pastEnd = 0
+    private var endHint = false
     private var reopened = false
     private val exhausted = mutableSetOf<String>()
 
@@ -187,7 +189,10 @@ internal class ScreenLoop(
                     screen = settled(screen)
                 }
             }
-            if (unchanged > 0) hint = if (screen.visual && reply.acts.last() is ScreenAct.Point) "刚才点的「${(reply.acts.last() as ScreenAct.Point).name}」没有反应：看清楚它在哪，点正中间，或者换个办法"
+            if (endHint) {
+                endHint = false
+                hint = "这个方向已经滑到头了，再滑也不会动。从表里找，或者往回滑、换个入口；确实没有就回 stop 说明"
+            } else if (unchanged > 0) hint = if (screen.visual && reply.acts.last() is ScreenAct.Point) "刚才点的「${(reply.acts.last() as ScreenAct.Point).name}」没有反应：看清楚它在哪，点正中间，或者换个办法"
                 else "刚才那步没有反应，不要再做一样的，换个办法"
         }
     }
@@ -336,17 +341,30 @@ internal class ScreenLoop(
         val stop: Stop? = null,
         val skipped: Boolean = false,
         val recovery: ScreenAct? = null,
+        /** 恢复那一步做完，要点的还在、也没被挡着，就接着点，不用再问一次模型。 */
+        val resume: Boolean = false,
     )
 
     private val review = ScreenReview(phaseClock)
     private val keepFrames = ReviewArchive.enhanced
 
+    /** 只留本来就有的截图：每一步都为它多截一张，会把整个任务拖慢。 */
     private fun rememberFrame(screen: Screen?) {
-        if (!keepFrames || screen == null) return
-        runCatching {
-            review.rememberFrame(ReviewArchive.detail(screen.app, screen.nodes,
-                screen.reviewImage ?: screen.images.firstOrNull(), screen.json.optJSONObject("screen")))
-        }
+        val image = screen?.let { it.reviewImage ?: it.images.firstOrNull() }
+        if (!keepFrames || image == null) return
+        runCatching { review.rememberFrame(ReviewArchive.detail(screen.app, screen.nodes, image, screen.json.optJSONObject("screen"))) }
+    }
+
+    /**
+     * 没做成、又开着「失败时多留一份画面」：停下以后补一张带图的，只留在本机，不发给模型。
+     * 重新看过，编号就是新的，所以交回的也是这一屏。
+     */
+    private fun lastFrame(code: String, screen: Screen?): Screen? {
+        if (!keepFrames || screen == null || screen.images.isNotEmpty() || code !in FRAMED_STOPS) return screen
+        val result = runCatching { observe(picture = true, ScreenPhase.RECHECK) }.getOrNull()
+        val json = result?.let(::parse)?.takeIf { it.optBoolean("ok", true) && it.optString("observation_id").isNotBlank() }
+            ?: return look(recheck = true) ?: screen
+        return Screen(json, emptyList(), result.images.firstOrNull())
     }
 
     private fun perform(act: ScreenAct, start: Screen?, wanted: ScreenRow? = null, hurry: Boolean = false): Outcome {
@@ -366,7 +384,15 @@ internal class ScreenLoop(
         // Record the interrupted decision before the recovery starts its own step.
         val recovery = outcome.recovery ?: return outcome
         val recovered = perform(recovery, requireNotNull(outcome.screen))
-        return recovered.stop?.let { Outcome(stop = it) } ?: Outcome(recovered.screen, skipped = true)
+        recovered.stop?.let { return Outcome(stop = it) }
+        val now = requireNotNull(recovered.screen)
+        if (outcome.resume && wanted != null && now.app == start?.app) {
+            // 收起键盘后编号可能换了，重新找到同一个再点。按了返回还挡着就停下，再按会退出这一页。
+            unmoved(wanted, now)?.let { found ->
+                return if (now.covered(found)) Outcome(stop = Stop(BLOCKED_IME, now)) else perform(act, now, found, hurry)
+            }
+        }
+        return Outcome(now, skipped = true)
     }
 
     private fun dispatch(act: ScreenAct, start: Screen?, wanted: ScreenRow? = null, hurry: Boolean = false): Outcome {
@@ -394,13 +420,15 @@ internal class ScreenLoop(
                 return Outcome(stop = Stop(SENSITIVE, start, detail = "停在「$actual」，还没有按。", next = wanted, spot = point))
             }
             if (act is ScreenAct.Tap && wanted != null && !wanted.editable && start.covered(wanted)) {
-                if (hidIme) return Outcome(stop = Stop(BLOCKED_IME, start))
-                hidIme = true
-                // Do not reuse the index after a resize. Ask on the new layout, even if BACK did nothing.
-                return Outcome(start, skipped = true, recovery = ScreenAct.Back)
+                if (++hidIme > MAX_HIDE_IME) return Outcome(stop = Stop(BLOCKED_IME, start))
+                return Outcome(start, skipped = true, recovery = ScreenAct.Back, resume = true)
             }
-            if (act is ScreenAct.Scroll && scrollKey(start, act) in exhausted)
-                return Outcome(stop = Stop(LIST_END, start))
+            if (act is ScreenAct.Scroll && scrollKey(start, act) in exhausted) {
+                // 先让它换个办法，再滑一样的才交回。
+                if (++pastEnd >= MAX_PAST_END) return Outcome(stop = Stop(LIST_END, start))
+                endHint = true
+                return Outcome(start, skipped = true)
+            }
             // 没有节点时用画面本身认是不是同一屏。
             val place = start.signature.hashCode() * 31 + (start.picture.takeIf { start.visual }?.place ?: 0)
             val times = tried.merge("$place $act", 1, Int::plus) ?: 1
@@ -438,6 +466,7 @@ internal class ScreenLoop(
                     JSONObject().put("direction", act.direction).apply { target?.let { put("index", it.index) } }
                 else -> "press_key" to JSONObject().put("button", "BACK")
             }
+            if (hurry) args.put(HURRY, true)
             var result = run(name, args.put("observation_id", screen.id).put(AFTER_NODES, OBSERVE_NODES))
             var json = parse(result)
             val ok = json?.optBoolean("ok", false) == true
@@ -448,11 +477,8 @@ internal class ScreenLoop(
                 screen = again(screen) ?: return Outcome(stop = Stop(OBSERVE_FAILED, null, failure = lastFailure ?: JSONObject()))
                 if (act is ScreenAct.Point || screen.app != start.app || act is ScreenAct.Back) return Outcome(screen, skipped = true)
                 target?.let { row ->
-                    val match = ScreenTable.find(row, screen.rows)
-                    if (match == null || match.password || match.editable != row.editable ||
-                        match.line != row.line || HandBackLabels.matches(match.name, screen.rows) ||
-                        screen.rows.count { it.actionable && it.name == row.name } > 1
-                    ) return Outcome(screen, skipped = true)
+                    val match = unmoved(row, screen)
+                    if (match == null || match.on != row.on || HandBackLabels.matches(match.name, screen.rows)) return Outcome(screen, skipped = true)
                     target = match
                 }
                 continue
@@ -502,6 +528,14 @@ internal class ScreenLoop(
             note(act, target, effect)
             return Outcome(next)
         }
+    }
+
+    /** 换过屏之后还认得出是同一个的那一行；同名的有好几个时，编号和位置都没动才算。 */
+    private fun unmoved(row: ScreenRow, screen: Screen): ScreenRow? {
+        val match = ScreenTable.find(row, screen.rows) ?: return null
+        if (match.password || match.editable != row.editable) return null
+        val twins = screen.rows.count { it.actionable && it.name == row.name } > 1
+        return match.takeUnless { twins && (it.index != row.index || it.top != row.top || it.left != row.left) }
     }
 
     /** 一直滑到看见写着那些字的一行；滑不动、滑够 [MAX_SEEK] 次还没有，就停在那儿重新问。 */
@@ -563,7 +597,7 @@ internal class ScreenLoop(
     private fun settled(start: Screen): Screen {
         var screen = start
         if (screen.loading()) {
-            for (wait in LOAD_WAITS_MS) {
+            for (wait in LOADING_WAITS_MS) {
                 if (interrupted()) break
                 pause(wait)
                 screen = look(recheck = true) ?: return screen
@@ -635,21 +669,10 @@ internal class ScreenLoop(
     private fun look(screenshot: Boolean = false, recheck: Boolean = false): Screen? {
         repeat(LOOK_TRIES) { attempt ->
             checkpoint()
-            val localFrame = !screenshot && keepFrames && ReviewArchive.enhanced
-            fun observe(picture: Boolean) = run("observe_screen", JSONObject().put("include_screenshot", picture)
-                .put("max_nodes", OBSERVE_NODES), if (recheck) ScreenPhase.RECHECK else ScreenPhase.OBSERVE)
-            var result = observe(screenshot || localFrame)
-            if (localFrame && parse(result)?.optBoolean("ok", true) == false) {
-                // A denied optional shot must never turn a node-only action into a failure.
-                val code = parse(result)?.optString("code")
-                if (code in setOf("SCREENSHOT_FAILED", "NO_FRAME", "SCREENSHOT_UNAVAILABLE")) result = observe(false)
-            }
+            val result = observe(screenshot, if (recheck) ScreenPhase.RECHECK else ScreenPhase.OBSERVE)
             val json = parse(result)
-            if (json != null && json.optBoolean("ok", true) && json.optString("observation_id").isNotBlank()) {
-                // An opt-in local capture never makes the model receive extra images.
-                val images = if (sees && !localFrame) result.images else emptyList()
-                return Screen(json, images, if (keepFrames) result.images.firstOrNull() else null)
-            }
+            if (json != null && json.optBoolean("ok", true) && json.optString("observation_id").isNotBlank())
+                return Screen(json, if (sees) result.images else emptyList(), if (keepFrames) result.images.firstOrNull() else null)
             lastFailure = json ?: JSONObject().put("message", result.content.take(DETAIL_CHARS))
             // 只有「看的时候窗口正好在变」才值得马上再看一次。
             if (json == null || !isStale(json) || attempt == LOOK_TRIES - 1) return null
@@ -658,11 +681,11 @@ internal class ScreenLoop(
         return null
     }
 
+    private fun observe(picture: Boolean, phase: ScreenPhase) =
+        run("observe_screen", JSONObject().put("include_screenshot", picture).put("max_nodes", OBSERVE_NODES), phase)
+
     /** 动作结果里顺带的新一屏：有编号、有位置、读得出字才用，省掉一次单独的观察。 */
     private fun after(result: AgentModelClient.ToolResult, json: JSONObject?): Screen? {
-        // The compact after-action snapshot has no matching frame. Get a fresh, paired
-        // observation only for opted-in reviews. It becomes the next input authority.
-        if (keepFrames && ReviewArchive.enhanced) return null
         val after = json?.optJSONObject("after") ?: return null
         val nodes = after.optJSONArray("ui_nodes") ?: return null
         if (after.optString("observation_id").isBlank()) return null
@@ -740,7 +763,8 @@ internal class ScreenLoop(
         return result(started, stop.screen, json)
     }
 
-    private fun result(started: Long, screen: Screen?, json: JSONObject): AgentModelClient.ToolResult {
+    private fun result(started: Long, shown: Screen?, json: JSONObject): AgentModelClient.ToolResult {
+        val screen = lastFrame(json.optString("stopped"), shown)
         runCatching {
             val code = json.optString("stopped", "DONE")
             if (code != "DONE" && review.needsTerminalStep(code)) rememberFrame(screen)
@@ -797,6 +821,8 @@ internal class ScreenLoop(
         const val OBSERVE_NODES = 160
         /** 子动作的内部参数：动作后的那一屏要这么多节点、带位置（见 AgentLocalTools.afterAction）。 */
         const val AFTER_NODES = "after_nodes"
+        /** 子动作的内部参数：马上还要点这一屏上的下一个，后台动作完不用等页面静下来（见 TaskScreenSession）。 */
+        const val HURRY = "after_hurry"
 
         private val PERMISSION_APPS = setOf("com.android.permissioncontroller", "com.google.android.permissioncontroller")
         private val LOAD_LABELS = setOf("加载中", "正在加载", "載入中", "loading")
@@ -821,6 +847,8 @@ internal class ScreenLoop(
 
         /** 页面还在加载：等这几下再看。 */
         val LOAD_WAITS_MS = longArrayOf(400, 800, 1_200)
+        /** 整页只写着「加载中」：没有别的可做，多等一会儿，比交回主会话再问一遍快。 */
+        val LOADING_WAITS_MS = longArrayOf(400, 600, 800, 1_200, 1_600, 2_000)
         /** 打开应用后等它到前台，一共约 4.4 秒。 */
         val OPEN_WAITS_MS = longArrayOf(300, 500, 800, 1_200, 1_600)
         /** 点了没变化、开关没跟上：先立刻再看一眼（动作工具等提示时已经等了约 1 秒），再等一下。 */
@@ -842,6 +870,10 @@ internal class ScreenLoop(
         private const val MAX_SAME = 2
         private const val MAX_SAME_PICTURE = 6
         private const val MAX_STALE = 2
+        /** 键盘挡住要点的东西时，一次任务最多收几回。 */
+        private const val MAX_HIDE_IME = 4
+        /** 滑到头了还要往同一个方向滑，第几次交回。 */
+        private const val MAX_PAST_END = 2
         private const val LOOK_TRIES = 3
         private const val LOOK_RETRY_MS = 300L
         private const val MIN_READABLE = 3
@@ -858,6 +890,8 @@ internal class ScreenLoop(
         /** 看屏幕也会被同样拒绝的，不用再试。 */
         private val NO_LOOK_CODES = setOf("APP_PROTECTED", "SCREEN_LOCKED", "TOOL_DISABLED", "ENTRY_SURFACE_NOT_READY",
             "ACCESSIBILITY_UNAVAILABLE", "ACCESSIBILITY_DISCONNECTED")
+        /** 停在这些地方时，补一张画面才有用（付款、密码、权限窗口不留）。 */
+        private val FRAMED_STOPS = setOf(LIST_END, LOADING, BLOCKED_IME, MODEL_STOPPED, LIMIT, CONFUSED, NO_CHANGE, LOOPING, ACTION_FAILED)
         private val SCREEN_KEYS = listOf("execution_location", "observation_id", "package", "focus", "keyboard", "ui_tree_truncated",
             "coordinate_contract", "screenshot", "screenshot_reason", "frame_id")
         private val TRUE_FLAGS = listOf("clickable", "long_clickable", "scrollable", "editable", "focused", "selected", "password")

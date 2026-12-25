@@ -8,16 +8,14 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122601 · A library of what you made, chats as long images, chats moved from ChatGPT or Claude**
+**3.3.5 · 2026122602 · Faster background operation, card menus that move**
 
-- **Library**: the pages, charts, tables, images and files from your chats in one searchable place. Open one to go back to its chat.
-- **Long image**: select messages and save them as one laid-out picture.
-- Move chats exported from **ChatGPT or Claude** and continue them here.
-- **Desktop DSH**: starting a chat works after a workspace folder was moved (plugin 1.1.2).
-- With large system text, settings, the island and the voice panel no longer squeeze or cut words.
-- Covered by automated tests; not yet verified on a real phone.
+- **Faster background operation**: a tap no longer waits for the screen to go fully still, and a covering keyboard, the end of a list or a loading page is handled on the spot.
+- **Floating card and island**: the three-dot menu, the stop confirmation and adding a note now flow into each other, and can be reversed halfway.
+- The action history, the library and the long-image preview no longer switch abruptly.
+- Covered by automated tests; not yet verified on a real phone. The library, long images and chat import from the previous build are all here.
 
-[Download the signed APK: PANG-3.3.5-2026122601.apk](https://github.com/Lmin2419/eta-background/actions/runs/51835140753) · [Changelog](etax/README.md#release-2026122601)
+[Changelog](etax/README.md#release-2026122602)
 
 ## What this branch adds
 

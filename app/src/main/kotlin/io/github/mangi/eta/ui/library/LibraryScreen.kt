@@ -38,6 +38,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Calendar
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 
 internal fun LibraryKind.labelRes(): Int = when (this) {
@@ -95,12 +96,15 @@ internal fun LibraryScreen(
         }
     }
     LibraryContent(state, onBack, onEntry = ::openEntry, load = { loader.load(it, other) }, initialQuery = initialQuery)
-    selected?.let { entry ->
+    // 关上时面板带着原来的内容滑下去，滑完才清掉。
+    var held by remember { mutableStateOf<LibraryEntry?>(null) }
+    selected?.let { held = it }
+    held?.let { entry ->
         // A removed conversation must not continue exposing a cached preview.
         LaunchedEffect(state.entries, state.scanning) {
             if (!state.scanning && state.entries.none { it.id == entry.id }) selected = null
         }
-        LibraryEntryDetail(entry, repository, { selected = null }, { bounds },
+        LibraryEntryDetail(entry, repository, selected != null, { selected = null }, { if (selected == null) held = null }, { bounds },
             onOpenConversation = {
                 scope.launch {
                     if (repository.original(entry, entry.latest) != null) {
@@ -151,6 +155,7 @@ internal fun LibraryContent(
     }
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
     val scroll by remember { derivedStateOf { grid.isScrollInProgress } }
+    val motion = EtaTheme.motion
     Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -174,10 +179,21 @@ internal fun LibraryContent(
             }
         }
         if (visible.isEmpty()) {
+            val all = query.isBlank() && filter == null
+            val message = when {
+                state.failed -> R.string.library39_failed
+                state.scanning -> R.string.library39_scanning
+                all -> R.string.library39_empty
+                else -> R.string.library39_no_matches
+            }
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text(stringResource(if (state.failed) R.string.library39_failed else if (state.scanning) R.string.library39_scanning
-                    else if (query.isBlank() && filter == null) R.string.library39_empty else R.string.library39_no_matches),
-                    color = colors.textSecondary, style = EtaTheme.type.body)
+                EtaCrossfade(message, label = "library_empty") { shown ->
+                    ListEmptyState(stringResource(shown), icon = when (shown) {
+                        R.string.library39_failed -> EtaSymbols.Error
+                        R.string.library39_no_matches, R.string.library39_scanning -> EtaSymbols.Search
+                        else -> EtaSymbols.FolderOpen
+                    })
+                }
             }
         } else {
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
@@ -198,6 +214,8 @@ internal fun LibraryContent(
                             GridItemSpan(if (layout == LibraryLayout.Focus && entry === entries.first()) maxLineSpan else 1)
                         }) { entry ->
                             LibraryTile(entry, scroll, load, layout == LibraryLayout.Timeline,
+                                // 换一类、搜字时，留下来的那几张滑到新位置，不是整屏重来。
+                                Modifier.animateItem(motion.contentIn(), if (motion.reduceMotion) null else motion.calm(), motion.contentOut()),
                                 onOpen = { onEntry(entry, it) })
                         }
                     }
@@ -209,7 +227,7 @@ internal fun LibraryContent(
 
 @Composable
 private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend (LibraryEntry) -> LibraryPreview,
-                        horizontal: Boolean, onOpen: (Rect?) -> Unit) {
+                        horizontal: Boolean, modifier: Modifier = Modifier, onOpen: (Rect?) -> Unit) {
     var preview by remember(entry) { mutableStateOf<LibraryPreview?>(null) }
     var bounds by remember { mutableStateOf<Rect?>(null) }
     val currentLoader by rememberUpdatedState(loader)
@@ -225,7 +243,8 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
             .clip(EtaShapes.radiusMd).background(if (colors.isDark) colors.surfaceRaised else colors.surfaceSunken)
             .border(1.dp, colors.outline, EtaShapes.radiusMd).padding(12.dp),
             contentAlignment = Alignment.Center) {
-            PreviewContent(preview, entry)
+            // 画面读出来时淡进来，不是「网页」两个字一下子变成图。
+            EtaAnimatedContent(preview, contentAlignment = Alignment.Center, label = "library_preview") { PreviewContent(it, entry) }
         }
     }
     val labels: @Composable () -> Unit = {
@@ -233,13 +252,13 @@ private fun LibraryTile(entry: LibraryEntry, scrolling: Boolean, loader: suspend
         if (entry.versions.size > 1) Text(stringResource(R.string.artifact_version, entry.versions.size),
             style = EtaTheme.type.caption, color = colors.textSecondary)
     }
-    if (horizontal) Row(Modifier.fillMaxWidth().clickable { onOpen(bounds) },
+    if (horizontal) Row(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(bounds) },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         previewPane(Modifier.width(120.dp).heightIn(min = 56.dp).then(if (compact) Modifier else Modifier.height(104.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
-    } else Column(Modifier.fillMaxWidth().clickable { onOpen(bounds) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    } else Column(modifier.fillMaxWidth().clip(EtaShapes.radiusMd).clickable { onOpen(bounds) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         previewPane(Modifier.fillMaxWidth().then(if (compact) Modifier.heightIn(min = 64.dp) else Modifier.aspectRatio(1.25f)))
-        labels()
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { labels() }
     }
 }
 
@@ -327,28 +346,30 @@ private fun PreviewContent(preview: LibraryPreview?, entry: LibraryEntry) {
 }
 
 @Composable
-private fun LibraryEntryDetail(entry: LibraryEntry, repository: LibraryRepository, onDismiss: () -> Unit,
-                               bounds: () -> Rect?, onOpenConversation: () -> Unit) {
+private fun LibraryEntryDetail(entry: LibraryEntry, repository: LibraryRepository, show: Boolean, onDismiss: () -> Unit,
+                               onGone: () -> Unit, bounds: () -> Rect?, onOpenConversation: () -> Unit) {
     var version by remember(entry) { mutableIntStateOf(entry.versions.lastIndex) }
     val original by produceState<LibraryOriginal?>(null, entry, version) {
         value = repository.original(entry, entry.versions[version])
     }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().clip(EtaShapes.radiusXl).background(EtaTheme.colors.canvas).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(entry.title.ifBlank { stringResource(entry.kind.labelRes()) }, style = EtaTheme.type.headline,
-                color = EtaTheme.colors.textPrimary)
+    EtaSheet(show = show, title = entry.title.ifBlank { stringResource(entry.kind.labelRes()) }, scrollContent = true,
+        onDismissRequest = onDismiss, onDismissFinished = onGone) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (entry.versions.size > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                EtaButton("‹", { version-- }, enabled = version > 0, minWidth = 44.dp)
-                Text(stringResource(R.string.artifact_version, version + 1), color = EtaTheme.colors.textSecondary)
-                EtaButton("›", { version++ }, enabled = version < entry.versions.lastIndex, minWidth = 44.dp)
+                EtaIconButton({ version-- }, enabled = version > 0) {
+                    Icon(EtaSymbols.ChevronLeft, stringResource(R.string.longimage39_previous), tint = EtaTheme.colors.textPrimary)
+                }
+                Text(stringResource(R.string.artifact_version, version + 1), color = EtaTheme.colors.textSecondary,
+                    style = EtaTheme.type.footnote)
+                EtaIconButton({ version++ }, enabled = version < entry.versions.lastIndex) {
+                    Icon(EtaSymbols.ChevronRight, stringResource(R.string.longimage39_next), tint = EtaTheme.colors.textPrimary)
+                }
             }
             val card = original as? LibraryOriginal.Card
             if (card != null) ArtifactViewer(card.artifact, version + 1, cardBounds = bounds)
             EtaButton(stringResource(R.string.library39_original), onOpenConversation, Modifier.fillMaxWidth(),
                 kind = EtaButtonKind.Primary)
-            EtaButton(stringResource(R.string.artifact_close), onDismiss, Modifier.fillMaxWidth(), kind = EtaButtonKind.Ghost)
         }
     }
 }

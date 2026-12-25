@@ -1043,9 +1043,14 @@ class VDriveWorker implements VDrive.Worker {
                     long deadline = System.nanoTime() + 500_000_000L;
                     while (ActionEvidence.comparable(beforeInput, afterInput) && !ActionEvidence.changed(beforeInput, afterInput)
                             && System.nanoTime() < deadline) {
-                        sleepCancellable(100);
+                        sleepCancellable(50);
                         afterInput = inputSnapshot(inputDisplay, req);
                     }
+                    // 换了窗口（targetKey 不同）也算有反应。
+                    if (out.optBoolean("nodeClickIgnored") && current != null && afterInput != null && afterInput.optBoolean("observable")
+                            && (ActionEvidence.changed(beforeInput, afterInput)
+                                || !beforeInput.optString("targetKey").equals(afterInput.optString("targetKey"))))
+                        touchOnly.add(current.pkg);
                 }
                 JSONObject actualGeometry = geometry(inputDisplay < 0 ? 0 : inputDisplay).json();
                 if (!ScreenGeometry.same(inputGeometry, actualGeometry)) return ScreenGeometry.reject(
@@ -1951,6 +1956,11 @@ class VDriveWorker implements VDrive.Worker {
         return new JSONObject().put("ok", true).put("via", "inject");
     }
 
+    /** 无障碍点击之后再等这么久看有没有新画面。 */
+    private static final long TAP_FRAME_MS = 80;
+    /** 无障碍点击没反应、补了真实触摸才有反应的应用（地图、画布这类自绘界面）。 */
+    private final java.util.Set<String> touchOnly = new java.util.HashSet<>();
+
     /** 上一次控件接受了、却看不出反应的那个位置，和它的时间。 */
     private String quietSpot = "";
     private long quietAt;
@@ -1963,7 +1973,10 @@ class VDriveWorker implements VDrive.Worker {
     private boolean nodeClickIgnored(JSONObject clicked, String spot, int did) throws Exception {
         quietSpot = "";
         if (clicked.optBoolean("changed", true) || !clicked.has("editable") || clicked.optBoolean("editable")) return false;
-        if (Boolean.FALSE.equals(frameMoved(did, 0))) return true;
+        // 无障碍那边已经等过半秒，这期间到的画面都还排着，只要再等眼前这一两帧。
+        if (Boolean.FALSE.equals(frameMoved(did, 0, TAP_FRAME_MS))) return true;
+        // 这个应用不理无障碍点击、只认真实触摸，之前已经证实过：画面在动多半是它自己的动画，直接补触摸。
+        if (current != null && touchOnly.contains(current.pkg)) return true;
         quietSpot = spot;
         quietAt = SystemClock.elapsedRealtime();
         return false;
@@ -2264,7 +2277,9 @@ class VDriveWorker implements VDrive.Worker {
     }
 
     /** true = 有新画面，false = 一直没动，null = 这会儿没在采集、说不清。 */
-    Boolean frameMoved(int did, long holdMs) throws Exception {
+    Boolean frameMoved(int did, long holdMs) throws Exception { return frameMoved(did, holdMs, PASTE_WAIT_MS); }
+
+    private Boolean frameMoved(int did, long holdMs, long waitMs) throws Exception {
         Frame fr = frames.get(did);
         boolean watching = fr != null && reader != null && did == displayId;
         long start = SystemClock.elapsedRealtime();
@@ -2272,7 +2287,7 @@ class VDriveWorker implements VDrive.Worker {
         while (true) {
             if (watching && !moved) moved = takeFrame(fr, reader);
             long spent = SystemClock.elapsedRealtime() - start;
-            if (spent >= PASTE_WAIT_MS || (moved || !watching) && spent >= holdMs) break;
+            if (spent >= waitMs || (moved || !watching) && spent >= holdMs) break;
             sleepCancellable(40);
         }
         return watching ? moved : null;

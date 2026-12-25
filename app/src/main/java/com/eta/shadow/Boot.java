@@ -773,22 +773,33 @@ public final class Boot {
         return new JSONObject().put("ok", false).put("code", "TIMEOUT");
     }
 
+    /** 刚过去这么久之内的界面通知，算是等待开始前那个动作引起的。 */
+    private static final long REACTED_MS = 250;
+
+    /**
+     * 等页面静下来。firstMs 给「动作刚发出」用：有了动静，静满 quietMs 就回；一直没有动静，等满 firstMs 就回。
+     * 内容早就定了、只剩进度条或视频还在动的页面，也不等满 timeoutMs。
+     */
     private static JSONObject waitIdle(JSONObject req) throws Exception {
         int did = req.optInt("displayId", -1);
         long quiet = req.optLong("quietMs", 400);
+        long first = req.optLong("firstMs", 0);
         long timeout = req.optLong("timeoutMs", 8000);
-        int checkMs = req.optInt("checkMs", 200);
+        int checkMs = Math.max(20, req.optInt("checkMs", 200));
         long t0 = SystemClock.elapsedRealtime();
+        boolean reacted = first <= 0 || t0 - lastEventFor(did) < REACTED_MS;
         String prev = signature(did);
         long lastChange = t0;
         while (SystemClock.elapsedRealtime() - t0 < timeout) {
             Thread.sleep(checkMs);
             long now = SystemClock.elapsedRealtime();
             String cur = signature(did);
-            if (!cur.equals(prev)) { prev = cur; lastChange = now; }
+            if (!cur.equals(prev)) { prev = cur; lastChange = now; reacted = true; }
             long eq = now - lastEventFor(did);
             long sq = now - lastChange;
-            if (eq >= quiet && sq >= quiet) {
+            if (eq < now - t0) reacted = true;
+            boolean still = eq >= quiet && sq >= quiet;
+            if (reacted ? still || first > 0 && sq >= quiet * 2 : now - t0 >= Math.max(first, quiet)) {
                 return new JSONObject().put("ok", true).put("elapsedMs", now - t0)
                         .put("quietMs", Math.min(eq, sq));
             }

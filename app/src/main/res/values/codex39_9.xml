@@ -28,8 +28,8 @@
     <string name="longimage39_previous">Previous</string>
     <string name="longimage39_next">Next</string>
     <string name="longimage39_selection_changed">Some selected messages are unavailable for preview. Select completed questions and answers again.</string>
-  <string name="external_chat_import_known">, %1$d already here</string>
-  <string name="external_chat_import_unreadable">, %1$d could not be read</string>
+  <string name="external_chat_import_known">, already here: %1$d</string>
+  <string name="external_chat_import_unreadable">, unreadable: %1$d</string>
   <string name="external_chat_import_pick">Pick chats to move</string>
   <string name="external_chat_import_progress">Moving %1$d of %2$d</string>
   <string name="external_chat_import_failed">The chats were not moved. Try again.</string>

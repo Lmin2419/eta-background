@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.safety
 
+import io.github.mangi.eta.ui.components.EtaAnimatedContent
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.tween
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -90,9 +96,11 @@ private fun appLabel(context: Context, pkg: String?): String? {
 internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<TimelineEntry>)? = null) {
     val context = LocalContext.current
     val version by ActionTimeline.changes.collectAsState()
-    val items by produceState(emptyList<TimelineEntry>(), version) {
+    // 还没读完时什么都不说，不先闪一下「没有记录」。
+    val loaded by produceState<List<TimelineEntry>?>(null, version) {
         value = withContext(Dispatchers.IO) { entries?.invoke() ?: ActionTimeline.recent() }
     }
+    val items = loaded.orEmpty()
     val labels by produceState(emptyMap<String, String>(), items) {
         value = withContext(Dispatchers.IO) {
             items.mapNotNull { it.packageName }.distinct().associateWith { appLabel(context, it) ?: it }
@@ -103,7 +111,6 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
     }
     val scope = rememberCoroutineScope()
     var review by remember { mutableStateOf<ReviewFile?>(null) }
-    review?.let { ReviewPlayer(it) { review = null }; return }
     var extra by remember { mutableStateOf(ReviewArchive.enhanced) }
     var confirmClear by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
@@ -124,52 +131,65 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
     val timeFormat = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val byDay = items.groupBy { Instant.ofEpochMilli(it.atMs).atZone(zone).toLocalDate() }
 
-    MiuixScaffoldPage(title = stringResource(R.string.timeline_title), onBack = onBack) {
-        item(key = "review-setting") {
-            EtaListGroup {
-                EtaSwitchPreference(stringResource(R.string.review_keep), extra, {
-                    extra = it
-                    ReviewArchive.enhanced = it
-                }, summary = stringResource(R.string.review_limits))
-            }
-        }
-        item(key = "intro") {
-            Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
-                style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-        }
-        if (runs.isNotEmpty()) item(key = "runs") {
-            EtaListGroup(title = stringResource(R.string.review_title)) {
-                runs.forEach { file ->
-                    val date = Instant.ofEpochMilli(file.lastModified()).atZone(zone)
-                    EtaArrowPreference(title = dateLabel(date.toLocalDate()) + " " + timeFormat.format(date), onClick = {
-                        scope.launch {
-                            review = withContext(Dispatchers.IO) { runCatching {
-                                require(file.length() in 1..4_000_000)
-                                ReviewFile(file, org.json.JSONObject(file.readText()))
-                            }.getOrNull() }
-                        }
-                    })
-                }
-            }
-        }
-        if (items.isEmpty() && runs.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), icon = EtaSymbols.History,
-                    action = { EtaButton(stringResource(R.string.action_back), onBack) }) }
-        byDay.forEach { (day, dayItems) ->
-            item(key = "day-$day") {
-                val title = dateLabel(day)
-                EtaListGroup(title = title) {
-                    dayItems.forEach { entry ->
-                        TimelineRow(entry, timeFormat.format(Instant.ofEpochMilli(entry.atMs).atZone(zone)),
-                            entry.packageName?.let { labels[it] ?: it })
+    // 点开一次任务像翻页一样推进来，退回去时列表还停在原来的位置。
+    val motion = EtaTheme.motion
+    val places = rememberSaveableStateHolder()
+    EtaAnimatedContent(review, contentKey = { it != null }, transitionSpec = {
+        val opening = targetState != null
+        val spec = tween<IntOffset>(motion.page, easing = motion.pageEasing)
+        (slideInHorizontally(spec) { if (opening) it else -it / 4 } togetherWith slideOutHorizontally(spec) { if (opening) -it / 4 else it })
+            .apply { targetContentZIndex = if (opening) 1f else 0f }.using(null)
+    }, label = "timeline_review") { shown ->
+        places.SaveableStateProvider(shown?.file?.name.orEmpty()) {
+            if (shown != null) ReviewPlayer(shown) { review = null }
+            else MiuixScaffoldPage(title = stringResource(R.string.timeline_title), onBack = onBack) {
+                item(key = "review-setting") {
+                    EtaListGroup {
+                        EtaSwitchPreference(stringResource(R.string.review_keep), extra, {
+                            extra = it
+                            ReviewArchive.enhanced = it
+                        }, summary = stringResource(R.string.review_limits))
                     }
                 }
-            }
-        }
-        if (items.isNotEmpty() || runs.isNotEmpty()) item(key = "clear") {
-            EtaListGroup {
-                EtaArrowPreference(title = stringResource(R.string.timeline_clear),
-                    startAction = { EtaPreferenceIcon(EtaSymbols.DeleteSweep, tint = EtaPreferenceColors.Pink) },
-                    onClick = { confirmClear = true })
+                item(key = "intro") {
+                    Text(stringResource(R.string.timeline_intro, ActionTimeline.MAX), Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                }
+                if (runs.isNotEmpty()) item(key = "runs") {
+                    EtaListGroup(title = stringResource(R.string.review_title)) {
+                        runs.forEach { file ->
+                            val date = Instant.ofEpochMilli(file.lastModified()).atZone(zone)
+                            EtaArrowPreference(title = dateLabel(date.toLocalDate()) + " " + timeFormat.format(date), onClick = {
+                                scope.launch {
+                                    review = withContext(Dispatchers.IO) { runCatching {
+                                        require(file.length() in 1..4_000_000)
+                                        ReviewFile(file, org.json.JSONObject(file.readText()))
+                                    }.getOrNull() }
+                                }
+                            })
+                        }
+                    }
+                }
+                if (loaded != null && items.isEmpty() && runs.isEmpty()) item(key = "empty") { ListEmptyState(stringResource(R.string.timeline_empty), icon = EtaSymbols.History,
+                            action = { EtaButton(stringResource(R.string.action_back), onBack) }) }
+                byDay.forEach { (day, dayItems) ->
+                    item(key = "day-$day") {
+                        val title = dateLabel(day)
+                        EtaListGroup(title = title) {
+                            dayItems.forEach { entry ->
+                                TimelineRow(entry, timeFormat.format(Instant.ofEpochMilli(entry.atMs).atZone(zone)),
+                                    entry.packageName?.let { labels[it] ?: it })
+                            }
+                        }
+                    }
+                }
+                if (items.isNotEmpty() || runs.isNotEmpty()) item(key = "clear") {
+                    EtaListGroup {
+                        EtaArrowPreference(title = stringResource(R.string.timeline_clear),
+                            startAction = { EtaPreferenceIcon(EtaSymbols.DeleteSweep, tint = EtaPreferenceColors.Pink) },
+                            onClick = { confirmClear = true })
+                    }
+                }
             }
         }
     }

@@ -104,7 +104,8 @@ class LibraryScenes39Test {
                     }, layout = layout, onFilterTextLayout = { label, measured -> measuredLabels[label] = measured })
                 }
                 try {
-                    panel.advance(6)
+                    // 画面读出来会淡进来（2026122602），量的是停稳以后的样子。
+                    panel.advance(30)
                     // Retain actual pixels even if a subsequent accessibility assertion fails.
                     panel.capture("library39/$tag/${layout.name}")
                     assertTrue(panel.nodes().isNotEmpty())

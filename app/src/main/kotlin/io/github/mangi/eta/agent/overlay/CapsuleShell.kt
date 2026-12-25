@@ -135,6 +135,10 @@ internal fun CapsuleReveal(
     birth: () -> Float,
     modifier: Modifier,
     anchorBody: Boolean = false,
+    /** 卡片里正在翻页时，排好的内容比该露出来的多多少像素。 */
+    trim: () -> Float = { 0f },
+    /** 卡片停稳以后多高，翻页途中按高的那一页算。窗口按它定大小，不跟着动画一帧一帧地变。 */
+    onFullHeight: (Int) -> Unit = {},
     header: @Composable (CapsuleOpenedHeight) -> Unit,
     body: @Composable () -> Unit,
 ) {
@@ -169,7 +173,9 @@ internal fun CapsuleReveal(
             Constraints(minWidth = full, maxWidth = full, maxHeight = bodyLimit.roundToPx()))
         val growth = CapsuleGrowth.height(open)
         val bodyTop = if (anchorBody) opened.px else top.height
-        val height = lerp(top.height, bodyTop + (content?.height ?: 0), growth)
+        val tall = bodyTop + (content?.height ?: 0)
+        if (content != null) onFullHeight(tall)
+        val height = lerp(top.height, (tall - trim()).roundToInt(), growth)
         layout(width, height) {
             top.place(0, 0)
             // 桌面列表始终在终点上排版，窗口居中时 (width - full) 必为偶数。

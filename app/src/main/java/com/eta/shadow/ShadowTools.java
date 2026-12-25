@@ -482,6 +482,8 @@ public final class ShadowTools {
             {"duration_ms", "durationMs"},
             {"timeout_ms", "timeoutMs"},
             {"quiet_ms", "quietMs"},
+            {"first_ms", "firstMs"},
+            {"check_ms", "checkMs"},
             {"max_rows", "maxRows"},
             {"allow_main", "allowMain"},
             {"allow_force_stop", "allowForceStop"},

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.importer.ExternalChatPreview
 import io.github.mangi.eta.data.importer.ExternalChatReader
+import io.github.mangi.eta.ui.components.EtaAnimatedContent
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaProgressTrack
@@ -165,7 +166,8 @@ private fun ExternalChatPreviewSheet(
         Text(stringResource(R.string.external_chat_preview_notice),
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 12.dp),
             style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-        when (state) {
+        // 读完、开始搬、搬不成，几个样子之间淡过去；进度在走时不重来。
+        EtaAnimatedContent(state, contentKey = { it::class }, label = "chat_import") { state -> when (state) {
             is PreviewState.Ready -> ExternalChatPicker(state.preview) { onImport(state.preview, it) }
             else -> Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -183,7 +185,7 @@ private fun ExternalChatPreviewSheet(
                     }
                 }
             }
-        }
+        } }
     }
 }
 

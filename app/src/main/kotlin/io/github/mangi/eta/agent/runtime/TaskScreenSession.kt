@@ -133,6 +133,8 @@ internal class TaskScreenSession(
     private val observationSequence = AtomicLong(0)
     @Volatile private var location = TaskExecutionLocation.FOREGROUND
     private var observation: Observation? = null
+    /** 正在做的这个动作后面马上还有一个（见 [HURRY_SETTLE]）。 */
+    @Volatile private var hurry = false
     /** 等满过一次仍读不到窗口的那块后台屏：之后直接看截图。 */
     @Volatile private var treelessDisplay: Int? = null
 
@@ -288,7 +290,7 @@ internal class TaskScreenSession(
         // 不用再专门跑一轮 observe_screen。回看失败时照旧要求先观察。
         val launched = withAfter(
             JSONObject(result.toString()).put("execution_location", TaskExecutionLocation.BACKGROUND.wireValue),
-            null, "launch_app", settle = true, settleMs = LAUNCH_SETTLE_MS,
+            null, "launch_app", settle = LAUNCH_SETTLE,
         )
         if (runCatching { JSONObject(launched.content).has("after") }.getOrDefault(false)) return launched
         return launched.copy(content = JSONObject(launched.content).put("observation_required", true).toString())
@@ -529,7 +531,12 @@ internal class TaskScreenSession(
         return out
     }
 
-    private fun executeBackground(name: String, args: JSONObject): AgentModelClient.ToolResult = when (name) {
+    private fun executeBackground(name: String, args: JSONObject): AgentModelClient.ToolResult {
+        hurry = args.optBoolean(io.github.mangi.eta.agent.operate.ScreenLoop.HURRY)
+        return try { runBackground(name, args) } finally { hurry = false }
+    }
+
+    private fun runBackground(name: String, args: JSONObject): AgentModelClient.ToolResult = when (name) {
         "observe_screen" -> backgroundObserve(args)
         "tap" -> coordinateAction(name, args, "screen_tap")
         "tap_area" -> tapArea(args)
@@ -750,7 +757,7 @@ internal class TaskScreenSession(
             .put("execution_location", TaskExecutionLocation.BACKGROUND.wireValue)
             .put("waited_ms", ((System.nanoTime() - startedAt) / 1_000_000L).toInt())
             .put("settled", idle.optBoolean("ok"))
-        return withAfter(result, synchronized(lock) { observation }, "wait", settle = false)
+        return withAfter(result, synchronized(lock) { observation }, "wait")
     }
 
     private fun waitForText(args: JSONObject): AgentModelClient.ToolResult {
@@ -762,7 +769,7 @@ internal class TaskScreenSession(
                 .put("timeout_ms", args.optInt("timeout_ms", 10_000)),
         )
         if (!result.optBoolean("ok")) return resultWithLocation(result, "wait_for_text")
-        return withAfter(result, synchronized(lock) { observation }, "wait_for_text", settle = false)
+        return withAfter(result, synchronized(lock) { observation }, "wait_for_text")
     }
 
     /** 后台屏没有「前台应用」的概念，按后台屏上当前页面的包名轮询。 */
@@ -781,7 +788,7 @@ internal class TaskScreenSession(
             if (current == target) {
                 return withAfter(JSONObject().put("ok", true).put("tool", "wait_for_package").put("package", current)
                     .put("waited_ms", elapsed).put("execution_location", TaskExecutionLocation.BACKGROUND.wireValue),
-                    synchronized(lock) { observation }, "wait_for_package", settle = true)
+                    synchronized(lock) { observation }, "wait_for_package", settle = AFTER_SETTLE)
             }
             if (elapsed >= timeout) {
                 return resultWithLocation(JSONObject().put("ok", false).put("code", "TIMEOUT")
@@ -1022,7 +1029,8 @@ internal class TaskScreenSession(
             }
             return resultWithLocation(result, toolName)
         }
-        return withAfter(result, before, toolName, settle = true)
+        return if (hurry) withAfter(result, before, toolName, settle = HURRY_SETTLE, recheck = false)
+            else withAfter(result, before, toolName, settle = AFTER_SETTLE)
     }
 
     /** 给结果附上 after（新的观察）；回看失败不影响结果本身，只是不带 after。 */
@@ -1030,18 +1038,17 @@ internal class TaskScreenSession(
         result: JSONObject,
         before: Observation?,
         toolName: String,
-        settle: Boolean,
-        settleMs: Int = AFTER_SETTLE_MS,
+        settle: Settle? = null,
+        recheck: Boolean = lateChangeExpected(toolName, before),
     ): AgentModelClient.ToolResult {
         var attachment: AgentModelClient.ToolResult? = null
         if (!controller.isCancelled) runCatching {
-            if (settle) backendResult("screen_wait", JSONObject().put("timeout_ms", settleMs))
+            settle?.let { backendResult("screen_wait", it.toJson()) }
             val limit = before?.takeIf { it.treeRead }?.limit ?: AgentScreenObservationContract.DEFAULT_MAX_NODES
             val options = AgentScreenObservationContract.Options(includeScreenshot = false, includeUiTree = true, maxNodes = limit)
-            val recheck = lateChangeExpected(toolName, before)
             // 可能还要再看的时候先只读树（省掉一次截图），定下最终画面后再按需补截图。
             var outcome = capture(options, autoScreenshot = !recheck)
-            // 点完页面没变：多半是详情页、路线页还在加载。再看两次（各约 0.6 秒），
+            // 点完页面没变：多半是详情页、路线页还在加载。隔一小会儿看一次，变了马上往下走，一共约 1 秒，
             // 免得模型以为没点上、再点一次被防重试拦下。树读不出内容（画布、地图）时不等，判断不了。
             var rechecks = 0
             while (recheck && rechecks < LATE_CHANGE_CHECKS && !controller.isCancelled &&
@@ -1379,13 +1386,21 @@ internal class TaskScreenSession(
                 .toString(),
         )
 
+    private class Settle(val timeoutMs: Int, val quietMs: Int, val firstMs: Int) {
+        fun toJson(): JSONObject = JSONObject().put("timeout_ms", timeoutMs).put("quiet_ms", quietMs)
+            .put("first_ms", firstMs).put("check_ms", SETTLE_CHECK_MS)
+    }
+
     private companion object {
-        /** 动作后等页面静下来的上限；静了就提前继续。 */
-        const val AFTER_SETTLE_MS = 800
-        const val LAUNCH_SETTLE_MS = 1_500
+        private const val SETTLE_CHECK_MS = 40
+        /** 动作后等页面静下来：有动静的静满 quiet 就继续，一直没动静的等满 first。 */
+        val AFTER_SETTLE = Settle(timeoutMs = 800, quietMs = 220, firstMs = 320)
+        /** 马上还要点这一屏上的下一个：看得见刚才那下就行。 */
+        val HURRY_SETTLE = Settle(timeoutMs = 300, quietMs = 80, firstMs = 80)
+        val LAUNCH_SETTLE = Settle(timeoutMs = 1_500, quietMs = 300, firstMs = 500)
         const val AFTER_RETRY_DELAY_MS = 300L
-        const val LATE_CHANGE_CHECKS = 2
-        const val LATE_CHANGE_DELAY_MS = 600L
+        const val LATE_CHANGE_CHECKS = 4
+        const val LATE_CHANGE_DELAY_MS = 200L
         private const val MIN_READABLE_FOR_RECHECK = 6
         private val LATE_CHANGE_TOOLS = setOf("tap", "tap_element", "tap_area")
         val LOST_SESSION_CODES = setOf("NO_SESSION", "SESSION_CLOSED", "STALE_SCREEN", "SYSTEM_RESTARTED")

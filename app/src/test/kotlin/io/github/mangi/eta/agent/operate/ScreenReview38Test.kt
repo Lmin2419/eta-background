@@ -55,7 +55,8 @@ class ScreenReview38Test {
                 val file = ReviewArchive.recent().single()
                 val task = JSONObject(ReviewArchive.export(JSONObject(file.readText()), false))
                 val steps = task.getJSONArray("steps")
-                assertEquals(2, steps.length())
+                // 键盘收起来以后直接接着点原来那一项，不再多问一次模型（2026122602）。
+                assertEquals(if (event == Disturbance.Keyboard) 3 else 2, steps.length())
                 val tap = steps.getJSONObject(0)
                 val recovery = steps.getJSONObject(1)
                 assertEquals("tap", tap.getString("decision"))
@@ -65,6 +66,9 @@ class ScreenReview38Test {
                     assertEquals(0, tap.getJSONArray("calls").length())
                     assertEquals("back", recovery.getString("decision"))
                     assertEquals("press_key", recovery.getJSONArray("calls").getString(0))
+                    assertEquals("tap", steps.getJSONObject(2).getString("decision"))
+                    assertEquals(2, steps.getJSONObject(2).getInt("target"))
+                    assertEquals("tap_element", steps.getJSONObject(2).getJSONArray("calls").getString(0))
                     assertEquals("DONE", task.getString("stop"))
                 } else {
                     assertEquals("tap_element", tap.getJSONArray("calls").getString(0))

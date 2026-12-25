@@ -132,6 +132,8 @@ internal fun TaskIsland(
     pages: CapsulePager? = null,
     links: (@Composable () -> Unit)? = null,
     expansion: CapsuleDrag = rememberCapsuleDrag(expanded, onPress, onCollapsedSettled),
+    /** 卡片里正在翻页时，排好的内容比该露出来的多多少像素（见 [CapsuleTurn]）。只在绘制里读。 */
+    trim: () -> Float = { 0f },
     body: @Composable () -> Unit,
 ) {
     val motion = EtaTheme.motion
@@ -216,10 +218,12 @@ internal fun TaskIsland(
         val lineSize = remember { mutableStateOf(IntSize.Zero) }
         val cardSize = remember { mutableStateOf(IntSize.Zero) }
         val density = LocalDensity.current
+        val cut by rememberUpdatedState(trim)
         val shape = remember(plan, density) {
             derivedStateOf {
+                val card = cardSize.value.let { IntSize(it.width, (it.height - cut().roundToInt()).coerceAtLeast(0)) }
                 plan.shape(wing.value.roundToInt(), birth.value.coerceIn(0f, 1f), lineSize.value, lineShown.value.coerceAtLeast(0f),
-                    cardSize.value, expansion.value.coerceAtLeast(0f), with(density) { CARD_RADIUS_DP.dp.toPx() }, bulge.value)
+                    card, expansion.value.coerceAtLeast(0f), with(density) { CARD_RADIUS_DP.dp.toPx() }, bulge.value)
             }
         }
         val scratch = remember { Path() }

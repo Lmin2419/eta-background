@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.ask
 
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -104,6 +105,8 @@ internal fun AskCard(
             scaleY = scaleX
             alpha = motion.panelAlpha(p) * (2f - progress.value).coerceIn(0f, 1f)
         }.background(colors.surfaceRaised, EtaTheme.shapes.radiusLg)
+            // 四个快捷问法收走、答案一行行写出来时，卡片跟着长，不一跳一跳。
+            .then(if (motion.reduceMotion) Modifier else Modifier.animateContentSize(motion.calm()))
             .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +149,10 @@ internal fun AskCard(
                 if (reply.body.isNotEmpty()) {
                     if (reply.busy) StreamingMarkdown(remember { StreamingMarkdownState() }, reply.body, true, MarkdownTone.Answer)
                     else StaticMarkdown(reply.body, MarkdownTone.Answer)
-                } else if (reply.busy) Text(stringResource(R.string.ask_busy), color = colors.textSecondary)
+                } else if (reply.busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusRing(io.github.mangi.eta.ui.model.TaskVisualStatus.Running, size = 16.dp, contentDescription = null)
+                    Text(stringResource(R.string.ask_busy), color = colors.textSecondary)
+                }
                 if (reply.failed) Text(stringResource(R.string.ask_error), color = colors.dangerText)
             }
             if (openError != null) Text(stringResource(openError), color = colors.dangerText)

@@ -311,12 +311,12 @@ class TaskScreenSessionSpeedTest {
         val tapped = tools.run("tap_element", JSONObject().put("index", 6).put("observation_id", id))
         assertTrue(tapped.toString(), tapped.getJSONObject("after").getBoolean("screen_changed"))
         assertEquals(1, tapped.getInt("late_change_checks"))
-        // 一直没变：最多再看两次，然后照实报告没变化。
+        // 一直没变：最多再看四次（每次隔 0.2 秒），然后照实报告没变化。
         backend.beforeDump = null
         val next = tapped.getJSONObject("after").getString("observation_id")
         val again = tools.run("tap_element", JSONObject().put("index", 0).put("observation_id", next))
         assertFalse(again.getJSONObject("after").getBoolean("screen_changed"))
-        assertEquals(2, again.getInt("late_change_checks"))
+        assertEquals(4, again.getInt("late_change_checks"))
     }
 
     /** 动作后的回看第一次没读成（页面切换中）：隔一下再读一次，after 照常可用；两次都失败就写明下一步先观察。 */

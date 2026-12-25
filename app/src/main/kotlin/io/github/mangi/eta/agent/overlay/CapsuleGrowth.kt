@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.unit.dp
 
 /** One reversible path. Distances below are local to the fully laid out card, in pixels. */
 internal object CapsuleGrowth {
@@ -48,12 +49,12 @@ internal object CapsuleGrowth {
     fun scale(fit: Float) = .94f + .06f * opacity(fit)
 }
 
-private class Reveal(val edge: () -> Float) {
+internal class Reveal(val edge: () -> Float) {
     var origin: LayoutCoordinates? = null
     var height by mutableFloatStateOf(0f)
 }
 
-private val LocalReveal = staticCompositionLocalOf<Reveal?> { null }
+internal val LocalReveal = staticCompositionLocalOf<Reveal?> { null }
 
 @Composable
 internal fun RevealRegion(
@@ -81,12 +82,15 @@ internal fun Modifier.revealLastActions(): Modifier = revealLayer(anchored = fal
 @Composable
 private fun Modifier.revealLayer(anchored: Boolean, lastAction: Boolean): Modifier {
     val region = LocalReveal.current ?: return this
-    var top by remember(region) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    val page = LocalPagePlace.current
+    var own by remember(region, page) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     return onPlaced { row ->
-        region.origin?.takeIf { it.isAttached }?.let { top = it.localPositionOf(row, Offset.Zero).y }
+        (if (page == null) region.origin else page.origin)?.takeIf { it.isAttached }?.let { own = it.localPositionOf(row, Offset.Zero).y }
     }.graphicsLayer {
+        val top = if (page == null) own else page.top + own
+        val turned = page?.opacity(own, size.height, CARD_FOOT_DP.dp.toPx()) ?: 1f
         if (lastAction) {
-            alpha = CapsuleGrowth.actionOpacity(region.edge(), top + size.height, region.height)
+            alpha = turned * CapsuleGrowth.actionOpacity(region.edge(), top + size.height, region.height)
             return@graphicsLayer
         }
         val fit = CapsuleGrowth.fit(region.edge(), top, size.height)
@@ -94,10 +98,13 @@ private fun Modifier.revealLayer(anchored: Boolean, lastAction: Boolean): Modifi
             // Reveal a centred line after its baseline and descenders fit. Never move its semantics or ink.
             alpha = ((fit - .84f) / .16f).coerceIn(0f, 1f)
         } else {
-            alpha = CapsuleGrowth.opacity(fit)
+            alpha = turned * CapsuleGrowth.opacity(fit)
             transformOrigin = TransformOrigin(.5f, 0f)
             scaleX = CapsuleGrowth.scale(fit)
             scaleY = scaleX
         }
     }
 }
+
+/** 卡片最后一行到下沿的留白。 */
+internal const val CARD_FOOT_DP = 16

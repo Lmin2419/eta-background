@@ -262,6 +262,39 @@ class ScreenLoopTest {
         assertFalse(HandBackLabels.matches("确定", ScreenTable.rows(nodes("选择日期", "取消", "确定"))))
     }
 
+    /** 2026122602 提速：滑到头先提醒一句让它换办法，再滑一样的才交回主会话。 */
+    @Test fun scrollingPastTheEndHintsOnceBeforeHandingBack() {
+        val down = """{"do":[{"scroll":"down"}]}"""
+        val result = run("找一个没有的选项", "设置", *Array(12) { down })
+        assertEquals(ScreenLoop.LIST_END, result.getString("stopped"))
+        assertEquals(1, asked.count { "已经滑到头了" in it })
+        assertTrue("提醒以后还问了一次才交回", "已经滑到头了" in asked.last())
+    }
+
+    /** 一次回复里还有下一步要做时，这一步做完不等页面静下来；最后一步照常等。 */
+    @Test fun onlyTheLastActOfAReplyWaitsForThePageToSettle() {
+        val hurried = mutableListOf<Boolean>()
+        val watch = AgentModelClient.ToolExecutor { call ->
+            if (call.name == "tap_element") hurried += JSONObject(call.argumentsJson).optBoolean(ScreenLoop.HURRY)
+            phone.execute(call)
+        }
+        run("算 37", "计算器", """{"do":[{"tap":"3"},{"tap":"7"},{"tap":"="}]}""", """{"do":[{"done":"37"}]}""", tools = watch)
+        assertEquals(listOf(true, true, false), hurried)
+    }
+
+    /** 「失败时多留一份画面」开着时，做成的任务不多看一次屏：以前每一步都多截一张，整个任务慢一倍。 */
+    @Test fun keepingFramesDoesNotAddLooksToASuccessfulRun() {
+        val folder = ReviewArchive.directory
+        ReviewArchive.init(org.robolectric.RuntimeEnvironment.getApplication())
+        val before = ReviewArchive.enhanced
+        try {
+            ReviewArchive.enhanced = true
+            val result = run("关掉蓝牙", "设置", """{"do":[{"tap":«连接»}]}""", """{"do":[{"off":«蓝牙»}]}""", """{"do":[{"done":"蓝牙关着"}]}""")
+            assertTrue(result.getBoolean("completed"))
+            assertEquals(listOf("launch_app", "observe_screen", "tap_element", "tap_element"), phone.calls)
+        } finally { ReviewArchive.enhanced = before; ReviewArchive.directory = folder }
+    }
+
     private fun nodes(vararg names: String) = JSONArray().also { all ->
         names.forEachIndexed { i, name ->
             all.put(JSONObject().put("index", i).put("text", name).put("class", "android.widget.Button").put("clickable", true).put("bounds", "[0,${i * 100}][500,${i * 100 + 90}]"))

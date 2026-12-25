@@ -8,7 +8,6 @@ import io.github.mangi.eta.ui.components.ComposerButtonTone
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
-import io.github.mangi.eta.ui.components.EtaIconButton
 
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
@@ -273,14 +272,13 @@ internal fun screenEdgePath(width: Float, height: Float, corners: ScreenCornerRa
 }
 
 /**
- * 补充一句：和「补充」那条入口同一个位置、同一副样子；左边 ✕ 退出，右边是和对话页同一颗发送键（2026122301）。
+ * 补充一句：和「补充」那条入口同一个位置、同一副样子；右边是和对话页同一颗发送键（2026122301），退出用卡片右上角那个叉。
  * 键盘上也有发送键。[paused] 时提示写明发出去就接着做。
  */
 @Composable
 internal fun OverlaySupplementInput(
     value: String,
     onValueChange: (String) -> Unit,
-    onCancel: () -> Unit,
     onSend: () -> Unit,
     paused: Boolean = false,
 ) {
@@ -297,9 +295,6 @@ internal fun OverlaySupplementInput(
 
     val ready = value.isNotBlank()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        EtaIconButton(onClick = onCancel) {
-            Icon(EtaSymbols.Close, stringResource(R.string.action_cancel), Modifier.size(20.dp), tint = colors.textSecondary)
-        }
         Row(
             Modifier.weight(1f).clip(EtaShapes.radiusXl).background(colors.controlFill).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.Bottom,

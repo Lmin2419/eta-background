@@ -83,6 +83,13 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     /** 发送变形、面板和菜单互变，约 370ms，终点不到 1% 回弹。 */
     fun <T> morph(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(MorphDamping, MorphStiffness)
 
+    /** 展开的卡片翻页时，下沿从旧的高度走到新的高度（像素，约 220ms 到九成，不回弹）。 */
+    fun cardEdge(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+        if (reduceMotion) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = CardEdgeStiffness, visibilityThreshold = .5f)
+    /** 旧的一页退到看不清了，新的一页才接上，字不叠在一起。 */
+    val pageInkDelay get() = if (reduceMotion) 0 else 70
+
     // ---- 30 号第 6 节：弹性（小东西、跟手的东西） ----
     /** 底栏胶囊前沿：约 150ms 到位，回弹约 3%。 */
     fun <T> lively(): androidx.compose.animation.core.FiniteAnimationSpec<T> = springOrSnap(LivelyDamping, LivelyStiffness)
@@ -167,6 +174,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
         const val CalmDamping = 1f
         const val CalmStiffness = 550f
         const val CapsuleCloseStiffness = 550f
+        const val CardEdgeStiffness = 320f
         const val SettleStiffness = 380f
         const val MorphDamping = 0.95f
         const val MorphStiffness = 500f
