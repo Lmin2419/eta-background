@@ -146,7 +146,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean)
     items.documents.take(limit - photosShown).forEach { doc ->
         val name = if (items.documents.count { it.name == doc.name } > 1) doc.relativePath else doc.name
         val label = if (doc.snapshot == null) stringResource(R.string.task_evidence_original, name) else name
-        CardAttachmentRow(EtaSymbols.Description, label) { open(doc) }
+        CardAttachmentRow(EtaSymbols.Description, label, fileName = true) { open(doc) }
         documentNotice?.takeIf { it.path == doc.relativePath }?.let {
             Text(stringResource(it.message, name), style = io.github.mangi.eta.ui.theme.EtaTheme.type.footnote,
                 color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
