@@ -37,6 +37,18 @@ class Artifact38Test {
         assertFalse(CardPolicy.external("https:///missing", true))
         assertTrue(CardPolicy.page("<html/>").contains("connect-src 'none'"))
     }
+    @Test fun tildeFencesGroupRevisionsLikeTheMarkdownReader() {
+        val a = io.github.mangi.eta.ui.model.AgentMessageUi("a", "~~~html\n<html>one</html>\n~~~")
+        val b = a.copy(id = "b", content = a.content.replace("one", "two"))
+        val edit = io.github.mangi.eta.ui.model.UserMessageUi("edit", "颜色淡一点")
+        assertEquals(2, ArtifactHistory.groups(listOf(a, edit, b)).getValue("b").items.size)
+    }
+
+    @Test fun intervalLabelsRemainChartData() {
+        val source = """{"kind":"bar","data":[["[0,5)",1],["[5,10)",3],["[10,15)",2],["[15,20)",1]]}"""
+        val chart = requireNotNull(Chart.parse(source, "other"))
+        assertEquals("[15,20)", chart.points.last().label)
+    }
     @Test fun chartsRejectMalformedDataAndKeepTheTail() {
         val marks = (1..8).joinToString(",") { "[\"n$it\",$it]" }
         val source = """{"kind":"share","data":[$marks]}"""

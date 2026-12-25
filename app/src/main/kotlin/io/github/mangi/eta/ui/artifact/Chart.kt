@@ -11,10 +11,23 @@ internal data class Chart(val kind: ChartKind, val title: String, val points: Li
         fun parse(text: String, other: String): Chart? = runCatching {
             require(text.length <= 24_000)
             var depth = 0
+            var quoted = false
+            var escaped = false
             for (c in text) {
+                if (quoted) {
+                    if (escaped) escaped = false
+                    else if (c == '\\') escaped = true
+                    else if (c == '"') quoted = false
+                    continue
+                }
+                if (c == '"') {
+                    quoted = true
+                    continue
+                }
                 if (c == '[' || c == '{') require(++depth <= 6)
                 if (c == ']' || c == '}') require(--depth >= 0)
             }
+            require(!quoted && depth == 0)
             val data = JSONObject(text)
             require(data.keys().asSequence().all { it in setOf("kind", "title", "data") })
             val kind = ChartKind.valueOf(data.getString("kind").uppercase())
