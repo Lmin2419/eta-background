@@ -11,4 +11,6 @@
     <string name="artifact_others">Other</string>
     <string name="artifact_view_table">Show table</string>
     <string name="artifact_view_chart">Show chart</string>
+    <string name="artifact_retry">Preview stopped · Reopen</string>
+    <string name="artifact_leave">Open outside this preview?</string>
 </resources>

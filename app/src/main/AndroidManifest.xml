@@ -127,6 +127,10 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".ui.artifact.ArtifactWebActivity"
+            android:exported="false" android:process=":artifact"
+            android:excludeFromRecents="true" android:theme="@style/Theme.Eta" />
+
         <activity
             android:name=".ui.screens.browser.AgentBrowserActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"

@@ -4,6 +4,18 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class Artifact38Test {
+    @Test fun rejectsNonWebAndAutomaticNavigation() {
+        val valid = "https://example.org/item"
+        assertTrue(CardPolicy.external(valid, true))
+        assertFalse(CardPolicy.external(valid, false))
+        for (scheme in listOf("data", "file", "intent", "javascript", "blob", "ftp", "about", "mailto",
+            "tel", "content", "market", "geo", "sms", "wss", "ws", "android.resource", "local", "chrome")) {
+            assertFalse(CardPolicy.external("$scheme://example.org/", true))
+        }
+        assertFalse(CardPolicy.external("https://a@b.invalid/", true))
+        assertFalse(CardPolicy.external("https:///missing", true))
+        assertTrue(CardPolicy.page("<html/>").contains("connect-src 'none'"))
+    }
     @Test fun chartsRejectMalformedDataAndKeepTheTail() {
         val marks = (1..8).joinToString(",") { "[\"n$it\",$it]" }
         val source = """{"kind":"share","data":[$marks]}"""

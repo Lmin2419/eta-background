@@ -11,4 +11,6 @@
     <string name="artifact_others">其他</string>
     <string name="artifact_view_table">檢視表格</string>
     <string name="artifact_view_chart">檢視圖表</string>
+    <string name="artifact_retry">預覽已停止，重新開啟</string>
+    <string name="artifact_leave">在外部開啟連結？</string>
 </resources>
