@@ -18,6 +18,24 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], application = Application::class, qualifiers = "w411dp-h896dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChatComposerActionTest {
+    @Test fun repeatedSubmissionIsLocalAndDoesNotBlockStop() = withButton { panel, events, action ->
+        fun tap() = panel.click(panel.nodes().first { it.config.getOrNull(SemanticsProperties.Role) == Role.Button })
+        action.value = ComposerAction.Send
+        panel.advance(2)
+        tap()
+        tap()
+        assertEquals(listOf("click"), events)
+        action.value = ComposerAction.Stop
+        panel.advance(2)
+        tap()
+        assertEquals(listOf("click", "click"), events)
+        action.value = ComposerAction.Queue
+        panel.advance(20)
+        tap()
+        tap()
+        assertEquals(listOf("click", "click", "click"), events)
+    }
+
     @Test fun fourStatesAndCompactionGuard() {
         assertEquals(ComposerAction.Microphone, resolveComposerAction(false, false, false))
         assertEquals(ComposerAction.Send, resolveComposerAction(false, false, true))
