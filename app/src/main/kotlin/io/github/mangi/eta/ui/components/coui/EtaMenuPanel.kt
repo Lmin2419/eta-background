@@ -41,6 +41,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -145,7 +146,7 @@ internal fun EtaMenuPanel(
             ) {
                 Column(
                     Modifier.graphicsLayer { alpha = motion.panelInk(fraction()) }
-                        .then(if (ready) Modifier else Modifier.clearAndSetSemantics { })
+                        .then(if (ready) Modifier else Modifier.clearAndSetSemantics { hideFromAccessibility() })
                         .widthIn(EtaGlassTokens.MenuMinWidth, EtaGlassTokens.MenuMaxWidth).width(IntrinsicSize.Max)
                         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
                 ) {

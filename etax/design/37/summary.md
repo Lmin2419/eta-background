@@ -126,3 +126,6 @@
 
 - 79029e5 [整合检查](https://github.com/Lmin2419/eta-background/actions/runs/51689997566) 的共享编译、部署接线与 DSH 五个版本通过，本地 Debug 和测试编译通过。[云端模拟器](https://github.com/Lmin2419/eta-background/actions/runs/51689997628) 冷启动通过，shell 的 06 最近任务仍失败。任务 8 从主屏交回隐藏屏 3 后，点卡片两次接管计数都为 0，忽略计数都为 2。不能判定是点击没有传达还是对应信号缺失，不放宽接管条件。
 - 之后横滑邻页的三项、深色图标底色一项独立通过，修正桌面错误信息资源读取。100 组分镜、313 张 PNG 包括新增两组实际渲染横滑和两张宽屏会话图。细节见 1、4、7、8 的整理复核。
+
+- f4dcee4 [整合检查](https://github.com/Lmin2419/eta-background/actions/runs/51691510659) 中共享编译、包体积、接线、五版本 DSH 通过，下载报告按原基准计算 Lint 1000 条存量告警、0 条新增。单测汇总 4193 项，仅生成图片菜单删除后撤销失败，按第 2 块记录修正，独立复跑 1/1 通过。[模拟器](https://github.com/Lmin2419/eta-background/actions/runs/51691510648) 冷启动、页面和恢复通过。Root 和 Shell 都卡在 06，profile 在 ChatBenchmark.kt:50 等待第 499 条离开屏幕超时。尚未判明手势是否被截获或列表回贴，未削弱检查。
+- 本地 79029e5 Gradle 定向 60 个测试类，555 项中通过 554、失败 1、跳过 0。AdbAssistantChannelTest 的本地回环端在 FakeAdbd.kt:39 创建 PKCS12 时出现 JDK Framework jar verification can not be initialized，客户端报 TLS 握手关闭，含诊断复测三次失败，未改 TLS 和测试条件。云端 f4dcee4 单测第 0 片的 XML 证实该类两项和 AdaptiveConversationRootTest 两项均已通过。
