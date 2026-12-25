@@ -259,7 +259,7 @@ internal fun AgentOverlayCapsule(
             if (confirm) {
                 Text(stringResource(R.string.eta_task_stop_confirm), Modifier.revealRow(),
                     color = EtaTheme.colors.textPrimary, style = EtaTypography.headline)
-                Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.revealLastActions().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleAction(R.string.action_cancel, Modifier.weight(1f)) { confirm = false }
                     CapsuleAction(R.string.overlay_stop_task, Modifier.weight(1f), primary = true) {
                         confirm = false
@@ -295,7 +295,7 @@ internal fun AgentOverlayCapsule(
                     // 不让很长的任务列表把停止、预览和返回会话推到几屏以外。
                     if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
                 } else {
-                    Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.revealLastActions().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
                             val pause = phase == AgentOverlayPhase.RUNNING
                             CapsuleAction(if (pause) R.string.overlay_pause else R.string.overlay_resume,

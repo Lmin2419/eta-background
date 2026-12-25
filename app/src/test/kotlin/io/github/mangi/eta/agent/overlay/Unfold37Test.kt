@@ -34,6 +34,23 @@ class Unfold37Test {
         }
     }
 
+    @Test fun lastActionsFadeOnlyOnceBothRoundedBottomsFit() {
+        for (density in listOf(1f, 2.625f, 3f)) for (height in listOf(48f, 80f)) {
+            val bottom = (48f + height) * density
+            val viewport = bottom + 16f * density
+            for (n in 0..1000) {
+                val edge = viewport * CapsuleGrowth.height(n / 1000f)
+                val alpha = CapsuleGrowth.actionOpacity(edge, bottom, viewport)
+                if (edge <= bottom) assertEquals(0f, alpha, 0f)
+                else assertTrue(alpha in 0f..1f)
+            }
+            assertEquals(.5f, CapsuleGrowth.actionOpacity(bottom + 8f * density, bottom, viewport), .001f)
+            assertEquals(1f, CapsuleGrowth.actionOpacity(viewport, bottom, viewport), 0f)
+            // A short scrollable viewport must not leave offscreen actions transparent after opening.
+            assertEquals(1f, CapsuleGrowth.actionOpacity(bottom / 2, bottom, bottom / 2), 0f)
+        }
+    }
+
     @Test fun titleAppearsOnlyOnceTheExistingLineClearsIt() {
         for (i in 0..1000) {
             val h = CapsuleGrowth.height(i / 1000f)

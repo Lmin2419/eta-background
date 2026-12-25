@@ -29,6 +29,14 @@ internal object CapsuleGrowth {
     /** 一行露出六成（字已经在边里面）才开始显，露全了正好显全。 */
     fun opacity(fit: Float) = ((fit - .6f) / .4f).coerceIn(0f, 1f)
 
+    /** 末排按钮的底色占满整行，等下沿越过整行后，在卡片底部留白里淡入。 */
+    fun actionOpacity(edge: Float, bottom: Float, viewport: Float): Float = when {
+        viewport <= 0f -> 0f
+        // 小窗下按钮可能需要滚动才能看见。完全展开后交给滚动容器裁剪。
+        edge >= viewport -> 1f
+        else -> fit(edge, bottom, viewport - bottom)
+    }
+
     /** 只收一点点，看着是原位淡入，不是从很小的字放大出来。 */
     fun scale(fit: Float) = .94f + .06f * opacity(fit)
 }
@@ -56,14 +64,24 @@ internal fun RevealRegion(
     }
 }
 
+@Composable
+internal fun Modifier.revealRow(anchored: Boolean = false): Modifier = revealLayer(anchored, lastAction = false)
+
+@Composable
+internal fun Modifier.revealLastActions(): Modifier = revealLayer(anchored = false, lastAction = true)
+
 /** Store the offset at placement. Only layers read the moving edge, never measure or layout. */
 @Composable
-internal fun Modifier.revealRow(anchored: Boolean = false): Modifier {
+private fun Modifier.revealLayer(anchored: Boolean, lastAction: Boolean): Modifier {
     val region = LocalReveal.current ?: return this
     var top by remember(region) { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     return onPlaced { row ->
         region.origin?.takeIf { it.isAttached }?.let { top = it.localPositionOf(row, Offset.Zero).y }
     }.graphicsLayer {
+        if (lastAction) {
+            alpha = CapsuleGrowth.actionOpacity(region.edge(), top + size.height, region.height)
+            return@graphicsLayer
+        }
         val fit = CapsuleGrowth.fit(region.edge(), top, size.height)
         if (anchored) {
             // Reveal a centred line after its baseline and descenders fit. Never move its semantics or ink.
