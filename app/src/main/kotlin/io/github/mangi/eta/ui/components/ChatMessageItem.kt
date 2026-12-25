@@ -508,12 +508,14 @@ private fun UserMessageBubble(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     var menu by remember(message.id) { mutableStateOf(false) }
+    // Keep the host after its first use, including the exit animation. A row that
+    // was merely scrolled past never registers a popup or creates menu actions.
+    var menuMounted by remember(message.id) { mutableStateOf(false) }
     val couiAnchor = rememberEtaMenuAnchor()
     // 菜单打开时被按的气泡轻轻放大，提示「操作的是这一条」。
-    val pressScale = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.03f else 1f,
-        uiMotion.follow(), label = "userBubbleMenu")
+    val lift = menuLift(menuMounted, menu, 1.03f, uiMotion.follow())
     val haptic = LocalHapticFeedback.current
-    LaunchedEffect(actionsEnabled) { if (!actionsEnabled) menu = false }
+    if (!actionsEnabled && menu) LaunchedEffect(Unit) { menu = false }
     val visiblePrompt = remember(message.content) { AgentFileReferencePromptCodec.parse(message.content) }
     val editor = LocalChatInlineEditor.current?.takeIf { it.messageId == message.id }
     // 09 第五期 5.1：多选中点一下切换选中，长按菜单不响应；选中的铺一层浅色底、右上角对勾（不改布局）。
@@ -537,7 +539,7 @@ private fun UserMessageBubble(
             horizontalAlignment = if (article) Alignment.Start else Alignment.End) {
             if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
             Column(Modifier.etaMenuAnchor(couiAnchor)
-                .graphicsLayer { val s = pressScale.value; scaleX = s; scaleY = s }
+                .then(lift)
                 .then(when {
                     board -> Modifier.fillMaxWidth().background(EtaTheme.colors.surfaceSunken)
                     journal -> Modifier.fillMaxWidth().drawBehind {
@@ -552,7 +554,7 @@ private fun UserMessageBubble(
                 .combinedClickable(enabled = actionsEnabled || selecting, onClick = { if (selecting) selection?.toggle(message.id) },
                     onLongClick = {
                         if (selecting) return@combinedClickable
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menu = true }
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress); couiAnchor.open { menuMounted = true; menu = true }
                     }).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
@@ -569,7 +571,7 @@ private fun UserMessageBubble(
             }
         }
     }
-    EtaContextMenu(menu, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
+    if (menuMounted) EtaContextMenu(menu, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
         EtaMenuItem(stringResource(R.string.ui_copy_4edd1d), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); menu = false
         })
@@ -795,7 +797,11 @@ private fun AgentMessageBlock(
     val clipboardManager = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     var menu by remember(message.id) { mutableStateOf(false) }
+    // Keep the host after its first use, including the exit animation. A row that
+    // was merely scrolled past never registers a popup or creates menu actions.
+    var menuMounted by remember(message.id) { mutableStateOf(false) }
     var historyActions by remember(message.id) { mutableStateOf(false) }
+    var historyOpened by remember(message.id) { mutableStateOf(false) }
     var selectingText by remember(message.id) { mutableStateOf(false) }
     val export = LocalChatHomeShortcuts.current.onExportConversation
     var copied by remember(message.id) { mutableStateOf(false) }
@@ -831,18 +837,17 @@ private fun AgentMessageBlock(
     val selecting = selection?.active == true
     val isSelected = selection?.selected?.contains(message.id) == true
     // 长按出菜单时，这条回复轻轻「浮起」，菜单收起后落回。
-    val lift = androidx.compose.animation.core.animateFloatAsState(if (menu) 1.015f else 1f,
-        uiMotion.pop(), label = "answerLift")
+    val lift = menuLift(menuMounted, menu, 1.015f, uiMotion.pop())
     Column(
         modifier = modifier
             .fillMaxWidth()
             .etaMenuAnchor(couiAnchor)
-            .graphicsLayer { val s = lift.value; scaleX = s; scaleY = s }
+            .then(lift)
             .selectionHighlight(isSelected)
             .then(if (selecting && selection != null) Modifier.clickable { selection.toggle(message.id) }
                 else Modifier.combinedClickable(enabled = showMessageActions && messageActionsEnabled && revealComplete,
-                    onClick = { if (!showCopyAction) historyActions = !historyActions },
-                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menu = true } }))
+                    onClick = { if (!showCopyAction) { historyOpened = true; historyActions = !historyActions } },
+                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); selectingText = false; couiAnchor.open { menuMounted = true; menu = true } }))
             .padding(
                 horizontal = if (assistantOverlay) 16.dp else 20.dp,
                 vertical = if (assistantOverlay) 8.dp else 0.dp,
@@ -885,7 +890,7 @@ private fun AgentMessageBlock(
             }
         }
 
-        AnimatedVisibility(
+        if (message.sources.isNotEmpty() || keepStreamingMarkdown) AnimatedVisibility(
             visible = !message.isStreaming &&
                 message.sources.isNotEmpty() &&
                 revealComplete,
@@ -921,7 +926,7 @@ private fun AgentMessageBlock(
 
         // Keep the same action slot before and after the last character is committed.
         val actions = showCopyAction || showBranchButton || historyActions
-        Box(Modifier.fillMaxWidth().then(
+        if (actions || keepStreamingMarkdown || menuMounted || historyOpened) Box(Modifier.fillMaxWidth().then(
             if (actions && (message.isStreaming || message.content.isNotBlank())) Modifier.heightIn(min = 48.dp) else Modifier,
         )) {
             androidx.compose.animation.AnimatedVisibility(
@@ -944,7 +949,7 @@ private fun AgentMessageBlock(
                     if (!assistantOverlay && showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.Refresh, regenerateLabel, onRegenerate, messageActionsEnabled && !selecting)
                     if (showBranchButton) AnswerActionButton(EtaSymbols.CallSplit, stringResource(R.string.conversation_branch), onBranch, branchEnabled && !selecting)
                     if (allowSpeech && showCopyAction) SpeechReadAloudButton(message.id, message.content)
-                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menu = true } }, messageActionsEnabled && !selecting)
+                    if (showMessageActions && (showCopyAction || historyActions)) AnswerActionButton(EtaSymbols.MoreHoriz, stringResource(R.string.eta_message_actions), { selectingText = false; couiAnchor.open { menuMounted = true; menu = true } }, messageActionsEnabled && !selecting)
                     // 最新一条回答像是「做不到 / 失败」时：一键让它先复核报错再试（只在点的时候发）。
                     val recheck = LocalRecheckAction.current
                     val gaveUp = remember(message.content) { message.content.looksLikeGaveUp() }
@@ -960,7 +965,7 @@ private fun AgentMessageBlock(
     // 整轮的思考与回答在同一个可选区域里：可以从思考一直选到回答（手机对话、电脑会话一样）。
     val segmentsOf = LocalTurnSegments.current
     // 只看 selectingText：点菜单项时菜单会顺手把 menu 关掉，以前写成 menu && selectingText，面板永远打不开（2026120303 反馈）。
-    EtaSheet(selectingText, initiallyExpanded = true, title = stringResource(R.string.eta_select_text), onDismissRequest = { menu = false; selectingText = false }) {
+    if (menuMounted) EtaSheet(selectingText, initiallyExpanded = true, title = stringResource(R.string.eta_select_text), onDismissRequest = { menu = false; selectingText = false }) {
         val segments = remember(message.id, message.content, segmentsOf) {
             segmentsOf?.invoke(message.id)?.takeIf { it.isNotEmpty() } ?: listOf(TurnSegment(message.content, thinking = false))
         }
@@ -969,10 +974,10 @@ private fun AgentMessageBlock(
     // 09 第三期 3.2：换模型重答——在长按菜单原来的位置再弹一个模型列表（模型多时是半窗）。
     val regenerateWith = LocalRegenerateWithModel.current
     var choosingModel by remember(message.id) { mutableStateOf(false) }
-    if (regenerateWith != null) RegenerateModelChooser(choosingModel, couiAnchor, regenerateWith.models,
+    if (menuMounted && regenerateWith != null) RegenerateModelChooser(choosingModel, couiAnchor, regenerateWith.models,
         onPick = { modelId -> choosingModel = false; regenerateWith.onRegenerate(message.id, modelId) },
         onDismiss = { choosingModel = false })
-    EtaContextMenu(menu && !selectingText, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
+    if (menuMounted) EtaContextMenu(menu && !selectingText, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
         EtaMenuItem(stringResource(R.string.eta_select_text), icon = EtaSymbols.TextFields, onClick = { menu = false; selectingText = true })
         EtaMenuItem(stringResource(R.string.copy_answer), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); copied = true; menu = false
@@ -1492,4 +1497,18 @@ private inline fun WithAnswerDecorations(
     } else if (io.github.mangi.eta.agent.document.DocumentCitation.ROOT in message.content) {
         io.github.mangi.eta.agent.document.DocumentAnswerLinks { content() }
     } else content()
+}
+
+/** A resting chat list needs no animation state or graphics layer per menu. */
+@Composable
+private fun menuLift(
+    mounted: Boolean,
+    open: Boolean,
+    scale: Float,
+    spec: androidx.compose.animation.core.FiniteAnimationSpec<Float>,
+): Modifier {
+    if (!mounted || EtaTheme.motion.reduceMotion) return Modifier
+    val lift = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(open, spec) { lift.animateTo(if (open) scale else 1f, spec) }
+    return Modifier.graphicsLayer { scaleX = lift.value; scaleY = lift.value }
 }
