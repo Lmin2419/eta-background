@@ -3,4 +3,13 @@
         <item quantity="one">1 source</item>
         <item quantity="other">%1$d sources</item>
     </plurals>
+    <string name="completion_show_details">Details</string>
+    <string name="completion_hide_details">Hide details</string>
+    <string name="completion_thinking">Preparing a reply</string>
+    <string name="completion_searching">Searching</string>
+    <string name="completion_working">Working</string>
+    <plurals name="completion_more">
+        <item quantity="one">1 more item</item>
+        <item quantity="other">%1$d more items</item>
+    </plurals>
 </resources>

@@ -41,7 +41,12 @@ private class OpenOriginal : ActivityResultContracts.OpenDocument() {
 
 @Composable
 internal fun TaskEvidenceContent(runId: String, hasSources: Boolean) {
-    key(runId) { EvidenceForRun(runId, hasSources) }
+    CompletionEvidence(runId, hasSources, details = true)
+}
+
+@Composable
+internal fun CompletionEvidence(runId: String, hasSources: Boolean, details: Boolean) {
+    key(runId) { EvidenceForRun(runId, hasSources, details) }
 }
 
 private data class DocumentNotice(@androidx.annotation.StringRes val message: Int, val path: String)
@@ -53,7 +58,7 @@ private sealed interface ScreenshotPreview {
 }
 
 @Composable
-private fun EvidenceForRun(runId: String, hasSources: Boolean) {
+private fun EvidenceForRun(runId: String, hasSources: Boolean, details: Boolean) {
     val context = LocalContext.current
     val store = remember(context) { TaskEvidenceStore.get(context) }
     val revision by store.changes.collectAsState()
@@ -133,8 +138,12 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
         }
     }
     val items = attachments ?: return
+    var more by androidx.compose.runtime.saveable.rememberSaveable(runId) { mutableStateOf(false) }
+    val photosShown = if (items.screenshot == null) 0 else 1
+    val total = photosShown + items.documents.size + items.images.size + if (items.openedUrl != null) 1 else 0
+    val limit = if (more) total else 2
     if (items.screenshot != null) CardAttachmentRow(EtaSymbols.Image, stringResource(R.string.task_evidence_screenshot)) { error = false; photo = true }
-    items.documents.forEach { doc ->
+    items.documents.take(limit - photosShown).forEach { doc ->
         val name = if (items.documents.count { it.name == doc.name } > 1) doc.relativePath else doc.name
         val label = if (doc.snapshot == null) stringResource(R.string.task_evidence_original, name) else name
         CardAttachmentRow(EtaSymbols.Description, label) { open(doc) }
@@ -143,7 +152,7 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
                 color = io.github.mangi.eta.ui.theme.EtaTheme.colors.textSecondary)
         }
     }
-    items.images.forEachIndexed { index, id ->
+    items.images.take((limit - photosShown - items.documents.size).coerceAtLeast(0)).forEachIndexed { index, id ->
         val label = stringResource(R.string.task_evidence_generated_image, index + 1)
         CardAttachmentRow(EtaSymbols.Image, label) {
             scope.launch {
@@ -156,11 +165,17 @@ private fun EvidenceForRun(runId: String, hasSources: Boolean) {
             }
         }
     }
-    items.openedUrl?.let { url ->
+    items.openedUrl?.takeIf { total <= limit }?.let { url ->
         CardAttachmentRow(EtaSymbols.OpenInNew, sourceDisplayHost(url)) { openSourceUrl(context, url) }
     }
-    if (!hasSources && items.screenshot == null && items.documents.isEmpty() && items.images.isEmpty() && items.openedUrl == null) Text(stringResource(R.string.task_card_no_evidence))
-    if (items.screenshot == null) CardAction(R.string.task_evidence_add_picture, true) {
+    if (total > 2) {
+        Text(if (more) stringResource(R.string.speech_collapse)
+            else androidx.compose.ui.res.pluralStringResource(R.plurals.completion_more, total - 2, total - 2),
+            style = EtaTheme.type.subhead, color = EtaTheme.colors.textSecondary,
+            modifier = Modifier.clickable { more = !more }.padding(vertical = 12.dp))
+    }
+    if (details && !hasSources && total == 0) Text(stringResource(R.string.task_card_no_evidence))
+    if (details && items.screenshot == null) CardAction(R.string.task_evidence_add_picture, true) {
         selectionEpoch = store.generation()
         runCatching { photos.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             .onFailure { error = true }

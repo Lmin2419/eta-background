@@ -91,13 +91,8 @@ internal fun AgentWorkProcess(
             (message is ToolActivityMessageUi && message.status == ToolActivityStatusUi.Running)
     }
     val steps = remember(messages) { messages.toWorkSteps() }
-    // null 表示自动模式；用户点过之后只认手动选择。
-    var manualExpanded by rememberSaveable(id) { mutableStateOf<Boolean?>(null) }
-
-    // 以“是否仍是本轮末尾的工作过程”判定收起，而不是 running：思考结束到工具开始之间
-    // running 会短暂为 false，按它收起会造成反复开合。展开态在组合期同步推导，与正文
-    // 条目插入落在同一帧，不经 LaunchedEffect 晚一帧收起。语音浮层空间有限，自动模式不展开。
-    val bodyVisible = manualExpanded ?: (active && !assistantOverlay)
+    // The header stays where it is when thinking gives way to tool activity.
+    var bodyVisible by rememberSaveable(id) { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -108,7 +103,7 @@ internal fun AgentWorkProcess(
             messages = messages,
             working = active || running,
             expanded = bodyVisible,
-            onClick = { manualExpanded = !bodyVisible },
+            onClick = { bodyVisible = !bodyVisible },
         )
         AnimatedVisibility(
             visible = bodyVisible,
@@ -164,13 +159,11 @@ private fun AgentWorkHeader(
             } else {
                 runningTool.argumentsSummary.ifBlank { toolDisplayName(runningTool.toolName) }
             }
-            pluralStringResource(
-                R.plurals.work_processing_step,
-                summary.toolCount,
-                summary.toolCount,
-            ) + " · " + actionLabel
+            val searching = runningTool.toolName.contains("search", ignoreCase = true)
+            stringResource(if (searching) R.string.completion_searching else R.string.completion_working) +
+                " · " + actionLabel
         }
-        working -> stringResource(R.string.work_analyzing)
+        working -> stringResource(R.string.completion_thinking)
         else -> workSummaryText(summary)
     }
     // 与上游 3.4.2 一致的轻量摘要行：不再用绿色对勾圆圈，换成一枚小号灰色图标和更淡、更小的字，
@@ -205,7 +198,7 @@ private fun AgentWorkHeader(
         Spacer(modifier = Modifier.width(WorkGutterGap))
         ShimmerText(
             text = text,
-            active = working,
+            active = working && !expanded,
             style = EtaTheme.type.footnote,
             color = if (failed) EtaTheme.colors.textSecondary else EtaTheme.colors.textTertiary,
             modifier = Modifier.weight(1f, fill = false),
@@ -421,8 +414,7 @@ private fun WorkNodeBadge(icon: ImageVector, tone: WorkNodeTone) {
         WorkNodeTone.Running -> EtaTheme.colors.runningSoft to
             EtaTheme.colors.running
         WorkNodeTone.Failed -> EtaTheme.colors.dangerSoft to EtaTheme.colors.danger
-        WorkNodeTone.Done -> EtaTheme.colors.surfaceSunken to
-            EtaTheme.colors.textSecondary
+        WorkNodeTone.Done -> Color.Transparent to EtaTheme.colors.textTertiary
     }
     val pulse = rememberDrawPhasePulse(active = tone == WorkNodeTone.Running)
     val activeStep = androidx.compose.runtime.remember { tone == WorkNodeTone.Running }

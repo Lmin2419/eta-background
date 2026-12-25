@@ -214,3 +214,11 @@ internal fun openSourceUrl(context: Context, url: String) {
         EtaToastCenter.show(context, context.getString(R.string.chat_sources_open_failed), Toast.LENGTH_SHORT)
     }
 }
+
+@Composable
+internal fun CompletionSources(sources: List<MessageSourceUi>) {
+    val context = LocalContext.current
+    sources.forEachIndexed { index, item ->
+        MessageSourceRow(index + 1, item) { openSourceUrl(context, item.url) }
+    }
+}
