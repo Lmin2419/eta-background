@@ -39,6 +39,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     fun <T> inkIn(): TweenSpec<T> = tween(short, easing = standard)
     fun <T> contentIn(): TweenSpec<T> = tween(medium, easing = emphasizedDecelerate)
     fun <T> contentOut(entry: Int = medium): TweenSpec<T> = tween(exitDuration(entry), easing = accelerate)
+    val scrollPressDelay get() = 60L
     val taskInkDelay get() = if (reduceMotion) 0 else 60
     val dockInkDelay get() = if (reduceMotion) 0 else 45
     val browserScan get() = duration(680)

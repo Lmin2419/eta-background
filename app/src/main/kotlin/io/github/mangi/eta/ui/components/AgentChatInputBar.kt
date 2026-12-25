@@ -451,7 +451,7 @@ internal fun AgentChatInputBar(
                         .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }.then(keys),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
+                    cursorBrush = SolidColor(EtaTheme.colors.accent),
                     lineLimits = TextFieldLineLimits.MultiLine(
                         minHeightInLines = 1,
                         maxHeightInLines = inputMaxLines,
