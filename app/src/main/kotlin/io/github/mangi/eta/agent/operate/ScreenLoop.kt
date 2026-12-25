@@ -29,6 +29,7 @@ internal class ScreenLoop(
     private val interrupted: () -> Boolean = { false },
     private val sleep: (Long) -> Unit = Thread::sleep,
     private val now: () -> Long = System::currentTimeMillis,
+    private val phaseClock: () -> Long = System::nanoTime,
     private val onStep: (number: Int, act: ScreenAct, target: String) -> Unit = { _, _, _ -> },
 ) {
     /** 一屏：[json] 是观察结果（或动作结果里的 `after`）。 */
@@ -232,7 +233,7 @@ internal class ScreenLoop(
             checkpoint()
             val at = now()
             val raw = try {
-                ask(system, prompt, listOfNotNull(sent?.image))
+                review.measure(ScreenPhase.MODEL) { ask(system, prompt, listOfNotNull(sent?.image)) }
             } catch (cancelled: AgentRunCancelledException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -337,7 +338,7 @@ internal class ScreenLoop(
         val recovery: ScreenAct? = null,
     )
 
-    private val review = ScreenReview()
+    private val review = ScreenReview(phaseClock)
     private val keepFrames = ReviewArchive.enhanced
 
     private fun rememberFrame(screen: Screen?) {
@@ -410,7 +411,7 @@ internal class ScreenLoop(
         steps++
         runCatching { onStep(steps, act, label) }
         if (act is ScreenAct.Wait) {
-            sleep(WAIT_MS)
+            review.measure(ScreenPhase.WAIT) { sleep(WAIT_MS) }
             val next = again(start) ?: return Outcome(stop = Stop(OBSERVE_FAILED, null, failure = lastFailure ?: JSONObject()))
             unchanged = if (start != null && same(start, next)) unchanged + 1 else 0
             note(act, null, "")
@@ -532,7 +533,7 @@ internal class ScreenLoop(
         for (wait in OPEN_WAITS_MS) {
             if (screen != null && (expected.isBlank() || screen.app == expected)) break
             pause(wait)
-            screen = look() ?: screen
+            screen = look(recheck = true) ?: screen
         }
         if (screen == null) return Outcome(stop = Stop(OBSERVE_FAILED, null, failure = lastFailure ?: JSONObject()))
         unchanged = 0
@@ -565,7 +566,7 @@ internal class ScreenLoop(
             for (wait in LOAD_WAITS_MS) {
                 if (interrupted()) break
                 pause(wait)
-                screen = look() ?: return screen
+                screen = look(recheck = true) ?: return screen
                 if (!screen.loading() || screen.app != start.app) break
             }
         }
@@ -573,17 +574,17 @@ internal class ScreenLoop(
         if (screen.app !in pictureApps) {
             for (wait in if (sees) LOAD_WAITS_MS.take(2) else LOAD_WAITS_MS.toList()) {
                 pause(wait)
-                screen = look() ?: return screen
+                screen = look(recheck = true) ?: return screen
                 if (!screen.sparse) return screen
             }
             if (!sees) return screen
             pictureApps += screen.app
         }
-        return if (screen.images.isEmpty()) look(screenshot = true) ?: screen else screen
+        return if (screen.images.isEmpty()) look(screenshot = true, recheck = true) ?: screen else screen
     }
 
     /** 动作之后再看一眼：上一屏是看截图的，这次也直接截图。 */
-    private fun again(before: Screen?): Screen? = look(screenshot = sees && before?.visual == true)
+    private fun again(before: Screen?): Screen? = look(screenshot = sees && before?.visual == true, recheck = true)
 
     /** 两屏是不是一样：节点一样；只能看截图的，再比画面。 */
     private fun same(before: Screen, after: Screen): Boolean {
@@ -631,12 +632,12 @@ internal class ScreenLoop(
 
     // ---------- 看屏幕、调工具 ----------
 
-    private fun look(screenshot: Boolean = false): Screen? {
+    private fun look(screenshot: Boolean = false, recheck: Boolean = false): Screen? {
         repeat(LOOK_TRIES) { attempt ->
             checkpoint()
             val localFrame = !screenshot && keepFrames && ReviewArchive.enhanced
             fun observe(picture: Boolean) = run("observe_screen", JSONObject().put("include_screenshot", picture)
-                .put("max_nodes", OBSERVE_NODES))
+                .put("max_nodes", OBSERVE_NODES), if (recheck) ScreenPhase.RECHECK else ScreenPhase.OBSERVE)
             var result = observe(screenshot || localFrame)
             if (localFrame && parse(result)?.optBoolean("ok", true) == false) {
                 // A denied optional shot must never turn a node-only action into a failure.
@@ -671,11 +672,13 @@ internal class ScreenLoop(
         return Screen(after, if (sees) result.images else emptyList()).takeUnless { it.sparse && it.images.isEmpty() }
     }
 
-    private fun run(name: String, args: JSONObject): AgentModelClient.ToolResult {
+    private fun run(name: String, args: JSONObject, phase: ScreenPhase = ScreenPhase.ACTION): AgentModelClient.ToolResult {
         checkpoint()
         location?.let { args.put("execution_location", it) }
         review.called(name)
-        val result = tools.execute(AgentModelClient.ToolCall(id = "screen-${++sequence}", name = name, argumentsJson = args.toString()))
+        val result = review.measure(phase) {
+            tools.execute(AgentModelClient.ToolCall(id = "screen-${++sequence}", name = name, argumentsJson = args.toString()))
+        }
         if (result.sensitive) sensitive = true
         parse(result)?.optJSONObject("action_feedback")?.optJSONArray("texts")?.let { texts ->
             for (i in 0 until texts.length()) {
@@ -690,7 +693,7 @@ internal class ScreenLoop(
 
     private fun pause(ms: Long) {
         checkpoint()
-        if (ms > 0) sleep(ms)
+        if (ms > 0) review.measure(ScreenPhase.WAIT) { sleep(ms) }
     }
 
     private fun isStale(json: JSONObject): Boolean {
@@ -705,7 +708,7 @@ internal class ScreenLoop(
         val screen = when {
             current != null && failure.optString("code") in UNTOUCHED_CODES -> current
             failure.optString("code") in NO_LOOK_CODES -> null
-            else -> after(result, json) ?: look()
+            else -> after(result, json) ?: look(recheck = true)
         }
         return Stop(ACTION_FAILED, screen, failure = failure)
     }
