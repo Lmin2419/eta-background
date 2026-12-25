@@ -33,11 +33,12 @@ class DesktopCreate39Test {
             Missing /opt/synthetic/private/team
             Missing \\synthetic-server\private\folder
             URL https://fake-user:fake-password@example.invalid/path?key=synthetic-secret
+            URL file:///synthetic/private/document.txt
             token: fake-token-value
         """.trimIndent()
         val scrubbed = safeDesktopError(raw)
         for (secret in listOf("private workspace", "log.txt", "notes.txt", "synthetic-server",
-            "/opt", "fake-user", "fake-password", "synthetic-secret", "fake-token-value")) {
+            "/opt", "document.txt", "fake-user", "fake-password", "synthetic-secret", "fake-token-value")) {
             assertFalse(secret, scrubbed.contains(secret, ignoreCase = true))
         }
         assertTrue(scrubbed.contains("ENOENT"))

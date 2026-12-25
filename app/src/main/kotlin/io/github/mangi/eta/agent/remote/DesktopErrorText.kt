@@ -6,7 +6,7 @@ private val tokenValue = Regex("""(?i)\b(?:bearer\s+[^\s,;]+|sk-[a-z\d_-]+|eyJ[\
 // Paths may contain spaces; redact the rest of that diagnostic line rather than
 // guessing where a private directory ends. Keep earlier diagnostic wording.
 private val absolutePath = Regex("""(?im)(?<![\w:/\\])(?:[a-z]:[\\/]|\\\\|/)[^\r\n]+""")
-private val urlAddress = Regex("""(?i)https?://[^\s"']+""")
+private val urlAddress = Regex("""(?i)(?:https?|file)://[^\s"']+""")
 
 internal fun safeDesktopError(raw: String): String {
     val line = raw.take(4096)
