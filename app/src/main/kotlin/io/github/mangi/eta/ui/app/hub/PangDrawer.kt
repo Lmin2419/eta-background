@@ -260,9 +260,9 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                CircleIconButton(EtaSymbols.Settings, stringResource(R.string.route_settings), side.onSettings)
+                CircleIconButton(EtaSymbols.Settings, stringResource(R.string.route_settings), side.onSettings, homeTouchHeight())
                 val searchLabel = stringResource(R.string.hub_settings_search)
-                Row(Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken)
+                Row(Modifier.weight(1f).heightIn(min = homeTouchHeight(44.dp)).clip(RoundedCornerShape(50)).background(EtaTheme.colors.surfaceSunken)
                     .clickable(role = Role.Button, onClickLabel = searchLabel, onClick = side.onSearch).padding(horizontal = 14.dp)
                     .testTag("sidebar-search"),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -279,7 +279,7 @@ internal fun PangSidebar(state: ConversationPaneUiState, chat: ChatHubActions, s
 @Composable
 internal fun PrimaryCircleButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    Box(Modifier.requiredSize(48.dp).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
+    Box(Modifier.requiredSize(homeTouchHeight()).clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = EtaMotion.PressScale).clip(RoundedCornerShape(50))
             .background(EtaTheme.colors.primaryButton), contentAlignment = Alignment.Center) {
@@ -292,7 +292,7 @@ internal fun PrimaryCircleButton(icon: ImageVector, description: String, onClick
 @Composable
 private fun SidebarHistoryLink(onViewAll: () -> Unit) {
     val colors = EtaTheme.colors
-    Row(Modifier.fillMaxWidth().background(colors.canvas).heightIn(min = 48.dp)
+    Row(Modifier.fillMaxWidth().background(colors.canvas).heightIn(min = homeTouchHeight())
         .clip(EtaTheme.shapes.radiusMd)
         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.theme_all_conversations), onClick = onViewAll)
         .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -308,7 +308,7 @@ private fun SidebarSection(title: String, action: String? = null, onAction: (() 
     Row(Modifier.fillMaxWidth().background(EtaTheme.colors.canvas).heightIn(min = 36.dp).padding(start = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
         if (action != null && onAction != null) {
-            Row(Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onAction).heightIn(min = 44.dp)
+            Row(Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onAction).heightIn(min = homeTouchHeight(44.dp))
                 .padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(action, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
                 Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
@@ -326,7 +326,7 @@ internal fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -
 private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) -> Unit, unseen: Boolean?, animate: Boolean) {
     val longPress = LocalThemeConversationLongPress.current
     val moreLabel = stringResource(R.string.action_more)
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(EtaTheme.shapes.radiusMd)
+    Row(Modifier.fillMaxWidth().heightIn(min = homeTouchHeight(44.dp)).clip(EtaTheme.shapes.radiusMd)
         .themeConversationClick(item, onOpen, longPress, moreLabel).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterStart) {
@@ -343,7 +343,7 @@ private fun SidebarConversation(item: ConversationSummaryUi, onOpen: (String) ->
 private fun SidebarEntryRow(entry: PangSidebarEntry, onPin: ((HubTab) -> Unit)?) {
     val pinLabel = stringResource(R.string.sidebar_pin_to_bar)
     val pin = entry.tab?.let { tab -> onPin?.let { { it(tab) } } }
-    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(50))
+    Row(Modifier.fillMaxWidth().heightIn(min = homeTouchHeight(44.dp)).clip(RoundedCornerShape(50))
         .then(if (pin != null) Modifier.combinedClickable(role = Role.Button, onLongClickLabel = pinLabel, onLongClick = pin, onClick = entry.onClick)
             else Modifier.clickable(role = Role.Button, onClick = entry.onClick))
         .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
