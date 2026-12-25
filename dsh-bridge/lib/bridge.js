@@ -1,3 +1,4 @@
+import { createDesktopSession } from './session-create.js'
 // Phone connection handling: request/response ops, Session follows with live
 // assistant streaming, global Session list updates, and tool approvals.
 // `host` is the narrow slice of DSH services the bridge uses, so tests can fake it.
@@ -938,14 +939,8 @@ class Client {
         const result = await controller.search({ query: requireString(m.query, 'query') }, this.opSignal())
         return { items: result.items.map(item => ({ sessionId: String(item.sessionId), snippet: item.snippet })), hasMore: result.hasMore }
       }
-      case 'sessions.create': {
-        const request = {}
-        if (typeof m.workspaceId === 'string') request.workspaceId = m.workspaceId
-        else if (typeof m.cwd === 'string') request.cwd = m.cwd
-        if (typeof m.agentPreset === 'string') request.agentPreset = m.agentPreset
-        const created = await controller.create(request)
-        return { sessionId: String(created.sessionId) }
-      }
+      case 'sessions.create':
+        return createDesktopSession(controller, m)
       case 'sessions.prompt':
         return this.prompt(m)
       case 'sessions.fork':
