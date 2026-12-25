@@ -1964,7 +1964,7 @@ class VDriveWorker implements VDrive.Worker {
     private static final long TAP_FRAME_MS = 200;
     private static final long ALIVE_MS = 120;
     /** 无障碍点击没反应、补了真实触摸才有反应的应用（地图、画布这类自绘界面）。 */
-    private final java.util.Set<String> touchOnly = new java.util.HashSet<>();
+    final java.util.Set<String> touchOnly = new java.util.HashSet<>();
 
     /** 上一次控件接受了、却看不出反应的那个位置，和它的时间。 */
     private String quietSpot = "";
@@ -2292,7 +2292,7 @@ class VDriveWorker implements VDrive.Worker {
     /** true = 有新画面，false = 一直没动，null = 这会儿没在采集、说不清。 */
     Boolean frameMoved(int did, long holdMs) throws Exception { return frameMoved(did, holdMs, PASTE_WAIT_MS); }
 
-    private Boolean frameMoved(int did, long holdMs, long waitMs) throws Exception {
+    Boolean frameMoved(int did, long holdMs, long waitMs) throws Exception {
         Frame fr = frames.get(did);
         boolean watching = fr != null && reader != null && did == displayId;
         long start = SystemClock.elapsedRealtime();

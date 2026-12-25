@@ -23,7 +23,7 @@ public class VDriveAcceptedNodeTest {
             nodeClicks++;
             return response;
         }
-        @Override Boolean frameMoved(int did, long holdMs) { return moved; }
+        @Override Boolean frameMoved(int did, long holdMs, long waitMs) { return moved; }
     }
     private Observer worker;
     @Before public void setup() throws Exception {
@@ -69,6 +69,29 @@ public class VDriveAcceptedNodeTest {
     }
     @Test public void aNewFrameMeansTheClickAlreadyWorked() throws Exception {
         quiet(false, true);
+        assertEquals("a11y", action("tap").getString("via"));
+        assertEquals(0, worker.injectCalls);
+    }
+    /** 2026122602 提速：应用证实过只认真实触摸以后，只有点之前画面就自己在动，才不管新画面直接补。 */
+    private void provenTouchOnly(long lastFrameAgoMs) throws Exception {
+        VDriveWorker.Session session = worker.new Session("com.example.map");
+        session.displayId = 7;
+        worker.sessions.put(session.pkg, session);
+        worker.load(session);
+        worker.touchOnly.add(session.pkg);
+        VDriveWorker.Frame frame = worker.new Frame();
+        frame.receivedAt = android.os.SystemClock.elapsedRealtime() - lastFrameAgoMs;
+        worker.frames.put(7, frame);
+        quiet(false, true);
+    }
+    @Test public void aMovingScreenInAProvenAppGetsTheTouchRightAway() throws Exception {
+        provenTouchOnly(0);
+        assertEquals("a11y+inject", action("tap").getString("via"));
+        assertEquals(2, worker.injectCalls);
+    }
+    /** 点之前是静的，新画面就可能是这一下引起的：再补等于点两下。 */
+    @Test public void aStillScreenThatMovesAfterTheClickIsNeverTappedTwice() throws Exception {
+        provenTouchOnly(5_000);
         assertEquals("a11y", action("tap").getString("via"));
         assertEquals(0, worker.injectCalls);
     }
