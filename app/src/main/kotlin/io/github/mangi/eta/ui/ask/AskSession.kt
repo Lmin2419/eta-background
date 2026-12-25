@@ -26,6 +26,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val AnswerLimit = 24_000
+private const val EarlierTurns = 4
+private const val EarlierText = 4_000
 
 internal data class AskReply(
     val id: String,
@@ -34,6 +36,8 @@ internal data class AskReply(
     val busy: Boolean = true,
     val failed: Boolean = false,
     val replace: Boolean = false,
+    /** Every question asked in one card shares the first question's conversation. */
+    val thread: String = id,
 ) {
     val complete get() = !busy && !failed && body.isNotBlank()
 
@@ -50,17 +54,27 @@ internal data class AskReply(
     }
 
     /** The importer seeds the user message separately. Only the assistant belongs in the transcript. */
-    fun archive(selection: String): AgentRunArchiveStore.ArchivedRun {
+    fun archive(selection: String, at: Long = System.currentTimeMillis()): AgentRunArchiveStore.ArchivedRun {
         check(complete)
-        val question = command + "\n\n" + selection
-        val payload = AgentExternalArchivePayload(question, id, command.take(64)).toJson()
+        val question = if (thread == id) command + "\n\n" + selection else command
+        val payload = AgentExternalArchivePayload(question, thread, command.take(64)).toJson()
         val assistant = AgentModelClient.ConversationMessage("assistant", body, messageId = "assistant-$id")
         return AgentRunArchiveStore.ArchivedRun(
             AgentRuntimeWire.EntryHandoff(id, AgentConversationIdentity.ASK_CARD_SOURCE, payload),
             emptyList(), AgentRuntimeWire.RunResult(id, true, body, transcript = listOf(assistant)),
-            System.currentTimeMillis(),
+            at,
         )
     }
+}
+
+/** A follow-up such as "shorter" only makes sense next to the answers it refers to. */
+internal fun askPrompt(command: String, selection: String, earlier: List<AskReply>): String {
+    val data = JSONObject().put("quotation", selection)
+    val turns = earlier.filter { it.complete }.takeLast(EarlierTurns)
+    if (turns.isNotEmpty()) data.put("earlier", JSONArray(turns.map {
+        JSONObject().put("asked", it.command).put("answered", it.body.take(EarlierText))
+    }))
+    return command + "\n" + data
 }
 
 /** Tied to the card's lifetime. A new window observes the same response after a resize. */
@@ -68,6 +82,8 @@ internal class AskSession : ViewModel() {
     private val response = MutableStateFlow<AskReply?>(null)
     val reply = response.asStateFlow()
     private var controller: AgentRunController? = null
+    /** Finished answers that a newer question has pushed off the card. */
+    private val earlier = mutableListOf<AskReply>()
     var opening by mutableStateOf(false)
         private set
     var openError by mutableStateOf<Int?>(null)
@@ -79,7 +95,10 @@ internal class AskSession : ViewModel() {
         if (command.isBlank() || response.value?.busy == true || opening) return
         val active = AgentRunController()
         controller = active
-        val request = AskReply(UUID.randomUUID().toString(), command.trim())
+        response.value?.takeIf { it.complete }?.let(earlier::add)
+        val id = UUID.randomUUID().toString()
+        val request = AskReply(id, command.trim(), thread = earlier.firstOrNull()?.id ?: id)
+        val prompt = askPrompt(request.command, selection, earlier)
         response.value = request
         openError = null
         viewModelScope.launch {
@@ -87,7 +106,7 @@ internal class AskSession : ViewModel() {
                 val result = withContext(Dispatchers.IO) {
                     AgentModelClient.complete(
                         config = AgentModelClient.loadConfig(),
-                        prompt = request.command + "\n" + JSONObject().put("quotation", selection),
+                        prompt = prompt,
                         extraSystemContext = policy,
                         toolExecutor = { AgentModelClient.ToolResult("{}") },
                         toolFilter = { JSONArray() }, maxRounds = 1, runController = active,
@@ -113,13 +132,15 @@ internal class AskSession : ViewModel() {
         opening = true
         openError = null
         val app = context.applicationContext
-        val answer = response.value?.takeIf { it.complete }
+        val turns = response.value?.takeIf { it.complete }?.let { earlier + it }.orEmpty()
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     // Open the descriptor only on confirmation. Streaming providers need not advertise a size.
                     for (uri in files) checkNotNull(app.contentResolver.openAssetFileDescriptor(uri, "r")).use { }
-                    if (answer != null) AgentRunArchiveStore.add(app, answer.archive(selection))
+                    // The importer reads oldest first, so equal timestamps could swap two turns.
+                    val now = System.currentTimeMillis()
+                    turns.forEachIndexed { i, turn -> AgentRunArchiveStore.add(app, turn.archive(selection, now + i)) }
                 }
                 ready = true
             } catch (cancelled: CancellationException) {

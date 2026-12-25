@@ -68,14 +68,18 @@ internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permission
                     verticalAlignment = Alignment.CenterVertically) {
                     EtaHueTile(category.icon, category.hue, size = EntryIcon)
                     Spacer(Modifier.width(EntryIconGap))
-                    Column(Modifier.weight(1f).then(if (stack) Modifier else Modifier.alignByBaseline())) {
+                    // 名称和右边的值共用一条基线；两者先成一组，再和图标居中。直接在外层行里对基线，文字会比图标高出一截。
+                    if (stack) Column(Modifier.weight(1f)) {
                         Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (stack) Text(value, style = EtaTheme.type.footnote, color = valueColor,
+                        Text(value, style = EtaTheme.type.footnote, color = valueColor,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    } else Row(Modifier.weight(1f)) {
+                        Text(title, Modifier.weight(1f).alignByBaseline(), style = EtaTheme.type.rowTitle, color = colors.textPrimary,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(value, Modifier.alignByBaseline().padding(start = 8.dp).widthIn(max = limit),
+                            style = EtaTheme.type.footnote, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (!stack) Text(value, Modifier.alignByBaseline().padding(start = 8.dp).widthIn(max = limit),
-                        style = EtaTheme.type.footnote, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

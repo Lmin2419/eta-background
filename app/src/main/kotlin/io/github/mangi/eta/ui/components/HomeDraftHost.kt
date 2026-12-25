@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -9,10 +10,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.testTag
@@ -30,6 +33,8 @@ internal class HomeDraftRelay {
     var home by mutableStateOf<DraftPlace?>(null)
     var chat by mutableStateOf<DraftPlace?>(null)
     var trip by mutableStateOf<DraftTrip?>(null)
+    /** The card currently filled by the real editor. Every other card paints its own copy of the draft. */
+    var shown by mutableStateOf<DraftPlace?>(null)
     var departing = false
         private set
 
@@ -68,6 +73,10 @@ internal class DraftTrip(val source: DraftPlace, val from: Rect, val surface: Re
 internal class DraftPlace(val state: TextFieldState) {
     var bounds by mutableStateOf(Rect.Zero)
     var card by mutableStateOf(Rect.Zero)
+    /** What the scrolling page leaves visible of [bounds]. */
+    var visible by mutableStateOf(Rect.Zero)
+    /** False while an outgoing page still covers this card. The editor would show through that page. */
+    var uncovered by mutableStateOf(true)
     var height by mutableIntStateOf(0)
     var keys by mutableStateOf<Modifier>(Modifier)
     var lines by mutableIntStateOf(6)
@@ -76,6 +85,9 @@ internal class DraftPlace(val state: TextFieldState) {
 
 internal val LocalHomeDraft = staticCompositionLocalOf<HomeDraftRelay?> { null }
 internal val LocalArrivingDraft = staticCompositionLocalOf<HomeDraftRelay?> { null }
+
+/** Whose card the editor belongs to: true for home, false for chat, null while a side panel is open. */
+private val LocalDraftOwner = compositionLocalOf<Boolean?> { null }
 
 @Composable
 internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, modifier: Modifier, maxLines: Int, send: () -> Unit) {
@@ -86,21 +98,30 @@ internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, modifier: M
             if (relay.chat === this@Anchor) relay.chat = null
         }
     }
+    val settled = !home || !io.github.mangi.eta.ui.navigation.LocalEtaLevelCoveredOrLeaving.current
     SideEffect {
         this.keys = modifier
         lines = maxLines
         submit = send
+        // An empty field has nothing to show through, so it can take a tap before the page has gone.
+        uncovered = settled || state.text.isEmpty()
     }
+    // The owner changes in the same pass as the page, so the words never leave the card for a frame.
+    val copied = LocalDraftOwner.current != home || relay.shown !== this
     val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
-    Spacer(Modifier.fillMaxWidth().layout { measurable, constraints ->
-        // Spacer reports zero intrinsic height unless the height is fixed. The coordinates
+    Box(Modifier.fillMaxWidth().layout { measurable, constraints ->
+        // An empty box reports zero intrinsic height unless the height is fixed. The coordinates
         // must describe the actual field even when its first size callback has not arrived yet.
         val h = maxOf(touch.roundToPx(), height).coerceIn(constraints.minHeight, constraints.maxHeight)
         val child = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
         layout(child.width, child.height) { child.place(0, 0) }
     }.onGloballyPositioned {
         bounds = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat()))
-    })
+        visible = it.boundsInRoot()
+    }, contentAlignment = Alignment.CenterStart) {
+        if (copied && state.text.isNotEmpty()) BasicText(state.text.toString(), Modifier.padding(vertical = 8.dp),
+            style = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary), maxLines = maxLines)
+    }
 }
 
 @Composable
@@ -130,6 +151,7 @@ internal fun HomeDraftHost(
         CompositionLocalProvider(
             LocalHomeDraft provides relay,
             LocalArrivingDraft provides if (arriving != null) relay else null,
+            LocalDraftOwner provides if (available) home else null,
         ) { content(arriving != null) }
         DraftLayer(relay, root, home, available, arriving)
     }
@@ -140,12 +162,16 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
     val chat = relay.chat?.takeIf { it.state === trip?.source?.state }
     val place = when {
         !available -> null
-        home -> relay.home
+        home -> relay.home?.takeIf { it.uncovered }
         trip == null -> null
         chat != null -> chat
         !trip.landed -> trip.source
         else -> null
     } ?: return
+    DisposableEffect(relay, place) {
+        relay.shown = place
+        onDispose { if (relay.shown === place) relay.shown = null }
+    }
     val motion = EtaTheme.motion
     LaunchedEffect(trip, motion) {
         if (trip == null || trip.landed) return@LaunchedEffect
@@ -187,16 +213,34 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
             }.composerCard())
         }
         val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
+        // A lambda, not ::position. References to one local function compare equal whatever they captured,
+        // so the state would keep the previous page's card.
+        val line by rememberUpdatedState<() -> Rect>({ position() })
+        val measured by remember { derivedStateOf { line().width.roundToInt() } }
+        val cut by remember(place, trip) {
+            derivedStateOf {
+                if (trip != null && !trip.landed) 0f to 0f
+                else (place.visible.top - place.bounds.top).coerceAtLeast(0f) to
+                    (place.bounds.bottom - place.visible.bottom).coerceAtLeast(0f)
+            }
+        }
         BasicTextField(
             state = place.state,
             modifier = Modifier.layout { measurable, constraints ->
-                val rect = position()
-                val width = rect.width.roundToInt().coerceIn(1, constraints.maxWidth)
+                val width = measured.coerceIn(1, constraints.maxWidth)
                 val field = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 0))
-                layout(constraints.maxWidth, constraints.maxHeight) {
-                    if (rect.width > 0f) field.place((rect.left - root.value.x).roundToInt(),
-                        (rect.center.y - root.value.y - field.height / 2f).roundToInt())
-                }
+                layout(constraints.maxWidth, constraints.maxHeight) { if (measured > 0) field.place(0, 0) }
+            }.graphicsLayer {
+                // The card reports its place after layout. Reading it during layout would only move the words
+                // on the next frame, behind the keyboard and the sidebar. A layer still catches this frame.
+                val rect = line()
+                translationX = (rect.left - root.value.x).roundToInt().toFloat()
+                translationY = (rect.center.y - root.value.y - size.height / 2f).roundToInt().toFloat()
+            }.drawWithContent {
+                // A short window scrolls the card under the top bar. The editor lives outside that scroller.
+                val (top, bottom) = cut
+                if (top + bottom < 1f) drawContent()
+                else clipRect(top = top, bottom = maxOf(top, size.height - bottom)) { this@drawWithContent.drawContent() }
             }.onSizeChanged { place.height = it.height }
                 .testTag(if (home) "home-composer-field" else "chat-arrived-field")
                 .then(place.keys),

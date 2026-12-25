@@ -46,6 +46,9 @@ import kotlinx.coroutines.delay
 /** 这一层是不是被上面一层盖住了（含外面套的那一层）。盖住时里面的返回处理应当关掉。 */
 internal val LocalEtaLevelCovered = compositionLocalOf { false }
 
+/** 下面这一层还露不全：上一层盖着，或者正在退出。画在页面外面的东西（首页的编辑框）要等它走完再出现。 */
+internal val LocalEtaLevelCoveredOrLeaving = compositionLocalOf { false }
+
 /** 二级页推入的几何：上一层让出的比例、暗下去的比例（和 Miuix 默认过渡一致）。 */
 internal object EtaLevelGeometry {
     const val CoveredShift = 0.30f
@@ -202,6 +205,7 @@ internal fun EtaLevelHost(
             ) {
                 CompositionLocalProvider(
                     LocalEtaLevelCovered provides (deep || outerCovered),
+                    LocalEtaLevelCoveredOrLeaving provides (showTop || outerCovered),
                     LocalRowFlight provides if (captureRows) flight else LocalRowFlight.current,
                 ) { base() }
             }

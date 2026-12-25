@@ -8,16 +8,16 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122501 · Refinements: a smoother floating window, two panes on foldables, new widgets, messages kept while offline**
+**3.3.5 · 2026122502 · Finer visuals, charts and pages inside the chat, interruptible voice, any file attached**
 
-- The **floating window** grows wider, then taller, revealing its rows one by one. Drag it open or push it back; the expanded card now focuses on the input and pause.
-- **Foldables** show the list on the left and the content on the right, keeping your draft and cursor when folding; hardware keyboard shortcuts are supported.
-- **Widgets** come in three sizes, with a microphone and progress. The lock screen hides task details by default; you can allow them in Settings.
-- Messages written **offline** are kept and sent only when you confirm; interrupted tasks say which step they stopped at.
-- **Power-key wake** covers more OnePlus and OPPO phones on a trial basis, adds a Samsung guide, and checks once at boot on Xiaomi.
+- Sending from the **home page** moves the input to the bottom and turns your words into a bubble without closing the keyboard; switching between light and dark spreads from where you tapped.
+- **In the chat**, open charts, large tables and web pages, and save them. Archives, audio and video can be attached, and the AI can be given the file's real location.
+- **Voice** keeps listening after each answer. Speak to interrupt it; that stops the voice, not the task.
+- Select text in another app and choose **Ask PANG**, or ask about a screenshot right after taking it.
+- The **AI activity log** shows each step: what was tapped, why, and where it stopped.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122501.apk](https://github.com/Lmin2419/eta-background/actions/runs/51720915268) · [Changelog](etax/README.md#release-2026122501)
+[Changelog](etax/README.md#release-2026122502)
 
 ## What this branch adds
 

@@ -105,7 +105,7 @@ class AskActivity : ComponentActivity() {
         if (reply?.complete == true) {
             return target.setAction(MainActivity.ACTION_OPEN_ARCHIVED_CONVERSATION)
                 .putExtra(MainActivity.EXTRA_HANDOFF_SOURCE, AgentConversationIdentity.ASK_CARD_SOURCE)
-                .putExtra(MainActivity.EXTRA_CONVERSATION_KEY, reply.id)
+                .putExtra(MainActivity.EXTRA_CONVERSATION_KEY, reply.thread)
         }
         target.setAction(if (shared.isNotEmpty()) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND)
             .setType(when {
