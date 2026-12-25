@@ -359,7 +359,7 @@ class SmokeDriver : Instrumentation() {
         val samples = File(targetContext.filesDir, "leak39.jsonl")
         samples.writeText("") // never report a prior run if initialization fails
         val selectedScene = checkNotNull(args.getString("leakScene"))
-        check(selectedScene in listOf("browser", "preview", "conversation")) { "unknown leak39 scene" }
+        check(selectedScene in listOf("browser", "preview", "conversation", "image", "assistant")) { "unknown leak39 scene" }
         val app = host.application
         io.github.mangi.eta.data.repository.CharacterRepository.initialize(app)
         io.github.mangi.eta.data.repository.McpServerRepository.init(app)
@@ -445,6 +445,103 @@ class SmokeDriver : Instrumentation() {
         }
         if (selectedScene == "preview") measureScene("preview", true) { step, retired ->
             exercisePreview(step + 100, retired)
+        }
+        // Both surfaces below run only the app's production Compose components with synthetic
+        // local content, not the assistant service, microphone, network or permission flows.
+        fun awaitFixture(label: String, condition: () -> Boolean) {
+            val deadline = SystemClock.uptimeMillis() + 12_000
+            while (SystemClock.uptimeMillis() < deadline) {
+                waitForIdleSync()
+                var ready = false
+                runOnMainSync { ready = condition() }
+                if (ready) return
+                SystemClock.sleep(80)
+            }
+            error("leak39 fixture did not settle: $label")
+        }
+        if (selectedScene == "image") {
+            var viewer: io.github.mangi.eta.ui.components.ChatImagePreviewer? = null
+            runOnMainSync {
+                host.setContent {
+                    AgentAppTheme(AppearanceSettings(), true) {
+                        io.github.mangi.eta.ui.components.ChatImagePreviewHost {
+                            viewer = io.github.mangi.eta.ui.components.LocalChatImagePreviewer.current
+                        }
+                    }
+                }
+            }
+            awaitFixture("image host") { viewer != null }
+            val imageLabel = host.getString(R.string.chat_image_attachment)
+            measureScene("image", false) { step, _ ->
+                // A distinct generated local 512px image per round exercises actual bitmap
+                // decoding and LRU churn. No URL, real attachment, save/share or file access.
+                val bitmap = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+                val bytes = java.io.ByteArrayOutputStream()
+                try {
+                    bitmap.eraseColor(Color.rgb(step, 70, 180))
+                    check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bytes))
+                } finally {
+                    bitmap.recycle()
+                }
+                val source = "data:image/png;base64," +
+                    android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
+                runOnMainSync {
+                    val imageViewer = checkNotNull(viewer)
+                    check(imageViewer.request == null)
+                    imageViewer.open(listOf(source))
+                }
+                // Canvas content description exists only once the real bitmap has decoded.
+                awaitFixture("image rendered") {
+                    viewer?.targetOpen == true && foregroundContains(imageLabel) &&
+                        foregroundContains(host.getString(R.string.action_save))
+                }
+                runOnMainSync { checkNotNull(viewer).dismiss() }
+                // The real exit transition clears the request; never use immediate forced close.
+                awaitFixture("image dismissed") {
+                    viewer?.request == null && !foregroundContains(imageLabel)
+                }
+            }
+            runOnMainSync { host.setContent { }; viewer = null }
+        }
+        if (selectedScene == "assistant") measureScene("assistant", false) { step, _ ->
+            // Public panel component only. No service, voice capture, wake intent or app handoff.
+            val visible = androidx.compose.runtime.mutableStateOf(true)
+            val entrance = androidx.compose.runtime.mutableStateOf(false)
+            val exiting = androidx.compose.runtime.mutableStateOf(false)
+            val label = "Synthetic local answer $step"
+            var ready = 0
+            var closed = 0
+            val state = io.github.mangi.eta.agent.voice.EtaVoiceUiState(
+                listOf(io.github.mangi.eta.ui.model.UserMessageUi("q-$step", "Synthetic question"),
+                    io.github.mangi.eta.ui.model.AgentMessageUi("a-$step", label)),
+                io.github.mangi.eta.agent.voice.EtaVoicePhase.READY,
+                io.github.mangi.eta.agent.voice.EtaVoiceStatus.Completed,
+            )
+            runOnMainSync {
+                host.setContent {
+                    AgentAppTheme(AppearanceSettings(), true) {
+                        if (visible.value) io.github.mangi.eta.agent.voice.EtaVoicePanel(
+                            speechLevel = { 0f }, state = state, input = "",
+                            speech = io.github.mangi.eta.agent.voice.EtaSpeechState(),
+                            recognitionEnabled = true, entranceComplete = entrance.value,
+                            onEntranceFinished = { entrance.value = true }, onContentReady = { ready++ },
+                            onInputFocus = {}, onMicrophone = {}, onCancelSpeech = {}, onFinishSpeech = {},
+                            onDownloadModel = {}, onOpenSpeechSettings = {}, onKeyboard = {}, inputFocusRequestKey = -1,
+                            canOpenConversation = false, handoffRunning = false, exitRequested = exiting.value,
+                            onExitFinished = { closed++; visible.value = false }, onInputChange = {},
+                            onSuggestionClick = {}, onSubmit = {}, onStop = {}, onClose = { exiting.value = true },
+                            onOpenConversation = {},
+                        )
+                    }
+                }
+            }
+            awaitFixture("assistant rendered") { ready > 0 && foregroundContains(label) }
+            runOnMainSync { exiting.value = true }
+            awaitFixture("assistant dismissed") {
+                closed == 1 && !visible.value && !foregroundContains(label)
+            }
+            runOnMainSync { host.setContent { } }
+            waitForIdleSync()
         }
         if (selectedScene == "conversation") measureScene("conversation", false) { step, _ ->
             for ((id, expected) in listOf("crawl-a" to "帮我查一下明天的天气", "crawl-b" to "旅行行程规划")) {

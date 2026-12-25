@@ -69,6 +69,19 @@ class AggregateTest(unittest.TestCase):
         self.assertIn("polyline", (dest / "curve.svg").read_text())
         self.assertEqual(0, analyze.main([str(self.source), "--out", str(dest), "--require", "browser"]))
 
+    def test_image_and_assistant_component_curves_do_not_claim_retired_windows(self):
+        rows = [sample(scene, r, 100 + r, None)
+                for scene in ("image", "assistant") for r in analyze.ROUNDS]
+        groups = self.write(rows)
+        report = analyze.summarize(groups)["scenes"]
+        for scene in ("image", "assistant"):
+            self.assertEqual("complete_samples", report[scene]["status"])
+            self.assertIsNone(report[scene]["tail30"]["retired_activity_alive"])
+            self.assertIsNone(report[scene]["tail30"]["retired_view_alive"])
+        self.assertEqual("unmeasured", report["overlay"]["status"])
+        self.assertEqual(0, analyze.main([str(self.source), "--out", str(self.root / "out"),
+                                         "--require", "image", "assistant"]))
+
     def test_missing_required_scene_fails_even_if_present_scene_complete(self):
         self.write([sample(round_num=r) for r in analyze.ROUNDS])
         self.assertEqual(1, analyze.main([str(self.source), "--out", str(self.root / "out"), "--require", "browser", "preview"]))
