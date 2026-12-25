@@ -286,7 +286,8 @@ internal fun CapsuleHeader(
             (constraints.maxWidth - 32.dp.roundToPx() - arrow.width).coerceAtLeast(0) else room
         val head = titleSlot.firstOrNull()?.measure(Constraints(maxWidth = headRoom))
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else taken + line.width
-        val rise = motion.capsuleLineDown(CapsuleGrowth.height(open))
+        val growth = CapsuleGrowth.height(open)
+        val rise = motion.capsuleLineDown(growth)
         val headHeight = ((head?.height ?: 0) * rise).roundToInt()
         val block = headHeight + line.height
         val minimum = CapsuleMetrics.headerHeightDp(fontScale).dp.toPx()
@@ -295,18 +296,18 @@ internal fun CapsuleHeader(
             opened.px = maxOf(arrow.height, head.height) + 24.dp.roundToPx()
             val height = lerp(minimum.roundToInt(), opened.px, rise)
             // 原文留到标题接手前，不能在胶囊还没展开时就只剩一条进度。
-            val faded = ((.55f - CapsuleGrowth.height(open)) / .18f).coerceIn(0f, 1f)
+            val faded = CapsuleGrowth.headerOpacity(growth, expanded = false)
             return@Layout layout(width, height) {
                 if (faded > 0f) {
                     ringPlaced.placeWithLayer(start, (height - ringPlaced.height) / 2) { alpha = faded }
                     line.placeWithLayer(left, (height - line.height) / 2) { alpha = faded }
                     tail?.placeWithLayer(width - end - tail.width, (height - tail.height) / 2) { alpha = faded }
                 }
-                val shown = motion.capsuleInk(CapsuleGrowth.height(open))
+                val shown = CapsuleGrowth.headerOpacity(growth, expanded = true)
                 if (shown > 0f) {
                     head.placeWithLayer(16.dp.roundToPx(), (height - head.height) / 2) { alpha = shown }
-                    arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
                 }
+                if (motion.capsuleInk(growth) > 0f) arrow.place(width - end - arrow.width, (height - arrow.height) / 2)
             }
         }
         val height = heightAt(rise, block)
