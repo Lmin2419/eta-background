@@ -97,7 +97,7 @@
 - 弹出公告、页面加载慢、键盘挡住按钮、列表到底时，自己处理或说清原因。60 道模拟题，每题加十种干扰，全部通过。
 - 到付款、发送这类按钮仍然先停下核对；密码框只能你自己填。
 
-真机没有验证。[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/runs/51720915268)，SHA-256 `639291e0deb84c837d3dd9af4d8a084062c8d8a636a279d531cd7e55a90b947d`。
+测试：4194 条单测 4188 条通过、6 条跳过，巡检、Lint 和 DSH 五个版本的检查都通过（[run 51720914145](https://github.com/Lmin2419/eta-background/actions/runs/51720914145)）；真机没有验证。[下载签名 APK](https://github.com/Lmin2419/eta-background/actions/runs/51720915268)，SHA-256 `639291e0deb84c837d3dd9af4d8a084062c8d8a636a279d531cd7e55a90b947d`。
 
 <a id="release-2026122401"></a>
 
