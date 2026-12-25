@@ -33,7 +33,8 @@ internal fun EtaIconButton(
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(cornerRadius)
-    Box(modifier.defaultMinSize(minWidth.coerceAtLeast(48.dp), minHeight.coerceAtLeast(48.dp))
+    val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
+    Box(modifier.defaultMinSize(minWidth.coerceAtLeast(touch), minHeight.coerceAtLeast(touch))
         .clip(shape).clickable(enabled = enabled, role = Role.Button, interactionSource = source, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(40.dp).clip(shape)

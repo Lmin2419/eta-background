@@ -90,7 +90,11 @@ internal fun EtaCouiPageBackButton(onClick: () -> Unit) {
             tint = EtaTheme.colors.textPrimary,
         )
     }
-    if (EtaCouiSupport.liquidControls) GlassIconButton(onClick = onClick, content = icon)
+    val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
+    if (touch > 48.dp) {
+        // Give the control real space in the bar instead of overlapping adjacent actions.
+        io.github.mangi.eta.ui.components.EtaIconButton(onClick = onClick, content = icon)
+    } else if (EtaCouiSupport.liquidControls) GlassIconButton(onClick = onClick, content = icon)
     else top.yukonga.miuix.kmp.basic.IconButton(onClick = onClick, content = icon)
 }
 
@@ -153,7 +157,7 @@ internal fun EtaCouiScaffold(
                     layout((placeable.width - 2 * extra).coerceAtLeast(0), placeable.height) { placeable.place(-extra, 0) }
                 },
                 title = title,
-                buttonSize = 44.dp,
+                buttonSize = io.github.mangi.eta.ui.app.hub.homeTouchHeight(44.dp),
                 // 宽屏、矮窗口（小折叠外屏、横屏）不放大标题，标题固定在顶栏一行。
                 expandable = !compact && !rememberIsWideScreen() && !io.github.mangi.eta.ui.layout.rememberIsShortWindow(),
                 progressiveBlur = pageBackdrop != null,

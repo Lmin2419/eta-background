@@ -90,7 +90,7 @@ internal fun GlassPageTopBar(
                 }
             }
             trailing()
-            if (balanceTrailing) Spacer(Modifier.size(48.dp))
+            if (balanceTrailing) Spacer(Modifier.size(io.github.mangi.eta.ui.app.hub.homeTouchHeight()))
         }
     }
 }
