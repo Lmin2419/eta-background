@@ -18,3 +18,9 @@
 
 - [bb539cc 的 shell](https://github.com/Lmin2419/eta-background/actions/runs/51759157844/job/160010085720) 在 Build debug 解析 classpath 时访问 Maven Central 的 KSP 2.3.15 标记 POM，HEAD 返回 429，后续仓库禁用。尚未启动模拟器，不能把这次失败计入 06 的样本。
 - 模拟器的 pluginManagement 已经有相同 KSP 组镜像，buildscript 的同一镜像却只允许 Kotlin。给 buildscript 也纳入 com.google.devtools.ksp，原有仓库、版本、验证规则都保留。该 POM 在镜像 HEAD 200，GET 的 SHA-256 与 gradle/verification-metadata.xml:336 完全一致。YAML 和步骤 bash -n 检查通过。镜像也可能限流，待新云端结果确认。
+
+## pages 中断取证
+
+- [71ca288](https://github.com/Lmin2419/eta-background/actions/runs/51756252958/job/160000649252) 的 page=2 是 AppearanceSettings，08:44:36 已报 ready 和 back=2 finishing=false，约 29 秒后 shell 退出 255，无 instrumentation 最终结果。该处在下一次 resumePageHost 前后，日志不足以确认应用崩溃、卡死或传输断开。bb539cc 的同一路径跑过 70 页和 69 个返回。
+- 仅在该命令管道失败时留两端退出码、模拟器进程存活、传输状态、该测试包近期 ANR/崩溃/终止事件时间和固定类别。不给原始系统日志，不重试，原样返回失败码。后续所有页面、前台、返回、文件和图像断言不变。
+- bash -n 及临时 Bash 桩测试通过。成功不写诊断，退出 255、9、23 各自保真。另测传输超时、非法状态、其它包同名前缀及附带私文均未漏出原文。未操作设备。

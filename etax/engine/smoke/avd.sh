@@ -176,7 +176,24 @@ case "$SUITE" in
     stage pages-prepare
     adb shell cmd package compile -m speed -f "$pkg" | grep -i success
     adb shell cmd package compile -m speed -f "$pkg.test" | grep -i success
-    adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt"
+    adb shell am instrument -w -e suite pages "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" || {
+      # Preserve both ends of the failed pipeline. Do not retry or copy raw system logs.
+      status=$? instrument=${PIPESTATUS[0]} writer=${PIPESTATUS[1]}
+      {
+        echo "instrument=$instrument writer=$writer"
+        if kill -0 "$pid" 2>/dev/null; then echo emulator=running; else echo emulator=exited; fi
+        state=$(timeout 5 adb get-state 2>/dev/null) || state=unknown
+        case "$state" in device|offline) echo "transport=$state" ;; *) echo transport=unknown ;; esac
+        timeout 8 adb logcat -b events -d -t 500 -v epoch -s am_anr:I am_crash:I am_proc_died:I am_kill:I 2>/dev/null |
+          awk '$1 ~ /^[0-9.]+$/ && /io\.github\.mangi\.etax(\.test)?[, :]/ {
+            if (/am_anr *:/) print $1, "anr"
+            else if (/am_crash *:/) print $1, "crash"
+            else if (/am_proc_died *:/) print $1, "process_died"
+            else if (/am_kill *:/) print $1, "kill"
+          }' || echo events=unavailable
+      } | tee "$report/pages-error.txt" || echo "Could not save failure diagnostics" >&2
+      exit "$status"
+    }
     # Do not pass quoted shell expressions through multiple adb/run-as shells.
     adb shell run-as "$pkg" ls files | tr -d '\r' > "$RUNNER_TEMP/files"
     mkdir -p "$report/pages"
