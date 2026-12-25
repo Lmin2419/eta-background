@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,10 +21,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.agent.runtime.TaskNotificationState
+import io.github.mangi.eta.ui.components.EtaRollingNumber
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.model.TaskVisualStatus
+import io.github.mangi.eta.ui.model.toTaskVisualStatus
+import kotlinx.coroutines.flow.StateFlow
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaTypography
 import kotlinx.coroutines.Job
@@ -31,7 +41,18 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.math.abs
 
-/** Adjacent runs publish a title, but no trustworthy status or step until selected. */
+/** Only presentation data crosses the page boundary. Never copy a preview or step from the owner. */
+internal data class AdjacentProgress(val status: TaskVisualStatus, val fraction: Float?, val count: String?)
+
+internal fun adjacentProgress(id: String, cards: List<TaskNotificationState>): AdjacentProgress? {
+    val card = cards.singleOrNull { it.runId == id && it.runtimeAuthoritative && !it.completed } ?: return null
+    val status = card.toTaskVisualStatus()
+    if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) return null
+    val step = card.plan?.takeIf { status == TaskVisualStatus.Running && it.current in 1..it.total }
+    return AdjacentProgress(status, step?.let { it.current.toFloat() / it.total }, step?.let { "${it.current}/${it.total}" })
+}
+
+/** Updating a plan must not reset the offset or restart pointerInput during a swipe. */
 internal class CapsulePager(val tasks: List<OverlayTaskItem>, val index: Int) {
     var offset by mutableFloatStateOf(0f)
     var direction by mutableStateOf(0)
@@ -78,7 +99,11 @@ internal fun Modifier.pageCapsule(pages: CapsulePager?, select: (String) -> Unit
 
 /** Translate the whole row together. A non-interactive neighbour follows its trailing edge. */
 @Composable
-internal fun PageHeader(pages: CapsulePager?, current: @Composable () -> Unit) {
+internal fun PageHeader(
+    pages: CapsulePager?,
+    snapshots: StateFlow<List<TaskNotificationState>>? = null,
+    current: @Composable () -> Unit,
+) {
     if (pages == null) {
         current()
         return
@@ -86,13 +111,27 @@ internal fun PageHeader(pages: CapsulePager?, current: @Composable () -> Unit) {
     Box(Modifier.clipToBounds()) {
         Box(Modifier.graphicsLayer { translationX = pages.offset * size.width }) { current() }
         if (pages.direction != 0) {
+            // Observe the existing, read-only feed only for the lifetime of the drag.
             val neighbour = pages.adjacent
+            val cards by (snapshots ?: AgentExecutionService.taskSnapshots).collectAsState()
+            val progress = adjacentProgress(neighbour.id, cards)
             Row(Modifier.matchParentSize().clearAndSetSemantics { }.graphicsLayer {
                 translationX = (pages.offset - pages.direction) * size.width
             }.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(EtaSymbols.Chat, contentDescription = null, tint = EtaTheme.colors.textSecondary, modifier = Modifier.size(20.dp))
-                Text(neighbour.title, Modifier.padding(start = 10.dp), color = EtaTheme.colors.textPrimary,
-                    style = EtaTypography.subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                key(neighbour.id) {
+                    Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) {
+                        if (progress == null) {
+                            Icon(EtaSymbols.Chat, contentDescription = null, tint = EtaTheme.colors.textSecondary, modifier = Modifier.size(20.dp))
+                        } else {
+                            CapsuleRing(progress.status, progress.fraction, painterResource(R.drawable.ic_notification))
+                        }
+                    }
+                    Text(neighbour.title, Modifier.weight(1f).padding(start = 10.dp, end = 6.dp),
+                        color = EtaTheme.colors.textPrimary, style = EtaTypography.subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    progress?.count?.let { count ->
+                        EtaRollingNumber(count, color = EtaTheme.colors.textSecondary, style = EtaTypography.tabular(EtaTypography.footnote))
+                    }
+                }
             }
         }
     }
