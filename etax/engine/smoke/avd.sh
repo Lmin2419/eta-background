@@ -22,9 +22,20 @@ if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; 
   snap=(-no-snapshot-load -no-snapshot-save -wipe-data)
 fi
 cache="$ANDROID_AVD_HOME"
+copy_smoke_avd() {
+  # A cached snapshot may have been saved under a previous work-avd. Rebind this
+  # private copy by key, independent of the path written by its original runner.
+  local dest=$ANDROID_AVD_HOME
+  local meta="$dest/eta_smoke.ini" image_dir="$dest/eta_smoke.avd"
+  [[ ! -e "$dest" && ! -L "$dest" ]] || return 1
+  cp -a --sparse=always "$cache" "$dest" || return 1
+  [[ -d "$image_dir" && ! -L "$image_dir" && -f "$meta" && ! -L "$meta" ]] || return 1
+  sed -i '/^path=/d; /^path\.rel=/d' "$meta" || return 1
+  printf '\npath=%s\n' "$image_dir" >> "$meta" || return 1
+  find "$image_dir" -name '*.lock' -prune -exec rm -rf -- {} +
+}
 export ANDROID_AVD_HOME="$RUNNER_TEMP/work-avd"
-cp -a --sparse=always "$cache" "$ANDROID_AVD_HOME"
-sed -i "s|$cache|$ANDROID_AVD_HOME|g" "$ANDROID_AVD_HOME/eta_smoke.ini"
+copy_smoke_avd
 export ANDROID_SERIAL=emulator-5554
 "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
   -no-boot-anim "${snap[@]}" -gpu swiftshader_indirect -accel on >"$RUNNER_TEMP/eta-emulator.log" 2>&1 &
@@ -316,8 +327,7 @@ PYTHON
       kill "$pid" 2>/dev/null || true
       wait "$pid" 2>/dev/null || true
       export ANDROID_AVD_HOME="$RUNNER_TEMP/stress-$seed"
-      cp -a --sparse=always "$cache" "$ANDROID_AVD_HOME" || return 1
-      sed -i "s|$cache|$ANDROID_AVD_HOME|g" "$ANDROID_AVD_HOME/eta_smoke.ini" || return 1
+      copy_smoke_avd || return 1
       "$ANDROID_HOME/emulator/emulator" -avd eta_smoke -port 5554 -no-window -no-audio \
         -no-boot-anim -snapshot pristine -no-snapshot-save -gpu swiftshader_indirect -accel on \
         > "$RUNNER_TEMP/stress-$seed.log" 2>&1 &
