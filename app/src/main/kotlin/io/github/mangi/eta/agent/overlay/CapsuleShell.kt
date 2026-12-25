@@ -164,7 +164,7 @@ internal fun CapsuleReveal(
         // 和窗口宽度差成偶数：居中时两边一样多，不会因为取整左右抖 1 像素。
         val width = lerp(collapsed, full, CapsuleGrowth.width(open)).let { it + (full - it) % 2 }
         // 长出来的过程里按终点宽度排字，只是还没露出来，免得字先挤成「…」再展开。
-        val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f) wanted else 0)))
+        val top = headerSlot.first().measure(Constraints.fixedWidth(maxOf(width, if (open == 0f && birth() < 1f) wanted else 0)))
         val content = bodySlot.firstOrNull()?.measure(
             Constraints(minWidth = full, maxWidth = full, maxHeight = bodyLimit.roundToPx()))
         val growth = CapsuleGrowth.height(open)
@@ -216,7 +216,7 @@ internal fun CapsuleHeader(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
             {
-                if (title != null) Text(title, modifier = titleModifier, color = colors.textPrimary, style = EtaTypography.subhead,
+                if (title != null) Text(title, modifier = titleModifier.pageText(), color = colors.textPrimary, style = EtaTypography.subhead,
                     fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
             {
@@ -232,13 +232,15 @@ internal fun CapsuleHeader(
                     },
                     label = "capsule_text",
                 ) { shown ->
-                    Text(shown, color = ink, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
+                    Text(shown, modifier = Modifier.pageText(), color = ink, style = EtaTypography.footnote, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             {
-                if (trailing != null) EtaRollingNumber(trailing, color = if (attention) ink else colors.textSecondary,
-                    timer = ':' in trailing, style = EtaTypography.tabular(EtaTypography.footnote))
+                if (trailing != null) Box(Modifier.pageText(shift = false)) {
+                    EtaRollingNumber(trailing, color = if (attention) ink else colors.textSecondary,
+                        timer = ':' in trailing, style = EtaTypography.tabular(EtaTypography.footnote))
+                }
             },
             {
                 Box(Modifier.graphicsLayer { alpha = motion.capsuleInk(CapsuleGrowth.height(progress())) }) {

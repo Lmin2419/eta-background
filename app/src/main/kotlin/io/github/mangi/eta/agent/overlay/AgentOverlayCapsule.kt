@@ -278,6 +278,7 @@ internal fun AgentOverlayCapsule(
         if (tasks.size < 2 || supplementMode) null else
             CapsulePager(tasks, tasks.indexOfFirst { it.id == selectedTaskId }.coerceAtLeast(0))
     }
+    pages?.expanded = expanded
     val pageSwipe = Modifier.pageCapsule(pages, onSelectTask)
     var retired by androidx.compose.runtime.remember(selectedTaskId, visualStatus, island) { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(visualStatus, expanded, selectedTaskId, island) {
@@ -289,7 +290,7 @@ internal fun AgentOverlayCapsule(
     // 标题、环和右侧选中记号共用一次短促的入场，不重建按钮或旧任务的数据副本。
     val ring: @Composable () -> Unit = {
         if (!fullscreen && !retired && !yielded) {
-            Box(Modifier.size((if (island == null) CapsuleMetrics.RING_DP else IslandPlan.RING_DP).dp).then(taskInk), contentAlignment = Alignment.Center) {
+            Box(Modifier.size((if (island == null) CapsuleMetrics.RING_DP else IslandPlan.RING_DP).dp), contentAlignment = Alignment.Center) {
                 key(selectedTaskId) {
                     CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
                 }
@@ -367,8 +368,8 @@ private fun Modifier.rememberTaskInk(
     }
     return graphicsLayer {
         val p = slide.value
-        translationX = motion.taskInkShiftDp.dp.toPx() * p
-        alpha = motion.taskInkAlpha(p)
+        translationX = if (motion.reduceMotion) 0f else 8.dp.toPx() * p
+        alpha = if (motion.reduceMotion) 1f else (1f - kotlin.math.abs(p)).coerceIn(0f, 1f)
     }
 }
 
