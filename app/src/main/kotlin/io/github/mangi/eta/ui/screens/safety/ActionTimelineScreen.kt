@@ -225,9 +225,12 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
         item {
             HorizontalPager(pager, Modifier.fillMaxWidth()) { pos ->
                 val step = steps.getJSONObject(pos)
+                val detail = task.optJSONObject("detail")
+                val frame = detail?.optJSONObject("frames")?.optJSONObject(pos.toString())
+                    ?: detail?.takeIf { pos == count - 1 && it.has("jpeg") }
                 val image by produceState<android.graphics.Bitmap?>(null, pos, review.file) {
-                    if (pos == count - 1) value = withContext(Dispatchers.Default) {
-                        val jpeg = task.optJSONObject("detail")?.optString("jpeg").orEmpty()
+                    value = withContext(Dispatchers.Default) {
+                        val jpeg = frame?.optString("jpeg").orEmpty()
                         if (jpeg.isBlank()) null else runCatching {
                             val data = android.util.Base64.decode(jpeg, android.util.Base64.NO_WRAP)
                             android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size)
@@ -236,7 +239,7 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                 }
                 Box(Modifier.fillMaxWidth().padding(16.dp).height(210.dp)
                     .background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusMd)) {
-                    ScreenMap(step, image)
+                    ScreenMap(step, image, frame)
                 }
             }
         }
@@ -269,8 +272,11 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                 Text("${i + 1}   " + stringResource(reason),
                     color = if (active) EtaTheme.colors.textPrimary else EtaTheme.colors.textSecondary,
                     style = EtaTheme.type.rowTitle)
-                if (active) {
-                    val why = when (s.optString("why")) {
+                val why = when (s.optString("why")) {
+                        "menu" -> R.string.review_menu
+                        "back" -> R.string.review_back
+                        "toggle" -> R.string.review_toggle
+                        "fill" -> R.string.review_fill
                         "seek" -> R.string.review_seek
                         "settle" -> R.string.review_settle
                         "matched" -> R.string.review_match
@@ -278,7 +284,8 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
                         "navigate" -> R.string.review_move
                         else -> R.string.review_inspect
                     }
-                    Text(stringResource(why), color = EtaTheme.colors.textSecondary)
+                Text(stringResource(why), color = EtaTheme.colors.textSecondary)
+                if (active) {
                     Text(listOf(s.optString("decision"), s.optJSONArray("calls")?.join(" → ")?.replace("\"", "").orEmpty(),
                         s.optString("result"), "${s.optLong("ms")} ms").filter { it.isNotEmpty() }.joinToString(" · "),
                         style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
@@ -289,27 +296,27 @@ private fun ReviewPlayer(review: ReviewFile, onClose: () -> Unit) {
 }
 
 @Composable
-private fun ScreenMap(step: org.json.JSONObject, image: android.graphics.Bitmap?) {
+private fun ScreenMap(step: org.json.JSONObject, image: android.graphics.Bitmap?, frame: org.json.JSONObject?) {
     val colors = EtaTheme.colors
     val bitmap = remember(image) { image?.asImageBitmap() }
     val nodes = step.getJSONArray("nodes")
     Canvas(Modifier.fillMaxSize().padding(8.dp)) {
         val all = (0 until nodes.length()).map { nodes.getJSONObject(it) }
-        val w = image?.width ?: all.maxOfOrNull { it.getJSONArray("box").optInt(2) } ?: 1
-        val h = image?.height ?: all.maxOfOrNull { it.getJSONArray("box").optInt(3) } ?: 1
+        val w = frame?.optInt("width")?.takeIf { it > 0 } ?: image?.width ?: all.maxOfOrNull { it.getJSONArray("box").optInt(2) } ?: 1
+        val h = frame?.optInt("height")?.takeIf { it > 0 } ?: image?.height ?: all.maxOfOrNull { it.getJSONArray("box").optInt(3) } ?: 1
         val k = minOf(size.width / w.coerceAtLeast(1), size.height / h.coerceAtLeast(1))
         val origin = Offset((size.width - w * k) / 2, (size.height - h * k) / 2)
         val mark = step.optInt("target", -1)
         var point: Offset? = null
         if (bitmap != null) drawImage(bitmap, dstOffset = IntOffset(origin.x.toInt(), origin.y.toInt()),
             dstSize = IntSize((w * k).toInt().coerceAtLeast(1), (h * k).toInt().coerceAtLeast(1)))
-        else for (node in all) {
+        for (node in all) {
             val box = node.getJSONArray("box")
             if (box.length() != 4) continue
             val start = origin + Offset(box.getInt(0) * k, box.getInt(1) * k)
             val end = origin + Offset(box.getInt(2) * k, box.getInt(3) * k)
             if (start.x >= end.x || start.y >= end.y) continue
-            drawRect(if (node.optBoolean("click")) colors.textSecondary else colors.outlineStrong, start,
+            if (bitmap == null) drawRect(if (node.optBoolean("click")) colors.textSecondary else colors.outlineStrong, start,
                 Size(end.x - start.x, end.y - start.y), style = Stroke(1.dp.toPx()))
             if (mark >= 0 && node.optInt("i") == mark) point = (start + end) / 2f
         }

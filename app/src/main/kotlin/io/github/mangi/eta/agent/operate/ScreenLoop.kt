@@ -32,7 +32,11 @@ internal class ScreenLoop(
     private val onStep: (number: Int, act: ScreenAct, target: String) -> Unit = { _, _, _ -> },
 ) {
     /** 一屏：[json] 是观察结果（或动作结果里的 `after`）。 */
-    private class Screen(val json: JSONObject, val images: List<AgentModelClient.ModelImage>) {
+    private class Screen(
+        val json: JSONObject,
+        val images: List<AgentModelClient.ModelImage>,
+        val reviewImage: AgentModelClient.ModelImage? = null,
+    ) {
         val id: String = json.optString("observation_id")
         val nodes: JSONArray = json.optJSONArray("ui_nodes") ?: JSONArray()
         val rows: List<ScreenRow> = ScreenTable.rows(nodes)
@@ -334,10 +338,20 @@ internal class ScreenLoop(
     )
 
     private val review = ScreenReview()
+    private val keepFrames = ReviewArchive.enhanced
+
+    private fun rememberFrame(screen: Screen?) {
+        if (!keepFrames || screen == null) return
+        runCatching {
+            review.rememberFrame(ReviewArchive.detail(screen.app, screen.nodes,
+                screen.reviewImage ?: screen.images.firstOrNull(), screen.json.optJSONObject("screen")))
+        }
+    }
 
     private fun perform(act: ScreenAct, start: Screen?, wanted: ScreenRow? = null, hurry: Boolean = false): Outcome {
         val before = System.nanoTime()
         review.decide(act, wanted?.index, start?.nodes)
+        rememberFrame(start)
         val outcome = dispatch(act, start, wanted, hurry)
         runCatching {
             val status = outcome.stop?.code ?: when {
@@ -345,6 +359,7 @@ internal class ScreenLoop(
                 unchanged > 0 -> "UNCHANGED"
                 else -> "RETURNED"
             }
+            if (start == null) rememberFrame(outcome.screen ?: outcome.stop?.screen)
             review.result(status, (System.nanoTime() - before) / 1_000_000)
         }
         // Record the interrupted decision before the recovery starts its own step.
@@ -619,10 +634,20 @@ internal class ScreenLoop(
     private fun look(screenshot: Boolean = false): Screen? {
         repeat(LOOK_TRIES) { attempt ->
             checkpoint()
-            val result = run("observe_screen", JSONObject().put("include_screenshot", screenshot).put("max_nodes", OBSERVE_NODES))
+            val localFrame = !screenshot && keepFrames && ReviewArchive.enhanced
+            fun observe(picture: Boolean) = run("observe_screen", JSONObject().put("include_screenshot", picture)
+                .put("max_nodes", OBSERVE_NODES))
+            var result = observe(screenshot || localFrame)
+            if (localFrame && parse(result)?.optBoolean("ok", true) == false) {
+                // A denied optional shot must never turn a node-only action into a failure.
+                val code = parse(result)?.optString("code")
+                if (code in setOf("SCREENSHOT_FAILED", "NO_FRAME", "SCREENSHOT_UNAVAILABLE")) result = observe(false)
+            }
             val json = parse(result)
             if (json != null && json.optBoolean("ok", true) && json.optString("observation_id").isNotBlank()) {
-                return Screen(json, if (sees) result.images else emptyList())
+                // An opt-in local capture never makes the model receive extra images.
+                val images = if (sees && !localFrame) result.images else emptyList()
+                return Screen(json, images, if (keepFrames) result.images.firstOrNull() else null)
             }
             lastFailure = json ?: JSONObject().put("message", result.content.take(DETAIL_CHARS))
             // 只有「看的时候窗口正好在变」才值得马上再看一次。
@@ -634,6 +659,9 @@ internal class ScreenLoop(
 
     /** 动作结果里顺带的新一屏：有编号、有位置、读得出字才用，省掉一次单独的观察。 */
     private fun after(result: AgentModelClient.ToolResult, json: JSONObject?): Screen? {
+        // The compact after-action snapshot has no matching frame. Get a fresh, paired
+        // observation only for opted-in reviews. It becomes the next input authority.
+        if (keepFrames && ReviewArchive.enhanced) return null
         val after = json?.optJSONObject("after") ?: return null
         val nodes = after.optJSONArray("ui_nodes") ?: return null
         if (after.optString("observation_id").isBlank()) return null
@@ -712,11 +740,8 @@ internal class ScreenLoop(
     private fun result(started: Long, screen: Screen?, json: JSONObject): AgentModelClient.ToolResult {
         runCatching {
             val code = json.optString("stopped", "DONE")
+            if (code != "DONE" && review.needsTerminalStep(code)) rememberFrame(screen)
             val task = review.finish(code, screen?.nodes, now() - started)
-            if (!sensitive && code !in setOf("DONE", PERMISSION, SENSITIVE, USER_MESSAGE) && screen != null) {
-                runCatching { ReviewArchive.detail(screen.app, screen.nodes, screen.images.firstOrNull()) }
-                    .getOrNull()?.let { task.put("detail", it) }
-            }
             ReviewArchive.save(task)
         }
         json.put("steps", JSONArray(history.takeLast(MAX_STEPS)))

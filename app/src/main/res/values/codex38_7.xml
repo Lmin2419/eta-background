@@ -1,6 +1,6 @@
 <resources>
     <string name="review_keep">Save a screen on failure</string>
-    <string name="review_limits">Local only. Up to 20 tasks, 14 days or 50 MB. Excludes protected apps and password fields.</string>
+    <string name="review_limits">Masked steps of failed tasks stay on this device. Password fields, permission pages and protected apps are excluded. Up to 20 tasks, 14 days or 50 MB.</string>
     <string name="review_title">Screen steps</string>
     <string name="review_play">Slow play</string>
     <string name="review_pause">Pause</string>
@@ -15,14 +15,18 @@
     <string name="review_stop">Stopped at this step</string>
     <string name="review_seek">Scroll to find an item</string>
     <string name="review_settle">Wait for the page</string>
-    <string name="review_match">Matched a control on the page</string>
-    <string name="review_point">Use a location in the screenshot</string>
-    <string name="review_move">Navigate within the app</string>
-    <string name="review_inspect">Check the current screen</string>
+    <string name="review_match">This control matched the selected target.</string>
+    <string name="review_point">There was no reliable control ID, so the position came from the image.</string>
+    <string name="review_move">Open the app to check the target page.</string>
+    <string name="review_inspect">Check what changed before continuing.</string>
     <string name="review_export">Export review</string>
-    <string name="review_sensitive">Include saved text and screenshot</string>
+    <string name="review_sensitive">Include masked images for each step</string>
     <string name="review_safe">Positions, labels replaced with codes, actions, time and results. No screenshot. Saved only where you choose.</string>
-    <string name="review_warning">The last screen can reveal personal details and messages. Check it above before saving.</string>
+    <string name="review_warning">Masked images can still reveal the page layout. Review each step before saving.</string>
     <string name="review_saved">Saved</string>
     <string name="review_failed">Could not save</string>
+    <string name="review_menu">Hold the target to look for more options.</string>
+    <string name="review_back">Go back or dismiss the keyboard covering the target.</string>
+    <string name="review_toggle">The current setting differs from the requested state.</string>
+    <string name="review_fill">The input position is ready for text.</string>
 </resources>
