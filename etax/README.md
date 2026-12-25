@@ -68,6 +68,8 @@
 
 依据是代码和公开的真机反馈（同类应用在卓易通里能把悬浮窗放到桌面上）。**我们没有这台华为，真机还没验证。**
 
+签名包：[etax-build run 51843097084](https://github.com/Lmin2419/eta-background/actions/runs/51843097084)，SHA-256 `480b0dc604bdc44bcc046861ba41ead82f4d752e88ea1c10466db8d3ec51c667`。
+
 <a id="release-2026122602"></a>
 
 ### 2026122602 · 后台操作提速，卡片菜单有了过渡
