@@ -26,9 +26,19 @@ internal data class ExportKind(val mime: String, val extension: String)
 internal fun Artifact.exportKind(): ExportKind = when (type) {
     ArtifactType.CHART -> ExportKind("image/png", "png")
     ArtifactType.SVG -> ExportKind("image/svg+xml", "svg")
-    ArtifactType.CSV -> if ('\t' in body.lineSequence().firstOrNull { it.isNotEmpty() }.orEmpty()) ExportKind("text/tab-separated-values", "tsv")
-        else ExportKind("text/csv", "csv")
+    ArtifactType.CSV -> if (hasTabSeparator(body.lineSequence().firstOrNull { it.isNotEmpty() }.orEmpty())) {
+        ExportKind("text/tab-separated-values", "tsv")
+    } else ExportKind("text/csv", "csv")
     ArtifactType.HTML -> ExportKind("text/html", "html")
+}
+
+private fun hasTabSeparator(header: String): Boolean {
+    var quoted = false
+    for (c in header) {
+        if (c == '"') quoted = !quoted
+        if (c == '\t' && !quoted) return true
+    }
+    return false
 }
 
 internal fun Artifact.writeSource(stream: OutputStream) {

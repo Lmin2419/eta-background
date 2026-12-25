@@ -6,6 +6,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
+import io.github.mangi.eta.R
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.components.Stage3TestPanel
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -38,11 +44,30 @@ class ChartScenes38Test {
             }
         }
         try {
+            fun text(label: String) = panel.nodes().single { node ->
+                node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+            }
+            fun baseline(label: String): Float {
+                val node = text(label)
+                val layouts = mutableListOf<TextLayoutResult>()
+                assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts))
+                return node.positionInRoot.y + layouts.single().firstBaseline
+            }
             ChartKind.entries.forEach {
                 kind = it
                 panel.advance(4)
                 assertTrue(panel.nodes().isNotEmpty())
                 panel.capture("charts38/$mode/$it")
+                if (it == ChartKind.BAR) {
+                    panel.click(text(host.get().getString(R.string.artifact_view_table)))
+                    panel.advance(4)
+                    assertEquals(baseline("1. 周一"), baseline("12"), 1f)
+                    assertEquals(baseline("4. 周四"), baseline("6"), 1f)
+                    panel.capture("charts38/$mode/TABLE")
+                    panel.click(text(host.get().getString(R.string.artifact_view_chart)))
+                    panel.advance(4)
+                }
+                if (it == ChartKind.NUMBER) assertTrue(text("12").size.height > text("周一").size.height)
             }
         } finally {
             panel.close()
