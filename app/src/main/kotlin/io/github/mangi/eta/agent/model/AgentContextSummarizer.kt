@@ -27,6 +27,35 @@ internal class AgentContextSummarizer(
 
     fun summarizeWithUsage(history: List<AgentModelClient.ConversationMessage>): SummaryResult {
         controller.throwIfCancelled()
+        val sourceChars = history.sumOf {
+            it.content.length.toLong() + it.contentJson.length + it.toolCallsJson.length
+        }.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return try {
+            summarizeOnce(history, sourceChars)
+        } catch (failure: InvalidCompletedText) {
+            controller.throwIfCancelled()
+            // Only retry an obviously unusable, completed text response. Do not rerun a truncated,
+            // cancelled, network-failed, tool-attempting or actual user action request.
+            try {
+                val retry = runSummaryRequest(
+                    messages = buildIsolatedMessages(history, buildInstructions() +
+                        "上一次摘要为空、只含客套话或没有缩短，请只整理实际历史事实。"),
+                    tools = emptyList(),
+                    sessionId = mainSessionId ?: java.util.UUID.randomUUID().toString(),
+                    sourceChars = sourceChars,
+                )
+                retry.copy(usage = combineUsage(failure.usage, retry.usage, failure.elapsedMs + retry.llmMs),
+                    llmMs = failure.elapsedMs + retry.llmMs)
+            } catch (_: InvalidCompletedText) {
+                throw invalidSummary()
+            } catch (second: AgentModelFailure) {
+                if (second.code == TOOL_CALL_ATTEMPT_CODE) throw invalidSummary()
+                throw second
+            }
+        }
+    }
+
+    private fun summarizeOnce(history: List<AgentModelClient.ConversationMessage>, sourceChars: Int): SummaryResult {
         val instructions = buildInstructions()
         val prefix = mainPrefixMessages
         if (prefix == null) {
@@ -35,6 +64,7 @@ internal class AgentContextSummarizer(
                     messages = buildIsolatedMessages(history, instructions),
                     tools = emptyList(),
                     sessionId = mainSessionId ?: java.util.UUID.randomUUID().toString(),
+                    sourceChars = sourceChars,
                 )
             } catch (failure: AgentModelFailure) {
                 if (failure.code == TOOL_CALL_ATTEMPT_CODE) throw invalidSummary()
@@ -58,6 +88,7 @@ internal class AgentContextSummarizer(
                 messages = cachedMessages,
                 tools = mainTools.orEmpty(),
                 sessionId = mainSessionId ?: java.util.UUID.randomUUID().toString(),
+                sourceChars = sourceChars,
             )
         } catch (failure: AgentModelFailure) {
             controller.throwIfCancelled()
@@ -68,6 +99,7 @@ internal class AgentContextSummarizer(
                     messages = buildIsolatedMessages(history, instructions),
                     tools = emptyList(),
                     sessionId = mainSessionId ?: java.util.UUID.randomUUID().toString(),
+                    sourceChars = sourceChars,
                 )
             } catch (fallbackFailure: AgentModelFailure) {
                 if (fallbackFailure.code == TOOL_CALL_ATTEMPT_CODE) throw invalidSummary()
@@ -80,6 +112,7 @@ internal class AgentContextSummarizer(
         messages: List<AgentMessage>,
         tools: List<AgentToolDefinition>,
         sessionId: String,
+        sourceChars: Int,
     ): SummaryResult {
         var latestUsage: AgentTokenUsage? = null
         var latestInputTokens: Int? = null
@@ -114,9 +147,6 @@ internal class AgentContextSummarizer(
             throw invalidSummary()
         }
         val summary = response.assistantMessage.textContent.trim()
-        if (summary.isBlank() || summary == "null" || summary.length > MAX_SUMMARY_CHARS) {
-            throw invalidSummary()
-        }
         val effectiveUsage = latestUsage?.let { usage ->
             usage.copy(
                 inputTokens = latestInputTokens ?: usage.inputTokens,
@@ -125,7 +155,31 @@ internal class AgentContextSummarizer(
                 llmMs = usage.llmMs ?: elapsedMs,
             )
         }
+        if (summary.isBlank() || summary == "null" || summary.length > MAX_SUMMARY_CHARS ||
+            (sourceChars > 0 && summary.length >= sourceChars) ||
+            summary.trimEnd('.', '!', '。', '！', ' ').lowercase(java.util.Locale.ROOT) in GREETINGS_ONLY) {
+            throw InvalidCompletedText(effectiveUsage, elapsedMs)
+        }
         return SummaryResult(summary = summary, usage = effectiveUsage, llmMs = elapsedMs)
+    }
+
+    private class InvalidCompletedText(val usage: AgentTokenUsage?, val elapsedMs: Long) : IllegalStateException()
+
+    /** Two actual paid requests; unknown counts stay unknown rather than under-counting the first. */
+    private fun combineUsage(first: AgentTokenUsage?, second: AgentTokenUsage?, elapsed: Long): AgentTokenUsage {
+        fun sum(a: Int?, b: Int?): Int? = if (a == null || b == null) null else
+            (a.toLong() + b).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return AgentTokenUsage(
+            contextTokens = second?.contextTokens,
+            inputTokens = sum(first?.inputTokens, second?.inputTokens),
+            outputTokens = sum(first?.outputTokens, second?.outputTokens),
+            reasoningTokens = sum(first?.reasoningTokens, second?.reasoningTokens),
+            cachedTokens = sum(first?.cachedTokens, second?.cachedTokens),
+            cacheWriteTokens = sum(first?.cacheWriteTokens, second?.cacheWriteTokens),
+            stepCount = 2,
+            requestKind = AgentTokenUsage.REQUEST_KIND_COMPACTION,
+            llmMs = elapsed,
+        )
     }
 
     private fun shouldFallbackToIsolated(failure: AgentModelFailure): Boolean =
@@ -178,5 +232,6 @@ internal class AgentContextSummarizer(
     private companion object {
         const val MAX_SUMMARY_CHARS = 12_000
         const val TOOL_CALL_ATTEMPT_CODE = "CONTEXT_SUMMARY_TOOL_CALL"
+        val GREETINGS_ONLY = setOf("ok", "okay", "hello", "hi", "thank you", "thanks", "你好", "好的", "谢谢", "謝謝")
     }
 }
