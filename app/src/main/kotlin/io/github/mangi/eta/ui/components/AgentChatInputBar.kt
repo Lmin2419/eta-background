@@ -462,7 +462,9 @@ internal fun AgentChatInputBar(
         }
         // 34 号第 3 节：一块输入卡装下全部——附件在上面，下面一行是加号、文字、圆钮；和首页的输入卡同一块材质。
         val appear = if (arrival == null) Modifier else Modifier.onGloballyPositioned { arrival.card = it.boundsInRoot() }
-            .graphicsLayer { alpha = relay?.trip?.move?.value ?: 1f }
+            .graphicsLayer {
+                alpha = if (uiMotion.reduceMotion) 1f else relay?.trip?.destinationAlpha(arrival, 2.dp.toPx()) ?: 1f
+            }
         Column(Modifier.fillMaxWidth().then(appear).composerCard().onGloballyPositioned { inputContainerTopPx = it.positionInWindow().y.roundToInt() }) {
             ComposerStripVisibility(pendingFileReferences.isNotEmpty()) {
                 PendingFileReferenceStrip(pendingFileReferences, onRemoveFileReference,
