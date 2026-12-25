@@ -447,6 +447,40 @@ PYTHON
     done
     printf 'supplemented_seed_starts=%s supplemented_seed_passes=%s\n' "$supplemented" "$supplemented_ok" >> "$report/compensation.txt"
     exit "$failed" ;;
+  leak39)
+    # Activated only when select_suites sees block 12's actual driver and
+    # analyzer. Independent matrix job and budget; never runs inside stress.
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    mkdir -p "$report/leak39"
+    aggregate="$report/leak39-samples.jsonl"
+    : > "$aggregate"
+    failed=0
+    for scene in browser preview conversation; do
+      stage "leak39-$scene"
+      # Fresh synthetic app state for each independent scene on this blank AVD.
+      if ! adb shell pm clear "$pkg" | grep -Fx Success; then
+        printf 'UNEXECUTED: reset failed\n' > "$report/rounds-$scene.txt"
+        failed=1
+        continue
+      fi
+      rc=0
+      adb shell am instrument -w -e suite leak39 -e leakScene "$scene" \
+        "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/rounds-$scene.txt" || rc=$?
+      # Retrieve aggregate only, including partial observations. No raw hprof,
+      # application data, log buffers or user content.
+      if adb exec-out run-as "$pkg" cat files/leak39.jsonl > "$report/leak39-$scene.jsonl"; then
+        cat "$report/leak39-$scene.jsonl" >> "$aggregate"
+      else
+        failed=1
+      fi
+      if (( rc != 0 )) || ! grep -q 'INSTRUMENTATION_RESULT: result=OK' "$report/rounds-$scene.txt"; then
+        failed=1
+      fi
+    done
+    python3 etax/tools/ci39/leak/analyze.py "$aggregate" --out "$report/leak39" \
+      --require browser preview conversation || failed=1
+    exit "$failed" ;;
   profile)
     stage profile
     for mode in collect none bundled; do

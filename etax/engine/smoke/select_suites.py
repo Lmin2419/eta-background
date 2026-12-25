@@ -1,10 +1,19 @@
 """Select disposable AVDs. Always test everything on an unknown change or range."""
 import json
+from pathlib import Path
 import subprocess
 import sys
 
 ALL = ["launch", "root", "shell", "overlay", "pages", "recovery", "stress", "profile"]
 DRIVER = ["overlay", "pages", "recovery", "stress"]
+# Only activate the separate suite in a tree actually containing block 12's
+# instrumentation entry and analyzer. The standalone block 0 branch does not.
+driver_file = Path("app/src/androidTest/kotlin/io/github/mangi/eta/SmokeDriver.kt")
+LEAK39 = (driver_file.is_file() and '"leak39" -> stressMemory39()' in driver_file.read_text() and
+          Path("etax/tools/ci39/leak/analyze.py").is_file())
+if LEAK39:
+    ALL.append("leak39")
+    DRIVER.append("leak39")
 
 
 def suites_for_avd(base):
@@ -13,7 +22,7 @@ def suites_for_avd(base):
     cmd = ["git", "show"]
     path = "etax/engine/smoke/avd.sh"
     def sections(text):
-        parts = re.split(r"^  (root\|shell|launch|overlay|pages|recovery|stress|profile|\*)\)\s*", text, flags=re.M)
+        parts = re.split(r"^  (root\|shell|launch|overlay|pages|recovery|stress|leak39|profile|\*)\)\s*", text, flags=re.M)
         return dict(zip(["header", *parts[1::2]], parts[::2]))
     old, new = [sections(subprocess.check_output([*cmd, ref + ":" + path], text=True)) for ref in [base,"HEAD"]]
     if old.keys() != new.keys() or "header" not in new or "root|shell" not in new:
@@ -36,6 +45,9 @@ def select(paths, base=None):
                 selected.update(suites_for_avd(base))
             except subprocess.CalledProcessError:
                 return ALL
+        elif path.startswith("etax/tools/ci39/leak/"):
+            if LEAK39:
+                selected.add("leak39")
         elif path.startswith("macrobenchmark/") or path.endswith("/profile_failure.py"):
             selected.add("profile")
         elif path == "app/src/test/java/VDriveAcceptedNodeTest.java":

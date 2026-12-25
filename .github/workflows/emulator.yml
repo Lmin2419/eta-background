@@ -104,7 +104,7 @@ jobs:
           cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery'
+        if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew --offline :app:assembleDebugAndroidTest
