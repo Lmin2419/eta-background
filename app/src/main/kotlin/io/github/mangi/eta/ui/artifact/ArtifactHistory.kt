@@ -28,6 +28,17 @@ internal object ArtifactHistory {
         return Artifact.read(content.substring(start + 3, first), body, false)
     }
 
+    // Exclude partial answers and activity events before keying the parser. Only copy
+    // references, never read a streaming body. Keep the original 120-row limit.
+    fun completedWindow(messages: List<AgentChatMessageUi>): List<AgentChatMessageUi> {
+        val result = ArrayList<AgentChatMessageUi>(minOf(messages.size, 120))
+        for (i in maxOf(messages.size - 120, 0) until messages.size) {
+            val row = messages[i]
+            if (row is UserMessageUi || row is AgentMessageUi && !row.isStreaming) result.add(row)
+        }
+        return result
+    }
+
     fun groups(messages: List<AgentChatMessageUi>): Map<String, Revisions> {
         val result = mutableMapOf<String, Revisions>()
         var previous: String? = null

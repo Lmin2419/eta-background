@@ -21,6 +21,9 @@ private fun Char.isLatinOrDigit() = this in 'a'..'z' || this in 'A'..'Z' || this
 
 /** Use tracking instead of inserting spaces. Selection, links, math and reveal offsets stay intact. */
 internal fun AnnotatedString.readableBoundaries(math: List<InlineMathSpec> = emptyList()): AnnotatedString {
+    // Avoid a regex matcher for each digit of numbers, dates and list indices.
+    if (length < 2) return this
+    val source = text
     var result: AnnotatedString.Builder? = null
     val skip by lazy(LazyThreadSafetyMode.NONE) {
         BooleanArray(length).also { protected ->
@@ -29,11 +32,18 @@ internal fun AnnotatedString.readableBoundaries(math: List<InlineMathSpec> = emp
             getLinkAnnotations(0, length).forEach { protected.fill(true, it.start, it.end) }
         }
     }
+    var previous = source[0]
+    var previousHan = previous.isHan()
     for (i in 1 until length) {
-        val left = this[i - 1]
-        val right = this[i]
-        if ((left.isHan() && right.isLatinOrDigit()) || (right.isHan() && left.isLatinOrDigit()) ||
-            (left in '0'..'9' && unitSuffix.matchesAt(text, i))) {
+        val left = previous
+        val right = source[i]
+        previous = right
+        val leftHan = previousHan
+        val rightHan = right.isHan()
+        previousHan = rightHan
+        if (leftHan && rightHan) continue
+        if ((leftHan && right.isLatinOrDigit()) || (rightHan && left.isLatinOrDigit()) ||
+            (left in '0'..'9' && right in "mkcµngsMGHzKTBWL°dp" && unitSuffix.matchesAt(source, i))) {
             if (skip[i] || skip[i - 1]) continue
             if (result == null) result = AnnotatedString.Builder(this)
             result.addStyle(boundary, i - 1, i)
