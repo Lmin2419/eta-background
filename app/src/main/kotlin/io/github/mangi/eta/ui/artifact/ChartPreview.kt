@@ -1,27 +1,23 @@
 package io.github.mangi.eta.ui.artifact
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.EtaButton
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
-import kotlin.math.*
-
-private fun Double.shortForm() = if (this == toLong().toDouble()) toLong().toString() else toString()
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import io.github.mangi.eta.ui.theme.EtaShapes
 
 @Composable
 internal fun ChartPreview(chart: Chart, export: GraphicsLayer? = null) {
@@ -46,83 +42,49 @@ internal fun ChartPreview(chart: Chart, export: GraphicsLayer? = null) {
 @Composable
 private fun ChartBody(chart: Chart, table: Boolean) {
     val palette = EtaTheme.colors
-    val colors = listOf(palette.textPrimary, palette.accent, palette.successText, palette.attentionText,
-        palette.textSecondary, palette.dangerText)
     val marks = chart.points
     var index by remember(chart) { mutableIntStateOf(0) }
-
-    val total = marks.sumOf { it.value }
     val read = marks[index]
     if (chart.kind == ChartKind.NUMBER) {
-        Text(read.value.shortForm(), color = palette.textPrimary, style = EtaTheme.type.rowTitle)
-        Text(read.label, color = palette.textSecondary)
+        Text(read.value.shortForm(), Modifier.horizontalScroll(rememberScrollState()),
+            color = palette.textPrimary, style = EtaTheme.type.tabular(EtaTheme.type.display), maxLines = 1)
+        Text(read.label, color = palette.textSecondary, style = EtaTheme.type.subhead)
         return
     }
-    if (table) {
-        marks.forEachIndexed { n, mark ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${n + 1}. ${mark.label}", Modifier.weight(1f), color = palette.textPrimary)
-                Text(mark.value.shortForm(), color = palette.textPrimary, style = EtaTheme.type.mono)
+    val share = chart.kind == ChartKind.SHARE
+    val colors = if (share) marks.indices.map { i ->
+        if (i == index) palette.accent else palette.textPrimary.copy(alpha = .88f - .11f * i)
+    } else emptyList()
+    if (!table) {
+        if (share) SharePlot(chart, index, colors) { index = it }
+        else ChartPlot(chart, index) { index = it }
+    }
+    if (table || share) {
+        Column(Modifier.fillMaxWidth()) {
+            marks.forEachIndexed { i, point ->
+                if (i != 0) Box(Modifier.height(1.dp).fillMaxWidth().background(palette.outline))
+                val select = if (!table) Modifier.clickable { index = i }.heightIn(min = 44.dp) else Modifier
+                Row(Modifier.fillMaxWidth().then(select).padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!table) Box(Modifier.size(10.dp).background(colors[i], EtaShapes.radiusFull))
+                    ChartDatum(point, numbered = i + 1)
+                }
             }
         }
     } else {
-        Canvas(Modifier.fillMaxWidth().height(148.dp).padding(8.dp).pointerInput(chart) {
-            detectTapGestures { touch ->
-                index = if (chart.kind == ChartKind.SHARE) {
-                    val angle = (atan2(touch.y - size.height / 2, touch.x - size.width / 2)
-                        .toDouble() / (2 * PI) + 1.25) % 1.0
-                    var sum = 0.0
-                    marks.indexOfFirst { sum += it.value; sum > angle * total }.coerceAtLeast(0)
-                } else (touch.x * marks.size / size.width.coerceAtLeast(1)).toInt().coerceIn(marks.indices)
-            }
-        }) {
-            val column = size.width / marks.size
-            val top = marks.maxOf { it.value }.coerceAtLeast(0.0)
-            val bottom = marks.minOf { it.value }.coerceAtMost(0.0)
-            fun y(v: Double) = ((top - v) / ((top - bottom).takeIf { it > 0.0 } ?: 1.0)).toFloat() * size.height
-            fun at(i: Int) = Offset((i + .5f) * column, y(marks[i].value))
-            val baseline = y(0.0)
-            if (chart.kind != ChartKind.SHARE) {
-                drawLine(palette.outlineStrong, Offset(0f, baseline), Offset(size.width, baseline), 1.dp.toPx())
-            }
-            when (chart.kind) {
-                ChartKind.SHARE -> {
-                    val radius = size.minDimension / 2f
-                    var angle = -90f
-                    marks.forEachIndexed { i, point ->
-                        val r = if (index == i) radius else radius * .88f
-                        val arc = (point.value * 360 / total).toFloat()
-                        drawArc(colors[i], angle, arc, true, center - Offset(r, r), Size(r * 2, r * 2))
-                        val a = Math.toRadians(angle.toDouble())
-                        drawLine(palette.surfaceRaised, center, center + Offset(cos(a).toFloat(), sin(a).toFloat()) * r, 2.dp.toPx())
-                        angle += arc
-                    }
-                }
-                ChartKind.BAR -> marks.indices.forEach { i ->
-                    val pt = at(i)
-                    drawRect(if (i == index) palette.accent else palette.textSecondary,
-                        Offset(pt.x - column * .32f, min(pt.y, baseline)),
-                        Size(column * .64f, abs(pt.y - baseline).coerceAtLeast(1f)))
-                    if (i == index) drawCircle(palette.textPrimary, 3.dp.toPx(), pt)
-                }
-                ChartKind.LINE, ChartKind.AREA -> {
-                    if (chart.kind == ChartKind.AREA) {
-                        val path = Path().apply {
-                            moveTo(at(0).x, baseline)
-                            marks.indices.forEach { lineTo(at(it).x, at(it).y) }
-                            lineTo(at(marks.lastIndex).x, baseline)
-                            close()
-                        }
-                        drawPath(path, palette.accentSoft)
-                    }
-                    for (i in 1..marks.lastIndex) drawLine(palette.textPrimary, at(i-1), at(i), 2.dp.toPx())
-                    drawCircle(palette.accent, 5.dp.toPx(), at(index))
-                }
-                ChartKind.NUMBER -> Unit
-            }
+        Row(Modifier.fillMaxWidth().background(palette.controlFill, EtaShapes.radiusSm)
+            .padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChartDatum(read)
         }
-        Text("${index + 1}. ${read.label}   ${read.value.shortForm()}", color = palette.textPrimary)
     }
+}
+
+@Composable
+private fun RowScope.ChartDatum(point: Mark, numbered: Int? = null) {
+    val ink = EtaTheme.colors.textPrimary
+    val label = if (numbered == null) point.label else "$numbered. ${point.label}"
+    Text(label, Modifier.weight(1f).alignByBaseline(), style = EtaTheme.type.subhead, color = ink)
+    Text(point.value.shortForm(), Modifier.alignByBaseline(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = ink)
 }
 
 @Composable

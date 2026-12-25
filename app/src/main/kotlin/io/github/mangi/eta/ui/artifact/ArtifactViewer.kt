@@ -74,7 +74,9 @@ internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
             val layer = if (item.type == ArtifactType.CHART) rememberGraphicsLayer() else null
             Text(stringResource(R.string.artifact_version, version), style = EtaTheme.type.caption, color = colors.textSecondary)
             ExportActions(item, layer)
-            Text(item.title.ifBlank { stringResource(item.type.label) }, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
+            if (item.type != ArtifactType.CHART || item.title.isBlank()) {
+                Text(item.title.ifBlank { stringResource(item.type.label) }, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
+            }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (item.type == ArtifactType.CHART) {

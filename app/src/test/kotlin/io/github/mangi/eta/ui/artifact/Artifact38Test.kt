@@ -4,6 +4,15 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class Artifact38Test {
+    @Test fun tickScaleEnclosesSignedValuesAndNeverCollapses() {
+        for (values in listOf(listOf(-52.0, 13.0), listOf(0.0), listOf(-0.1), listOf(1e15, 0.4))) {
+            val ticks = chartTicks(values.map { Mark("value", it) })
+            assertTrue(ticks.first() <= values.min() && ticks.last() >= values.max())
+            assertTrue(ticks.zipWithNext().all { it.first < it.second })
+            assertTrue(0.0 in ticks)
+        }
+    }
+
     @Test fun exportHasExplicitFileType() {
         fun kind(type: ArtifactType, body: String = "") = Artifact(type, body, "", true).exportKind()
         assertEquals("image/png", kind(ArtifactType.CHART).mime)
