@@ -61,8 +61,8 @@ internal fun widgetStyle(context: Context, appearance: AppearanceSettings): Widg
             appearance.accentColor == AppearanceAccentColor.SYSTEM -> EtaGlow.systemAccent(context) ?: colors.accent
             else -> appearance.accentSeedColor()
         }
-        return WidgetPalette(colors.canvas,
-            colors.surfaceSunken, colors.textPrimary, colors.textSecondary, accent)
+        return WidgetPalette(colors.surfaceRaised,
+            colors.controlFill, colors.textPrimary, colors.textSecondary, accent)
     }
     return WidgetStyle(palette(appearance.themeMode == AppearanceThemeMode.DARK),
         palette(appearance.themeMode != AppearanceThemeMode.LIGHT))
@@ -123,7 +123,7 @@ internal fun ChatWidgetContent(tasks: WidgetTasks, style: WidgetStyle) {
                 Row(compose.defaultWeight().fillMaxHeight().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     ComposerLabel(style, iconOnly = scale >= 1.5f)
                 }
-                Spacer(GlanceModifier.width(6.dp))
+                Spacer(GlanceModifier.width(8.dp))
                 Box(GlanceModifier.size(44.dp).cornerRadius(22.dp)
                     .background(ImageProvider(R.drawable.chat_widget_input), colorFilter = ColorFilter.tint(style.color { it.input }))
                     .then(voice), contentAlignment = Alignment.Center) { WidgetMic(style) }
@@ -204,7 +204,7 @@ private fun RecentWidgetRow(chat: io.github.mangi.eta.data.db.LauncherConversati
     val context = LocalContext.current
     val label = chat.title.ifBlank { context.getString(R.string.hig_widget_untitled) }
     Row(modifier.clickable(actionStartActivity(widgetLaunch(context, chat.id)))
-        .semantics { contentDescription = label }.padding(horizontal = 6.dp),
+        .semantics { contentDescription = label }.padding(start = if (LocalSize.current.height >= 248.dp) 40.dp else 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = TextStyle(color = style.color { it.text }, fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
     }
@@ -284,16 +284,16 @@ private fun TaskRow(tasks: WidgetTasks, style: WidgetStyle, compact: Boolean, mo
         else -> GlanceModifier
     }
     Row(modifier.then(action).semantics { contentDescription = if (!hasTask) status else "$title, $status" }
-        .padding(horizontal = if (compact) 2.dp else 6.dp),
+        .padding(horizontal = if (compact) 2.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = if (compact) Alignment.CenterHorizontally else Alignment.Start) {
         if (hasTask) TaskGlyph(tasks, style, large = false)
         if (!compact) {
-            if (hasTask) Spacer(GlanceModifier.width(9.dp))
+            if (hasTask) Spacer(GlanceModifier.width(8.dp))
             Column {
                 val showTitle = hasTask && (roomForDetail || tasks.finished == null)
                 if (showTitle) Text(title, style = TextStyle(color = style.color { it.text }, fontWeight = FontWeight.Medium,
-                    fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
+                    fontSize = if (roomForDetail) EtaTypography.subhead.fontSize else EtaTypography.footnote.fontSize), maxLines = 1)
                 if (!showTitle || (roomForDetail && status != title)) Text(status, style = TextStyle(color = style.color { it.secondary },
                     fontSize = EtaTypography.footnote.fontSize), maxLines = 1)
             }
