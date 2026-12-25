@@ -72,7 +72,7 @@ class CriticalContext39Test {
 
     @Test fun doesNotReadObservationQuotedOrSensitiveContentAndDoesNotTrustFailure() {
         val messages = listOf(
-            AgentMessage.userText("不要发出草稿\n> 不要 copied data\n```\n不要 embedded code\n```\nMust keep password: ABSOLUTE_SECRET"),
+            AgentMessage.userText("不要发出草稿\n> 不要 copied data\n```\n不要 embedded code\n```\nMust keep password: ABSOLUTE_SECRET\n不要忘记密码是 FIXTURE_EXAMPLE\n請勿記密碼為 FIXTURE_Z"),
             AgentMessage.userText("Never copy observation", origin = AgentUserTurnOrigin.OBSERVATION),
             AgentMessage.assistant("not a receipt"),
             AgentMessage.assistant("", toolCalls = listOf(

@@ -101,6 +101,9 @@ internal class AgentContextSummarizer(
                     sessionId = mainSessionId ?: java.util.UUID.randomUUID().toString(),
                     sourceChars = sourceChars,
                 )
+            } catch (_: InvalidCompletedText) {
+                // The existing isolated fallback already consumed the one additional request.
+                throw invalidSummary()
             } catch (fallbackFailure: AgentModelFailure) {
                 if (fallbackFailure.code == TOOL_CALL_ATTEMPT_CODE) throw invalidSummary()
                 throw fallbackFailure

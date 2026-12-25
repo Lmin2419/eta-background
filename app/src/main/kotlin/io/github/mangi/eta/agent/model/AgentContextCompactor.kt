@@ -268,8 +268,10 @@ internal object CriticalContext39 {
         """不要|别|別|必须|必須|只能|以后都|以後都|不能|不许|不許|目标|目標|我要|帮我|幫我|请你|請你|任务|任務|改主意|取消|问题|問題|[?？]|(?:^|\b)(?:do not|don't|never|must|only|always|goal|task|please|I want|instead|cancel|question|should not)(?:\b|$)|(?:/|\\)[\w.-]+(?:/|\\|\.[\w]+)|(?:ID|编号|編號)\s*[:：#]""",
         RegexOption.IGNORE_CASE,
     )
+    // Retain less, rather than create a second durable copy of a possible credential.
+    // This is not a general-purpose secret detector; ordinary history remains subject to existing safeguards.
     private val secretLike = Regex(
-        """(?:password|passwd|api[_ -]?key|access[_ -]?token|secret|bearer|验证码|驗證碼|密码|密碼|令牌|私钥|私鑰|配对码|配對碼)\s*[:=：]|(?:password|passwd|api[_ -]?key|access[_ -]?token|secret|bearer|验证码|驗證碼|密码|密碼|令牌|私钥|私鑰|配对码|配對碼)\s+(?:is\s+)?[A-Za-z0-9_-]{4,}|sk-[\w-]{8,}|data:image/|pxp://|pxd://""",
+        """password|passwd|api[_ -]?key|access[_ -]?token|secret|bearer|验证码|驗證碼|密码|密碼|令牌|私钥|私鑰|配对码|配對碼|sk-[\w-]{8,}|data:image/|pxp://|pxd://""",
         RegexOption.IGNORE_CASE,
     )
     private val safeIdentifier = Regex("[A-Za-z0-9_-]{1,96}")
