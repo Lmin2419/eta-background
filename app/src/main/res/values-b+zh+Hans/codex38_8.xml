@@ -1,0 +1,11 @@
+<resources>
+    <string name="doc_legacy">请另存为 DOCX、XLSX、PPTX 或 PDF</string>
+    <string name="doc_encrypted">请解锁后另存为无密码的副本</string>
+    <string name="doc_invalid">文件损坏或格式不符，请重新导出</string>
+    <string name="doc_unsupported">这种文件暂时读不了，请转成 PDF 或纯文本</string>
+    <string name="doc_large">文件太大或解压超限，请拆成 50 MB 以内的小文件</string>
+    <string name="doc_unsafe">这个文件无法安全打开，请重新导出</string>
+    <string name="doc_range">请确认页码、工作表名和单元格范围</string>
+    <string name="doc_unavailable">文件不可用，请重新选择</string>
+    <string name="doc_vision">这一页没有可读文字，请换能看图的模型</string>
+</resources>
