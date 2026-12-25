@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -36,7 +38,9 @@ import kotlin.math.sqrt
 internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier: Modifier = Modifier) {
     val motion = EtaTheme.motion
     val started by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val still = motion.reduceMotion || !started.isAtLeast(Lifecycle.State.STARTED)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val saving = remember(context) { context.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode }
+    val still = motion.reduceMotion || saving || !started.isAtLeast(Lifecycle.State.STARTED)
     val period = motion.voiceColumnNanos
     val collapse = androidx.compose.animation.core.animateFloatAsState(
         if (listening) 0f else 1f, motion.calm(), label = "wave-settle",
@@ -57,18 +61,26 @@ private fun androidx.compose.foundation.layout.BoxScope.WaveBars(listening: Bool
     var now by remember { mutableLongStateOf(0L) }
     LaunchedEffect(still) {
         if (still) return@LaunchedEffect
-        while (isActive) withFrameNanos { time ->
-            if (state[0] == 0L) state[0] = time
-            // 音量和听感差不多是对数关系，开方后小声说话也看得见起伏。
-            val heard = if (hears) sqrt(latestLevel().coerceIn(0f, 1f)) else 0f
-            envelope[0] += (heard - envelope[0]) * if (heard > envelope[0]) 0.35f else 0.12f
-            val columns = (time - state[0]) / period
-            state[1] = maxOf(state[1], columns - history.size)
-            while (state[1] < columns) {
-                state[1]++
-                history[(state[1] % history.size).toInt()] = envelope[0] * jitter(state[1])
+        while (isActive) {
+            if (envelope[0] < .01f && latestLevel() < .02f) {
+                history.fill(0f)
+                state.fill(0L)
+                now = 0L
+                snapshotFlow { latestLevel() }.first { it >= .02f }
             }
-            now = time
+            withFrameNanos { time ->
+                if (state[0] == 0L) state[0] = time
+                // 音量和听感差不多是对数关系，开方后小声说话也看得见起伏。
+                val heard = if (hears && latestLevel() >= .02f) sqrt(latestLevel().coerceIn(0f, 1f)) else 0f
+                envelope[0] += (heard - envelope[0]) * if (heard > envelope[0]) 0.35f else 0.12f
+                val columns = (time - state[0]) / period
+                state[1] = maxOf(state[1], columns - history.size)
+                while (state[1] < columns) {
+                    state[1]++
+                    history[(state[1] % history.size).toInt()] = envelope[0] * jitter(state[1])
+                }
+                now = time
+            }
         }
     }
     Canvas(Modifier.matchParentSize()) {

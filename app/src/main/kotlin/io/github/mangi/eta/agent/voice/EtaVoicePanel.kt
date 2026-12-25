@@ -191,7 +191,7 @@ internal fun EtaVoicePanel(
     val mist = remember { Animatable(if (glowEnabled) motion.voiceFirstLight else 0f) }
     // 光刚落到底部，面板就从里面长出来；没有光可等时马上出来。打字模式也一样，不再等光走完。
     var risen by remember { mutableStateOf(motion.reduceMotion || !glowEnabled) }
-    LaunchedEffect(Unit) { if (!risen) { delay(ASSISTANT_PANEL_RISE_MS); risen = true } }
+    LaunchedEffect(Unit) { if (!risen) { delay(motion.micro.toLong()); risen = true } }
     val contentVisible = recognitionEnabled != null && (risen || entranceComplete)
     val contentReady by rememberUpdatedState(onContentReady)
     val entranceDone by rememberUpdatedState(entranceComplete)
