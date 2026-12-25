@@ -43,6 +43,11 @@ jobs:
           bash etax/tools/ci39/prewarm.sh
           bash etax/tools/ci39/prewarm.sh -Peta.benchmark=true
           bash etax/embed_engine.sh
+      - name: Verify scoped macrobenchmark UTP warm cache
+        if: contains(fromJSON(needs.select.outputs.suites), 'profile')
+        run: |
+          bash etax/tools/ci39/test_prewarm_utp.sh
+          python3 etax/tools/ci39/verify_utp_cache.py
       - name: Compile dependency-bearing debug tasks sequentially
         run: |
           # Keep the known successful Etax compiler memory budget, and avoid
