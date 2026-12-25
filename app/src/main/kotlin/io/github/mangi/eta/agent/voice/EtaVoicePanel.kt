@@ -4,10 +4,8 @@ import io.github.mangi.eta.ui.layout.tabletopInputArea
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -34,6 +32,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -51,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -67,9 +69,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
-import io.github.mangi.eta.ui.components.AgentConversationMessages
+import io.github.mangi.eta.ui.components.ChatMessageItem
+import io.github.mangi.eta.ui.components.EtaThinkingMark
+import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.ThinkingMessageUi
+import io.github.mangi.eta.ui.model.ToolActivityMessageUi
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import io.github.mangi.eta.ui.theme.EtaShapes
+import top.yukonga.miuix.kmp.basic.Text
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility
-import io.github.mangi.eta.ui.components.EtaBrandMark
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.markdown.LocalMarkdownBodyStyle
@@ -101,6 +117,8 @@ internal data class EtaVoiceUiState(
     val messages: List<AgentChatMessageUi> = emptyList(),
     val phase: EtaVoicePhase = EtaVoicePhase.READY,
     val status: EtaVoiceStatus = EtaVoiceStatus.InputRequest,
+    val interruptible: Boolean = false,
+    val interruptHint: Boolean = false,
 )
 
 internal sealed interface EtaVoiceStatus {
@@ -149,7 +167,26 @@ internal fun EtaVoicePanel(
 ) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
-    val recentState = remember(state) { state.copy(messages = recentAssistantRounds(state.messages)) }
+    // 收听结束保留最后一帧的字，原位褪完再把同一轮交给消息区。中途又开口则直接掉头。
+    val transcriptInk = remember { Animatable(if (speech.active) 1f else 0f) }
+    var transcript by remember { mutableStateOf(input) }
+    var listening by remember { mutableStateOf(speech) }
+    LaunchedEffect(speech, input) {
+        if (speech.active) {
+            transcript = input
+            listening = speech
+        }
+    }
+    LaunchedEffect(speech.active) {
+        transcriptInk.animateTo(if (speech.active) 1f else 0f, tween(motion.micro, easing = motion.standard))
+    }
+    val holdingTranscript = !speech.active && transcriptInk.value > 0f && !motion.reduceMotion
+    val recentState = remember(state, holdingTranscript) {
+        val recent = recentAssistantRounds(state.messages)
+        state.copy(messages = if (holdingTranscript && state.status != EtaVoiceStatus.InputRequest) {
+            recent.take(recent.indexOfLast { it is UserMessageUi }.coerceAtLeast(0))
+        } else recent)
+    }
     val keyboard = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
     var composerHeightPx by remember(density) { mutableIntStateOf(with(density) { 160.dp.roundToPx() }) }
@@ -161,19 +198,25 @@ internal fun EtaVoicePanel(
     val mist = remember { Animatable(if (glowEnabled) motion.voiceFirstLight else 0f) }
     // 光刚落到底部，面板就从里面长出来；没有光可等时马上出来。打字模式也一样，不再等光走完。
     var risen by remember { mutableStateOf(motion.reduceMotion || !glowEnabled) }
-    LaunchedEffect(Unit) { if (!risen) { delay(ASSISTANT_PANEL_RISE_MS); risen = true } }
+    LaunchedEffect(Unit) { if (!risen) { delay(motion.micro.toLong()); risen = true } }
     val contentVisible = recognitionEnabled != null && (risen || entranceComplete)
     val contentReady by rememberUpdatedState(onContentReady)
     val entranceDone by rememberUpdatedState(entranceComplete)
     val riseFromPx = with(density) { if (motion.reduceMotion) 0f else 64.dp.toPx() }
     val exitProgress = remember { Animatable(1f) }
     val exitFinished by rememberUpdatedState(onExitFinished)
-    val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
-    val exitOffsetPx = with(density) { (if (motion.reduceMotion) 0.dp else if (handoffRunning) -screenHeight * 0.65f else 40.dp).toPx() }
-    LaunchedEffect(exitRequested) {
+    val handoff = remember { Animatable(0f) }
+    val exitOffsetPx = with(density) { if (motion.reduceMotion || handoffRunning) 0f else 40.dp.toPx() }
+    LaunchedEffect(handoffRunning) {
+        handoff.animateTo(if (handoffRunning) 1f else 0f, tween(motion.medium, easing = motion.standard))
+    }
+    LaunchedEffect(exitRequested, handoffRunning) {
         if (exitRequested) {
             keyboard?.hide()
-            exitProgress.animateTo(0f, tween(if (handoffRunning) motion.long else motion.exitDuration(380), easing = motion.accelerate))
+            // 主会话通知 ready 且铺满屏幕后才交接。早到的 ready 不能把面板截在半路。
+            if (handoffRunning) snapshotFlow { handoff.value }.first { it == 1f }
+            exitProgress.animateTo(0f, tween(if (handoffRunning) motion.micro else motion.exitDuration(motion.long),
+                easing = motion.accelerate))
             exitFinished()
         }
     }
@@ -207,6 +250,15 @@ internal fun EtaVoicePanel(
                     0.70f to fog.copy(alpha = 0.80f * amount),
                     1f to fog.copy(alpha = 0.96f * amount),
                 ))
+                val p = handoff.value
+                // 若新窗口先画好，先遮实它。完全交接前不能看见第二份消息。
+                if (handoffRunning && exitRequested) drawRect(colors.canvas)
+                if (p > 0f) {
+                    val x = (1f - p) * 12.dp.toPx()
+                    val top = (1f - p) * (size.height - panelHeight.intValue + 8.dp.toPx())
+                    drawRoundRect(colors.surfaceRaised, Offset(x, top),
+                        Size(size.width - 2 * x, size.height - top), CornerRadius((1f - p) * EtaShapes.xl.toPx()))
+                }
             },
     ) {
         Box(
@@ -220,7 +272,7 @@ internal fun EtaVoicePanel(
         )
 
         if (glowEnabled) EtaAssistantGlow(
-            active = (speech.active || !entranceComplete || state.phase == EtaVoicePhase.PROCESSING) && !exitRequested,
+            active = (speech.active || !entranceComplete) && !exitRequested && !handoffRunning,
             onEntranceFinished = onEntranceFinished,
             level = speechLevel,
             panelHeight = { panelHeight.intValue },
@@ -234,13 +286,10 @@ internal fun EtaVoicePanel(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = entryAlpha.value
+                    alpha = entryAlpha.value * if (handoffRunning && exitRequested) {
+                        ((exitProgress.value - .9f) * 10f).coerceIn(0f, 1f)
+                    } else 1f
                     translationY = (1f - entryProgress.value) * riseFromPx + (1f - exitProgress.value) * exitOffsetPx
-                    transformOrigin = TransformOrigin(0.5f, 1f)
-                    val grown = if (motion.reduceMotion) 1f else 0.92f + 0.08f * entryProgress.value
-                    val leaving = if (handoffRunning && exitRequested && !motion.reduceMotion) 0.4f + 0.6f * exitProgress.value else 1f
-                    scaleX = grown * leaving
-                    scaleY = grown * leaving
                 },
         ) {
             val imeInsets = WindowInsets.ime
@@ -260,8 +309,9 @@ internal fun EtaVoicePanel(
                 speechLevel = speechLevel,
                 onComposerMeasured = { composerHeightPx = it },
                 onPanelMeasured = { panelHeight.intValue = it },
-                input = input,
-                speech = speech,
+                input = if (holdingTranscript) transcript else input,
+                speech = if (holdingTranscript) listening else speech,
+                transcriptInk = { transcriptInk.value },
                 recognitionEnabled = recognitionEnabled == true,
                 inputFocusRequestKey = inputFocusRequestKey,
                 onInputFocus = onInputFocus,
@@ -273,8 +323,10 @@ internal fun EtaVoicePanel(
                 onKeyboard = onKeyboard,
                 canOpenConversation = canOpenConversation,
                 handoffRunning = handoffRunning,
+                handoffProgress = handoff.value,
                 baseContentHeightPx = assistantBaseHeightPx(
-                    messages = state.messages,
+                    messages = recentState.messages,
+                    fontScale = density.fontScale,
                     maxHeightPx = maxContentHeightPx,
                     density = density.density,
                 ),
@@ -302,6 +354,7 @@ internal fun EtaVoicePanel(
 private fun BoxScope.AssistantPanel(
     state: EtaVoiceUiState,
     speechLevel: () -> Float,
+    transcriptInk: () -> Float,
     onComposerMeasured: (Int) -> Unit,
     onPanelMeasured: (Int) -> Unit,
     input: String,
@@ -317,6 +370,7 @@ private fun BoxScope.AssistantPanel(
     onKeyboard: () -> Unit,
     canOpenConversation: Boolean,
     handoffRunning: Boolean,
+    handoffProgress: Float,
     baseContentHeightPx: Float,
     maxContentHeightPx: Float,
     imeOverlapPx: Int,
@@ -347,7 +401,7 @@ private fun BoxScope.AssistantPanel(
     val dismissThresholdPx = with(density) { 92.dp.toPx() }
     val autoSettleTolerancePx = with(density) { 8.dp.toPx() }
     val overflowTolerancePx = with(density) { 16.dp.toPx() }
-    val minimumContentHeightPx = with(density) { 140.dp.toPx() }.coerceAtMost(maxContentHeightPx)
+    val minimumContentHeightPx = with(density) { 136.dp.toPx() }.coerceAtMost(maxContentHeightPx)
     val dragHandleHeightPx = with(density) { HEADER_HEIGHT.toPx() }
     val contentFitSlackPx = with(density) { 12.dp.toPx() }
     val readingLimit = (maxContentHeightPx * EtaTheme.motion.voiceAutoFraction).coerceAtLeast(baseContentHeightPx)
@@ -356,7 +410,7 @@ private fun BoxScope.AssistantPanel(
     val hasMessages = state.messages.isNotEmpty()
     val latestMessageId = state.messages.lastOrNull()?.id
     val targetHeightPx = if (hasMessages) {
-        if (settledHeightPx <= 0f) baseContentHeightPx
+        if (settledHeightPx <= 0f || (!autoExpandSuppressed && state.phase == EtaVoicePhase.PROCESSING && settledHeightPx < baseContentHeightPx)) baseContentHeightPx
         else settledHeightPx.coerceIn(minimumContentHeightPx, maxContentHeightPx)
     } else {
         0f
@@ -366,20 +420,14 @@ private fun BoxScope.AssistantPanel(
     val animatedHeightPx = height.value
     LaunchedEffect(targetHeightPx, draggedHeightPx == null, settleSequence) {
         if (draggedHeightPx != null) return@LaunchedEffect
-        height.animateTo(targetHeightPx, motion.unfold(targetHeightPx >= height.value))
+        height.animateTo(targetHeightPx, motion.calm())
     }
-    val messageRevealProgress = animateFloatAsState(
-        targetValue = if (hasMessages) 1f else 0f,
-        animationSpec = if (hasMessages) {
-            tween(motion.medium, easing = motion.emphasizedDecelerate)
-        } else {
-            tween(motion.micro, easing = motion.standard)
-        },
-        label = "assistant_message_reveal",
-    )
     val currentAnimatedHeight = rememberUpdatedState(animatedHeightPx)
-    val sheetHeightPx = draggedHeightPx ?: animatedHeightPx
-    val visibleSheetHeightPx = (sheetHeightPx - imeOverlapPx * 0.42f)
+    // 首帧给把手和第一行留足空间，切回全新输入时不保留一个空列表。
+    val sheetHeightPx = if (!hasMessages) 0f else draggedHeightPx ?:
+        animatedHeightPx.coerceAtLeast(if (motion.reduceMotion) targetHeightPx else minimumContentHeightPx)
+    val handoffHeight = sheetHeightPx + (maxContentHeightPx - sheetHeightPx) * handoffProgress
+    val visibleSheetHeightPx = (handoffHeight - imeOverlapPx * 0.42f)
         .coerceAtLeast(if (hasMessages) with(density) { 140.dp.toPx() }.coerceAtMost(sheetHeightPx) else 0f)
         .coerceAtMost(
             (maxContentHeightPx - imeOverlapPx).coerceAtLeast(0f),
@@ -391,9 +439,9 @@ private fun BoxScope.AssistantPanel(
     val sheetTranslationPx = dismissPullPx * 0.28f - (handoffPullPx * 0.36f)
         .coerceAtMost(with(density) { 40.dp.toPx() })
 
-    LaunchedEffect(hasMessages, minimumContentHeightPx, maxContentHeightPx) {
+    LaunchedEffect(hasMessages, minimumContentHeightPx, maxContentHeightPx, baseContentHeightPx) {
         settledHeightPx = if (hasMessages) {
-            if (settledHeightPx <= 0f) baseContentHeightPx
+            if (settledHeightPx <= 0f || (!autoExpandSuppressed && settledHeightPx < baseContentHeightPx)) baseContentHeightPx
             else settledHeightPx.coerceIn(minimumContentHeightPx, maxContentHeightPx)
         } else {
             autoExpandSuppressed = false
@@ -402,7 +450,10 @@ private fun BoxScope.AssistantPanel(
         }
     }
     LaunchedEffect(state.phase, latestMessageId) {
-        if (state.phase == EtaVoicePhase.PROCESSING) fittedReplyId = null
+        if (state.phase == EtaVoicePhase.PROCESSING) {
+            fittedReplyId = null
+            if (!autoExpandSuppressed && state.messages.lastOrNull() is UserMessageUi) settledHeightPx = baseContentHeightPx
+        }
     }
     // 回复中按真实溢出逐级升高；回复结束且全部条目可测量时交给一次性内容拟合。
     LaunchedEffect(hasMessages, state.phase, latestMessageId, keyboardVisible, baseContentHeightPx, maxContentHeightPx, listState) {
@@ -614,42 +665,20 @@ private fun BoxScope.AssistantPanel(
         }
     }
 
-    val messageRevealOffsetPx = with(density) { if (motion.reduceMotion) 0f else 8.dp.toPx() }
-    // 四个状态始终保留同一个表面和输入焦点。听写时居中收拢，开始思考后让出阅读宽度。
     val sheetShape = EtaTheme.shapes.radiusXl
     val colors = EtaTheme.colors
-    val listening = speech.active && !hasMessages
-    val thinking = state.phase == EtaVoicePhase.PROCESSING
-    val margin by animateDpAsState(
-        when {
-            listening -> 20.dp
-            thinking -> 12.dp
-            hasMessages -> 8.dp
-            else -> 14.dp
-        },
-        motion.unfold(!listening), label = "voice_sheet_margin",
-    )
-    val rim by animateColorAsState(
-        when {
-            speech.active -> colors.aurora.rose.copy(alpha = .44f)
-            thinking -> colors.attention.copy(alpha = .32f)
-            else -> colors.outline
-        },
-        tween(motion.attentionWashMillis, easing = motion.standard), label = "voice_sheet_edge",
-    )
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .fillMaxWidth()
+            .widthIn(max = 640.dp).fillMaxWidth()
             .onSizeChanged { onPanelMeasured(it.height) }
             // IME 已由系统逐帧插值；布局阶段直接消费，避免组合阶段旧值或二次动画造成追赶。
             .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
-            .padding(horizontal = margin, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .offset(y = with(density) { sheetTranslationPx.toDp() })
-            .etaElevation(EtaElevation.E3, sheetShape)
+            .etaElevation(if (handoffRunning) EtaElevation.E0 else EtaElevation.E3, sheetShape)
             .clip(sheetShape)
             .background(colors.surfaceRaised)
-            .border(0.75.dp, rim, sheetShape)
             // 点到面板的留白不算点在外面，不能把面板关掉。
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
@@ -657,6 +686,7 @@ private fun BoxScope.AssistantPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(with(density) { visibleSheetHeightPx.toDp() })
+                .graphicsLayer { alpha = if (hasMessages) 1f else 0f }
                 .nestedScroll(nestedScrollConnection),
         ) {
             DragHandle(
@@ -676,26 +706,11 @@ private fun BoxScope.AssistantPanel(
                     )
                 },
             )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .graphicsLayer {
-                        alpha = messageRevealProgress.value
-                        translationY = (1f - messageRevealProgress.value) * messageRevealOffsetPx
-                    },
-            ) {
-                if (hasMessages) {
-                    CompositionLocalProvider(LocalMarkdownBodyStyle provides EtaTheme.type.body) {
-                    AgentConversationMessages(
-                        visibleMessages = state.messages,
-                        scrollState = listState,
-                        isStreaming = state.phase == EtaVoicePhase.PROCESSING,
-                        bottomInset = 8.dp,
-                        keepBottomAnchored = keepBottomAnchored,
-                        onBottomAnchorChanged = { keepBottomAnchored = it },
-                        assistantOverlay = true,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+            if (hasMessages) {
+                VoiceMessages(state, speech.active, listState, onSuggestionClick, Modifier.weight(1f))
+                LaunchedEffect(listState) {
+                    snapshotFlow { listState.isScrollInProgress }.collect { dragging ->
+                        if (!dragging) keepBottomAnchored = !listState.canScrollForward
                     }
                 }
             }
@@ -706,6 +721,7 @@ private fun BoxScope.AssistantPanel(
         AssistantComposer(
             state = state,
             speechLevel = speechLevel,
+            transcriptInk = transcriptInk,
             input = input,
             speech = speech,
             recognitionEnabled = recognitionEnabled,
@@ -729,7 +745,7 @@ private fun BoxScope.AssistantPanel(
 /** 有对话时面板顶上那一行的高度。 */
 private val HEADER_HEIGHT = 48.dp
 
-/** 顶上一行：左边脚印，中间把手，右边打开完整对话。往上拉把手和点右边是同一件事。 */
+/** 顶上一行：中间把手，右边打开完整对话。往上拉把手和点右边是同一件事。 */
 @Composable
 private fun DragHandle(
     handoffReady: Boolean,
@@ -755,16 +771,15 @@ private fun DragHandle(
             .testTag("eta_assistant_drag_handle"),
         contentAlignment = Alignment.Center,
     ) {
-        EtaBrandMark(Modifier.align(Alignment.CenterStart).padding(start = 20.dp).size(22.dp))
         Box(
             modifier = Modifier
                 .size(width = handleWidth, height = 4.dp)
                 .clip(CircleShape)
                 .background(handleColor),
         )
-        EtaIconButton(onOpenConversation, Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), enabled = canOpenConversation) {
+        if (canOpenConversation) EtaIconButton(onOpenConversation, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
             Icon(EtaSymbols.OpenInNew, stringResource(R.string.overlay_open_conversation), Modifier.size(20.dp),
-                tint = if (canOpenConversation) EtaTheme.colors.textSecondary else EtaTheme.colors.textQuiet)
+                tint = EtaTheme.colors.textSecondary)
         }
     }
 }
@@ -781,10 +796,95 @@ private fun measuredConversationHeightPx(listState: LazyListState): Float? {
 
 private fun assistantBaseHeightPx(
     messages: List<AgentChatMessageUi>,
+    fontScale: Float,
     maxHeightPx: Float,
     density: Float,
 ): Float {
     if (messages.isEmpty()) return 0f
-    // 回复增量只改变列表内容，不重新估算浮窗高度，避免与跟底滚动互相追赶。
-    return (312f * density).coerceAtMost(maxHeightPx)
+    // 首句一次让出三行。之后只按列表的实际溢出升高。
+    val base = if (messages.last() is UserMessageUi) 148f else 208f
+    return ((base + (fontScale - 1f).coerceAtLeast(0f) * 176f) * density).coerceAtMost(maxHeightPx)
 }
+
+
+/** 保留消息本身的 Markdown、来源及菜单。过程只在完整对话展开，防止脚印、工具环和胶囊同时动。 */
+@Composable
+private fun VoiceMessages(
+    state: EtaVoiceUiState,
+    listening: Boolean,
+    list: LazyListState,
+    onSuggestionClick: (String) -> Unit,
+    modifier: Modifier,
+) {
+    val rows = remember(state.messages) {
+        state.messages.filterNot { it is ThinkingMessageUi || it is ToolActivityMessageUi }
+    }
+    val answer = rows.lastOrNull() as? AgentMessageUi
+    val playback = LocalSpeechPlayback.current?.state?.collectAsState()?.value
+    // 用户向上读时不拉回，跟底时只补当前视口的溢出。
+    val scrolling by rememberUpdatedState(state.phase == EtaVoicePhase.PROCESSING && answer != null)
+    LaunchedEffect(list) {
+        var following = true
+        snapshotFlow {
+            val info = list.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            val overflow = if (last == null) 0 else last.offset + last.size + info.afterContentPadding - info.viewportEndOffset
+            Triple(list.isScrollInProgress, list.canScrollForward, overflow)
+        }.collect { (dragging, hasNext, over) ->
+            if (dragging) following = !hasNext
+            else if (following && scrolling && hasNext && over > 0) {
+                androidx.compose.runtime.withFrameNanos { }
+                if (!list.isScrollInProgress && list.canScrollForward && scrolling) list.dispatchRawDelta(over.toFloat())
+            }
+        }
+    }
+    val waiting = state.phase == EtaVoicePhase.PROCESSING && answer == null && !listening
+    val working = state.status is EtaVoiceStatus.RunningTool
+    val motion = EtaTheme.motion
+    val ink = remember(answer?.id) { Animatable(if (answer != null && !motion.reduceMotion) 0f else 1f) }
+    LaunchedEffect(answer?.id) {
+        if (ink.value == 0f) {
+            ink.animateTo(1f, tween(motion.micro, delayMillis = motion.micro, easing = motion.standard))
+        }
+    }
+    CompositionLocalProvider(LocalMarkdownBodyStyle provides EtaTheme.type.body) {
+        LazyColumn(
+            state = list, modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
+        ) {
+            items(rows, key = { it.id }) { message ->
+                val part = playback?.sentence?.takeIf { message.id == playback.messageId }
+                if (part != null && message is AgentMessageUi && part.end <= message.content.length &&
+                    message.content.substring(part.start, part.end).trim() == part.text && plainSpeech(message)) {
+                    Text(
+                        buildAnnotatedString {
+                            append(message.content.substring(0, part.start))
+                            withStyle(SpanStyle(background = EtaTheme.colors.brand.copy(alpha = .16f))) {
+                                append(message.content.substring(part.start, part.end))
+                            }
+                            append(message.content.substring(part.end))
+                        },
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = EtaTheme.type.body, color = EtaTheme.colors.textPrimary,
+                    )
+                } else ChatMessageItem(message, onSuggestionClick, {}, {}, false,
+                    modifier = Modifier.graphicsLayer { alpha = if (message === answer) ink.value else 1f },
+                    assistantOverlay = true, showCopyAction = false,
+                    showMessageActions = message === answer, messageActionsEnabled = state.phase != EtaVoicePhase.PROCESSING,
+                )
+            }
+            if (waiting) item {
+                val description = stringResource(R.string.chat_waiting_reply)
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                    if (working) Text(stringResource(R.string.task_visual_running),
+                        style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                    else EtaThinkingMark(Modifier.semantics { contentDescription = description }, size = 20.dp)
+                }
+            }
+        }
+    }
+}
+
+/** 富文本保留它的排版、来源和操作，不用原始 Markdown 覆盖屏幕。 */
+private fun plainSpeech(message: AgentMessageUi): Boolean =
+    message.images.isEmpty() && message.sources.isEmpty() && message.content.none { it in "\n|*`#[]_~<>" }

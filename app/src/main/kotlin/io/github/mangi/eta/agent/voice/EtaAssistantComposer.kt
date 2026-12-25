@@ -2,9 +2,13 @@ package io.github.mangi.eta.agent.voice
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,11 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -39,7 +44,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.ComposerButtonFace
 import io.github.mangi.eta.ui.components.ComposerButtonTone
-import io.github.mangi.eta.ui.components.EtaAnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -87,6 +90,7 @@ internal fun AssistantComposer(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
     speechLevel: () -> Float = { 0f },
+    transcriptInk: () -> Float = { 1f },
 ) {
     val colors = EtaTheme.colors
     val processing = state.phase == EtaVoicePhase.PROCESSING
@@ -95,29 +99,43 @@ internal fun AssistantComposer(
     val action = when {
         speech.phase == EtaSpeechPhase.RECOGNIZING -> ComposerButton.CancelSpeech
         speech.active -> ComposerButton.FinishSpeech
+        state.interruptible -> ComposerButton.Interrupt
         processing -> ComposerButton.StopTask
         canSubmit || !recognitionEnabled -> ComposerButton.Send
         else -> ComposerButton.Speak
     }
     Column(modifier) {
-        if (recognitionEnabled) EtaSpeechFeedback(speech, onDownloadModel, onOpenSpeechSettings)
-        EtaAnimatedVisibility(speech.active) {
-            SpeechTranscript(speech, input, large = state.messages.isEmpty())
+        if (state.interruptHint && state.interruptible) {
+            Text(stringResource(R.string.voice38_interrupt_info), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                style = EtaTheme.type.footnote, color = colors.textSecondary)
         }
+        if (recognitionEnabled) EtaSpeechFeedback(speech, onDownloadModel, onOpenSpeechSettings)
+        if (speech.active) Box(Modifier.graphicsLayer { alpha = transcriptInk() }) { SpeechTranscript(speech, input) }
         Row(
             Modifier.fillMaxWidth()
-                .background(if (colors.isDark) colors.controlFill else colors.surfaceSunken, EtaTheme.shapes.radiusLg)
+                .then(if (speech.active || processing) Modifier else Modifier.background(
+                    if (colors.isDark) colors.controlFill else colors.surfaceSunken, EtaTheme.shapes.radiusLg,
+                ))
                 .padding(4.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            // 话音结束后保持同一个波形，收拢成任务环。文字输入时仍保留已写的草稿。
+            // 任务等待只交给回答位置的小脚印，按钮的位置始终不变。
             val thinking = processing && input.isBlank() && !speech.active
-            if (speech.active || thinking) {
+            if (state.interruptible) {
+                EtaIconButton(onStop) {
+                    Icon(EtaSymbols.Stop, stringResource(R.string.action_stop), Modifier.size(20.dp), tint = colors.textSecondary)
+                }
+                Text(stringResource(R.string.voice38_interrupt), Modifier.weight(1f).align(Alignment.CenterVertically)
+                    .clickable(role = Role.Button) { onMicrophone(false) }
+                    .padding(horizontal = 4.dp, vertical = 14.dp), color = colors.textSecondary, style = EtaTheme.type.subhead)
+            } else if (speech.active || thinking) {
                 if (speech.active) EtaIconButton(onKeyboard) {
                     Icon(EtaSymbols.Keyboard, stringResource(R.string.voice_use_keyboard), Modifier.size(22.dp), tint = colors.textSecondary)
                 }
                 Box(Modifier.weight(1f).height(48.dp).padding(start = 4.dp, end = 10.dp), contentAlignment = Alignment.Center) {
-                    AssistantWaveform(speech.active && speech.phase != EtaSpeechPhase.RECOGNIZING, speechLevel, Modifier.fillMaxWidth().height(28.dp))
+                    if (speech.active) AssistantWaveform(
+                        speech.phase != EtaSpeechPhase.RECOGNIZING, speechLevel, Modifier.fillMaxWidth().height(28.dp),
+                    )
                 }
             } else {
                 AssistantTextField(input, onInputChange, enabled = !processing, inputFocusRequestKey, onInputFocus,
@@ -131,7 +149,7 @@ internal fun AssistantComposer(
                     ComposerButton.FinishSpeech -> { { if (SystemClock.uptimeMillis() - startedAt >= FINISH_GUARD_MS) onFinishSpeech() } }
                     ComposerButton.StopTask -> onStop
                     ComposerButton.Send -> onSubmit
-                    ComposerButton.Speak -> { { onMicrophone(false) } }
+                    ComposerButton.Interrupt, ComposerButton.Speak -> { { onMicrophone(false) } }
                 },
                 onHoldStart = { onMicrophone(true) },
                 onHoldEnd = onFinishSpeech,
@@ -141,28 +159,38 @@ internal fun AssistantComposer(
     }
 }
 
-/** 说话时输入条上面那块：一行小字说明状态，下面是正在认出来的话；太长时停在最后几行。 */
+/** 听写只给完整行，识别中的长句保留末尾。 */
 @Composable
-private fun SpeechTranscript(speech: EtaSpeechState, text: String, large: Boolean) {
+private fun SpeechTranscript(speech: EtaSpeechState, text: String) {
     val colors = EtaTheme.colors
-    val scroll = rememberScrollState()
-    LaunchedEffect(text) { withFrameNanos { }; scroll.scrollTo(scroll.maxValue) }
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = if (large) 8.dp else 4.dp, bottom = if (large) 18.dp else 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(painterResource(R.drawable.ic_eta_mark), null, Modifier.size(18.dp))
-            Text(stringResource(when {
-                speech.phase == EtaSpeechPhase.RECOGNIZING -> R.string.voice_recognizing
-                speech.holdToTalk -> R.string.voice_release_to_send
-                else -> R.string.voice_listening
-            }), Modifier.padding(start = 8.dp), color = colors.textSecondary, style = EtaTheme.type.subhead,
+    val style = EtaTheme.type.title3.copy(lineBreak = LineBreak.Simple)
+    val motion = EtaTheme.motion
+    var displayed by remember { mutableStateOf(text) }
+    LaunchedEffect(text) {
+        // 引擎偶尔先撤销末尾几个字再送修订，保留这半拍，避免整行先收后放。
+        if (displayed.length > text.length && displayed.startsWith(text) && !motion.reduceMotion) {
+            kotlinx.coroutines.delay(motion.micro.toLong())
+        }
+        displayed = text
+    }
+    val limit = if (LocalDensity.current.fontScale > 1.4f) 6 else 5
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+        if (speech.phase == EtaSpeechPhase.RECOGNIZING || speech.holdToTalk) {
+            Text(stringResource(if (speech.holdToTalk) R.string.voice_release_to_send else R.string.voice_recognizing),
+                Modifier.padding(bottom = 8.dp), color = colors.textSecondary, style = EtaTheme.type.footnote,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(
-            text.ifBlank { stringResource(R.string.voice_say_something) },
-            Modifier.fillMaxWidth().padding(top = if (large) 10.dp else 6.dp).heightIn(max = if (large) 128.dp else 80.dp).verticalScroll(scroll),
-            color = if (text.isBlank()) colors.textTertiary else colors.textPrimary,
-            style = if (large) EtaTheme.type.title3 else EtaTheme.type.body,
-        )
+        val measurer = rememberTextMeasurer()
+        val words = displayed.ifBlank { stringResource(R.string.voice_say_something) }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val width = constraints.maxWidth
+            val tail = remember(words, style, width, limit, measurer) {
+                val layout = measurer.measure(words, style, constraints = Constraints(maxWidth = width))
+                if (layout.lineCount <= limit) words else words.substring(layout.getLineStart(layout.lineCount - limit))
+            }
+            Text(tail, Modifier.fillMaxWidth(), color = if (displayed.isBlank()) colors.textTertiary else colors.textPrimary,
+                style = style, maxLines = limit, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -217,6 +245,7 @@ private fun AssistantTextField(
 
 private enum class ComposerButton(val icon: ImageVector, val label: Int) {
     Speak(EtaSymbols.Mic, R.string.voice_tap_to_speak),
+    Interrupt(EtaSymbols.Mic, R.string.voice38_interrupt),
     Send(EtaSymbols.ArrowUpward, R.string.voice_send),
     FinishSpeech(EtaSymbols.ArrowUpward, R.string.voice_finish_speech),
     CancelSpeech(EtaSymbols.Stop, R.string.action_stop),

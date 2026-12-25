@@ -16,6 +16,10 @@ internal class AssistantSpeechForeground(private val service: Service) {
         ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
         AppStrings.get(R.string.voice_i18n_fg_listening, "Eta 正在聆听"),
     )
+    fun duplex() = start(
+        ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        AppStrings.get(R.string.voice_i18n_fg_speaking, "Eta 正在朗读"),
+    )
     fun playback() = start(
         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         AppStrings.get(R.string.voice_i18n_fg_speaking, "Eta 正在朗读"),

@@ -56,6 +56,7 @@ internal class SpeechInputController(
     private var pendingSystemResult: String? = null
     private var job: Job? = null
     private var delivery: Job? = null
+    private var pauseJob: Job? = null
     private var recorder: SpeechRecorder? = null
     private var system: EtaSpeechInput? = null
     private var lease: SpeechAudioLease? = null
@@ -90,9 +91,23 @@ internal class SpeechInputController(
                 lease = SpeechAudioLease(context) { cancel() }.also { it.acquire(playback = false) }
                 val endpointSilenceMs = if (automaticEndpoint && !holdToTalk) config.autoSendSilenceMs else 0
                 autoSubmit = endpointSilenceMs > 0
+                val pause = VoicePause(endpointSilenceMs)
+                if (autoSubmit) pauseJob = scope.launch(Dispatchers.Main.immediate) {
+                    while (generation == session) {
+                        kotlinx.coroutines.delay(50)
+                        val capture = mutableState.value
+                        if (capture.phase == EtaSpeechPhase.IDLE || capture.phase == EtaSpeechPhase.RECOGNIZING) break
+                        if (capture.phase == EtaSpeechPhase.LISTENING) {
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            pause.update(now, capture.level, capture.preview)
+                            if (pause.complete(now)) { finish(); break }
+                        }
+                    }
+                }
+                val serviceSilence = pause.duration("，")
                 refineTranscript = config.refineTranscript
                 if (config.asr == AsrProvider.SYSTEM) {
-                    startSystem(session, endpointSilenceMs, config.systemRecognizer.ifBlank { null })
+                    startSystem(session, serviceSilence, config.systemRecognizer.ifBlank { null })
                     awaitCancellation()
                 } else {
                     val audio = SpeechRecorder()
@@ -128,7 +143,7 @@ internal class SpeechInputController(
                             if (SpeechModelCatalog.asrCapabilities(config.asr).streaming) {
                                 recognizeSpeechStream(config, secrets, audio.frames, begin,
                                     onPreview = { preview -> update { it.copy(preview = preview) } },
-                                    onEndpoint = { audio.finish() }, endpointSilenceMs = endpointSilenceMs)
+                                    onEndpoint = { audio.finish() }, endpointSilenceMs = serviceSilence)
                             } else {
                                 begin()
                                 val wav = withTimeout(65_000) { collectSpeechAudio(audio.frames) }
@@ -266,6 +281,7 @@ internal class SpeechInputController(
 
     fun cancel() {
         generation++
+        pauseJob?.cancel(); pauseJob = null
         finishRequested = false
         autoSubmit = false
         refineTranscript = false

@@ -3,12 +3,9 @@ package io.github.mangi.eta.agent.voice
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import io.github.mangi.eta.ui.components.StatusRing
-import io.github.mangi.eta.ui.model.TaskVisualStatus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -32,23 +31,23 @@ import kotlin.math.sqrt
 
 /**
  * 听写时输入条里的波形：说的话从右边进来、往左走，静音时是一排小圆点。
- * 识别或处理时，波形沿圆周聚拢，交给与灵动岛相同的状态环并停止采样。
+ * 识别时收成一条线，随后消失。
  * 音量一秒只报几次，这里逐帧抹平；只在绘制时读，不引起重组。
  */
 @Composable
 internal fun AssistantWaveform(listening: Boolean, level: () -> Float, modifier: Modifier = Modifier) {
     val motion = EtaTheme.motion
     val started by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val still = motion.reduceMotion || !started.isAtLeast(Lifecycle.State.STARTED)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val saving = remember(context) { context.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode }
+    val still = motion.reduceMotion || saving || !started.isAtLeast(Lifecycle.State.STARTED)
     val period = motion.voiceColumnNanos
-    val collapse = androidx.compose.animation.core.animateFloatAsState(if (listening) 0f else 1f, motion.unfold(!listening), label = "wave-ring")
+    val collapse = androidx.compose.animation.core.animateFloatAsState(
+        if (listening) 0f else 1f, motion.calm(), label = "wave-settle",
+    )
     val folded by remember { androidx.compose.runtime.derivedStateOf { collapse.value >= .999f } }
-    val mixed by remember { androidx.compose.runtime.derivedStateOf { collapse.value >= .8f } }
     Box(modifier, contentAlignment = Alignment.Center) {
         if (!folded) WaveBars(listening, level, still, period) { collapse.value }
-        if (mixed) StatusRing(TaskVisualStatus.Running, Modifier.graphicsLayer {
-            alpha = ((collapse.value - .80f) * 5f).coerceIn(0f, 1f)
-        }, size = 22.dp)
     }
 }
 
@@ -62,18 +61,26 @@ private fun androidx.compose.foundation.layout.BoxScope.WaveBars(listening: Bool
     var now by remember { mutableLongStateOf(0L) }
     LaunchedEffect(still) {
         if (still) return@LaunchedEffect
-        while (isActive) withFrameNanos { time ->
-            if (state[0] == 0L) state[0] = time
-            // 音量和听感差不多是对数关系，开方后小声说话也看得见起伏。
-            val heard = if (hears) sqrt(latestLevel().coerceIn(0f, 1f)) else 0f
-            envelope[0] += (heard - envelope[0]) * if (heard > envelope[0]) 0.35f else 0.12f
-            val columns = (time - state[0]) / period
-            state[1] = maxOf(state[1], columns - history.size)
-            while (state[1] < columns) {
-                state[1]++
-                history[(state[1] % history.size).toInt()] = envelope[0] * jitter(state[1])
+        while (isActive) {
+            if (envelope[0] < .01f && latestLevel() < .02f) {
+                history.fill(0f)
+                state.fill(0L)
+                now = 0L
+                snapshotFlow { latestLevel() }.first { it >= .02f }
             }
-            now = time
+            withFrameNanos { time ->
+                if (state[0] == 0L) state[0] = time
+                // 音量和听感差不多是对数关系，开方后小声说话也看得见起伏。
+                val heard = if (hears && latestLevel() >= .02f) sqrt(latestLevel().coerceIn(0f, 1f)) else 0f
+                envelope[0] += (heard - envelope[0]) * if (heard > envelope[0]) 0.35f else 0.12f
+                val columns = (time - state[0]) / period
+                state[1] = maxOf(state[1], columns - history.size)
+                while (state[1] < columns) {
+                    state[1]++
+                    history[(state[1] % history.size).toInt()] = envelope[0] * jitter(state[1])
+                }
+                now = time
+            }
         }
     }
     Canvas(Modifier.matchParentSize()) {
@@ -96,12 +103,12 @@ private fun androidx.compose.foundation.layout.BoxScope.WaveBars(listening: Bool
             }
             val p = collapse().coerceIn(0f, 1f)
             val height = bar + (size.height - bar) * loud.coerceIn(0f, 1f) * (1f - p)
-            val ring = wavePosition(x, size.width, size.height, p, seconds)
+            val center = wavePosition(x, size.width, size.height, p, seconds)
             // 往左越走越淡，最后两根像消失在边上。
             val age = (x / size.width).coerceIn(0f, 1f)
             drawRoundRect(
                 color = lerp(stops.mid, stops.main, age),
-                topLeft = Offset(ring.x - bar/2, ring.y - height/2),
+                topLeft = Offset(center.x - bar/2, center.y - height/2),
                 size = Size(bar, height),
                 cornerRadius = CornerRadius(bar / 2f),
                 alpha = (1f - ((p - .80f) * 5f).coerceIn(0f, 1f)) * (0.25f + 0.75f * age) * (x / (step * 2)).coerceIn(0f, 1f),
@@ -117,8 +124,6 @@ private fun jitter(column: Long): Float {
 }
 
 internal fun wavePosition(x: Float, width: Float, height: Float, p: Float, seconds: Float): Offset {
-    val theta = (x / width.coerceAtLeast(1f) * 2f * PI).toFloat() + seconds
-    val radius = minOf(width, height) * .37f
-    return Offset(x + (width / 2f + radius * kotlin.math.cos(theta) - x) * p,
-        height / 2f + radius * sin(theta) * p)
+    val close = ((p - .6f) / .4f).coerceIn(0f, 1f)
+    return Offset(x + (width / 2f - x) * close, height / 2f)
 }

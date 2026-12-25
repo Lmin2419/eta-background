@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +26,10 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-internal data class SpeechPlaybackState(val messageId: String? = null, val loading: Boolean = false, val error: String? = null)
+internal data class SpeechPlaybackState(
+    val messageId: String? = null, val loading: Boolean = false, val error: String? = null,
+    val sentence: SpokenSentence? = null,
+)
 
 internal class SpeechPlaybackController(
     private val context: Context,
@@ -47,6 +52,67 @@ internal class SpeechPlaybackController(
 
     fun speak(messageId: String, text: String, settings: SpeechSettings? = null, credentials: SpeechCredentials? = null) {
         stop()
+        start(messageId, text, settings, credentials)
+    }
+
+    private var stream: Channel<SpokenSentence>? = null
+    private var readerJob: Job? = null
+
+    /** 同一轮的增量共用租约、输出和预取队列。停止后旧的订阅不能重启播放。 */
+    inner class Reading internal constructor(
+        private val messageId: String,
+        private val settings: SpeechSettings,
+        private val credentials: SpeechCredentials?,
+        private val finished: () -> Unit,
+    ) {
+        private val splitter = SpokenSentences()
+        private val session = generation
+        private var submitted = false
+
+        // 每次送进来的是同一回答的完整前缀。解析慢于模型时只需处理最新一份。
+        private val updates = Channel<Pair<String, Boolean>>(Channel.CONFLATED)
+
+        init {
+            readerJob = scope.launch(Dispatchers.Main.immediate) {
+                for ((text, final) in updates) {
+                    val sentences = withContext(Dispatchers.Default) { splitter.feed(text, final) }
+                    if (session != generation) break
+                    if (sentences.isNotEmpty() && !submitted) {
+                        submitted = true
+                        val input = Channel<SpokenSentence>(Channel.UNLIMITED)
+                        stream = input
+                        start(messageId, "", settings, credentials, input, finished)
+                    }
+                    for (part in sentences) stream?.trySend(part)
+                    if (final) {
+                        stream?.close()
+                        break
+                    }
+                }
+            }
+        }
+
+        fun update(text: String, final: Boolean) {
+            if (session != generation) return
+            updates.trySend(text to final)
+            if (final) updates.close()
+        }
+
+        fun cancel() { if (session == generation) stop() }
+    }
+
+    fun readAsWritten(
+        messageId: String, settings: SpeechSettings, credentials: SpeechCredentials? = null,
+        finished: () -> Unit = {},
+    ): Reading {
+        stop()
+        return Reading(messageId, settings, credentials, finished)
+    }
+
+    private fun start(
+        messageId: String, text: String, settings: SpeechSettings?, credentials: SpeechCredentials?,
+        incoming: ReceiveChannel<SpokenSentence>? = null, finished: () -> Unit = {},
+    ) {
         val session = generation
         mutableState.value = SpeechPlaybackState(messageId, loading = true)
         job = scope.launch(Dispatchers.Main.immediate) {
@@ -57,8 +123,8 @@ internal class SpeechPlaybackController(
                 val (config, secrets) = if (rawConfig.tts == TtsProvider.BOUND) rawConfig to rawSecrets
                     else SpeechSettingsRepository.resolveDeepSeekFallback(rawConfig, rawSecrets)
                 validateSpeechSettings(config, secrets, synthesis = true)
-                val readable = withContext(Dispatchers.Default) { SpeechText.readable(text) }
-                if (readable.isBlank()) {
+                val readable = if (incoming != null) "" else withContext(Dispatchers.Default) { SpeechText.readable(text) }
+                if (incoming == null && readable.isBlank()) {
                     throw SpeechFailure(
                         SpeechErrorCode.NO_SPEECH,
                         AppStrings.get(R.string.voice_i18n_playback_no_readable_text, "这条消息没有可朗读的正文"),
@@ -73,14 +139,15 @@ internal class SpeechPlaybackController(
                 lease?.requestPlaybackFocus { beforePlayback(); playbackActive = true }
                 val player = createOutput()
                 output = player
-                playChunks(config, secrets, SpeechText.chunks(readable), player) {
-                    scope.launch(Dispatchers.Main.immediate) {
-                        if (session == generation) mutableState.value = SpeechPlaybackState(messageId)
-                    }
+                playChunks(config, secrets, SpeechText.chunks(readable), player, incoming) { part ->
+                    if (session == generation) mutableState.value = SpeechPlaybackState(messageId, sentence = part)
                 }
                 player.finish()
                 withTimeout(180_000) { while (!player.drained()) delay(20) }
-                if (session == generation) stop()
+                if (session == generation) {
+                    stop()
+                    finished()
+                }
             } catch (error: Exception) {
                 if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
                 if (session == generation) {
@@ -109,7 +176,8 @@ internal class SpeechPlaybackController(
         secrets: SpeechCredentials,
         chunks: List<String>,
         player: SpeechAudioOutput,
-        onFirstAudio: () -> Unit,
+        incoming: ReceiveChannel<SpokenSentence>?,
+        onFirstAudio: (SpokenSentence?) -> Unit,
     ) = coroutineScope {
         val queue = Channel<SpeechQueueItem>(Channel.UNLIMITED)
         val ahead = Semaphore(PREFETCH_CHUNKS)
@@ -117,7 +185,17 @@ internal class SpeechPlaybackController(
             try {
                 var streamed = false
                 val stream = streamSynthesize
-                if (stream != null && supportsSpeechSession(config)) {
+                if (incoming != null) {
+                    for (part in incoming) {
+                        queue.send(SpeechQueueItem.Sentence(part))
+                        for (chunk in SpeechText.chunks(part.text)) {
+                            ahead.acquire()
+                            synthesize(config, secrets, chunk) { bytes -> queue.trySend(SpeechQueueItem.Audio(bytes)) }
+                            queue.send(SpeechQueueItem.ChunkEnd)
+                        }
+                    }
+                    streamed = true
+                } else if (stream != null && supportsSpeechSession(config)) {
                     try {
                         ahead.acquire()
                         stream(config, secrets, chunks) { bytes ->
@@ -144,28 +222,50 @@ internal class SpeechPlaybackController(
                 queue.close(error)
             }
         }
+        val marks = Channel<Pair<Long, SpokenSentence>>(Channel.UNLIMITED)
+        if (incoming != null) launch {
+            for ((frame, part) in marks) {
+                withTimeout(180_000) { while (isActive && player.position() < frame) delay(16) }
+                onFirstAudio(part)
+            }
+        }
         withContext(Dispatchers.IO) {
             var announced = false
+            var pending: SpokenSentence? = null
+            var frames = 0L
             val fade = SpeechSegmentFade()
             // 音轨写满时 write 会休眠重试；可中断才能让宿主取消立即结束这里，随后关闭音轨。
             suspend fun play(bytes: ByteArray) {
-                if (bytes.isNotEmpty()) runInterruptible { player.write(bytes) }
+                if (bytes.isEmpty()) return
+                pending?.let { marks.send(frames to it); pending = null }
+                runInterruptible { player.write(bytes) }
+                frames += bytes.size / 2
             }
             for (item in queue) when (item) {
+                is SpeechQueueItem.Sentence -> pending = item.part
                 is SpeechQueueItem.Audio -> {
-                    if (!announced) { announced = true; onFirstAudio() }
+                    if (!announced && incoming == null) {
+                        announced = true
+                        withContext(Dispatchers.Main.immediate) { onFirstAudio(null) }
+                    }
                     play(fade.write(item.bytes))
                 }
                 SpeechQueueItem.ChunkEnd -> {
                     play(fade.end())
+                    if (incoming != null) player.startAvailable()
                     ahead.release()
                 }
             }
+            marks.close()
         }
     }
 
     fun stop() {
         generation++
+        readerJob?.cancel()
+        readerJob = null
+        stream?.cancel()
+        stream = null
         output?.close(); output = null
         job?.cancel(); job = null
         lease?.close(); lease = null
@@ -177,6 +277,7 @@ internal class SpeechPlaybackController(
 
 private sealed interface SpeechQueueItem {
     class Audio(val bytes: ByteArray) : SpeechQueueItem
+    class Sentence(val part: SpokenSentence) : SpeechQueueItem
     data object ChunkEnd : SpeechQueueItem
 }
 
@@ -185,5 +286,7 @@ private const val PREFETCH_CHUNKS = 2
 internal interface SpeechAudioOutput : Closeable {
     fun write(bytes: ByteArray)
     fun finish()
+    fun startAvailable() = Unit
+    fun position(): Long = Long.MAX_VALUE
     fun drained(): Boolean
 }
