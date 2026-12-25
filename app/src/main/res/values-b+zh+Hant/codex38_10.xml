@@ -13,7 +13,7 @@
     <string name="ask_capture">問這張圖</string>
     <string name="ask_capture_hint">問這張圖\n可以在設定裡關閉</string>
     <string name="ask_capture_setting">截圖後顯示「問這張圖」</string>
-    <string name="ask_capture_detail">點了才讀圖，連續略過五次後自動停用。</string>
+    <string name="ask_capture_detail">僅在 PANG 開啟或在背景執行時提示。點了才讀圖，連續略過五次後自動停用。</string>
     <plurals name="ask_files">
         <item quantity="other">%1$d 個分享項目，進入對話後核對</item>
     </plurals>

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.ask
 
+import android.animation.ValueAnimator
 import android.app.KeyguardManager
 import android.content.*
 import android.database.ContentObserver
@@ -15,6 +16,7 @@ import android.widget.TextView
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.core.animation.doOnEnd
 import androidx.core.content.edit
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.MainActivity
@@ -26,12 +28,29 @@ internal fun isRecentShot(folder: String, created: Long, now: Long): Boolean =
     now - created in 0..5 && folder.trimEnd('/').substringAfterLast('/').lowercase() in
         setOf("screenshots", "截屏", "截图", "螢幕截圖")
 
+internal data class ShotHintPose(val alpha: Float, val scale: Float)
+
+internal fun shotHintPose(progress: Float): ShotHintPose {
+    val p = progress.coerceIn(0f, 1f)
+    return ShotHintPose(p, EtaMotion.PressScale + (1f - EtaMotion.PressScale) * p)
+}
+
 /** Scoped to the existing app ViewModel. Observe changes only, never open pixels until the tap. */
 internal class ScreenQuestion(private val context: Context, private val scope: CoroutineScope, private val taskActive: () -> Boolean = { false }) {
     private val prefs = context.getSharedPreferences("screen_question", Context.MODE_PRIVATE)
     private val manager = context.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
     private var pill: TextView? = null
+    private var animation: ValueAnimator? = null
+    private val timeout = Runnable {
+        if (pill?.isClickable != true) return@Runnable
+        dismiss()
+        val count = prefs.getInt("ignored", 0) + 1
+        prefs.edit {
+            putInt("ignored", count)
+            putBoolean("enabled", count < 5 && prefs.getBoolean("enabled", true))
+        }
+    }
     private var last: Uri? = null
     private var epoch = 0
     private val handler = object : ContentObserver(main) {
@@ -60,15 +79,57 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
         context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false &&
         context.getSystemService(PowerManager::class.java)?.isInteractive == true
 
-    private fun dismiss() {
+    private fun TextView.pose(progress: Float) {
+        val pose = shotHintPose(progress)
+        alpha = pose.alpha
+        scaleX = pose.scale
+        scaleY = pose.scale
+    }
+
+    private fun transition(view: TextView, opening: Boolean, animated: Boolean = true) {
+        val old = animation
+        animation = null
+        old?.cancel()
+        fun finish() {
+            if (pill !== view) return
+            if (opening) view.pose(1f) else {
+                pill = null
+                runCatching { manager?.removeViewImmediate(view) }
+            }
+        }
+        val target = if (opening) 1f else 0f
+        if (!animated || !ValueAnimator.areAnimatorsEnabled() || view.alpha == target) {
+            finish()
+            return
+        }
+        val motion = EtaMotion.Default
+        val easing = if (opening) motion.standard else motion.accelerate
+        val next = ValueAnimator.ofFloat(view.alpha, target).apply {
+            duration = (if (opening) motion.short else motion.exitDuration(motion.short)).toLong()
+            setInterpolator { easing.transform(it) }
+            addUpdateListener { view.pose(it.animatedValue as Float) }
+            doOnEnd {
+                if (animation === it) {
+                    animation = null
+                    finish()
+                }
+            }
+        }
+        animation = next
+        next.start()
+    }
+
+    private fun dismiss(animated: Boolean = true) {
         epoch++
-        main.removeCallbacksAndMessages(null)
-        pill?.let { view -> runCatching { manager?.removeViewImmediate(view) } }
-        pill = null
+        main.removeCallbacks(timeout)
+        val view = pill ?: return
+        if (animated && !view.isClickable) return
+        view.isClickable = false
+        transition(view, opening = false, animated = animated)
     }
 
     private fun show(uri: Uri) {
-        dismiss()
+        dismiss(animated = false)
         val wm = manager ?: return
         val scale = context.resources.displayMetrics.density
         fun px(dp: Int) = (dp * scale).toInt()
@@ -82,7 +143,9 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
                 setColor(colors.primaryButton.toArgb())
             }
             setTextColor(colors.onPrimaryButton.toArgb())
+            pose(0f)
             setOnClickListener {
+                if (pill !== it || !it.isClickable) return@setOnClickListener
                 dismiss()
                 if (!eligible()) return@setOnClickListener
                 prefs.edit { putInt("ignored", 0) }
@@ -90,6 +153,8 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
                     context.startActivity(Intent(context, MainActivity::class.java)
                         .setAction(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, uri)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.onFailure {
+                    android.widget.Toast.makeText(context, R.string.ask_unreadable, android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -101,14 +166,8 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
         prefs.edit { putBoolean("hint", true) }
         last = uri
         pill = view
-        main.postDelayed({
-            dismiss()
-            val count = prefs.getInt("ignored", 0) + 1
-            prefs.edit {
-                putInt("ignored", count)
-                putBoolean("enabled", count < 5 && prefs.getBoolean("enabled", true))
-            }
-        }, 5000L)
+        transition(view, opening = true)
+        main.postDelayed(timeout, 5000L)
     }
 
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -124,7 +183,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
             Handler(Looper.getMainLooper()).post {
                 prefs.unregisterOnSharedPreferenceChangeListener(listener)
                 context.contentResolver.unregisterContentObserver(handler)
-                dismiss()
+                dismiss(animated = false)
             }
         }
     }
