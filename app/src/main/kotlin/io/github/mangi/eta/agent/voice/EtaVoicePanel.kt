@@ -70,7 +70,8 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.ChatMessageItem
-import io.github.mangi.eta.ui.components.EtaThinkingMark
+import io.github.mangi.eta.ui.components.EtaPawPair
+import io.github.mangi.eta.ui.components.PawMood
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
@@ -878,7 +879,7 @@ private fun VoiceMessages(
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     if (working) Text(stringResource(R.string.task_visual_running),
                         style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
-                    else EtaThinkingMark(Modifier.semantics { contentDescription = description }, size = 20.dp)
+                    else EtaPawPair(PawMood.Thinking, Modifier.semantics { contentDescription = description }, size = 20.dp)
                 }
             }
         }

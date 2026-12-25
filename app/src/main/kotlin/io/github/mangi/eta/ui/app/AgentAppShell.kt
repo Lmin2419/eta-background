@@ -120,14 +120,18 @@ internal fun AgentAppShell(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var toast by remember { mutableStateOf<String?>(null) }
-    // 外壳只承载首页（对话页的玻璃控件）和终端页（GlassPageTopBar）；两者都不用 Miuix 顶栏和它的折叠滚动行为。
+    // 对话页保留玻璃控件，终端把滚动交给会话和命令输出。
     val backdrop = io.github.mangi.eta.ui.components.trackRenderSource("顶栏(Miuix)", rememberTopBarBackdrop())
     // 对话页唯一的 COUI 背景源：挂在消息区上（AgentChatBody），顶部液态玻璃控件与输入框都从这里采样。
     val chatCouiSource = if (currentRoute is AppRoute.Home && homeTopBar != null && LocalBlurEnabled.current)
         rememberEtaBackdrop(diagnosticName = "chat-page") else null
     io.github.mangi.eta.ui.components.trackRenderSource("对话页(COUI)", chatCouiSource)
     val pageContent: @Composable () -> Unit = {
-        Scaffold(
+        if (currentRoute is AppRoute.Terminal) {
+            io.github.mangi.eta.ui.FixedContentPage(stringResource(R.string.route_terminal), onBack) {
+                content(PaddingValues(0.dp))
+            }
+        } else Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = if (currentRoute is AppRoute.Home) EtaTheme.colors.canvas else MiuixTheme.colorScheme.surface,
             contentWindowInsets = WindowInsets.safeDrawing.only(
@@ -139,11 +143,6 @@ internal fun AgentAppShell(
                         io.github.mangi.eta.ui.components.coui.LocalEtaCouiBackdrop provides chatCouiSource,
                     ) { homeTopBar() }
                 }
-                // 终端页：与对话页、电脑会话页同一套液态玻璃顶部（返回圆钮 + 标题胶囊）。
-                else if (currentRoute is AppRoute.Terminal) io.github.mangi.eta.ui.components.GlassPageTopBar(
-                    title = stringResource(R.string.route_terminal), subtitle = null, onBack = onBack, onTitle = null,
-                    balanceTrailing = true,
-                )
             },
         ) { padding ->
             Box(

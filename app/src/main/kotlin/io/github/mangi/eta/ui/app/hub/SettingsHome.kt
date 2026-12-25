@@ -98,6 +98,8 @@ private fun SettingsHomeRows(state: SettingsHomeState, actions: SettingsHomeActi
         SettingsEntryDivider()
         SettingsEntryRow(stringResource(R.string.hub_bar_title), state.barSummary, EtaSymbols.SplitscreenFilled, EtaHue.Blue, actions.onEditBar)
         SettingsEntryDivider()
+        io.github.mangi.eta.ui.ask.ScreenQuestionPreference()
+        SettingsEntryDivider()
         SettingsEntryRow(stringResource(R.string.onboarding_title), stringResource(R.string.hub_me_onboarding_summary), EtaSymbols.TouchAppFilled, EtaHue.Coral, actions.onOnboarding)
     }
 }

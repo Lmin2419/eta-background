@@ -134,6 +134,10 @@ class SmokeDriver : Instrumentation() {
                 "lossVerify" -> recoverySmoke(host.application, suite)
                 else -> error("unknown suite")
             }
+            if (suite == "pages") {
+                val pdf = io.github.mangi.eta.agent.document.documentSmoke38(targetContext)
+                sendStatus(1, Bundle().apply { putString("document", pdf) })
+            }
             finish(Activity.RESULT_OK, Bundle().apply { putString("result","OK") })
         } catch (e: Throwable) {
             finish(Activity.RESULT_CANCELED, Bundle().apply {

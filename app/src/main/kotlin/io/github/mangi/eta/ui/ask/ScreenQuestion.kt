@@ -26,7 +26,7 @@ internal fun isRecentShot(folder: String, created: Long, now: Long): Boolean =
         setOf("screenshots", "截屏", "截图", "螢幕截圖")
 
 /** Scoped to the existing app ViewModel. Observe changes only, never open pixels until the tap. */
-internal class ScreenQuestion(private val context: Context, private val scope: CoroutineScope) {
+internal class ScreenQuestion(private val context: Context, private val scope: CoroutineScope, private val taskActive: () -> Boolean = { false }) {
     private val prefs = context.getSharedPreferences("screen_question", Context.MODE_PRIVATE)
     private val manager = context.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
@@ -54,7 +54,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
         }
     }
 
-    private fun eligible() = prefs.getBoolean("enabled", true) && prefs.getInt("ignored", 0) < 5 &&
+    private fun eligible() = !taskActive() && prefs.getBoolean("enabled", true) && prefs.getInt("ignored", 0) < 5 &&
         Settings.canDrawOverlays(context) && Environment.isExternalStorageManager() &&
         context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false &&
         context.getSystemService(PowerManager::class.java)?.isInteractive == true

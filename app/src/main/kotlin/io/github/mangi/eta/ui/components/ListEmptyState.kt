@@ -2,7 +2,6 @@ package io.github.mangi.eta.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,29 +48,12 @@ internal fun emptyPose(icon: ImageVector?): EmptyPose = when (icon) {
 
 @Composable
 private fun EmptyFootprints(pose: EmptyPose) {
-    val paw = androidx.compose.runtime.remember { PawPose() }
-    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-        @Composable fun printAt(x: Int, y: Int, angle: Float) {
-            EtaPaw(paw, Modifier.offset(x.dp, y.dp).size(26.dp).rotate(angle))
-        }
-        when (pose) {
-            EmptyPose.Search -> {
-                printAt(-13, 7, -40f)
-                printAt(11, -8, 25f)
-            }
-            EmptyPose.Work -> {
-                printAt(-10, 13, 12f)
-                printAt(10, -13, 20f)
-            }
-            EmptyPose.File -> {
-                printAt(-14, 0, -10f)
-                printAt(14, 0, 10f)
-            }
-            EmptyPose.Connect -> {
-                printAt(-14, 0, 40f)
-                printAt(14, 0, -40f)
-            }
-            EmptyPose.Quiet -> EtaPaw(paw, Modifier.size(36.dp))
-        }
+    val mood = when (pose) {
+        EmptyPose.Search -> PawMood.Thinking
+        EmptyPose.Work -> PawMood.Working
+        EmptyPose.File -> PawMood.Done
+        EmptyPose.Connect -> PawMood.Listening
+        EmptyPose.Quiet -> PawMood.Rest
     }
+    EtaPawPair(mood, size = 56.dp, animate = false)
 }

@@ -606,7 +606,7 @@ internal fun CircleIconButton(icon: ImageVector, description: String, onClick: (
         .clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = io.github.mangi.eta.ui.theme.EtaMotion.PressScale)
-            .then(if (glass) Modifier.background(EtaTheme.colors.surfaceSunken, EtaTheme.shapes.radiusFull)
+            .then(if (glass) Modifier.background(EtaTheme.colors.barButtonFill, EtaTheme.shapes.radiusFull)
                 else Modifier.background(EtaTheme.colors.surfaceRaised, EtaTheme.shapes.radiusFull)
                     .border(0.5.dp, EtaTheme.colors.outline, EtaTheme.shapes.radiusFull)),
             contentAlignment = Alignment.Center) {

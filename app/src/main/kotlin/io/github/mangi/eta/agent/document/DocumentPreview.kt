@@ -142,7 +142,7 @@ private fun DocumentPage(
             val p = progress().coerceIn(0f, 1f)
             if (origin == null || motion.reduceMotion || p >= 1f) drawContent()
             else {
-                val frame = androidx.compose.ui.geometry.lerp(origin, destination, p)
+                val frame = io.github.mangi.eta.ui.navigation.PageGrowth.bounds(origin, destination, p, media = true)
                 mask.reset()
                 mask.addRoundRect(RoundRect(frame, CornerRadius(radius * (1f - p))))
                 clipPath(mask) { this@onDrawWithContent.drawContent() }

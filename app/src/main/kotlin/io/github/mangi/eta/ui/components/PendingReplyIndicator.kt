@@ -86,7 +86,7 @@ internal fun PendingReplyIndicator(
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (ready) EtaThinkingMark(size = 22.dp)
+        if (ready) EtaPawPair(PawMood.Thinking, size = 22.dp)
     }
 }
 

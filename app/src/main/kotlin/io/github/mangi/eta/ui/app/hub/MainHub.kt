@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui.app.hub
 import androidx.compose.foundation.layout.width
 
 import io.github.mangi.eta.ui.components.EtaSymbols
+import io.github.mangi.eta.ui.components.etaBottomFog
 
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -166,7 +167,7 @@ internal fun MainHub(
                 PangTabRail(tabs, tab, onTab, badges, Modifier.align(Alignment.CenterStart).width(80.dp).fillMaxHeight()
                     .statusBarsPadding().navigationBarsPadding())
             } else if (!externalRail && !keyboardVisible) {
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(pageBackground).navigationBarsPadding()
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().etaBottomFog(pageBackground).navigationBarsPadding()
                     .padding(horizontal = 8.dp)) {
                     PangTabBar(tabs, tab, onTab, badges, onEditBar, Modifier.widthIn(max = 480.dp).align(Alignment.Center))
                 }

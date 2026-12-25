@@ -128,6 +128,9 @@ internal class AgentAppState(
         appContext.getString(io.github.mangi.eta.R.string.completion_review_marker) to
             appContext.resources.getQuantityString(io.github.mangi.eta.R.plurals.completion_review_details, failures, failures)
     })
+    internal val hasRunningTaskForCapture: Boolean
+        get() = runStore.hasActiveRuns || homeState.isStreaming
+
     private val runStore = AgentRunStore(scope) { runId, event -> applyRunEvent(runId, event) }
     private val pendingConversationDeletes = mutableSetOf<String>()
     private class DeleteBatch(val ids: MutableSet<String>, val waiting: MutableSet<String>, val onComplete: (Int) -> Unit)

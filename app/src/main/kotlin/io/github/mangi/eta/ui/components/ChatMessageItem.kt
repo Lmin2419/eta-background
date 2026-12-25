@@ -252,8 +252,8 @@ private fun decodeLocalFileBitmap(source: String, maxDimensionPx: Int): ImageBit
  */
 @Composable
 fun AITypingIndicator(modifier: Modifier = Modifier) {
-    // 等首个字时用 PANG 猫头的「思考」呼吸，取代三个跳动的点。
-    EtaThinkingMark(modifier.padding(vertical = 2.dp), size = 20.dp)
+    // 与等待回答共用窗口级循环，避免一屏出现两对同时动的脚印。
+    EtaPawPair(PawMood.Thinking, modifier.padding(vertical = 2.dp), size = 20.dp)
 }
 
 /**
@@ -791,6 +791,7 @@ private fun AgentMessageBlock(
             ),
     ) {
         if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
+        io.github.mangi.eta.agent.document.DocumentAnswerLinks {
         FirstWord(message.content.isBlank() && message.isStreaming) {
             when {
                 streamingState != null && !revealComplete -> {
@@ -823,6 +824,7 @@ private fun AgentMessageBlock(
                     }
                 }
             }
+        }
         }
 
         AnimatedVisibility(

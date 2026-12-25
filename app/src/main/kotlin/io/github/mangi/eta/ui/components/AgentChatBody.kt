@@ -728,6 +728,14 @@ internal fun AgentConversationMessages(
     val previousTimelineEntries = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
     // 电脑会话里子代理结束、定时任务等也会开启新一轮；它们和用户消息一样是轮次分界。
     val turnBoundaryIds = LocalTurnBoundaryIds.current
+    val revisions by androidx.compose.runtime.produceState(
+        initialValue = emptyMap<String, io.github.mangi.eta.ui.artifact.Revisions>(),
+        key1 = pageMessages,
+    ) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            io.github.mangi.eta.ui.artifact.ArtifactHistory.groups(pageMessages)
+        }
+    }
     val rawTimelineEntries = remember(pageMessages) {
         pageMessages.toTimelineEntries(previous = previousTimelineEntries[0])
     }
@@ -1165,47 +1173,51 @@ internal fun AgentConversationMessages(
                 when (entry) {
                     is AgentTimelineEntry.Message -> {
                         val message = entry.message
-                        ChatMessageItem(
-                            message = message,
-                            sentFromComposer = fresh && sent,
-                            completionAnswer = if (message is SystemNoticeMessageUi && message.code == SystemNoticeCode.RunPerformance) {
-                                val answerId = remember(message.detail) {
-                                    runCatching { org.json.JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()
-                                }
-                                messageIndex[answerId]
-                            } else null,
-                            assistantOverlay = assistantOverlay,
-                            retainedStreamingState = (message as? AgentMessageUi)
-                                ?.takeIf { it.isStreaming || streamingMarkdownStates.containsKey(it.id) }
-                                ?.let { agentMessage ->
-                                    streamingMarkdownCache.getOrCreate(agentMessage.id)
-                                },
-                            onSuggestionClick = onSuggestionClick,
-                            onRunTraceClick = onRunTraceClick,
-                            onOpenBrowser = onOpenBrowser,
-                            showBrowserShortcut = message is ToolActivityMessageUi &&
-                                message.toolName == "browser_use" &&
-                                message.id == currentBrowserMessageId,
-                            showCopyAction = message !is AgentMessageUi || message.id == latestAnswerId,
-                            // 停止 / 报错提示只有最新一轮的那条给「重试」，更早的只留复制，和回答一致。
-                            showMessageActions = (if (message is SystemNoticeMessageUi) message.id == latestAnswerId
-                                else message.id in finalResultMessageIds) ||
-                                (message is AgentMessageUi && message.characterEditable) ||
-                                (branchOverride != null && message.id in branchOverride),
-                            messageActionsEnabled = messageActionsEnabled,
-                            showBranchAction = !assistantOverlay && message.id in branchMessageIds,
-                            // 电脑会话和桌面一样：每一轮完成的回复下都有分支按钮，不只最后一条。
-                            showBranchButton = !assistantOverlay && branchOverride != null && message.id in branchOverride,
-                            branchEnabled = if (branchOverride != null) branchActionsEnabled else messageActionsEnabled,
-                            onBranchMessage = onBranchMessage,
-                            isEditing = message.id == editTargetMessageId,
-                            onEditMessage = onEditMessage,
-                            onDeleteMessage = onDeleteMessage,
-                            onRegenerateMessage = onRegenerateMessage,
-                            onSelectReplyCandidate = onSelectReplyCandidate,
-                            onEditGeneratedImage = if (!assistantOverlay) onEditGeneratedImage else null,
-                            modifier = itemModifier,
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            io.github.mangi.eta.ui.artifact.LocalRevisions provides revisions[message.id],
+                        ) {
+                            ChatMessageItem(
+                                message = message,
+                                sentFromComposer = fresh && sent,
+                                completionAnswer = if (message is SystemNoticeMessageUi && message.code == SystemNoticeCode.RunPerformance) {
+                                    val answerId = remember(message.detail) {
+                                        runCatching { org.json.JSONObject(message.detail.orEmpty()).optString("answer_id") }.getOrNull()
+                                    }
+                                    messageIndex[answerId]
+                                } else null,
+                                assistantOverlay = assistantOverlay,
+                                retainedStreamingState = (message as? AgentMessageUi)
+                                    ?.takeIf { it.isStreaming || streamingMarkdownStates.containsKey(it.id) }
+                                    ?.let { agentMessage ->
+                                        streamingMarkdownCache.getOrCreate(agentMessage.id)
+                                    },
+                                onSuggestionClick = onSuggestionClick,
+                                onRunTraceClick = onRunTraceClick,
+                                onOpenBrowser = onOpenBrowser,
+                                showBrowserShortcut = message is ToolActivityMessageUi &&
+                                    message.toolName == "browser_use" &&
+                                    message.id == currentBrowserMessageId,
+                                showCopyAction = message !is AgentMessageUi || message.id == latestAnswerId,
+                                // 停止 / 报错提示只有最新一轮的那条给「重试」，更早的只留复制，和回答一致。
+                                showMessageActions = (if (message is SystemNoticeMessageUi) message.id == latestAnswerId
+                                    else message.id in finalResultMessageIds) ||
+                                    (message is AgentMessageUi && message.characterEditable) ||
+                                    (branchOverride != null && message.id in branchOverride),
+                                messageActionsEnabled = messageActionsEnabled,
+                                showBranchAction = !assistantOverlay && message.id in branchMessageIds,
+                                // 电脑会话和桌面一样：每一轮完成的回复下都有分支按钮，不只最后一条。
+                                showBranchButton = !assistantOverlay && branchOverride != null && message.id in branchOverride,
+                                branchEnabled = if (branchOverride != null) branchActionsEnabled else messageActionsEnabled,
+                                onBranchMessage = onBranchMessage,
+                                isEditing = message.id == editTargetMessageId,
+                                onEditMessage = onEditMessage,
+                                onDeleteMessage = onDeleteMessage,
+                                onRegenerateMessage = onRegenerateMessage,
+                                onSelectReplyCandidate = onSelectReplyCandidate,
+                                onEditGeneratedImage = if (!assistantOverlay) onEditGeneratedImage else null,
+                                modifier = itemModifier,
+                            )
+                        }
                     }
 
                     is AgentTimelineEntry.TurnProcess -> TurnProcessRow(

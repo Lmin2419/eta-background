@@ -2,16 +2,11 @@ package io.github.mangi.eta.ui.components
 
 import io.github.mangi.eta.ui.theme.EtaShapes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.layout.rememberFloatingBottomBarInsets
 import io.github.mangi.eta.ui.theme.EtaElevation
@@ -29,8 +24,6 @@ private val ComposerCardShape = EtaShapes.radiusXl
 internal fun Modifier.composerCard(): Modifier {
     val colors = EtaTheme.colors
     return etaElevation(EtaElevation.E2, ComposerCardShape).clip(ComposerCardShape).background(colors.surfaceRaised)
-        // 深色下 etaElevation 自己就是一根细边，不再叠第二根。
-        .then(if (colors.isDark) Modifier else Modifier.border(0.5.dp, colors.outline, ComposerCardShape))
         .padding(4.dp)
 }
 
@@ -43,26 +36,18 @@ internal fun ChatComposerSurface(
 ) {
     val canvas = EtaTheme.colors.canvas
     Column(
-        modifier.fillMaxWidth().imePadding().drawWithCache {
-            val fade = if (showFade) 24.dp.toPx().coerceAtMost(size.height) else 0f
-            val brush = if (fade > 0f) Brush.verticalGradient(
-                listOf(canvas.copy(alpha = 0f), canvas), startY = 0f, endY = fade,
-            ) else null
-            onDrawBehind {
-                if (brush != null) drawRect(brush, size = Size(size.width, fade))
-                drawRect(canvas, topLeft = Offset(0f, fade), size = Size(size.width, size.height - fade))
-            }
-        },
+        modifier.fillMaxWidth().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (showFade) Spacer(Modifier.height(24.dp))
+        if (showFade) BottomScrollEdge(null, canvas)
         // 屏幕底部圆角较大时把输入胶囊抬离弧线，避免圆角裁掉胶囊两端。
         val bottomInsets = rememberFloatingBottomBarInsets(
             baseInsets = WindowInsets.navigationBars,
             fixedBottomPadding = 8.dp,
         )
         Column(
-            Modifier.widthIn(max = 720.dp).fillMaxWidth().windowInsetsPadding(bottomInsets)
+            Modifier.fillMaxWidth().background(canvas).wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = 720.dp).fillMaxWidth().windowInsetsPadding(bottomInsets)
                 .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
             content = content,
         )

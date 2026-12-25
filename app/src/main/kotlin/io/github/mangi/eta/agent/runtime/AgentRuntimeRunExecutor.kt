@@ -456,6 +456,9 @@ internal class AgentRuntimeRunExecutor(
                 }
             // 项目说明与根目录的 AGENTS.md / CLAUDE.md（28.13）排在定时任务说明之前。
             val extraSystemContext = listOfNotNull(
+                if (scheduledRunContext == null && request.operation == AgentRuntimeWire.OP_CHAT && savings == null)
+                    """需要图表时写 chart 围栏。示例 {"kind":"bar","title":"销售","data":[["周一",3]]}，可选 bar、line、area、share、number。"""
+                else null,
                 projectContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
                 scheduledRunContext?.buildSystemGuidance()?.takeIf { it.isNotBlank() },
             ).joinToString("\n\n")
@@ -534,7 +537,14 @@ internal class AgentRuntimeRunExecutor(
                     )
                 },
             )
+            val documents = conversationId?.takeIf {
+                scheduledRunContext == null && savings == null && request.operation == AgentRuntimeWire.OP_CHAT &&
+                    request.handoff?.source == AgentRuntimeWire.AGENT_UI_HANDOFF_SOURCE
+            }?.let { io.github.mangi.eta.agent.document.DocumentReadTool(appContext, it, request.config.supportsImageInput) }
             val runToolExecutor = AgentModelClient.ToolExecutor { call ->
+                if (call.name == "read_file" && Prefs.isToolEnabled(call.name)) {
+                    documents?.read(call)?.let { return@ToolExecutor it }
+                }
                 if (call.name in ImageGenToolCatalog.names) {
                     if (!Prefs.isToolEnabled(call.name)) {
                         AgentModelClient.ToolResult(
@@ -639,7 +649,11 @@ internal class AgentRuntimeRunExecutor(
                 // 边看边点的用法只告诉主会话（子智能体没有这个工具）。
                 extraSystemContext = if (screenOperator != null) listOf(extraSystemContext, ScreenOperator.GUIDE)
                     .filter { it.isNotBlank() }.joinToString("\n\n") else extraSystemContext,
-                toolFilter = if (savings == null) scheduledToolFilter else { _ -> JSONArray() },
+                toolFilter = when {
+                    savings != null -> { _ -> JSONArray() }
+                    documents != null && Prefs.isToolEnabled("read_file") -> documents::decorate
+                    else -> scheduledToolFilter
+                },
                 subagentsDigestProvider = {
                     SubagentSessionStore.formatCompactionDigest(appContext, browserKey)
                 },
