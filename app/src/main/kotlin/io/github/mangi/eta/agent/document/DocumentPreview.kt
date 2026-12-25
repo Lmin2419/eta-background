@@ -151,13 +151,16 @@ private fun DocumentPage(
     }.graphicsLayer {
         val p = progress().coerceIn(0f, 1f)
         val pulled = ((drag + pull.value) / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        alpha = if (origin == null || motion.reduceMotion) p else (p * 3f).coerceAtMost(1f)
+        // Keep the text behind the paper until the previous card is fully obscured.
+        alpha = if (motion.reduceMotion) 1f else motion.panelAlpha(p)
         if (!motion.reduceMotion) {
             scaleX = (1f - .24f * pulled) * (if (origin == null) .94f + .06f * p else 1f)
             scaleY = scaleX
             translationY = drag + pull.value
         }
-    }.background(colors.canvas).safeDrawingPadding()) {
+    }.background(colors.canvas).graphicsLayer {
+        alpha = motion.panelInk(progress().coerceIn(0f, 1f))
+    }.safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().draggable(dragState, Orientation.Vertical, onDragStopped = {
             if (drag > threshold) close() else {
                 pull.snapTo(drag)
