@@ -648,7 +648,6 @@
   <string name="page_picture_be8da6">图片</string>
   <string name="page_please_grant_eta_root_permissions_in_kernelsu_7b1bc8">请在 KernelSU 中授予 PANG root 权限</string>
   <string name="page_please_grant_eta_root_permissions_in_magisk_298c7d">请在 Magisk 中授予 PANG root 权限</string>
-  <string name="page_processing_dde1db">处理中…</string>
   <string name="page_read_proc_meminfo_and_proc_pressure_focus_on_analyzi_43156d">读取 /proc/meminfo 和 /proc/pressure/，重点分析 PSI（Pressure Stall Information）指标，总结当前内存压力和系统状态</string>
   <string name="page_remove_provider_9f848f">删除提供商</string>
   <string name="page_reset_a0cc65">已重置</string>

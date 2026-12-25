@@ -662,7 +662,6 @@
   <string name="page_picture_be8da6">picture</string>
   <string name="page_please_grant_eta_root_permissions_in_kernelsu_7b1bc8">Please grant PANG root permissions in KernelSU</string>
   <string name="page_please_grant_eta_root_permissions_in_magisk_298c7d">Please grant PANG root permissions in Magisk</string>
-  <string name="page_processing_dde1db">Processing…</string>
   <string name="page_read_proc_meminfo_and_proc_pressure_focus_on_analyzi_43156d">Read /proc/meminfo and /proc/pressure/, focus on analyzing PSI (Pressure Stall Information) indicators, and summarize the current memory pressure and system status</string>
   <string name="page_remove_provider_9f848f">Remove provider</string>
   <string name="page_reset_a0cc65">Reset</string>
