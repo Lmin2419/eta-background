@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -61,6 +62,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -231,16 +234,24 @@ private fun ChatImageViewerOverlay(
     val remoteLoader = LocalRemoteImageLoader.current
     val resolved = remember(request.id) { androidx.compose.runtime.mutableStateMapOf<String, String>() }
     val failed = remember(request.id) { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    var retry by remember(request.id) { mutableIntStateOf(0) }
     fun viewSource(source: String): String = if (source.startsWith(REMOTE_IMAGE_SCHEME)) resolved[source].orEmpty() else source
     if (remoteLoader != null) {
         val page = previewer.activePage
-        LaunchedEffect(request.id, page) {
+        LaunchedEffect(request.id, page, retry) {
             // 当前页和左右各一页，翻页时不再等。
             for (index in listOf(page, page + 1, page - 1)) {
                 val source = request.images.getOrNull(index) ?: continue
                 if (!source.startsWith(REMOTE_IMAGE_SCHEME) || source in resolved) continue
-                val url = runCatching { remoteLoader(source) }.getOrNull()
-                if (url != null) resolved[source] = url else if (index == page) failed[source] = true
+                if (index == page) failed.remove(source)
+                val url = try {
+                    remoteLoader(source)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (!url.isNullOrBlank()) resolved[source] = url else if (index == page) failed[source] = true
             }
         }
     }
@@ -347,13 +358,32 @@ private fun ChatImageViewerOverlay(
 
         val rawSource = request.images.getOrNull(previewer.activePage)
         if (rawSource != null && failed[rawSource] == true && rawSource !in resolved) {
-            Text(
-                text = stringResource(R.string.chat_image_remote_failed),
-                style = MiuixTheme.textStyles.footnote1,
-                color = Color.White.copy(alpha = 0.8f),
+            Column(
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)
                     .graphicsLayer { alpha = progress.value.coerceIn(0f, 1f) },
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_image_remote_failed),
+                    style = MiuixTheme.textStyles.footnote1,
+                    textAlign = TextAlign.Center,
+                    color = Color.White.copy(alpha = 0.8f),
+                )
+                if (remoteLoader != null) {
+                    Box(
+                        Modifier.clip(CircleShape).background(Color.White.copy(alpha = .14f))
+                            .clickable(enabled = targetOpen, role = Role.Button) {
+                                if (request.images.getOrNull(previewer.activePage) == rawSource &&
+                                    failed.remove(rawSource) == true
+                                ) retry++
+                            }.heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.action_retry), style = EtaTypography.body, color = Color.White)
+                    }
+                }
+            }
         }
         val currentSource = rawSource?.let(::viewSource)
         if (!currentSource.isNullOrBlank()) {
