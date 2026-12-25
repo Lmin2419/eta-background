@@ -20,4 +20,12 @@
     <string name="ask_continue">打开草稿</string>
     <string name="ask_unreadable">有分享内容无法读取，请回到原应用重新分享。</string>
     <string name="ask_open_error">暂时无法打开对话，请重试。</string>
+    <string name="resume38_before">点「%1$s」梳理原来的请求，不用重新输入。</string>
+    <string name="resume38_stream">点「%1$s」看看上次写到哪里，还有哪些内容要补。</string>
+    <string name="resume38_tool">点「%1$s」梳理待确认的结果，避免重复操作。</string>
+    <string name="resume38_recorded">点「%1$s」根据已有结果查看下一步。</string>
+    <string name="resume38_saving">如果结尾缺失，点「%1$s」查看还差的内容。</string>
+    <string name="resume38_paused">准备好后点「%1$s」查看暂停时剩下的步骤。</string>
+    <string name="resume38_confirm">点「%1$s」查看待确认事项，仍需你亲自同意。</string>
+    <string name="resume38_phone">点「%1$s」查看后续步骤，避免再次提交。</string>
 </resources>

@@ -1,20 +1,21 @@
 package io.github.mangi.eta.agent.runtime
 
-import androidx.core.content.edit
 import android.content.Context
+import androidx.annotation.StringRes
+import androidx.core.content.edit
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.AgentUnifiedOperationCatalog
 
 /** Reflect durable evidence only. Never restore an input grant or replay a tool call. */
-internal enum class InterruptedStage37(val label: Int) {
-    Before(R.string.refine37_before),
-    Streaming(R.string.refine37_stream),
-    Tool(R.string.refine37_tool),
-    Recorded(R.string.refine37_recorded),
-    Saving(R.string.refine37_saving),
-    Paused(R.string.refine37_paused),
-    Confirm(R.string.refine37_confirm),
-    Phone(R.string.refine37_phone);
+internal enum class InterruptedStage37(@StringRes val label: Int, @StringRes val hint: Int) {
+    Before(R.string.refine37_before, R.string.resume38_before),
+    Streaming(R.string.refine37_stream, R.string.resume38_stream),
+    Tool(R.string.refine37_tool, R.string.resume38_tool),
+    Recorded(R.string.refine37_recorded, R.string.resume38_recorded),
+    Saving(R.string.refine37_saving, R.string.resume38_saving),
+    Paused(R.string.refine37_paused, R.string.resume38_paused),
+    Confirm(R.string.refine37_confirm, R.string.resume38_confirm),
+    Phone(R.string.refine37_phone, R.string.resume38_phone);
 
     companion object {
         private const val PAUSES = "eta_interrupted_pauses"
@@ -30,8 +31,12 @@ internal enum class InterruptedStage37(val label: Int) {
 
         fun describe(context: Context, runId: String, events: List<AgentEvent>, reason: String?): String {
             val paused = context.getSharedPreferences(PAUSES, Context.MODE_PRIVATE).getBoolean(runId, false)
-            val status = context.getString(at(events, paused).label)
-            return ProcessExitReasons.text(reason)?.let { status + "\n" + context.getString(it) } ?: status
+            val stage = at(events, paused)
+            return buildString {
+                appendLine(context.getString(stage.label))
+                ProcessExitReasons.text(reason)?.let { appendLine(context.getString(it)) }
+                append(context.getString(stage.hint, context.getString(R.string.refine37_continue)))
+            }
         }
 
         fun at(events: List<AgentEvent>, paused: Boolean): InterruptedStage37 {

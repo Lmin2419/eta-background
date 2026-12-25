@@ -21,4 +21,12 @@
     <string name="ask_continue">Open draft</string>
     <string name="ask_unreadable">Some shared items could not be opened. Share them again from the original app.</string>
     <string name="ask_open_error">Could not open this conversation. Try again.</string>
+    <string name="resume38_before">Tap “%1$s” to review the original request without retyping it.</string>
+    <string name="resume38_stream">Tap “%1$s” to see what remains after the last saved line.</string>
+    <string name="resume38_tool">Tap “%1$s” to review the result before trying the operation again.</string>
+    <string name="resume38_recorded">Tap “%1$s” to plan the next steps using the recorded result.</string>
+    <string name="resume38_saving">If the ending is missing, tap “%1$s” to review what is left.</string>
+    <string name="resume38_paused">When ready, tap “%1$s” to review the steps left at the pause.</string>
+    <string name="resume38_confirm">Tap “%1$s” to review the request. You still need to approve it yourself.</string>
+    <string name="resume38_phone">Tap “%1$s” to review the remaining steps. Avoid submitting twice.</string>
 </resources>
