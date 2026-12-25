@@ -8,7 +8,6 @@ import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaCrossfade as Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -203,7 +202,7 @@ private fun BrowserRefreshButton(
     val description = stringResource(if (loading) R.string.browser_stop_loading else R.string.browser_refresh)
     val tint by animateColorAsState(
         targetValue = if (enabled) MiuixTheme.colorScheme.onSurface else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
-        animationSpec = tween(uiMotion.short, easing = uiMotion.standard),
+        animationSpec = uiMotion.inkIn(),
         label = "browser_refresh_tint",
     )
     IconButton(
@@ -214,7 +213,7 @@ private fun BrowserRefreshButton(
         // 只交叉淡化图标，点击区域和地址框宽度不参与加载状态切换。
         Crossfade(
             targetState = loading,
-            animationSpec = tween(uiMotion.short, easing = uiMotion.standard),
+            animationSpec = uiMotion.inkIn(),
             modifier = Modifier.size(20.dp),
             label = "browser_refresh_icon",
         ) { isLoading ->

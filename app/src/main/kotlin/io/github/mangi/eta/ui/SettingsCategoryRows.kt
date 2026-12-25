@@ -64,13 +64,13 @@ internal fun SettingsCategoryCard(categories: List<SettingsCategory>, permission
                     verticalAlignment = Alignment.CenterVertically) {
                     EtaHueTile(category.icon, category.hue, size = 32.dp)
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).then(if (stack) Modifier else Modifier.alignByBaseline())) {
                         Text(title, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (stack) Text(value, style = EtaTheme.type.footnote, color = valueColor,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (!stack) Text(value, Modifier.padding(start = 8.dp).widthIn(max = limit),
+                    if (!stack) Text(value, Modifier.alignByBaseline().padding(start = 8.dp).widthIn(max = limit),
                         style = EtaTheme.type.footnote, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }

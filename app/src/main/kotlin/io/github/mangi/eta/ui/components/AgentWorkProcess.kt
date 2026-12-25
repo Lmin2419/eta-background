@@ -108,8 +108,8 @@ internal fun AgentWorkProcess(
         AnimatedVisibility(
             visible = bodyVisible,
             // 先让出高度，内容晚 60ms 再淡入，展开时不会和高度变化挤在一起。
-            enter = fadeIn(tween(uiMotion.short, delayMillis = 60, easing = uiMotion.standard)) + expandVertically(uiMotion.calm()),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(uiMotion.calm()),
+            enter = fadeIn(tween(uiMotion.short, delayMillis = uiMotion.taskInkDelay, easing = uiMotion.standard)) + expandVertically(uiMotion.calm()),
+            exit = fadeOut(uiMotion.contentOut()) + shrinkVertically(uiMotion.calm()),
         ) {
             Column(modifier = Modifier.padding(bottom = 6.dp)) {
                 steps.forEachIndexed { index, step ->

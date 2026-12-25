@@ -146,7 +146,7 @@ internal fun rememberEtaOverlayProgress(show: Boolean): Pair<Boolean, Animatable
             visible = true
             progress.animateTo(1f, if (motion.reduceMotion) tween(motion.short) else motion.follow())
         } else if (visible) {
-            progress.animateTo(0f, tween(motion.exitDuration(motion.short), easing = motion.accelerate))
+            progress.animateTo(0f, motion.contentOut(motion.short))
             visible = false
         }
     }

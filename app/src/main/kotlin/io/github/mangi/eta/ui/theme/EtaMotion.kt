@@ -5,6 +5,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -32,6 +34,17 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
     fun returnGesture(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
         if (reduceMotion) androidx.compose.animation.core.snap()
         else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = FollowStiffness, visibilityThreshold = .001f)
+
+    /** 文字交接沿用短淡入。减少动效时取消等待，仍保留低干扰的淡化。 */
+    fun <T> inkIn(): TweenSpec<T> = tween(short, easing = standard)
+    fun <T> contentIn(): TweenSpec<T> = tween(medium, easing = emphasizedDecelerate)
+    fun <T> contentOut(entry: Int = medium): TweenSpec<T> = tween(exitDuration(entry), easing = accelerate)
+    val scrollPressDelay get() = 60L
+    val taskInkDelay get() = if (reduceMotion) 0 else 60
+    val dockInkDelay get() = if (reduceMotion) 0 else 45
+    val browserScan get() = duration(680)
+    fun browserTouch(held: Boolean) = duration(if (held) 580 else 420)
+    fun browserTrail(millis: Int) = duration(millis.coerceIn(220, 900))
 
     val micro: Int get() = duration(100)
     val short: Int get() = duration(180)

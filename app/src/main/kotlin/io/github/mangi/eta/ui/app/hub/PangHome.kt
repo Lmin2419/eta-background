@@ -185,7 +185,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
                 state = draft,
                 modifier = Modifier.fillMaxWidth().testTag("home-composer-field").then(keys),
                 textStyle = EtaTheme.type.body.copy(color = colors.textPrimary),
-                cursorBrush = SolidColor(colors.textPrimary),
+                cursorBrush = SolidColor(EtaTheme.colors.accent),
                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 onKeyboardAction = { submit() },

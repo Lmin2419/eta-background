@@ -280,7 +280,7 @@ internal fun TerminalScrollToBottomButton(
     val motion = EtaTheme.motion
     val alpha = transition.animateFloat(
         transitionSpec = {
-            if (targetState) tween(motion.short, easing = motion.standard) else tween(motion.micro, easing = motion.accelerate)
+            if (targetState) motion.inkIn() else tween(motion.micro, easing = motion.accelerate)
         },
         label = "terminalScrollToBottomAlpha",
     ) { visible -> if (visible) 1f else 0f }

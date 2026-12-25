@@ -633,11 +633,11 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                         val current = grid
                         val headerHeight = current.rowHeights.firstOrNull() ?: return@drawBehind
                         drawRect(headerColor, size = Size(size.width, headerHeight.toFloat()))
-                        val stroke = 0.5.dp.toPx()
+                        val stroke = 0.5.dp.roundToPx().coerceAtLeast(1).toFloat()
                         var y = 0f
                         current.rowHeights.dropLast(1).forEach { height ->
                             y += height
-                            drawLine(lineColor, Offset(0f, y), Offset(size.width, y), stroke)
+                            drawRect(lineColor, Offset(0f, y - stroke), Size(size.width, stroke))
                         }
                     },
                 content = {
@@ -656,10 +656,12 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                                 drawRect(if (rowIndex == 0) headerColor else background,
                                     topLeft = Offset(0f, top), size = Size(size.width, height))
                                 if (rowIndex < rows.lastIndex) {
-                                    drawLine(lineColor, Offset(0f, top + height), Offset(size.width, top + height), .5.dp.toPx())
+                                    val stroke = .5.dp.roundToPx().coerceAtLeast(1).toFloat()
+                                    drawRect(lineColor, Offset(0f, top + height - stroke), Size(size.width, stroke))
                                 }
                                 if (scroll.canScrollBackward) {
-                                    drawLine(fixedEdge, Offset(size.width, top), Offset(size.width, top + height), 1.dp.toPx())
+                                    val edge = 1.dp.roundToPx().coerceAtLeast(1).toFloat()
+                                    drawRect(fixedEdge, Offset(size.width - edge, top), Size(edge, height))
                                 }
                             }
                             MarkdownText(

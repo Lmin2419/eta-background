@@ -63,7 +63,11 @@ internal fun rememberMarkdownStyle(tone: MarkdownTone): MarkdownStyle {
     return remember(tone, colors, type, bodyOverride) {
         val answer = tone == MarkdownTone.Answer
         val textColor = if (answer) colors.textPrimary else colors.textSecondary
-        val body = (if (answer) bodyOverride ?: type.body else type.subhead.copy(lineHeight = THINKING_LINE_HEIGHT_SP.sp)).copy(color = textColor)
+        val body = (if (answer) bodyOverride ?: type.body else type.subhead.copy(lineHeight = THINKING_LINE_HEIGHT_SP.sp)).copy(
+            color = textColor,
+            lineBreak = if (answer) androidx.compose.ui.text.style.LineBreak.Paragraph
+                else androidx.compose.ui.text.style.LineBreak.Simple,
+        )
         MarkdownStyle(
             tone = tone, body = body,
             headings = if (answer) listOf(type.title1.copy(fontWeight = FontWeight.SemiBold), type.markdownH1, type.markdownH3, body.copy(fontWeight = FontWeight.Medium))

@@ -239,7 +239,7 @@ internal fun EtaVoicePanel(
     LaunchedEffect(contentVisible, exitRequested) {
         if (!contentVisible || exitRequested) return@LaunchedEffect
         coroutineScope {
-            launch { entryAlpha.animateTo(1f, tween(motion.short, easing = motion.standard)) }
+            launch { entryAlpha.animateTo(1f, motion.inkIn()) }
             launch { entryProgress.animateTo(1f, motion.unfold()) }
         }
         // 焦点会主动唤起 IME；必须等面板停稳、光也走完，不能在还在动时交出输入焦点。

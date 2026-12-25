@@ -790,7 +790,7 @@ private fun ModelListItem(
         } else {
             Color.Transparent
         },
-        animationSpec = tween(uiMotion.short, easing = uiMotion.standard),
+        animationSpec = uiMotion.inkIn(),
         label = "model_row_tint",
     )
     Row(

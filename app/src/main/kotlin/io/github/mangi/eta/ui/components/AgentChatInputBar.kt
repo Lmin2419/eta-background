@@ -19,7 +19,6 @@ import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
@@ -351,8 +350,8 @@ internal fun AgentChatInputBar(
         if (recognitionEnabled) SpeechInputFeedback(dictation, holdCancelling = holdCancelling)
         AnimatedVisibility(
             visible = queuedMessages.isNotEmpty(),
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
+            enter = fadeIn(uiMotion.inkIn()),
+            exit = fadeOut(uiMotion.contentOut()) + shrinkVertically(uiMotion.contentOut()),
         ) {
             AgentChatQueueStrip(
                 queuedMessages = queuedMessages,
@@ -365,8 +364,8 @@ internal fun AgentChatInputBar(
         }
         AnimatedVisibility(
             visible = isEditingMessage,
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
+            enter = fadeIn(uiMotion.inkIn()),
+            exit = fadeOut(uiMotion.contentOut()) + shrinkVertically(uiMotion.contentOut()),
         ) {
             Text(
                 text = if (preserveFollowingMessages) {
@@ -452,7 +451,7 @@ internal fun AgentChatInputBar(
                         .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }.then(keys),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = androidx.compose.ui.text.input.KeyboardType.Text),
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(EtaTheme.colors.textPrimary),
+                    cursorBrush = SolidColor(EtaTheme.colors.accent),
                     lineLimits = TextFieldLineLimits.MultiLine(
                         minHeightInLines = 1,
                         maxHeightInLines = inputMaxLines,
@@ -567,8 +566,8 @@ private fun ComposerStripVisibility(visible: Boolean, content: @Composable () ->
     val motion = EtaTheme.motion
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(motion.short, easing = motion.standard)),
-        exit = fadeOut(tween(motion.exitDuration(260), easing = motion.accelerate)) + shrinkVertically(tween(motion.exitDuration(260), easing = motion.accelerate)),
+        enter = fadeIn(motion.inkIn()),
+        exit = fadeOut(motion.contentOut()) + shrinkVertically(motion.contentOut()),
     ) { content() }
 }
 

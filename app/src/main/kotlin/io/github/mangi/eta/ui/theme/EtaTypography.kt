@@ -5,6 +5,9 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.LineBreak
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.EtaMonospace
 
@@ -21,7 +24,15 @@ val EtaSerif: FontFamily = FontFamily(
 /** System typography shared by Compose, Markdown and the home screen widget (design §19.1). */
 object EtaTypography {
     private fun style(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) =
-        TextStyle(fontFamily = FontFamily.Default, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight)
+        TextStyle(
+            fontFamily = FontFamily.Default, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight,
+            letterSpacing = when {
+                size >= 30 -> (-.025).em
+                size >= 22 -> (-.015).em
+                else -> TextUnit.Unspecified
+            },
+            lineBreak = if (size >= 20) LineBreak.Heading else LineBreak.Unspecified,
+        )
 
     // 34 号第 5 节：大标题从 34 粗体改成 30 半粗，中文粗体在屏幕上太重。
     val largeTitle = style(30, 38, FontWeight.SemiBold)
@@ -29,7 +40,7 @@ object EtaTypography {
     val title2 = style(22, 28, FontWeight.Bold)
     val title3 = style(20, 25, FontWeight.SemiBold)
     val display = style(44, 50, FontWeight.Bold)
-    val headline = style(17, 22, FontWeight.SemiBold)
+    val headline = style(17, 22, FontWeight.SemiBold).copy(lineBreak = LineBreak.Heading)
     val topBarTitle = headline
     val dialogTitle = headline
     val body = style(17, 26)
@@ -43,9 +54,9 @@ object EtaTypography {
     val micro = style(11, 13)
     val mono = style(13, 20).copy(fontFamily = EtaMonospace)
     /** 首页问候（「下午好」）：衬线 26 常规。 */
-    val greeting = TextStyle(fontFamily = EtaSerif, fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal)
+    val greeting = TextStyle(fontFamily = EtaSerif, fontSize = 26.sp, lineHeight = 34.sp, letterSpacing = (-.015).em, lineBreak = LineBreak.Heading, fontWeight = FontWeight.Normal)
     /** 侧栏顶部的品牌字「PANG」：衬线 28 中粗。 */
-    val brandTitle = TextStyle(fontFamily = EtaSerif, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium)
+    val brandTitle = TextStyle(fontFamily = EtaSerif, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-.015).em, fontWeight = FontWeight.Medium)
     val markdownH1 = title2
     val markdownH2 = title3
     val markdownH3 = headline

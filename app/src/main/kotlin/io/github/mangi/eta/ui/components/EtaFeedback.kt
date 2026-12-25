@@ -4,7 +4,7 @@ import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -129,15 +129,21 @@ internal fun Modifier.etaTouchScale(pressedScale: Float = 0.98f): Modifier = com
         if (down) tween(motion.micro, easing = motion.standard) else motion.pop(),
         label = "touchScale",
     )
-    graphicsLayer { scaleX = scale; scaleY = scale }.pointerInput(Unit) {
-        kotlinx.coroutines.coroutineScope {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                val job = launch { kotlinx.coroutines.delay(80); pressed = true }
-                waitForUpOrCancellation()
-                job.cancel()
-                pressed = false
+    val wash = EtaTheme.colors.pressed
+    graphicsLayer { scaleX = scale; scaleY = scale }
+        .drawBehind { if (pressed) drawRect(wash) }
+        .pointerInput(motion.scrollPressDelay) {
+            kotlinx.coroutines.coroutineScope {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val job = launch { kotlinx.coroutines.delay(motion.scrollPressDelay); pressed = true }
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        job.cancel()
+                        pressed = false
+                    }
+                }
             }
         }
-    }
 }

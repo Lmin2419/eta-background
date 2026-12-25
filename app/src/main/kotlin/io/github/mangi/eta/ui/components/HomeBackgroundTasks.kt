@@ -103,7 +103,7 @@ internal fun HomeTaskCapsule(currentConversationId: String?, onTasks: () -> Unit
     EtaAnimatedVisibility(
         visible = running.isNotEmpty(),
         enter = androidx.compose.animation.expandVertically(tween(uiMotion.medium, easing = EtaTheme.motion.emphasizedDecelerate)) +
-            fadeIn(tween(uiMotion.short, delayMillis = 60)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
+            fadeIn(tween(uiMotion.short, delayMillis = uiMotion.taskInkDelay)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
         exit = fadeOut(tween(uiMotion.micro)) + androidx.compose.animation.shrinkVertically(tween(uiMotion.short, easing = EtaTheme.motion.accelerate)),
         label = "taskCapsule",
     ) {
@@ -254,7 +254,7 @@ internal fun DoneNoticeCapsule(notice: DoneNoticeItem?, onOpen: (DoneNoticeItem)
     EtaAnimatedVisibility(
         visible = notice != null,
         enter = androidx.compose.animation.expandVertically(tween(uiMotion.medium, easing = EtaTheme.motion.emphasizedDecelerate)) +
-            fadeIn(tween(uiMotion.short, delayMillis = 60)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
+            fadeIn(tween(uiMotion.short, delayMillis = uiMotion.taskInkDelay)) + androidx.compose.animation.scaleIn(initialScale = 0.9f),
         exit = fadeOut(tween(uiMotion.micro)) + androidx.compose.animation.shrinkVertically(tween(uiMotion.short, easing = EtaTheme.motion.accelerate)),
         label = "doneNotice",
     ) {

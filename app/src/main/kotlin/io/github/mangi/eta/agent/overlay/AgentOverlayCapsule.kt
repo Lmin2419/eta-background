@@ -3,7 +3,6 @@ package io.github.mangi.eta.agent.overlay
 import io.github.mangi.eta.ui.theme.EtaShapes
 import android.content.res.Resources
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -190,10 +189,10 @@ internal fun AgentOverlayCapsule(
     val motion = EtaTheme.motion
     val clearance by animateFloatAsState(
         targetValue = if (yielded || (fullscreen && island == null)) 1f else 0f,
-        animationSpec = if (motion.reduceMotion) tween(motion.short, easing = motion.standard) else if (yielded) {
-            tween(motion.exitDuration(260), easing = motion.accelerate)
+        animationSpec = if (motion.reduceMotion) motion.inkIn() else if (yielded) {
+            motion.contentOut()
         } else {
-            spring(dampingRatio = motion.dampingRatio, stiffness = motion.stiffness)
+            motion.follow()
         },
         label = "capsule_clearance",
     )
@@ -465,7 +464,7 @@ private fun PlanSteps(current: Int, total: Int) {
 private fun ThoughtLine(thought: String, modifier: Modifier = Modifier) {
     val motion = EtaTheme.motion
     val shown = thought.isNotBlank()
-    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(motion.short, easing = motion.standard), label = "thought_alpha")
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, motion.inkIn(), label = "thought_alpha")
     var lastThought by remember { mutableStateOf("") }
     if (shown) lastThought = thought
     if (lastThought.isEmpty()) return

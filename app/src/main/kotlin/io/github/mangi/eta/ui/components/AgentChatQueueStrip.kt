@@ -156,8 +156,8 @@ internal fun AgentChatQueueStrip(
 
         AnimatedVisibility(
             visible = expanded && hasMultiple,
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + expandVertically(tween(uiMotion.short, easing = uiMotion.standard)),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + shrinkVertically(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)),
+            enter = fadeIn(uiMotion.inkIn()) + expandVertically(uiMotion.inkIn()),
+            exit = fadeOut(uiMotion.contentOut()) + shrinkVertically(uiMotion.contentOut()),
         ) {
             Column(
                 modifier = Modifier

@@ -434,14 +434,14 @@ internal fun DesktopChatScreen(
             val matches = if (slash != null) commands.filter { it.name.startsWith(slash) }.take(6) else emptyList()
             AnimatedVisibility(
                 visible = matches.isNotEmpty(),
-                enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(tween(EtaTheme.motion.medium, easing = EtaTheme.motion.emphasizedDecelerate)),
+                enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(EtaTheme.motion.contentIn()),
                 exit = fadeOut(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.short))) + shrinkVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium))),
             ) {
                 DesktopCommandSuggestions(matches) { command -> setInput("/${command.name} ") }
             }
             AnimatedVisibility(
                 visible = (state.running || state.subagentsRunning > 0) && !readOnly,
-                enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(tween(EtaTheme.motion.medium, easing = EtaTheme.motion.emphasizedDecelerate)),
+                enter = fadeIn(tween(EtaTheme.motion.short)) + expandVertically(EtaTheme.motion.contentIn()),
                 exit = fadeOut(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.short))) + shrinkVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium))),
             ) {
                 DesktopRunStrip(runningForMs, onStop = { run { DesktopBridge.cancel(sessionId) } }, onDetails = { showSettings = true },

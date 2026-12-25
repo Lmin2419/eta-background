@@ -10,7 +10,6 @@ import io.github.mangi.eta.ui.components.EtaButtonKind
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.EtaIconButton
 
-import io.github.mangi.eta.ui.theme.EtaMotion
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -20,7 +19,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -353,7 +351,7 @@ internal fun AgentResultCard(
         visible = false
         // 等退场动画结束再移除窗口，避免卡片被瞬间抽走。
         scope.launch {
-            delay(motion.exitDuration(380).toLong())
+            delay(motion.exitDuration(motion.long).toLong())
             onClose()
         }
     }
@@ -377,7 +375,7 @@ internal fun AgentResultCard(
     }
     val settledOffset by animateFloatAsState(
         targetValue = dragOffset,
-        animationSpec = if (motion.reduceMotion) androidx.compose.animation.core.snap() else spring(motion.dampingRatio, motion.stiffness),
+        animationSpec = motion.follow(),
         label = "result_drag",
     )
     val dismissThreshold = with(density) { 96.dp.toPx() }
@@ -390,9 +388,9 @@ internal fun AgentResultCard(
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = slideInVertically(spring(EtaMotion.Default.dampingRatio, EtaMotion.Default.stiffness)) { it } +
-                fadeIn(tween(EtaMotion.Default.short, easing = EtaMotion.Default.standard)),
-            exit = slideOutVertically(tween(motion.exitDuration(380), easing = motion.accelerate)) { it } + fadeOut(tween(motion.exitDuration(380), easing = motion.accelerate)),
+            enter = slideInVertically(motion.follow()) { it } +
+                fadeIn(motion.inkIn()),
+            exit = slideOutVertically(motion.contentOut(motion.long)) { it } + fadeOut(motion.contentOut(motion.long)),
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             Column(

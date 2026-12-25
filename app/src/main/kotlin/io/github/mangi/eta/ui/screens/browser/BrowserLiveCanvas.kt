@@ -16,7 +16,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -531,7 +530,7 @@ private fun BrowserPageTrajectoryOverlay(
                     rippleProgress.animateTo(
                         targetValue = 1f,
                         animationSpec = tween(
-                            durationMillis = if (effect.longPress) 580 else 420,
+                            durationMillis = uiMotion.browserTouch(effect.longPress),
                             easing = FastOutSlowInEasing,
                         ),
                     )
@@ -548,7 +547,7 @@ private fun BrowserPageTrajectoryOverlay(
                     swipeProgress.animateTo(
                         targetValue = 1f,
                         animationSpec = tween(
-                            durationMillis = effect.durationMs.coerceIn(220, 900),
+                            durationMillis = uiMotion.browserTrail(effect.durationMs),
                             easing = LinearEasing,
                         ),
                     )
@@ -756,7 +755,7 @@ private fun BrowserViewportChromeOverlay(
         }
         if (effect is BrowserLiveVisualEffect.ScanBeam) {
             scanProgress.snapTo(0f)
-            scanProgress.animateTo(1f, tween(durationMillis = uiMotion.duration(680), easing = FastOutSlowInEasing))
+            scanProgress.animateTo(1f, tween(durationMillis = uiMotion.browserScan, easing = FastOutSlowInEasing))
         }
     }
 

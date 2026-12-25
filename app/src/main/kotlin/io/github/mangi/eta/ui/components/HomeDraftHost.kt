@@ -184,7 +184,7 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             onKeyboardAction = { if (trip == null || place !== trip.source) place.submit() },
             textStyle = EtaTheme.type.body.copy(color = color),
-            cursorBrush = SolidColor(color),
+            cursorBrush = SolidColor(EtaTheme.colors.accent),
             decorator = { inner ->
                 Box(Modifier.fillMaxWidth().heightIn(min = touch).padding(vertical = 8.dp),
                     contentAlignment = Alignment.CenterStart) { inner() }

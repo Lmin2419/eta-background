@@ -1,7 +1,6 @@
 package io.github.mangi.eta.ui.components.coui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -99,7 +98,7 @@ internal fun EtaMenuPanel(
     if (replay == null) LaunchedEffect(show, reduced) {
         if (reduced) progress.snapTo(if (show) 1f else 0f)
         else if (show) progress.animateTo(1f, motion.calm())
-        else progress.animateTo(0f, tween(motion.exitDuration(motion.short), easing = motion.accelerate))
+        else progress.animateTo(0f, motion.contentOut(motion.short))
         if (!show) closed()
     }
     fun fraction() = (replay?.invoke() ?: progress.value).coerceIn(0f, 1f)

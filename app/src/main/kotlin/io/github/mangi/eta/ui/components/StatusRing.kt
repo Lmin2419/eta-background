@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -116,7 +115,7 @@ fun StatusRing(
                 // 360ms 淡入 + 带一点回弹的放大，结果「落定」而不是硬切。
                 val enter = fadeIn(tween(motion.long, easing = motion.emphasizedDecelerate))
                 (if (motion.reduceMotion) enter else enter + scaleIn(motion.pop(), initialScale = 0.6f)) togetherWith
-                    fadeOut(tween(motion.exitDuration(motion.short), easing = motion.accelerate))
+                    fadeOut(motion.contentOut(motion.short))
             },
             label = "eta_status",
         ) { drawnStatus ->

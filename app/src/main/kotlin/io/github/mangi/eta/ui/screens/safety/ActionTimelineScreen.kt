@@ -108,7 +108,19 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
     var confirmClear by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val dayFormat = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val weekday = remember(locale) { DateTimeFormatter.ofPattern("EEE", locale) }
+    val dayFormat = remember(locale) {
+        DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(locale)
+    }
+    val todayLabel = stringResource(R.string.timeline_today)
+    val yesterdayLabel = stringResource(R.string.timeline_yesterday)
+    fun dateLabel(day: LocalDate): String = when (today.toEpochDay() - day.toEpochDay()) {
+        0L -> todayLabel
+        1L -> yesterdayLabel
+        in 2L..6L -> day.format(weekday)
+        else -> day.format(dayFormat)
+    }
     val timeFormat = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val byDay = items.groupBy { Instant.ofEpochMilli(it.atMs).atZone(zone).toLocalDate() }
 
@@ -129,7 +141,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
             EtaListGroup(title = stringResource(R.string.review_title)) {
                 runs.forEach { file ->
                     val date = Instant.ofEpochMilli(file.lastModified()).atZone(zone)
-                    EtaArrowPreference(title = dayFormat.format(date) + "  " + timeFormat.format(date), onClick = {
+                    EtaArrowPreference(title = dateLabel(date.toLocalDate()) + " " + timeFormat.format(date), onClick = {
                         scope.launch {
                             review = withContext(Dispatchers.IO) { runCatching {
                                 require(file.length() in 1..4_000_000)
@@ -144,11 +156,7 @@ internal fun ActionTimelineScreen(onBack: () -> Unit, entries: (() -> List<Timel
                     action = { EtaButton(stringResource(R.string.action_back), onBack) }) }
         byDay.forEach { (day, dayItems) ->
             item(key = "day-$day") {
-                val title = when (day) {
-                    today -> stringResource(R.string.timeline_today)
-                    today.minusDays(1) -> stringResource(R.string.timeline_yesterday)
-                    else -> day.format(dayFormat)
-                }
+                val title = dateLabel(day)
                 EtaListGroup(title = title) {
                     dayItems.forEach { entry ->
                         TimelineRow(entry, timeFormat.format(Instant.ofEpochMilli(entry.atMs).atZone(zone)),

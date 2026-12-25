@@ -15,7 +15,6 @@ import io.github.mangi.eta.ui.components.coui.etaBackdrop
 
 import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -628,9 +627,9 @@ private fun AgentChatScaffold(
             .background(EtaTheme.colors.canvas)) {
         AnimatedVisibility(
             visible = !hasMessages,
-            enter = fadeIn(tween(EtaTheme.motion.medium, easing = EtaTheme.motion.emphasizedDecelerate)),
-            exit = fadeOut(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium), easing = EtaTheme.motion.accelerate)) +
-                slideOutVertically(tween(EtaTheme.motion.exitDuration(EtaTheme.motion.medium), easing = EtaTheme.motion.accelerate)) { -it / 12 },
+            enter = fadeIn(EtaTheme.motion.contentIn()),
+            exit = fadeOut(EtaTheme.motion.contentOut()) +
+                slideOutVertically(EtaTheme.motion.contentOut()) { -it / 12 },
             label = "emptyChat",
         ) {
             val emptyModifier = Modifier
@@ -1302,8 +1301,8 @@ internal fun AgentConversationMessages(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = bottomInset + 12.dp),
             // 回到底部按钮：淡入并带一点回弹地从 0.8 倍弹出。
-            enter = fadeIn(tween(uiMotion.short, easing = uiMotion.standard)) + scaleIn(uiMotion.pop(), initialScale = 0.8f),
-            exit = fadeOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate)) + scaleOut(tween(uiMotion.exitDuration(260), easing = uiMotion.accelerate), targetScale = 0.86f),
+            enter = fadeIn(uiMotion.inkIn()) + scaleIn(uiMotion.pop(), initialScale = 0.8f),
+            exit = fadeOut(uiMotion.contentOut()) + scaleOut(uiMotion.contentOut(), targetScale = 0.86f),
         ) {
             IconButton(
                 modifier = Modifier.etaGlass(CircleShape, elevation = EtaElevation.E2, useLocalBackdrop = false).drawWithContent {
