@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -270,9 +271,12 @@ internal fun TabInk(tab: HubTab, modifier: Modifier, progress: () -> Float) {
 
 @Composable
 private fun PangBadge(count: Int, modifier: Modifier) {
-    Box(modifier.defaultMinSize(minWidth = 16.dp, minHeight = 16.dp).clip(RoundedCornerShape(50))
+    val diameter = with(androidx.compose.ui.platform.LocalDensity.current) {
+        EtaTypography.micro.lineHeight.toDp().coerceAtLeast(16.dp)
+    }
+    Box(modifier.defaultMinSize(minWidth = diameter, minHeight = diameter).clip(RoundedCornerShape(50))
         .background(EtaTheme.colors.danger).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
-        Text(if (count > 9) "9+" else count.toString(), maxLines = 1,
+        Text(if (count > 9) "9+" else count.toString(), Modifier.width(IntrinsicSize.Max), maxLines = 1,
             style = EtaTypography.tabular(EtaTypography.micro).copy(fontWeight = FontWeight.Bold),
             color = androidx.compose.ui.graphics.Color.White)
     }
