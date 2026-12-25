@@ -7,6 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TerminalPathMappingTest {
+    @Test fun primarySharedChildrenRequireDirectoryBoundary() {
+        assertTrue(isPrimarySharedChild("/sdcard/Download/a.txt"))
+        assertTrue(isPrimarySharedChild("/storage/emulated/0/Download/a.txt"))
+        assertFalse(isPrimarySharedChild("/sdcard-backup/a.txt"))
+        assertFalse(isPrimarySharedChild("/storage/emulated/01/a.txt"))
+        assertFalse(isPrimarySharedChild("/data/user/0/app/a.txt"))
+    }
+
     private val mounts = listOf(
         SharedFolderMount(name = "code", sourcePath = "/storage/emulated/0/Code"),
         SharedFolderMount(name = "app", sourcePath = "/storage/emulated/0/Code/app"),
