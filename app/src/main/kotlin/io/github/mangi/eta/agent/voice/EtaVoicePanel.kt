@@ -37,6 +37,9 @@ import androidx.compose.runtime.collectAsState
 import io.github.mangi.eta.ui.voice.LocalSpeechPlayback
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +74,8 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.ChatMessageItem
+import io.github.mangi.eta.ui.components.SecretMask
+import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
 import io.github.mangi.eta.ui.components.EtaPawPair
 import io.github.mangi.eta.ui.components.PawMood
 import io.github.mangi.eta.ui.model.AgentMessageUi
@@ -97,6 +102,7 @@ import io.github.mangi.eta.ui.theme.EtaElevation
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.etaElevation
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -432,6 +438,19 @@ private fun BoxWithConstraintsScope.AssistantPanel(
         0f
     }
     val motion = EtaTheme.motion
+    // Same local row width as VoiceMessages below. The new question is handed over
+    // only after the transcript fades; don't expose a two-line bubble in a one-line
+    // initial viewport while the outer height animation is still starting.
+    val messageWidth = (minOf(maxWidth, PANEL_MAX_WIDTH) - 8.dp).coerceAtLeast(0.dp)
+    val firstQuestion = remember(state.messages) {
+        state.messages.filterNot { it is ThinkingMessageUi || it is ToolActivityMessageUi }
+            .singleOrNull() as? UserMessageUi
+    }
+    val firstFrameFloor = if (state.phase == EtaVoicePhase.PROCESSING &&
+        !autoExpandSuppressed && !keyboardVisible && imeOverlapPx == 0 && draggedHeightPx == null) {
+        firstQuestionViewportHeight(firstQuestion, messageWidth)
+            .coerceAtMost(minOf(baseContentHeightPx, maxContentHeightPx))
+    } else 0f
     val height = remember { Animatable(targetHeightPx) }
     val animatedHeightPx = height.value
     LaunchedEffect(targetHeightPx, draggedHeightPx == null, settleSequence) {
@@ -441,7 +460,8 @@ private fun BoxWithConstraintsScope.AssistantPanel(
     val currentAnimatedHeight = rememberUpdatedState(animatedHeightPx)
     // 首帧给把手和第一行留足空间，切回全新输入时不保留一个空列表。
     val sheetHeightPx = if (!hasMessages) 0f else draggedHeightPx ?:
-        animatedHeightPx.coerceAtLeast(if (motion.reduceMotion) targetHeightPx else minimumContentHeightPx)
+        animatedHeightPx.coerceAtLeast(maxOf(firstFrameFloor,
+            if (motion.reduceMotion) targetHeightPx else minimumContentHeightPx))
     val handoffHeight = sheetHeightPx + (maxContentHeightPx - sheetHeightPx) * handoffProgress
     val visibleSheetHeightPx = (handoffHeight - imeOverlapPx * 0.42f)
         .coerceAtLeast(if (hasMessages) with(density) { 140.dp.toPx() }.coerceAtMost(sheetHeightPx) else 0f)
@@ -683,7 +703,6 @@ private fun BoxWithConstraintsScope.AssistantPanel(
 
     // 浮层消息内边距 16dp，对话页 20dp。消息列表每边只需外留 4dp，
     // 从首帧就按对话页的行宽居中排版。卡片仍留 12dp，展开只改变底板和高度。
-    val messageWidth = (minOf(maxWidth, PANEL_MAX_WIDTH) - 8.dp).coerceAtLeast(0.dp)
     val sheetShape = EtaTheme.shapes.radiusXl
     val colors = EtaTheme.colors
     Column(
@@ -726,7 +745,8 @@ private fun BoxWithConstraintsScope.AssistantPanel(
                 },
             )
             if (hasMessages) {
-                VoiceMessages(state, speech.active, listState, onSuggestionClick, Modifier.weight(1f).requiredWidth(messageWidth))
+                VoiceMessages(state, speech.active, listState, onSuggestionClick,
+                    Modifier.weight(1f).requiredWidth(messageWidth).testTag("voice-message-viewport"))
                 LaunchedEffect(listState) {
                     snapshotFlow { listState.isScrollInProgress }.collect { dragging ->
                         if (!dragging) keepBottomAnchored = !listState.canScrollForward
@@ -800,6 +820,36 @@ private fun DragHandle(
         if (canOpenConversation) EtaIconButton(onOpenConversation, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
             Icon(EtaSymbols.OpenInNew, stringResource(R.string.overlay_open_conversation), Modifier.size(20.dp),
                 tint = EtaTheme.colors.textSecondary)
+        }
+    }
+}
+
+/**
+ * First plain user row only, measured at the real assistant UserMessageBubble width.
+ * The shared row reserves 16dp outer and 16dp inner horizontal padding, an 80% bubble,
+ * 4dp outer + 12dp inner vertical padding, and the list has 8dp bottom padding.
+ * Attachments, edited messages and masked rich text keep the normal lazy measurement path.
+ */
+@Composable
+private fun firstQuestionViewportHeight(message: UserMessageUi?, messageWidth: Dp): Float {
+    if (message == null || message.images.isNotEmpty() || message.isEdited ||
+        message.content.length > 2048) return 0f
+    val plain = remember(message.content) {
+        val prompt = AgentFileReferencePromptCodec.parse(message.content)
+        prompt.request.takeIf { it.isNotBlank() && prompt.references.isEmpty() && SecretMask.find(it).isEmpty() }
+    } ?: return 0f
+    val density = LocalDensity.current
+    val style = EtaTheme.type.body
+    val measurer = rememberTextMeasurer()
+    return remember(plain, messageWidth, density, style, measurer) {
+        with(density) {
+            val width = (messageWidth.roundToPx() - 2 * 16.dp.roundToPx()).coerceAtLeast(0)
+            val bubble = (width * .8f).roundToInt()
+            val textWidth = (bubble - 2 * 16.dp.roundToPx()).coerceAtLeast(1)
+            val text = measurer.measure(plain, style = style, constraints = Constraints(maxWidth = textWidth))
+            // Same content-fit slack as the settled panel, for rounding and font metrics.
+            (HEADER_HEIGHT.roundToPx() + text.size.height + 2 * 4.dp.roundToPx() +
+                2 * 12.dp.roundToPx() + 8.dp.roundToPx() + 12.dp.roundToPx()).toFloat()
         }
     }
 }
