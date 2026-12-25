@@ -17,7 +17,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - The **AI activity log** shows each step: what was tapped, why, and where it stopped.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Changelog](etax/README.md#release-2026122502)
+[Download the signed APK: PANG-3.3.5-2026122502.apk](https://github.com/Lmin2419/eta-background/actions/runs/51798097289) · [Changelog](etax/README.md#release-2026122502)
 
 ## What this branch adds
 

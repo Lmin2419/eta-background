@@ -15,7 +15,7 @@
 - **AI 操作记录**能一步步看点了什么、为什么点、停在哪。
 - 以上都有自动测试，真机还没验证。
 
-[更新记录](etax/README.md#release-2026122502)
+[下载签名 APK：PANG-3.3.5-2026122502.apk](https://github.com/Lmin2419/eta-background/actions/runs/51798097289) · [更新记录](etax/README.md#release-2026122502)
 
 ## 我们新增与改进的功能
 
