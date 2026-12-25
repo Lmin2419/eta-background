@@ -46,7 +46,9 @@ internal fun CircleSelectionPanel(
         Text(stringResource(if (image == null) R.string.circle39_unavailable else R.string.circle39_instruction),
             style = EtaTheme.type.footnote, color = palette.textSecondary)
         if (image != null) {
-            Box(Modifier.weight(1f).fillMaxWidth().background(palette.surfaceSunken)) {
+            // Fit the whole source image without changing pixel mapping; the unused bands
+            // share the page canvas rather than looking like additional image content.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 Image(image, stringResource(R.string.circle39_image), Modifier.fillMaxSize(),
                     contentScale = ContentScale.Fit)
                 Canvas(Modifier.fillMaxSize().testTag("circle39-canvas").pointerInput(image) {
@@ -119,11 +121,19 @@ internal fun CircleSelectionPanel(
                         shadeArea(x0, b.y, x1, y1)
                         shadeArea(x0, a.y, a.x, b.y)
                         shadeArea(b.x, a.y, x1, b.y)
-                        drawRoundRect(ink, Offset(a.x, a.y), Size(b.x - a.x, b.y - a.y),
-                            CornerRadius(rounding.toPx()), style = Stroke(2.dp.toPx()))
+                        // The supplied image can be any color. Use the existing contrasting
+                        // primary-button pair behind the accent boundary and handle discs
+                        // so neither a light nor a dark image can hide the corner controls.
+                        val selectionSize = Size(b.x - a.x, b.y - a.y)
+                        val selectionOrigin = Offset(a.x, a.y)
+                        val radius = CornerRadius(rounding.toPx())
+                        drawRoundRect(palette.onPrimaryButton, selectionOrigin, selectionSize,
+                            radius, style = Stroke(4.dp.toPx()))
+                        drawRoundRect(ink, selectionOrigin, selectionSize,
+                            radius, style = Stroke(2.dp.toPx()))
                         for (p in listOf(Offset(a.x, a.y), Offset(b.x, a.y), Offset(a.x, b.y), Offset(b.x, b.y))) {
-                            drawCircle(palette.surfaceRaised, 7.dp.toPx(), p)
-                            drawCircle(ink, 7.dp.toPx(), p, style = Stroke(2.dp.toPx()))
+                            drawCircle(palette.onPrimaryButton, 9.dp.toPx(), p)
+                            drawCircle(palette.primaryButton, 6.dp.toPx(), p)
                         }
                     }
                     if (trace.size > 1) {
