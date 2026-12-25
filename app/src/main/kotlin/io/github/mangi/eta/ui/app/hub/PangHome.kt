@@ -165,7 +165,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
             keyboardActions = KeyboardActions(onSend = { submit() }),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (draft.text.isEmpty()) Text(stringResource(if (shortHint) R.string.focus_input_hint else R.string.hub_compose_hint), style = EtaTheme.type.body,
+                    if (draft.text.isEmpty()) Text(stringResource(if (shortHint) R.string.layout_home_short_prompt else R.string.hub_compose_hint), style = EtaTheme.type.body,
                         color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
