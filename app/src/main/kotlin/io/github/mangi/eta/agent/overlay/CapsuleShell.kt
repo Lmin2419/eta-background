@@ -327,6 +327,11 @@ internal fun CapsuleHeader(
  */
 @Composable
 internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter) {
+    CapsuleRing(status, fraction, glyph, moving = true)
+}
+
+@Composable
+internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Painter, moving: Boolean) {
     val colors = EtaTheme.colors
     val lastFraction = remember { androidx.compose.runtime.mutableFloatStateOf(.74f) }
     if (status == TaskVisualStatus.Running) {
@@ -382,9 +387,9 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (fraction == null) {
-            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, contentDescription = null)
+            StatusRing(TaskVisualStatus.Running, size = CapsuleMetrics.RING_DP.dp, visible = moving, contentDescription = null)
         } else {
-            StepRing(fraction)
+            StepRing(fraction, moving)
         }
         Icon(glyph, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(11.dp))
     }
@@ -395,11 +400,11 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
  * 看得出还在做。每一帧只重画，不重组。
  */
 @Composable
-private fun StepRing(fraction: Float) {
+private fun StepRing(fraction: Float, moving: Boolean) {
     val colors = EtaTheme.colors
     val motion = EtaTheme.motion
     val swept = animateFloatAsState(fraction.coerceIn(0f, 1f), motion.morph(), label = "capsule_steps")
-    val glide = if (motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
+    val glide = if (!moving || motion.reduceMotion || !overlayStarted()) null else rememberInfiniteTransition(label = "capsule_glide").animateFloat(0f, 1f,
         infiniteRepeatable(tween(motion.ringBreathMillis, easing = LinearEasing)), label = "capsule_glide")
     val track = colors.textPrimary.copy(alpha = 0.12f)
     val aurora = colors.aurora
@@ -472,4 +477,21 @@ internal fun Modifier.capsuleDrop(drop: () -> Float): Modifier {
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
         }
     }
+}
+
+
+// 这里只是无新进度的业务超时，不改变任务生命周期。
+private const val INACTIVE_AFTER_MS = 30_000L
+
+@Composable
+internal fun rememberIdleCapsule(enabled: Boolean, identity: Any?, progress: Any?): Boolean {
+    val quiet = remember(identity) { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(enabled, identity, progress) {
+        quiet.value = false
+        if (enabled) {
+            kotlinx.coroutines.delay(INACTIVE_AFTER_MS)
+            quiet.value = true
+        }
+    }
+    return quiet.value
 }

@@ -123,11 +123,11 @@ private data class PawStep(val x: Float, val y: Float, val angle: Float)
 
 private fun PawMood.step(far: Boolean): PawStep = when (this) {
     PawMood.Rest -> if (far) PawStep(322f, 178f, 22f) else PawStep(190f, 318f, 22f)
-    PawMood.Listening -> if (far) PawStep(344f, 232f, -14f) else PawStep(166f, 262f, 14f)
-    PawMood.Thinking -> if (far) PawStep(318f, 176f, -5f) else PawStep(184f, 321f, 37f)
-    PawMood.Working -> if (far) PawStep(323f, 169f, 44f) else PawStep(191f, 323f, 40f)
-    PawMood.Done -> if (far) PawStep(342f, 228f, 19f) else PawStep(166f, 228f, -19f)
-    PawMood.Blocked -> if (far) PawStep(346f, 290f, 64f) else PawStep(163f, 262f, -64f)
+    PawMood.Listening -> if (far) PawStep(345f, 215f, -12f) else PawStep(167f, 286f, 20f)
+    PawMood.Thinking -> if (far) PawStep(345f, 210f, -35f) else PawStep(166f, 305f, 10f)
+    PawMood.Working -> if (far) PawStep(341f, 188f, 57f) else PawStep(174f, 302f, 49f)
+    PawMood.Done -> if (far) PawStep(346f, 245f, 23f) else PawStep(160f, 245f, -23f)
+    PawMood.Blocked -> if (far) PawStep(345f, 275f, 83f) else PawStep(162f, 255f, -83f)
 }
 
 private val StepConverter = androidx.compose.animation.core.TwoWayConverter<PawStep, androidx.compose.animation.core.AnimationVector3D>(
@@ -151,9 +151,9 @@ private fun PawMood.cycle(phase: Float, far: Boolean): Float {
 private fun DrawScope.footstep(step: PawStep, far: Boolean, mood: PawMood, phase: Float, paw: PawPose) {
     val motion = mood.cycle(phase, far)
     val rise = when (mood) {
-        PawMood.Listening -> 18f
+        PawMood.Listening -> 22f
         PawMood.Thinking -> 14f
-        PawMood.Working -> 32f
+        PawMood.Working -> 28f
         else -> 0f
     } * motion
     val turn = when (mood) {
@@ -199,7 +199,7 @@ internal fun EtaPawPair(
         animationSpec = motion.calm(), label = "paw_far")
     val paw = remember { PawPose() }
     Canvas(modifier.size(size)) {
-        val unit = this.size.minDimension / 402f
+        val unit = this.size.minDimension / 420f
         val p = phase?.value ?: 0f
         translate(this.size.width / 2f - TwoPawsCenter.x * unit, this.size.height / 2f - TwoPawsCenter.y * unit) {
             scale(unit, unit, Offset.Zero) {

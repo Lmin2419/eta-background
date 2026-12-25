@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.agent.runtime.TaskNotificationState
-import io.github.mangi.eta.ui.components.EtaRollingNumber
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.model.TaskVisualStatus
 import io.github.mangi.eta.ui.model.toTaskVisualStatus
@@ -111,7 +110,7 @@ internal fun Modifier.pageText(shift: Boolean = true): Modifier {
     val steady = EtaTheme.motion.reduceMotion
     return graphicsLayer {
         if (!steady && shift) translationX = 8.dp.toPx() * page.offset
-        alpha = ((.42f - abs(page.offset)) / .18f).coerceIn(0f, 1f)
+        alpha = ((.42f - abs(page.offset)) / .12f).coerceIn(0f, 1f)
     }
 }
 
@@ -165,15 +164,15 @@ internal fun PageHeader(
                         }
                     }
                     Text(neighbour.title, Modifier.weight(1f).padding(start = 8.dp, end = 8.dp).graphicsLayer {
-                        alpha = ((abs(pages.offset) - .42f) / .18f).coerceIn(0f, 1f)
+                        alpha = ((abs(pages.offset) - .42f) / .12f).coerceIn(0f, 1f)
                         if (!reduce) translationX = 8.dp.toPx() * (pages.offset - pages.direction)
                     },
-                        color = EtaTheme.colors.textPrimary, style = EtaTypography.subhead, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = EtaTheme.colors.textPrimary, style = if (pages.expanded) EtaTypography.headline else EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     progress?.count?.let { count ->
                         Box(Modifier.graphicsLayer {
-                            alpha = ((abs(pages.offset) - .42f) / .18f).coerceIn(0f, 1f)
+                            alpha = ((abs(pages.offset) - .42f) / .12f).coerceIn(0f, 1f)
                         }) {
-                            EtaRollingNumber(count, color = EtaTheme.colors.textSecondary, style = EtaTypography.tabular(EtaTypography.footnote))
+                            Text(count, color = EtaTheme.colors.textSecondary, style = EtaTypography.tabular(EtaTypography.footnote))
                         }
                     }
                 }

@@ -367,8 +367,8 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f).then(taskInk).pageText(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(copy.title, color = colors.textPrimary, style = EtaTypography.headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).then(taskInk).pageText(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(copy.title, color = if (attention) colors.attentionText else colors.textPrimary, style = EtaTypography.headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (copy.detail != null) Text(copy.detail, color = if (attention) colors.attentionText else colors.textSecondary,
                 style = EtaTypography.footnote, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

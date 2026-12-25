@@ -198,6 +198,9 @@ internal fun AgentOverlayCapsule(
         label = "capsule_clearance",
     )
     val visualStatus = state.status.toTaskVisualStatus()
+    val stale = rememberIdleCapsule(visualStatus == TaskVisualStatus.Running && !expanded && !yielded && !fullscreen,
+        selectedTaskId, state)
+    val dim = animateFloatAsState(if (stale) 1f else 0f, motion.calm(), label = "capsule_quiet")
     val attention = visualStatus == TaskVisualStatus.Attention
     val haptic = LocalHapticFeedback.current
     var previous by remember(selectedTaskId) { mutableStateOf(visualStatus) }
@@ -237,11 +240,11 @@ internal fun AgentOverlayCapsule(
     val taskInk = Modifier.rememberTaskInk(selectedTaskId, tasks, motion)
     var more by remember(selectedTaskId, expanded) { mutableStateOf(false) }
     var confirm by remember(selectedTaskId, expanded) { mutableStateOf(false) }
-    val main = plan?.text?.takeIf(String::isNotBlank) ?: state.status.localizedText(resources)
-    val detail = if (plan != null) stringResource(R.string.widget_step, plan.current, plan.total) else title
+    val main = if (attention) copy.text else plan?.text?.takeIf(String::isNotBlank) ?: state.status.localizedText(resources)
+    val detail = if (plan != null) stringResource(R.string.widget_step, plan.current, plan.total) else title?.takeUnless { it == main }
     val controls: @Composable () -> Unit = {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 14.dp),
+            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (plan != null) {
@@ -250,11 +253,11 @@ internal fun AgentOverlayCapsule(
                     Modifier.revealRow(), color = EtaTheme.colors.textSecondary, style = EtaTypography.footnote,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!more && !confirm) key(selectedTaskId) { ThoughtLine(thought) }
+            if (!more && !confirm && !supplementMode) key(selectedTaskId) { ThoughtLine(thought) }
             if (confirm) {
                 Text(stringResource(R.string.eta_task_stop_confirm), Modifier.revealRow(),
                     color = EtaTheme.colors.textPrimary, style = EtaTypography.headline)
-                Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CapsuleAction(R.string.action_cancel, Modifier.weight(1f)) { confirm = false }
                     CapsuleAction(R.string.overlay_stop_task, Modifier.weight(1f), primary = true) {
                         confirm = false
@@ -289,7 +292,7 @@ internal fun AgentOverlayCapsule(
                     }
                     if (onCalibrate != null) CalibrateHint(onCalibrate)
                 } else {
-                    Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
                             val pause = phase == AgentOverlayPhase.RUNNING
                             CapsuleAction(if (pause) R.string.overlay_pause else R.string.overlay_resume,
@@ -323,7 +326,7 @@ internal fun AgentOverlayCapsule(
         if (!fullscreen && !yielded) {
             Box(Modifier.size((if (island == null) CapsuleMetrics.RING_DP else IslandPlan.RING_DP).dp), contentAlignment = Alignment.Center) {
                 key(selectedTaskId) {
-                    CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
+                    CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification), moving = !stale && !expanded)
                 }
             }
         }
@@ -350,7 +353,7 @@ internal fun AgentOverlayCapsule(
         val tail = key(selectedTaskId) { heldUnless(!completed, words.tail) }
         TaskIsland(island, words.copy(tail = tail, title = main, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { maxOf(clearance, .28f * dim.value) }, busy = visualStatus == TaskVisualStatus.Running && !yielded && !stale, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
             taskKey = selectedTaskId, expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -363,9 +366,9 @@ internal fun AgentOverlayCapsule(
                 .onSizeChanged { outerHeight.intValue = it.height }
                 .capsuleDrop { drop.value }
                 .graphicsLayer {
-                    alpha = (1f - clearance) * (1f - hide.value)
+                    alpha = (1f - clearance) * (1f - hide.value) * (1f - .28f * dim.value)
                     if (!motion.reduceMotion) {
-                        val shrink = 1f - 0.08f * maxOf(clearance, hide.value)
+                        val shrink = 1f - 0.08f * maxOf(clearance, hide.value, dim.value)
                         scaleX = shrink
                         scaleY = shrink
                         translationY = -12.dp.toPx() * clearance
@@ -416,7 +419,7 @@ private fun Modifier.rememberTaskInk(
     return graphicsLayer {
         val p = slide.value
         translationX = if (motion.reduceMotion) 0f else 8.dp.toPx() * p
-        alpha = if (motion.reduceMotion) 1f else (1f - kotlin.math.abs(p)).coerceIn(0f, 1f)
+        alpha = motion.taskInkAlpha(p)
     }
 }
 
