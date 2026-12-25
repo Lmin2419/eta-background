@@ -4,6 +4,15 @@ import org.junit.Test
 import org.junit.Assert.*
 
 class Artifact38Test {
+    @Test fun exportHasExplicitFileType() {
+        fun kind(type: ArtifactType, body: String = "") = Artifact(type, body, "", true).exportKind()
+        assertEquals("image/png", kind(ArtifactType.CHART).mime)
+        assertEquals("html", kind(ArtifactType.HTML).extension)
+        assertEquals("svg", kind(ArtifactType.SVG).extension)
+        assertEquals("csv", kind(ArtifactType.CSV, "a,b").extension)
+        assertEquals("tsv", kind(ArtifactType.CSV, "a\tb").extension)
+    }
+
     @Test fun mergeOnlyConsecutiveExplicitRevisionsOfOneFile() {
         val a = io.github.mangi.eta.ui.model.AgentMessageUi("a", "```html\n<html>one</html>\n```")
         val b = a.copy(id = "b", content = a.content.replace("one", "two"))

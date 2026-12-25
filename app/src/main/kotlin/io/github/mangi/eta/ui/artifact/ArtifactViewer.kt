@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,7 @@ internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
                 }.isFailure
             }
         })
+        ExportActions(item)
         return
     }
     EtaButton(stringResource(R.string.artifact_open), { visible = true },
@@ -67,13 +69,15 @@ internal fun ArtifactViewer(item: Artifact, version: Int = 1) {
             alpha = p
         }.background(colors.canvas).safeDrawingPadding().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            val layer = if (item.type == ArtifactType.CHART) rememberGraphicsLayer() else null
             Text(stringResource(R.string.artifact_version, version), style = EtaTheme.type.caption, color = colors.textSecondary)
+            ExportActions(item, layer)
             Text(item.title.ifBlank { stringResource(item.type.label) }, style = EtaTheme.type.rowTitle, color = colors.textPrimary)
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (item.type == ArtifactType.CHART) {
                     val other = stringResource(R.string.artifact_others)
-                    remember(item, other) { Chart.parse(item.body, other) }?.let { ChartPreview(it) }
+                    remember(item, other) { Chart.parse(item.body, other) }?.let { ChartPreview(it, layer) }
                 } else {
                     Text(item.body, Modifier.horizontalScroll(rememberScrollState()),
                         color = colors.textPrimary, style = EtaTheme.type.mono)

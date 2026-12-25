@@ -8,6 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -20,13 +24,33 @@ import kotlin.math.*
 private fun Double.shortForm() = if (this == toLong().toDouble()) toLong().toString() else toString()
 
 @Composable
-internal fun ChartPreview(chart: Chart) {
+internal fun ChartPreview(chart: Chart, export: GraphicsLayer? = null) {
+    val palette = EtaTheme.colors
+    if (export == null) {
+        var table by remember(chart) { mutableStateOf(false) }
+        ChartBody(chart, table)
+        ChartToggle(chart, table) { table = !table }
+        return
+    }
+    var table by remember(chart) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().drawWithContent {
+        export.record { this@drawWithContent.drawContent() }
+        drawLayer(export)
+    }.background(palette.canvas).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (chart.title.isNotBlank()) Text(chart.title, color = palette.textPrimary)
+        ChartBody(chart, table)
+    }
+    ChartToggle(chart, table) { table = !table }
+}
+
+@Composable
+private fun ChartBody(chart: Chart, table: Boolean) {
     val palette = EtaTheme.colors
     val colors = listOf(palette.textPrimary, palette.accent, palette.successText, palette.attentionText,
         palette.textSecondary, palette.dangerText)
     val marks = chart.points
     var index by remember(chart) { mutableIntStateOf(0) }
-    var table by remember { mutableStateOf(false) }
+
     val total = marks.sumOf { it.value }
     val read = marks[index]
     if (chart.kind == ChartKind.NUMBER) {
@@ -99,6 +123,11 @@ internal fun ChartPreview(chart: Chart) {
         }
         Text("${index + 1}. ${read.label}   ${read.value.shortForm()}", color = palette.textPrimary)
     }
+}
+
+@Composable
+private fun ChartToggle(chart: Chart, table: Boolean, onChange: () -> Unit) {
+    if (chart.kind == ChartKind.NUMBER) return
     EtaButton(stringResource(if (table) R.string.artifact_view_chart else R.string.artifact_view_table),
-        { table = !table })
+        onChange)
 }
