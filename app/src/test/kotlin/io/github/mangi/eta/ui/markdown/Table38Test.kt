@@ -33,6 +33,8 @@ class Table38Test {
         assertFalse(numericCell("6 号线"))
     }
 
+    // 固定物理像素采样，使用原始 mdpi 密度；250dp 外屏会按 320dp 等比缩放，另由下一个测试覆盖。
+    @Config(qualifiers = "zh-rCN-w320dp-h1000dp-mdpi")
     @Test fun shortOverflowKeepsPriceInkAndLosesOnlyTheHintAtTheEnd() {
         DeviceModeScreens.initEnvironment()
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
