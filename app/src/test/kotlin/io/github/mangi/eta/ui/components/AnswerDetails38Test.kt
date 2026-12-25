@@ -73,6 +73,57 @@ class AnswerDetails38Test {
         }
     }
 
+    @Test fun codeCopyWaitsForNonBlankContentAndItsTurnToAppear() {
+        DeviceModeScreens.initEnvironment()
+        for (night in listOf(false, true)) {
+            val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+            val reveal = SmoothTextRevealCoordinator()
+            val parser = StreamingGfmParserSession()
+            var body by mutableStateOf("")
+            val copy = controller.get().getString(R.string.ui_copy_4edd1d)
+            val panel = Stage3TestPanel(controller.get(), dark = night, blur = false) {
+                val style = rememberMarkdownStyle(MarkdownTone.Answer)
+                val document = remember(style, body) {
+                    parser.parse("~~~kotlin\n$body", isComplete = false, style = style.inline).document
+                }
+                MarkdownContent(document, style, Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(16.dp), reveal)
+            }
+            try {
+                fun labels(value: String) = panel.nodes().filter { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value }
+                }
+                fun assertPlaceholder() {
+                    assertTrue(labels(copy).isEmpty())
+                    assertTrue(labels(controller.get().getString(R.string.copy_copied)).isEmpty())
+                    assertFalse(panel.nodes().any { it.config.contains(SemanticsActions.OnClick) })
+                }
+                panel.advance(12)
+                val header = labels("kotlin").single().boundsInRoot
+                assertPlaceholder()
+                panel.capture("code-shell38-$night")
+                body = "val minutes = 30"
+                panel.advance(12)
+                // 解析已完成，未启动逐字时钟，模拟正文还在等待前段。
+                assertPlaceholder()
+                panel.capture("code-queued38-$night")
+                reveal.pauseAnimationsAndCatchUp()
+                panel.advance(12)
+                assertEquals(header, labels("kotlin").single().boundsInRoot)
+                panel.capture("code-ready38-$night")
+                panel.click(labels(copy).single())
+                panel.advance(22)
+                assertTrue(labels(controller.get().getString(R.string.copy_copied)).isNotEmpty())
+                body = "   \n  "
+                panel.advance(12)
+                assertPlaceholder()
+                panel.capture("code-blank38-$night")
+            } finally {
+                panel.close()
+                controller.pause().stop().destroy()
+            }
+        }
+    }
+
     @Test fun streamingPresentsOneRowAtATime() {
         DeviceModeScreens.initEnvironment()
         val parts = listOf("", "去", "去杭州，", "去杭州，记得留出换乘时间。", "\n\n~~~kotlin\n",

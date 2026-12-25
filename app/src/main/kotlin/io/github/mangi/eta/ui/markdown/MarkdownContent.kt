@@ -35,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -295,7 +298,13 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            CopyButton(text = block.text.text, tint = style.secondaryColor)
+            // 已解析的代码可能仍排在前一段之后，等这一块开始显现再开放复制。
+            val reveal = scope.reveal
+            val codeKey = block.revealKey
+            val started by remember(reveal, codeKey) {
+                derivedStateOf { reveal == null || codeKey in reveal.started.value }
+            }
+            CopyButton(text = raw.takeIf { it.isNotBlank() && started }, tint = style.secondaryColor)
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(style.dividerColor))
         val scroll = rememberScrollState()
@@ -326,12 +335,12 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
 
 /** 复制：图标 + 「复制」，点后变成对勾 +「已复制」1.4 秒，带缩放淡入。 */
 @Composable
-private fun CopyButton(text: String, tint: Color) {
+private fun CopyButton(text: String?, tint: Color) {
     val uiMotion = EtaTheme.motion
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val haptics = io.github.mangi.eta.ui.components.rememberEtaHaptics()
-    var copied by remember { mutableStateOf(false) }
+    var copied by remember(text != null) { mutableStateOf(false) }
     LaunchedEffect(copied) {
         if (copied) {
             delay(1_400)
@@ -339,15 +348,21 @@ private fun CopyButton(text: String, tint: Color) {
         }
     }
     val color = if (copied) EtaTheme.colors.accent else tint
+    // 空壳仍测量本地化按钮的原宽高，不挂点击动作，也不向读屏暴露标签。
+    val action = if (text == null) {
+        Modifier.clearAndSetSemantics { hideFromAccessibility() }.graphicsLayer { alpha = 0f }
+    } else {
+        Modifier.clickable {
+            @Suppress("DEPRECATION")
+            clipboard.setText(AnnotatedString(text))
+            if (!copied) haptics.confirm()
+            copied = true
+        }
+    }
     Row(
         modifier = Modifier
             .clip(EtaShapes.radiusXs)
-            .clickable {
-                @Suppress("DEPRECATION")
-                clipboard.setText(AnnotatedString(text))
-                if (!copied) haptics.confirm()
-                copied = true
-            }
+            .then(action)
             .heightIn(min = 44.dp)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
