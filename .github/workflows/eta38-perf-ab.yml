@@ -1,0 +1,105 @@
+# CANDIDATE ONLY. Do not place on codex38/all. Requires separate approved first
+# push creating codex38/perf-ab with marker [eta38-perf-ab-once] in its head message.
+# The candidate SHA excludes this workflow and runner, which are harness-only.
+name: Eta 38 one-time long-chat A/B
+
+on:
+  push:
+    branches:
+      - codex38/perf-ab
+    paths:
+      - '.github/workflows/eta38-perf-ab.yml'
+      - 'etax/tools/eta38-longchat-ab.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eta38-perf-ab-once
+  cancel-in-progress: false
+
+jobs:
+  comparison:
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/codex38/perf-ab' &&
+      github.event.created == true &&
+      github.run_attempt == 1 &&
+      github.event.repository.default_branch != 'codex38/perf-ab' &&
+      contains(github.event.head_commit.message, '[eta38-perf-ab-once]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      BASE_SHA: bb539cc455a8afbec165d0ccb15f885f37ffc759
+      CANDIDATE_SHA: c84a464562c61c4e20f466d0f1623c749f5bcdfd
+      RUNNER_SHA256: f63dc47facd2f42436e8d2c87665176aec13aa0a54c6e7bd720a537bc4abffab
+    steps:
+      - name: Check out harness and exact candidate history
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Confirm product pins and benchmark fixture before setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse "$CANDIDATE_SHA^{commit}")" = "$CANDIDATE_SHA"
+          test "$(git rev-parse "$BASE_SHA^{commit}")" = "$BASE_SHA"
+          git merge-base --is-ancestor "$CANDIDATE_SHA" HEAD
+          git merge-base --is-ancestor "$BASE_SHA" "$CANDIDATE_SHA"
+          # Only the two reviewed harness files may differ between candidate and head.
+          test "$(git diff --name-only "$CANDIDATE_SHA" HEAD | LC_ALL=C sort)" = "$(printf '%s\n' '.github/workflows/eta38-perf-ab.yml' 'etax/tools/eta38-longchat-ab.sh' | LC_ALL=C sort)"
+          echo "$RUNNER_SHA256  etax/tools/eta38-longchat-ab.sh" | sha256sum -c -
+          bash -n etax/tools/eta38-longchat-ab.sh
+          ETA38_CHECK_ONLY=1 bash etax/tools/eta38-longchat-ab.sh "$GITHUB_WORKSPACE" "$CANDIDATE_SHA" "$RUNNER_TEMP/eta38-perf-evidence"
+
+      # This exact repository action sets up JDK/Gradle/Android SDK.
+      # It has not been changed from the candidate. Its pinned setup-gradle
+      # defaults to read-only caching on non-default branches; never archive a cache.
+      - name: Set up the existing project's build environment
+        uses: ./.github/actions/setup-build
+        with:
+          shell-tools: 'false'
+
+      - name: Install additional exact Android build tools (no emulator)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --channel=3 'platforms;android-37.2' 'platforms;android-37.0' 'build-tools;36.0.0' 'build-tools;35.0.0'
+          python3 etax/tools/ci36/plugin_seed.py "$RUNNER_TEMP/compile-cache/plugin-seed"
+
+      - name: Ten alternating same-host pairs, both message counts
+        timeout-minutes: 285
+        shell: bash
+        env:
+          ETA38_GRADLE_LOCK: /tmp/eta38-gradle.lock
+        run: |
+          set -euo pipefail
+          # Host Robolectric native rendering only: no adb/emulator or real chats.
+          # Runner locks all Gradle tasks, compiles both detached refs, executes ten
+          # alternating pairs, and records every valid/partial run separately.
+          bash etax/tools/eta38-longchat-ab.sh "$GITHUB_WORKSPACE" "$CANDIDATE_SHA" "$RUNNER_TEMP/eta38-perf-evidence"
+
+      - name: Upload only synthetic benchmark evidence, including incomplete batches
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: eta38-longchat-ab-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 7
+          overwrite: false
+          path: |
+            ${{ runner.temp }}/eta38-perf-evidence/manifest.txt
+            ${{ runner.temp }}/eta38-perf-evidence/worktrees.log
+            ${{ runner.temp }}/eta38-perf-evidence/preflight-*.log
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/performance-*.json
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/long-conversation-*.png
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/TEST-io.github.mangi.eta.ui.components.AgentChatLongConversationTest.xml
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/gradle.log
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/gradle-exit.txt
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/start.txt
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/end.txt
+            ${{ runner.temp }}/eta38-perf-evidence/round-*/*/sha.txt
+            ${{ runner.temp }}/eta38-perf-evidence/summary.md
+            ${{ runner.temp }}/eta38-perf-evidence/SHA256SUMS
