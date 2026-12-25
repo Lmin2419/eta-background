@@ -800,9 +800,9 @@ private fun AgentMessageBlock(
     val export = LocalChatHomeShortcuts.current.onExportConversation
     var copied by remember(message.id) { mutableStateOf(false) }
     val keepStreamingMarkdown = remember(message.id) { message.isStreaming }
-    DisposableEffect(retainedStreamingState) {
-        retainedStreamingState?.attachContent()
-        onDispose { retainedStreamingState?.detachContent() }
+    if (retainedStreamingState != null) DisposableEffect(retainedStreamingState) {
+        retainedStreamingState.attachContent()
+        onDispose { retainedStreamingState.detachContent() }
     }
     var streamingRevealComplete by remember(message.id) {
         mutableStateOf(!keepStreamingMarkdown)
@@ -818,14 +818,12 @@ private fun AgentMessageBlock(
         ?.snapshot?.completedDocumentFor(message.content)
     val revealComplete = streamingRevealComplete && !message.isStreaming &&
         (streamingState == null || completedDocument != null)
-    LaunchedEffect(retainedStreamingState, revealComplete, message.content) {
-        retainedStreamingState?.revealedContent = message.content.takeIf { revealComplete }
+    if (retainedStreamingState != null) LaunchedEffect(retainedStreamingState, revealComplete, message.content) {
+        retainedStreamingState.revealedContent = message.content.takeIf { revealComplete }
     }
-    LaunchedEffect(copied) {
-        if (copied) {
-            kotlinx.coroutines.delay(1_400)
-            copied = false
-        }
+    if (copied) LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(1_400)
+        copied = false
     }
 
     val couiAnchor = rememberEtaMenuAnchor()
@@ -851,8 +849,9 @@ private fun AgentMessageBlock(
             ),
     ) {
         if (message.images.isNotEmpty()) MessageImageRow(message.images, message.id, Modifier.padding(bottom = 8.dp))
-        io.github.mangi.eta.agent.document.DocumentAnswerLinks {
-        FirstWord(message.content.isBlank() && message.isStreaming) {
+        // Rows first composed after completion never showed the waiting mark. Avoid
+        // a permanent layer, two boxes, an Animatable and an effect per history row.
+        WithAnswerDecorations(message, keepStreamingMarkdown) {
             when {
                 streamingState != null && !revealComplete -> {
                     StreamingMarkdown(
@@ -884,7 +883,6 @@ private fun AgentMessageBlock(
                     }
                 }
             }
-        }
         }
 
         AnimatedVisibility(
@@ -1478,4 +1476,20 @@ private fun SuggestionChipsRow(
 @Composable
 private fun AnswerTextSelection(enabled: Boolean, content: @Composable () -> Unit) {
     if (enabled) SelectionContainer(content = content) else content()
+}
+
+@Composable
+private inline fun WithAnswerDecorations(
+    message: AgentMessageUi,
+    keepStreaming: Boolean,
+    crossinline content: @Composable () -> Unit,
+) {
+    // Preserve the composition across the first token, links appearing and finalization.
+    if (keepStreaming || message.isStreaming) {
+        io.github.mangi.eta.agent.document.DocumentAnswerLinks {
+            FirstWord(message.isStreaming && message.content.isBlank()) { content() }
+        }
+    } else if (io.github.mangi.eta.agent.document.DocumentCitation.ROOT in message.content) {
+        io.github.mangi.eta.agent.document.DocumentAnswerLinks { content() }
+    } else content()
 }
