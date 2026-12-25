@@ -84,12 +84,33 @@ class OverlayFrames39Test {
                 }
                 File("build/reports/eta-stage3/$path/labels.tsv").writeText(observations.joinToString("\n", postfix = "\n"))
             }
+            fun assertIslandTailInside(label: String) {
+                val nodes = panel.nodes()
+                val islandNode = nodes.single { it.config.getOrNull(SemanticsProperties.TestTag) == TASK_CAPSULE_TAG }
+                val actual = checkNotNull(islandNode.config.getOrNull(IslandShapeKey)).invoke().island
+                val at = islandNode.boundsInRoot
+                val geometry = checkNotNull(plan)
+                val drawn = actual.translate(at.center.x - geometry.holeX, at.top)
+                val tail = nodes.single { node ->
+                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
+                }.boundsInRoot
+                val cameraRight = at.center.x + geometry.gap / 2f
+                assertTrue("complete rolling value must be inside black wing: $label $tail in $drawn",
+                    tail.width > 0f && tail.left >= cameraRight - 1f && tail.right <= drawn.right - 1f &&
+                        tail.top >= drawn.top - 1f && tail.bottom <= drawn.bottom + 1f)
+                println("island39 font200 $label bounds=$tail wing=$drawn")
+            }
             try {
                 panel.advance(40)
+                if (island && variant == "font200") {
+                    panel.capture("island39/font200-collapsed-before-assert")
+                    assertIslandTailInside("1/5")
+                }
                 take("01-open") { expanded = true }
                 assertTrue("the production open state must include the task title", panel.nodes().any { node ->
                     node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == tasks.first().title }
                 })
+                if (island && variant == "font200") assertIslandTailInside("1/5")
                 panel.advance(12)
                 take("02-close") { expanded = false }
                 panel.advance(12)
@@ -101,6 +122,13 @@ class OverlayFrames39Test {
                 take("04-switch") {
                     selected = "b"
                     state = running(2, "复核明天行程")
+                }
+                if (island && variant == "font200") {
+                    take("04b-long-tail") {
+                        state = AgentOverlayState(plan = PlanTool.Progress(12, 20, "复核明天行程"))
+                    }
+                    panel.advance(12)
+                    assertIslandTailInside("12/20")
                 }
                 panel.advance(12)
                 take("05-finish") { state = AgentOverlayState(AgentOverlayPhase.FINISHED, status = AgentOverlayStatus.ResultReady) }

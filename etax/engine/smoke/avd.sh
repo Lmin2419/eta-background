@@ -2,6 +2,10 @@
 # Create a fresh disposable userdebug AVD. All device selection is explicit.
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 64
+if [[ "${SUITE:-}" == endurance39-* ]]; then
+  [[ "${GITHUB_REF_NAME:-}" == codex39/all ]] || exit 64
+  [[ "$SUITE" == endurance39-small || "$SUITE" == endurance39-large ]] || exit 64
+fi
 report=build/engine-smoke
 source etax/tools/ci39/host_probe.sh
 mkdir -p "$report"
@@ -45,14 +49,14 @@ host_diagnostics() {
   mkdir -p "$dest"
   # Host-only emulator log from this disposable job. Never copy guest logcat,
   # environment, application files, key material or the whole AVD.
-  if [[ -f "$emulator_log" ]]; then
+  if [[ "${SUITE:-}" != endurance39-* && -f "$emulator_log" ]]; then
     sed -E 's#https?://[^/@[:space:]]+:[^/@[:space:]]+@#https://[REDACTED]@#g; s/(token|password|secret|api[_-]?key)([=:][[:space:]]*)[^[:space:]]+/\1\2[REDACTED]/Ig' "$emulator_log" > "$dest/emulator.log" || true
   fi
   {
     printf 'pid=%s label=%s\n' "${pid:-unknown}" "$label"
     grep -E '^(MemTotal|MemFree|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo || true
     ps -p "${pid:-0}" -o pid,stat,etime,rss,vsz,%mem,%cpu || true
-    df -h "$RUNNER_TEMP" || true
+    if [[ "${SUITE:-}" != endurance39-* ]]; then df -h "$RUNNER_TEMP" || true; fi
     if command -v nvidia-smi >/dev/null; then
       nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits || true
     else
@@ -482,6 +486,38 @@ PYTHON
     done
     python3 etax/tools/ci39/leak/analyze.py "$aggregate" --out "$report/leak39" \
       --require browser preview conversation image assistant || failed=1
+    exit "$failed" ;;
+  endurance39-small|endurance39-large)
+    # One fixed fixture per empty final-integration AVD. A 210-minute host
+    # instrumentation budget leaves 30 minutes in this independent 240-minute
+    # job for setup, collecting partial samples and analysis. A timeout is red.
+    if [[ "$SUITE" == endurance39-small ]]; then variant=small; else variant=large; fi
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage "endurance39-$variant"
+    failed=0
+    rc=0
+    start=$SECONDS
+    timeout -k 30s 210m adb shell am instrument -w -e suite endurance39 -e enduranceFixture "$variant" \
+      "$pkg.test/io.github.mangi.eta.SmokeDriver" 2>&1 | tee "$RUNNER_TEMP/endurance-instrument.log" | \
+      awk '/^INSTRUMENTATION_STATUS: endurance39=/{print "endurance39 sample received"; fflush()}' || rc=$?
+    elapsed=$((SECONDS - start))
+    # Export only fixed status labels and the test-generated numeric file.
+    # The raw instrumentation output remains ephemeral on this runner.
+    tr -d '\r' < "$RUNNER_TEMP/endurance-instrument.log" | \
+      grep -E '^INSTRUMENTATION_(RESULT: (result=OK|failure=[[:alnum:]_.]+|shortMsg=Process crashed[.])|CODE: -?[0-9]+)$' \
+      > "$report/endurance-status.txt" || true
+    printf 'fixture=%s rc=%s elapsed=%s\n' "$variant" "$rc" "$elapsed" >> "$report/endurance-status.txt"
+    if (( rc != 0 )) || ! grep -Fxq 'INSTRUMENTATION_RESULT: result=OK' "$report/endurance-status.txt" ||
+      ! grep -Fxq 'INSTRUMENTATION_CODE: -1' "$report/endurance-status.txt"; then
+      failed=1
+    fi
+    if ! timeout 45s adb exec-out run-as "$pkg" cat files/endurance39.jsonl > "$report/endurance-samples.jsonl"; then
+      echo 'numeric sample capture incomplete' >> "$report/endurance-status.txt"
+      failed=1
+    fi
+    python3 etax/tools/ci39/endurance/analyze.py "$report/endurance-samples.jsonl" \
+      --fixture "$variant" --out "$report/endurance39" || failed=1
     exit "$failed" ;;
   profile)
     stage profile

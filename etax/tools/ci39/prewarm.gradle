@@ -13,7 +13,10 @@ gradle.projectsEvaluated {
                         name.contains('lint') || name.contains('kotlin') ||
                         name.contains('ksp') || name.contains('desugar') ||
                         name.contains('androidapis') || name.contains('androidjdkimage') ||
-                        name.contains('aapt2') || name.contains('androidtestutil')
+                        name.contains('aapt2') || name.contains('androidtestutil') ||
+                        // The connected macrobenchmark task uses separate AGP UTP
+                        // worker/tool configurations not reached by assembleBenchmark.
+                        (project.path == ':macrobenchmark' && name == 'unified-test-platform-gradle-work-action')
                 }.sort { it.name }.each { config ->
                     println("Prewarm ${project.path}:${config.name}")
                     // A project-produced artifact is not a download and may not yet exist.

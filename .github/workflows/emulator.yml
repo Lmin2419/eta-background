@@ -21,7 +21,7 @@ jobs:
         run: |
           # Block 0's final evidence commit may follow several [skip ci]
           # changes. Validate every available suite, not just its last diff.
-          if [[ "$GITHUB_REF_NAME" == codex39/0 ]]; then
+          if [[ "$GITHUB_REF_NAME" == codex39/0 || "$GITHUB_REF_NAME" == codex39/all ]]; then
             python3 etax/engine/smoke/select_suites.py --all >> "$GITHUB_OUTPUT"
           else
             python3 etax/engine/smoke/select_suites.py "$BEFORE" >> "$GITHUB_OUTPUT"
@@ -43,6 +43,11 @@ jobs:
           bash etax/tools/ci39/prewarm.sh
           bash etax/tools/ci39/prewarm.sh -Peta.benchmark=true
           bash etax/embed_engine.sh
+      - name: Verify scoped macrobenchmark UTP warm cache
+        if: contains(fromJSON(needs.select.outputs.suites), 'profile')
+        run: |
+          bash etax/tools/ci39/test_prewarm_utp.sh
+          python3 etax/tools/ci39/verify_utp_cache.py
       - name: Compile dependency-bearing debug tasks sequentially
         run: |
           # Keep the known successful Etax compiler memory budget, and avoid
@@ -84,7 +89,7 @@ jobs:
     needs: [select, dependencies]
     if: ${{ needs.select.outputs.suites != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 95
+    timeout-minutes: ${{ startsWith(matrix.suite, 'endurance39-') && 240 || 95 }}
     concurrency:
       group: emulator-${{ github.ref }}-${{ matrix.suite }}
       cancel-in-progress: true
@@ -123,7 +128,7 @@ jobs:
           cp ../etax/engine/smoke/LegacySeed.kt app/src/androidTest/kotlin/io/github/mangi/eta/
           ./gradlew --offline :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Compile on-device driver
-        if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39'
+        if: matrix.suite == 'overlay' || matrix.suite == 'stress' || matrix.suite == 'pages' || matrix.suite == 'recovery' || matrix.suite == 'leak39' || matrix.suite == 'endurance39-small' || matrix.suite == 'endurance39-large'
         run: |
           sudo apt-get install -y ffmpeg
           ./gradlew --offline :app:assembleDebugAndroidTest

@@ -8,4 +8,5 @@
     <string name="desk39_workspace_moved">This workspace folder has moved. Add it again on the computer to group new conversations together.</string>
     <string name="desk39_workspace_moved_unsent">This workspace folder has moved. The new conversation is open; the previous message was not sent. Add it again on the computer to group new conversations.</string>
     <string name="desk39_workspace_moved_unconfirmed">This workspace folder may have moved and the conversation may already exist. Find it on the computer before creating another.</string>
+    <string name="desk39_rate_limit">The model service on the computer is rate-limited. Try again later or check the model service in DSH.</string>
 </resources>

@@ -31,6 +31,7 @@ import androidx.compose.foundation.text.input.clearText
 import io.github.mangi.eta.ui.components.Anchor
 import io.github.mangi.eta.ui.components.DraftPlace
 import io.github.mangi.eta.ui.components.LocalHomeDraft
+import io.github.mangi.eta.ui.components.LocalReturningDraft
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -110,7 +111,8 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
                 verticalArrangement = if (tabletop || compact) Arrangement.Bottom else Arrangement.Center,
             ) {
                 val departure = LocalHomeDraft.current?.trip
-                if (!compact) Box(Modifier.graphicsLayer { alpha = departure?.greeting?.value ?: 1f }) { HomeGreeting() }
+                val returning = LocalReturningDraft.current
+                if (!compact) Box(Modifier.graphicsLayer { alpha = returning?.move?.value ?: departure?.greeting?.value ?: 1f }) { HomeGreeting() }
                 Box(Modifier.fillMaxWidth().tabletopInputArea().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                     HomeComposer(modelLabel, actions, touchSize, shortHint, Modifier.widthIn(max = 640.dp))
                 }
@@ -152,6 +154,9 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
     val relay = LocalHomeDraft.current
     val place = remember(draft) { DraftPlace(draft) }
     val colors = EtaTheme.colors
+    val returning = LocalReturningDraft.current
+    val reduced = EtaTheme.motion.reduceMotion
+    val hint = stringResource(if (shortHint) R.string.layout_home_short_prompt else R.string.hub_compose_hint)
     fun open(action: () -> Unit, sending: Boolean = false) {
         if (relay == null) action() else relay.take(place, sending) {
             draft = TextFieldState()
@@ -166,7 +171,11 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
         }, sending = true)
     }
     Column(modifier.fillMaxWidth().onGloballyPositioned { place.card = it.boundsInRoot() }
-        .graphicsLayer { alpha = if (relay?.trip != null) 0f else 1f }
+        .graphicsLayer {
+            alpha = if (returning != null) {
+                if (reduced) 1f else returning.destinationAlpha(place, 2.dp.toPx())
+            } else if (relay?.trip != null) 0f else 1f
+        }
         .composerCard().testTag("home-composer")) {
         val keys = Modifier.onPreviewKeyEvent { event ->
             val key = event.nativeKeyEvent
@@ -178,9 +187,9 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = touchSize)
             .padding(vertical = if (relay == null) 12.dp else 0.dp), contentAlignment = Alignment.CenterStart) {
-            if (draft.text.isEmpty()) Text(stringResource(if (shortHint) R.string.layout_home_short_prompt else R.string.hub_compose_hint),
+            if (draft.text.isEmpty()) Text(hint,
                 style = EtaTheme.type.body, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (relay != null) place.Anchor(relay, true, keys, 6, submit)
+            if (relay != null) place.Anchor(relay, true, keys, 6, hint, submit)
             else BasicTextField(
                 state = draft,
                 modifier = Modifier.fillMaxWidth().testTag("home-composer-field").then(keys),

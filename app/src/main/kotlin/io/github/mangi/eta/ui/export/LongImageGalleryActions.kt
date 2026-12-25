@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.EtaButton
@@ -87,7 +88,7 @@ internal fun LongImageGalleryActions(
                             if (disposed.get()) {
                                 val message = when (receipt) {
                                     is LongImageGallerySave.Outcome.Saved ->
-                                        app.getString(R.string.longimage39_gallery_saved, receipt.pages)
+                                        app.resources.getQuantityString(R.plurals.longimage39_gallery_saved, receipt.pages, receipt.pages)
                                     is LongImageGallerySave.Outcome.Failed ->
                                         app.getString(R.string.longimage39_gallery_failed) +
                                             if (receipt.cleanupComplete) "" else "\n" +
@@ -121,7 +122,7 @@ internal fun LongImageGalleryActions(
         )
         when (val receipt = outcome) {
             is LongImageGallerySave.Outcome.Saved -> Text(
-                stringResource(R.string.longimage39_gallery_saved, receipt.pages),
+                pluralStringResource(R.plurals.longimage39_gallery_saved, receipt.pages, receipt.pages),
                 color = EtaTheme.colors.textPrimary,
             )
             is LongImageGallerySave.Outcome.Failed -> Text(

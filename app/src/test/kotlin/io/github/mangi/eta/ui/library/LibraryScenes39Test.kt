@@ -89,6 +89,8 @@ class LibraryScenes39Test {
         val failures = mutableListOf<AssertionError>()
         try {
             for (layout in variants) {
+                // Store the actual onTextLayout values outside composition, never invalidate layout.
+                val measuredLabels = mutableMapOf<String, TextLayoutResult>()
                 val panel = Stage3TestPanel(host.get(), dark, scale) {
                     LibraryContent(LibraryState(entries, false), {}, { _, _ -> }, load = { entry ->
                         when (entry.kind) {
@@ -99,7 +101,7 @@ class LibraryScenes39Test {
                             LibraryKind.FILE -> LibraryPreview.Missing
                             else -> LibraryPreview.OpenOriginal
                         }
-                    }, layout = layout)
+                    }, layout = layout, onFilterTextLayout = { label, measured -> measuredLabels[label] = measured })
                 }
                 try {
                     panel.advance(6)
@@ -113,7 +115,18 @@ class LibraryScenes39Test {
                         candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(actual)
                         actual
                     }
-                    for (label in listOf("全部", "网页", "图表", "表格", "图片", "文件")) {
+                    val filterLabels = listOf("全部", "网页", "图表", "表格", "图片", "文件")
+                    fun geometry(layout: TextLayoutResult): String =
+                        "size=${layout.size}, paragraph=${layout.multiParagraph.width}x${layout.multiParagraph.height}, " +
+                            "constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, " +
+                            "overflowWidth=${layout.didOverflowWidth}, overflowHeight=${layout.didOverflowHeight}, " +
+                            "ellipsized=${(0 until layout.lineCount).map(layout::isLineEllipsized)}"
+                    for (label in filterLabels) {
+                        println("library39 $tag/$layout '$label' actual=${measuredLabels[label]?.let(::geometry)}; " +
+                            "semantics=${actualLayouts.filter { it.layoutInput.text.text == label }.map(::geometry)}; " +
+                            "bounds=${nodes.filter { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }.map { it.boundsInRoot }}")
+                    }
+                    for (label in filterLabels) {
                         val node = nodes.first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label } }
                         assertTrue("$label start", node.boundsInRoot.left >= 0f)
                         assertTrue("$label end", node.boundsInRoot.right <= panel.root().let { (it as android.view.View).width } + 1f)
@@ -122,7 +135,19 @@ class LibraryScenes39Test {
                         val layouts = actualLayouts.filter { it.layoutInput.text.text == label }
                         assertTrue("$label actual text layout (${layouts.size}); found ${actualLayouts.map { it.layoutInput.text.text }}",
                             layouts.isNotEmpty())
+                        assertNotNull("$label actual onTextLayout missing", measuredLabels[label])
+                        val measured = measuredLabels.getValue(label)
+                        assertEquals(label, measured.layoutInput.text.text)
+                        assertTrue("$label actual measured text (${geometry(measured)})", !measured.hasVisualOverflow)
+                        assertTrue("$label actual measured lines", (0 until measured.lineCount).none(measured::isLineEllipsized))
                         assertTrue("$label text layout", layouts.all { !it.hasVisualOverflow })
+                        assertTrue("$label semantics lines", layouts.all { result ->
+                            (0 until result.lineCount).none(result::isLineEllipsized)
+                        })
+                        assertTrue("$label semantics agrees with actual measured layout", layouts.all {
+                            it.size == measured.size && it.multiParagraph.width == measured.multiParagraph.width &&
+                                it.multiParagraph.height == measured.multiParagraph.height && it.lineCount == measured.lineCount
+                        })
                         var clickable = node
                         while (clickable.config.getOrNull(SemanticsActions.OnClick) == null)
                             clickable = clickable.parent ?: error("No $label click action")

@@ -2,7 +2,10 @@
 <resources>
   <string name="longimage39_gallery_action">Save pages to gallery</string>
   <string name="longimage39_gallery_saving">Saving…</string>
-  <string name="longimage39_gallery_saved">Saved %1$d pages to gallery</string>
+  <plurals name="longimage39_gallery_saved">
+    <item quantity="one">Saved %1$d page to gallery</item>
+    <item quantity="other">Saved %1$d pages to gallery</item>
+  </plurals>
   <string name="longimage39_gallery_failed">Could not save pages. No completed save was confirmed.</string>
   <string name="longimage39_gallery_cancelled">Save cancelled.</string>
   <string name="longimage39_gallery_cleanup_incomplete">Some newly created gallery entries could not be removed. Check your gallery.</string>

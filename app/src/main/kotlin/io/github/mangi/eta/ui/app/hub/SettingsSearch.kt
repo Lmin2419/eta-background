@@ -72,7 +72,8 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                             query = value
                             state.requestScrollToItem(0)
                         }
-                    }, stringResource(R.string.hub_settings_search_hint),
+                    }, stringResource(if (global?.creations != null) R.string.library39_global_search_hint
+                        else R.string.hub_settings_search_hint),
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
                         onSearch = { focusManager.clearFocus() })
                     LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f).etaPageScroll(),

@@ -14,4 +14,5 @@
     <string name="library39_missing">原文件不在了</string>
     <string name="library39_original">去原对话</string>
     <string name="library39_failed">暂时读不到成品库，请退出后重试。</string>
+    <string name="library39_global_search_hint">成品库、对话、设置、技能、任务</string>
 </resources>

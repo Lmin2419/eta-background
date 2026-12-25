@@ -2,7 +2,9 @@
 <resources>
   <string name="longimage39_gallery_action">保存到相册</string>
   <string name="longimage39_gallery_saving">正在保存…</string>
-  <string name="longimage39_gallery_saved">已保存 %1$d 张到相册</string>
+  <plurals name="longimage39_gallery_saved">
+    <item quantity="other">已保存 %1$d 张到相册</item>
+  </plurals>
   <string name="longimage39_gallery_failed">保存失败，未确认已成功保存。</string>
   <string name="longimage39_gallery_cancelled">已取消保存。</string>
   <string name="longimage39_gallery_cleanup_incomplete">本次新建的部分相册条目未能清理，请检查相册。</string>

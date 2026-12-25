@@ -2,12 +2,16 @@ package io.github.mangi.eta.ui.export
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Path
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.text.LineBreaker
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
@@ -60,8 +64,36 @@ internal object ConversationLongImage {
         val end: Int,
         val question: Boolean,
         val label: Boolean = false,
+        val block: Int = -1,
+        val x: Int,
     ) {
         val height: Int get() = layout.getLineBottom(end - 1) - layout.getLineTop(first)
+    }
+
+    /** Native-print adaptation of the repository's exact etax/design/brand/pang-glyph.svg.
+     * Fixed local geometry only; the printed ink is supplied by the caller's theme.
+     */
+    private fun pawPair(): Path {
+        val paw = PathParser().parsePathString(
+            "M256,268 C306,268 350,302 367,344 C381,380 364,414 334,414 C316,414 306,406 290,406 " +
+                "C276,406 268,414 256,414 C244,414 236,406 222,406 C206,406 196,414 178,414 " +
+                "C148,414 131,380 145,344 C162,302 206,268 256,268 Z " +
+                "M192.77,217.35 A37,45 -20 1,1 123.23,242.65 A37,45 -20 1,1 192.77,217.35 Z " +
+                "M254.72,167.49 A37,45 -7 1,1 181.28,176.51 A37,45 -7 1,1 254.72,167.49 Z " +
+                "M330.72,176.51 A37,45 7 1,1 257.28,167.49 A37,45 7 1,1 330.72,176.51 Z " +
+                "M388.77,242.65 A37,45 20 1,1 319.23,217.35 A37,45 20 1,1 388.77,242.65 Z",
+        ).toPath().asAndroidPath()
+        return Path().apply {
+            for ((x, y, scale) in listOf(Triple(190f, 318f, .64f), Triple(322f, 178f, .56f))) {
+                val at = Matrix().apply {
+                    setTranslate(-256f, -290f)
+                    postScale(scale, scale)
+                    postRotate(22f)
+                    postTranslate(x, y)
+                }
+                addPath(paw, at)
+            }
+        }
     }
 
     /**
@@ -99,14 +131,20 @@ internal object ConversationLongImage {
         val inner = width - margin * 2
         val bodySize = width * if (style == LayoutStyle.COMPACT) .039f else .041f
         val labelSize = width * .029f
-        fun makeLayout(text: String, size: Float, color: Int, bold: Boolean = false): StaticLayout {
+        val cardInset = (width * .022f).toInt().coerceAtLeast(4)
+        val cardWidth = if (style == LayoutStyle.COMPACT) (inner * .78f).toInt() else inner
+        val answerIndent = if (style == LayoutStyle.FOLIO) (width * .065f).toInt() else 0
+        fun makeLayout(
+            text: String, size: Float, color: Int, bold: Boolean = false,
+            column: Int = inner, alignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
+        ): StaticLayout {
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = color
                 textSize = size
                 typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             }
-            return StaticLayout.Builder.obtain(text, 0, text.length, paint, inner)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            return StaticLayout.Builder.obtain(text, 0, text.length, paint, column)
+                .setAlignment(alignment)
                 .setIncludePad(false)
                 .setLineSpacing(0f, if (style == LayoutStyle.COMPACT) 1.19f else 1.32f)
                 .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE)
@@ -114,7 +152,9 @@ internal object ConversationLongImage {
         }
         val pages = mutableListOf<Page>()
         val slices = mutableListOf<Slice>()
-        val footer = if (watermark) makeLayout("PANG", labelSize, palette.secondary) else null
+        val footer = if (watermark) makeLayout("PANG", labelSize, palette.secondary,
+            column = inner - labelSize.toInt() * 2) else null
+        val brand = if (watermark) pawPair() else null
         val footerHeight = footer?.height?.plus(gap) ?: 0
         val capacity = maxHeight - margin * 2 - footerHeight
         require(capacity > bodySize * 2)
@@ -132,23 +172,59 @@ internal object ConversationLongImage {
                 canvas.drawColor(palette.paper)
                 var y = margin
                 val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.question }
-                slices.forEach { slice ->
+                val editorial = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = palette.secondary
+                    strokeWidth = (width * .0025f).coerceAtLeast(1f)
+                }
+                // A turn is one visual group on each page, even if its label and
+                // body are measured separately. Continued pages get their own complete card.
+                var index = 0
+                while (index < slices.size) {
                     checkCancelled()
-                    if (slice.question) {
-                        canvas.drawRect((margin - gap / 3).toFloat(), y.toFloat(),
-                            (width - margin + gap / 3).toFloat(), (y + slice.height).toFloat(), highlight)
+                    val head = slices[index]
+                    var end = index + 1
+                    while (end < slices.size && slices[end].block == head.block) end++
+                    val bottom = y + (index until end).sumOf { i ->
+                        val part = slices[i]
+                        part.height + if (part.label) gap / 2 else gap
+                    } - (if (slices[end - 1].label) gap / 2 else gap)
+                    if (head.question) {
+                        val radius = width * if (style == LayoutStyle.COMPACT) .026f else .018f
+                        canvas.drawRoundRect(
+                            (head.x - cardInset).toFloat(), (y - gap / 3).toFloat(),
+                            (head.x + head.layout.width + cardInset).toFloat(), (bottom + gap / 3).toFloat(),
+                            radius, radius, highlight,
+                        )
+                    } else if (style == LayoutStyle.FOLIO && head.block >= 0) {
+                        val rule = (head.x - answerIndent / 2).toFloat()
+                        canvas.drawLine(rule, y.toFloat(), rule, bottom.toFloat(), editorial)
                     }
-                    canvas.withClip(margin, y, width - margin, y + slice.height) {
-                        withTranslation(margin.toFloat(), (y - slice.layout.getLineTop(slice.first)).toFloat()) {
-                            slice.layout.draw(this)
+                    for (i in index until end) {
+                        checkCancelled()
+                        val slice = slices[i]
+                        canvas.withClip(slice.x, y, slice.x + slice.layout.width, y + slice.height) {
+                            withTranslation(slice.x.toFloat(), (y - slice.layout.getLineTop(slice.first)).toFloat()) {
+                                slice.layout.draw(this)
+                            }
                         }
+                        y += slice.height + if (slice.label) gap / 2 else gap
                     }
-                    y += slice.height + if (slice.label) gap / 2 else gap
+                    index = end
                 }
                 footer?.let {
-                    canvas.withTranslation(margin.toFloat(), (height - margin - it.height).toFloat()) {
-                        it.draw(this)
+                    val top = (height - margin - it.height).toFloat()
+                    brand?.let { pair ->
+                        // The canonical SVG viewBox is 92 76 325 344.
+                        val size = it.height.toFloat()
+                        val at = Matrix().apply {
+                            setTranslate(-92f, -76f)
+                            postScale(size / 344f, size / 344f)
+                            postTranslate(margin.toFloat(), top)
+                        }
+                        val placed = Path().also { pair.transform(at, it) }
+                        canvas.drawPath(placed, editorial)
                     }
+                    canvas.withTranslation(margin + it.height + gap / 3f, top) { it.draw(this) }
                 }
                 output(page).use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("PNG write failed") }
                 pages.add(page)
@@ -157,7 +233,7 @@ internal object ConversationLongImage {
             }
             slices.clear(); used = 0
         }
-        fun append(layout: StaticLayout, question: Boolean, label: Boolean = false) {
+        fun append(layout: StaticLayout, question: Boolean, label: Boolean = false, block: Int = -1, x: Int = margin) {
             var line = 0
             val spacing = if (label) gap / 2 else gap
             while (line < layout.lineCount) {
@@ -171,18 +247,22 @@ internal object ConversationLongImage {
                     flush()
                     continue
                 }
-                val slice = Slice(layout, line, end, question, label)
+                val slice = Slice(layout, line, end, question, label, block, x)
                 slices.add(slice)
                 used += slice.height + spacing
                 line = end
                 if (line < layout.lineCount) flush()
             }
         }
-        if (title.isNotBlank()) append(makeLayout(title, bodySize * 1.28f, palette.ink, bold = true), false)
-        for (block in blocks) {
+        if (title.isNotBlank()) append(makeLayout(title, bodySize * 1.28f, palette.ink, bold = true,
+            alignment = if (style == LayoutStyle.FOLIO) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL), false)
+        for ((blockIndex, block) in blocks.withIndex()) {
             checkCancelled()
             val question = block.speaker == Speaker.USER
-            val label = makeLayout(if (question) labels.user else labels.assistant, labelSize, palette.secondary, bold = true)
+            val x = if (question) width - margin - cardWidth + cardInset else margin + answerIndent
+            val column = if (question) cardWidth - cardInset * 2 else inner - answerIndent
+            val label = makeLayout(if (question) labels.user else labels.assistant, labelSize, palette.secondary,
+                bold = true, column = column)
             val text = buildString {
                 append(block.text)
                 if (block.omittedImages != 0) {
@@ -190,11 +270,11 @@ internal object ConversationLongImage {
                     append(labels.imagesOmitted(block.omittedImages))
                 }
             }
-            val layout = makeLayout(text, bodySize, palette.ink)
+            val layout = makeLayout(text, bodySize, palette.ink, column = column)
             // Do not leave the speaker label alone at the foot of an image.
             if (used > 0 && label.height + gap / 2 + layout.getLineBottom(0) + gap > capacity - used) flush()
-            append(label, question, label = true)
-            append(layout, question)
+            append(label, question, label = true, block = blockIndex, x = x)
+            append(layout, question, block = blockIndex, x = x)
         }
         flush()
         return pages.toList()

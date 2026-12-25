@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -59,6 +58,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import kotlin.math.ceil
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
@@ -170,8 +172,33 @@ internal fun TaskIsland(
     val lineShown = animateFloatAsState(if (line) 1f else 0f, if (line) motion.drop() else motion.calm(), label = "island_line")
     val lineVisible by remember { derivedStateOf { lineShown.value > 0f } }
 
-    val context = LocalContext.current
-    val fullWing = remember(context, plan, copy.tail) { plan.wing(CapsuleMetrics.textWidthPx(context, copy.tail)) }
+    // Measure the same Compose glyphs we actually draw, with the actual LocalDensity/font
+    // scale. Platform Paint estimates can be narrower than the rolling per-digit layout.
+    val tailDensity = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val rawTail = copy.tail
+    val tailMaxWidth = with(tailDensity) { IslandPlan.TAIL_MAX_DP.dp.toPx() }
+    val tailMaxHeight = (2f * minOf(plan.holeY, plan.band - plan.holeY) -
+        with(tailDensity) { 4.dp.toPx() }).coerceAtLeast(1f)
+    val targetTailSize = remember(rawTail, textMeasurer, tailDensity, motion.reduceMotion) {
+        if (rawTail.isNullOrEmpty()) IntSize.Zero else {
+            val parts = if (':' in rawTail || motion.reduceMotion || rawTail.none(Char::isDigit))
+                listOf(rawTail) else rawTail.map(Char::toString)
+            val sizes = parts.map { part ->
+                textMeasurer.measure(part, style = IslandTailStyle, softWrap = false, maxLines = 1).size
+            }
+            IntSize(sizes.sumOf { it.width }, sizes.maxOf { it.height })
+        }
+    }
+    val fittedTail = islandTailScale(targetTailSize.width, targetTailSize.height, tailMaxWidth, tailMaxHeight)
+    // The tiny status-band count may fit down to its regular 13sp visual size, never
+    // smaller just to cram an impossible number in. For those exceptional long values
+    // retain the existing dots indicator and the complete count in the accessible title/card.
+    val normalTextPx = with(Density(tailDensity.density, 1f)) { IslandTailStyle.fontSize.toPx() }
+    val requestedTextPx = with(tailDensity) { IslandTailStyle.fontSize.toPx() }.coerceAtLeast(1f)
+    val readableScale = (normalTextPx / requestedTextPx).coerceAtMost(1f)
+    val tailText = rawTail?.takeIf { fittedTail + .01f >= readableScale }
+    val fullWing = plan.wing(if (tailText == null) 0 else ceil(targetTailSize.width * fittedTail).toInt())
     val wing = animateFloatAsState(fullWing.toFloat(), motion.morph(), label = "island_wing")
     // 等岛长出来以后再排卡片，不和它抢那几帧。
     var warm by remember { mutableStateOf(false) }
@@ -203,7 +230,10 @@ internal fun TaskIsland(
             contents = listOf(
                 {
                     if (!tucked) Box(Modifier.testTag(tag).then(swipe).clickable(interactionSource = press, indication = null,
-                        role = Role.Button) { toggle() }.semantics { contentDescription = description; this[IslandShapeKey] = shape::value })
+                        role = Role.Button) { toggle() }.semantics {
+                            contentDescription = if (rawTail != null && tailText == null) "$description, $rawTail" else description
+                            this[IslandShapeKey] = shape::value
+                        })
                 },
                 {
                     // 卡片自己有按钮，这一层只接那句话的点击。
@@ -213,7 +243,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { androidx.compose.runtime.key(taskKey, busy) { IslandTail(copy.tail, ink) } },
+                { androidx.compose.runtime.key(taskKey, busy) { IslandTail(tailText, ink) } },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
@@ -241,7 +271,9 @@ internal fun TaskIsland(
             // 这里和下面的 layout 都不能读动画的值：读了就每一帧重排一遍。只在 placeWithLayer 和 drawBehind 里读。
             val loose = Constraints()
             val ringPlaced = slots[2].first().measure(loose)
-            val tail = slots[3].first().measure(Constraints(maxWidth = IslandPlan.TAIL_MAX_DP.dp.roundToPx()))
+            // Do not ask a rolling digit Row to wrap or clip its last glyph at the cap.
+            // Fit the complete measured result into the existing bounded wing at placement.
+            val tail = slots[3].first().measure(loose)
             val side = IslandPlan.LINE_SIDE_DP.dp.roundToPx()
             val sentence = slots[4].firstOrNull()?.measure(Constraints(maxWidth = plan.cardWidth - 2 * side))
             val content = slots[5].firstOrNull()?.measure(Constraints(minWidth = plan.cardWidth, maxWidth = plan.cardWidth,
@@ -282,7 +314,16 @@ internal fun TaskIsland(
                 fun shift() = (wing.value - fullWing) / 2
                 fun centered(at: Float, width: Int) = (middle + plan.holeX + at - width / 2f).roundToInt()
                 ringPlaced.placeWithLayer(centered(-reach, ringPlaced.width), middle(ringPlaced.height)) { alpha = shown(); translationX = -shift() + (pages?.offset ?: 0f) * inset; alpha *= 1f - kotlin.math.abs(pages?.offset ?: 0f) }
-                tail.placeWithLayer(centered(reach, tail.width), middle(tail.height)) { alpha = shown(); translationX = shift() + (pages?.offset ?: 0f) * inset; alpha *= 1f - kotlin.math.abs(pages?.offset ?: 0f) }
+                tail.placeWithLayer(centered(reach, tail.width), middle(tail.height)) {
+                    val pageShift = (pages?.offset ?: 0f) * inset
+                    val liveWing = (shape.value.island.right - plan.seed.right).coerceAtLeast(0f)
+                    val room = (liveWing - inset - 2f * kotlin.math.abs(pageShift)).coerceIn(1f, tailMaxWidth)
+                    val fit = islandTailScale(tail.width, tail.height, room, tailMaxHeight)
+                    transformOrigin = TransformOrigin.Center
+                    scaleX = fit; scaleY = fit
+                    translationX = (liveWing - fullWing) / 2f + pageShift
+                    alpha = shown() * (1f - kotlin.math.abs(pages?.offset ?: 0f))
+                }
                 sentence?.let {
                     val at = below(spoken)
                     val x = at.left + side
@@ -324,6 +365,11 @@ internal fun TaskIsland(
     }
 }
 
+private val IslandTailStyle = EtaTypography.tabular(EtaTypography.footnote).copy(fontWeight = FontWeight.SemiBold)
+
+private fun islandTailScale(width: Int, height: Int, maxWidth: Float, maxHeight: Float): Float =
+    minOf(1f, maxWidth / width.coerceAtLeast(1), maxHeight / height.coerceAtLeast(1))
+
 /** 右边保留数字，没有数字时三点静止，只让左侧的圆环转。 */
 @Composable
 private fun IslandTail(text: String?, ink: Color) {
@@ -333,7 +379,7 @@ private fun IslandTail(text: String?, ink: Color) {
             (slideOutVertically(motion.morph()) { -it / 2 } + fadeOut(tween(motion.micro))) using SizeTransform(clip = false) { _, _ -> motion.morph() }
     }, contentAlignment = Alignment.Center, label = "island_tail") { shown ->
         if (shown != null) EtaRollingNumber(shown, color = ink, timer = ':' in shown,
-            style = EtaTypography.tabular(EtaTypography.footnote).copy(fontWeight = FontWeight.SemiBold))
+            style = IslandTailStyle)
         else IslandDots(ink)
     }
 }

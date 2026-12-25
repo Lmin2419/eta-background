@@ -84,6 +84,34 @@ class GlobalSearchEmpty39Test {
         shot.bitmap.recycle()
     }
 
+    @Test
+    @Config(qualifiers = "zh-rCN-w250dp-h680dp-mdpi")
+    fun librarySearchHintIsDiscoverableAtLargeFontWithoutChangingSettingsOnlyHint() {
+        DeviceModeScreens.initEnvironment()
+        val app = RuntimeEnvironment.getApplication()
+        val globalHint = app.getString(R.string.library39_global_search_hint)
+        val originalHint = app.getString(R.string.hub_settings_search_hint)
+        val sources = GlobalSearchSources(
+            refresh = {}, conversations = { emptyList() }, commands = { emptyList() },
+            openChat = {}, draft = {}, creations = MutableStateFlow(LibraryState(scanning = false)),
+        )
+        for ((tag, provider, expected) in listOf(
+            Triple("library", sources, globalHint), Triple("settings-only", null, originalHint),
+        )) {
+            val shot = DeviceModeScreens.capture("global-empty39-hint-$tag-cover200", fontScale = 2f,
+                deviceMode = false, act = { panel ->
+                    panel.capture("library39/search-hint-$tag-cover200")
+                    val field = panel.nodes().single { it.config.contains(SemanticsActions.SetText) }
+                    assertTrue(field.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains(expected))
+                    assertTrue(expected in panel.texts())
+                }) {
+                DeviceModeScreens.SettingsProviders { SettingsSearchScreen({}, {}, provider) }
+            }
+            assertEquals(0, shot.result)
+            shot.bitmap.recycle()
+        }
+    }
+
     private fun Stage3TestPanel.texts() = nodes().flatMap { node ->
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
     }

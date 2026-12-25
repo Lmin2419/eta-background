@@ -208,6 +208,7 @@ internal fun AgentChatInputBar(
         }
     }
     val relay = LocalArrivingDraft.current?.takeIf { remoteComposer == null }
+    val returning = LocalReturningDraft.current
     val incoming = relay?.trip?.source?.state
     val textFieldState = rememberSaveable(saver = TextFieldState.Saver) {
         incoming?.also {
@@ -404,6 +405,21 @@ internal fun AgentChatInputBar(
             ) {
                 // 占位文字与输入正文共用同一行高，首字输入时基线不跳动。
                 val character = LocalRoleplayChat.current
+                val draftHint = when {
+                    isHoldingSpeech && holdCancelling ->
+                        stringResource(R.string.speech_hold_release_to_cancel)
+                    isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
+                    // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
+                    character != null && isStreaming ->
+                        stringResource(R.string.chat_character_typing, character.characterName)
+                    character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
+                    // 电脑会话：执行的是电脑上的 Agent，不是 PANG 本机。
+                    remoteComposer != null && isStreaming -> remoteComposer.workingHint
+                    remoteComposer?.idleHint != null -> remoteComposer.idleHint
+                    isStreaming -> stringResource(R.string.chat_eta_working)
+                    !placeholderOverride.isNullOrBlank() -> placeholderOverride
+                    else -> stringResource(R.string.eta_input_placeholder)
+                }
                 if (textFieldState.text.isBlank()) {
                     val hintColor by animateColorAsState(
                         targetValue = when {
@@ -415,21 +431,7 @@ internal fun AgentChatInputBar(
                         label = "input_hint_color",
                     )
                     Text(
-                        text = when {
-                            isHoldingSpeech && holdCancelling ->
-                                stringResource(R.string.speech_hold_release_to_cancel)
-                            isHoldingSpeech -> stringResource(R.string.voice_release_to_send)
-                            // 角色对话的占位文字跟随角色，避免“交给 Eta”打断沉浸感。
-                            character != null && isStreaming ->
-                                stringResource(R.string.chat_character_typing, character.characterName)
-                            character != null -> stringResource(R.string.chat_character_input_hint, character.characterName)
-                            // 电脑会话：执行的是电脑上的 Agent，不是 PANG 本机。
-                            remoteComposer != null && isStreaming -> remoteComposer.workingHint
-                            remoteComposer?.idleHint != null -> remoteComposer.idleHint
-                            isStreaming -> stringResource(R.string.chat_eta_working)
-                            !placeholderOverride.isNullOrBlank() -> placeholderOverride
-                            else -> stringResource(R.string.eta_input_placeholder)
-                        },
+                        text = draftHint,
                         style = inputTextStyle,
                         color = EtaTheme.colors.textTertiary,
                     )
@@ -449,7 +451,7 @@ internal fun AgentChatInputBar(
                         }
                 if (relay != null && arrival != null) {
                     arrival.Anchor(relay, false, keys.onFocusChanged { composerFocused = it.hasFocus }
-                        .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }, inputMaxLines) { submitCurrentDraft(false) }
+                        .onGloballyPositioned { anchor?.bounds = it.boundsInRoot() }, inputMaxLines, draftHint) { submitCurrentDraft(false) }
                 } else BasicTextField(
                     state = textFieldState,
                     modifier = Modifier.fillMaxWidth().animateContentSize(uiMotion.follow())
@@ -467,7 +469,9 @@ internal fun AgentChatInputBar(
         // 34 号第 3 节：一块输入卡装下全部——附件在上面，下面一行是加号、文字、圆钮；和首页的输入卡同一块材质。
         val appear = if (arrival == null) Modifier else Modifier.onGloballyPositioned { arrival.card = it.boundsInRoot() }
             .graphicsLayer {
-                alpha = if (uiMotion.reduceMotion) 1f else relay?.trip?.destinationAlpha(arrival, 2.dp.toPx()) ?: 1f
+                alpha = if (returning != null) {
+                    if (uiMotion.reduceMotion) 0f else returning.sourceAlpha(relay?.home, 2.dp.toPx())
+                } else if (uiMotion.reduceMotion) 1f else relay?.trip?.destinationAlpha(arrival, 2.dp.toPx()) ?: 1f
             }
         Column(Modifier.fillMaxWidth().then(appear).composerCard().onGloballyPositioned { inputContainerTopPx = it.positionInWindow().y.roundToInt() }) {
             ComposerStripVisibility(pendingFileReferences.isNotEmpty()) {

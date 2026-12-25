@@ -14,4 +14,5 @@
     <string name="library39_missing">Original file is missing</string>
     <string name="library39_original">Go to the original chat</string>
     <string name="library39_failed">Could not read the library. Try opening it again.</string>
+    <string name="library39_global_search_hint">Library, chats, settings, skills, tasks</string>
 </resources>
