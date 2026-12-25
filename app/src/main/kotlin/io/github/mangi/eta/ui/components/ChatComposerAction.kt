@@ -2,6 +2,8 @@ package io.github.mangi.eta.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,12 +23,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 
@@ -149,7 +154,7 @@ internal fun ComposerButtonFace(icon: ImageVector, tone: ComposerButtonTone, pre
     Box(Modifier.requiredSize(40.dp).graphicsLayer { scaleX = scale; scaleY = scale }, contentAlignment = Alignment.Center) {
         Box(Modifier.matchParentSize().graphicsLayer { scaleX = disc; scaleY = disc }.background(fill, CircleShape))
         if (icon == EtaSymbols.Mic || icon == EtaSymbols.Stop || icon == EtaSymbols.ArrowUpward) {
-            ComposerStroke(icon == EtaSymbols.Mic, icon == EtaSymbols.Stop, tint, Modifier.size(22.dp))
+            ComposerActionInk(icon, tint)
         } else AnimatedContent(icon, transitionSpec = {
             if (motion.reduceMotion) fadeIn(tween(motion.micro)) togetherWith fadeOut(tween(motion.micro))
             else (fadeIn(tween(motion.short)) + scaleIn(motion.pop(), initialScale = 0.5f)) togetherWith
@@ -157,5 +162,41 @@ internal fun ComposerButtonFace(icon: ImageVector, tone: ComposerButtonTone, pre
         }, label = "composer_button_icon") { shown ->
             Icon(shown, null, Modifier.size(if (shown == EtaSymbols.Stop) 18.dp else 22.dp), tint = tint)
         }
+    }
+}
+
+/** 话筒沿用原轮廓变化，箭头和停止方块同向移动。反向时从当前进度接着走。 */
+@Composable
+private fun ComposerActionInk(icon: ImageVector, tint: Color) {
+    val motion = EtaTheme.motion
+    val target = when (icon) {
+        EtaSymbols.Mic -> -1f
+        EtaSymbols.Stop -> 1f
+        else -> 0f
+    }
+    if (motion.reduceMotion) {
+        ActionStroke(StrokeKind.Composer, tint, Modifier.size(22.dp), null) { target }
+        return
+    }
+    val phase = remember { Animatable(target) }
+    LaunchedEffect(target) {
+        if (phase.value == target) return@LaunchedEffect
+        val toMic = target < 0f || phase.value < 0f
+        phase.animateTo(target, if (toMic) motion.calm()
+            else tween(EtaMotion.SendSwitchMillis, easing = LinearEasing))
+    }
+    // 控制在 40dp 圆底内，移动半径加半个图标的距离，终点完全离开可见区。
+    Box(Modifier.requiredSize(40.dp).clip(CircleShape), contentAlignment = Alignment.Center) {
+        val glyph = Modifier.size(22.dp)
+        ActionStroke(StrokeKind.Composer, tint, glyph.graphicsLayer {
+            val p = phase.value.coerceIn(0f, 1f)
+            translationY = -31.dp.toPx() * p
+            alpha = if (p >= 1f) 0f else 1f
+        }, null) { phase.value.coerceIn(-1f, 0f) }
+        ActionStroke(StrokeKind.Send, tint, glyph.graphicsLayer {
+            val p = phase.value.coerceIn(0f, 1f)
+            translationY = 31.dp.toPx() * (1f - p)
+            alpha = if (p <= 0f) 0f else 1f
+        }, null) { 1f }
     }
 }

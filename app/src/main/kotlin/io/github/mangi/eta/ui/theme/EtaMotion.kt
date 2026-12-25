@@ -116,6 +116,7 @@ data class EtaMotion(val reduceMotion: Boolean = false) {
 
     companion object {
         const val PageReturn = 1000f
+        const val SendSwitchMillis = 120
         val Default = EtaMotion()
         const val FollowDamping = 0.86f
         const val StreamPaceSeconds = .085f
