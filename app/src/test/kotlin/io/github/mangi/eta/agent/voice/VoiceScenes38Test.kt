@@ -47,6 +47,7 @@ class VoiceScenes38Test {
         val response = AgentMessageUi("a", answer)
         var preview by mutableStateOf(question)
         var step by mutableStateOf(Step.Listen)
+        var followUp by mutableStateOf(false)
         var speaking by mutableStateOf(false)
         var explaining by mutableStateOf(false)
         var waitingForChat by mutableStateOf(false)
@@ -73,7 +74,7 @@ class VoiceScenes38Test {
                 AgentConversationMessages(listOf(user, response), rememberLazyListState(), false, 8.dp,
                     true, {}, modifier = Modifier.fillMaxSize().background(EtaTheme.colors.canvas).padding(top = 48.dp))
             }
-            val listening = step == Step.Listen
+            val listening = step == Step.Listen || followUp
             if (closed == 0) EtaVoicePanel(
                 speechLevel = { if (listening) .55f else 0f }, state = state.copy(interruptible = speaking, interruptHint = explaining), input = if (listening) preview else "",
                 speech = EtaSpeechState(phase = if (listening) EtaSpeechPhase.LISTENING else EtaSpeechPhase.IDLE),
@@ -140,6 +141,21 @@ class VoiceScenes38Test {
             fun questionSize() = panel.nodes().first { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == question }
             }.size
+            // A follow-up can be cancelled or fail before the service appends a new user message.
+            // The previous answer must remain visible throughout the transcript fade-out.
+            if (!narrow) {
+                followUp = true
+                panel.advance(16)
+                followUp = false
+                repeat(12) { i ->
+                    panel.advance()
+                    panel.capture("voice38/$mode/CancelFollowUp-${i.toString().padStart(2, '0')}")
+                    assertTrue("取消续听时旧问答消失，帧 $i", panel.nodes().any { node ->
+                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.contains(answer.take(6)) }
+                    })
+                }
+                panel.advance(32)
+            }
             val before = if (narrow) null else questionSize()
             // 第一次没有收到 ready，回到面板。减动效下也不能提前关闭。
             waitingForChat = true
