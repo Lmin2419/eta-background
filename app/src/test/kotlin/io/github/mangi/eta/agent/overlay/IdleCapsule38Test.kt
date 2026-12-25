@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,13 @@ class IdleCapsule38Test {
         try {
             panel.advance(40)
             panel.capture("idle38/narrow")
+            val label = host.get().getString(io.github.mangi.eta.R.string.action_more)
+            panel.click(panel.nodes().first { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
+            panel.advance(30)
+            panel.capture("idle38/narrow-more")
+            val stop = host.get().getString(io.github.mangi.eta.R.string.action_stop)
+            assertTrue(panel.nodes().any { it.boundsInRoot.height > 0f &&
+                stop in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
         } finally {
             panel.close()
             host.pause().stop().destroy()
@@ -101,6 +110,7 @@ class IdleCapsule38Test {
                 println("capsule38 $tone one minute onDraw=$draws drawWithContent=${rendered - baseline} pending=${clock.hasAwaiters}")
                 assertEquals(0, draws)
                 assertEquals(baseline, rendered)
+                assertFalse(clock.hasAwaiters)
             } finally {
                 tree.removeOnDrawListener(observer)
             }

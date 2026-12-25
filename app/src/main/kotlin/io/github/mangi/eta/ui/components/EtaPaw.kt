@@ -123,9 +123,9 @@ private data class PawStep(val x: Float, val y: Float, val angle: Float)
 
 private fun PawMood.step(far: Boolean): PawStep = when (this) {
     PawMood.Rest -> if (far) PawStep(322f, 178f, 22f) else PawStep(190f, 318f, 22f)
-    PawMood.Listening -> if (far) PawStep(345f, 215f, -12f) else PawStep(167f, 286f, 20f)
-    PawMood.Thinking -> if (far) PawStep(345f, 210f, -35f) else PawStep(166f, 305f, 10f)
-    PawMood.Working -> if (far) PawStep(341f, 188f, 57f) else PawStep(174f, 302f, 49f)
+    PawMood.Listening -> if (far) PawStep(345f, 234f, -4f) else PawStep(164f, 262f, 5f)
+    PawMood.Thinking -> if (far) PawStep(326f, 172f, -37f) else PawStep(180f, 314f, -7f)
+    PawMood.Working -> if (far) PawStep(351f, 212f, 61f) else PawStep(157f, 292f, 55f)
     PawMood.Done -> if (far) PawStep(346f, 245f, 23f) else PawStep(160f, 245f, -23f)
     PawMood.Blocked -> if (far) PawStep(345f, 275f, 83f) else PawStep(162f, 255f, -83f)
 }

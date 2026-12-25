@@ -78,7 +78,7 @@ internal fun DesktopTaskCapsule(
             description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
             ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .28f * dim.value }, taskInk = Modifier, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
             Column {
                 CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
@@ -98,7 +98,7 @@ internal fun DesktopTaskCapsule(
             birth = { birth.value },
             modifier = Modifier
                 .graphicsLayer {
-                    alpha = (1f - gone.value) * (1f - .28f * dim.value)
+                    alpha = (1f - gone.value) * (1f - .22f * dim.value)
                     if (!reduce) {
                         scaleX = 1f - .08f * dim.value
                         scaleY = scaleX

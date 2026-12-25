@@ -222,8 +222,9 @@ internal fun CapsuleHeader(
             {
                 if (card != null) androidx.compose.foundation.layout.Column(titleModifier.pageText(),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+                    val lines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) 3 else 2
                     Text(card.main, color = if (attention) colors.attentionText else colors.textPrimary,
-                        style = EtaTypography.headline, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        style = EtaTypography.headline, maxLines = lines, overflow = TextOverflow.Ellipsis)
                     if (card.detail != null) Text(card.detail, color = colors.textSecondary, style = EtaTypography.footnote,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else if (title != null) Text(title, modifier = titleModifier.pageText(), color = colors.textPrimary, style = EtaTypography.subhead,
@@ -293,7 +294,8 @@ internal fun CapsuleHeader(
         if (card != null && head != null) {
             opened.px = maxOf(arrow.height, head.height) + 24.dp.roundToPx()
             val height = lerp(minimum.roundToInt(), opened.px, rise)
-            val faded = (1f - 2f * rise).coerceIn(0f, 1f)
+            // 原文留到标题接手前，不能在胶囊还没展开时就只剩一条进度。
+            val faded = ((.55f - CapsuleGrowth.height(open)) / .18f).coerceIn(0f, 1f)
             return@Layout layout(width, height) {
                 if (faded > 0f) {
                     ringPlaced.placeWithLayer(start, (height - ringPlaced.height) / 2) { alpha = faded }

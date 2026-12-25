@@ -243,8 +243,10 @@ internal fun AgentOverlayCapsule(
     val main = if (attention) copy.text else plan?.text?.takeIf(String::isNotBlank) ?: state.status.localizedText(resources)
     val detail = if (plan != null) stringResource(R.string.widget_step, plan.current, plan.total) else title?.takeUnless { it == main }
     val controls: @Composable () -> Unit = {
+        val scroll = rememberScrollState()
+        LaunchedEffect(selectedTaskId, more, confirm, supplementMode) { scroll.scrollTo(0) }
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
+            Modifier.verticalScroll(scroll).padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (plan != null) {
@@ -277,7 +279,6 @@ internal fun AgentOverlayCapsule(
                 ) }
             } else {
                 if (more) {
-                    if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
                     CapsuleAction(R.string.overlay_open_conversation_short, Modifier.revealRow().fillMaxWidth()) {
                         more = false
                         onOpenConversation()
@@ -291,6 +292,8 @@ internal fun AgentOverlayCapsule(
                         confirm = true
                     }
                     if (onCalibrate != null) CalibrateHint(onCalibrate)
+                    // 不让很长的任务列表把停止、预览和返回会话推到几屏以外。
+                    if (tasks.size > 1) TaskSwitcher(tasks, selectedTaskId, onSelectTask, taskInk)
                 } else {
                     Row(Modifier.revealRow().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
@@ -353,7 +356,7 @@ internal fun AgentOverlayCapsule(
         val tail = key(selectedTaskId) { heldUnless(!completed, words.tail) }
         TaskIsland(island, words.copy(tail = tail, title = main, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { maxOf(clearance, .28f * dim.value) }, busy = visualStatus == TaskVisualStatus.Running && !yielded && !stale, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { maxOf(clearance, .22f * dim.value) }, busy = visualStatus == TaskVisualStatus.Running && !yielded && !stale, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
             taskKey = selectedTaskId, expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
         return
     }
@@ -366,7 +369,7 @@ internal fun AgentOverlayCapsule(
                 .onSizeChanged { outerHeight.intValue = it.height }
                 .capsuleDrop { drop.value }
                 .graphicsLayer {
-                    alpha = (1f - clearance) * (1f - hide.value) * (1f - .28f * dim.value)
+                    alpha = (1f - clearance) * (1f - hide.value) * (1f - .22f * dim.value)
                     if (!motion.reduceMotion) {
                         val shrink = 1f - 0.08f * maxOf(clearance, hide.value, dim.value)
                         scaleX = shrink
