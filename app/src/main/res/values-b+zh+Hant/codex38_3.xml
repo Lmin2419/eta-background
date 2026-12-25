@@ -1,0 +1,7 @@
+<resources>
+    <string name="layout_missing">還差 %1$d 項</string>
+    <string name="layout_web_on">網頁已開</string>
+    <string name="layout_web_off">網頁已關</string>
+    <string name="layout_phone_on">直達工具已開</string>
+    <string name="layout_phone_off">直達工具已關</string>
+</resources>

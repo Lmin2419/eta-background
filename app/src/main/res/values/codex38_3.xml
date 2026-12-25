@@ -1,0 +1,7 @@
+<resources>
+    <string name="layout_missing">%1$d missing</string>
+    <string name="layout_web_on">Web on</string>
+    <string name="layout_web_off">Web off</string>
+    <string name="layout_phone_on">Direct tools on</string>
+    <string name="layout_phone_off">Direct tools off</string>
+</resources>

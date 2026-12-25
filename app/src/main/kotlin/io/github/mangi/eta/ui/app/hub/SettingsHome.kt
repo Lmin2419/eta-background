@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.SettingsEntryDivider
+import io.github.mangi.eta.ui.missingCount
 import io.github.mangi.eta.ui.SettingsEntryRow
 import io.github.mangi.eta.ui.components.EtaListGroup
 import io.github.mangi.eta.ui.theme.EtaHue
@@ -68,7 +70,20 @@ internal class SettingsHomeActions(
 
 /** 交给设置页 `header`：搜索框下面的默认模型卡（键是列表项的 key）。 */
 internal fun settingsHomeHeader(state: SettingsHomeState, actions: SettingsHomeActions): Map<String, @Composable () -> Unit> = mapOf(
-    "home-model" to { Box(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp)) { ModelCard(state, actions.onModels, actions.onPickDefaultModel, actions.onTasks) } },
+    "home-model" to {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+            val missing = state.permissions.missingCount()
+            if (missing > 0) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button, onClick = actions.onPermissions)
+                    .padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.hub_me_permissions_pending, missing), Modifier.weight(1f),
+                        color = EtaTheme.colors.attentionText, style = EtaTheme.type.subhead)
+                    Icon(EtaSymbols.ChevronRight, null, Modifier.size(18.dp), tint = EtaTheme.colors.attentionText)
+                }
+            }
+            ModelCard(state, actions.onModels, actions.onPickDefaultModel, actions.onTasks)
+        }
+    },
 )
 
 /** 交给设置页 `footer`：分类下面的用量、底部导航、上手引导。权限的入口和缺几项在「权限与安全」那一行。 */
@@ -97,20 +112,16 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
         onPick = { id -> choosing = false; onPick(id) }, onDismiss = { choosing = false },
         titleOverride = stringResource(R.string.hub_me_pick_default_model))
     Column(
-        Modifier.fillMaxWidth().clip(EtaShapes.radiusXl).background(EtaTheme.colors.surface)
+        Modifier.fillMaxWidth().clip(EtaShapes.radiusLg)
             .then(if (models != null) Modifier.etaMenuAnchor(anchor) else Modifier)
             .clickable(role = Role.Button) { if (models != null) anchor.open { choosing = true } else onModels() }
-            .padding(EtaShapes.md),
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
-                Icon(EtaSymbols.Memory, null, Modifier.size(GlassIconSize), tint = EtaTheme.colors.textPrimary)
-            }
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.hub_me_default_model), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
-                Text(state.modelLabel ?: stringResource(R.string.hub_me_no_model), style = EtaTheme.type.headline,
+                Text(state.modelLabel ?: stringResource(R.string.hub_me_no_model), style = EtaTheme.type.rowTitle,
                     color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (models != null) Icon(EtaSymbols.ChevronRight, stringResource(R.string.hub_me_pick_default_model),
@@ -122,8 +133,8 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
             state.tasksRunning to stringResource(R.string.hub_me_tasks_running),
             state.desktopToday to stringResource(R.string.hub_me_today_desktop),
         )
-        // One continuous inset. On a narrow cover display keep the numbers in a single column.
-        BoxWithConstraints(Modifier.fillMaxWidth().clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken)) {
+        // 没有活动就不列三个零。
+        if (stats.any { it.first > 0 }) BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth < 284.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > LARGE_FONT_SCALE) {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     stats.forEach { (value, label) -> StatLine(value, label) }
@@ -131,7 +142,7 @@ private fun ModelCard(state: SettingsHomeState, onModels: () -> Unit, onPick: (S
             } else {
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     stats.forEachIndexed { index, (value, label) ->
-                        if (index > 0) Spacer(Modifier.width(1.dp).height(28.dp).background(EtaTheme.colors.outline))
+                        if (index > 0) Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f).padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             EtaRollingNumber(value.toString(), style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary)
                             Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)

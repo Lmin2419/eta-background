@@ -255,10 +255,10 @@ internal fun ConversationPanePanel(
                         }
                     }
                 } else section.timeSection?.let { timeSection ->
-                    item(key = section.key) {
+                    stickyHeader(key = section.key) {
                         Text(stringResource(when (timeSection) { 0 -> R.string.conversation_section_pinned; 1 -> R.string.conversation_section_today;
                             2 -> R.string.eta_yesterday; 3 -> R.string.eta_last_week; else -> R.string.eta_earlier }),
-                            etaAnimateItem().semantics { heading() }.padding(top = 12.dp, bottom = 6.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                            Modifier.fillMaxWidth().background(listBackground).semantics { heading() }.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), style = if (hub) EtaTheme.type.footnote else EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
                     }
                 }
                 val mixedDesktop = section.timeSection?.let { consumedTimes += it; desktopByTime[it] }.orEmpty()
@@ -296,9 +296,9 @@ internal fun ConversationPanePanel(
                 }
             }
             desktopByTime.keys.filter { it !in consumedTimes }.sorted().forEach { time ->
-                item(key = "desktop-time-$time") {
+                stickyHeader(key = "desktop-time-$time") {
                     Text(stringResource(when (time) { 1 -> R.string.conversation_section_today; 2 -> R.string.eta_yesterday; 3 -> R.string.eta_last_week; else -> R.string.eta_earlier }),
-                        etaAnimateItem().semantics { heading() }.padding(top = 12.dp, bottom = 6.dp), style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+                        Modifier.fillMaxWidth().background(listBackground).semantics { heading() }.padding(start = 12.dp, top = 12.dp, bottom = 8.dp), style = if (hub) EtaTheme.type.footnote else EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
                 }
                 items(desktopByTime[time].orEmpty(), key = { "desktop/${it.id}" }) { row ->
                     DesktopPaneRow(row, { workspace.onOpenDesktopSession(row.id) }, etaAnimateItem())
@@ -474,19 +474,21 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         .semantics { this.selected = selected; if (selecting) role = Role.Checkbox }
         .background(background)
         .onGloballyPositioned { source.coords = it; bounds = it.boundsInWindow() }
-        .etaTouchScale().combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
+        .combinedClickable(onClick = { if (!selecting) source.open(conversation.id, title); onClick() }, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick(bounds) })
         .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val selectionMotion = EtaTheme.motion
         androidx.compose.animation.AnimatedVisibility(selecting,
             enter = androidx.compose.animation.expandHorizontally(selectionMotion.calm(), expandFrom = Alignment.Start),
             exit = androidx.compose.animation.shrinkHorizontally(selectionMotion.calm(), shrinkTowards = Alignment.Start)
         ) { ConversationSelectionMarker(selected) }
-        if (!selecting && (taskStatus != null || preset == AppearanceThemePreset.CLASSIC || preset == AppearanceThemePreset.TIDE)) Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            // 每行左侧一个类型图标（与 Claude 一致）；运行中 / 需要你时换成状态圈。
-            if (taskStatus != null) StatusRing(taskStatus, size = 14.dp)
-            else Icon(EtaSymbols.Chat, null, Modifier.size(22.dp), tint = colors.textSecondary)
+        if (!selecting) Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+            when {
+                taskStatus != null -> StatusRing(taskStatus, size = 14.dp)
+                unseen != null -> UnseenDot(if (unseen) UnseenLevel.Failed else UnseenLevel.Done)
+                conversation.isPinned && query.isNotBlank() -> Icon(EtaSymbols.PushPin,
+                    stringResource(R.string.eta_pin), Modifier.size(16.dp), tint = colors.textSecondary)
+            }
         }
-        if (conversation.isPinned && query.isNotBlank()) Icon(EtaSymbols.PushPin, stringResource(R.string.eta_pin), Modifier.size(18.dp), tint = colors.textSecondary)
         if (preset == AppearanceThemePreset.MULBERRY) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(markedTitle, style = EtaTheme.type.rowTitle, color = colors.textPrimary,
@@ -506,8 +508,6 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
         if (groupName != null && query.isNotBlank()) Text(groupName,
             Modifier.widthIn(max = 80.dp).background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),
             style = EtaTheme.type.caption, color = colors.textSecondary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        // 跑完了还没看：时间前面一个圆点（出错是危险色）。运行中已有状态圈，不再加点。
-        if (unseen != null && taskStatus == null && !selecting) UnseenDot(if (unseen) UnseenLevel.Failed else UnseenLevel.Done)
         Text(conversation.timeLabel, style = EtaTheme.type.caption, color = colors.textTertiary, maxLines = 1)
     }
 }
@@ -632,31 +632,37 @@ private class PaneTile(
     val onLongClick: (() -> Unit)? = null,
 )
 
-private const val PaneTilesPerRow = 4
-private val PaneTileWidth = 72.dp
+/** 能放下时等分，放不下就有意露出半个入口。 */
+internal fun paneTileWidth(width: Dp, count: Int): Dp {
+    if (count < 1) return 0.dp
+    val stride = 80.dp
+    val gap = 8.dp
+    val columns = ((width + gap) / stride).toInt().coerceAtLeast(1)
+    return if (count <= columns) (width + gap) / count - gap
+    else ((width + gap / 2) / (columns + 0.5f) - gap).coerceAtLeast(44.dp)
+}
 
-/** 侧栏顶部的一排功能方块：实色白块（圆角 16、0.5dp 细边、无投影），22dp 线条图标；有运行中的任务时右上角一个计数。 */
+/** 侧栏顶部的快捷入口，22dp 线条图标；有运行中的任务时右上角一个计数。 */
 @Composable
 private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
     val colors = EtaTheme.colors
     val haptic = LocalHapticFeedback.current
     var stopTarget by remember { mutableStateOf<PaneTile?>(null) }
-    // 不超过 4 个时等宽铺满一行；更多时每格固定 72dp、整行横滑（不再挤到标签被截断）。字号最多放大 1.3 倍。
-    val scrolls = tiles.size > PaneTilesPerRow
     CappedFontScale {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val tileWidth = paneTileWidth(maxWidth, tiles.size)
+    val scrolls = (tileWidth + 8.dp) * tiles.size > maxWidth + 8.dp
     Row(modifier.fillMaxWidth().then(if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.forEach { tile ->
-            Column((if (scrolls) Modifier.width(PaneTileWidth) else Modifier.weight(1f)).clip(EtaShapes.radiusMd).etaTouchScale(0.94f)
+            Column((if (scrolls) Modifier.width(tileWidth) else Modifier.weight(1f)).clip(EtaShapes.radiusMd).etaTouchScale(0.94f)
                 .combinedClickable(onClickLabel = tile.label, onClick = tile.onClick,
                     onLongClick = tile.onLongClick?.let { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); stopTarget = tile } }),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val shape = EtaShapes.radiusMd
-                // 扁平：实色白块 + 一条细边，不加投影（2026121001 起）。
-                Box(Modifier.fillMaxWidth().aspectRatio(1f)
-                    .background(colors.surfaceRaised, shape)
-                    .border(0.5.dp, colors.outline, shape),
+                Box(Modifier.fillMaxWidth().height(44.dp)
+                    .background(colors.surfaceRaised, shape),
                     contentAlignment = Alignment.Center) {
                     Icon(tile.icon, null, Modifier.size(if (tile.icon in GlassTileIcons) GlassIconSize else 22.dp), tint = colors.textPrimary)
                     if (tile.count > 0) Text(tile.count.toString(),
@@ -668,6 +674,7 @@ private fun PaneTileRow(tiles: List<PaneTile>, modifier: Modifier = Modifier) {
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
+    }
     }
     }
     val target = stopTarget

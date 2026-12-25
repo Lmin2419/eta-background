@@ -1148,7 +1148,32 @@ internal fun SettingsPageContent(
                 else -> {
                     for ((index, card) in SettingsCategory.homeCards.withIndex()) {
                         val shown = card.filter(categories::containsKey)
-                        if (shown.isNotEmpty()) put("categories-$index") { SettingsCategoryCard(shown, permissionHealthState, onNavigate) }
+                        if (shown.isNotEmpty()) put("categories-$index") {
+                            val values = shown.associateWith { entry ->
+                                when (entry) {
+                                    SettingsCategory.Models -> selectedModel?.displayName ?: stringResource(R.string.settings_model_not_selected)
+                                    SettingsCategory.Conversation -> startupConversationItems[startupConversationModes.indexOf(startupConversationMode)]
+                                    SettingsCategory.Tools -> featureValue(agentPrefs, Prefs.Keys.AGENT_BROWSER_TOOLS,
+                                        R.string.layout_web_on, R.string.layout_web_off)
+                                    SettingsCategory.PhoneTasks -> featureValue(agentPrefs, Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS,
+                                        R.string.layout_phone_on, R.string.layout_phone_off)
+                                    SettingsCategory.Computer -> {
+                                        val link by io.github.mangi.eta.agent.remote.DesktopBridge.client.state.collectAsState()
+                                        stringResource(if (link is io.github.mangi.eta.agent.remote.DesktopBridgeClient.State.Connected)
+                                            R.string.desktop_link_connected else R.string.desktop_error_offline)
+                                    }
+                                    SettingsCategory.Assistant -> assistantRoleStatus.displayValue()
+                                    SettingsCategory.Permissions -> {
+                                        val missing = permissionHealthState.missingCount()
+                                        if (missing > 0) stringResource(R.string.layout_missing, missing)
+                                        else stringResource(R.string.eta_permissions_ready)
+                                    }
+                                    SettingsCategory.General -> resources.configuration.locales[0].let { it.getDisplayLanguage(it) }
+                                    SettingsCategory.About -> io.github.mangi.eta.BuildConfig.VERSION_CODE.toString()
+                                }
+                            }
+                            SettingsCategoryCard(shown, permissionHealthState, values, onNavigate)
+                        }
                     }
                     putAll(footer)
                 }
@@ -1234,6 +1259,21 @@ internal fun SettingsPageContent(
                 )
             }
         }
+}
+
+@Composable
+private fun featureValue(prefs: android.content.SharedPreferences?, key: String,
+    @androidx.annotation.StringRes enabled: Int, @androidx.annotation.StringRes disabled: Int): String {
+    val default = Prefs.Keys.BOOLEAN_DEFAULTS[key] ?: true
+    var checked by remember(prefs, key) { mutableStateOf(prefs?.getBoolean(key, default) ?: default) }
+    DisposableEffect(prefs, key) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { source, changed ->
+            if (changed == key || changed == null) checked = source.getBoolean(key, default)
+        }
+        prefs?.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs?.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return stringResource(if (checked) enabled else disabled)
 }
 
 @Composable
