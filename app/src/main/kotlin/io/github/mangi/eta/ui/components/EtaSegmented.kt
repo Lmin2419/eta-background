@@ -34,7 +34,7 @@ internal fun EtaSegmented(
         !EtaTheme.colors.increasedContrast && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f) {
         top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow(tabs = items, selectedIndex = selectedIndex,
             onSelect = onSelectedIndexChange, backdrop = backdrop, modifier = modifier.fillMaxWidth(),
-            height = 32.dp, trackColor = EtaTheme.colors.controlFill, indicatorColor = EtaTheme.colors.surfaceRaised,
+            height = 32.dp, trackColor = EtaTheme.colors.controlFill, indicatorColor = EtaTheme.colors.segmentSelection,
             selectedContentColor = EtaTheme.colors.textPrimary, contentColor = EtaTheme.colors.textSecondary)
         return
     }
@@ -69,7 +69,7 @@ internal fun EtaSegmented(
     Layout(modifier = modifier.fillMaxWidth().heightIn(min = 44.dp).clip(EtaTheme.shapes.radiusXl)
         .background(EtaTheme.colors.controlFill).padding(3.dp).then(gestures).selectableGroup(),
         content = {
-            Box(Modifier.etaElevation(EtaElevation.E1, shape).background(EtaTheme.colors.surfaceRaised, shape))
+            Box(Modifier.etaElevation(EtaElevation.E1, shape).background(EtaTheme.colors.segmentSelection, shape))
             items.forEachIndexed { index, label ->
                 Box((if (enabled) Modifier.etaTouchScale() else Modifier).clip(shape).selectable(selected = index == selectedIndex, enabled = enabled,
                     role = Role.Tab, onClick = { onSelectedIndexChange(index) }).padding(horizontal = 8.dp, vertical = 5.dp),
