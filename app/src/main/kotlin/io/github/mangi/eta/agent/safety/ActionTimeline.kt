@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.safety
 
 import android.content.Context
+import io.github.mangi.eta.agent.operate.ReviewArchive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONObject
@@ -45,7 +46,10 @@ internal object ActionTimeline {
     private val version = MutableStateFlow(0)
     val changes: StateFlow<Int> get() = version
 
+    internal fun changed() { version.value++ }
+
     fun init(context: Context) {
+        ReviewArchive.directory = File(context.applicationContext.noBackupFilesDir, "screen-reviews")
         if (file == null) file = File(context.applicationContext.filesDir, "action_timeline.jsonl")
     }
 
@@ -77,6 +81,7 @@ internal object ActionTimeline {
     }
 
     fun clear() {
+        ReviewArchive.clear()
         synchronized(lock) { runCatching { file?.delete() } }
         version.value++
     }
