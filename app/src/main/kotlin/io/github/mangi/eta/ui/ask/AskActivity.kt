@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -128,7 +129,7 @@ class AskActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.ask_pang), style = EtaTheme.type.rowTitle, color = colors.textPrimary)
             if (shared.isNotEmpty()) {
-                Text(stringResource(R.string.ask_files, shared.size), color = colors.textSecondary)
+                Text(pluralStringResource(R.plurals.ask_files, shared.size, shared.size), color = colors.textSecondary)
             }
             if (selection.isNotEmpty()) Text(selection, maxLines = 5, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = EtaTheme.type.footnote, color = colors.textSecondary)

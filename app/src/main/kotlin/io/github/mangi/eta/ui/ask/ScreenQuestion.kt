@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.edit
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.MainActivity
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
@@ -74,8 +75,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
         val night = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         val colors = if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES) darkEtaColors() else lightEtaColors()
         val view = TextView(context).apply {
-            text = context.getString(R.string.ask_capture) + if (!prefs.getBoolean("hint", false))
-                "\n" + context.getString(R.string.ask_capture_hint) else ""
+            setText(if (prefs.getBoolean("hint", false)) R.string.ask_capture else R.string.ask_capture_hint)
             setPadding(px(16), px(12), px(16), px(12))
             background = GradientDrawable().apply {
                 cornerRadius = EtaShapes.md.value * scale
@@ -85,7 +85,7 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
             setOnClickListener {
                 dismiss()
                 if (!eligible()) return@setOnClickListener
-                prefs.edit().putInt("ignored", 0).apply()
+                prefs.edit { putInt("ignored", 0) }
                 runCatching {
                     context.startActivity(Intent(context, MainActivity::class.java)
                         .setAction(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, uri)
@@ -98,13 +98,16 @@ internal class ScreenQuestion(private val context: Context, private val scope: C
         lp.gravity = Gravity.END or Gravity.CENTER_VERTICAL
         lp.x = px(12)
         if (runCatching { wm.addView(view, lp) }.isFailure) return
-        prefs.edit().putBoolean("hint", true).apply()
+        prefs.edit { putBoolean("hint", true) }
         last = uri
         pill = view
         main.postDelayed({
             dismiss()
             val count = prefs.getInt("ignored", 0) + 1
-            prefs.edit().putInt("ignored", count).putBoolean("enabled", count < 5 && prefs.getBoolean("enabled", true)).apply()
+            prefs.edit {
+                putInt("ignored", count)
+                putBoolean("enabled", count < 5 && prefs.getBoolean("enabled", true))
+            }
         }, 5000L)
     }
 
@@ -132,8 +135,11 @@ internal fun ScreenQuestionPreference() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("screen_question", Context.MODE_PRIVATE) }
     var checked by remember { mutableStateOf(prefs.getBoolean("enabled", true)) }
-    EtaSwitchPreference(stringResource(R.string.ask_capture_setting), checked, {
-        checked = it
-        prefs.edit().putBoolean("enabled", it).putInt("ignored", 0).apply()
+    EtaSwitchPreference(stringResource(R.string.ask_capture_setting), checked, { enabled ->
+        checked = enabled
+        prefs.edit {
+            putBoolean("enabled", enabled)
+            putInt("ignored", 0)
+        }
     }, summary = stringResource(R.string.ask_capture_detail))
 }
