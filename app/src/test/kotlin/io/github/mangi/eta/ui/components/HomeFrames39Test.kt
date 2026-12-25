@@ -45,7 +45,7 @@ class HomeFrames39Test {
         val home = mutableStateOf(true)
         val prompts = mutableListOf<String>()
         val actions = ChatHubActions({ home.value = false }, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-            onSendPrompt = { prompts += it; home.value = false })
+            onOpenPermissions = {}, onSendPrompt = { prompts += it; home.value = false })
         val panel = Stage3TestPanel(host.get(), dark, fontScale = scale, reduceMotion = false, blur = false) {
             HomeDraftHost(relay, home.value, true, if (home.value) 0 else 1,
                 if (!home.value) "talk" else null) { arriving ->
