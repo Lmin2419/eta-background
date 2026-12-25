@@ -509,12 +509,28 @@ fun AgentAppRoot(
         onRequestedConversationOpened()
     }
 
+    // Home 包含主页和会话两层。外部交接要展示刚载入的会话或草稿。
+    fun revealIncomingConversation() {
+        focusManager.clearFocus()
+        pendingComposeId = null
+        focusNewDraft = false
+        hubDictationPending = false
+        returnToSearch = false
+        workbenchReturnId = null
+        paneReturn = PaneReturn.Current
+        tasksPanelOpen = false
+        conversationPaneOpen = false
+        hubDrawerOpen = false
+        hubTab = HubTab.Chat
+        showHub = false
+        navigator.popToHome()
+    }
+
     LaunchedEffect(requestedArchivedConversation) {
         val request = requestedArchivedConversation ?: return@LaunchedEffect
         // 外部入口的结果要先导入归档才有会话；找不到时停在当前界面，不切到无关的会话。
         if (agentState.openArchivedConversation(request.source, request.conversationKey)) {
-            conversationPaneOpen = false
-            navigator.popToHome()
+            revealIncomingConversation()
         }
         onArchivedConversationOpened()
     }
@@ -529,22 +545,15 @@ fun AgentAppRoot(
     LaunchedEffect(assistantConversationKey) {
         val conversationKey = assistantConversationKey ?: return@LaunchedEffect
         val opened = agentState.openAssistantConversation(conversationKey)
-        if (opened) {
-            conversationPaneOpen = false
-            // 接管落到主聊天舞台：与主界面同一页面、同一侧边对话列表，不再开独立对话页。
-            navigator.popToHome()
-        }
+        if (opened) revealIncomingConversation()
         onAssistantConversationOpened(opened)
     }
 
     LaunchedEffect(sharedContent) {
         val request = sharedContent ?: return@LaunchedEffect
-        focusManager.clearFocus()
-        conversationPaneOpen = false
-        if (backStack.lastOrNull() != AppRoute.Home) {
-            navigator.popToHome()
-            navigationResetKey++
-        }
+        if (backStack.lastOrNull() != AppRoute.Home) navigationResetKey++
+        newDraftGeneration++
+        revealIncomingConversation()
         agentState.acceptSharedContent(request)
         onSharedContentAccepted()
     }
