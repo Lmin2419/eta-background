@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import json
 import unittest
-from replay_task import replay, LIMIT
+from types import SimpleNamespace
+from unittest.mock import patch
+from replay_task import decide, replay, LIMIT
 
 
 class ReviewTest(unittest.TestCase):
@@ -42,6 +44,17 @@ class ReviewTest(unittest.TestCase):
             step["x"] = n
             with self.assertRaises(ValueError):
                 replay(json.dumps(task).encode())
+
+    def test_decide_reexecutes_only_the_sample_even_on_repeat(self):
+        with patch("replay_task.subprocess.run") as runner, patch("pathlib.Path.unlink", autospec=True):
+            runner.return_value = SimpleNamespace(returncode=1)
+            sample = dict(format=1, steps=[dict(decision="tap", result="NO_CHANGE", nodes=[], ms=2)], stop="NO_CHANGE")
+            with self.assertRaises(SystemExit):
+                decide(json.dumps(sample).encode())
+            args = runner.call_args.args[0]
+            self.assertIn("--tests", args)
+            self.assertIn("--rerun", args)
+            self.assertNotIn("--rerun-tasks", args)
 
     def test_rejects_excess(self):
         for value in (b"[" * 10000, b" " * (LIMIT + 1), b'{"a":true,"a":true}'):
