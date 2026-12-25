@@ -31,3 +31,13 @@
 2. 在手机上打开原件、云盘副本、大文件和扫描件。确认文件名、原路径、会话归属和模型选择。只用无敏感信息的测试文件。
 3. 试小窗与折叠屏的首页输入、返回、横竖切换、第三方输入法和屏幕阅读器。对话中再试问答转入、网页保存关闭、图表切换、运行中手动接管及从最近任务返回。
 4. 看系统状态栏、手势条、冷启动第一帧和省电切换。中断提示需要逐类观察实际恢复结果。不要用真实交易或发送动作测试。
+
+## 2026-12-25 续开发 · 第二批合成与实际核对
+
+- 从远端 `codex38/all` 的 `04033a6fdf72123a29138c35f60d04c2fa08eb2d` fetch，核对并依次合入 `codex38/9`（5af1d950）、`codex38/locale`（760683f4）、`codex38/motion`（7414e2e4），恢复树为 `b39a8a8c8e0b9301cbe7780ae27a4e6d57f0b0d2`。云机重连清空本地工作盘后重新从远端构建并核对同一树；没有合入 plain、查找未推送的 SHA 或碰 main。新增文档与恢复代码均不代表已通过新 CI。
+- 亲自下载并解析 [Etax 51768472807 validation-reports](https://github.com/Lmin2419/eta-background/actions/runs/51768472807/artifacts/17842333061) 的真实 JUnit XML，三分区 1019/1342/2030 项，跳过 2/1/3 项。**4391 项共 4385 通过、6 跳过、0 失败、0 错误**。旧 Etax 最终 980 warnings、2 unexpected：UnusedResources 和 UseKtx；新合成包含对应修复，必须重新云测。引擎 15、DSH 五组各 79、页面巡检 11 有旧 CI 通过回执，签名和发布跳过。
+- [旧模拟器 51768472841](https://github.com/Lmin2419/eta-background/actions/runs/51768472841)：launch、overlay、recovery、profile 通过；root/shell 06-recents 仍失败（两次 takeover 0→0，restart 增加），不得凭 moved 或 restart 放行接管断言；pages 完成 69 次设置返回、100页文档预览，随后 LocalWeb 首次加载失败，真实图正文 `net::ERR_HTTP_RESPONSE_CODE_FAILURE`。[profile 产物](https://github.com/Lmin2419/eta-background/actions/runs/51768472841/artifacts/17842937129) 比较已有 bundled profile 与 none，冷启动 1415.758→1372.779 ms、长会话首帧 1340.244→1385.742 ms、滑动中位 29.73→29.121 ms/P90 38.852→38.284 ms；不是新旧 500/1200 结果或真机帧率。本节写入时 stress 仍在正常运行，不取消、不提前推下一批。
+- [长对话](history.md) 补记旧云端十轮，保留退步数值。并行候选复用流式完成窗/减少围栏重复查找曾通过 5 项隔离 Kotlin/JUnit 最小桩测试，未经过 Android/Compose 集成测试和同机对测，未合入本批。待新的真实对测。
+- 设置 C13/C14 已看真实图，标题栏与右侧箭头/开关墨迹存在偏差，详见 [edges.md](edges.md)。窄屏、大字图表数字与多行输入 C23 都有候选和测试思路，仍欠真实编译和渲染，没有把它们标完成。现有即时 Stop 保留，不为防连点而延迟停止。
+- 复盘已有保护页面不留图、非敏感无节点、失败优先、默认导出不带图相关回归；目前 48 步上限，不可说长任务每一步完整，离线截停的重放不等于模型重新决策。附件原件 path/字节测试已有；扫描件换视觉模型/草稿保留、问 PANG 的 Activity 重建/分享失败实际 UI 仍待验。七处中断文案有三语不同状态测试，但实际恢复结果仍需设备验证。未调用付费或真实模型、未接触敏感记录。
+- 本批在初次新云机实际跑过接线、三语（0 错）、Git diff，补齐 JDK25 与 Debian13 的 mksh/busybox/toybox 后 VDrive 15/15，内嵌编译成功；复盘/对比脚本 7/7。Android 依赖初始化做了三次不同环境问题处理，最后至资源任务，云机重连后日志与安装的工具不再保留，因此没有确认 Android Debug/测试编译结果。模拟器只用 GitHub Actions，未在本机启动。
