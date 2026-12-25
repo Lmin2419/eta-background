@@ -179,7 +179,12 @@ internal object CriticalActionLedger {
 }
 
 /** 要点的那个元素（文字、描述、所在应用）。 */
-internal data class ActionTarget(val text: String, val description: String, val packageName: String?)
+internal data class ActionTarget(
+    val text: String,
+    val description: String,
+    val packageName: String?,
+    val privateInput: Boolean = false,
+)
 
 /**
  * 所有工具调用先过这里（RoutingToolExecutor）。返回非空就是拒绝的结果（工具没执行）。
@@ -233,7 +238,8 @@ internal class ActionSafetyGate(
      * [result] 是工具结果（解析不了时按「做了」记）。
      */
     fun record(name: String, args: JSONObject, background: Boolean, target: ActionTarget?, result: JSONObject?) {
-        val detail = ActionTimeline.describe(name, args, if (name in TARGETED_TOOLS) target else null) ?: return
+        val visible = target.takeIf { name in TARGETED_TOOLS && result?.optString("code") != "APP_PROTECTED" }
+        val detail = ActionTimeline.describeLocal(name, args, visible) ?: return
         val outcome = when (result?.optString("code")) {
             "APP_PROTECTED" -> TimelineEntry.Outcome.PROTECTED
             "USER_CONFIRMATION_REQUIRED" -> TimelineEntry.Outcome.CONFIRM

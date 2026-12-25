@@ -223,7 +223,9 @@ internal class AgentLocalTools(
             }
             else -> null
         } ?: return null
-        return io.github.mangi.eta.agent.safety.ActionTarget(node.text, node.desc, node.packageName.ifBlank { observation.packageName })
+        return io.github.mangi.eta.agent.safety.ActionTarget(
+            node.text, node.desc, node.packageName.ifBlank { observation.packageName }, node.password || node.editable,
+        )
     }
 
     override fun execute(toolCall: AgentModelClient.ToolCall): AgentModelClient.ToolResult {

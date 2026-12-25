@@ -167,7 +167,9 @@ internal class TaskScreenSession(
             }
             else -> null
         } ?: return null
-        return io.github.mangi.eta.agent.safety.ActionTarget(node.text, node.description, node.packageName)
+        return io.github.mangi.eta.agent.safety.ActionTarget(
+            node.text, node.description, node.packageName, node.password || node.editable,
+        )
     }
 
     /**
