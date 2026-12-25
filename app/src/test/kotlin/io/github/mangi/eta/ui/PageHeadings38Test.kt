@@ -14,7 +14,9 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.components.EtaCouiSupport
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import io.github.mangi.eta.ui.components.Stage3TestPanel
+import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -24,6 +26,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "zh-rCN-w411dp-h896dp-mdpi")
 class PageHeadings38Test {
+    @After fun finishComposeDisposal() = flushMainLooperAfterTest()
+
     @Test fun phone() = compareHeadings()
     @Test @Config(qualifiers = "zh-rCN-w250dp-h770dp-mdpi") fun cover() = compareHeadings()
     @Test @Config(qualifiers = "zh-rCN-w840dp-h900dp-mdpi") fun wide() = compareHeadings()

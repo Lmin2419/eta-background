@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -18,6 +19,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w250dp-h800dp-mdpi", application = Application::class)
 class SkeletonLayout38Test {
+    @After fun finishComposeDisposal() = flushMainLooperAfterTest()
+
     @Test fun compact() = compare(1f)
     @Test fun largeType() = compare(2f)
     private fun compare(scale: Float) {
