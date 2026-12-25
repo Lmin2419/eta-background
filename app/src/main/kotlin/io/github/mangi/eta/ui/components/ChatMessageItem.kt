@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -166,6 +167,30 @@ internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Mo
     }
 }
 
+/** At most 49 reads from the decoded thumbnail, never copy or reopen the source. */
+internal fun thumbnailTone(bitmap: android.graphics.Bitmap): Color? {
+    if (bitmap.isRecycled || bitmap.config == android.graphics.Bitmap.Config.HARDWARE) return null
+    val count = IntArray(64)
+    val red = IntArray(64)
+    val green = IntArray(64)
+    val blue = IntArray(64)
+    var best = 0
+    for (y in 0..6) for (x in 0..6) {
+        val pixel = bitmap.getPixel((2 * x + 1) * bitmap.width / 14, (2 * y + 1) * bitmap.height / 14)
+        if (pixel ushr 24 < 128) continue
+        val r = (pixel ushr 16) and 255
+        val g = (pixel ushr 8) and 255
+        val b = pixel and 255
+        val bin = (r ushr 6) * 16 + (g ushr 6) * 4 + (b ushr 6)
+        red[bin] += r
+        green[bin] += g
+        blue[bin] += b
+        if (++count[bin] > count[best]) best = bin
+    }
+    val n = count[best]
+    return if (n == 0) null else Color(red[best] / n, green[best] / n, blue[best] / n)
+}
+
 /** Keep the same preview bounds throughout loading, retries and the transition to the viewer. */
 @Composable
 private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolean, open: () -> Unit) {
@@ -174,6 +199,7 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
     val maxDimensionPx = 1600
     val cacheKey = remember(source) { if (remote) null else "$maxDimensionPx|$source" }
     var bitmap by remember { mutableStateOf(cacheKey?.let { chatImageBitmapCache.get(it) }) }
+    var tone by remember { mutableStateOf<Color?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(loader, attempt) {
@@ -196,6 +222,13 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
         }
         ensureActive()
         if (decoded == null) failed = true else {
+            tone = withContext(Dispatchers.Default) {
+                try {
+                    thumbnailTone(decoded.asAndroidBitmap())
+                } catch (_: IllegalStateException) {
+                    null
+                }
+            }
             if (cacheKey != null) chatImageBitmapCache.put(cacheKey, decoded)
             bitmap = decoded
         }
@@ -206,7 +239,9 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
     val opacity = animateFloatAsState(if (image == null) 0f else 1f,
         if (motion.reduceMotion) androidx.compose.animation.core.snap() else motion.inkIn(),
         label = "messageThumbnail")
-    Box(modifier.background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
+    val base = EtaTheme.colors.surfaceSunken
+    val backdrop = tone?.let { androidx.compose.ui.graphics.lerp(base, it, .22f) } ?: base
+    Box(modifier.background(backdrop), contentAlignment = Alignment.Center) {
         if (image != null) {
             Image(image, stringResource(R.string.chat_image_attachment),
                 Modifier.matchParentSize().graphicsLayer { alpha = opacity.value }
@@ -513,7 +548,7 @@ private fun UserMessageBubble(
     var menuMounted by remember(message.id) { mutableStateOf(false) }
     val couiAnchor = rememberEtaMenuAnchor()
     // 菜单打开时被按的气泡轻轻放大，提示「操作的是这一条」。
-    val lift = menuLift(menuMounted, menu, 1.03f, uiMotion.follow())
+    val lift = Modifier.menuLift(menuMounted, menu, 1.03f, uiMotion.follow())
     val haptic = LocalHapticFeedback.current
     if (!actionsEnabled && menu) LaunchedEffect(Unit) { menu = false }
     val visiblePrompt = remember(message.content) { AgentFileReferencePromptCodec.parse(message.content) }
@@ -837,7 +872,7 @@ private fun AgentMessageBlock(
     val selecting = selection?.active == true
     val isSelected = selection?.selected?.contains(message.id) == true
     // 长按出菜单时，这条回复轻轻「浮起」，菜单收起后落回。
-    val lift = menuLift(menuMounted, menu, 1.015f, uiMotion.pop())
+    val lift = Modifier.menuLift(menuMounted, menu, 1.015f, uiMotion.pop())
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1501,14 +1536,14 @@ private inline fun WithAnswerDecorations(
 
 /** A resting chat list needs no animation state or graphics layer per menu. */
 @Composable
-private fun menuLift(
+private fun Modifier.menuLift(
     mounted: Boolean,
     open: Boolean,
     scale: Float,
     spec: androidx.compose.animation.core.FiniteAnimationSpec<Float>,
 ): Modifier {
-    if (!mounted || EtaTheme.motion.reduceMotion) return Modifier
+    if (!mounted || EtaTheme.motion.reduceMotion) return this
     val lift = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(open, spec) { lift.animateTo(if (open) scale else 1f, spec) }
-    return Modifier.graphicsLayer { scaleX = lift.value; scaleY = lift.value }
+    return graphicsLayer { scaleX = lift.value; scaleY = lift.value }
 }
