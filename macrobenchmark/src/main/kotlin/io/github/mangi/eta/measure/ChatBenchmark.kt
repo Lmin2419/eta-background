@@ -102,10 +102,20 @@ class ChatBaselineProfile {
             device.waitForIdle()
         }
         open("Back", "CHAT_BACK_MISSING")
+        // The hub is composed underneath the exiting chat. An early click on its menu
+        // button is delivered to the outgoing toolbar even though the node exists.
+        check(device.wait(Until.gone(By.desc("Back")), waitMs)) { "CHAT_TOOLBAR_STILL_VISIBLE" }
+        check(device.wait(Until.gone(By.textStartsWith("Benchmark message ")), waitMs)) { "CHAT_STILL_VISIBLE" }
+        check(device.wait(Until.hasObject(By.desc("Tasks")), waitMs)) { "HUB_NOT_READY" }
+        device.waitForIdle()
         open("Open sidebar", "DRAWER_MISSING")
+        check(device.wait(Until.hasObject(By.desc("Close sidebar")), waitMs)) { "DRAWER_NOT_OPEN" }
+        device.waitForIdle()
         open("Settings", "SETTINGS_MISSING")
         check(device.wait(Until.hasObject(By.text("Settings")), waitMs)) { "SETTINGS_NOT_OPEN" }
         device.pressBack()
+        check(device.wait(Until.gone(By.text("Settings")), waitMs)) { "SETTINGS_STILL_VISIBLE" }
+        check(device.wait(Until.hasObject(By.desc("Open sidebar")), waitMs)) { "HUB_NOT_RESTORED" }
         device.waitForIdle()
         open("Tasks", "TASKS_MISSING")
         check(device.wait(Until.hasObject(By.desc("Scheduled Tasks")), waitMs)) { "TASKS_NOT_OPEN" }
