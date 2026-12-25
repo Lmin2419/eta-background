@@ -14,4 +14,6 @@
     <string name="ask_capture_hint">可以在设置里关掉</string>
     <string name="ask_capture_setting">截屏后显示「问这张图」</string>
     <string name="ask_capture_detail">点了才读图，连续忽略五次后自动停用。</string>
+    <string name="ask_files">%1$d 个分享项目，进入会话后核对</string>
+    <string name="ask_continue">打开草稿</string>
 </resources>

@@ -14,4 +14,6 @@
     <string name="ask_capture_hint">可以在設定裡關閉</string>
     <string name="ask_capture_setting">截圖後顯示「問這張圖」</string>
     <string name="ask_capture_detail">點了才讀圖，連續略過五次後自動停用。</string>
+    <string name="ask_files">%1$d 個分享項目，進入對話後核對</string>
+    <string name="ask_continue">打開草稿</string>
 </resources>

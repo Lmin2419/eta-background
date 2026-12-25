@@ -3,6 +3,8 @@ package io.github.mangi.eta.ui.ask
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.net.Uri
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
@@ -32,17 +34,35 @@ internal fun quotedText(text: CharSequence?): String =
 class AskActivity : ComponentActivity() {
     private var current: AgentRunController? = null
 
+    private var shared = arrayListOf<Uri>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setResult(Activity.RESULT_CANCELED)
         val input = runCatching {
+            if (intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                val items = if (intent.action == Intent.ACTION_SEND_MULTIPLE)
+                    IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                else listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+                val clips = intent.clipData
+                val count = clips?.itemCount ?: 0
+                require(count <= 16 && items.size <= 16)
+                val all = items + (0 until count).mapNotNull { clips?.getItemAt(it)?.uri }
+                shared = ArrayList(all.distinct().filter { it.scheme == "content" && it.toString().length <= 2048 &&
+                    !it.authority.isNullOrBlank() && it.authority?.startsWith(packageName) == false &&
+                    intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
+                }.take(16))
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+                    ?: if (count > 0) clips?.getItemAt(0)?.text else null
+                return@runCatching quotedText(text) to false
+            }
             require(intent.action == Intent.ACTION_PROCESS_TEXT && intent.type == "text/plain")
             val raw = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
             val mayReplace = !intent.getBooleanExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true) &&
                 raw != null && raw.length <= 12_000
             quotedText(raw) to mayReplace
         }.getOrNull()
-        if (input == null || input.first.isBlank()) { finish(); return }
+        if (input == null || input.first.isBlank() && shared.isEmpty()) { finish(); return }
         setContent {
             EtaTheme(if (isSystemInDarkTheme()) darkEtaColors() else lightEtaColors()) {
                 AskPanel(input.first, input.second)
@@ -97,7 +117,10 @@ class AskActivity : ComponentActivity() {
             .background(colors.surfaceRaised, EtaShapes.radiusLg).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.ask_pang), style = EtaTheme.type.rowTitle, color = colors.textPrimary)
-            Text(selection, maxLines = 5, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            if (shared.isNotEmpty()) {
+                Text(stringResource(R.string.ask_files, shared.size), color = colors.textSecondary)
+            }
+            if (selection.isNotEmpty()) Text(selection, maxLines = 5, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 style = EtaTheme.type.footnote, color = colors.textSecondary)
             BasicTextField(question, { question = quotedText(it).take(1000).let { clean ->
                 if (it.endsWith(' ') && clean.length < 1000) "$clean " else clean
@@ -107,7 +130,7 @@ class AskActivity : ComponentActivity() {
                     if (question.isEmpty()) Text(stringResource(R.string.ask_task), color = colors.textSecondary)
                     editor()
                 } })
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (shared.isEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(R.string.ask_explain, R.string.ask_translate, R.string.ask_summarize, R.string.ask_rewrite).forEach {
                     val title = stringResource(it)
                     EtaButton(title, { submit(title, it == R.string.ask_rewrite) }, enabled = !busy)
@@ -120,10 +143,20 @@ class AskActivity : ComponentActivity() {
                 setResult(Activity.RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, answer))
                 finish()
             })
-            EtaButton(stringResource(R.string.ask_chat), {
-                startActivity(Intent(this@AskActivity, MainActivity::class.java).setAction(Intent.ACTION_SEND)
-                    .setType("text/plain").putExtra(Intent.EXTRA_TEXT, listOf(selection, question, answer)
-                        .filter { it.isNotBlank() }.joinToString("\n\n")))
+            EtaButton(stringResource(if (shared.isEmpty()) R.string.ask_chat else R.string.ask_continue), {
+                val draft = Intent(this@AskActivity, MainActivity::class.java)
+                    .setAction(if (shared.isNotEmpty()) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND)
+                    .setType(if (shared.isNotEmpty()) "*/*" else "text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, listOf(selection, question, answer)
+                        .filter { it.isNotBlank() }.joinToString("\n\n"))
+                if (shared.isNotEmpty()) {
+                    draft.putParcelableArrayListExtra(Intent.EXTRA_STREAM, shared)
+                    val clips = android.content.ClipData.newRawUri("shared", shared.first())
+                    shared.drop(1).forEach { clips.addItem(android.content.ClipData.Item(it)) }
+                    draft.clipData = clips
+                    draft.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivity(draft)
                 finish()
             }, enabled = !busy)
             EtaButton(stringResource(R.string.action_cancel), { finish() })

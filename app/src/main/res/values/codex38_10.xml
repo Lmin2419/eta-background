@@ -14,4 +14,6 @@
     <string name="ask_capture_hint">Turn this off in Settings</string>
     <string name="ask_capture_setting">Ask after a screenshot</string>
     <string name="ask_capture_detail">Only opens the image when you tap. Pauses after five ignored prompts.</string>
+    <string name="ask_files">%1$d shared items · Review in chat</string>
+    <string name="ask_continue">Open draft</string>
 </resources>
