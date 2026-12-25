@@ -12,6 +12,9 @@ case "${1:-}" in
     test -d "$RUNNER_TEMP/compile-cache/plugin-seed"
     extras=()
     if [[ -d "$RUNNER_TEMP/robolectric-jars" ]]; then
+      # The resolver checks the repository's download hashes. Also preserve
+      # a transport manifest so each consumer detects any corrupted cached jar.
+      (cd "$RUNNER_TEMP/robolectric-jars" && sha256sum ./*.jar > SHA256SUMS)
       extras+=(-C "$RUNNER_TEMP" robolectric-jars)
     fi
     if [[ -f "$RUNNER_TEMP/detekt.jar" ]]; then
@@ -30,6 +33,7 @@ case "${1:-}" in
     tar -xzf "$archive" -C "$RUNNER_TEMP/compile-cache" --wildcards 'plugin-seed/*'
     if tar -tzf "$archive" | grep '^robolectric-jars/' >/dev/null; then
       tar -xzf "$archive" -C "$RUNNER_TEMP" --wildcards 'robolectric-jars/*'
+      (cd "$RUNNER_TEMP/robolectric-jars" && sha256sum -c SHA256SUMS)
     fi
     if tar -tzf "$archive" | grep '^detekt.jar$' >/dev/null; then
       tar -xzf "$archive" -C "$RUNNER_TEMP" detekt.jar

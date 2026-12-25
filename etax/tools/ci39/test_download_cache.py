@@ -46,7 +46,7 @@ exit 7
             import tarfile
             with tarfile.open(run / "eta-deps.tgz") as archive:
                 files = [m.name for m in archive.getmembers() if m.isfile()]
-            self.assertEqual(set(files), {"modules-2/public/test.jar", "plugin-seed/public/test.jar", "robolectric-jars/test.jar", "detekt.jar"})
+            self.assertEqual(set(files), {"modules-2/public/test.jar", "plugin-seed/public/test.jar", "robolectric-jars/test.jar", "robolectric-jars/SHA256SUMS", "detekt.jar"})
             env["GRADLE_USER_HOME"] = str(root / "consumer")
             subprocess.run(["bash", str(TOOLS / "dependency_cache.sh"), "restore"], env=env, check=True)
             self.assertEqual((root / "consumer/caches/modules-2/public/test.jar").read_text(), "synthetic")

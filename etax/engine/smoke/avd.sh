@@ -117,6 +117,7 @@ if [[ ${snap[0]} == -no-snapshot-load ]]; then
   stage clean-snapshot
 
 fi
+host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
@@ -399,6 +400,7 @@ PYTHON
       adb shell wm dismiss-keyguard || return 1
       adb shell cmd connectivity airplane-mode enable || return 1
       adb install -t "$1" || return 1
+      host_diagnostics "$host_label-boot" || true
     }
     for seed in 361 362 363 364 365 366 367 368 369 370; do
       stage "monkey-$seed"
