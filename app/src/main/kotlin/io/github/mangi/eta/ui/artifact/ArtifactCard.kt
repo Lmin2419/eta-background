@@ -27,6 +27,10 @@ internal fun ArtifactCard(language: String?, text: String, streaming: Boolean, s
         Text(if (item.complete) stringResource(R.string.artifact_title, kind, text.length)
             else stringResource(R.string.artifact_writing, text.length),
             style = EtaTheme.type.caption, color = colors.textSecondary)
+        if (item.complete && item.type == ArtifactType.CHART) {
+            val other = stringResource(R.string.artifact_others)
+            remember(item, other) { Chart.parse(item.body, other) }?.let { ChartPreview(it) }
+        }
         if (item.complete && item.type == ArtifactType.CSV) {
             Text(item.body.lineSequence().drop(1).take(3).joinToString("\n") { it.take(64) },
                 color = colors.textPrimary, style = EtaTheme.type.mono, maxLines = 3, overflow = TextOverflow.Ellipsis)

@@ -8,4 +8,7 @@
     <string name="artifact_open">開啟</string>
     <string name="artifact_writing">產生中 · %1$d 字</string>
     <string name="artifact_title">%1$s · %2$d 字</string>
+    <string name="artifact_others">其他</string>
+    <string name="artifact_view_table">檢視表格</string>
+    <string name="artifact_view_chart">檢視圖表</string>
 </resources>

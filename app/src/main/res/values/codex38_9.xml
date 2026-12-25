@@ -8,4 +8,7 @@
     <string name="artifact_open">Open</string>
     <string name="artifact_writing">Writing… %1$d characters</string>
     <string name="artifact_title">%1$s · %2$d characters</string>
+    <string name="artifact_others">Other</string>
+    <string name="artifact_view_table">Show table</string>
+    <string name="artifact_view_chart">Show chart</string>
 </resources>

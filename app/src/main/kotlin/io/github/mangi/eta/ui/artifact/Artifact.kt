@@ -18,6 +18,7 @@ internal data class Artifact(val type: ArtifactType, val body: String, val title
                 "html", "htm" -> ArtifactType.HTML
                 "svg" -> ArtifactType.SVG
                 "csv", "tsv" -> ArtifactType.CSV
+                "chart" -> ArtifactType.CHART
                 else -> return null
             }
             val ready = when (type) {
@@ -25,10 +26,10 @@ internal data class Artifact(val type: ArtifactType, val body: String, val title
                 ArtifactType.SVG -> value.startsWith("<svg", true) && value.getOrNull(4) in listOf(' ', '>', '\n', '\t') &&
                     value.endsWith("</svg>", true)
                 ArtifactType.CSV -> value.lineSequence().take(9).count() >= 9 && value.lineSequence().take(9).all { ',' in it || '\t' in it }
-                else -> false
+                ArtifactType.CHART -> Chart.parse(value, "") != null
             }
             if (!ready && !streaming) return null
-            val title = if (type == ArtifactType.CSV) value.lineSequence().first().take(64)
+            val title = if (type == ArtifactType.CHART) Chart.parse(value, "")?.title.orEmpty() else if (type == ArtifactType.CSV) value.lineSequence().first().take(64)
                 else heading.find(value)?.groupValues?.get(1).orEmpty().trim().take(64)
             return Artifact(type, value, title, ready)
         }
