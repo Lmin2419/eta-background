@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -190,8 +189,8 @@ internal fun PangTabBar(
         AnimatedVisibility(
             visible = scrubbing,
             modifier = Modifier.align(Alignment.TopStart).offset(x = cell * shownAt, y = (-40).dp).width(cell),
-            enter = fadeIn(tween(motion.micro)) + scaleIn(motion.pop(), initialScale = 0.6f),
-            exit = fadeOut(tween(motion.micro)) + scaleOut(tween(motion.micro), targetScale = 0.8f),
+            enter = fadeIn(motion.beat(io.github.mangi.eta.ui.theme.EtaMotion.Beat.Finish)) + scaleIn(motion.settle(), initialScale = 0.92f),
+            exit = fadeOut(motion.beat(io.github.mangi.eta.ui.theme.EtaMotion.Beat.Finish)) + scaleOut(motion.beat(io.github.mangi.eta.ui.theme.EtaMotion.Beat.Finish), targetScale = 0.8f),
             label = "tab-scrub-label",
         ) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

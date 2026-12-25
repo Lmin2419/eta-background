@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -189,6 +188,6 @@ internal fun HubTabFade(tab: HubTab, content: @Composable () -> Unit) {
     val shown = remember { arrayOfNulls<HubTab>(1) }
     val alpha = remember(tab) { Animatable(if (shown[0] == null || shown[0] == tab) 1f else 0f) }
     SideEffect { shown[0] = tab }
-    LaunchedEffect(alpha) { if (alpha.value < 1f) alpha.animateTo(1f, tween(motion.short, easing = motion.standard)) }
+    LaunchedEffect(alpha) { if (alpha.value < 1f) alpha.animateTo(1f, motion.beat()) }
     Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha.value }) { content() }
 }

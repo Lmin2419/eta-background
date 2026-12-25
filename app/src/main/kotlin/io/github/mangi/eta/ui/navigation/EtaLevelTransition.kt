@@ -3,8 +3,6 @@ package io.github.mangi.eta.ui.navigation
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -136,8 +134,8 @@ internal fun EtaLevelHost(
         }
         val spec = when {
             flying != null -> motion.sharedPage(deep)
-            fromGesture[0] -> spring(dampingRatio = EtaMotion.FollowDamping, stiffness = EtaMotion.FollowStiffness, visibilityThreshold = 0.001f)
-            else -> tween(motion.page, easing = motion.pageEasing)
+            fromGesture[0] -> motion.returnGesture()
+            else -> motion.navigate(deep)
         }
         fromGesture[0] = false
         progress.animateTo(target, spec)
