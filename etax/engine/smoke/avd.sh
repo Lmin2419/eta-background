@@ -459,7 +459,7 @@ PYTHON
     for scene in browser preview conversation; do
       stage "leak39-$scene"
       # Fresh synthetic app state for each independent scene on this blank AVD.
-      if ! adb shell pm clear "$pkg" | grep -Fx Success; then
+      if ! adb shell pm clear "$pkg" | tr -d '\r' | grep -Fx Success; then
         printf 'UNEXECUTED: reset failed\n' > "$report/rounds-$scene.txt"
         failed=1
         continue

@@ -22,7 +22,7 @@ exit 7
             probe.chmod(0o700)
             for message, expected in (("Received status code 429", 3),
                                       ("checksum mismatch (429)", 1),
-                                      ("compile failure", 1)):
+                                      ("SHA512 mismatch (429)", 1), ("compile failure", 1)):
                 count = root / "count"
                 count.unlink(missing_ok=True)
                 proc = subprocess.run(["bash", str(TOOLS / "retry_download.sh"), str(probe)],
@@ -38,6 +38,7 @@ exit 7
             for path in (home / "caches/modules-2/public", run / "compile-cache/plugin-seed/public", run / "robolectric-jars"):
                 path.mkdir(parents=True)
                 (path / "test.jar").write_text("synthetic")
+            (run / "detekt.jar").write_text("synthetic")
             (home / "secret.synthetic").write_text("not shared")
             (home / "caches/modules-2/public/cache.lock").write_text("not shared")
             env = {**os.environ, "RUNNER_TEMP": str(run), "GRADLE_USER_HOME": str(home)}
@@ -45,7 +46,7 @@ exit 7
             import tarfile
             with tarfile.open(run / "eta-deps.tgz") as archive:
                 files = [m.name for m in archive.getmembers() if m.isfile()]
-            self.assertEqual(set(files), {"modules-2/public/test.jar", "plugin-seed/public/test.jar", "robolectric-jars/test.jar"})
+            self.assertEqual(set(files), {"modules-2/public/test.jar", "plugin-seed/public/test.jar", "robolectric-jars/test.jar", "detekt.jar"})
             env["GRADLE_USER_HOME"] = str(root / "consumer")
             subprocess.run(["bash", str(TOOLS / "dependency_cache.sh"), "restore"], env=env, check=True)
             self.assertEqual((root / "consumer/caches/modules-2/public/test.jar").read_text(), "synthetic")

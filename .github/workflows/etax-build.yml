@@ -105,6 +105,7 @@ jobs:
       - name: 编译单测与应用
         run: |
           bash etax/tools/ci39/prewarm.sh
+          bash etax/tools/ci39/retry_download.sh bash etax/tools/ci39/fetch_detekt.sh
           bash etax/tools/ci39/retry_download.sh ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -I etax/tools/ci39/prewarm.gradle eta39ResolveRobolectric
           ./gradlew --no-daemon --no-configuration-cache --max-workers=2 --build-cache -I etax/tools/ci36/shards.gradle "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" :app:compileDebugUnitTestJavaWithJavac :app:packageDebugUnitTestForUnitTest
       - name: 保存已经下载的依赖
@@ -112,6 +113,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: eta-dependencies
+          compression-level: 0
           path: ${{ runner.temp }}/eta-deps.tgz
           if-no-files-found: error
           retention-days: 2

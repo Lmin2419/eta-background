@@ -12,7 +12,10 @@ case "${1:-}" in
     test -d "$RUNNER_TEMP/compile-cache/plugin-seed"
     extras=()
     if [[ -d "$RUNNER_TEMP/robolectric-jars" ]]; then
-      extras=(-C "$RUNNER_TEMP" robolectric-jars)
+      extras+=(-C "$RUNNER_TEMP" robolectric-jars)
+    fi
+    if [[ -f "$RUNNER_TEMP/detekt.jar" ]]; then
+      extras+=(-C "$RUNNER_TEMP" detekt.jar)
     fi
     tar --exclude='*.lock' --exclude=gc.properties -czf "$archive" \
       -C "$home/caches" modules-2 \
@@ -27,6 +30,9 @@ case "${1:-}" in
     tar -xzf "$archive" -C "$RUNNER_TEMP/compile-cache" --wildcards 'plugin-seed/*'
     if tar -tzf "$archive" | grep '^robolectric-jars/' >/dev/null; then
       tar -xzf "$archive" -C "$RUNNER_TEMP" --wildcards 'robolectric-jars/*'
+    fi
+    if tar -tzf "$archive" | grep '^detekt.jar$' >/dev/null; then
+      tar -xzf "$archive" -C "$RUNNER_TEMP" detekt.jar
     fi
     ;;
   *) exit 64 ;;
