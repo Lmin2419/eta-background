@@ -2100,7 +2100,7 @@ internal class AgentAppState(
         }
         scope.launch(Dispatchers.IO) {
             val extra = prepareDocumentInput(appContext, targetConversationId, steerPrompt,
-                item.pendingFileReferences.map { it.reference }, vision = false)
+                item.pendingFileReferences.map { it.reference }, vision = false, precedingImages = 0)
             val outcome = AgentRuntimeClient(appContext, AndroidAgentLogger).steerRun(activeRunId, extra.prompt)
             withContext(Dispatchers.Main) {
                 val current = conversationsById[targetConversationId] ?: return@withContext
@@ -2700,7 +2700,8 @@ internal class AgentAppState(
                 }
                 return@launch
             }
-            val documents = prepareDocumentInput(appContext, conversationId, prompt, selectedFiles, config.supportsImageInput)
+            val documents = prepareDocumentInput(appContext, conversationId, prompt, selectedFiles,
+                config.supportsImageInput, precedingImages = images.size)
             val modelImages = images.map { p ->
                 AgentModelClient.ModelImage(
                     reference = p.uri,

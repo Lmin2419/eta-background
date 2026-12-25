@@ -37,6 +37,7 @@ internal data class DocumentSlice(
     val merged: List<String> = emptyList(),
     val more: Boolean = false,
     val image: ByteArray? = null,
+    val nextOffset: Int? = null,
 )
 
 internal class Excerpt(private val offset: Int, private val budget: Int) {
@@ -52,6 +53,9 @@ internal class Excerpt(private val offset: Int, private val budget: Int) {
         out.append(value, drop, drop + take)
         if (drop + take < value.length) more = true
     }
+
+    // Trimmed whitespace still consumes source characters. Retain a split surrogate for the next read.
+    fun consumed(): Int = out.length - if (out.lastOrNull()?.isHighSurrogate() == true) 1 else 0
 
     override fun toString(): String = out.toString().trimEnd().dropLastWhile { it.isHighSurrogate() }
 }
@@ -93,7 +97,8 @@ internal object DocumentReader {
                 else -> reject(DocumentFailure.Unsupported)
             }
             progress(length, length)
-            slice
+            val next = selection.offset + out.consumed()
+            if (out.more && next > selection.offset && next <= MAX_BYTES) slice.copy(nextOffset = next) else slice
         } catch (e: DocumentException) {
             throw e
         } catch (e: CancellationException) {

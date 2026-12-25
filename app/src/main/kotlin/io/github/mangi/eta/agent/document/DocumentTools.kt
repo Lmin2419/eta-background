@@ -29,8 +29,13 @@ private fun DocumentSlice.data(path: String): JSONObject = JSONObject()
 internal fun documentEnvelope(data: Any): String = "<document_data>" + data.toString()
     .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026") + "</document_data>"
 
+// Keep ordinary photos first. The runtime accepts eight images in a turn, including document pages.
+internal fun pageImageIndex(photos: Int, pages: Int): Int? =
+    (photos + pages + 1).takeIf { pages < 2 && it in 1..8 }
+
 internal fun prepareDocumentInput(
     context: Context, conversationId: String, prompt: String, selected: List<AgentFileReference>, vision: Boolean,
+    precedingImages: Int,
 ): DocumentInput {
     val references = selected.filter { DocumentShelf.alias(it.absolutePath) != null }.distinctBy { it.absolutePath }
     if (references.isEmpty()) return DocumentInput(prompt, emptyList())
@@ -44,12 +49,11 @@ internal fun prepareDocumentInput(
             if (left <= 0) continue
             val doc = DocumentIntake.preview(context, path)
             val data = doc.data(path).put("cite", DocumentCitation(path).url())
-            doc.image?.let { image ->
+            val slot = pageImageIndex(precedingImages, images.size)
+            doc.image?.let {
                 if (!vision) data.put("notice", context.getString(R.string.doc_vision))
-                else if (images.size < 2) {
-                    images += image.modelPage()
-                    data.put("image", images.size)
-                } else data.put("more", true)
+                else if (slot != null) data.put("image", slot)
+                else data.put("more", true).put("read_file", true)
             }
             if (data.toString().length > left) {
                 data.remove("outline")
@@ -57,6 +61,7 @@ internal fun prepareDocumentInput(
                 data.put("more", true)
             }
             if (data.toString().length <= left) {
+                if (data.has("image")) doc.image?.let { images += it.modelPage() }
                 records.put(data)
                 left -= data.toString().length
             }
@@ -114,7 +119,7 @@ internal class DocumentReadTool(
                 args.optString("sheet").ifBlank { null }, args.optString("range").ifBlank { null }, args.optInt("offset", 0))
             val doc = DocumentReader.read(DocumentShelf.snapshot(context, path), selection)
             doc.data(path).put("ok", true).put("cite", DocumentCitation(path, selection).url()).apply {
-                if (doc.more) put("next_offset", selection.offset + doc.text.length)
+                doc.nextOffset?.let { put("next_offset", it) }
                 doc.image?.let { if (vision) images += it.modelPage() else put("notice", context.getString(R.string.doc_vision)) }
             }
         } catch (error: DocumentException) {
