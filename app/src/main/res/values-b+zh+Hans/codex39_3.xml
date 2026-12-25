@@ -1,0 +1,8 @@
+<resources>
+    <string name="desk39_login">请先在电脑上登录 DSH，再试一次。</string>
+    <string name="desk39_host_ready">电脑服务还没就绪。请检查 DSH 插件，等启动完成。</string>
+    <string name="desk39_duplicate_host">电脑连接已被占用。请检查是否有另一个 DSH 进程正在运行。</string>
+    <string name="desk39_missing_session">电脑没有返回新对话。请先刷新列表，再尝试新建。</string>
+    <string name="desk39_diagnose">电脑没有完成这次操作。请检查 DSH 和插件，或打开详情。</string>
+    <string name="desk39_timeout">电脑还没有回复。请先刷新列表，再试一次。</string>
+</resources>

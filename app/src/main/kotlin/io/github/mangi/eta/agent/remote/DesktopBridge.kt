@@ -366,8 +366,8 @@ internal object DesktopBridge {
             if (workspaceId == null) cwd?.let { put("cwd", JsonPrimitive(it)) }
             agentPreset?.let { put("agentPreset", JsonPrimitive(it)) }
         }
-        return client.call("sessions.create", params).jsonObject.string("sessionId")
-            ?: throw DesktopBridgeException("bad-response", AppStrings.get(R.string.desktop_err_no_session, "电脑没有返回会话"))
+        return desktopCreatedSessionId(client.call("sessions.create", params))
+            ?: throw DesktopBridgeException("session-create/no-id", AppStrings.get(R.string.desktop_err_no_session, "电脑没有返回会话"))
     }
 
     /**

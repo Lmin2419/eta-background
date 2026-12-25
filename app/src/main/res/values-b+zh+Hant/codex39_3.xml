@@ -1,0 +1,8 @@
+<resources>
+    <string name="desk39_login">請先在電腦上登入 DSH，再試一次。</string>
+    <string name="desk39_host_ready">電腦服務尚未就緒。請檢查 DSH 外掛，等候啟動完成。</string>
+    <string name="desk39_duplicate_host">電腦連線已被占用。請檢查是否有另一個 DSH 程序正在執行。</string>
+    <string name="desk39_missing_session">電腦沒有傳回新對話。請先重新整理清單，再嘗試新增。</string>
+    <string name="desk39_diagnose">電腦沒有完成這次操作。請檢查 DSH 和外掛，或開啟詳情。</string>
+    <string name="desk39_timeout">電腦還沒有回覆。請先重新整理清單，再試一次。</string>
+</resources>
