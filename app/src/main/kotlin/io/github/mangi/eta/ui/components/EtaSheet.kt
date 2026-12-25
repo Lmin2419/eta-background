@@ -13,6 +13,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -73,6 +77,8 @@ internal fun EtaSheet(
     val closeLabel = stringResource(R.string.action_close)
     val backdrop = etaOverlayBackdrop()
     val pull = remember { mutableFloatStateOf(0f) }
+    val scroll = rememberScrollState()
+    val bodyScroll = remember(show) { SheetBodyScroll() }
     val rebound = androidx.compose.animation.core.animateFloatAsState(
         pull.floatValue, if (pull.floatValue > 0f) snap() else motion.calm(), label = "sheetDrag",
     )
@@ -149,7 +155,10 @@ internal fun EtaSheet(
                         color = EtaTheme.colors.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
                 Column(Modifier.fillMaxWidth().weight(1f, fill = expanded)
-                    .then(if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
+                    .etaSheetFog(EtaTheme.colors.surfaceRaised) {
+                        if (scrollContent) scroll.canScrollBackward else bodyScroll.pastTop
+                    }
+                    .then(if (scrollContent) Modifier.verticalScroll(scroll) else Modifier.nestedScroll(bodyScroll))) {
                     CompositionLocalProvider(LocalEtaDialogActionSink provides sink) { content() }
                 }
             }
@@ -232,5 +241,16 @@ private fun EtaSheetCloseButton(label: String, onClick: () -> Unit) {
             .background(EtaTheme.colors.controlFill), contentAlignment = androidx.compose.ui.Alignment.Center) {
             top.yukonga.miuix.kmp.basic.Icon(EtaSymbols.Close, null, Modifier.size(16.dp), tint = EtaTheme.colors.textSecondary)
         }
+    }
+}
+
+/** Observe only scroll consumed by a nested list. Dragging the panel never fades its first row. */
+private class SheetBodyScroll : NestedScrollConnection {
+    private var offset by mutableFloatStateOf(0f)
+    val pastTop get() = offset > 1f
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        offset = if (available.y > 0f) 0f else (offset - consumed.y).coerceAtLeast(0f)
+        return Offset.Zero
     }
 }
