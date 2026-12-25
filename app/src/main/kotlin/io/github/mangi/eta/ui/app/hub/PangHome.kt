@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
@@ -39,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.layout.tabletopInputArea
@@ -72,6 +74,9 @@ import top.yukonga.miuix.kmp.basic.Text
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
+    val density = LocalDensity.current
+    val platformDensity = LocalResources.current.displayMetrics.density
+    val touchSize = homeTouchSize(platformDensity, density.density)
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val ime = WindowInsets.isImeVisible
@@ -79,12 +84,13 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
     Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).statusBarsPadding()
         .padding(bottom = if (ime) 0.dp else bottom + nav).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            CircleIconButton(EtaSymbols.Menu, stringResource(R.string.sidebar_open), actions.onOpenDrawer)
+            CircleIconButton(EtaSymbols.Menu, stringResource(R.string.sidebar_open), actions.onOpenDrawer, touchSize)
             Spacer(Modifier.weight(1f))
-            CircleIconButton(EtaSymbols.Search, stringResource(R.string.hub_settings_search), actions.onSearch)
+            CircleIconButton(EtaSymbols.Search, stringResource(R.string.hub_settings_search), actions.onSearch, touchSize)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val available = maxHeight
+            val shortHint = maxWidth < 390.dp * density.fontScale
             // 保持同一个编辑器。小窗和键盘把问候收起；折叠支架模式下，输入框仍留在铰链下方。
             val compact = ime || available < 320.dp
             Column(
@@ -95,7 +101,7 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
             ) {
                 if (!compact) HomeGreeting()
                 Box(Modifier.fillMaxWidth().tabletopInputArea().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    HomeComposer(modelLabel, actions, Modifier.widthIn(max = 640.dp))
+                    HomeComposer(modelLabel, actions, touchSize, shortHint, Modifier.widthIn(max = 640.dp))
                 }
                 if (!compact && !tabletop) Box(Modifier.widthIn(max = 640.dp)) { RunningStrip(actions.onOpenTasks) }
             }
@@ -103,9 +109,13 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
     }
 }
 
+/** 窄窗口按 320dp 缩放布局时，保留系统坐标里的 44dp 热区。图形仍按布局密度画。 */
+internal fun homeTouchSize(platformDensity: Float, layoutDensity: Float): Dp =
+    maxOf(48.dp, (44f * platformDensity / layoutDensity).dp)
+
 /** 首页输入卡：和对话页的输入条同一块材质，多一行放模型；打字发出去就开一个新对话。 */
 @Composable
-private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier: Modifier = Modifier) {
+private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, touchSize: Dp, shortHint: Boolean, modifier: Modifier = Modifier) {
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val colors = EtaTheme.colors
     val submit: () -> Unit = {
@@ -115,7 +125,7 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
     Column(modifier.fillMaxWidth().composerCard().testTag("home-composer")) {
         BasicTextField(
             value = draft, onValueChange = { draft = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp).testTag("home-composer-field")
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = touchSize).testTag("home-composer-field")
                 .onPreviewKeyEvent { event ->
                     val key = event.nativeKeyEvent
                     if (!submitOnEnter(key.keyCode, key.hasNoModifiers(), key.flags, draft.composition != null)) false
@@ -131,28 +141,34 @@ private fun HomeComposer(modelLabel: String?, actions: ChatHubActions, modifier:
             keyboardActions = KeyboardActions(onSend = { submit() }),
             decorationBox = { field ->
                 Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
-                    if (draft.text.isEmpty()) Text(stringResource(R.string.hub_compose_hint), style = EtaTheme.type.body,
+                    if (draft.text.isEmpty()) Text(stringResource(if (shortHint) R.string.focus_input_hint else R.string.hub_compose_hint), style = EtaTheme.type.body,
                         color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     field()
                 }
             },
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EtaIconButton(actions.onCompose) {
+            EtaIconButton(actions.onCompose, minWidth = touchSize, minHeight = touchSize) {
                 Icon(EtaSymbols.Add, stringResource(R.string.eta_new_session), Modifier.size(24.dp), tint = colors.textSecondary)
             }
             // 名字占住中间这一段。名字和空白各分一半的话，名字短时多出来的宽度会留在圆钮右边。
             Box(Modifier.weight(1f)) {
-                if (modelLabel != null) Text(modelLabel, Modifier.heightIn(min = 44.dp).clip(EtaTheme.shapes.radiusFull)
-                    .clickable(role = Role.Button, onClick = actions.onCompose).padding(horizontal = 10.dp, vertical = 8.dp),
-                    style = EtaTheme.type.footnote, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (modelLabel != null) Box(
+                    Modifier.heightIn(min = touchSize).widthIn(min = touchSize).clip(EtaTheme.shapes.radiusFull)
+                        .clickable(role = Role.Button, onClick = actions.onCompose)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(modelLabel, style = EtaTheme.type.footnote, color = colors.textSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             // 同一颗圆钮：没字是麦克风，打了字原地变成黑底箭头。
             val typed = draft.text.isNotBlank()
             val label = stringResource(if (typed) R.string.focus_send else R.string.hub_compose_voice)
             val press = remember { MutableInteractionSource() }
             val pressed by press.collectIsPressedAsState()
-            Box(Modifier.requiredSize(48.dp).clickable(press, indication = null, role = Role.Button, onClick = if (typed) submit else actions.onVoice)
+            Box(Modifier.size(touchSize).clickable(press, indication = null, role = Role.Button, onClick = if (typed) submit else actions.onVoice)
                 .semantics { contentDescription = label }.testTag(if (typed) "home-composer-send" else "home-composer-voice"),
                 contentAlignment = Alignment.Center) {
                 ComposerButtonFace(if (typed) EtaSymbols.ArrowUpward else EtaSymbols.Mic,

@@ -598,11 +598,17 @@ private fun PaneBottomDock(
 @Composable
 internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, glass: Boolean = true,
     tint: Color? = null, iconSize: androidx.compose.ui.unit.Dp = 22.dp) {
+    CircleIconButton(icon, description, onClick, 48.dp, glass, tint, iconSize)
+}
+
+@Composable
+internal fun CircleIconButton(icon: ImageVector, description: String, onClick: () -> Unit, touchSize: Dp,
+    glass: Boolean = true, tint: Color? = null, iconSize: Dp = 22.dp) {
     val iconTint = tint ?: EtaTheme.colors.textPrimary
     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    // 30 号第 3、5 节：圆钮 40dp 浅灰实色（触控区 48dp），按下缩到 0.95 再弹回；玻璃退役。
+    // 30 号第 3、5 节：圆钮 40dp 浅灰实色（触控区默认 48dp），按下缩到 0.95 再弹回；玻璃退役。
     // [glass] 沿用旧名：true 是放在内容底（白）上的浅灰圆，false 是放在灰底或面板上的白圆加细边。
-    Box(Modifier.requiredSize(48.dp)
+    Box(Modifier.requiredSize(touchSize)
         .clickable(interactionSource = press, indication = null, onClickLabel = description, onClick = onClick)
         .semantics { contentDescription = description; role = Role.Button }, contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(40.dp).etaPressScale(press, pressedScale = io.github.mangi.eta.ui.theme.EtaMotion.PressScale)
