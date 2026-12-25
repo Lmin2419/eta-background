@@ -34,6 +34,19 @@ class Artifact38Test {
         assertTrue(ArtifactHistory.groups(listOf(a, edit, b.copy(content = b.content + b.content))).isEmpty())
     }
 
+    @Test fun onlyTheExactLocalDocumentIsReleasedOnce() {
+        val encoded = java.util.Base64.getEncoder().encodeToString(CardPolicy.page("<p>周报</p>").toByteArray())
+        val main = "data:text/html;base64,$encoded"
+        val policy = LocalCardDocument(encoded)
+        assertFalse(policy.consumeInitial(main, false, "GET", false))
+        assertFalse(policy.consumeInitial(main, true, "POST", false))
+        assertFalse(policy.consumeInitial(main, true, "GET", true))
+        assertFalse(policy.consumeInitial("https://example.org/", true, "GET", false))
+        assertFalse(policy.consumeInitial(main + "A", true, "GET", false))
+        assertTrue(policy.consumeInitial(main, true, "GET", false))
+        assertFalse(policy.consumeInitial(main, true, "GET", false))
+    }
+
     @Test fun rejectsNonWebAndAutomaticNavigation() {
         val valid = "https://example.org/item"
         assertTrue(CardPolicy.external(valid, true))
