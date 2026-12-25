@@ -143,7 +143,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
                         Text(task.name, style = EtaTheme.type.rowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(task.instruction, style = EtaTheme.type.footnote,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     EtaButton(stringResource(R.string.common_tasks_run), { onRun(task) },
                         enabled = editable, kind = EtaButtonKind.Tonal, size = EtaButtonSize.Small)

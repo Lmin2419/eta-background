@@ -154,7 +154,7 @@ fun AgentSkillsScreen(
                     animateSize = true,
                 ) {
                     builtinInstalled.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         SkillSwitchRow(
                             skill = skill,
                             onShare = { shareId = skill.id },
@@ -178,7 +178,7 @@ fun AgentSkillsScreen(
                     animateSize = true,
                 ) {
                     userInstalled.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         SkillSwitchRow(
                             skill = skill,
                             onShare = { shareId = skill.id },
@@ -203,11 +203,10 @@ fun AgentSkillsScreen(
                     animateSize = true,
                 ) {
                     removed.forEachIndexed { index, skill -> androidx.compose.runtime.key(skill.id) {
-                        if (index > 0) EtaPreferenceDivider()
+                        if (index > 0) EtaPreferenceDivider(hasLeading = false)
                         EtaPreference(
                             title = skill.name,
                             summary = stringResource(R.string.ui_click_to_reinstall_dc60de),
-                            startAction = { EtaPreferenceIcon(iconForSkill(skill.id), enabled = !operationPending, tint = EtaPreferenceColors.Violet) },
                             enabled = !operationPending,
                             onClick = {
                                 onAction(AgentSkillsAction.ReinstallBuiltin(skill.id))
