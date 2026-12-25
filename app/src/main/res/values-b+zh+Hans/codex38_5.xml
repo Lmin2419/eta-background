@@ -2,4 +2,6 @@
     <string name="voice38_code">写好了一段代码。</string>
     <string name="voice38_table">给你列了张表。</string>
     <string name="voice38_link">附上了链接。</string>
+    <string name="voice38_interrupt">点一下打断</string>
+    <string name="voice38_interrupt_info">不支持回声消除或外放太响时，请点一下打断。</string>
 </resources>

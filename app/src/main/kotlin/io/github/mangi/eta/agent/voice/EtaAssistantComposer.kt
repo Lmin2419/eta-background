@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.voice
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -95,11 +96,16 @@ internal fun AssistantComposer(
     val action = when {
         speech.phase == EtaSpeechPhase.RECOGNIZING -> ComposerButton.CancelSpeech
         speech.active -> ComposerButton.FinishSpeech
+        state.interruptible -> ComposerButton.Interrupt
         processing -> ComposerButton.StopTask
         canSubmit || !recognitionEnabled -> ComposerButton.Send
         else -> ComposerButton.Speak
     }
     Column(modifier) {
+        if (state.interruptHint && state.interruptible) {
+            Text(stringResource(R.string.voice38_interrupt_info), Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                style = EtaTheme.type.footnote, color = colors.textSecondary)
+        }
         if (recognitionEnabled) EtaSpeechFeedback(speech, onDownloadModel, onOpenSpeechSettings)
         if (speech.active) Box(Modifier.graphicsLayer { alpha = transcriptInk() }) { SpeechTranscript(speech, input) }
         Row(
@@ -112,7 +118,14 @@ internal fun AssistantComposer(
         ) {
             // 任务等待只交给回答位置的小脚印，按钮的位置始终不变。
             val thinking = processing && input.isBlank() && !speech.active
-            if (speech.active || thinking) {
+            if (state.interruptible) {
+                EtaIconButton(onStop) {
+                    Icon(EtaSymbols.Stop, stringResource(R.string.action_stop), Modifier.size(20.dp), tint = colors.textSecondary)
+                }
+                Text(stringResource(R.string.voice38_interrupt), Modifier.weight(1f).align(Alignment.CenterVertically)
+                    .clickable(role = Role.Button) { onMicrophone(false) }
+                    .padding(horizontal = 4.dp, vertical = 14.dp), color = colors.textSecondary, style = EtaTheme.type.subhead)
+            } else if (speech.active || thinking) {
                 if (speech.active) EtaIconButton(onKeyboard) {
                     Icon(EtaSymbols.Keyboard, stringResource(R.string.voice_use_keyboard), Modifier.size(22.dp), tint = colors.textSecondary)
                 }
@@ -133,7 +146,7 @@ internal fun AssistantComposer(
                     ComposerButton.FinishSpeech -> { { if (SystemClock.uptimeMillis() - startedAt >= FINISH_GUARD_MS) onFinishSpeech() } }
                     ComposerButton.StopTask -> onStop
                     ComposerButton.Send -> onSubmit
-                    ComposerButton.Speak -> { { onMicrophone(false) } }
+                    ComposerButton.Interrupt, ComposerButton.Speak -> { { onMicrophone(false) } }
                 },
                 onHoldStart = { onMicrophone(true) },
                 onHoldEnd = onFinishSpeech,
@@ -215,6 +228,7 @@ private fun AssistantTextField(
 
 private enum class ComposerButton(val icon: ImageVector, val label: Int) {
     Speak(EtaSymbols.Mic, R.string.voice_tap_to_speak),
+    Interrupt(EtaSymbols.Mic, R.string.voice38_interrupt),
     Send(EtaSymbols.ArrowUpward, R.string.voice_send),
     FinishSpeech(EtaSymbols.ArrowUpward, R.string.voice_finish_speech),
     CancelSpeech(EtaSymbols.Stop, R.string.action_stop),

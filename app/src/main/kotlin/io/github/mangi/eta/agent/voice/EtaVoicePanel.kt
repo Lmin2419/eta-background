@@ -117,6 +117,8 @@ internal data class EtaVoiceUiState(
     val messages: List<AgentChatMessageUi> = emptyList(),
     val phase: EtaVoicePhase = EtaVoicePhase.READY,
     val status: EtaVoiceStatus = EtaVoiceStatus.InputRequest,
+    val interruptible: Boolean = false,
+    val interruptHint: Boolean = false,
 )
 
 internal sealed interface EtaVoiceStatus {

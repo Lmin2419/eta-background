@@ -46,6 +46,8 @@ class VoiceScenes38Test {
         val user = UserMessageUi("q", question)
         val response = AgentMessageUi("a", answer)
         var step by mutableStateOf(Step.Listen)
+        var speaking by mutableStateOf(false)
+        var explaining by mutableStateOf(false)
         var opened by mutableStateOf(false)
         var closed = 0
         val panel = Stage3TestPanel(host.get(), dark, fontScale = if (narrow) 2f else 1f, reduceMotion = narrow) {
@@ -71,7 +73,7 @@ class VoiceScenes38Test {
             }
             val listening = step == Step.Listen
             EtaVoicePanel(
-                speechLevel = { if (listening) .55f else 0f }, state = state, input = if (listening) question else "",
+                speechLevel = { if (listening) .55f else 0f }, state = state.copy(interruptible = speaking, interruptHint = explaining), input = if (listening) question else "",
                 speech = EtaSpeechState(phase = if (listening) EtaSpeechPhase.LISTENING else EtaSpeechPhase.IDLE),
                 recognitionEnabled = true, entranceComplete = true, onEntranceFinished = {}, onContentReady = {},
                 onInputFocus = {}, onMicrophone = {}, onCancelSpeech = {}, onFinishSpeech = {}, onDownloadModel = {},
@@ -102,6 +104,17 @@ class VoiceScenes38Test {
                     panel.advance(48)
                 }
             }
+            step = Step.Answer
+            speaking = true
+            explaining = true
+            panel.advance(64)
+            panel.capture("voice38/$mode/InterruptHint")
+            explaining = false
+            panel.advance(32)
+            panel.capture("voice38/$mode/InterruptAction")
+            step = Step.Listen
+            speaking = false
+            strip("Interrupt")
             step = Step.Answer
             panel.advance(64)
             opened = true
