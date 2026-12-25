@@ -59,6 +59,7 @@ internal fun EtaButton(
         ?: if (enabled) foreground else palette.textTertiary
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val showRing = rememberLoadingIndicator(loading)
     val shape = RoundedCornerShape(cornerRadius)
     val small = size == EtaButtonSize.Small
     val height = if (small && minHeight == EtaControlDefaults.ButtonMinHeight) 34.dp else minHeight
@@ -79,7 +80,7 @@ internal fun EtaButton(
     ) {
         // Retain the label's measurement and semantics while loading.
         Text(text, color = contentColor, style = textStyle ?: if (small) EtaTheme.type.footnote.copy(fontWeight = FontWeight.SemiBold) else EtaTheme.type.callout,
-            modifier = Modifier.graphicsLayer { alpha = if (loading) 0f else 1f })
-        if (loading) StatusRing(TaskVisualStatus.Running, size = 16.dp, monochrome = contentColor)
+            modifier = Modifier.graphicsLayer { alpha = if (showRing) 0f else 1f })
+        if (showRing) StatusRing(TaskVisualStatus.Running, size = 16.dp, monochrome = contentColor)
     }
 }

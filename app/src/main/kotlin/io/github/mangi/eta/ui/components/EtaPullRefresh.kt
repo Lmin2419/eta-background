@@ -53,7 +53,7 @@ internal class EtaPullRefreshState(
     var refreshing by mutableStateOf(false)
         internal set
     /** 调用方报告的真实刷新状态；刷新很快结束（或没有触发加载）时，本地的「刷新中」最多停留不到一秒。 */
-    internal var external = false
+    internal var external by mutableStateOf(false)
     private var armed = false
 
     /** 0..1+：拉开的程度，1 表示松手就会刷新。 */
@@ -105,14 +105,15 @@ internal fun rememberEtaPullRefreshState(refreshing: Boolean, onRefresh: () -> U
     val px = with(LocalDensity.current) { threshold.toPx() }
     val motion = EtaTheme.motion
     val state = remember(px, motion) { EtaPullRefreshState(scope, px, motion, latest) { haptics.tick() } }
-    LaunchedEffect(refreshing) { state.external = refreshing; state.refreshing = refreshing }
+    LaunchedEffect(state, refreshing) { state.external = refreshing; state.refreshing = refreshing }
     return state
 }
 
 /** 顶部的爪印指示器：拉动时随进度出现，刷新中保持在原位按动脚趾。 */
 @Composable
 internal fun EtaPullRefreshIndicator(state: EtaPullRefreshState, modifier: Modifier = Modifier, topInset: Dp = 0.dp) {
-    val visibleWhileRefreshing = state.refreshing
+    // 松手后的本地防重入时间不代表请求仍在加载，手指拖动仍直接驱动位置。
+    val visibleWhileRefreshing = rememberLoadingIndicator(state.external)
     val description = stringResource(R.string.pull_to_refresh)
     Box(
         modifier
@@ -126,7 +127,7 @@ internal fun EtaPullRefreshIndicator(state: EtaPullRefreshState, modifier: Modif
                 scaleX = sc; scaleY = sc
             }
             .size(40.dp)
-            .semantics { contentDescription = description },
+            .semantics { if (visibleWhileRefreshing || state.progress > 0f) contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         if (visibleWhileRefreshing || state.progress > 0f) {
