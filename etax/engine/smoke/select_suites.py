@@ -64,7 +64,10 @@ def select(paths, base=None):
 
 
 if __name__ == "__main__":
-    diff = subprocess.run(["git", "diff", "--no-renames", "--name-only", sys.argv[1], "HEAD"],
-                          capture_output=True, text=True)
-    suites = ALL if diff.returncode else select(diff.stdout.splitlines(), sys.argv[1])
+    if sys.argv[1] == "--all":
+        suites = ALL
+    else:
+        diff = subprocess.run(["git", "diff", "--no-renames", "--name-only", sys.argv[1], "HEAD"],
+                              capture_output=True, text=True)
+        suites = ALL if diff.returncode else select(diff.stdout.splitlines(), sys.argv[1])
     print("suites=" + json.dumps(suites))
