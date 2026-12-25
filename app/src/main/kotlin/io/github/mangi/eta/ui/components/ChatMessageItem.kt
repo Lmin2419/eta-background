@@ -19,6 +19,7 @@ import io.github.mangi.eta.ui.components.EtaAnimatedVisibility as AnimatedVisibi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -58,6 +59,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -122,7 +125,9 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import io.github.mangi.eta.ui.voice.SpeechReadAloudButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -147,21 +152,75 @@ internal fun MessageImageRow(images: List<String>, ownerId: String, modifier: Mo
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         val previewer = LocalChatImagePreviewer.current
         val imageBounds = remember(ownerId) { mutableMapOf<Int, androidx.compose.ui.geometry.Rect>() }
-        val viewLabel = stringResource(R.string.chat_view_image)
-        val description = stringResource(R.string.chat_image_attachment)
         images.forEachIndexed { index, url ->
-            val bitmap = rememberDataUrlBitmap(url)
-            val frame = Modifier.size(size)
-                .onGloballyPositioned { imageBounds[index] = it.boundsInWindow() }
-                .graphicsLayer { alpha = if (previewer?.isPresenting(ownerId, index) == true) 0f else 1f }
-                .clip(EtaTheme.shapes.radiusMd)
-            if (bitmap != null) {
-                Image(bitmap, description, frame.clickable(enabled = previewer != null, onClickLabel = viewLabel) {
+            key(ownerId, index, url) {
+                val frame = Modifier.size(size)
+                    .onGloballyPositioned { imageBounds[index] = it.boundsInWindow() }
+                    .graphicsLayer { alpha = if (previewer?.isPresenting(ownerId, index) == true) 0f else 1f }
+                    .clip(EtaTheme.shapes.radiusMd)
+                MessageThumbnail(url, frame, previewer != null) {
                     previewer?.open(images, index, ownerId, { imageBounds[it] }, 12.dp)
-                }, contentScale = ContentScale.Crop)
-            } else if (url.startsWith("dsh-image:")) {
-                // 电脑上的图还在取：先占住位置，免得取到后整排跳动。
-                Box(frame.background(EtaTheme.colors.surfaceSunken))
+                }
+            }
+        }
+    }
+}
+
+/** Keep the same preview bounds throughout loading, retries and the transition to the viewer. */
+@Composable
+private fun MessageThumbnail(source: String, frame: Modifier, canOpen: Boolean, open: () -> Unit) {
+    val remote = source.startsWith("dsh-image:")
+    val loader = if (remote) LocalRemoteImageLoader.current else null
+    val maxDimensionPx = 1600
+    val cacheKey = remember(source) { if (remote) null else "$maxDimensionPx|$source" }
+    var bitmap by remember { mutableStateOf(cacheKey?.let { chatImageBitmapCache.get(it) }) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(loader, attempt) {
+        if (bitmap != null) return@LaunchedEffect
+        failed = false
+        val decoded = try {
+            val data = if (remote) loader?.invoke(source) else source
+            withContext(Dispatchers.IO) {
+                when {
+                    data.isNullOrBlank() -> null
+                    data.startsWith("data:", ignoreCase = true) -> decodeDataUrlBitmap(data)
+                    remote -> null
+                    else -> decodeLocalFileBitmap(data, maxDimensionPx)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        ensureActive()
+        if (decoded == null) failed = true else {
+            if (cacheKey != null) chatImageBitmapCache.put(cacheKey, decoded)
+            bitmap = decoded
+        }
+    }
+
+    val image = bitmap
+    val motion = EtaTheme.motion
+    val opacity = animateFloatAsState(if (image == null) 0f else 1f,
+        if (motion.reduceMotion) androidx.compose.animation.core.snap() else tween(motion.short, easing = motion.standard),
+        label = "messageThumbnail")
+    Box(frame.background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
+        if (image != null) {
+            Image(image, stringResource(R.string.chat_image_attachment),
+                Modifier.matchParentSize().graphicsLayer { alpha = opacity.value }
+                    .clickable(enabled = canOpen, onClickLabel = stringResource(R.string.chat_view_image), onClick = open),
+                contentScale = ContentScale.Crop)
+        } else if (failed) {
+            val retry = stringResource(R.string.action_retry)
+            Column(Modifier.matchParentSize().clickable(role = Role.Button, onClickLabel = retry) {
+                failed = false
+                attempt++
+            }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(EtaSymbols.Refresh, null, Modifier.size(20.dp), tint = EtaTheme.colors.textSecondary)
+                Text(retry, style = EtaTheme.type.footnote, color = EtaTheme.colors.textPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -147,14 +147,21 @@ internal fun CardAction(label: Int, enabled: Boolean, onClick: () -> Unit) {
 
 /** 卡片里的一件成果（文件、生成的图片、截图）：灰底一行，左边图标、右边箭头，点开看。 */
 @Composable
-internal fun CardAttachmentRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+internal fun CardAttachmentRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    fileName: Boolean,
+    onClick: () -> Unit,
+) {
     val colors = EtaTheme.colors
     Row(Modifier.fillMaxWidth().clip(EtaTheme.shapes.radiusMd).background(colors.controlFill)
         .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, Modifier.size(20.dp), tint = colors.textSecondary)
-        Text(label, Modifier.weight(1f), style = EtaTheme.type.subhead, color = colors.textPrimary, maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(label, Modifier.weight(1f), style = EtaTheme.type.subhead, color = colors.textPrimary,
+            maxLines = if (fileName) 1 else 2,
+            overflow = if (fileName) androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis
+                else androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Icon(EtaSymbols.ChevronRight, null, Modifier.size(16.dp), tint = colors.textTertiary)
     }
 }

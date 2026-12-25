@@ -15,7 +15,7 @@ internal fun Density.readingGap(previous: MarkdownBlock?, block: MarkdownBlock, 
 }
 
 private val unitSuffix = Regex("(?:[mkcµn]?m|[mk]?g|[mµn]?s|[kmMG]?Hz|[KMGT]?B|[mk]?W|[mM]?L|kg|km/h|°[CF]|dp|px|sp)(?![A-Za-z0-9])")
-private val boundary = SpanStyle(letterSpacing = .14.em)
+private val boundary = SpanStyle(letterSpacing = .25.em)
 private fun Char.isHan() = this in '㐀'..'鿿'
 private fun Char.isLatinOrDigit() = this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9'
 

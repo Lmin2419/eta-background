@@ -213,7 +213,7 @@ internal fun FileActivityInlineCard(
     val colors = fileActivityColors()
     val headerLabel = remember(payload.path, payload.query) {
         when {
-            payload.path.isNotBlank() -> compactDisplayPath(payload.path, maxChars = 44)
+            payload.path.isNotBlank() -> payload.path.trim()
             payload.query.isNotBlank() -> payload.query
             else -> ""
         }
@@ -265,7 +265,7 @@ internal fun FileActivityInlineCard(
                 ),
                 color = colors.onSurfaceVariantSummary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = if (payload.path.isNotBlank()) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (copyText.isNotBlank()) {
@@ -899,7 +899,7 @@ private fun GrepResultBlock(
                             ),
                             color = colors.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.MiddleEllipsis,
                         )
                         if (dirHint.isNotBlank()) {
                             Text(
@@ -1013,7 +1013,7 @@ private fun FileEntriesBlock(items: List<InlineEntryItem>) {
                             ),
                             color = colors.onSurface,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.MiddleEllipsis,
                             modifier = Modifier.weight(1f),
                         )
                         entry.sizeBytes?.let { bytes ->
