@@ -114,7 +114,7 @@ internal class DocumentReadTool(
                 args.optString("sheet").ifBlank { null }, args.optString("range").ifBlank { null }, args.optInt("offset", 0))
             val doc = DocumentReader.read(DocumentShelf.snapshot(context, path), selection)
             doc.data(path).put("ok", true).put("cite", DocumentCitation(path, selection).url()).apply {
-                if (doc.more) put("next_offset", selection.offset + doc.text.length)
+                doc.nextOffset?.let { put("next_offset", it) }
                 doc.image?.let { if (vision) images += it.modelPage() else put("notice", context.getString(R.string.doc_vision)) }
             }
         } catch (error: DocumentException) {
