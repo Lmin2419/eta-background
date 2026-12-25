@@ -86,6 +86,11 @@ data class EtaColors(
      * 搜索框和分段控件轨道的填充：主文字色 6%（深色 9%），半透明，叠在白底和外框暖灰底上都看得出形状。
      * surfaceSunken（#F0EFEC）和外框底（#F3F2EF）太近，放在外框底上会消失，所以这里不用它。
      */
+    // A raised surface alone can be nearly identical to the translucent dark track.
+    internal val segmentSelection: Color
+        get() = if (isDark) textPrimary.copy(alpha = if (increasedContrast) .23f else .135f)
+            .compositeOver(surfaceRaised) else surfaceRaised
+
     val controlFill: Color get() = if (isDark) Color(0x17F2F1EE) else Color(0x0F1A1A19)
 
     /**
