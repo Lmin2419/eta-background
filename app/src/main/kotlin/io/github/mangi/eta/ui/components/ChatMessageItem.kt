@@ -510,6 +510,7 @@ private fun UserMessageBubble(
             }
         }
     }
+    if (!messageMenuMounted(message.id, menu)) return
     EtaContextMenu(menu, onDismiss = { menu = false }, couiAnchor = couiAnchor) {
         EtaMenuItem(stringResource(R.string.ui_copy_4edd1d), icon = EtaSymbols.ContentCopy, onClick = {
             clipboardManager.setText(AnnotatedString(message.content)); menu = false
@@ -741,9 +742,9 @@ private fun AgentMessageBlock(
     val export = LocalChatHomeShortcuts.current.onExportConversation
     var copied by remember(message.id) { mutableStateOf(false) }
     val keepStreamingMarkdown = remember(message.id) { message.isStreaming }
-    DisposableEffect(retainedStreamingState) {
-        retainedStreamingState?.attachContent()
-        onDispose { retainedStreamingState?.detachContent() }
+    if (retainedStreamingState != null) DisposableEffect(retainedStreamingState) {
+        retainedStreamingState.attachContent()
+        onDispose { retainedStreamingState.detachContent() }
     }
     var streamingRevealComplete by remember(message.id) {
         mutableStateOf(!keepStreamingMarkdown)
@@ -759,14 +760,12 @@ private fun AgentMessageBlock(
         ?.snapshot?.completedDocumentFor(message.content)
     val revealComplete = streamingRevealComplete && !message.isStreaming &&
         (streamingState == null || completedDocument != null)
-    LaunchedEffect(retainedStreamingState, revealComplete, message.content) {
-        retainedStreamingState?.revealedContent = message.content.takeIf { revealComplete }
+    if (retainedStreamingState != null) LaunchedEffect(retainedStreamingState, revealComplete, message.content) {
+        retainedStreamingState.revealedContent = message.content.takeIf { revealComplete }
     }
-    LaunchedEffect(copied) {
-        if (copied) {
-            kotlinx.coroutines.delay(1_400)
-            copied = false
-        }
+    if (copied) LaunchedEffect(message.id) {
+        kotlinx.coroutines.delay(1_400)
+        copied = false
     }
 
     val couiAnchor = rememberEtaMenuAnchor()
@@ -897,6 +896,7 @@ private fun AgentMessageBlock(
             }
         }
     }
+    if (!messageMenuMounted(message.id, menu)) return
     // 选择文字仍用底部面板（需要整段可选的大区域）；其余操作是贴着回答弹出的气泡菜单。
     // 整轮的思考与回答在同一个可选区域里：可以从思考一直选到回答（手机对话、电脑会话一样）。
     val segmentsOf = LocalTurnSegments.current
@@ -944,6 +944,15 @@ private fun AgentMessageBlock(
         EtaMenuItem(stringResource(R.string.action_export), icon = EtaSymbols.IosShare, onClick = { menu = false; export() })
         if (LocalMessageDeleteSupported.current) EtaMenuItem(stringResource(R.string.ui_delete_3755f5), icon = EtaSymbols.Delete, onClick = { menu = false; onDelete() }, destructive = true)
     }
+}
+
+/** Do not build menus, speech controls and sheets while scrolling history.
+ * Keep the subtree once opened so the menu can finish closing and hand off to a sheet. */
+@Composable
+private fun messageMenuMounted(id: String, visible: Boolean): Boolean {
+    var mounted by remember(id) { mutableStateOf(false) }
+    if (visible && !mounted) androidx.compose.runtime.SideEffect { mounted = true }
+    return visible || mounted
 }
 
 /** 思考卡片与运行记录等全宽描边卡片共用的圆角与描边强度，相邻时轮廓一致。 */
@@ -1068,9 +1077,9 @@ internal fun ThinkingRow(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    DisposableEffect(retainedStreamingState) {
-        retainedStreamingState?.attachContent()
-        onDispose { retainedStreamingState?.detachContent() }
+    if (retainedStreamingState != null) DisposableEffect(retainedStreamingState) {
+        retainedStreamingState.attachContent()
+        onDispose { retainedStreamingState.detachContent() }
     }
     // null 表示跟随思考生命周期；用户点过之后只认手动选择。
     var manualExpanded by rememberSaveable(message.id) { mutableStateOf<Boolean?>(null) }
