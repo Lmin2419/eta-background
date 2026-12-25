@@ -31,6 +31,19 @@ import org.robolectric.annotation.LooperMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MessageThumbnail38Test {
+    @Test fun toneIgnoresTransparentPixelsAndSmallAccents() {
+        val picture = Bitmap.createBitmap(7, 7, Bitmap.Config.ARGB_8888)
+        assertNull(thumbnailTone(picture))
+        for (x in 0..3) for (y in 0..3) picture.setPixel(x, y, android.graphics.Color.GREEN)
+        picture.setPixel(3, 3, android.graphics.Color.RED)
+        assertEquals(androidx.compose.ui.graphics.Color.Green, thumbnailTone(picture))
+        val tiny = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        tiny.eraseColor(android.graphics.Color.BLUE)
+        assertEquals(androidx.compose.ui.graphics.Color.Blue, thumbnailTone(tiny))
+        tiny.recycle()
+        assertNull(thumbnailTone(tiny))
+    }
+
     @Test fun retryDoesNotMoveTheThumbnail() = exercise(dark = false, reduced = false)
 
     @Test fun darkReducedMotionStillRetries() = exercise(dark = true, reduced = true)
