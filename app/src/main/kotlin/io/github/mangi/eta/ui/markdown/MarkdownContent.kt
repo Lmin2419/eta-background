@@ -7,9 +7,10 @@ import io.github.mangi.eta.ui.components.EtaSymbols
 
 import io.github.mangi.eta.ui.theme.EtaTypography
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateContentSize
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -38,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -246,19 +250,26 @@ private fun MarkdownText(
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     val style = scope.style
     val shape = EtaShapes.radiusMd
-    // 代码块：浅灰标题栏（左语言名、右复制）+ 细分隔线 + 代码区，整体一圈极细描边。
+    val raw = block.text.text
+    val cut = remember(raw) { codePreviewEnd(raw) }
+    var expanded by rememberSaveable(block.offset) { mutableStateOf(false) }
+    val palette = EtaTheme.colors
+    val motion = EtaTheme.motion
+    val painted = remember(block, expanded, palette) {
+        val preview = if (expanded || cut == raw.length) raw else raw.substring(0, cut)
+        block.copy(text = codeInk(preview, block.language, palette))
+    }
+    val floor = with(LocalDensity.current) { style.code.lineHeight.toDp() * 2 }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(style.codeBackground)
-            .border(0.5.dp, style.dividerColor, shape),
+            .background(style.codeBackground),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(style.dividerColor.copy(alpha = 0.35f))
-                .heightIn(min = 34.dp).padding(start = 14.dp, end = 4.dp),
+                .heightIn(min = 44.dp).padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -272,14 +283,28 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
             CopyButton(text = block.text.text, tint = style.secondaryColor)
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(style.dividerColor))
+        val scroll = rememberScrollState()
         // 代码不折行，长行横向滚动，保留缩进与对齐。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 12.dp),
+                .then(if (cut < raw.length && !motion.reduceMotion) Modifier.animateContentSize(motion.calm()) else Modifier)
+                .readingEdge(scroll, style.codeBackground)
+                .horizontalScroll(scroll)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .heightIn(min = floor),
         ) {
-            MarkdownText(block, style.code, scope, softWrap = false)
+            MarkdownText(painted, style.code, scope, softWrap = false)
+        }
+        if (cut < raw.length) {
+            Text(
+                text = stringResource(if (expanded) R.string.speech_collapse else R.string.speech_expand),
+                color = style.textColor,
+                style = EtaTheme.type.subhead,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                    .heightIn(min = 44.dp).padding(vertical = 12.dp),
+            )
         }
     }
 }
@@ -642,3 +667,16 @@ private val MarkdownColumnAlign.textAlign: TextAlign
 
 private val TableMinColumnWidth = 72.dp
 private val TableMaxColumnWidth = 260.dp
+
+/** Fade only the last 24dp of overflowing content. Scroll changes invalidate drawing only. */
+private fun Modifier.readingEdge(scroll: ScrollState, background: Color) = drawWithContent {
+    drawContent()
+    if (scroll.canScrollForward) {
+        val left = (size.width - 24.dp.toPx()).coerceAtLeast(0f)
+        drawRect(
+            brush = Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background), left, size.width),
+            topLeft = Offset(left, 0f),
+            size = Size(size.width - left, size.height),
+        )
+    }
+}
