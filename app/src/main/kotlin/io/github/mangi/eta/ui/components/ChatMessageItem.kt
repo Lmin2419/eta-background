@@ -9,6 +9,7 @@ import io.github.mangi.eta.ui.theme.EtaShapes
 import io.github.mangi.eta.ui.theme.EtaTypography
 import io.github.mangi.eta.ui.components.coui.rememberEtaMenuAnchor
 import io.github.mangi.eta.ui.components.coui.etaMenuAnchor
+import androidx.core.graphics.get
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -176,7 +177,7 @@ internal fun thumbnailTone(bitmap: android.graphics.Bitmap): Color? {
     val blue = IntArray(64)
     var best = 0
     for (y in 0..6) for (x in 0..6) {
-        val pixel = bitmap.getPixel((2 * x + 1) * bitmap.width / 14, (2 * y + 1) * bitmap.height / 14)
+        val pixel = bitmap[(2 * x + 1) * bitmap.width / 14, (2 * y + 1) * bitmap.height / 14]
         if (pixel ushr 24 < 128) continue
         val r = (pixel ushr 16) and 255
         val g = (pixel ushr 8) and 255
