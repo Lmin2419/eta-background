@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -39,7 +40,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.ComposerButtonFace
 import io.github.mangi.eta.ui.components.ComposerButtonTone
-import io.github.mangi.eta.ui.components.EtaAnimatedVisibility
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.theme.EtaTheme
@@ -87,6 +86,7 @@ internal fun AssistantComposer(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
     speechLevel: () -> Float = { 0f },
+    transcriptInk: () -> Float = { 1f },
 ) {
     val colors = EtaTheme.colors
     val processing = state.phase == EtaVoicePhase.PROCESSING
@@ -101,23 +101,25 @@ internal fun AssistantComposer(
     }
     Column(modifier) {
         if (recognitionEnabled) EtaSpeechFeedback(speech, onDownloadModel, onOpenSpeechSettings)
-        EtaAnimatedVisibility(speech.active) {
-            SpeechTranscript(speech, input, large = state.messages.isEmpty())
-        }
+        if (speech.active) Box(Modifier.graphicsLayer { alpha = transcriptInk() }) { SpeechTranscript(speech, input) }
         Row(
             Modifier.fillMaxWidth()
-                .background(if (colors.isDark) colors.controlFill else colors.surfaceSunken, EtaTheme.shapes.radiusLg)
+                .then(if (speech.active || processing) Modifier else Modifier.background(
+                    if (colors.isDark) colors.controlFill else colors.surfaceSunken, EtaTheme.shapes.radiusLg,
+                ))
                 .padding(4.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            // 话音结束后保持同一个波形，收拢成任务环。文字输入时仍保留已写的草稿。
+            // 任务等待只交给回答位置的小脚印，按钮的位置始终不变。
             val thinking = processing && input.isBlank() && !speech.active
             if (speech.active || thinking) {
                 if (speech.active) EtaIconButton(onKeyboard) {
                     Icon(EtaSymbols.Keyboard, stringResource(R.string.voice_use_keyboard), Modifier.size(22.dp), tint = colors.textSecondary)
                 }
                 Box(Modifier.weight(1f).height(48.dp).padding(start = 4.dp, end = 10.dp), contentAlignment = Alignment.Center) {
-                    AssistantWaveform(speech.active && speech.phase != EtaSpeechPhase.RECOGNIZING, speechLevel, Modifier.fillMaxWidth().height(28.dp))
+                    if (speech.active) AssistantWaveform(
+                        speech.phase != EtaSpeechPhase.RECOGNIZING, speechLevel, Modifier.fillMaxWidth().height(28.dp),
+                    )
                 }
             } else {
                 AssistantTextField(input, onInputChange, enabled = !processing, inputFocusRequestKey, onInputFocus,
@@ -141,27 +143,23 @@ internal fun AssistantComposer(
     }
 }
 
-/** 说话时输入条上面那块：一行小字说明状态，下面是正在认出来的话；太长时停在最后几行。 */
+/** 听写只给完整行，识别中的长句保留末尾。 */
 @Composable
-private fun SpeechTranscript(speech: EtaSpeechState, text: String, large: Boolean) {
+private fun SpeechTranscript(speech: EtaSpeechState, text: String) {
     val colors = EtaTheme.colors
-    val scroll = rememberScrollState()
-    LaunchedEffect(text) { withFrameNanos { }; scroll.scrollTo(scroll.maxValue) }
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = if (large) 8.dp else 4.dp, bottom = if (large) 18.dp else 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(painterResource(R.drawable.ic_eta_mark), null, Modifier.size(18.dp))
-            Text(stringResource(when {
-                speech.phase == EtaSpeechPhase.RECOGNIZING -> R.string.voice_recognizing
-                speech.holdToTalk -> R.string.voice_release_to_send
-                else -> R.string.voice_listening
-            }), Modifier.padding(start = 8.dp), color = colors.textSecondary, style = EtaTheme.type.subhead,
+    val style = EtaTheme.type.title3.copy(lineBreak = LineBreak.Heading)
+    val limit = if (LocalDensity.current.fontScale > 1.4f) 6 else 5
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+        if (speech.phase == EtaSpeechPhase.RECOGNIZING || speech.holdToTalk) {
+            Text(stringResource(if (speech.holdToTalk) R.string.voice_release_to_send else R.string.voice_recognizing),
+                Modifier.padding(bottom = 8.dp), color = colors.textSecondary, style = EtaTheme.type.footnote,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
             text.ifBlank { stringResource(R.string.voice_say_something) },
-            Modifier.fillMaxWidth().padding(top = if (large) 10.dp else 6.dp).heightIn(max = if (large) 128.dp else 80.dp).verticalScroll(scroll),
+            Modifier.fillMaxWidth(),
             color = if (text.isBlank()) colors.textTertiary else colors.textPrimary,
-            style = if (large) EtaTheme.type.title3 else EtaTheme.type.body,
+            style = style, maxLines = limit, overflow = TextOverflow.Ellipsis,
         )
     }
 }
