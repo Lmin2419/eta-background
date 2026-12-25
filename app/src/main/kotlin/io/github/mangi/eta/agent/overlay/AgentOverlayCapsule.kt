@@ -211,12 +211,14 @@ internal fun AgentOverlayCapsule(
         previous = visualStatus
         if (attention) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (justFinished && !fullscreen && !yielded) {
-            if (!motion.reduceMotion) delay(motion.short.toLong())
+            if (!motion.reduceMotion) delay((motion.micro + motion.short).toLong())
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         }
     }
     val resources = LocalResources.current
     val copy = remember(state, tasks.size, resources) { state.capsuleCopy(resources, tasks.size) }
+    val completed = visualStatus == TaskVisualStatus.Success
+    val trailing = key(selectedTaskId) { heldUnless(!completed, copy.trailing) }
     val plan = state.plan?.takeIf { state.phase == AgentOverlayPhase.RUNNING && it.total > 0 }
     val title = tasks.firstOrNull { it.id == selectedTaskId }?.title
     val spoken = if (plan != null) stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
@@ -284,12 +286,14 @@ internal fun AgentOverlayCapsule(
     LaunchedEffect(visualStatus, expanded, selectedTaskId, island) {
         if (visualStatus == TaskVisualStatus.Success && !expanded) {
             kotlinx.coroutines.delay(motion.islandHoldMillis)
-            retired = island != null
-        }
+            retired = true
+        } else retired = false
     }
+    val hide = animateFloatAsState(if (retired) 1f else 0f, tween(motion.toastExit, easing = motion.accelerate),
+        label = "completed_capsule_exit")
     // 标题、环和右侧选中记号共用一次短促的入场，不重建按钮或旧任务的数据副本。
     val ring: @Composable () -> Unit = {
-        if (!fullscreen && !retired && !yielded) {
+        if (!fullscreen && !yielded) {
             Box(Modifier.size((if (island == null) CapsuleMetrics.RING_DP else IslandPlan.RING_DP).dp), contentAlignment = Alignment.Center) {
                 key(selectedTaskId) {
                     CapsuleRing(visualStatus, plan?.let { it.current.toFloat() / it.total }, painterResource(R.drawable.ic_notification))
@@ -303,7 +307,8 @@ internal fun AgentOverlayCapsule(
     if (island != null) {
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
-        TaskIsland(island, words, expanded, attention, description, TASK_CAPSULE_TAG, ring,
+        val tail = key(selectedTaskId) { heldUnless(!completed, words.tail) }
+        TaskIsland(island, words.copy(tail = tail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { clearance }, busy = visualStatus == TaskVisualStatus.Running && !yielded, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
             taskKey = selectedTaskId, expansion = expansion, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
@@ -318,9 +323,9 @@ internal fun AgentOverlayCapsule(
                 .onSizeChanged { outerHeight.intValue = it.height }
                 .capsuleDrop { drop.value }
                 .graphicsLayer {
-                    alpha = 1f - clearance
+                    alpha = (1f - clearance) * (1f - hide.value)
                     if (!motion.reduceMotion) {
-                        val shrink = 1f - 0.08f * clearance
+                        val shrink = 1f - 0.08f * maxOf(clearance, hide.value)
                         scaleX = shrink
                         scaleY = shrink
                         translationY = -12.dp.toPx() * clearance
@@ -335,7 +340,7 @@ internal fun AgentOverlayCapsule(
                 // 同一任务的步骤照常过渡。换任务时不把上一条状态画在新标题下。
                 PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
-                    text = copy.text, trailing = copy.trailing, title = title, attention = attention,
+                    text = copy.text, trailing = trailing, title = title, attention = attention,
                     progress = { expansion.value }, description = description, opened = opened, links = links, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), titleModifier = taskInk, onClick = onToggleExpanded,
                 ) } }
             },

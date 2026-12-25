@@ -306,11 +306,19 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
     if (status == TaskVisualStatus.Success || status == TaskVisualStatus.Failed) {
         val motion = EtaTheme.motion
         val success = status == TaskVisualStatus.Success
-        val arc = remember(status) { Animatable(if (motion.reduceMotion) 1f else lastFraction.floatValue) }
+        val arc = remember(status) { Animatable(if (motion.reduceMotion && success) 1f else lastFraction.floatValue) }
         val mark = remember(status) { Animatable(if (motion.reduceMotion) 1f else 0f) }
-        LaunchedEffect(status) {
-            if (success && !motion.reduceMotion) arc.animateTo(1f, tween(motion.short, easing = motion.standard))
-            mark.animateTo(1f, if (success) motion.pop() else motion.calm())
+        LaunchedEffect(status, motion) {
+            if (motion.reduceMotion) {
+                if (success) arc.snapTo(1f)
+                mark.snapTo(1f)
+                return@LaunchedEffect
+            }
+            if (success) {
+                kotlinx.coroutines.delay(motion.micro.toLong())
+                arc.animateTo(1f, tween(motion.short, easing = motion.standard))
+            }
+            mark.animateTo(1f, tween(motion.alertExit, easing = motion.standard))
         }
         val tint = if (success) colors.textPrimary else colors.danger
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -318,10 +326,13 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
             val stroke = 1.8.dp.toPx()
             val box = Size(size.width - stroke, size.height - stroke)
             drawArc(tint, -90f, 360f * arc.value, false, Offset(stroke / 2, stroke / 2), box,
-                alpha = 1f - p, style = Stroke(stroke, cap = StrokeCap.Round))
+                alpha = if (success) 1f - p else 1f - .68f * p, style = Stroke(stroke, cap = StrokeCap.Round))
             if (p > 0f) {
-                fun point(x: Float, y: Float) = center + Offset(size.width * x, size.height * y) *
-                    mark.value.coerceAtLeast(.8f)
+                val angle = (arc.value + 1f) * PI - PI / 2
+                val origin = if (success) center else center + Offset(kotlin.math.cos(angle).toFloat(),
+                    sin(angle).toFloat()) * (.44f * size.minDimension * (1f - p))
+                val scale = if (success) .90f + .10f * p + .12f * sin(PI * p).toFloat() else p
+                fun point(x: Float, y: Float) = origin + Offset(size.width * x, size.height * y) * scale
                 if (success) {
                     val start = point(-.29f, 0f)
                     val joint = point(-.085f, .2f)

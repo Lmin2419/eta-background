@@ -219,7 +219,7 @@ internal fun TaskIsland(
                     }
                 },
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
-                { androidx.compose.runtime.key(taskKey) { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) } },
+                { androidx.compose.runtime.key(taskKey, busy) { IslandTail(copy.tail, ink, busy && !tucked && overlayStarted()) } },
                 {
                     if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
