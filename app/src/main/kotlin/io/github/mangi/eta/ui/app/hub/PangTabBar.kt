@@ -59,6 +59,7 @@ import io.github.mangi.eta.ui.components.rememberEtaHaptics
 import io.github.mangi.eta.ui.theme.EtaTheme
 import io.github.mangi.eta.ui.theme.EtaTypography
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import top.yukonga.miuix.kmp.basic.Text
 import kotlin.math.abs
 
@@ -97,6 +98,14 @@ internal fun PangTabBar(
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     var target by remember { mutableIntStateOf(selectedIndex) }
     val scrubbing by remember(travel) { androidx.compose.runtime.derivedStateOf { travel.finger != null } }
+    LaunchedEffect(travel, selectedIndex, travel.tapped) {
+        val destination = travel.tapped ?: return@LaunchedEffect
+        if (destination == selectedIndex) {
+            androidx.compose.runtime.snapshotFlow { travel.value }.first { abs(it - destination) <= .001f }
+            if (travel.finger == null && travel.tapped == destination) haptics.tick()
+            travel.tapped = null
+        }
+    }
     val currentTabs by rememberUpdatedState(tabs)
     val currentOnTab by rememberUpdatedState(onTab)
     val currentLongPress by rememberUpdatedState(onLongPress)
@@ -130,13 +139,18 @@ internal fun PangTabBar(
                             result
                         } ?: if (currentLongPress != null) BarGesture.Hold else BarGesture.Scrub
                         when (gesture) {
-                            BarGesture.Tap -> currentTabs.getOrNull(cellAt(start.x))?.let(currentOnTab)
+                            BarGesture.Tap -> {
+                                val index = cellAt(start.x)
+                                travel.tapped = index.takeUnless { abs(travel.value - it) <= .001f }
+                                currentTabs.getOrNull(index)?.let(currentOnTab)
+                            }
                             BarGesture.Hold -> {
                                 haptics.longPress()
                                 currentLongPress?.invoke()
                                 do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
                             }
                             BarGesture.Scrub -> {
+                                travel.tapped = null
                                 travel.finger = position(start.x)
                                 var at = cellAt(start.x)
                                 target = at

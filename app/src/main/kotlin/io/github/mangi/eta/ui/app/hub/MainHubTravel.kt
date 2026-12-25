@@ -13,8 +13,9 @@ internal fun hubPosition(x: Float, width: Int, count: Int, rtl: Boolean): Float 
 internal class HubTravel(initial: Int) {
     val position = Animatable(initial.toFloat())
     var finger by mutableStateOf<Float?>(null)
-    val value get() = finger ?: position.value
-    var released: Float? = null
+    val value get() = finger ?: released ?: position.value
+    var released by mutableStateOf<Float?>(null)
+    var tapped by mutableStateOf<Int?>(null)
     fun release() {
         released = finger
         finger = null
