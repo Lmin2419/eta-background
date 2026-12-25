@@ -96,7 +96,7 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
             }
         }
         if (!empty) item(key = "note") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.usage_note))
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_usage_note))
         }
     }
 

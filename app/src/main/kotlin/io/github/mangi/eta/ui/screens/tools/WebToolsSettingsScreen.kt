@@ -100,8 +100,8 @@ internal fun WebToolsSettingsScreen(onBack: () -> Unit) {
                 }
                 WebToolsNote(
                     stringResource(
-                        if (usesRemote) R.string.web_tools_overview_remote_note
-                        else R.string.web_tools_overview_resilient_note,
+                        if (usesRemote) R.string.layout_web_tools_overview_remote_note
+                        else R.string.layout_web_tools_overview_resilient_note,
                     ),
                 )
                 if (settings.fetchBackend == WebToolBackend.BUILTIN) {
@@ -185,8 +185,8 @@ private fun DeepSeekWebSection(store: WebToolsSettingsStore) {
         }
         WebToolsNote(
             stringResource(
-                if (linked) R.string.web_tools_deepseek_linked_note
-                else R.string.web_tools_deepseek_note,
+                if (linked) R.string.layout_web_tools_deepseek_linked_note
+                else R.string.layout_web_tools_deepseek_note,
             ),
         )
     }

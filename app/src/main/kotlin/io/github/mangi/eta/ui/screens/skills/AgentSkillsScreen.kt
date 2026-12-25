@@ -119,7 +119,7 @@ fun AgentSkillsScreen(
                     summary = if (state.isImporting) {
                         stringResource(R.string.skills_installing_package)
                     } else {
-                        stringResource(R.string.skills_choose_package)
+                        stringResource(R.string.layout_skills_choose_package)
                     },
                     startAction = {
                         if (state.isImporting) {
@@ -225,7 +225,7 @@ fun AgentSkillsScreen(
             item(key = "empty") {
                 ListEmptyState(
                     title = stringResource(R.string.ui_no_skills_installed_yet_4e960f),
-                    summary = stringResource(R.string.skills_choose_package),
+                    summary = stringResource(R.string.layout_skills_choose_package),
                     icon = EtaSymbols.FolderZip,
                     action = {
                         EtaButton(

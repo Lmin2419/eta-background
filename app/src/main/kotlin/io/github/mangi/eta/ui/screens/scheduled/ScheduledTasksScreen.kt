@@ -128,7 +128,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     if (tasks.isEmpty()) {
         item(key = "intro") {
             Text(
-                text = stringResource(R.string.scheduled_intro),
+                text = stringResource(R.string.layout_scheduled_intro),
                 style = EtaTheme.type.subhead,
                 color = EtaTheme.colors.textSecondary,
                 modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp),
@@ -168,7 +168,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.scheduledTasksConten
     }
     if (tasks.isNotEmpty()) {
         item(key = "hint") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.scheduled_intro))
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_scheduled_intro))
         }
     }
 }
@@ -269,17 +269,17 @@ internal fun buildStatusMetaLine(task: ScheduledTask, isRunning: Boolean, nowMs:
 private fun healthGuidance(health: ScheduledTaskHealthSnapshot): Triple<String, String, String> = when {
     !health.ignoringBatteryOptimizations -> Triple(
         stringResource(R.string.scheduled_health_battery_title),
-        stringResource(R.string.scheduled_ed_health_battery_summary),
+        stringResource(R.string.layout_scheduled_ed_health_battery_summary),
         stringResource(R.string.scheduled_health_battery_action),
     )
     !health.canScheduleExactAlarms -> Triple(
         stringResource(R.string.scheduled_health_exact_alarm_title),
-        stringResource(R.string.scheduled_ed_health_exact_alarm_summary),
+        stringResource(R.string.layout_scheduled_ed_health_exact_alarm_summary),
         stringResource(R.string.scheduled_ed_health_exact_alarm_action),
     )
     else -> Triple(
         stringResource(R.string.scheduled_health_notification_title),
-        stringResource(R.string.scheduled_ed_health_notification_summary),
+        stringResource(R.string.layout_scheduled_ed_health_notification_summary),
         stringResource(R.string.scheduled_health_notification_action),
     )
 }

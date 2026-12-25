@@ -113,7 +113,7 @@ internal fun CommonTasksScreen(store: CommonTasksStore, onBack: () -> Unit, onRu
 
     val taskContent: LazyListScope.() -> Unit = {
         if (store.tasks.isNotEmpty()) item(key = "description") {
-            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.common_tasks_description))
+            io.github.mangi.eta.ui.components.EtaPreferenceGroupFooter(stringResource(R.string.layout_common_tasks_description))
         }
         if (store.loadFailed) {
             item(key = "error") {

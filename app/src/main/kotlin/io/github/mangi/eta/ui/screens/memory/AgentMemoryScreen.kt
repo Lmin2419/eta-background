@@ -212,15 +212,15 @@ private fun MemorySettingsGroup(
     ) {
         EtaSwitchPreference(
             title = stringResource(R.string.ui_enable_memory_4b69b7),
-            summary = stringResource(R.string.ui_after_closing_no_memory_will_be_injected_and_the_mod_db3d23),
+            summary = stringResource(R.string.layout_memory_off),
             checked = state.enabled,
             enabled = !state.isLoading,
             onCheckedChange = { onAction(AgentMemoryAction.ToggleEnabled(it)) },
         )
         EtaPreferenceDivider(hasLeading = false)
         EtaPreference(
-            title = stringResource(R.string.ui_core_memory_injection_budget_48b5d5),
-            summary = stringResource(R.string.memory_budget_summary, formatNumber(state.coreBudgetChars)),
+            title = stringResource(R.string.layout_memory_per_turn),
+            summary = stringResource(R.string.layout_memory_budget_summary, formatNumber(state.coreBudgetChars)),
         )
     }
 }
