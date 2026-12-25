@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -61,6 +65,22 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /** Miuix 大标题内缩 26，苹果对齐卡片边 16：差 10。见 [EtaCouiScaffold] 的顶栏。 */
 private val TopBarTitleShift = 10.dp
+
+/**
+ * The collapsed Miuix bar has a fixed 52dp slot. Narrow covers scale the rest of
+ * the page down to 320 layout dp. Avoid clipping a physical 44dp back button at
+ * the top edge. Preserve the original text scale, page constraints and insets.
+ */
+@Composable
+private fun CoverBarMetrics(content: @Composable () -> Unit) {
+    val page = LocalDensity.current
+    val platform = LocalResources.current.displayMetrics.density
+    val header = remember(page, platform) {
+        val density = maxOf(page.density, platform * .875f)
+        if (density == page.density) page else Density(density, page.fontScale * page.density / density)
+    }
+    CompositionLocalProvider(LocalDensity provides header, content = content)
+}
 
 /** 历史接口：COUI 主题会改按压效果、滚动回弹和选字颜色，页面内容要换回 PANG 的。换成 Miuix 后不再需要，保留名字。 */
 internal class EtaContentLocals
@@ -136,7 +156,7 @@ internal fun EtaCouiScaffold(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = if (inWindow) Color.Transparent else containerColor,
-        topBar = {
+        topBar = { CoverBarMetrics {
             // GlassTopAppBar takes its large size from title1 and its typeface from main.
             val styles = top.yukonga.miuix.kmp.theme.MiuixTheme.textStyles
             top.yukonga.miuix.kmp.theme.MiuixTheme(colors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme,
@@ -176,7 +196,7 @@ internal fun EtaCouiScaffold(
                 },
             )
             }
-        },
+        } },
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().then(if (pageBackdrop != null && capture) Modifier.layerBackdrop(pageBackdrop) else Modifier)) {
