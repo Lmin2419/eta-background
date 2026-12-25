@@ -74,6 +74,7 @@ internal fun EtaLevelHost(
     previewBack: Boolean = true,
     destination: String? = null,
     captureRows: Boolean = false,
+    composerArrival: Boolean = false,
     baseColor: Color = Color.Unspecified,
     topColor: Color = Color.Unspecified,
     base: @Composable () -> Unit,
@@ -133,6 +134,7 @@ internal fun EtaLevelHost(
             return@LaunchedEffect
         }
         val spec = when {
+            composerArrival && !fromGesture[0] -> motion.beat(EtaMotion.Beat.Follow)
             flying != null -> motion.sharedPage(deep)
             fromGesture[0] -> motion.returnGesture()
             else -> motion.navigate(deep)
@@ -171,7 +173,7 @@ internal fun EtaLevelHost(
     }.drawBehind {
         // 过渡中上一层变暗：透出下面的黑底。
         val p = progress.value
-        if (!reduce && p > 0f && p < 1f) drawRect(if (flying == null) Color.Black else if (baseColor.isSpecified) baseColor else page)
+        if (!reduce && p > 0f && p < 1f) drawRect(if (flying == null && !composerArrival) Color.Black else if (baseColor.isSpecified) baseColor else page)
     }) {
         if (baseWarm || baseNeeded) {
             Box(
@@ -180,8 +182,9 @@ internal fun EtaLevelHost(
                     .graphicsLayer {
                         if (!reduce) {
                             val p = progress.value
-                            translationX = if (flying != null) 0f else direction * EtaLevelGeometry.baseOffset(p) * size.width
-                            alpha = if (flying == null) EtaLevelGeometry.baseAlpha(p) else PageGrowth.siblings(p)
+                            translationX = if (flying != null || composerArrival && !dragging) 0f else direction * EtaLevelGeometry.baseOffset(p) * size.width
+                            alpha = if (composerArrival && !dragging) 1f - p
+                                else if (flying == null) EtaLevelGeometry.baseAlpha(p) else PageGrowth.siblings(p)
                         }
                     }
                     // 完全盖住、没在过渡时：不量、不放、不画（里面的玻璃录制也跟着停），只留组合。
@@ -210,17 +213,17 @@ internal fun EtaLevelHost(
                     .graphicsLayer {
                         val p = progress.value
                         val source = flying
-                        if (reduce) alpha = p
+                        if (reduce || composerArrival && !dragging) alpha = p
                         else if (source == null) translationX = direction * EtaLevelGeometry.topOffset(p) * size.width
                     }
                     .growingPage({ flying }, { progress.value }, face, page)
                     // 上面这一层总是接住触摸，下面那一层永远收不到。
                     // 退出动画期间它已经不算当前页：不响应点击、对读屏隐藏。
-                    .pointerInput(deep) {
+                    .pointerInput(deep, composerArrival) {
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (!deep) event.changes.forEach { it.consume() }
+                                if (!deep || composerArrival && !baseSettledUnder) event.changes.forEach { it.consume() }
                             }
                         }
                     }

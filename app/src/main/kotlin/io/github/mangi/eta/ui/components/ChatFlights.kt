@@ -75,6 +75,29 @@ internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
 @Composable
 internal fun Modifier.sentBackground(sent: Boolean, color: Color, shape: Shape): Modifier {
     val motion = EtaTheme.motion
+    // The first home turn already exists when the new chat composes, so it is not a fresh
+    // insertion in the list. Only its own user row can claim the home field as its origin.
+    val trip = LocalArrivingDraft.current?.trip
+    val home = remember(trip) {
+        trip?.takeIf { it.sending && !it.landed && !it.bubbleClaimed && !it.from.isEmpty }
+            ?.also { it.bubbleClaimed = true }
+    }
+    if (home != null && !motion.reduceMotion) {
+        var target by remember { mutableStateOf(Offset.Zero) }
+        return onGloballyPositioned { target = it.positionInRoot() }.drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            onDrawWithContent {
+                val p = home.bubble.value
+                val start = home.from.topLeft - target
+                translate(start.x * (1f - p), start.y * (1f - p)) {
+                    scale(.85f + .15f * p, .6f + .4f * p, Offset(size.width, size.height)) {
+                        drawOutline(outline, color, alpha = p)
+                    }
+                    this@onDrawWithContent.drawContent()
+                }
+            }
+        }
+    }
     if (!sent || motion.reduceMotion) return background(color, shape)
     val anchor = LocalDraftAnchor.current
     val entry = remember { Animatable(0f) }
