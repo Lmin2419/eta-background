@@ -11,6 +11,7 @@
     <string name="review_done">Step returned</string>
     <string name="review_loading">The page was still loading</string>
     <string name="review_interrupt">A new instruction arrived</string>
+    <string name="review_skipped">Skipped this step</string>
     <string name="review_stop">Stopped at this step</string>
     <string name="review_seek">Scroll to find an item</string>
     <string name="review_settle">Wait for the page</string>

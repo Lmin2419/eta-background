@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.operate
 
+import io.github.mangi.eta.agent.model.AgentModelClient
 import org.junit.Assert.*
 import org.junit.Test
 import org.json.JSONArray
@@ -29,6 +30,61 @@ class ScreenReview38Test {
         assertEquals(4, nodes.length())
         assertEquals(nodes.getJSONObject(2).getString("text"), nodes.getJSONObject(3).getString("text"))
         assertEquals(21, nodes.getJSONObject(0).getJSONArray("box").getInt(1))
+    }
+
+    @Test fun exportsDecisionBeforeRecoveryAndOnlyOneTerminalResult() {
+        val dir = java.nio.file.Files.createTempDirectory("recovery").toFile()
+        val old = ReviewArchive.directory
+        try {
+            ReviewArchive.directory = dir
+            for (event in listOf(Disturbance.Keyboard, Disturbance.Crash)) {
+                val phone = ExamPhone(examCases.first(), event)
+                val tools = AgentModelClient.ToolExecutor { call ->
+                    if (call.name == "launch_app") AgentModelClient.ToolResult("""{"ok":false,"code":"APP_NOT_FOUND"}""")
+                    else phone.execute(call)
+                }
+                var first = true
+                val loop = ScreenLoop(tools, ask = { _, _, _ ->
+                    if (first) {
+                        first = false
+                        """{"tap":2}"""
+                    } else """{"done":"ready"}"""
+                }, sleep = {})
+                val args = """{"goal":"open section","execution_location":"background"}"""
+                loop.execute(AgentModelClient.ToolCall("review", ScreenOperator.NAME, args))
+                val file = ReviewArchive.recent().single()
+                val task = JSONObject(ReviewArchive.export(JSONObject(file.readText()), false))
+                val steps = task.getJSONArray("steps")
+                assertEquals(2, steps.length())
+                val tap = steps.getJSONObject(0)
+                val recovery = steps.getJSONObject(1)
+                assertEquals("tap", tap.getString("decision"))
+                assertEquals(2, tap.getInt("target"))
+                assertEquals("SKIPPED", tap.getString("result"))
+                if (event == Disturbance.Keyboard) {
+                    assertEquals(0, tap.getJSONArray("calls").length())
+                    assertEquals("back", recovery.getString("decision"))
+                    assertEquals("press_key", recovery.getJSONArray("calls").getString(0))
+                    assertEquals("DONE", task.getString("stop"))
+                } else {
+                    assertEquals("tap_element", tap.getJSONArray("calls").getString(0))
+                    assertEquals("open", recovery.getString("decision"))
+                    assertEquals("launch_app", recovery.getJSONArray("calls").getString(0))
+                    assertEquals(ScreenLoop.ACTION_FAILED, recovery.getString("result"))
+                    assertEquals(ScreenLoop.ACTION_FAILED, task.getString("stop"))
+                }
+                assertTrue(file.delete())
+            }
+        } finally { ReviewArchive.directory = old; dir.deleteRecursively() }
+    }
+
+    @Test fun recordsScrollOnASpecificList() {
+        val trace = ScreenReview()
+        trace.decide(ScreenAct.Scroll("down", 8), 8, JSONArray())
+        trace.called("scroll_element")
+        trace.result("RETURNED", 1)
+        val steps = trace.finish("DONE", null, 1).getJSONArray("steps")
+        assertEquals("scroll_element", steps.getJSONObject(0).getJSONArray("calls").getString(0))
     }
 
     @Test fun optedInStillRejectsSensitiveScreens() {

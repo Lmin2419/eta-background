@@ -326,7 +326,12 @@ internal class ScreenLoop(
     // ---------- 做 ----------
 
     /** [skipped]：屏幕在做之前已经变了，这一步没做，要重新问。 */
-    private class Outcome(val screen: Screen? = null, val stop: Stop? = null, val skipped: Boolean = false)
+    private class Outcome(
+        val screen: Screen? = null,
+        val stop: Stop? = null,
+        val skipped: Boolean = false,
+        val recovery: ScreenAct? = null,
+    )
 
     private val review = ScreenReview()
 
@@ -342,7 +347,10 @@ internal class ScreenLoop(
             }
             review.result(status, (System.nanoTime() - before) / 1_000_000)
         }
-        return outcome
+        // Record the interrupted decision before the recovery starts its own step.
+        val recovery = outcome.recovery ?: return outcome
+        val recovered = perform(recovery, requireNotNull(outcome.screen))
+        return recovered.stop?.let { Outcome(stop = it) } ?: Outcome(recovered.screen, skipped = true)
     }
 
     private fun dispatch(act: ScreenAct, start: Screen?, wanted: ScreenRow? = null, hurry: Boolean = false): Outcome {
@@ -373,8 +381,7 @@ internal class ScreenLoop(
                 if (hidIme) return Outcome(stop = Stop(BLOCKED_IME, start))
                 hidIme = true
                 // Do not reuse the index after a resize. Ask on the new layout, even if BACK did nothing.
-                val hidden = perform(ScreenAct.Back, start)
-                return hidden.stop?.let { Outcome(stop = it) } ?: Outcome(hidden.screen, skipped = true)
+                return Outcome(start, skipped = true, recovery = ScreenAct.Back)
             }
             if (act is ScreenAct.Scroll && scrollKey(start, act) in exhausted)
                 return Outcome(stop = Stop(LIST_END, start))
@@ -441,8 +448,7 @@ internal class ScreenLoop(
                 // A launcher appearing is not evidence of a crash. Only a confirmed pre-dispatch
                 // rejection warrants a single ordinary launch. Never replay the interrupted input.
                 reopened = true
-                val reset = perform(ScreenAct.Open(screen.app), screen)
-                return reset.stop?.let { Outcome(stop = it) } ?: Outcome(reset.screen, skipped = true)
+                return Outcome(screen, skipped = true, recovery = ScreenAct.Open(screen.app))
             }
             if (!ok && !uncertain) return Outcome(stop = failed(json, result, screen))
             // 按位置写字：点了输入框，等它拿到光标，再往当前输入框里写。
