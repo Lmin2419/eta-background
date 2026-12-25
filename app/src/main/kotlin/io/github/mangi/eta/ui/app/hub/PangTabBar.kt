@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -191,10 +192,11 @@ internal fun PangTabBar(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box {
-                        TabInk(tab, Modifier.size(24.dp)) { 1f - abs(travel.value - i).coerceAtMost(1f) }
-                        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp)) { PangBadge(badge) }
+                    // 图标和计数各自对齐固定的标签格。大字的 9+ 比图标宽也不会把图标推开。
+                    TabInk(tab, Modifier.size(24.dp).testTag("tab-ink-" + tab.name)) {
+                        1f - abs(travel.value - i).coerceAtMost(1f)
                     }
+                    if (badge > 0) PangBadge(badge, Modifier.offset(x = 12.dp, y = (-10).dp))
                 }
             }
         }
@@ -234,7 +236,7 @@ internal fun PangTabRail(tabs: List<HubTab>, selected: HubTab, onTab: (HubTab) -
                 contentAlignment = Alignment.Center,
             ) {
                 AnimatedTabInk(tab, isSelected)
-                if (badge > 0) Box(Modifier.align(Alignment.TopEnd)) { PangBadge(badge) }
+                if (badge > 0) PangBadge(badge, Modifier.align(Alignment.TopEnd))
             }
         }
     }
@@ -268,10 +270,14 @@ internal fun TabInk(tab: HubTab, modifier: Modifier, progress: () -> Float) {
 }
 
 @Composable
-private fun PangBadge(count: Int) {
-    Box(Modifier.defaultMinSize(minWidth = 16.dp, minHeight = 16.dp).clip(RoundedCornerShape(50))
+private fun PangBadge(count: Int, modifier: Modifier) {
+    val diameter = with(androidx.compose.ui.platform.LocalDensity.current) {
+        EtaTypography.micro.lineHeight.toDp().coerceAtLeast(16.dp)
+    }
+    Box(modifier.defaultMinSize(minWidth = diameter, minHeight = diameter).clip(RoundedCornerShape(50))
         .background(EtaTheme.colors.danger).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
-        Text(if (count > 9) "9+" else count.toString(), style = EtaTypography.micro.copy(fontWeight = FontWeight.Bold),
+        Text(if (count > 9) "9+" else count.toString(), Modifier.width(IntrinsicSize.Max), maxLines = 1,
+            style = EtaTypography.tabular(EtaTypography.micro).copy(fontWeight = FontWeight.Bold),
             color = androidx.compose.ui.graphics.Color.White)
     }
 }
