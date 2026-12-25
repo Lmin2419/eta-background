@@ -6,4 +6,5 @@
     <string name="voice38_interrupt_info">Tap to interrupt when echo cancellation is unavailable or the speaker is too loud.</string>
     <string name="voice38_continuous">Continuous conversation</string>
     <string name="voice38_continuous_hint">Listen again after reading aloud while the panel is visible. Close after 8 seconds of silence.</string>
+    <string name="voice38_microphone_busy">The microphone is in use. End the call or stop the other recording, then tap the microphone again.</string>
 </resources>
