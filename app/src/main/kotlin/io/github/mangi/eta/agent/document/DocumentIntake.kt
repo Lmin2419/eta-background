@@ -41,6 +41,8 @@ internal object DocumentIntake {
         return null
     }
 
+    fun cached(path: String): DocumentSlice? = previews.get(path)
+
     fun preview(context: Context, path: String): DocumentSlice {
         previews.get(path)?.let { return it }
         val snapshot = DocumentShelf.snapshot(context, path)

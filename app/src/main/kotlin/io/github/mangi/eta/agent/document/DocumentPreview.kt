@@ -16,6 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
@@ -64,8 +69,9 @@ internal fun DocumentPreview(
     LaunchedEffect(visible, open) { if (!open && !visible) onClose() }
     val close = { open = false }
     EtaOverlayBackHandler(visible, close)
+    val window = LocalEtaOverlay.current?.origin ?: Offset.Zero
     val body: @Composable () -> Unit = {
-        DocumentPage(source, owner, draft, origin, { progress.value }, close)
+        DocumentPage(source, owner, draft, origin?.translate(-window), { progress.value }, close)
     }
     if (!EtaOverlayEntry(visible, body) && visible) body()
 }
@@ -87,6 +93,7 @@ private fun DocumentPage(
     val flash = remember { Animatable(0f) }
     LaunchedEffect(selection) {
         error = null
+        flash.snapTo(0f)
         rendered = null
         try {
             rendered = withContext(Dispatchers.IO) {
@@ -96,7 +103,9 @@ private fun DocumentPage(
                 val target = selection.range?.let { CellWindow.parse(it) }
                 val window = if (target == null) selection else selection.copy(
                     range = "${CellWindow.column(target.left)}${target.top}:${CellWindow.column(minOf(target.left + 11, 16384))}${minOf(target.top + 29, 1_048_576)}")
-                val data = DocumentReader.read(file, window, render = true, budget = 16_000)
+                val cached = if (window == DocumentSelection()) DocumentIntake.cached(source.path) else null
+                val data = cached?.takeIf { it.image != null }
+                    ?: DocumentReader.read(file, window, render = true, budget = 16_000)
                 Rendered(data, data.image?.let { BitmapFactory.decodeByteArray(it, 0, it.size) })
             }
             if (source.highlight && selection == source.selection) {
@@ -125,14 +134,28 @@ private fun DocumentPage(
     }
     val threshold = with(androidx.compose.ui.platform.LocalDensity.current) { 100.dp.toPx() }
     val dragState = rememberDraggableState { dragDelta -> drag = (drag + dragDelta).coerceAtLeast(0f) }
-    Column(Modifier.fillMaxSize().graphicsLayer {
+    Column(Modifier.fillMaxSize().drawWithCache {
+        val destination = Rect(0f, 0f, size.width, size.height)
+        val mask = Path()
+        val radius = 14.dp.toPx()
+        onDrawWithContent {
+            val p = progress().coerceIn(0f, 1f)
+            if (origin == null || motion.reduceMotion || p >= 1f) drawContent()
+            else {
+                val frame = androidx.compose.ui.geometry.lerp(origin, destination, p)
+                mask.reset()
+                mask.addRoundRect(RoundRect(frame, CornerRadius(radius * (1f - p))))
+                clipPath(mask) { this@onDrawWithContent.drawContent() }
+            }
+        }
+    }.graphicsLayer {
         val p = progress().coerceIn(0f, 1f)
         val pulled = ((drag + pull.value) / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        alpha = p
+        alpha = if (origin == null || motion.reduceMotion) p else (p * 3f).coerceAtMost(1f)
         if (!motion.reduceMotion) {
-            scaleX = (1f - .24f * pulled) * (.94f + .06f * p)
+            scaleX = (1f - .24f * pulled) * (if (origin == null) .94f + .06f * p else 1f)
             scaleY = scaleX
-            translationY = drag + pull.value + (1f - p) * ((origin?.center?.y ?: size.height / 2f) - size.height / 2f)
+            translationY = drag + pull.value
         }
     }.background(colors.canvas).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().draggable(dragState, Orientation.Vertical, onDragStopped = {
