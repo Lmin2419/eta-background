@@ -12,9 +12,7 @@ internal val LocalRevisions = compositionLocalOf<Revisions?> { null }
 internal object ArtifactHistory {
     private val adjust = Regex("调整|改为|改成|改一下|换成|一点|改回|上一版|上个版本|修改|修订|revise|change the|make it", RegexOption.IGNORE_CASE)
 
-    private fun single(content: String): Artifact? {
-        val backtick = content.indexOf("```")
-        val tilde = content.indexOf("~~~")
+    private fun single(content: String, backtick: Int, tilde: Int): Artifact? {
         if (backtick >= 0 && tilde >= 0) return null
         val marker = if (tilde >= 0) "~~~" else "```"
         val start = maxOf(backtick, tilde)
@@ -30,13 +28,27 @@ internal object ArtifactHistory {
 
     // Exclude partial answers and activity events before keying the parser. Only copy
     // references, never read a streaming body. Keep the original 120-row limit.
-    fun completedWindow(messages: List<AgentChatMessageUi>): List<AgentChatMessageUi> {
-        val result = ArrayList<AgentChatMessageUi>(minOf(messages.size, 120))
+    fun completedWindow(
+        messages: List<AgentChatMessageUi>,
+        previous: List<AgentChatMessageUi> = emptyList(),
+    ): List<AgentChatMessageUi> {
+        // Streaming updates normally change only the excluded tail. Reuse the actual
+        // completed list by identity, and copy only if a completed row enters, leaves,
+        // or changes. The window is still the last 120 raw rows, not 120 completed rows.
+        var count = 0
+        var changed: ArrayList<AgentChatMessageUi>? = null
         for (i in maxOf(messages.size - 120, 0) until messages.size) {
             val row = messages[i]
-            if (row is UserMessageUi || row is AgentMessageUi && !row.isStreaming) result.add(row)
+            if (row !is UserMessageUi && (row !is AgentMessageUi || row.isStreaming)) continue
+            if (changed == null && (count >= previous.size || row !== previous[count])) {
+                changed = ArrayList<AgentChatMessageUi>(minOf(messages.size, 120)).apply {
+                    addAll(previous.subList(0, count))
+                }
+            }
+            changed?.add(row)
+            count++
         }
-        return result
+        return changed ?: if (count == previous.size) previous else previous.subList(0, count).toList()
     }
 
     fun groups(messages: List<AgentChatMessageUi>): Map<String, Revisions> {
@@ -51,10 +63,18 @@ internal object ArtifactHistory {
                 continue
             }
             if (message !is AgentMessageUi || message.isStreaming) continue
-            val card = if (message.content.length <= 330_000 && ("```" in message.content || "~~~" in message.content)) {
-                budget -= message.content.length
-                if (budget < 0) break
-                single(message.content)
+            val content = message.content
+            val card = if (content.length <= 330_000) {
+                // Reuse the opening marker search instead of scanning the same body
+                // again when parsing a candidate. Even ambiguous candidates still
+                // consume the same budget.
+                val backtick = content.indexOf("```")
+                val tilde = content.indexOf("~~~")
+                if (backtick >= 0 || tilde >= 0) {
+                    budget -= content.length
+                    if (budget < 0) break
+                    single(content, backtick, tilde)
+                } else null
             } else null
             val old = versions.lastOrNull()
             val last = previous

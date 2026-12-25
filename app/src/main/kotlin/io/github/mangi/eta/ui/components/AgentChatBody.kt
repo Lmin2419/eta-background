@@ -727,9 +727,11 @@ internal fun AgentConversationMessages(
     val previousTimelineEntries = remember { arrayOf(emptyList<AgentTimelineEntry>()) }
     // 电脑会话里子代理结束、定时任务等也会开启新一轮；它们和用户消息一样是轮次分界。
     val turnBoundaryIds = LocalTurnBoundaryIds.current
+    val previousCompleted = remember { arrayOf(emptyList<AgentChatMessageUi>()) }
     val completed = remember(pageMessages) {
-        io.github.mangi.eta.ui.artifact.ArtifactHistory.completedWindow(pageMessages)
+        io.github.mangi.eta.ui.artifact.ArtifactHistory.completedWindow(pageMessages, previousCompleted[0])
     }
+    if (previousCompleted[0] !== completed) SideEffect { previousCompleted[0] = completed }
     val revisions by androidx.compose.runtime.produceState(
         initialValue = emptyMap<String, io.github.mangi.eta.ui.artifact.Revisions>(),
         key1 = completed,
