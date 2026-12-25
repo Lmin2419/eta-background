@@ -1,28 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="external_chat_preview_title">預覽聊天記錄</string>
-  <string name="external_chat_preview_entry_summary">讀取 ChatGPT 或 Claude 的 JSON 或 ZIP 匯出檔案</string>
-  <string name="external_chat_preview_notice">僅供預覽，不會匯入、傳送或執行內容，也不會載入圖片和工具。</string>
-  <string name="external_chat_preview_loading">正在檢查所選檔案…</string>
-  <string name="external_chat_preview_unknown">這不是可辨識的 ChatGPT 或 Claude 匯出檔案。</string>
-  <string name="external_chat_preview_limit">檔案超出預覽限制。</string>
-  <string name="external_chat_preview_invalid">檔案損壞或壓縮檔含有不安全項目。</string>
+  <string name="external_chat_preview_title">從 ChatGPT 或 Claude 搬對話</string>
+  <string name="external_chat_preview_entry_summary">選它們匯出的 ZIP 或 JSON 檔案</string>
+  <string name="external_chat_preview_notice">只搬文字，圖片和附件不搬。已有的對話不會動。</string>
+  <string name="external_chat_preview_loading">正在讀檔案…</string>
+  <string name="external_chat_preview_unknown">這不是 ChatGPT 或 Claude 的匯出檔案。</string>
+  <string name="external_chat_preview_limit">檔案太大，讀不了。</string>
+  <string name="external_chat_preview_invalid">檔案是壞的，換一份再試。</string>
   <string name="external_chat_preview_unreadable">無法讀取所選檔案。</string>
   <plurals name="external_chat_preview_count">
     <item quantity="other">共 %1$d 段對話</item>
   </plurals>
-  <string name="external_chat_preview_dates">時間範圍：%1$s 至 %2$s</string>
   <string name="external_chat_preview_untitled">未命名對話</string>
   <string name="external_chat_preview_chatgpt">ChatGPT</string>
   <string name="external_chat_preview_claude">Claude</string>
   <plurals name="external_chat_preview_item">
     <item quantity="other">%1$s · %2$d 則文字訊息</item>
   </plurals>
-  <plurals name="external_chat_preview_partial">
-    <item quantity="other">顯示前 %1$d 個標題。</item>
-  </plurals>
-    <string name="longimage39_preview">預覽長圖</string>
-    <string name="longimage39_limit">僅預覽文字。圖片、圖表、公式及表格原版式暫不渲染。可以主動將這些頁面儲存到相簿，不會傳送或分享。</string>
+    <string name="longimage39_preview">產生長圖</string>
+    <string name="longimage39_limit">圖片和圖表不會出現在長圖裡。</string>
     <string name="longimage39_images_omitted">未包含圖片：%d 張</string>
     <string name="longimage39_failed">未能產生或顯示完整預覽，請關閉後減少選取訊息重試。</string>
     <string name="longimage39_loading">正在本機準備預覽…</string>
@@ -30,4 +26,15 @@
     <string name="longimage39_previous">上一頁</string>
     <string name="longimage39_next">下一頁</string>
     <string name="longimage39_selection_changed">部分選取訊息無法預覽，請重新選取已完成的問答。</string>
+  <string name="external_chat_import_known">，%1$d 段之前搬過</string>
+  <string name="external_chat_import_unreadable">，另有 %1$d 段讀不出來</string>
+  <string name="external_chat_import_pick">選要搬的對話</string>
+  <string name="external_chat_import_progress">正在搬第 %1$d / %2$d 段</string>
+  <string name="external_chat_import_failed">沒有搬成，請再試一次。</string>
+  <plurals name="external_chat_import_confirm">
+    <item quantity="other">搬 %1$d 段對話</item>
+  </plurals>
+  <plurals name="external_chat_import_done">
+    <item quantity="other">搬來了 %1$d 段對話</item>
+  </plurals>
 </resources>

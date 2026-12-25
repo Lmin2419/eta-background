@@ -106,6 +106,7 @@ class RestoreDeviceGuideTest {
                 DeviceModeScreens.SettingsProviders {
                     DataBackupScreen(context = LocalContext.current, onBack = {}, onReviewDevice = { reviews++ },
                         onExport = { _, _ -> error("Unexpected export") },
+                        onImportChats = { _, _, _ -> error("Unexpected chat import") },
                         onImport = { stream, password ->
                             assertNull(password)
                             assertEquals("{}", stream.bufferedReader().readText())

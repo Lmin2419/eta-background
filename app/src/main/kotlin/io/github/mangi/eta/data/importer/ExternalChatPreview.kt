@@ -14,6 +14,8 @@ internal class ExternalChatPreview private constructor(
     private val staged: File,
     private val limits: ExternalChatReader.Limits,
     val items: List<Item>,
+    /** 太长或结构不对、读不出来的对话数。 */
+    val unreadable: Int = 0,
 ) : Closeable {
     data class Key(val source: ExternalChatReader.Source, val id: String)
     data class Item(val key: Key, val title: String, val createdAt: Long?, val updatedAt: Long?, val messageCount: Int)
@@ -100,12 +102,12 @@ internal class ExternalChatPreview private constructor(
                     }
                 }
                 val items = ArrayList<Item>()
-                file.inputStream().buffered().use { frozen ->
+                val unreadable = file.inputStream().buffered().use { frozen ->
                     ExternalChatReader.read(frozen, limits, check) { chat ->
                         items.add(Item(Key(chat.source, chat.id), chat.title, chat.createdAt, chat.updatedAt, chat.messages.size))
                     }
                 }
-                return ExternalChatPreview(file, limits, items.toList())
+                return ExternalChatPreview(file, limits, items.toList(), unreadable)
             } catch (failure: Throwable) {
                 file.delete()
                 throw failure

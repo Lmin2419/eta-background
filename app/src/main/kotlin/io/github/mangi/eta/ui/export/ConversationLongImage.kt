@@ -53,7 +53,7 @@ internal object ConversationLongImage {
             }
         }.filter { it.text.isNotBlank() || it.omittedImages > 0 }.toList()
 
-    private const val MAX_PAGE_HEIGHT = 4096
+    const val MAX_PAGE_HEIGHT = 8192
     private const val MAX_INPUT_CHARS = 300_000
     private const val MAX_BLOCK_CHARS = 100_000
     private const val MAX_PAGES = 300
@@ -135,7 +135,7 @@ internal object ConversationLongImage {
         val cardWidth = if (style == LayoutStyle.COMPACT) (inner * .78f).toInt() else inner
         val answerIndent = if (style == LayoutStyle.FOLIO) (width * .065f).toInt() else 0
         fun makeLayout(
-            text: String, size: Float, color: Int, bold: Boolean = false,
+            text: CharSequence, size: Float, color: Int, bold: Boolean = false,
             column: Int = inner, alignment: Layout.Alignment = Layout.Alignment.ALIGN_NORMAL,
         ): StaticLayout {
             val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -263,8 +263,9 @@ internal object ConversationLongImage {
             val column = if (question) cardWidth - cardInset * 2 else inner - answerIndent
             val label = makeLayout(if (question) labels.user else labels.assistant, labelSize, palette.secondary,
                 bold = true, column = column)
-            val text = buildString {
-                append(block.text)
+            val text = android.text.SpannableStringBuilder().apply {
+                // 用户说的话原样画；回答按 Markdown 排好再画。
+                append(if (question) block.text else LongImageText((bodySize * 1.2f).toInt(), palette.secondary).styled(block.text))
                 if (block.omittedImages != 0) {
                     if (isNotEmpty()) append("\n\n")
                     append(labels.imagesOmitted(block.omittedImages))

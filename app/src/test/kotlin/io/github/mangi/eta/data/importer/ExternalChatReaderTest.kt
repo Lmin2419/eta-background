@@ -65,6 +65,17 @@ class ExternalChatReaderTest {
         rejected(ExternalChatReader.Problem.INVALID) { read("[${chatgpt.replace("\"root\":{\"parent\":null", "\"root\":{\"parent\":\"b\"")}]".toByteArray()) }
     }
 
+    /** 一段坏的、一段太长的，不能连累整个文件。 */
+    @Test fun skipsOnlyTheChatsThatCannotBeRead() {
+        val broken = chatgpt.replace("\"current_node\":\"b\"", "\"current_node\":null").replace("same-id", "broken")
+        val long = claude.replace("same-id", "long").replace("response", "x".repeat(4000))
+        val seen = mutableListOf<String>()
+        val skipped = ExternalChatReader.read("[$broken,$long,$claude,{\"other\":1}]".byteInputStream(),
+            ExternalChatReader.Limits(recordChars = 2000)) { seen += "${it.source}:${it.id}" }
+        assertEquals(listOf("CLAUDE:same-id"), seen)
+        assertEquals(3, skipped)
+    }
+
     @Test fun rejectsUnsafePathEvenWhenNotAConversation() {
         rejected(ExternalChatReader.Problem.UNSAFE_PATH) { read(zip("conversations.json" to "[$claude]", "../ignored" to "text")) }
     }

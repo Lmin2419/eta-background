@@ -34,8 +34,8 @@ class LongImagePreviewStage39Test {
             assertEquals("page-${i + 1}.png", file.name)
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(file.path, options)
-            assertEquals(720, options.outWidth)
-            assertTrue(options.outHeight in 1..4096)
+            assertEquals(1080, options.outWidth)
+            assertTrue(options.outHeight in 1..ConversationLongImage.MAX_PAGE_HEIGHT)
         }
         result.close()
         assertTrue(result.files.none { it.exists() })

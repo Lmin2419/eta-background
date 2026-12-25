@@ -67,6 +67,8 @@ internal data class ConversationIndexRow(
     @ColumnInfo(name = "has_roleplay") val hasRoleplay: Boolean,
 )
 
+internal data class ConversationStamp(val conversationId: String, val messages: Int, val lastIndex: Int, val chars: Long)
+
 internal data class ConversationIdentity(
     @ColumnInfo(name = "archived_at") val archivedAt: Long? = null,
     @ColumnInfo(name = "pinned_at") val pinnedAt: Long? = null,

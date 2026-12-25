@@ -120,7 +120,13 @@ class VoiceFrames39Test {
                     val text = layouts.single()
                     val visibleBounds = row.boundsInRoot
                     val clip = viewport.boundsInRoot
-                    assertFalse("question line layout overflows frame $frame", text.hasVisualOverflow)
+                    // 语义动作按最大宽度重建布局，单行气泡比它窄就会被 hasVisualOverflow 误报；直接看每一行画到哪。
+                    assertFalse("question cut in height frame $frame", text.didOverflowHeight)
+                    for (line in 0 until text.lineCount) {
+                        assertFalse("question ellipsized frame $frame", text.isLineEllipsized(line))
+                        assertTrue("question line $line cut in width frame $frame",
+                            text.getLineRight(line) - text.getLineLeft(line) <= visibleBounds.width + 1.5f)
+                    }
                     assertTrue("full question lines visible frame $frame: ${text.size} vs $visibleBounds in $clip",
                         visibleBounds.height + 1.5f >= text.size.height &&
                             visibleBounds.top >= clip.top - 1.5f && visibleBounds.bottom <= clip.bottom + 1.5f)

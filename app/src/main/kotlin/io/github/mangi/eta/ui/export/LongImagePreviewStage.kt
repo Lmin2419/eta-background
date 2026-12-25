@@ -31,7 +31,8 @@ internal object LongImagePreviewStage {
         val files = mutableListOf<File>()
         try {
             val pages = ConversationLongImage.render("", blocks, labels, palette,
-                ConversationLongImage.LayoutStyle.ARTICLE, cancelled = cancelled) { page ->
+                ConversationLongImage.LayoutStyle.ARTICLE, width = 1080, maxHeight = ConversationLongImage.MAX_PAGE_HEIGHT,
+                cancelled = cancelled) { page ->
                 val file = File(directory, "page-${page.number}.png")
                 files.add(file)
                 val sink = file.outputStream()

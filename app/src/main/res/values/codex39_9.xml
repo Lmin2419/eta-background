@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="external_chat_preview_title">Preview chat export</string>
-  <string name="external_chat_preview_entry_summary">Read a ChatGPT or Claude JSON or ZIP file</string>
-  <string name="external_chat_preview_notice">Read-only preview. Nothing will be imported, sent or executed. Images and tools are not loaded.</string>
-  <string name="external_chat_preview_loading">Checking selected file…</string>
-  <string name="external_chat_preview_unknown">This is not a recognized ChatGPT or Claude export.</string>
-  <string name="external_chat_preview_limit">This file exceeds the preview limits.</string>
-  <string name="external_chat_preview_invalid">This file is damaged or contains unsafe archive entries.</string>
+  <string name="external_chat_preview_title">Move chats from ChatGPT or Claude</string>
+  <string name="external_chat_preview_entry_summary">Pick the ZIP or JSON file they exported</string>
+  <string name="external_chat_preview_notice">Text only: images and attachments stay behind. Your existing chats are not changed.</string>
+  <string name="external_chat_preview_loading">Reading the file…</string>
+  <string name="external_chat_preview_unknown">This is not a ChatGPT or Claude export.</string>
+  <string name="external_chat_preview_limit">This file is too large to read.</string>
+  <string name="external_chat_preview_invalid">This file is damaged. Try another copy.</string>
   <string name="external_chat_preview_unreadable">Could not read the selected file.</string>
   <plurals name="external_chat_preview_count">
     <item quantity="one">%1$d conversation</item>
     <item quantity="other">%1$d conversations</item>
   </plurals>
-  <string name="external_chat_preview_dates">Date range: %1$s – %2$s</string>
   <string name="external_chat_preview_untitled">Untitled conversation</string>
   <string name="external_chat_preview_chatgpt">ChatGPT</string>
   <string name="external_chat_preview_claude">Claude</string>
@@ -20,12 +19,8 @@
     <item quantity="one">%1$s · %2$d text message</item>
     <item quantity="other">%1$s · %2$d text messages</item>
   </plurals>
-  <plurals name="external_chat_preview_partial">
-    <item quantity="one">Showing the first %1$d title.</item>
-    <item quantity="other">Showing the first %1$d titles.</item>
-  </plurals>
-    <string name="longimage39_preview">Preview long image</string>
-    <string name="longimage39_limit">Text-only preview. Images, charts, formulas and original table layout are not rendered. You can explicitly save these pages to your gallery; nothing is sent or shared.</string>
+    <string name="longimage39_preview">Make a long image</string>
+    <string name="longimage39_limit">Images and charts do not appear in the long image.</string>
     <string name="longimage39_images_omitted">Images not included: %d</string>
     <string name="longimage39_failed">Could not create or display the complete preview. Close and try again with fewer messages.</string>
     <string name="longimage39_loading">Preparing preview on this device…</string>
@@ -33,4 +28,17 @@
     <string name="longimage39_previous">Previous</string>
     <string name="longimage39_next">Next</string>
     <string name="longimage39_selection_changed">Some selected messages are unavailable for preview. Select completed questions and answers again.</string>
+  <string name="external_chat_import_known">, %1$d already here</string>
+  <string name="external_chat_import_unreadable">, %1$d could not be read</string>
+  <string name="external_chat_import_pick">Pick chats to move</string>
+  <string name="external_chat_import_progress">Moving %1$d of %2$d</string>
+  <string name="external_chat_import_failed">The chats were not moved. Try again.</string>
+  <plurals name="external_chat_import_confirm">
+    <item quantity="one">Move %1$d chat</item>
+    <item quantity="other">Move %1$d chats</item>
+  </plurals>
+  <plurals name="external_chat_import_done">
+    <item quantity="one">Moved %1$d chat</item>
+    <item quantity="other">Moved %1$d chats</item>
+  </plurals>
 </resources>

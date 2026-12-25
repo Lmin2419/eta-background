@@ -1798,6 +1798,7 @@ fun AgentAppRoot(
                     onReviewDevice = { pushRoute(AppRoute.Permissions) },
                     onExport = agentState::exportBackup,
                     onImport = agentState::importBackup,
+                    onImportChats = agentState::importChats,
                 )
             }
             entry<AppRoute.Memory>(swipeDismiss = swipeDismiss) {

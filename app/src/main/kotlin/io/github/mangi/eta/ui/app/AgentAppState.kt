@@ -104,7 +104,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import io.github.mangi.eta.agent.runtime.AgentRuntimeService
@@ -378,7 +380,38 @@ internal class AgentAppState(
     suspend fun exportBackup(output: OutputStream, password: CharArray?): EtaBackupSummary =
         EtaBackupRepository.export(appContext, output, password)
 
-    suspend fun importBackup(input: InputStream, password: CharArray?): EtaBackupSummary {
+    suspend fun importBackup(input: InputStream, password: CharArray?): EtaBackupSummary =
+        withStoredConversations(saveFirst = false) { committed ->
+            EtaBackupRepository.import(appContext, input, onCommitted = committed, password = password)
+        }
+
+    /** 从 ChatGPT / Claude 的导出文件搬对话进来：只新增，已有的对话不动。[onProgress] 在后台线程调用。 */
+    suspend fun importChats(
+        preview: io.github.mangi.eta.data.importer.ExternalChatPreview,
+        selected: Set<io.github.mangi.eta.data.importer.ExternalChatPreview.Key>,
+        onProgress: (Int) -> Unit,
+    ): io.github.mangi.eta.data.importer.ExternalChatPreview.Receipt = withStoredConversations(saveFirst = true) { committed ->
+        withContext(Dispatchers.IO) {
+            val job = currentCoroutineContext()
+            val database = io.github.mangi.eta.data.db.EtaDatabase.get(appContext)
+            val now = System.currentTimeMillis()
+            var done = 0
+            preview.applySelection(selected, job::ensureActive) { chat ->
+                kotlinx.coroutines.runBlocking {
+                    io.github.mangi.eta.data.importer.ExternalChatImporter.write(database, chat, now)
+                }.also { added ->
+                    if (added) committed()
+                    onProgress(++done)
+                }
+            }
+        }
+    }
+
+    /**
+     * 暂停保存、直接改库里的对话，改完重新载入列表。整库替换（恢复备份）不用先存内存里的对话；
+     * 只新增时先存一遍，免得重新载入丢掉还没落库的内容。
+     */
+    private suspend fun <T> withStoredConversations(saveFirst: Boolean, work: suspend (committed: () -> Unit) -> T): T {
         val locallyBusy = withContext(Dispatchers.Main.immediate) {
             branchingConversationId != null || runStore.hasActiveRuns || conversationsById.values.any { it.isStreaming }
         }
@@ -400,6 +433,9 @@ internal class AgentAppState(
             }
         }
 
+        if (saveFirst) check(withContext(Dispatchers.Main.immediate) { persistConversations() }.await()) {
+            appContext.getString(R.string.ui_misc_backup_wait_persistence)
+        }
         val pendingPersistence = synchronized(persistenceLock) {
             check(!persistencePaused && branchingConversationId == null && selectedDeleteSave == null) {
                 appContext.getString(R.string.ui_misc_backup_wait_persistence)
@@ -413,10 +449,10 @@ internal class AgentAppState(
             pendingPersistence?.join()
             return conversationLoadMutex.withLock {
                 try {
-                    val summary = EtaBackupRepository.import(appContext, input, onCommitted = { imported = true }, password = password)
-                    reloadConversationsAfterBackup()
+                    val result = work { imported = true }
+                    if (imported) reloadConversationsAfterBackup()
                     reloaded = true
-                    summary
+                    result
                 } catch (failure: Throwable) {
                     if (imported && !reloaded) {
                         try {

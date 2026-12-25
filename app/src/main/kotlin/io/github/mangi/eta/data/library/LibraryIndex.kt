@@ -13,10 +13,10 @@ import io.github.mangi.eta.ui.artifact.ArtifactType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
@@ -153,21 +153,28 @@ internal class ConversationLibraryBuilder(private val conversationId: String, pr
 }
 
 @Serializable
-internal data class LibrarySnapshot(val format: Int = 1, val entries: List<LibraryEntry> = emptyList())
+internal data class LibrarySnapshot(
+    val format: Int = 1,
+    val entries: List<LibraryEntry> = emptyList(),
+    /** 扫过的对话和当时的样子；没变的对话下次直接用上面的结果。 */
+    val scanned: Map<String, String> = emptyMap(),
+)
 
 /** A disposable cache. Atomic replace; unreadable/oversized/corrupted cache does not touch the database. */
 internal class LibraryIndexFile(file: File) {
     private val atomic = AtomicFile(file)
     private val json = Json { ignoreUnknownKeys = false }
-    fun read(): List<LibraryEntry> = synchronized(lock) { runCatching {
-        val bytes = atomic.openRead().use { input -> input.readNBytes(MAX_INDEX_BYTES + 1) }
-        if (bytes.size > MAX_INDEX_BYTES) return emptyList()
-        val snapshot = json.decodeFromString<LibrarySnapshot>(bytes.decodeToString())
-        if (snapshot.format != 1 || snapshot.entries.any { it.versions.isEmpty() }) emptyList() else snapshot.entries
-    }.getOrDefault(emptyList()) }
+    fun read(): List<LibraryEntry> = snapshot().entries
 
-    fun replace(entries: List<LibraryEntry>): Boolean = synchronized(lock) { runCatching {
-        val bytes = json.encodeToString(LibrarySnapshot(entries = entries)).encodeToByteArray()
+    fun snapshot(): LibrarySnapshot = synchronized(lock) { runCatching {
+        val bytes = atomic.openRead().use { input -> input.readNBytes(MAX_INDEX_BYTES + 1) }
+        if (bytes.size > MAX_INDEX_BYTES) return LibrarySnapshot()
+        val snapshot = json.decodeFromString<LibrarySnapshot>(bytes.decodeToString())
+        if (snapshot.format != 1 || snapshot.entries.any { it.versions.isEmpty() }) LibrarySnapshot() else snapshot
+    }.getOrDefault(LibrarySnapshot()) }
+
+    fun replace(entries: List<LibraryEntry>, scanned: Map<String, String> = emptyMap()): Boolean = synchronized(lock) { runCatching {
+        val bytes = json.encodeToString(LibrarySnapshot(entries = entries, scanned = scanned)).encodeToByteArray()
         if (bytes.size > MAX_INDEX_BYTES) return false
         val output = atomic.startWrite()
         try {
@@ -200,18 +207,31 @@ internal class LibraryRepository(
     private val dao = db.conversationDao()
     private val store = LibraryIndexFile(indexFile)
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<LibraryState> = db.invalidationTracker.createFlow("conversations", "conversation_messages", "agent_text_chunks")
+    fun observe(): Flow<LibraryState> {
+        var opened = false
+        return db.invalidationTracker.createFlow("conversations", "conversation_messages", "agent_text_chunks")
         .transformLatest {
+            // 任务在跑时对话一直在写库，隔一会儿再看，不跟着每次写入重来。
+            if (opened) delay(REFRESH_MS)
+            opened = true
             val identities = dao.conversationIdentities().sortedByDescending { it.updatedAt }
-            val byId = identities.associateBy { it.id }
-            val cached = store.read().filter { byId[it.conversationId]?.updatedAt == it.time }
-                .groupBy { it.conversationId }.flatMap { (id, items) ->
-                    val sources = dao.branchMessages(id).associateBy { it.id }
-                    items.filter { entry -> entry.versions.all { sources[it.messageId]?.sortIndex == it.sortIndex } }
-                }
-            emit(LibraryState(cached.sortedByDescending { it.time }))
-            val entries = ArrayList<LibraryEntry>()
-            for ((index, identity) in identities.withIndex()) {
+            val stamps = dao.conversationStamps().associateBy { it.conversationId }
+            val now = identities.associate { identity ->
+                identity.id to (stamps[identity.id]?.let { "${identity.updatedAt}:${it.messages}:${it.lastIndex}:${it.chars}" } ?: "${identity.updatedAt}:0")
+            }
+            val previous = store.snapshot()
+            val known = previous.entries.groupBy { it.conversationId }
+            val changed = identities.filter { previous.scanned[it.id] != now[it.id] }
+            val found = HashMap<String, List<LibraryEntry>>()
+            for (identity in identities) known[identity.id]?.let { found[identity.id] = it }
+            // 变了的对话先照旧显示原消息还在的那些，扫完再换上新的，页面不闪。
+            for (identity in changed) found[identity.id]?.let { items ->
+                val sources = dao.branchMessages(identity.id).associateBy { it.id }
+                found[identity.id] = items.filter { entry -> entry.versions.all { sources[it.messageId]?.sortIndex == it.sortIndex } }
+            }
+            fun all() = identities.flatMap { found[it.id].orEmpty() }
+            if (changed.isNotEmpty()) emit(LibraryState(all()))
+            for ((index, identity) in changed.withIndex()) {
                 currentCoroutineContext().ensureActive()
                 val builder = ConversationLibraryBuilder(identity.id, identity.updatedAt)
                 var after = -1
@@ -224,19 +244,17 @@ internal class LibraryRepository(
                     }
                     after = rows.last().sortIndex
                 }
-                entries.addAll(builder.result())
-                if ((index + 1) % 4 == 0) {
-                    val remaining = identities.drop(index + 1).mapTo(HashSet()) { it.id }
-                    emit(LibraryState((entries + cached.filter { it.conversationId in remaining }).sortedByDescending { it.time }))
-                }
+                found[identity.id] = builder.result()
+                if ((index + 1) % 4 == 0) emit(LibraryState(all()))
             }
-            val sorted = entries.sortedByDescending { it.time }
-            store.replace(sorted)
-            emit(LibraryState(sorted, scanning = false))
+            val entries = all()
+            if (previous.scanned != now) store.replace(entries, now)
+            emit(LibraryState(entries, scanning = false))
         }.catch { error ->
             if (error !is Exception || error is kotlinx.coroutines.CancellationException) throw error
             emit(LibraryState(scanning = false, failed = true))
         }.flowOn(Dispatchers.IO)
+    }
 
     private suspend fun relevantContent(row: ConversationMessageEntity): ConversationMessageEntity {
         val raw = row.content
@@ -261,12 +279,6 @@ internal class LibraryRepository(
         return row.copy(content = text)
     }
 
-    suspend fun searchTitles(query: String): List<LibraryEntry> {
-        val term = query.trim()
-        if (term.isEmpty()) return emptyList()
-        return observe().first { !it.scanning }.entries.filter { it.title.contains(term, ignoreCase = true) }
-    }
-
     suspend fun original(entry: LibraryEntry, ref: LibraryReference): LibraryOriginal? =
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             if (ref !in entry.versions || dao.conversationMetadataRow(entry.conversationId) == null) return@withContext null
@@ -275,4 +287,6 @@ internal class LibraryRepository(
             LibraryMessageReader.read(relevantContent(row)).getOrNull(ref.slot)
                 ?.takeIf { LibraryMessageReader.kind(it) == entry.kind }
         }
+
+    private companion object { const val REFRESH_MS = 400L }
 }

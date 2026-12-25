@@ -1,28 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="external_chat_preview_title">预览聊天记录</string>
-  <string name="external_chat_preview_entry_summary">读取 ChatGPT 或 Claude 的 JSON 或 ZIP 导出文件</string>
-  <string name="external_chat_preview_notice">仅供预览，不会导入、发送或执行内容，也不会加载图片和工具。</string>
-  <string name="external_chat_preview_loading">正在检查所选文件…</string>
-  <string name="external_chat_preview_unknown">这不是可识别的 ChatGPT 或 Claude 导出文件。</string>
-  <string name="external_chat_preview_limit">文件超出预览限制。</string>
-  <string name="external_chat_preview_invalid">文件损坏或压缩包包含不安全条目。</string>
+  <string name="external_chat_preview_title">从 ChatGPT 或 Claude 搬对话</string>
+  <string name="external_chat_preview_entry_summary">选它们导出的 ZIP 或 JSON 文件</string>
+  <string name="external_chat_preview_notice">只搬文字，图片和附件不搬。已有的对话不会动。</string>
+  <string name="external_chat_preview_loading">正在读文件…</string>
+  <string name="external_chat_preview_unknown">这不是 ChatGPT 或 Claude 的导出文件。</string>
+  <string name="external_chat_preview_limit">文件太大，读不了。</string>
+  <string name="external_chat_preview_invalid">文件是坏的，换一份再试。</string>
   <string name="external_chat_preview_unreadable">无法读取所选文件。</string>
   <plurals name="external_chat_preview_count">
     <item quantity="other">共 %1$d 段对话</item>
   </plurals>
-  <string name="external_chat_preview_dates">时间范围：%1$s 至 %2$s</string>
   <string name="external_chat_preview_untitled">未命名对话</string>
   <string name="external_chat_preview_chatgpt">ChatGPT</string>
   <string name="external_chat_preview_claude">Claude</string>
   <plurals name="external_chat_preview_item">
     <item quantity="other">%1$s · %2$d 条文字消息</item>
   </plurals>
-  <plurals name="external_chat_preview_partial">
-    <item quantity="other">显示前 %1$d 个标题。</item>
-  </plurals>
-    <string name="longimage39_preview">预览长图</string>
-    <string name="longimage39_limit">仅预览文字。图片、图表、公式及表格原版式暂不渲染。可以主动将这些页面保存到相册，不会发送或分享。</string>
+    <string name="longimage39_preview">生成长图</string>
+    <string name="longimage39_limit">图片和图表不会出现在长图里。</string>
     <string name="longimage39_images_omitted">未包含图片：%d 张</string>
     <string name="longimage39_failed">未能生成或显示完整预览，请关闭后减少选中消息重试。</string>
     <string name="longimage39_loading">正在本机准备预览…</string>
@@ -30,4 +26,15 @@
     <string name="longimage39_previous">上一页</string>
     <string name="longimage39_next">下一页</string>
     <string name="longimage39_selection_changed">部分选中消息无法预览，请重新选择已完成的问答。</string>
+  <string name="external_chat_import_known">，%1$d 段之前搬过</string>
+  <string name="external_chat_import_unreadable">，另有 %1$d 段读不出来</string>
+  <string name="external_chat_import_pick">选要搬的对话</string>
+  <string name="external_chat_import_progress">正在搬第 %1$d / %2$d 段</string>
+  <string name="external_chat_import_failed">没有搬成，请再试一次。</string>
+  <plurals name="external_chat_import_confirm">
+    <item quantity="other">搬 %1$d 段对话</item>
+  </plurals>
+  <plurals name="external_chat_import_done">
+    <item quantity="other">搬来了 %1$d 段对话</item>
+  </plurals>
 </resources>

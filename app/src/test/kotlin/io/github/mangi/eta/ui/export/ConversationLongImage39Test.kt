@@ -157,4 +157,54 @@ class ConversationLongImage39Test {
             }
         }
     }
+
+    @Test fun answersArePrintedWithoutMarkdownMarks() {
+        val answer = """
+            ## 路线对比
+
+            **推荐高铁**，*省心*，比 ~~飞机~~ 早到。先看 `G7001`，再看[官网](https://example.invalid/a)。
+
+            1. 出门
+               - 带身份证
+               - 带*充电宝*
+            2. 过安检
+
+            > 节假日提前一小时
+
+            | 方式 | 时间 | 价格 |
+            |---|---|---|
+            | 高铁 | 1 小时 20 分 | ¥73 |
+            | 开车 | 3 小时 | 油费 ¥150 |
+
+            | 项目 | 结果 |
+            |---|---|
+            | 天气 | 晴 |
+
+            - [x] 订票
+            - [ ] 订酒店
+
+            ```kotlin
+            fun main() = println("**不是加粗**")
+            ```
+        """.trimIndent()
+        val text = LongImageText(48, Color.DKGRAY).styled(answer).toString()
+        val visible = text.replace("**不是加粗**", "")
+        for (mark in listOf("**", "##", "~~", "`", "|", "](", "https://", "> ", "[x]")) assertFalse("$mark in $text", mark in visible)
+        for (line in listOf("路线对比", "1. 出门", "– 带身份证", "2. 过安检", "时间：1 小时 20 分", "天气：晴", "✓ 订票", "○ 订酒店", "节假日提前一小时"))
+            assertTrue("$line in $text", line in text.lines())
+        assertTrue("官网" in text)
+        assertFalse("最多空一行", "\n\n\n" in text)
+        val chat = listOf(ConversationLongImage.Block(ConversationLongImage.Speaker.USER, "周末去上海怎么走？**别**改这句"),
+            ConversationLongImage.Block(ConversationLongImage.Speaker.ASSISTANT, answer))
+        for ((name, palette) in listOf(
+            "light" to ConversationLongImage.Palette(0xfffffefc.toInt(), 0xff1f1e1c.toInt(), 0xff6b6862.toInt(), 0xfff1eee8.toInt()),
+            "dark" to ConversationLongImage.Palette(0xff1b1a19.toInt(), 0xfff4f2ee.toInt(), 0xffa9a59d.toInt(), 0xff2c2a28.toInt()),
+        )) {
+            val pages = ConversationLongImage.render("", chat, labels, palette, ConversationLongImage.LayoutStyle.ARTICLE, width = 1080,
+                maxHeight = ConversationLongImage.MAX_PAGE_HEIGHT) {
+                java.io.File("build/reports/eta-stage3/longimage39/markdown-$name.png").apply { parentFile!!.mkdirs() }.outputStream()
+            }
+            assertEquals(1, pages.size)
+        }
+    }
 }

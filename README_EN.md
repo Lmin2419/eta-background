@@ -8,16 +8,16 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122502 · Finer visuals, charts and pages inside the chat, interruptible voice, any file attached**
+**3.3.5 · 2026122601 · A library of what you made, chats as long images, chats moved from ChatGPT or Claude**
 
-- Sending from the **home page** moves the input to the bottom and turns your words into a bubble without closing the keyboard; switching between light and dark spreads from where you tapped.
-- **In the chat**, open charts, large tables and web pages, and save them. Archives, audio and video can be attached, and the AI can be given the file's real location.
-- **Voice** keeps listening after each answer. Speak to interrupt it; that stops the voice, not the task.
-- Select text in another app and choose **Ask PANG**, or ask about a screenshot right after taking it.
-- The **AI activity log** shows each step: what was tapped, why, and where it stopped.
+- **Library**: the pages, charts, tables, images and files from your chats in one searchable place. Open one to go back to its chat.
+- **Long image**: select messages and save them as one laid-out picture.
+- Move chats exported from **ChatGPT or Claude** and continue them here.
+- **Desktop DSH**: starting a chat works after a workspace folder was moved (plugin 1.1.2).
+- With large system text, settings, the island and the voice panel no longer squeeze or cut words.
 - Covered by automated tests; not yet verified on a real phone.
 
-[Download the signed APK: PANG-3.3.5-2026122502.apk](https://github.com/Lmin2419/eta-background/actions/runs/51798097289) · [Changelog](etax/README.md#release-2026122502)
+Download link added once the build is signed · [Changelog](etax/README.md#release-2026122601)
 
 ## What this branch adds
 

@@ -66,11 +66,12 @@ internal fun DataBackupScreen(
     onReviewDevice: () -> Unit,
     onExport: suspend (OutputStream, CharArray?) -> EtaBackupSummary,
     onImport: suspend (InputStream, CharArray?) -> EtaBackupSummary,
+    onImportChats: ImportChats,
 ) {
     val scope = rememberCoroutineScope()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     var busy by remember { mutableStateOf(false) }
-    val externalPreview = rememberExternalChatPreview(context)
+    val externalPreview = rememberExternalChatPreview(context, onImportChats)
     var showRestoreGuide by rememberSaveable { mutableStateOf(false) }
     var importUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var encryptedImport by remember(importUri) { mutableStateOf<Boolean?>(null) }
@@ -216,7 +217,7 @@ internal fun DataBackupScreen(
                     title = stringResource(R.string.external_chat_preview_title),
                     summary = stringResource(R.string.external_chat_preview_entry_summary),
                     enabled = !busy && !externalPreview.active,
-                    startAction = { BackupIcon(EtaSymbols.Description, false) },
+                    startAction = { BackupIcon(EtaSymbols.Chat, false) },
                     onClick = externalPreview.open,
                 )
             }

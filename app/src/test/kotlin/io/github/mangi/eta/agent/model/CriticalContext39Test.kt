@@ -3,7 +3,6 @@ package io.github.mangi.eta.agent.model
 import io.github.mangi.eta.agent.runtime.AgentRunController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,11 +98,28 @@ class CriticalContext39Test {
         val roleplay = listOf(AgentMessage.system("persona"), AgentMessage.userText("Never break character"),
             AgentMessage.assistant("fiction ".repeat(300)))
         assertTrue(lines(fold(roleplay, roleplay = true)).isEmpty())
+        // 一句话就超过上限：不截断、不留半句，也不能让压缩失败。
         val overBudget = listOf(AgentMessage.system("fixture"),
             AgentMessage.userText("不要删掉" + "保留".repeat(2200)),
             AgentMessage.assistant("fixture"))
-        val failure = assertThrows(AgentModelFailure::class.java) { fold(overBudget) }
-        assertEquals("CONTEXT_NO_REDUCTION", failure.code)
+        assertTrue(lines(fold(overBudget)).isEmpty())
+    }
+
+    @Test fun longChatsKeepCompactingAndConstraintsOutliveQuestions() {
+        val rule = "以后都不要给我推荐红眼航班"
+        var input = listOf(AgentMessage.system("fixture"), AgentMessage.userText(rule), AgentMessage.assistant("记住了"))
+        repeat(6) { fold ->
+            input = input + (0 until 60).flatMap { n ->
+                listOf(AgentMessage.userText("第 $fold-$n 个问题，帮我看看这趟车几点到？"), AgentMessage.assistant("到站时间说明 ".repeat(40)))
+            }
+            val result = fold(input)
+            val kept = lines(result)
+            assertTrue("fold $fold", rule in kept)
+            assertTrue("fold $fold keeps the newest question", kept.any { "$fold-59" in it })
+            assertEquals("chronological", kept.sortedBy { line -> if (line == rule) -1 else line.substringAfter("第 ").substringBefore(" 个").let { it.substringBefore('-').toInt() * 100 + it.substringAfter('-').toInt() } }, kept)
+            assertTrue(CriticalContext39.encode(kept).length <= CriticalContext39.MAX_BLOCK_CHARS)
+            input = result.messages
+        }
     }
 
     @Test fun malformedOrEmbeddedMarkerDoesNotBecomeLedger() {

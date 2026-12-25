@@ -109,15 +109,13 @@ internal class AgentContextCompactor(
 
         // 不让模型决定哪些约束继续存在。仅从被折叠的原始消息和我们产生的旧清单提取；
         // 不读屏幕观察、不复制工具参数/结果，不把旧历史升级成系统指令。
-        val retained = if (roleplay) emptyList() else CriticalContext39.collect(source, sensitiveIds)
-        val retainedBlock = CriticalContext39.encode(retained)
+        // 放不下就少留几条，不能让整次压缩失败：聊得越久要紧话越多，失败一次之后每次都会失败。
         val originalChars = safe.sumOf { it.content.length.toLong() }
-        if (retainedBlock.length > minOf(CriticalContext39.MAX_BLOCK_CHARS.toLong(), originalChars * 15 / 100)) {
-            throw failure(
-                "CONTEXT_NO_REDUCTION",
-                AppStrings.get(R.string.compactor_err_no_reduction, "摘要未能缩小上下文，原始上下文已保留。"),
-            )
-        }
+        val retained = if (roleplay) emptyList() else CriticalContext39.fit(
+            CriticalContext39.collect(source, sensitiveIds),
+            minOf(CriticalContext39.MAX_BLOCK_CHARS.toLong(), originalChars * 15 / 100).toInt(),
+        )
+        val retainedBlock = CriticalContext39.encode(retained)
 
         val summaryResult = AgentContextSummarizer(
             config = config,
@@ -277,6 +275,11 @@ internal object CriticalContext39 {
         """password|passwd|api[_ -]?key|access[_ -]?token|secret|bearer|验证码|驗證碼|密码|密碼|令牌|私钥|私鑰|配对码|配對碼|sk-[\w-]{8,}|data:image/|pxp://|pxd://""",
         RegexOption.IGNORE_CASE,
     )
+    /** 约束和改口：放不下时先留这些，问句和一般请求交给模型写的摘要。 */
+    private val binding = Regex(
+        """不要|别|別|必须|必須|只能|以后都|以後都|不能|不许|不許|改主意|取消|(?:^|\b)(?:do not|don't|never|must|only|always|instead|cancel|should not)(?:\b|$)""",
+        RegexOption.IGNORE_CASE,
+    )
     private val safeIdentifier = Regex("[A-Za-z0-9_-]{1,96}")
     private val directWrites = setOf(
         "write_file", "edit_file", "delete_calendar_event", "delete_alarm", "delete_note",
@@ -290,6 +293,25 @@ internal object CriticalContext39 {
 
     fun encode(lines: List<String>): String = if (lines.isEmpty()) "" else
         OPEN + JSONArray(lines).toString() + CLOSE
+
+    /**
+     * 装进 [budget] 个字符：全放得下就原样返回；放不下时先留约束、再留新说的，最后按原来的先后排好。
+     * 一条就占掉四分之一以上的放到最后考虑。每条要么整句留下，要么不留，不截断。
+     */
+    fun fit(lines: List<String>, budget: Int): List<String> {
+        if (encode(lines).length <= budget) return lines
+        var room = budget - OPEN.length - CLOSE.length - 2
+        val cost = lines.map { JSONObject.quote(it).length + 1 }
+        val order = lines.indices.sortedWith(
+            compareBy<Int>({ cost[it] > budget / 4 }, { !binding.containsMatchIn(lines[it]) }, { -it }),
+        )
+        val kept = HashSet<Int>()
+        for (index in order) if (cost[index] <= room) {
+            kept += index
+            room -= cost[index]
+        }
+        return lines.filterIndexed { index, _ -> index in kept }
+    }
 
     /** Only parse a list in the code-generated leading block, never arbitrary Markdown later in the
      * model's response. The archive tag gates the carry-forward path for older summaries. */
@@ -329,8 +351,8 @@ internal object CriticalContext39 {
                         }
                         if (!fenced && line.isNotBlank() && !line.startsWith(">") &&
                             !secretLike.containsMatchIn(line) && important.containsMatchIn(line)) {
-                            // Do not truncate a constraint or silently drop its negation. The owning
-                            // compactor refuses a candidate whose complete ledger exceeds its budget.
+                            // Do not truncate a constraint or silently drop its negation; [fit] keeps
+                            // or leaves out whole lines when the ledger outgrows its budget.
                             retained.remove(line)
                             retained.add(line)
                         }

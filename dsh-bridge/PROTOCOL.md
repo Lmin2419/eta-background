@@ -239,4 +239,6 @@ DSH 的后台子代理不挡父会话：父会话派出子代理后这一轮就�
 
 `SessionRow.parentId` 有两种来源：子代理（同时带 `subagent:true`）和电脑上「分支」出来的会话（`sessions.fork`，只带 `parentId`，指向分出它的会话）。1.1.0 的 `sessions.list` 把带 `parentId` 的行都当成子代理算进上级的 `subagentsRunning`，分支在跑时它上游的会话一路都被推成运行中。1.1.1 起只有 `subagent:true` 的行参与计数；分支是独立会话，手机照常列出（2026121803 起）。
 
+## 1.1.2 增补（工作区搬了位置）
+
 `workspaceMoved`：仅 DSH `session/workspace-attach-failed` 且 `details.sessionId` 为确切已建会话编号时返回 `{from?, to?, attachedWorkspaceId?}`。这表示会话已创建或分支已创建，不重试；路径等值并唯一的现存工作区才会尝试挂入，失败保持未分组。不创建、改名或删除工作区。手机打开该会话并提示，不自动发送之前待发内容。

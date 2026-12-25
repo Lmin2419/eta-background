@@ -13,7 +13,7 @@
   "DiscouragedPrivateApi": ["090726c230188ba5ae7da9c0", "2451e7e55692198daf1cb0e2", "3d9081987eaa9b40a6af9a86", "47233bbfc098fb1e8212b128", "59b16a7d7ce4e810b9cb303b", "b220de6710355ff96684ca00", "b67c799be1a17e7808a60ce2", "d9d11e22dfd38c32976e455e", "edf2daedd37de0c5c1c75a0d"],
   "ExifInterface": ["53361a9577da9be0519f2746", "6741c3e48f7632ec6eaa9a63"],
   "FrequentlyChangingValue": ["2fc00440f7293ec703fef194", "3ceb883736a393cc346a20d1"],
-  "GradleDependency": ["06eafc3a85fa5bb3643c3552", "27bcbc82adc2b413d9a1fe45", "456aa2fafc79890c8144f4bd", "6ab6639911644570fa6ec8af", "6f51358f7f8a2bf8fd7bd631", "70330df05efb55ecf68b0ed9", "e0fa016bc685c6dfd8a5dc45", "fc8b441b4ec40e41591c9d12"],
+  "GradleDependency": ["06eafc3a85fa5bb3643c3552", "0de5585b69348e79349dc842", "27bcbc82adc2b413d9a1fe45", "456aa2fafc79890c8144f4bd", "6ab6639911644570fa6ec8af", "6f51358f7f8a2bf8fd7bd631", "70330df05efb55ecf68b0ed9", "e0fa016bc685c6dfd8a5dc45", "fc8b441b4ec40e41591c9d12"],
   "HandlerLeak": ["02efd60133bb11ed2a03a379"],
   "InlinedApi": ["0dd612d6ded019d22cceae18", "5e915264704f2e8b61e62036", "65413568dec46af2649aec3d", "684058cd44d15fc1fed28aa3", "77e9cae051d3a3973e5e6a00", "c31483521c6dab55b04579d0"],
   "InsecureBaseConfiguration": ["0f43111aba8228cffca58fe2"],

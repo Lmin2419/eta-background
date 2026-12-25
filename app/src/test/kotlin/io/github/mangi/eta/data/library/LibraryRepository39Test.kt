@@ -61,6 +61,11 @@ class LibraryRepository39Test {
             assertFalse(staleThumb.exists())
             loader.retainActive(emptyList())
             assertFalse(liveThumb.exists())
+            // 没变的对话不重新扫：缓存里改过的标题原样留着；对话一有新消息就重新扫。
+            cache.writeText(cache.readText().replace("Demo", "Kept"))
+            assertEquals("Kept", repository().observe().first { !it.scanning }.entries.single().title)
+            dao.insertMessages(listOf(ConversationMessageEntity("later", "fixture", 1, "user", "谢谢")))
+            assertEquals("Demo", repository().observe().first { !it.scanning }.entries.single().title)
             cache.writeText("damaged")
             assertEquals(entries, repository().observe().first { !it.scanning }.entries)
             val impossible = File(File(folder.root, "not-directory").apply { writeText("fixture") }, "index")

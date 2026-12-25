@@ -38,13 +38,20 @@ internal object ExternalChatReader {
         val depth: Int = 48,
         val chats: Int = 20_000,
         val messages: Int = 10_000,
-        val textChars: Int = 128 * 1024,
+        val textChars: Int = 512 * 1024,
         val entries: Int = 20_000,
     )
 
     private fun reject(problem: Problem): Nothing = throw Rejected(problem)
 
-    fun read(input: InputStream, limits: Limits = Limits(), check: () -> Unit = {}, emit: (Chat) -> Unit) {
+    /** 一段对话太长或结构不对只跳过它自己；一段都读不出来才算整个文件失败。返回跳过了几段。 */
+    fun read(input: InputStream, limits: Limits = Limits(), check: () -> Unit = {}, emit: (Chat) -> Unit): Int {
+        var skipped = 0
+        var firstProblem: Problem? = null
+        fun skip(problem: Problem) {
+            skipped++
+            if (firstProblem == null) firstProblem = problem
+        }
         try {
             val source = PushbackInputStream(Bounded(input, limits.bytes, check), 4)
             val signature = source.readNBytes(4)
@@ -59,7 +66,16 @@ internal object ExternalChatReader {
                 records(reader, limits, check) { record ->
                     check()
                     if (++count > limits.chats) reject(Problem.LIMIT)
-                    val chat = decode(record, limits, check)
+                    if (record == null) {
+                        skip(Problem.LIMIT)
+                        return@records
+                    }
+                    val chat = try {
+                        decode(record, limits, check)
+                    } catch (failure: Rejected) {
+                        skip(failure.problem)
+                        return@records
+                    }
                     recognized = true
                     if (seen.add(chat.source to chat.id)) emit(chat)
                 }
@@ -93,7 +109,7 @@ internal object ExternalChatReader {
             } else {
                 consume(source)
             }
-            if (!recognized) reject(Problem.UNKNOWN_FORMAT)
+            if (!recognized) reject(firstProblem ?: Problem.UNKNOWN_FORMAT)
         } catch (failure: Rejected) {
             throw failure
         } catch (failure: java.util.concurrent.CancellationException) {
@@ -102,10 +118,11 @@ internal object ExternalChatReader {
             // Do not expose file content, member names, or parser excerpts in logs/errors.
             throw invalid(failure)
         }
+        return skipped
     }
 
-    /** Frame one object at a time before the JSON parser allocates it. */
-    private fun records(reader: Reader, limits: Limits, check: () -> Unit, emit: (JsonObject) -> Unit) {
+    /** Frame one object at a time before the JSON parser allocates it; an oversized one is walked past and emitted as null. */
+    private fun records(reader: Reader, limits: Limits, check: () -> Unit, emit: (JsonObject?) -> Unit) {
         fun nextNonSpace(): Int {
             while (true) {
                 check()
@@ -123,13 +140,18 @@ internal object ExternalChatReader {
                 stack.addLast('}')
                 var quoted = false
                 var escaped = false
+                var oversized = false
                 while (stack.isNotEmpty()) {
                     check()
                     val value = reader.read()
                     if (value < 0) reject(Problem.INVALID)
-                    if (record.length >= limits.recordChars) reject(Problem.LIMIT)
+                    if (!oversized && record.length >= limits.recordChars) {
+                        oversized = true
+                        record.setLength(0)
+                        record.trimToSize()
+                    }
                     val c = value.toChar()
-                    record.append(c)
+                    if (!oversized) record.append(c)
                     if (quoted) {
                         if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') quoted = false
                     } else when(c) {
@@ -138,9 +160,10 @@ internal object ExternalChatReader {
                         '[' -> stack.addLast(']')
                         '}', ']' -> if (stack.removeLast() != c) reject(Problem.INVALID)
                     }
-                    if (stack.size > limits.depth) reject(Problem.LIMIT)
+                    if (stack.size > limits.depth) oversized = true
+                    if (stack.size > 4096) reject(Problem.LIMIT)
                 }
-                emit(Json.parseToJsonElement(record.toString()) as? JsonObject ?: reject(Problem.INVALID))
+                if (oversized) emit(null) else emit(Json.parseToJsonElement(record.toString()) as? JsonObject ?: reject(Problem.INVALID))
                 when (nextNonSpace()) {
                     ']'.code -> break
                     ','.code -> next = nextNonSpace()
@@ -183,7 +206,7 @@ internal object ExternalChatReader {
                 for (message in chain.asReversed()) {
                     check()
                     val content = message.obj("content") ?: continue
-                    if (content.str("content_type") != "text") continue
+                    if (content.str("content_type") !in setOf("text", "multimodal_text")) continue
                     val parts = content.array("parts") ?: continue
                     val text = parts.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }.joinToString("\n")
                     add(message.obj("author")?.str("role"), text)

@@ -33,6 +33,11 @@ internal interface ConversationDao : ChunkedTextDao {
     @Query("SELECT id, title, created_at, updated_at, archived_at, pinned_at, group_id FROM conversations WHERE deleted_at IS NULL")
     suspend fun conversationIdentities(): List<ConversationIdentity>
 
+    /** 成品库用：每个对话的消息条数、最后一条的位置和正文总长，没变就不用重新扫。 */
+    @Query("SELECT conversation_id AS conversationId, COUNT(*) AS messages, MAX(sort_index) AS lastIndex, " +
+        "COALESCE(SUM(LENGTH(content)), 0) AS chars FROM conversation_messages GROUP BY conversation_id")
+    suspend fun conversationStamps(): List<ConversationStamp>
+
     @Query("UPDATE conversations SET deleted_at = :timestamp WHERE id = :id AND deleted_at IS NULL")
     suspend fun moveToTrash(id: String, timestamp: Long)
 
