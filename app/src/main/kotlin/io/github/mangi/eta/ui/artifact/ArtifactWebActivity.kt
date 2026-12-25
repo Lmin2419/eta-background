@@ -53,6 +53,18 @@ internal object CardPolicy {
         }.getOrDefault(false)
 }
 
+/** WebView can send its own loadData URL through shouldInterceptRequest too.
+ * Permit only this view's exact initial document once, never a data: scheme in general. */
+internal class LocalCardDocument(encoded: String) {
+    private val pending = java.util.concurrent.atomic.AtomicReference<String?>("data:text/html;base64,$encoded")
+
+    fun consumeInitial(url: String, main: Boolean, method: String, gesture: Boolean): Boolean {
+        if (!main || method != "GET" || gesture) return false
+        val expected = pending.get() ?: return false
+        return url == expected && pending.compareAndSet(expected, null)
+    }
+}
+
 private object CardProcess {
     val ready by lazy { runCatching {
         WebView.setDataDirectorySuffix("eta_local_artifacts")
@@ -166,9 +178,14 @@ internal class ArtifactWebActivity : ComponentActivity() {
                 return true
             }
         }
+        val encoded = android.util.Base64.encodeToString(CardPolicy.page(body).toByteArray(), android.util.Base64.NO_WRAP)
+        val document = LocalCardDocument(encoded)
         view.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(v: WebView?, request: WebResourceRequest) =
-                WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(byteArrayOf()))
+            override fun shouldInterceptRequest(v: WebView?, request: WebResourceRequest): WebResourceResponse? {
+                if (v === view && document.consumeInitial(request.url.toString(), request.isForMainFrame,
+                        request.method, request.hasGesture())) return null
+                return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(byteArrayOf()))
+            }
             override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (request.isForMainFrame && CardPolicy.external(url, request.hasGesture())) {
@@ -188,8 +205,7 @@ internal class ArtifactWebActivity : ComponentActivity() {
             }
         })
         root.addView(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        view.loadData(android.util.Base64.encodeToString(CardPolicy.page(body).toByteArray(), android.util.Base64.NO_WRAP),
-            "text/html", "base64")
+        view.loadData(encoded, "text/html", "base64")
     }
 
     private fun dispose() {
