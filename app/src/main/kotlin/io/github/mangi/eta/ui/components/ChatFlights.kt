@@ -31,8 +31,6 @@ internal fun ReplyMark(modifier: Modifier, phase: () -> Float, collapse: () -> F
     }
 }
 
-internal val FirstWordWaitMs get() = EtaMotion.Default.skeletonDelayMillis
-
 @Composable
 internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
     val motion = EtaTheme.motion
@@ -40,7 +38,7 @@ internal fun FirstWord(waiting: Boolean, content: @Composable () -> Unit) {
     var mark by remember { mutableStateOf(false) }
     LaunchedEffect(waiting, motion) {
         if (waiting) {
-            if (!mark) kotlinx.coroutines.delay(FirstWordWaitMs)
+            if (!mark) kotlinx.coroutines.delay(motion.skeletonDelayMillis)
             fade.snapTo(0f)
             mark = true
         } else if (mark) {

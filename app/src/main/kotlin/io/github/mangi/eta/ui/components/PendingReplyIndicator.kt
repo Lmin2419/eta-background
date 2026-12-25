@@ -65,10 +65,11 @@ internal fun PendingReplyIndicator(
     nowElapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val start = remember(pendingMessageId) { PendingReplyClock.startedAt(pendingMessageId, nowElapsedRealtime()) }
-    var ready by remember(pendingMessageId) { mutableStateOf(nowElapsedRealtime() - start >= FirstWordWaitMs) }
+    val waitMillis = EtaTheme.motion.skeletonDelayMillis
+    var ready by remember(pendingMessageId, waitMillis) { mutableStateOf(nowElapsedRealtime() - start >= waitMillis) }
     if (!ready) {
-        LaunchedEffect(pendingMessageId) {
-            delay((FirstWordWaitMs - (nowElapsedRealtime() - start)).coerceAtLeast(0))
+        LaunchedEffect(pendingMessageId, waitMillis) {
+            delay((waitMillis - (nowElapsedRealtime() - start)).coerceAtLeast(0))
             ready = true
         }
     }
