@@ -5,7 +5,7 @@
     <string name="ask_rewrite">改写</string>
     <string name="ask_summarize">总结</string>
     <string name="ask_replace">替换原文</string>
-    <string name="ask_chat">进入对话</string>
+    <string name="ask_chat">接着聊</string>
     <string name="ask_error">暂时没拿到回答，请检查模型设置。</string>
     <string name="ask_task">想问什么？</string>
     <string name="ask_busy">正在等待回答…</string>
@@ -18,4 +18,6 @@
         <item quantity="other">%1$d 个分享项目，进入会话后核对</item>
     </plurals>
     <string name="ask_continue">打开草稿</string>
+    <string name="ask_unreadable">有分享内容无法读取，请回到原应用重新分享。</string>
+    <string name="ask_open_error">暂时无法打开对话，请重试。</string>
 </resources>

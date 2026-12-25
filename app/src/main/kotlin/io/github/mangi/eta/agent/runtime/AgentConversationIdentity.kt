@@ -4,6 +4,7 @@ import java.security.MessageDigest
 
 /** 入口、归档与浏览器共同使用的会话身份；外部归档标识保持已发布算法不变。 */
 internal object AgentConversationIdentity {
+    const val ASK_CARD_SOURCE = "ask_card"
     const val EXTERNAL_ARCHIVE_PREFIX = "archive-"
 
     fun fromHandoff(handoff: AgentRuntimeWire.EntryHandoff?, fallbackRunId: String): String {
@@ -18,7 +19,11 @@ internal object AgentConversationIdentity {
     }
 
     fun archiveConversationId(source: String, conversationKey: String): String {
-        val prefix = if (source == AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE) "assistant-" else EXTERNAL_ARCHIVE_PREFIX
+        val prefix = when (source) {
+            AgentRuntimeWire.ETA_VOICE_HANDOFF_SOURCE -> "assistant-"
+            ASK_CARD_SOURCE -> "ask-"
+            else -> EXTERNAL_ARCHIVE_PREFIX
+        }
         val digest = MessageDigest.getInstance("SHA-256")
             .digest("$source:$conversationKey".toByteArray(Charsets.UTF_8))
             .take(12)
