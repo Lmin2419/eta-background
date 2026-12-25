@@ -186,9 +186,22 @@ class Stage8LayoutTest {
         try {
             panel.advance(60)
             val density = owner.get().resources.displayMetrics.density
-            // 打开对话、补充已并入下方的图标按钮排；这里核对任务行的触控高度。
+            // 38.6.3 把任务列表收到「更多」，标题也会重复显示当前任务名。逐一量真正可选的任务行。
+            val more = owner.get().getString(R.string.action_more)
+            val button = panel.nodes().first {
+                more in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            }
+            assertTrue("more target", button.boundsInRoot.height / density >= 47.9f)
+            panel.click(button)
+            panel.advance(30)
+            val rows = panel.nodes().filter { it.config.getOrNull(SemanticsProperties.Role) == Role.RadioButton }
+            assertEquals(2, rows.size)
             for (value in listOf("任务一", "任务二")) {
-                val n = generateSequence(text(panel, value)) { it.parent }.first { it.config.getOrNull(SemanticsActions.OnClick) != null }
+                val n = rows.single { row -> row.children.any { child ->
+                    child.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == value }
+                } }
+                assertNotNull(n.config.getOrNull(SemanticsActions.OnClick))
+                assertEquals(value == "任务一", n.config.getOrNull(SemanticsProperties.Selected))
                 assertTrue("$value target ${n.boundsInRoot.height / density}dp", n.boundsInRoot.height / density >= 47.9f)
             }
         } finally { panel.close(); owner.pause().stop().destroy() }
