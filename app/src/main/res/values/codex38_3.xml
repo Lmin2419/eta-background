@@ -4,4 +4,9 @@
     <string name="layout_web_off">Web off</string>
     <string name="layout_phone_on">Direct tools on</string>
     <string name="layout_phone_off">Direct tools off</string>
+    <string name="layout_largest">Most space used by %1$s</string>
+    <string name="layout_incomplete">Some sizes are unavailable</string>
+    <string name="layout_incidents">Errors recorded · %1$d</string>
+    <string name="layout_unavailable">Could not load errors</string>
+    <string name="layout_recent_start">Last launch · %1$s s</string>
 </resources>

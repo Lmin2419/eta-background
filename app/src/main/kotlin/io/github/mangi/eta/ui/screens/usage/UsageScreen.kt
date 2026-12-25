@@ -107,17 +107,30 @@ internal fun UsageScreen(onBack: () -> Unit, summaryOverride: UsageSummary? = nu
 @Composable
 private fun TodayCard(today: UsageTotals) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(EtaShapes.radiusXl)
-            .background(EtaTheme.colors.surface).padding(EtaShapes.md),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(stringResource(R.string.usage_today), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
-        Text(stringResource(R.string.usage_tokens, formatTokens(today.total)), style = EtaTheme.type.title1,
+        Text(stringResource(R.string.usage_tokens, formatTokens(today.total)), style = EtaTheme.type.tabular(EtaTheme.type.largeTitle),
             color = EtaTheme.colors.textPrimary)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Stat(formatTokens(today.input), stringResource(R.string.usage_input), Modifier.weight(1f))
-            Stat(formatTokens(today.output), stringResource(R.string.usage_output), Modifier.weight(1f))
-            Stat(today.cacheHitRate?.let { "${(it * 100).roundToInt()}%" } ?: "—", stringResource(R.string.usage_cache_hit), Modifier.weight(1f))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val stats = listOf(
+                formatTokens(today.input) to stringResource(R.string.usage_input),
+                formatTokens(today.output) to stringResource(R.string.usage_output),
+                (today.cacheHitRate?.let { "${(it * 100).roundToInt()}%" } ?: "—") to stringResource(R.string.usage_cache_hit),
+            )
+            if (maxWidth < 300.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    stats.forEach { (value, label) ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(label, Modifier.weight(1f).alignByBaseline(), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
+                            Text(value, Modifier.alignByBaseline(), style = EtaTheme.type.tabular(EtaTheme.type.headline))
+                        }
+                    }
+                }
+            } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                stats.forEach { (value, label) -> Stat(value, label, Modifier.weight(1f)) }
+            }
         }
         Text(stringResource(R.string.usage_runs, today.runs), style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary)
     }
@@ -125,8 +138,8 @@ private fun TodayCard(today: UsageTotals) {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
-    Column(modifier.clip(EtaShapes.insetPanel).background(EtaTheme.colors.surfaceSunken).padding(horizontal = 10.dp, vertical = 8.dp)) {
-        Text(value, style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary, maxLines = 1)
+    Column(modifier) {
+        Text(value, style = EtaTheme.type.tabular(EtaTheme.type.headline), color = EtaTheme.colors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(label, style = EtaTheme.type.caption, color = EtaTheme.colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

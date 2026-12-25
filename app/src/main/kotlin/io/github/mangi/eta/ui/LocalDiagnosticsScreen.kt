@@ -60,6 +60,18 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
                     onConfirm = { confirm = false; onClear() }, onCancel = { confirm = false }, destructive = true)
             }
         }) {
+        item(key = "health") {
+            val summary = when {
+                failed -> stringResource(R.string.layout_unavailable)
+                records == null -> stringResource(R.string.local_crashes_loading)
+                records.isEmpty() -> stringResource(R.string.local_crashes_empty)
+                else -> stringResource(R.string.layout_incidents, records.size)
+            }
+            val recent = startups.take(5).asReversed()
+            DataHeadline(summary, recent.map { it.totalMs }, columns = true, note = recent.lastOrNull()?.let {
+                stringResource(R.string.layout_recent_start, seconds(it.totalMs))
+            })
+        }
         item {
             EtaListGroup {
                 ExportDiagnosticsPreference()
@@ -77,14 +89,9 @@ internal fun LocalDiagnosticsContent(records: List<CrashRecord>?, failed: Boolea
             }
         }
         item(key = "startups") { StartupTimes(startups, dateFormat) }
-        if (failed || records.isNullOrEmpty()) {
+        if (failed) {
             item {
-                val label = when {
-                    failed -> R.string.local_crashes_unavailable
-                    records == null -> R.string.local_crashes_loading
-                    else -> R.string.local_crashes_empty
-                }
-                EtaListGroup { EtaPreference(title = stringResource(label), onClick = if (failed) onRefresh else null) }
+                EtaListGroup { EtaPreference(title = stringResource(R.string.local_crashes_unavailable), onClick = onRefresh) }
             }
         }
         // 同一毫秒、同一进程的两条记录也要有不同的 key（LazyColumn 的 key 重复会崩）。

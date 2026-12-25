@@ -94,6 +94,22 @@ internal fun StorageCleanupContent(
             }
         }
     }) {
+        item(key = "usage") {
+            val sizes = StorageCategory.entries.mapNotNull { usages[it]?.bytes }
+            val complete = sizes.size == StorageCategory.entries.size
+            val largest = usages.maxByOrNull { it.value?.bytes ?: 0L }
+            val title = when {
+                complete -> Formatter.formatShortFileSize(context, sizes.sum())
+                usages.values.any { it == null } -> stringResource(R.string.layout_incomplete)
+                else -> stringResource(R.string.storage_calculating)
+            }
+            // 只强调占用最多的一类，对应下方的说明。其余空间合为一段。
+            val leading = sizes.maxOrNull() ?: 0L
+            val portions = if (complete) listOf(leading, sizes.sum() - leading) else emptyList()
+            DataHeadline(title, portions,
+                note = if (complete && largest != null && sizes.sum() > 0)
+                    stringResource(R.string.layout_largest, stringResource(largest.key.title)) else null)
+        }
         item {
             EtaListGroup {
                 StorageCategory.entries.forEachIndexed { index, category ->

@@ -4,4 +4,9 @@
     <string name="layout_web_off">網頁已關</string>
     <string name="layout_phone_on">直達工具已開</string>
     <string name="layout_phone_off">直達工具已關</string>
+    <string name="layout_largest">%1$s佔用最多</string>
+    <string name="layout_incomplete">部分大小未讀到</string>
+    <string name="layout_incidents">記錄到 %1$d 次異常</string>
+    <string name="layout_unavailable">未能讀取異常記錄</string>
+    <string name="layout_recent_start">上次啟動用時 %1$s 秒</string>
 </resources>
