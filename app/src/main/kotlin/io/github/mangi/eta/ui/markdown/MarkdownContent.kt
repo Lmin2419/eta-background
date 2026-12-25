@@ -167,7 +167,12 @@ private fun MarkdownBlockColumn(
 @Composable
 private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) {
     when (block) {
-        is MarkdownParagraph -> MarkdownText(block, scope.style.body, scope)
+        is MarkdownParagraph -> {
+            val style = if (LocalListDepth.current == 0 && scope.reveal == null &&
+                block.text.length >= 24 && block.text.text.any { it in '㐀'..'鿿' }
+            ) scope.style.prose else scope.style.body
+            MarkdownText(block, style, scope)
+        }
         is MarkdownHeading -> MarkdownText(
             block = block,
             style = scope.style.heading(block.level),
