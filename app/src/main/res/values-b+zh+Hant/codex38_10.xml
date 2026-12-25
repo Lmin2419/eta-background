@@ -13,11 +13,19 @@
     <string name="ask_capture">問這張圖</string>
     <string name="ask_capture_hint">問這張圖\n可以在設定裡關閉</string>
     <string name="ask_capture_setting">截圖後顯示「問這張圖」</string>
-    <string name="ask_capture_detail">點了才讀圖，連續略過五次後自動停用。</string>
+    <string name="ask_capture_detail">僅在 PANG 開啟或在背景執行時提示。點了才讀圖，連續略過五次後自動停用。</string>
     <plurals name="ask_files">
         <item quantity="other">%1$d 個分享項目，進入對話後核對</item>
     </plurals>
     <string name="ask_continue">打開草稿</string>
     <string name="ask_unreadable">部分分享內容無法讀取，請回到原應用程式重新分享。</string>
     <string name="ask_open_error">暫時無法開啟對話，請再試一次。</string>
+    <string name="resume38_before">點「%1$s」整理原來的要求，不用重新輸入。</string>
+    <string name="resume38_stream">點「%1$s」看看上次寫到哪裡，還有哪些內容要補。</string>
+    <string name="resume38_tool">點「%1$s」整理待確認的結果，避免重複操作。</string>
+    <string name="resume38_recorded">點「%1$s」根據已有結果查看下一步。</string>
+    <string name="resume38_saving">如果結尾缺失，點「%1$s」查看還差的內容。</string>
+    <string name="resume38_paused">準備好後點「%1$s」查看暫停時剩下的步驟。</string>
+    <string name="resume38_confirm">點「%1$s」查看待確認事項，仍需你親自同意。</string>
+    <string name="resume38_phone">點「%1$s」查看後續步驟，避免再次送出。</string>
 </resources>
