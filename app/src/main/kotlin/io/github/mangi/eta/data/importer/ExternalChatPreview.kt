@@ -96,7 +96,7 @@ internal class ExternalChatPreview private constructor(
                             }
                         }
                     } catch (failure: java.io.IOException) {
-                        throw ExternalChatReader.Rejected(ExternalChatReader.Problem.INVALID)
+                        throw ExternalChatReader.invalid(failure)
                     }
                 }
                 val items = ArrayList<Item>()

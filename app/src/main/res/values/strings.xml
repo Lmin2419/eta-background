@@ -1679,7 +1679,6 @@
     <string name="desktop_approval_allow">Allow once</string>
     <string name="desktop_approval_reject">Reject</string>
     <string name="desktop_attachments_unsupported">Desktop sessions accept images only</string>
-    <string name="desktop_failed">Failed: %1$s</string>
     <string name="desktop_retry_prompt">Continue</string>
     <string name="desktop_attachment">Attachment</string>
     <string name="desktop_image">Image</string>
@@ -1837,7 +1836,6 @@
     <string name="desktop_error_busy">The session is still running. Stop it first.</string>
     <string name="desktop_error_not_live">The session is not active on the computer. Open it there to answer.</string>
     <string name="desktop_error_old_plugin">The computer plugin is too old for this. Update dsh-bridge and restart DSH.</string>
-    <string name="desktop_error_internal">The computer could not complete this (plugin and DSH versions may not match): %1$s</string>
     <string name="desktop_error_offline">Not connected to the computer</string>
     <string name="desktop_diag_dsh">DSH %1$s</string>
     <string name="desktop_diag_dsh_legacy">DSH (version unknown, older interface)</string>

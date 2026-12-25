@@ -1,6 +1,13 @@
 package io.github.mangi.eta.data.library
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import io.github.mangi.eta.agent.imagegen.GeneratedImageActivityPayload
+import io.github.mangi.eta.agent.imagegen.GeneratedImageStore
+import org.robolectric.annotation.GraphicsMode
 import io.github.mangi.eta.data.db.ConversationEntity
 import io.github.mangi.eta.data.db.ConversationMessageEntity
 import io.github.mangi.eta.data.db.EtaDatabase
@@ -64,6 +71,57 @@ class LibraryRepository39Test {
             assertEquals("user's separately saved file", saved.readText())
             assertEquals(40, db.openHelper.readableDatabase.version)
         } finally {
+            EtaDatabase.closeForTests(app)
+            app.deleteDatabase(name)
+        }
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun realManagedSyntheticPhotoDecodesAndCacheDoesNotOwnTheOriginal() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val name = "library-photo-${java.util.UUID.randomUUID()}.db"
+        val id = "fixture-${java.util.UUID.randomUUID()}"
+        val source = File(GeneratedImageStore.storageDir(app), "$id.png")
+        val picture = Bitmap.createBitmap(768, 512, Bitmap.Config.ARGB_8888)
+        try {
+            Canvas(picture).apply {
+                drawColor(Color.RED)
+                drawRect(384f, 0f, 768f, 512f, Paint().apply { color = Color.BLUE })
+            }
+            source.outputStream().use { assertTrue(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally { picture.recycle() }
+        EtaDatabase.openForTests(app, name)
+        try {
+            val db = EtaDatabase.get(app)
+            val dao = db.conversationDao()
+            dao.insertConversations(listOf(ConversationEntity("photo", "Fixture", false, createdAt = 1, updatedAt = 2)))
+            val payload = GeneratedImageActivityPayload(images = listOf(
+                GeneratedImageActivityPayload.GeneratedImageItem(id, source.absolutePath))).encode()
+            dao.insertMessages(listOf(ConversationMessageEntity("image", "photo", 0, "tool", payload)
+                .copy(toolName = "generate_image", toolStatus = "Success")))
+            val repository = LibraryRepository(app, db, File(folder.root, "index-photo"))
+            val entry = repository.observe().first { !it.scanning }.entries.single()
+            assertEquals(LibraryKind.IMAGE, entry.kind)
+            val thumbs = File(folder.root, "photo-thumbs")
+            val loader = LibraryPreviewLoader(app, repository, thumbs)
+            val preview = loader.load(entry, "Other") as LibraryPreview.Photo
+            try {
+                assertEquals(384, preview.bitmap.width)
+                assertEquals(256, preview.bitmap.height)
+                assertEquals(Color.RED, preview.bitmap.getPixel(50, 50))
+                assertEquals(Color.BLUE, preview.bitmap.getPixel(300, 50))
+                assertEquals(source.absolutePath, preview.source)
+                // Exercise the actual rendering fixture, rather than a text placeholder.
+                val target = File("build/reports/eta-stage3/library39/photo-synthetic.png")
+                target.parentFile!!.mkdirs()
+                target.outputStream().use { assertTrue(preview.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            } finally { preview.bitmap.recycle() }
+            assertEquals(1, thumbs.listFiles()!!.count { it.extension == "png" })
+            loader.retainActive(emptyList())
+            assertTrue(thumbs.listFiles()!!.none { it.extension == "png" })
+            assertTrue(source.isFile)
+        } finally {
+            source.delete()
             EtaDatabase.closeForTests(app)
             app.deleteDatabase(name)
         }

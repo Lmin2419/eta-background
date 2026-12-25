@@ -8,15 +8,21 @@
   <string name="external_chat_preview_limit">文件超出预览限制。</string>
   <string name="external_chat_preview_invalid">文件损坏或压缩包包含不安全条目。</string>
   <string name="external_chat_preview_unreadable">无法读取所选文件。</string>
-  <string name="external_chat_preview_count">共 %1$d 段对话</string>
+  <plurals name="external_chat_preview_count">
+    <item quantity="other">共 %1$d 段对话</item>
+  </plurals>
   <string name="external_chat_preview_dates">时间范围：%1$s 至 %2$s</string>
   <string name="external_chat_preview_untitled">未命名对话</string>
   <string name="external_chat_preview_chatgpt">ChatGPT</string>
   <string name="external_chat_preview_claude">Claude</string>
-  <string name="external_chat_preview_item">%1$s · %2$d 条文字消息</string>
-  <string name="external_chat_preview_partial">显示前 %1$d 个标题。</string>
+  <plurals name="external_chat_preview_item">
+    <item quantity="other">%1$s · %2$d 条文字消息</item>
+  </plurals>
+  <plurals name="external_chat_preview_partial">
+    <item quantity="other">显示前 %1$d 个标题。</item>
+  </plurals>
     <string name="longimage39_preview">预览长图</string>
-    <string name="longimage39_limit">仅预览文字。图片、图表、公式及表格原版式暂不渲染，不分享或保存文件。</string>
+    <string name="longimage39_limit">仅预览文字。图片、图表、公式及表格原版式暂不渲染。可以主动将这些页面保存到相册，不会发送或分享。</string>
     <string name="longimage39_images_omitted">未包含图片：%d 张</string>
     <string name="longimage39_failed">未能生成或显示完整预览，请关闭后减少选中消息重试。</string>
     <string name="longimage39_loading">正在本机准备预览…</string>

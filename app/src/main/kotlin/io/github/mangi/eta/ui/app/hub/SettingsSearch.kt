@@ -61,7 +61,8 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
             focusManager.clearFocus()
             onNavigate(destination)
         }, onBack = onBack, searchQuery = query, onClearSearch = { query = "" }, settingsList = results,
-        hubList = { state, rows ->
+        allowSearchEmptyState = extra?.permitsEmptyState ?: true,
+        hubList = { state, rows, settingsMatched ->
             MiuixScaffold(title = stringResource(R.string.hub_settings_search), onBack = onBack) { padding, _, side ->
                 Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
                     .horizontalCutoutPadding().padding(horizontal = side)) {
@@ -76,7 +77,7 @@ internal fun SettingsSearchScreen(onNavigate: (AppRoute) -> Unit, onBack: () -> 
                         onSearch = { focusManager.clearFocus() })
                     LazyColumn(state = state, modifier = Modifier.fillMaxWidth().weight(1f).etaPageScroll(),
                         contentPadding = PaddingValues(bottom = 16.dp)) {
-                        if (extra != null) globalRows(extra.groups, expanded.toSet(), { expanded += it }, extra.failed, extra.creationsFailed) { key ->
+                        if (extra != null) globalRows(extra.groups, expanded.toSet(), { expanded += it }, extra.failed, extra.creationsFailed, settingsMatched) { key ->
                             openedRow = key
                             openedOffset = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0
                             focusManager.clearFocus()

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="longimage39_gallery_action">儲存到相簿</string>
+  <string name="longimage39_gallery_saving">正在儲存…</string>
+  <string name="longimage39_gallery_saved">已儲存 %1$d 張到相簿</string>
+  <string name="longimage39_gallery_failed">儲存失敗，未確認已成功儲存。</string>
+  <string name="longimage39_gallery_cancelled">已取消儲存。</string>
+  <string name="longimage39_gallery_cleanup_incomplete">本次新建的部分相簿項目未能清理，請檢查相簿。</string>
+  <string name="longimage39_gallery_cancel">取消儲存</string>
+</resources>

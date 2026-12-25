@@ -5,4 +5,7 @@
     <string name="desk39_missing_session">電腦沒有傳回新對話。請先重新整理清單，再嘗試新增。</string>
     <string name="desk39_diagnose">電腦沒有完成這次操作。請檢查 DSH 和外掛，或開啟詳情。</string>
     <string name="desk39_timeout">電腦還沒有回覆。請先重新整理清單，再試一次。</string>
+    <string name="desk39_workspace_moved">這個工作區的資料夾搬過家了。在電腦上重新新增一次，新對話就會歸到一起。</string>
+    <string name="desk39_workspace_moved_unsent">這個工作區的資料夾搬過家了。已開啟新對話，之前的訊息沒有傳送。在電腦上重新新增工作區，新對話就會歸到一起。</string>
+    <string name="desk39_workspace_moved_unconfirmed">這個工作區的資料夾可能搬過家了，對話可能已經建立。請先在電腦上找到該對話，不要重複新增。</string>
 </resources>

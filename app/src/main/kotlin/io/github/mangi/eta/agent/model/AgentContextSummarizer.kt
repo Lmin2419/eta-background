@@ -35,12 +35,13 @@ internal class AgentContextSummarizer(
             summarizeOnce(history, sourceChars)
         } catch (failure: InvalidCompletedText) {
             controller.throwIfCancelled()
-            // Only retry an obviously unusable, completed text response. Do not rerun a truncated,
-            // cancelled, network-failed, tool-attempting or actual user action request.
+            // Retry only newly detected semantic failures of nonempty, valid-length completed text.
+            // Existing invalid/empty/over-limit responses, truncation, cancellation, network and tool
+            // failures still retain original history after one request; no user action is replayed.
             try {
                 val retry = runSummaryRequest(
                     messages = buildIsolatedMessages(history, buildInstructions() +
-                        "上一次摘要为空、只含客套话或没有缩短，请只整理实际历史事实。"),
+                        "上一次摘要只含客套话、没有缩短或含不可信清单，请只整理实际历史事实。"),
                     tools = emptyList(),
                     sessionId = mainSessionId ?: java.util.UUID.randomUUID().toString(),
                     sourceChars = sourceChars,
@@ -159,8 +160,12 @@ internal class AgentContextSummarizer(
                 llmMs = usage.llmMs ?: elapsedMs,
             )
         }
-        if (summary.isBlank() || summary == "null" || summary.length > maxSummaryChars ||
-            CriticalContext39.split(summary).first.isNotEmpty() ||
+        // The established format-invalid contract is fail once, keep the original history.
+        // Treat the reduced display budget as a hard limit too, never a reason for a paid replay.
+        if (summary.isBlank() || summary == "null" || summary.length > maxSummaryChars) {
+            throw invalidSummary()
+        }
+        if (CriticalContext39.split(summary).first.isNotEmpty() ||
             (sourceChars > 0 && summary.length >= sourceChars) ||
             summary.trimEnd('.', '!', '。', '！', ' ').lowercase(java.util.Locale.ROOT) in GREETINGS_ONLY) {
             throw InvalidCompletedText(effectiveUsage, elapsedMs)

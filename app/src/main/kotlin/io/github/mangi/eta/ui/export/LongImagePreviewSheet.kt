@@ -27,13 +27,42 @@ import top.yukonga.miuix.kmp.basic.Text
 private class PreviewOwner {
     @Volatile var closed = false
         private set
+    @Volatile var disposed = false
+        private set
     private var result: LongImagePreviewStage.Result? = null
+    private var saving = false
     @Synchronized fun accept(value: LongImagePreviewStage.Result): LongImagePreviewStage.Result? {
         if (closed) { value.close(); return null }
         result = value
         return value
     }
-    @Synchronized fun close() { closed = true; result?.close(); result = null }
+
+    @Synchronized fun beginSave(): Boolean {
+        if (closed || saving || result == null) return false
+        saving = true
+        return true
+    }
+
+    @Synchronized fun endSave() {
+        saving = false
+        if (closed) clear()
+    }
+
+    @Synchronized fun close() {
+        closed = true
+        // Disposal or a failed preview cannot remove bytes from an active gallery copy.
+        if (!saving) clear()
+    }
+
+    @Synchronized fun dispose() {
+        disposed = true
+        close()
+    }
+
+    private fun clear() {
+        result?.close()
+        result = null
+    }
 }
 
 @Composable
@@ -42,7 +71,7 @@ internal fun LongImagePreviewSheet(
 ) {
     val context = LocalContext.current
     val owner = remember(blocks) { PreviewOwner() }
-    DisposableEffect(owner) { onDispose { owner.close() } }
+    DisposableEffect(owner) { onDispose { owner.dispose() } }
     val colors = EtaTheme.colors
     val palette = ConversationLongImage.Palette(
         colors.canvas.toArgb(), colors.textPrimary.toArgb(),
@@ -53,6 +82,9 @@ internal fun LongImagePreviewSheet(
     var result by remember(owner) { mutableStateOf<LongImagePreviewStage.Result?>(null) }
     var failed by remember(owner) { mutableStateOf(false) }
     var index by remember(owner) { mutableIntStateOf(0) }
+    var saving by remember(owner) { mutableStateOf(false) }
+    var firstPreviewReady by remember(owner) { mutableStateOf(false) }
+    var readyPage by remember(owner) { mutableStateOf<java.io.File?>(null) }
     LaunchedEffect(owner) {
         try {
             val rendering = currentCoroutineContext()
@@ -67,7 +99,8 @@ internal fun LongImagePreviewSheet(
         }
     }
     EtaSheet(show = true, title = stringResource(R.string.longimage39_preview),
-        initiallyExpanded = true, scrollContent = true, onDismissRequest = onDismiss) {
+        initiallyExpanded = true, scrollContent = true, allowDismiss = !saving,
+        onDismissRequest = { if (!saving) onDismiss() }) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.longimage39_limit), color = colors.textSecondary, style = EtaTheme.type.footnote)
             val files = result?.files
@@ -85,18 +118,21 @@ internal fun LongImagePreviewSheet(
                             if (bitmap == null) {
                                 owner.close()
                                 failed = true
+                            } else {
+                                readyPage = file
+                                firstPreviewReady = true
                             }
                             value = true to bitmap
                         }
                         state
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        EtaButton(stringResource(R.string.longimage39_previous), { if (index > 0) index-- },
-                            enabled = index > 0, kind = EtaButtonKind.Ghost)
+                        EtaButton(stringResource(R.string.longimage39_previous), { if (!saving && index > 0) index-- },
+                            enabled = !saving && index > 0, kind = EtaButtonKind.Ghost)
                         Text(stringResource(R.string.longimage39_page, index + 1, files.size),
                             modifier = Modifier.weight(1f).padding(top = 12.dp), color = colors.textPrimary)
-                        EtaButton(stringResource(R.string.longimage39_next), { if (index < files.lastIndex) index++ },
-                            enabled = index < files.lastIndex, kind = EtaButtonKind.Ghost)
+                        EtaButton(stringResource(R.string.longimage39_next), { if (!saving && index < files.lastIndex) index++ },
+                            enabled = !saving && index < files.lastIndex, kind = EtaButtonKind.Ghost)
                     }
                     val bitmap = decoded.second
                     if (bitmap != null) Image(bitmap.asImageBitmap(),
@@ -105,6 +141,21 @@ internal fun LongImagePreviewSheet(
                     else Text(stringResource(if (decoded.first) R.string.longimage39_failed else R.string.longimage39_loading),
                         color = colors.textPrimary)
                 }
+            }
+            // Keep the same controls/receipt for this staged set while browsing pages,
+            // including a later decode failure. A failed or loading page cannot start saving.
+            if (firstPreviewReady && files != null) {
+                LongImageGalleryActions(
+                    pages = files,
+                    ready = !failed && readyPage == files.getOrNull(index),
+                    onStartSaving = {
+                        owner.beginSave().also { acquired -> if (acquired) saving = true }
+                    },
+                    onSavingFinished = {
+                        owner.endSave()
+                        if (!owner.disposed) saving = false
+                    },
+                )
             }
         }
     }

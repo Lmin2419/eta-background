@@ -186,7 +186,11 @@ internal fun DesktopSessionsScreen(
         creating = true
         scope.launch {
             try {
-                onOpenSession(DesktopBridge.createSession(workspace?.id, workspace?.path, preset))
+                val created = DesktopBridge.createSession(workspace?.id, workspace?.path, preset)
+                if (created.workspaceMoved) {
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context, resources.getString(R.string.desk39_workspace_moved), Toast.LENGTH_LONG)
+                }
+                onOpenSession(created.sessionId)
             } catch (error: DesktopBridgeException) {
                 failed(error)
             } finally {

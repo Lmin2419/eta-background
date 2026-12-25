@@ -278,7 +278,14 @@ internal fun DesktopChatScreen(
         scope.launch {
             try {
                 val row = DesktopBridge.sessions.value.rows.firstOrNull { it.id == sessionId }
-                val newId = if (fresh) DesktopBridge.createSession(row?.workspaceId, row?.cwd) else DesktopBridge.fork(sessionId, atSeq)
+                val created = if (fresh) DesktopBridge.createSession(row?.workspaceId, row?.cwd) else DesktopBridge.fork(sessionId, atSeq)
+                val newId = created.sessionId
+                if (created.workspaceMoved) {
+                    io.github.mangi.eta.ui.components.EtaToastCenter.show(context,
+                        resources.getString(if (text != null) R.string.desk39_workspace_moved_unsent else R.string.desk39_workspace_moved), Toast.LENGTH_LONG)
+                    onOpenDesktopSession(newId)
+                    return@launch
+                }
                 if (text != null) {
                     val images = imagesOf(imageRefs)
                     if (text.isNotBlank() || images.isNotEmpty()) {

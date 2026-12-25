@@ -4,9 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.graphics.text.LineBreaker
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
 import io.github.mangi.eta.agent.model.AgentFileReferencePromptCodec
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
@@ -105,7 +109,7 @@ internal object ConversationLongImage {
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL)
                 .setIncludePad(false)
                 .setLineSpacing(0f, if (style == LayoutStyle.COMPACT) 1.19f else 1.32f)
-                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                .setBreakStrategy(LineBreaker.BREAK_STRATEGY_SIMPLE)
                 .build()
         }
         val pages = mutableListOf<Page>()
@@ -122,7 +126,7 @@ internal object ConversationLongImage {
             require(pages.size < MAX_PAGES) { "Too many image pages" }
             val height = (used + margin * 2 + footerHeight).coerceAtMost(maxHeight)
             val page = Page(pages.size + 1, width, height)
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
             try {
                 val canvas = Canvas(bitmap)
                 canvas.drawColor(palette.paper)
@@ -134,18 +138,17 @@ internal object ConversationLongImage {
                         canvas.drawRect((margin - gap / 3).toFloat(), y.toFloat(),
                             (width - margin + gap / 3).toFloat(), (y + slice.height).toFloat(), highlight)
                     }
-                    val save = canvas.save()
-                    canvas.clipRect(margin, y, width - margin, y + slice.height)
-                    canvas.translate(margin.toFloat(), (y - slice.layout.getLineTop(slice.first)).toFloat())
-                    slice.layout.draw(canvas)
-                    canvas.restoreToCount(save)
+                    canvas.withClip(margin, y, width - margin, y + slice.height) {
+                        withTranslation(margin.toFloat(), (y - slice.layout.getLineTop(slice.first)).toFloat()) {
+                            slice.layout.draw(this)
+                        }
+                    }
                     y += slice.height + if (slice.label) gap / 2 else gap
                 }
                 footer?.let {
-                    val save = canvas.save()
-                    canvas.translate(margin.toFloat(), (height - margin - it.height).toFloat())
-                    it.draw(canvas)
-                    canvas.restoreToCount(save)
+                    canvas.withTranslation(margin.toFloat(), (height - margin - it.height).toFloat()) {
+                        it.draw(this)
+                    }
                 }
                 output(page).use { if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) throw IOException("PNG write failed") }
                 pages.add(page)

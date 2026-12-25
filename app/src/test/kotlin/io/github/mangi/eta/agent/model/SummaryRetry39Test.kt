@@ -17,6 +17,7 @@ class SummaryRetry39Test {
     private fun summarizer(
         answers: List<AgentMessage.Assistant>,
         calls: MutableList<ProviderRequest>,
+        maxSummaryChars: Int = 12_000,
     ) = AgentContextSummarizer(config, object : AgentProviderClient {
         override val id = "fixture"
         override val capabilities = ProviderCapabilities(EndpointKind.CHAT_COMPLETIONS, toolResultImages = true)
@@ -25,7 +26,7 @@ class SummaryRetry39Test {
             onEvent(ProviderEvent.Usage(AgentTokenUsage(inputTokens = 100, outputTokens = 3)))
             return ProviderResponse(answers[calls.lastIndex])
         }
-    }, AgentRunController(), false)
+    }, AgentRunController(), false, maxSummaryChars = maxSummaryChars)
 
     @Test fun unusableCompleteTextGetsExactlyOneIsolatedRetryAndBothKnownUsagesCount() {
         val requests = mutableListOf<ProviderRequest>()
@@ -42,7 +43,7 @@ class SummaryRetry39Test {
     @Test fun twoUnusableTextsFailRatherThanReplacingHistory() {
         val requests = mutableListOf<ProviderRequest>()
         val e = assertThrows(AgentModelFailure::class.java) {
-            summarizer(listOf(AgentMessage.assistant(""),
+            summarizer(listOf(AgentMessage.assistant("Thanks!"),
                 AgentMessage.assistant("好的")), requests).summarizeWithUsage(history)
         }
         assertEquals("CONTEXT_SUMMARY_INVALID", e.code)
@@ -55,6 +56,35 @@ class SummaryRetry39Test {
         val result = summarizer(listOf(AgentMessage.assistant(fabricated + "Made up"),
             AgentMessage.assistant("Real synthetic history")), requests).summarizeWithUsage(history)
         assertEquals("Real synthetic history", result.summary)
+        assertEquals(2, requests.size)
+    }
+
+    @Test fun legacyInvalidEmptyNullAndOversizedResponsesAreNotRetried() {
+        for (invalid in listOf("", "  ", "null", "长".repeat(12_001))) {
+            val requests = mutableListOf<ProviderRequest>()
+            val e = assertThrows(AgentModelFailure::class.java) {
+                summarizer(listOf(AgentMessage.assistant(invalid)), requests).summarizeWithUsage(history)
+            }
+            assertEquals("CONTEXT_SUMMARY_INVALID", e.code)
+            assertEquals(1, requests.size)
+        }
+    }
+
+    @Test fun smallerDisplayBudgetIsHardLimitNotRetryReason() {
+        val requests = mutableListOf<ProviderRequest>()
+        val e = assertThrows(AgentModelFailure::class.java) {
+            summarizer(listOf(AgentMessage.assistant("A fairly long summary.")), requests,
+                maxSummaryChars = 10).summarizeWithUsage(history)
+        }
+        assertEquals("CONTEXT_SUMMARY_INVALID", e.code)
+        assertEquals(1, requests.size)
+    }
+
+    @Test fun validLengthNonReducingTextCanReceiveOneSemanticRetry() {
+        val requests = mutableListOf<ProviderRequest>()
+        val result = summarizer(listOf(AgentMessage.assistant(history.single().content + "Additional text"),
+            AgentMessage.assistant("Actual shorter goal.")), requests).summarizeWithUsage(history)
+        assertEquals("Actual shorter goal.", result.summary)
         assertEquals(2, requests.size)
     }
 

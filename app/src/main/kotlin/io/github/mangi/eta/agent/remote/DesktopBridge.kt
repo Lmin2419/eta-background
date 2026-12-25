@@ -360,13 +360,16 @@ internal object DesktopBridge {
         runCatching { client.call("models.list").jsonObject }.getOrNull()?.let { _catalog.value = DesktopBridgeProtocol.parseCatalog(it) }
     }
 
-    suspend fun createSession(workspaceId: String?, cwd: String?, agentPreset: String? = null): String {
+    suspend fun createSession(workspaceId: String?, cwd: String?, agentPreset: String? = null): DesktopCreatedSession {
         val params = buildMap<String, JsonElement> {
             workspaceId?.let { put("workspaceId", JsonPrimitive(it)) }
             if (workspaceId == null) cwd?.let { put("cwd", JsonPrimitive(it)) }
             agentPreset?.let { put("agentPreset", JsonPrimitive(it)) }
         }
-        return desktopCreatedSessionId(client.call("sessions.create", params))
+        val data = try { client.call("sessions.create", params) } catch (error: DesktopBridgeException) {
+            return desktopRecoveredWorkspaceSession(error) ?: throw error
+        }
+        return desktopCreatedSession(data)
             ?: throw DesktopBridgeException("session-create/no-id", AppStrings.get(R.string.desktop_err_no_session, "电脑没有返回会话"))
     }
 
@@ -433,15 +436,20 @@ internal object DesktopBridge {
      * 分支：在 [atSeq]（含这一条）处把会话切成一个新会话，和桌面「分支」按钮同一个切点；
      * 为空时切在最近一轮结束处。新会话沿用原会话的模型，标题是「原标题 (n)」。返回新会话 id。
      */
-    suspend fun fork(sessionId: String, atSeq: Long?): String {
+    suspend fun fork(sessionId: String, atSeq: Long?): DesktopCreatedSession {
         val params = buildMap<String, JsonElement> {
             put("sessionId", JsonPrimitive(sessionId))
             atSeq?.let { put("atSeq", JsonPrimitive(it)) }
         }
-        val data = client.call("sessions.fork", params, timeoutMs = 60_000).jsonObject
-        val childId = data.string("sessionId")
+        val data = try { client.call("sessions.fork", params, timeoutMs = 60_000) } catch (error: DesktopBridgeException) {
+            return desktopRecoveredWorkspaceSession(error) ?: throw error
+        }
+        val created = desktopCreatedSession(data)
             ?: throw DesktopBridgeException("bad-response", AppStrings.get(R.string.desktop_err_no_session, "电脑没有返回会话"))
-        val title = data.string("title")
+        // The workspace association may have changed; do not synthesize a row from the old workspace.
+        if (created.workspaceMoved) return created
+        val childId = created.sessionId
+        val title = (data as? JsonObject)?.string("title")
         val source = _sessions.value.rows.firstOrNull { it.id == sessionId }
         // 新会话的推送随后就到；先放进列表和会话状态，打开时标题、工作区不会先空着。
         upsertRow((_sessions.value.rows.firstOrNull { it.id == childId } ?: DesktopSessionRow(
@@ -449,7 +457,7 @@ internal object DesktopBridge {
             cwd = source?.cwd, parentId = null, subagent = false, workspaceId = source?.workspaceId, pinned = false,
         )).let { row -> if (title != null) row.copy(title = title) else row })
         if (title != null) stateFlow(childId).update { it.copy(title = title) }
-        return childId
+        return created
     }
 
     /** 上一轮出错时让电脑接着做（桌面的「重试」）。旧版 DSH 不支持时抛 `unsupported`，由界面改为重发。 */

@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +56,11 @@ internal fun EtaDropdownPreference(
     // 字号放大后不再把值塞进窄的右栏。允许自然换行，右边仅留展开箭头。
     val stackValue = LocalDensity.current.fontScale > 1.3f
     val valueBelow: (@Composable () -> Unit)? = if (stackValue && selectedValue != null) ({
-        Text(selectedValue, Modifier.padding(top = 2.dp), style = EtaTheme.type.subhead, color = color)
+        // Measure the actual line(s) at the full detail width; never size large text to an
+        // approximate intrinsic glyph width or reserve the header arrow's column beside it.
+        BasicText(selectedValue, Modifier.fillMaxWidth().padding(top = 2.dp),
+            style = EtaTheme.type.subhead.copy(color = color), softWrap = true,
+            maxLines = Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
     }) else null
     // 与上游设置页一致：选项用 COUI 菜单从这一行展开，当前项打勾。
     val anchor = rememberEtaMenuAnchor()

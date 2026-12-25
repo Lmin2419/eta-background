@@ -458,7 +458,7 @@ PYTHON
     aggregate="$report/leak39-samples.jsonl"
     : > "$aggregate"
     failed=0
-    for scene in browser preview conversation; do
+    for scene in browser preview conversation image assistant; do
       stage "leak39-$scene"
       # Fresh synthetic app state for each independent scene on this blank AVD.
       if ! adb shell pm clear "$pkg" | tr -d '\r' | grep -Fx Success; then
@@ -481,7 +481,7 @@ PYTHON
       fi
     done
     python3 etax/tools/ci39/leak/analyze.py "$aggregate" --out "$report/leak39" \
-      --require browser preview conversation || failed=1
+      --require browser preview conversation image assistant || failed=1
     exit "$failed" ;;
   profile)
     stage profile

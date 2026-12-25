@@ -40,7 +40,11 @@ internal data class GlobalResults(
     val failed: Boolean,
     val creationsComplete: Boolean = true,
     val creationsFailed: Boolean = false,
-)
+) {
+    // A partial search (or failed source) is not evidence that every category is empty.
+    val permitsEmptyState: Boolean
+        get() = complete && creationsComplete && !failed && !creationsFailed && groups.all { it.rows.isEmpty() }
+}
 
 @Composable
 internal fun globalSearchGroups(query: String, sources: GlobalSearchSources): GlobalResults {
@@ -95,7 +99,7 @@ internal fun globalResultIndex(groups: List<SearchGroup>, expanded: Set<Int>, ke
 
 internal fun LazyListScope.globalRows(
     groups: List<SearchGroup>, expanded: Set<Int>, expand: (Int) -> Unit, failed: Boolean,
-    creationsFailed: Boolean = false, onOpen: (String) -> Unit,
+    creationsFailed: Boolean = false, settingsMatched: Boolean = true, onOpen: (String) -> Unit,
 ) {
     for ((label, rows) in groups) {
         if (rows.isEmpty()) continue
@@ -120,7 +124,7 @@ internal fun LazyListScope.globalRows(
     if (creationsFailed) item(key = "global-creations-unavailable") {
         Text(stringResource(R.string.library39_failed), Modifier.padding(16.dp), color = EtaTheme.colors.textSecondary, style = EtaTheme.type.subhead)
     }
-    if (groups.any { it.rows.isNotEmpty() }) item(key = "global-settings") { SearchHeading(R.string.search_settings_group) }
+    if (settingsMatched && groups.any { it.rows.isNotEmpty() }) item(key = "global-settings") { SearchHeading(R.string.search_settings_group) }
 }
 
 @Composable

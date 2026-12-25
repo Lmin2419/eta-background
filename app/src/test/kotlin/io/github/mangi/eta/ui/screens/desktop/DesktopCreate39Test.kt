@@ -1,6 +1,12 @@
 package io.github.mangi.eta.ui.screens.desktop
 
 import io.github.mangi.eta.agent.remote.desktopCreatedSessionId
+import io.github.mangi.eta.agent.remote.desktopCreatedSession
+import io.github.mangi.eta.agent.remote.desktopLegacyWorkspaceCreatedSessionId
+import io.github.mangi.eta.agent.remote.desktopRecoveredWorkspaceSession
+import io.github.mangi.eta.agent.remote.DesktopBridgeException
+import io.github.mangi.eta.agent.remote.DESKTOP_WORKSPACE_ATTACH_FAILED
+import io.github.mangi.eta.agent.remote.desktopErrorDetail
 import io.github.mangi.eta.agent.remote.safeDesktopError
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
@@ -45,4 +51,82 @@ class DesktopCreate39Test {
         assertTrue(scrubbed.contains("Directory"))
         assertEquals(scrubbed, safeDesktopError(scrubbed))
     }
+
+    @Test fun exactLegacyAttachErrorRecoversOnlyKnownCreatedId() {
+        val code = DESKTOP_WORKSPACE_ATTACH_FAILED
+        val raw = """session "created-abc_39" was created but could not attach to workspace "old": its cwd resolves to 'E:\Projects\New Folder'"""
+        assertEquals("created-abc_39", desktopLegacyWorkspaceCreatedSessionId(code, raw))
+        assertEquals("created-abc_39", desktopLegacyWorkspaceCreatedSessionId(code, raw.replace("was created", "was forked")))
+        assertNull(desktopLegacyWorkspaceCreatedSessionId(code, raw.replace("was created", "might be forked")))
+        assertNull(desktopLegacyWorkspaceCreatedSessionId("internal", raw))
+        assertNull(desktopLegacyWorkspaceCreatedSessionId(code, "please inspect: " + raw))
+        assertNull(desktopLegacyWorkspaceCreatedSessionId(code, raw.replace("created-abc_39", "undefined")))
+        assertNull(desktopLegacyWorkspaceCreatedSessionId(code, "workspace moved, session id is created-abc_39"))
+        val recovered = desktopRecoveredWorkspaceSession(DesktopBridgeException(code, raw))!!
+        assertEquals("created-abc_39", recovered.sessionId)
+        assertTrue(recovered.workspaceMoved)
+        assertNull(desktopRecoveredWorkspaceSession(DesktopBridgeException("other", raw)))
+        assertEquals(DesktopFailureHint.WorkspaceMovedUnconfirmed, desktopFailureHint(code, "missing id"))
+    }
+
+    @Test fun newPluginMarksRelocationOnActualResultOnly() {
+        val normal = desktopCreatedSession(Json.parseToJsonElement("""{"sessionId":"abc"}"""))!!
+        assertFalse(normal.workspaceMoved)
+        val moved = desktopCreatedSession(Json.parseToJsonElement("""{"sessionId":"abc","workspaceMoved":{}}"""))!!
+        assertEquals("abc", moved.sessionId)
+        assertTrue(moved.workspaceMoved)
+        assertNull(desktopCreatedSession(Json.parseToJsonElement("""{"workspaceMoved":{}}""")))
+        assertFalse(desktopCreatedSession(Json.parseToJsonElement("""{"sessionId":"abc","workspaceMoved":"yes"}"""))!!.workspaceMoved)
+    }
+
+    @Test fun relocationDetailsKeepDriveAndFolderNamesButNeverShowAccountOrToken() {
+        val raw = """
+            session "created-id" was created but could not attach to workspace "old": its cwd resolves to 'E:\Projects\New Folder'
+            old F:\Users\Private Name\Old Folder\project
+            new /home/private-user/Repo Folder/project
+            new /Users/PrivateMac/Repo Folder/project
+            Authorization: Bearer fake-credential
+            token: secret-value
+            sk-fake_key
+        """.trimIndent()
+        val redacted = desktopErrorDetail(DESKTOP_WORKSPACE_ATTACH_FAILED, raw)
+        for (expected in listOf("E:\\Projects\\New Folder", "F:\\Users\\•••\\Old Folder", "/home/•••/Repo Folder", "/Users/•••/Repo Folder")) {
+            assertTrue(expected, redacted.contains(expected))
+        }
+        for (secret in listOf("Private Name", "private-user", "PrivateMac", "fake-credential", "secret-value", "sk-fake_key")) {
+            assertFalse(secret, redacted.contains(secret, ignoreCase = true))
+        }
+        assertEquals(redacted, desktopErrorDetail(DESKTOP_WORKSPACE_ATTACH_FAILED, redacted))
+    }
+
+
+    @Test fun ordinaryErrorKeepsSummaryAndOnlyShowsSanitizedPathsInLocalDetails() {
+        val raw = """
+            ENOENT F:\Users\Sample Account\Project Folder\doc.txt
+            Missing /home/sample-user/Repo Folder/log.txt
+            file:///E:/Users/Encoded%20Name/Project%20Folder/doc.txt?access_token=private-query
+            file://sample:password@server/share/folder/document.txt
+            https://account:private-pass@example.invalid/?token=private-url
+            Authorization: Bearer private-bearer
+            api_key: sk-private-key
+        """.trimIndent()
+        val error = DesktopBridgeException("workspace/not-found", raw)
+        val summary = error.message.orEmpty()
+        val detail = error.diagnosticDetail
+        assertFalse(summary.contains("Project Folder"))
+        assertFalse(summary.contains("Repo Folder"))
+        assertFalse(summary.contains("Project%20Folder"))
+        for (part in listOf("F:\\Users\\•••\\Project Folder\\doc.txt", "/home/•••/Repo Folder/log.txt",
+            "file:///E:/Users/•••/Project%20Folder/doc.txt", "file://•••@server/share/folder/document.txt")) {
+            assertTrue(part, detail.contains(part))
+        }
+        for (secret in listOf("Sample Account", "sample-user", "Encoded%20Name", "sample:password",
+            "private-query", "private-pass", "private-url", "private-bearer", "sk-private-key")) {
+            assertFalse(secret, detail.contains(secret, ignoreCase = true))
+            assertFalse(secret, summary.contains(secret, ignoreCase = true))
+        }
+        assertNull(error.workspaceCreatedSessionId)
+        assertEquals(DesktopFailureHint.Workspace, desktopFailureHint(error.code, error.message))
+    }
+
 }

@@ -8,15 +8,24 @@
   <string name="external_chat_preview_limit">This file exceeds the preview limits.</string>
   <string name="external_chat_preview_invalid">This file is damaged or contains unsafe archive entries.</string>
   <string name="external_chat_preview_unreadable">Could not read the selected file.</string>
-  <string name="external_chat_preview_count">%1$d conversations</string>
+  <plurals name="external_chat_preview_count">
+    <item quantity="one">%1$d conversation</item>
+    <item quantity="other">%1$d conversations</item>
+  </plurals>
   <string name="external_chat_preview_dates">Date range: %1$s – %2$s</string>
   <string name="external_chat_preview_untitled">Untitled conversation</string>
   <string name="external_chat_preview_chatgpt">ChatGPT</string>
   <string name="external_chat_preview_claude">Claude</string>
-  <string name="external_chat_preview_item">%1$s · %2$d text messages</string>
-  <string name="external_chat_preview_partial">Showing the first %1$d titles.</string>
+  <plurals name="external_chat_preview_item">
+    <item quantity="one">%1$s · %2$d text message</item>
+    <item quantity="other">%1$s · %2$d text messages</item>
+  </plurals>
+  <plurals name="external_chat_preview_partial">
+    <item quantity="one">Showing the first %1$d title.</item>
+    <item quantity="other">Showing the first %1$d titles.</item>
+  </plurals>
     <string name="longimage39_preview">Preview long image</string>
-    <string name="longimage39_limit">Text-only preview. Images, charts, formulas and original table layout are not rendered. No files are shared or saved.</string>
+    <string name="longimage39_limit">Text-only preview. Images, charts, formulas and original table layout are not rendered. You can explicitly save these pages to your gallery; nothing is sent or shared.</string>
     <string name="longimage39_images_omitted">Images not included: %d</string>
     <string name="longimage39_failed">Could not create or display the complete preview. Close and try again with fewer messages.</string>
     <string name="longimage39_loading">Preparing preview on this device…</string>

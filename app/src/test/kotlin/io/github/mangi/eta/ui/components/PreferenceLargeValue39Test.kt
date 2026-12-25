@@ -2,13 +2,15 @@ package io.github.mangi.eta.ui.components
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
+import io.github.mangi.eta.ui.theme.EtaTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -35,13 +37,16 @@ class PreferenceLargeValue39Test {
         val value = "前台和对话时保持屏幕常亮"
         val summary = "仅用于合成测试，不更改真实设置"
         val panel = Stage3TestPanel(host.get(), dark = dark, fontScale = 2f, blur = false) {
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxSize().background(EtaTheme.colors.groupedCanvas)) {
                 EtaDropdownPreference(title, listOf(DropdownItem(text = value)), 0,
-                    summary = summary, onSelectedIndexChange = {})
+                    summary = summary, modifier = Modifier.background(EtaTheme.colors.surface),
+                    onSelectedIndexChange = {})
             }
         }
         try {
             panel.advance(40)
+            // Retain the actual rendered failure as evidence too, not just successful frames.
+            panel.capture("settings39/dropdown-font200-$name")
             fun text(label: String) = panel.nodes().single { node ->
                 node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == label }
             }
@@ -53,9 +58,12 @@ class PreferenceLargeValue39Test {
             val layouts = mutableListOf<TextLayoutResult>()
             assertTrue(selected.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
             val layout = layouts.single()
-            assertFalse("full value wraps, never truncates", layout.hasVisualOverflow)
+            val geometry = "size=${layout.size}, paragraph=${layout.multiParagraph.width}x${layout.multiParagraph.height}, " +
+                "constraints=${layout.layoutInput.constraints}, lines=${layout.lineCount}, " +
+                "overflowWidth=${layout.didOverflowWidth}, overflowHeight=${layout.didOverflowHeight}"
+            println("settings39 $name: $geometry")
+            assertFalse("full value wraps, never truncates ($geometry)", layout.hasVisualOverflow)
             assertTrue((0 until layout.lineCount).none(layout::isLineEllipsized))
-            panel.capture("settings39/dropdown-font200-$name")
         } finally {
             panel.close()
             host.pause().stop().destroy()

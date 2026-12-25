@@ -154,7 +154,9 @@ internal fun SettingsPageContent(
     onClearSearch: () -> Unit = onBack,
     settingsList: LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
     header: Map<String, @Composable () -> Unit> = emptyMap(),
-    hubList: (@Composable (LazyListState, LazyListScope.() -> Unit) -> Unit)? = null,
+    hubList: (@Composable (LazyListState, LazyListScope.() -> Unit, Boolean) -> Unit)? = null,
+    /** Global search only shows the old settings-empty view after all sources are known empty. */
+    allowSearchEmptyState: Boolean = true,
     /** 列在所有分类后面的行。 */
     footer: Map<String, @Composable () -> Unit> = emptyMap(),
     /** 不为空时只显示这一类（二级页）；为空是设置首页，只列分类。 */
@@ -1188,7 +1190,7 @@ internal fun SettingsPageContent(
                     putAll(footer)
                 }
             }
-            if (!searchQuery.isNullOrBlank() && searchHits.isEmpty()) put("empty") {
+            if (allowSearchEmptyState && !searchQuery.isNullOrBlank() && searchHits.isEmpty()) put("empty") {
                 io.github.mangi.eta.ui.components.ListEmptyState(stringResource(R.string.hub_settings_search_empty), action = { EtaButton(stringResource(R.string.eta_clear_search), onClearSearch) })
             }
         } else {
@@ -1240,7 +1242,7 @@ internal fun SettingsPageContent(
         onFocused()
     }
     if (hubList != null) {
-        hubList(settingsList, sections)
+        hubList(settingsList, sections, searchHits.isNotEmpty())
     } else {
         MiuixScaffoldPage(
             title = stringResource(category?.title ?: if (assistantDetails) R.string.eta_more_assistant_settings else R.string.route_settings),

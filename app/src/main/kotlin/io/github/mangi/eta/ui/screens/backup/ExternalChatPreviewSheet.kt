@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -104,7 +105,7 @@ private fun ExternalChatPreviewSheet(state: PreviewState, onClose: () -> Unit) {
             }
             is PreviewState.Ready -> {
                 val items = state.items
-                Text(stringResource(R.string.external_chat_preview_count, items.size))
+                Text(pluralStringResource(R.plurals.external_chat_preview_count, items.size, items.size))
                 val range = remember(items) {
                     val dates = items.flatMap { listOfNotNull(it.createdAt, it.updatedAt) }
                     if (dates.isEmpty()) null else dates.min() to dates.max()
@@ -115,7 +116,8 @@ private fun ExternalChatPreviewSheet(state: PreviewState, onClose: () -> Unit) {
                         format.format(Date(last))), style = MiuixTheme.textStyles.footnote1)
                 }
                 // Metadata only: no Markdown, links, tool blocks, image URIs or raw IDs.
-                items.take(20).forEach { item ->
+                val displayed = items.take(20)
+                displayed.forEach { item ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         val title = item.title.ifBlank { stringResource(R.string.external_chat_preview_untitled) }
                         Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -123,11 +125,12 @@ private fun ExternalChatPreviewSheet(state: PreviewState, onClose: () -> Unit) {
                             ExternalChatReader.Source.CHATGPT -> R.string.external_chat_preview_chatgpt
                             ExternalChatReader.Source.CLAUDE -> R.string.external_chat_preview_claude
                         })
-                        Text(stringResource(R.string.external_chat_preview_item, provider, item.messageCount),
+                        Text(pluralStringResource(R.plurals.external_chat_preview_item, item.messageCount, provider, item.messageCount),
                             style = MiuixTheme.textStyles.footnote1)
                     }
                 }
-                if (items.size > 20) Text(stringResource(R.string.external_chat_preview_partial, 20),
+                if (items.size > displayed.size) Text(pluralStringResource(R.plurals.external_chat_preview_partial,
+                    displayed.size, displayed.size),
                     style = MiuixTheme.textStyles.footnote1)
             }
         }
