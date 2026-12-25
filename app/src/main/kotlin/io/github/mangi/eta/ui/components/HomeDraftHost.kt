@@ -20,12 +20,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.ui.theme.EtaMotion
 import io.github.mangi.eta.ui.theme.EtaTheme
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 /** Keep the editor above both page layouts. Moving a focus node between subcompositions would
  * detach the input connection, even if the same TextFieldState were restored on the next page. */
@@ -46,7 +48,11 @@ internal class HomeDraftRelay {
     }
 }
 
-internal class DraftTrip(val source: DraftPlace, val from: Rect, val surface: Rect, val sending: Boolean) {
+internal class DraftTrip(
+    val source: DraftPlace, val from: Rect, val surface: Rect, val sending: Boolean,
+    val returning: Boolean = false,
+    val sourceExposed: Boolean = true,
+) {
     val move = Animatable(0f)
     val greeting = Animatable(1f)
     val bubble = Animatable(0f)
@@ -68,6 +74,20 @@ internal class DraftTrip(val source: DraftPlace, val from: Rect, val surface: Re
         )
         return (1f - travel * (1f - move.value) / tolerance).coerceIn(0f, 1f)
     }
+
+    /** On the return, the outgoing card is real until the moving card departs its outline. */
+    fun sourceAlpha(destination: DraftPlace?, tolerance: Float): Float {
+        if (!returning || landed || !sourceExposed) return 0f
+        if (destination == null || destination.state === source.state || destination.card.isEmpty || surface.isEmpty) return 1f
+        val travel = maxOf(
+            (surface.topLeft - destination.card.topLeft).getDistance(),
+            (surface.bottomRight - destination.card.bottomRight).getDistance(),
+        )
+        return (1f - travel * move.value / tolerance).coerceIn(0f, 1f)
+    }
+
+    fun movingAlpha(destination: DraftPlace, tolerance: Float): Float =
+        1f - maxOf(destinationAlpha(destination, tolerance), sourceAlpha(destination, tolerance))
 }
 
 internal class DraftPlace(val state: TextFieldState) {
@@ -77,6 +97,8 @@ internal class DraftPlace(val state: TextFieldState) {
     var visible by mutableStateOf(Rect.Zero)
     /** False while an outgoing page still covers this card. The editor would show through that page. */
     var uncovered by mutableStateOf(true)
+    var pageSettled by mutableStateOf(false)
+    var hint by mutableStateOf<String?>(null)
     var height by mutableIntStateOf(0)
     var keys by mutableStateOf<Modifier>(Modifier)
     var lines by mutableIntStateOf(6)
@@ -85,12 +107,17 @@ internal class DraftPlace(val state: TextFieldState) {
 
 internal val LocalHomeDraft = staticCompositionLocalOf<HomeDraftRelay?> { null }
 internal val LocalArrivingDraft = staticCompositionLocalOf<HomeDraftRelay?> { null }
+/** Only an actual committed return from a shared-editor chat can create this reverse trip. */
+internal val LocalReturningDraft = compositionLocalOf<DraftTrip?> { null }
 
 /** Whose card the editor belongs to: true for home, false for chat, null while a side panel is open. */
 private val LocalDraftOwner = compositionLocalOf<Boolean?> { null }
 
 @Composable
-internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, modifier: Modifier, maxLines: Int, send: () -> Unit) {
+internal fun DraftPlace.Anchor(
+    relay: HomeDraftRelay, home: Boolean, modifier: Modifier, maxLines: Int,
+    placeholder: String? = null, send: () -> Unit,
+) {
     DisposableEffect(relay, this) {
         if (home) relay.home = this@Anchor else relay.chat = this@Anchor
         onDispose {
@@ -103,6 +130,8 @@ internal fun DraftPlace.Anchor(relay: HomeDraftRelay, home: Boolean, modifier: M
         this.keys = modifier
         lines = maxLines
         submit = send
+        hint = placeholder
+        pageSettled = settled
         // An empty field has nothing to show through, so it can take a tap before the page has gone.
         uncovered = settled || state.text.isEmpty()
     }
@@ -138,9 +167,26 @@ internal fun HomeDraftHost(
         !home && (it.generation == null || it.generation == generation) &&
             (it.conversation == null || it.conversation == conversation)
     }
+    // The old chat stays composed during the committed return. Keep its original
+    // incoming draft relay so it never falls back to a second independent editor.
+    // A cancelled predictive back never changes home, so it never starts this trip.
+    val returnCandidate = remember(home, available, trip) {
+        if (home && available && trip != null) {
+            val chat = relay.chat?.takeIf { it.state === trip.source.state && !it.bounds.isEmpty && !it.card.isEmpty }
+            val from = chat?.let { lerp(trip.from, it.bounds, trip.move.value) } ?: trip.from
+            val surface = chat?.let { lerp(trip.surface, it.card, trip.move.value) } ?: trip.surface
+            // If Back interrupts the departure before it lands, keep the shared shell
+            // at its actual current rect; do not resurrect the chat's endpoint card.
+            if (from.isEmpty || surface.isEmpty) null else DraftTrip(
+                chat ?: trip.source, from, surface, sending = false,
+                returning = true, sourceExposed = trip.landed && chat != null,
+            )
+        } else null
+    }
+    val returning = returnCandidate?.takeUnless { it.landed && relay.home?.pageSettled == true }
     SideEffect {
         if (arriving == null) {
-            if (relay.trip === trip) relay.trip = null
+            if (returning == null && relay.trip === trip) relay.trip = null
         } else {
             arriving.generation = generation
             arriving.conversation = conversation
@@ -150,18 +196,24 @@ internal fun HomeDraftHost(
     Box(Modifier.fillMaxSize().onGloballyPositioned { root.value = it.positionInRoot() }) {
         CompositionLocalProvider(
             LocalHomeDraft provides relay,
-            LocalArrivingDraft provides if (arriving != null) relay else null,
+            LocalArrivingDraft provides if (arriving != null || returning != null) relay else null,
+            LocalReturningDraft provides returning,
             LocalDraftOwner provides if (available) home else null,
-        ) { content(arriving != null) }
-        DraftLayer(relay, root, home, available, arriving)
+        ) { content(arriving != null || returning != null) }
+        DraftLayer(relay, root, home, available, returning ?: arriving)
     }
 }
 
 @Composable
 private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean, available: Boolean, trip: DraftTrip?) {
     val chat = relay.chat?.takeIf { it.state === trip?.source?.state }
+    // The home draft was reset on departure. Never bind its card to the returning
+    // conversation's still-live state; that state belongs to the chat/saveable page.
+    val homeTarget = relay.home?.takeIf { it.state !== trip?.source?.state }
+    val destination = if (trip?.returning == true) homeTarget else chat
     val place = when {
         !available -> null
+        trip?.returning == true -> homeTarget ?: trip.source
         home -> relay.home?.takeIf { it.uncovered }
         trip == null -> null
         chat != null -> chat
@@ -174,7 +226,7 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
     }
     val motion = EtaTheme.motion
     LaunchedEffect(trip, motion) {
-        if (trip == null || trip.landed) return@LaunchedEffect
+        if (trip == null || trip.landed || trip.returning) return@LaunchedEffect
         kotlinx.coroutines.coroutineScope {
             launch { trip.greeting.animateTo(0f, motion.homeGreetingExit()) }
             launch { trip.bar.animateTo(1f, motion.beat()) }
@@ -184,8 +236,9 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
             }
         }
     }
-    LaunchedEffect(trip, chat, motion) {
-        if (trip != null && chat != null) {
+    LaunchedEffect(trip, destination, motion) {
+        if (trip != null && destination != null) {
+            if (trip.returning) snapshotFlow { !destination.card.isEmpty && !destination.bounds.isEmpty }.first { it }
             trip.move.animateTo(1f, motion.beat(EtaMotion.Beat.Follow))
             trip.landed = true
         }
@@ -209,7 +262,7 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
                 }
             }.graphicsLayer {
                 // Keep suggestion labels covered while the real field crosses their row.
-                alpha = 1f - trip.destinationAlpha(place, 2.dp.toPx())
+                alpha = trip.movingAlpha(place, 2.dp.toPx())
             }.composerCard())
         }
         val touch = io.github.mangi.eta.ui.app.hub.homeTouchHeight()
@@ -251,7 +304,19 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
             cursorBrush = SolidColor(EtaTheme.colors.accent),
             decorator = { inner ->
                 Box(Modifier.fillMaxWidth().heightIn(min = touch).padding(vertical = 8.dp),
-                    contentAlignment = Alignment.CenterStart) { inner() }
+                    contentAlignment = Alignment.CenterStart) {
+                    if (trip != null && !trip.landed && !motion.reduceMotion && place.state.text.isEmpty()) {
+                        // This is the live editor's actual destination hint, not another
+                        // text field or a picture. It leaves with the moving surface.
+                        place.hint?.let { label ->
+                            BasicText(label, Modifier.fillMaxWidth().graphicsLayer {
+                                alpha = trip.movingAlpha(place, 2.dp.toPx())
+                            }, style = EtaTheme.type.body.copy(color = EtaTheme.colors.textTertiary),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    inner()
+                }
             },
         )
     }
