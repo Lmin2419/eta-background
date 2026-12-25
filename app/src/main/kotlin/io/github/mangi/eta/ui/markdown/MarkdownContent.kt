@@ -182,7 +182,7 @@ private fun MarkdownBlockView(block: MarkdownBlock, scope: MarkdownRenderScope) 
             block = block,
             style = scope.style.table,
             scope = scope,
-            maxInlineMathWidth = TableMaxColumnWidth - 24.dp,
+            maxInlineMathWidth = TableMaxColumnWidth - TableCellPadding * 2,
         )
         is MarkdownRule -> Box(
             modifier = Modifier
@@ -591,7 +591,7 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(EtaShapes.radiusMd)
-                .readingEdge(scroll, background)
+                .readingEdge(scroll, fixedEdge, tablePadding = TableCellPadding)
                 .horizontalScroll(scroll),
         ) {
             Layout(
@@ -632,8 +632,8 @@ private fun MarkdownTableBlock(block: MarkdownTable, scope: MarkdownRenderScope)
                                 style = cellStyle,
                                 scope = scope,
                                 // 单元格以固定宽度测量，不需要 fill；fill 会干扰列宽的固有尺寸查询。
-                                modifier = label.padding(horizontal = 12.dp, vertical = 8.dp),
-                                maxInlineMathWidth = TableMaxColumnWidth - 24.dp,
+                                modifier = label.padding(horizontal = TableCellPadding, vertical = 8.dp),
+                                maxInlineMathWidth = TableMaxColumnWidth - TableCellPadding * 2,
                             )
                         }
                     }
@@ -689,14 +689,21 @@ private val MarkdownColumnAlign.textAlign: TextAlign
         MarkdownColumnAlign.End -> TextAlign.End
     }
 
+private val TableCellPadding = 12.dp
 private val TableMinColumnWidth = 72.dp
 private val TableMaxColumnWidth = 260.dp
 
-/** Fade only the last 24dp of overflowing content. Scroll changes invalidate drawing only. */
-private fun Modifier.readingEdge(scroll: ScrollState, background: Color) = drawWithContent {
+/** 代码沿用 24dp。表格只淡出半个边距，最后几像素横滑时避开已经露全的右对齐数字。 */
+private fun Modifier.readingEdge(scroll: ScrollState, background: Color, tablePadding: Dp? = null) = drawWithContent {
     drawContent()
     if (scroll.canScrollForward) {
-        val left = (size.width - 24.dp.toPx()).coerceAtLeast(0f)
+        val width = if (tablePadding == null) 24.dp.toPx() else {
+            val padding = tablePadding.roundToPx()
+            val remaining = scroll.maxValue - scroll.value
+            val gap = kotlin.math.abs(remaining - padding)
+            minOf(padding / 2f, gap.coerceAtLeast(1).toFloat())
+        }
+        val left = (size.width - width).coerceAtLeast(0f)
         drawRect(
             brush = Brush.horizontalGradient(listOf(background.copy(alpha = 0f), background), left, size.width),
             topLeft = Offset(left, 0f),
