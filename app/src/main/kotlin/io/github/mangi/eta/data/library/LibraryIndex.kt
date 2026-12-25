@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.transformLatest
@@ -185,15 +186,19 @@ internal class LibraryIndexFile(file: File) {
     }
 }
 
-internal data class LibraryState(val entries: List<LibraryEntry> = emptyList(), val scanning: Boolean = true)
+internal data class LibraryState(val entries: List<LibraryEntry> = emptyList(), val scanning: Boolean = true, val failed: Boolean = false)
 
 /** Scope this flow to the visible page. The Room identity list excludes trash and non-persisted chats.
  * Revalidate the durable cache against the original conversation identities, then rebuild in little batches.
  * No permanent worker, extra writes to Room, or reads of files referred to by a tool.
  */
-internal class LibraryRepository(context: Context, private val db: EtaDatabase = EtaDatabase.get(context)) {
+internal class LibraryRepository(
+    context: Context,
+    private val db: EtaDatabase = EtaDatabase.get(context),
+    indexFile: File = File(context.applicationContext.filesDir, "artifact-library-index.json"),
+) {
     private val dao = db.conversationDao()
-    private val store = LibraryIndexFile(File(context.applicationContext.filesDir, "artifact-library-index.json"))
+    private val store = LibraryIndexFile(indexFile)
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observe(): Flow<LibraryState> = db.invalidationTracker.createFlow("conversations", "conversation_messages", "agent_text_chunks")
         .transformLatest {
@@ -228,6 +233,9 @@ internal class LibraryRepository(context: Context, private val db: EtaDatabase =
             val sorted = entries.sortedByDescending { it.time }
             store.replace(sorted)
             emit(LibraryState(sorted, scanning = false))
+        }.catch { error ->
+            if (error !is Exception || error is kotlinx.coroutines.CancellationException) throw error
+            emit(LibraryState(scanning = false, failed = true))
         }.flowOn(Dispatchers.IO)
 
     private suspend fun relevantContent(row: ConversationMessageEntity): ConversationMessageEntity {

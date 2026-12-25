@@ -40,7 +40,7 @@ internal class LibraryPreviewLoader(private val context: Context, private val re
                 }
                 is LibraryOriginal.Image -> {
                     val file = File(source.item.filePath)
-                    if (!GeneratedImageStore.isManagedGeneratedFile(context, file)) LibraryPreview.Missing
+                    if (file.nameWithoutExtension != source.item.id || !GeneratedImageStore.isManagedGeneratedFile(context, file)) LibraryPreview.Missing
                     else thumbnail(file)?.let { LibraryPreview.Photo(it, file.absolutePath) } ?: LibraryPreview.Missing
                 }
                 is LibraryOriginal.WrittenFile -> {

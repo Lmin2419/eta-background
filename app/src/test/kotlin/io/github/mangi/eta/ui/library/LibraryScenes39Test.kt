@@ -3,6 +3,8 @@ package io.github.mangi.eta.ui.library
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.*
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import java.io.File
 import io.github.mangi.eta.data.library.*
 import io.github.mangi.eta.ui.artifact.Chart
 import io.github.mangi.eta.ui.artifact.ChartKind
@@ -37,6 +39,42 @@ class LibraryScenes39Test {
     @Test fun variantsDark() = render(true, 1f, "dark", LibraryLayout.entries)
     @Test @Config(qualifiers = "zh-rCN-w250dp-h680dp-mdpi")
     fun narrowLarge() = render(false, 2f, "cover-font200", listOf(LibraryLayout.Gallery))
+
+    @Test fun twoThousandItemsOpenAndScrollInActualLazyGrid() {
+        DeviceModeScreens.initEnvironment()
+        val host = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        val grid = LazyGridState()
+        val many = (0 until 2000).map { i ->
+            LibraryEntry("stress-fixture", LibraryKind.CHART, "样本 $i", 1766450000000L,
+                listOf(LibraryReference("fixture-$i", i, 0)))
+        }
+        val start = System.nanoTime()
+        val panel = Stage3TestPanel(host.get(), false, 1f) {
+            LibraryContent(LibraryState(many, false), {}, { _, _ -> }, load = { LibraryPreview.Plot(
+                Chart(ChartKind.BAR, "", listOf(Mark("A", 8.0), Mark("B", 14.0)))) }, grid = grid)
+        }
+        try {
+            panel.advance(6)
+            val first = (System.nanoTime() - start) / 1e6
+            val timings = mutableListOf<Double>()
+            var maxVisible = 0
+            for (index in 100..1900 step 100) {
+                val before = System.nanoTime()
+                grid.requestScrollToItem(index)
+                panel.advance(3)
+                timings += (System.nanoTime() - before) / 1e6
+                assertTrue(grid.firstVisibleItemIndex >= index - 2)
+                maxVisible = maxOf(maxVisible, grid.layoutInfo.visibleItemsInfo.size)
+            }
+            assertTrue(maxVisible in 1..30)
+            val ordered = timings.sorted()
+            val report = File("build/reports/eta-stage3/library39/grid2000.txt")
+            report.parentFile?.mkdirs()
+            report.writeText("Robolectric actual lazy grid; synthetic refs, not phone FPS\n" +
+                "first6FramesMs=$first; visibleMax=$maxVisible; allScroll3FrameMs=$timings\n" +
+                "medianMs=${ordered[ordered.size / 2]}; p95Ms=${ordered[(ordered.size * 0.95).toInt().coerceAtMost(ordered.lastIndex)]}\n")
+        } finally { panel.close(); host.pause().stop().destroy() }
+    }
 
     private fun render(dark: Boolean, scale: Float, tag: String, variants: List<LibraryLayout>) {
         DeviceModeScreens.initEnvironment()

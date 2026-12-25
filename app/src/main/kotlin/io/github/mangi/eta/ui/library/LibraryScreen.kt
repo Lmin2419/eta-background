@@ -92,6 +92,7 @@ internal fun LibraryContent(
     onEntry: (LibraryEntry, Rect?) -> Unit,
     load: suspend (LibraryEntry) -> LibraryPreview,
     layout: LibraryLayout = LibraryLayout.Gallery,
+    grid: LazyGridState = rememberLazyGridState(),
     initialQuery: String = "",
 ) {
     val colors = EtaTheme.colors
@@ -107,7 +108,6 @@ internal fun LibraryContent(
         }.toSortedMap(compareByDescending { it })
     }
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-    val grid = rememberLazyGridState()
     val scroll by remember { derivedStateOf { grid.isScrollInProgress } }
     Column(Modifier.fillMaxSize().background(colors.canvas).safeDrawingPadding().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -128,7 +128,7 @@ internal fun LibraryContent(
         }
         if (visible.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text(stringResource(if (state.scanning) R.string.library39_scanning
+                Text(stringResource(if (state.failed) R.string.library39_failed else if (state.scanning) R.string.library39_scanning
                     else if (query.isBlank() && filter == null) R.string.library39_empty else R.string.library39_no_matches),
                     color = colors.textSecondary, style = EtaTheme.type.body)
             }

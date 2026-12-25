@@ -13,4 +13,5 @@
     <string name="library39_no_matches">沒有找到符合條件的成品</string>
     <string name="library39_missing">原檔案不在了</string>
     <string name="library39_original">前往原對話</string>
+    <string name="library39_failed">暫時讀不到成品庫，請退出後重試。</string>
 </resources>
