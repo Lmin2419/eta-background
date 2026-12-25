@@ -7,13 +7,16 @@ import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.HarmonyContainer
 
 /** Settings remain reachable after granting permission; OEMs may omit the package-specific screen. */
 internal object OverlayPermissionSettings {
     enum class Destination { APP_OVERLAY, OVERLAY_LIST, APP_DETAILS, UNAVAILABLE }
 
     fun open(context: Context) {
-        val message = when (launch(context)) {
+        val destination = launch(context)
+        // 鸿蒙会拦下容器里的跳转，又不报错：直接说清楚去哪开。
+        val message = if (HarmonyContainer.active(context)) R.string.overlay_settings_harmony else when (destination) {
             Destination.APP_OVERLAY -> null
             Destination.OVERLAY_LIST -> R.string.overlay_settings_choose_app
             Destination.APP_DETAILS -> R.string.overlay_settings_app_details

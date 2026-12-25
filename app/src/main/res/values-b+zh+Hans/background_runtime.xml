@@ -3,6 +3,7 @@
     <string name="background_app_takeover_paused">应用已移出后台，任务已暂停</string>
     <string name="overlay_settings_choose_app">请在系统悬浮窗权限列表中选择 PANG。</string>
     <string name="overlay_settings_app_details">已打开应用信息，请在权限设置中管理悬浮窗权限。</string>
+    <string name="overlay_settings_harmony">在鸿蒙的「设置」里搜「悬浮窗」，给 PANG 打开。</string>
     <string name="overlay_settings_unavailable">无法打开系统设置，请手动进入系统设置 → 应用 → PANG 管理悬浮窗权限。</string>
     <string name="appearance_task_completion_alerts">任务完成时弹出提示</string>
     <string name="appearance_task_completion_alerts_summary">任务完成、停止或失败时从顶部弹出原生通知。关闭后仍保留任务通知。需在系统通知设置中允许横幅。</string>

@@ -721,6 +721,8 @@ internal class AgentExecutionService : Service() {
          */
         internal fun liveUpdatesAvailable(context: Context): Boolean {
             if (!usesSystemTaskSurface() || !taskNotificationsEnabled(context)) return false
+            // 鸿蒙容器自报安卓 16，可是鸿蒙不显示安卓的实况：当成没有，进度交给悬浮胶囊。
+            if (io.github.mangi.eta.agent.device.HarmonyContainer.active(context)) return false
             promotionAllowedForTest?.let { return it }
             val manager = context.getSystemService(NotificationManager::class.java)
             // 读不到时按「有」处理，和以前一样不出胶囊，免得流体云和胶囊同时出现。

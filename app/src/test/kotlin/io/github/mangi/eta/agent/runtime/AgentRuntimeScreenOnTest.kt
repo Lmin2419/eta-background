@@ -376,6 +376,34 @@ class AgentRuntimeScreenOnTest {
         }
     }
 
+    /**
+     * 2026-12-26 用户反馈（华为纯血鸿蒙 + 卓易通）：容器自报安卓 16、也说允许实况，可鸿蒙不显示，
+     * 「自动」把进度交给系统，结果哪儿都没有。这里一律用悬浮胶囊；屏幕状态报「未知」也不当成熄屏。
+     */
+    @Test
+    @Config(sdk = [37])
+    fun insideTheHarmonyContainerTheCapsuleShowsEvenIfTheSystemClaimsLiveUpdates() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        AgentExecutionService.promotionAllowedForTest = true
+        io.github.mangi.eta.agent.device.HarmonyContainer.forTest = true
+        val display = shadowOf(org.robolectric.shadows.ShadowDisplay.getDefaultDisplay())
+        display.setState(android.view.Display.STATE_UNKNOWN)
+        val serviceController = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = serviceController.get()
+            service.registerRun("harmony", ownsGui = false)
+            service.invoke("publishExecutionState")
+            org.junit.Assert.assertNotNull(service.field<ComposeView?>("capsuleView"))
+            assertEquals("added type=" + android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, RuntimeDiagnostics.lastCapsule)
+        } finally {
+            display.setState(android.view.Display.STATE_ON)
+            io.github.mangi.eta.agent.device.HarmonyContainer.forTest = null
+            AgentExecutionService.promotionAllowedForTest = null
+            serviceController.destroy()
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
     /** 2026-12-22 真机：卡片开着时回到 PANG 或息屏，窗口拆掉再建，曾经剩一个白方框。拆窗口要连「已展开」一起清掉。 */
     @Test
     @Config(sdk = [37])

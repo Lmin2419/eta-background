@@ -99,7 +99,7 @@ internal fun DesktopRunIndicators(appearance: AppearanceSettings) {
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.task_progress_surface_title),
         summary = if (surface == DesktopProgressSurface.CAPSULE && !drawable) {
-            summary + "\n" + stringResource(R.string.task_progress_surface_needs_overlay)
+            summary + "\n" + stringResource(needsOverlayText(context))
         } else summary,
         items = listOf(
             stringResource(R.string.task_progress_surface_capsule),
@@ -158,6 +158,11 @@ internal fun CapsulePlacePreferences(onCalibrate: () -> Unit) {
 @Composable
 private fun rememberCapsuleDrawable(context: Context): Boolean = rememberOnResume { AgentExecutionService.capsuleDrawable(context) }
 
+/** 鸿蒙容器里没有无障碍，只能开悬浮窗，而且要去鸿蒙的设置里开。 */
+private fun needsOverlayText(context: Context): Int =
+    if (io.github.mangi.eta.agent.device.HarmonyContainer.active(context)) R.string.overlay_settings_harmony
+    else R.string.task_progress_surface_needs_overlay
+
 /** 现在读一次，每次回到这页再读一次。 */
 @Composable
 private fun <T> rememberOnResume(read: () -> T): T {
@@ -187,7 +192,7 @@ internal fun TaskProgressSurfacePreference(context: Context, prefs: SharedPrefer
     val needsPermission = mode != TaskProgressSurface.SYSTEM && !drawable
     EtaOverlayDropdownPreference(
         title = stringResource(R.string.task_progress_surface_title),
-        summary = if (needsPermission) summary + "\n" + stringResource(R.string.task_progress_surface_needs_overlay) else summary,
+        summary = if (needsPermission) summary + "\n" + stringResource(needsOverlayText(context)) else summary,
         items = listOf(
             stringResource(R.string.task_progress_surface_auto),
             stringResource(R.string.task_progress_surface_capsule),

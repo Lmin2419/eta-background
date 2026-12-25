@@ -16,6 +16,9 @@ internal object RuntimeDiagnostics {
     private val states = setOf("ready", "acknowledged", "retrying", "WaitingForApp", "ReleasingScreen",
         "OpeningApp", "RestoringDisplay", "checkpoint_failed")
 
+    /** 悬浮胶囊的窗口上一次加上了没有：只有窗口类型或异常类名，不含任务内容。 */
+    @Volatile var lastCapsule: String? = null
+
     @Synchronized fun record(event: String, state: String) {
         if (event !in setOf("screen_phase", "screen_cleanup", "entry_persistence") || state !in states) return
         events.addLast(Entry(SystemClock.elapsedRealtime(), event, state))
@@ -92,6 +95,10 @@ internal object RuntimeDiagnostics {
             .put("model", Build.MODEL)
             .put("physicalDisplayOn", context.getSystemService(android.hardware.display.DisplayManager::class.java)
                 .getDisplay(android.view.Display.DEFAULT_DISPLAY)?.state == android.view.Display.STATE_ON)
+            .put("harmonyContainer", io.github.mangi.eta.agent.device.HarmonyContainer.active(context))
+            .put("overlayAllowed", android.provider.Settings.canDrawOverlays(context))
+            .put("capsuleOwnsProgress", AgentExecutionService.capsuleOwnsTaskSurface(context))
+            .put("lastCapsule", lastCapsule ?: "never")
             .put("notificationsEnabled", AgentExecutionService.taskNotificationsEnabled(context))
             .put("liveUpdatesAllowed", if (AgentExecutionService.usesSystemTaskSurface())
                 runCatching { manager.canPostPromotedNotifications() }.getOrDefault(false) else false)

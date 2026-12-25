@@ -47,6 +47,16 @@ class OverlayPermissionSettingsTest {
         assertTrue(attempted.all { it.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0 })
     }
 
+    /** 鸿蒙会拦下容器里的跳转，又不报错：每次都要说清楚去哪开。 */
+    @Test fun insideTheHarmonyContainerTheClickAlwaysSaysWhereToGo() {
+        io.github.mangi.eta.agent.device.HarmonyContainer.forTest = true
+        try {
+            val context = RuntimeEnvironment.getApplication()
+            OverlayPermissionSettings.open(context)
+            assertEquals(context.getString(io.github.mangi.eta.R.string.overlay_settings_harmony), ShadowToast.getTextOfLatestToast())
+        } finally { io.github.mangi.eta.agent.device.HarmonyContainer.forTest = null }
+    }
+
     @Test fun unavailableSettingsGiveUserFeedbackInsteadOfIgnoringTheClick() {
         val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
             override fun startActivity(intent: Intent) { throw ActivityNotFoundException() }

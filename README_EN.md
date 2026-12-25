@@ -8,14 +8,15 @@ A development candidate adds built-in Root configuration for the system assistan
 
 ## Latest test build
 
-**3.3.5 · 2026122602 · Faster background operation, card menus that move**
+**3.3.5 · 2026122603 · Faster background operation, card menus that move, the floating window on HarmonyOS**
 
+- **HarmonyOS NEXT (Android container)**: task progress uses the floating capsule, since HarmonyOS does not show Android live updates.
 - **Faster background operation**: a tap no longer waits for the screen to go fully still, and a covering keyboard, the end of a list or a loading page is handled on the spot.
 - **Floating card and island**: the three-dot menu, the stop confirmation and adding a note now flow into each other, and can be reversed halfway.
 - The action history, the library and the long-image preview no longer switch abruptly.
 - Covered by automated tests; not yet verified on a real phone. The library, long images and chat import from the previous build are all here.
 
-[Changelog](etax/README.md#release-2026122602)
+[Changelog](etax/README.md#release-2026122603)
 
 ## What this branch adds
 
