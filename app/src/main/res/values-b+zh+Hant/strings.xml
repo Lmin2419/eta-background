@@ -1352,7 +1352,6 @@
   <string name="web_tools_backend_builtin">內建預設</string>
   <string name="web_tools_backend_deepseek">DeepSeek</string>
   <string name="web_tools_backend_custom">自訂介面</string>
-  <string name="web_tools_overview_builtin_note">內建方案免設定開箱即用；切換為 DeepSeek 或自訂介面可獲得更佳的檢索品質與 Markdown 內文擷取。</string>
   <string name="web_tools_group_custom_search">自訂搜尋</string>
   <string name="web_tools_group_custom_fetch">自訂讀取</string>
   <string name="web_tools_http_method">請求方式</string>

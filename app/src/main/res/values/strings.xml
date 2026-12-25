@@ -1471,7 +1471,6 @@
   <string name="web_tools_backend_builtin">Built-in</string>
   <string name="web_tools_backend_deepseek">DeepSeek</string>
   <string name="web_tools_backend_custom">Custom API</string>
-  <string name="web_tools_overview_builtin_note">Built-in tools work without setup. DeepSeek or a custom service may improve search results and Markdown extraction.</string>
   <string name="web_tools_group_custom_search">Custom search</string>
   <string name="web_tools_group_custom_fetch">Custom reading</string>
   <string name="web_tools_http_method">Request method</string>

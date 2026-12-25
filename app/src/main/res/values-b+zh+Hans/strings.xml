@@ -1457,7 +1457,6 @@
   <string name="web_tools_backend_builtin">内置默认</string>
   <string name="web_tools_backend_deepseek">DeepSeek</string>
   <string name="web_tools_backend_custom">自定义接口</string>
-  <string name="web_tools_overview_builtin_note">内置方案免配置开箱即用；切换为 DeepSeek 或自定义接口可获得更佳的检索质量与 Markdown 正文提取。</string>
   <string name="web_tools_group_custom_search">自定义搜索</string>
   <string name="web_tools_group_custom_fetch">自定义读取</string>
   <string name="web_tools_http_method">请求方式</string>
