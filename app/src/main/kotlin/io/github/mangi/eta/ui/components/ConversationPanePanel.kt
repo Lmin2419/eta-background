@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.data.model.AppearanceThemePreset
 import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import io.github.mangi.eta.ui.app.hub.homeTouchHeight
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.agent.runtime.TaskNotificationState
@@ -121,6 +122,7 @@ internal fun ConversationPanePanel(
     showRecentlyDeletedEntry: Boolean = true,
 ) {
     val hub = hubHeader != null
+    val rowHeight = if (hub) homeTouchHeight() else 48.dp
     val listBackground = if (hub) EtaTheme.colors.canvas else EtaTheme.colors.groupedPageBackground
     val workspace = LocalPaneWorkspace.current
     val management = LocalPaneManagement.current
@@ -194,8 +196,11 @@ internal fun ConversationPanePanel(
             if (hubHeader != null && !selecting && !archived) hubHeader()
             if (visibleConversations.isEmpty() && (state.groups.isEmpty() || archived || state.searchQuery.isNotBlank())) item {
                 ListEmptyState(stringResource(if (state.searchQuery.isBlank()) R.string.conversation_empty else R.string.conversation_no_results), icon = EtaSymbols.Search,
-                    action = { if (state.searchQuery.isBlank()) EtaButton(stringResource(R.string.eta_new_session), workspace.onNew)
-                               else EtaButton(stringResource(R.string.eta_clear_search), { onSearchChange("") }) })
+                    action = {
+                        val button = if (rowHeight > 48.dp) Modifier.heightIn(min = rowHeight) else Modifier
+                        if (state.searchQuery.isBlank()) EtaButton(stringResource(R.string.eta_new_session), workspace.onNew, button)
+                        else EtaButton(stringResource(R.string.eta_clear_search), { onSearchChange("") }, button)
+                    })
             }
             // 功能入口是列表顶部的几行（图标 + 文字），随列表一起滚走；终端入口移到「设置」。
             if (!hub && !selecting && !archived && state.searchQuery.isBlank()) {
@@ -291,7 +296,7 @@ internal fun ConversationPanePanel(
                         { if (selecting) selectedIds = if (conversation.id in selectedIds) selectedIds - conversation.id else selectedIds + conversation.id
                           else onConversationSelected(conversation.id) },
                         { _ -> if (selecting) selectedIds = selectedIds + conversation.id else paneMenuAnchor.open { menuTarget = conversation } },
-                        groupName = groupNames[conversation.groupId], modifier = Modifier)
+                        groupName = groupNames[conversation.groupId], rowHeight = rowHeight)
                     }
                 }
             }
@@ -308,12 +313,13 @@ internal fun ConversationPanePanel(
             val archiveCount = state.conversations.count { it.archivedAt != null }
             if (showRecentlyDeletedEntry && !archived && !selecting && state.searchQuery.isBlank()) item(key = "recently-deleted") {
                 androidx.compose.foundation.layout.Box(etaAnimateItem()) {
-                    EtaArrowPreference(stringResource(R.string.hig_recently_deleted), onClick = { showTrash = true })
+                    EtaArrowPreference(stringResource(R.string.hig_recently_deleted), Modifier.heightIn(min = rowHeight),
+                        onClick = { showTrash = true })
                 }
             }
             if (!archived && !selecting && state.searchQuery.isBlank() && archiveCount > 0) item(key = "archive-entry") {
                 Box(etaAnimateItem().padding(top = 8.dp).clip(EtaTheme.shapes.radiusLg)) {
-                    EtaArrowPreference(stringResource(R.string.eta_archived_count, archiveCount),
+                    EtaArrowPreference(stringResource(R.string.eta_archived_count, archiveCount), Modifier.heightIn(min = rowHeight),
                         onClick = { archived = true; onSearchChange("") })
                 }
             }
@@ -453,7 +459,7 @@ internal fun conversationTaskStatuses(tasks: List<TaskNotificationState>): Map<S
 @Composable
 private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: Boolean, query: String, taskStatus: TaskVisualStatus?,
     selecting: Boolean, unseen: Boolean? = null,
-    onClick: () -> Unit, onLongClick: (androidx.compose.ui.geometry.Rect) -> Unit, groupName: String? = null, modifier: Modifier = Modifier) {
+    onClick: () -> Unit, onLongClick: (androidx.compose.ui.geometry.Rect) -> Unit, groupName: String? = null, rowHeight: Dp) {
     val haptic = LocalHapticFeedback.current
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val colors = EtaTheme.colors
@@ -470,7 +476,7 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
     val target = if (selected) colors.textPrimary.copy(alpha = 0.06f) else Color.Transparent
     val background = if (EtaTheme.motion.reduceMotion) target else
         animateColorAsState(target, tween(EtaTheme.motion.short), label = "selectedConversation").value
-    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).clip(EtaTheme.shapes.radiusMd)
+    Row(Modifier.fillMaxWidth().heightIn(min = rowHeight).clip(EtaTheme.shapes.radiusMd)
         .semantics { this.selected = selected; if (selecting) role = Role.Checkbox }
         .background(background)
         .onGloballyPositioned { source.coords = it; bounds = it.boundsInWindow() }
@@ -500,7 +506,8 @@ private fun ConversationTextRow(conversation: ConversationSummaryUi, selected: B
                 }
             }
         } else Text(markedTitle, Modifier.weight(1f), style = EtaTheme.type.rowTitle,
-            color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            color = if (selected) colors.onAccentSoft else colors.textPrimary, maxLines = if (rowHeight > 48.dp) 2 else 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (selecting && taskStatus != null) StatusRing(taskStatus, size = 12.dp)
         if (conversation.archivedAt != null && query.isNotBlank()) Text(stringResource(R.string.eta_archived),
             Modifier.background(colors.surfaceRaised, EtaTheme.shapes.radiusFull).padding(horizontal = 6.dp, vertical = 2.dp),

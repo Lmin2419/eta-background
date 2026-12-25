@@ -156,10 +156,14 @@ private fun ConversationManager(state: ConversationPaneUiState, modelLabel: Stri
             hubHeader = {
                 if (back != null) {
                     item(key = "history-back") {
-                        ThemeAction(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), back)
+                        ThemeAction(EtaSymbols.ChevronLeft, stringResource(R.string.action_back), back,
+                            modifier = Modifier.size(homeTouchHeight()))
                     }
                     item(key = "history-search") {
-                        EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint), Modifier.fillMaxWidth())
+                        HomeTouchTargets {
+                            EtaSearchField(state.searchQuery, search, stringResource(R.string.conversation_search_hint),
+                                Modifier.fillMaxWidth().heightIn(min = homeTouchHeight(44.dp)))
+                        }
                     }
                 } else {
                     chatHubHeader(state, modelLabel, actions, openAll)

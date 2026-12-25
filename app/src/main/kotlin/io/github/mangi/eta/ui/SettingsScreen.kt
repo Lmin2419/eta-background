@@ -2,6 +2,9 @@ package io.github.mangi.eta.ui
 
 import io.github.mangi.eta.ui.components.labelRes
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import io.github.mangi.eta.ui.app.hub.HomeTouchTargets
+import io.github.mangi.eta.ui.app.hub.homeTouchHeight
 
 import io.github.mangi.eta.ui.components.EtaSymbols
 
@@ -117,11 +120,13 @@ internal fun SettingsScreen(
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val field = mapOf<String, @Composable () -> Unit>("settings-search" to {
         io.github.mangi.eta.ui.components.EtaSearchField(query, { query = it }, stringResource(R.string.hig_settings_search),
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp))
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).heightIn(min = homeTouchHeight(44.dp)))
     }) + (if (query.isBlank()) home else emptyMap())
     androidx.activity.compose.BackHandler(query.isNotBlank()) { query = "" }
-    SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
-        searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field, footer = footer)
+    HomeTouchTargets {
+        SettingsPageContent(context, onNavigate, onBack, permissionHealthState,
+            searchQuery = query.takeIf { it.isNotBlank() }, onClearSearch = { query = "" }, header = field, footer = footer)
+    }
 }
 
 /** 设置的二级页（32 号方案第 2 节）：一个分类里的所有设置行，分成几个小组。 */

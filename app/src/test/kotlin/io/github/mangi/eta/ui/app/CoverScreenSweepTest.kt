@@ -62,14 +62,32 @@ class CoverScreenSweepTest {
         sweep("chat", listOf(PageCrawler(AppRoute.Home, conversationId = "crawl-a").also { it.shotPrefix = "Chat" }), clicks = true)
     }
 
-    @Test fun home() = sweep("home", listOf(
-        PageCrawler(AppRoute.Home).also { it.shotPrefix = "Home" },
-        PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("设置[Button]") }).also { it.shotPrefix = "HomeMe" },
-        PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("查看全部[Button]") }).also { it.shotPrefix = "HomePane" },
-    )).also { seedConversations(); sweep("home-seeded", listOf(
-        PageCrawler(AppRoute.Home).also { it.shotPrefix = "HomeSeeded" },
-        PageCrawler(AppRoute.Home, prepare = { it.tapControl("打开侧栏[Button]"); it.tapControl("查看全部[Button]") }).also { it.shotPrefix = "HomePaneSeeded" },
-    )) }
+    @Test fun home() {
+        fun fromDrawer(prefix: String, item: String) = PageCrawler(AppRoute.Home, prepare = {
+            it.tapControl("打开侧栏[Button]")
+            it.tapControl(item)
+        }).also { it.shotPrefix = prefix }
+
+        val settings = fromDrawer("HomeMe", "设置[Button]")
+        val emptyHistory = fromDrawer("HomePane", "查看全部[Button]")
+        sweep("home", listOf(PageCrawler(AppRoute.Home).also { it.shotPrefix = "Home" }, settings, emptyHistory))
+        seedConversations()
+        val history = fromDrawer("HomePaneSeeded", "查看全部[Button]")
+        sweep("home-seeded", listOf(PageCrawler(AppRoute.Home).also { it.shotPrefix = "HomeSeeded" }, history))
+
+        // 先保留两份完整报告。页面没打开、少测了示例对话，也不能算作热区合格。
+        for ((page, expected) in listOf(
+            settings to listOf("默认模型"),
+            emptyHistory to listOf("新建会话", "最近删除"),
+            history to listOf("明天的天气", "旅行行程", "最近删除"),
+        )) {
+            val hits = page.hig.texts
+            for (label in expected) {
+                check(hits.any { it.text == label && !it.ellipsized }) { "${page.shotPrefix} 未完整显示 $label" }
+            }
+            check(page.hig.targets.isEmpty()) { "${page.shotPrefix} 热区小于 44dp ${page.hig.targets}" }
+        }
+    }
 
     /** 弹窗多的几页边点边拍：备份的导出导入、新建提供商。 */
     @Test fun popups() = sweep("popups", pages(AppRoute.DataBackup, AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible)), clicks = true)

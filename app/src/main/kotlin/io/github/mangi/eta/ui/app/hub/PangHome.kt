@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.res.stringResource
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.layout.tabletopInputArea
@@ -75,8 +79,7 @@ import top.yukonga.miuix.kmp.basic.Text
 @Composable
 internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
     val density = LocalDensity.current
-    val platformDensity = LocalResources.current.displayMetrics.density
-    val touchSize = homeTouchSize(platformDensity, density.density)
+    val touchSize = homeTouchHeight()
     val bottom = LocalHubTabPage.current?.bottomInset ?: 0.dp
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val ime = WindowInsets.isImeVisible
@@ -112,6 +115,27 @@ internal fun PangHome(modelLabel: String?, actions: ChatHubActions) {
 /** 窄窗口按 320dp 缩放布局时，保留系统坐标里的 44dp 热区。图形仍按布局密度画。 */
 internal fun homeTouchSize(platformDensity: Float, layoutDensity: Float): Dp =
     maxOf(48.dp, (44f * platformDensity / layoutDensity).dp)
+
+@Composable
+internal fun homeTouchHeight(normal: Dp = 48.dp): Dp {
+    val size = homeTouchSize(LocalResources.current.displayMetrics.density, LocalDensity.current.density)
+    return if (size > 48.dp) maxOf(size, normal) else normal
+}
+
+/** 搜索内框和系统返回键没有外部尺寸参数。仅在缩小的页面内补足触摸范围，保留手势阈值。 */
+@Composable
+internal fun HomeTouchTargets(content: @Composable () -> Unit) {
+    val original = LocalViewConfiguration.current
+    val height = homeTouchHeight()
+    val config = remember(original, height) {
+        val minimum = original.minimumTouchTargetSize
+        if (height <= 48.dp || (minimum.width >= height && minimum.height >= height)) original
+        else object : ViewConfiguration by original {
+            override val minimumTouchTargetSize = DpSize(maxOf(minimum.width, height), maxOf(minimum.height, height))
+        }
+    }
+    CompositionLocalProvider(LocalViewConfiguration provides config, content = content)
+}
 
 /** 首页输入卡：和对话页的输入条同一块材质，多一行放模型；打字发出去就开一个新对话。 */
 @Composable
