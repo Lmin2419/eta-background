@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui.artifact
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.*
