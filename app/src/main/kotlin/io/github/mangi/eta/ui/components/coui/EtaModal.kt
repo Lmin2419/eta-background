@@ -3,7 +3,6 @@ package io.github.mangi.eta.ui.components.coui
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -60,7 +59,7 @@ internal fun EtaModal(
         val goal = if (show) 1f else 0f
         if (motion.reduceMotion) reveal.snapTo(goal)
         else if (show) reveal.animateTo(goal, motion.calm())
-        else reveal.animateTo(goal, tween(motion.exitDuration(motion.medium), easing = motion.accelerate))
+        else reveal.animateTo(goal, motion.contentOut())
         if (!show) {
             visible.value = false
             finished?.invoke()

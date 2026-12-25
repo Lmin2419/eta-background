@@ -215,7 +215,7 @@ internal fun CapsuleHeader(
             attention -> colors.attentionText
             opening -> colors.textSecondary
             else -> colors.textPrimary
-        }, tween(motion.short, easing = motion.standard), label = "capsule_ink")
+        }, motion.inkIn(), label = "capsule_ink")
     Layout(
         contents = listOf(
             { Box(Modifier.size(CapsuleMetrics.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
@@ -353,7 +353,7 @@ internal fun CapsuleRing(status: TaskVisualStatus, fraction: Float?, glyph: Pain
             }
             if (success) {
                 kotlinx.coroutines.delay(motion.micro.toLong())
-                arc.animateTo(1f, tween(motion.short, easing = motion.standard))
+                arc.animateTo(1f, motion.inkIn())
             }
             mark.animateTo(1f, tween(motion.alertExit, easing = motion.standard))
         }
@@ -454,7 +454,7 @@ internal fun rememberCapsuleBirth(): Pair<Animatable<Float, *>, Animatable<Float
     val grow = remember { Animatable(if (motion.reduceMotion) 1f else 0f) }
     val drop = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        if (motion.reduceMotion) drop.animateTo(1f, tween(motion.short, easing = motion.standard))
+        if (motion.reduceMotion) drop.animateTo(1f, motion.inkIn())
         else drop.animateTo(1f, motion.calm())
     }
     LaunchedEffect(Unit) {

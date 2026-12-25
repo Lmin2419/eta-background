@@ -85,7 +85,7 @@ internal fun EtaGlassWindow(
                 overlay?.windowProgress = value
             }
         } else if (progress.value > 0f || open) {
-            progress.animateTo(0f, tween(motion.exitDuration(motion.medium), easing = motion.accelerate)) {
+            progress.animateTo(0f, motion.contentOut()) {
                 overlay?.windowProgress = value
             }
             overlay?.windowProgress = 0f

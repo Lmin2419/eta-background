@@ -75,7 +75,7 @@ internal fun AgentHomeScreen(
     val motion = io.github.mangi.eta.ui.theme.EtaTheme.motion
     val contentAlpha = remember(savedKey) { androidx.compose.animation.core.Animatable(if (fadeIn) 0f else 1f) }
     androidx.compose.runtime.LaunchedEffect(contentAlpha) {
-        if (contentAlpha.value < 1f) contentAlpha.animateTo(1f, androidx.compose.animation.core.tween(motion.short, easing = motion.standard))
+        if (contentAlpha.value < 1f) contentAlpha.animateTo(1f, motion.inkIn())
     }
     savedConversations.SaveableStateProvider(savedKey) {
         key(savedKey) {

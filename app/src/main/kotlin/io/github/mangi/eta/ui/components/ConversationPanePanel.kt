@@ -167,7 +167,7 @@ internal fun ConversationPanePanel(
     // 悬浮侧栏的底色由外层玻璃提供；宽屏常驻侧栏仍是浅灰实色。
     Column(modifier.width(width).fillMaxHeight().then(if (floating) Modifier else Modifier.background(listBackground))
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))) {
-        AnimatedContent(selecting, transitionSpec = { fadeIn(tween(motion.short, easing = motion.standard)) togetherWith fadeOut(tween(motion.exitDuration(180), easing = motion.accelerate)) }, label = "selectionToolbar") { mode ->
+        AnimatedContent(selecting, transitionSpec = { fadeIn(motion.inkIn()) togetherWith fadeOut(motion.contentOut(motion.short)) }, label = "selectionToolbar") { mode ->
             if (mode) ConversationSelectionHeader(selectedIds.size, visibleIds.isNotEmpty() && selectedIds.containsAll(visibleIds),
                 { selectedIds = emptySet() }, { selectedIds = if (selectedIds.containsAll(visibleIds)) emptySet() else visibleIds })
             else if (archived) Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -337,7 +337,7 @@ internal fun ConversationPanePanel(
                 onOpenPermissions, onOpenSettings, paneBackdrop)
         }
         }
-        AnimatedContent(selecting, transitionSpec = { fadeIn(tween(motion.short, easing = motion.standard)) togetherWith fadeOut(tween(motion.exitDuration(180), easing = motion.accelerate)) }, label = "selectionActions") { mode ->
+        AnimatedContent(selecting, transitionSpec = { fadeIn(motion.inkIn()) togetherWith fadeOut(motion.contentOut(motion.short)) }, label = "selectionActions") { mode ->
         if (mode) ConversationSelectionBar(archived,
             onArchive = {
                 val ids = selectedIds

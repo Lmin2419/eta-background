@@ -1,7 +1,6 @@
 package io.github.mangi.eta.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,9 +20,9 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 internal fun LazyItemScope.etaAnimateItem(): Modifier {
     val motion = EtaTheme.motion
     return Modifier.animateItem(
-        fadeInSpec = tween(motion.medium, easing = motion.emphasizedDecelerate),
+        fadeInSpec = motion.contentIn(),
         placementSpec = if (motion.reduceMotion) null else motion.settle(),
-        fadeOutSpec = tween(motion.exitDuration(motion.medium), easing = motion.accelerate),
+        fadeOutSpec = motion.contentOut(),
     )
 }
 

@@ -1,7 +1,6 @@
 package io.github.mangi.eta.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -39,7 +38,7 @@ internal fun Modifier.conversationSwitchMotion(selectedId: String?): Modifier {
         if (previousSelection.value != selectedId) {
             previousSelection.value = selectedId
             opacity.snapTo(0.72f)
-            opacity.animateTo(1f, tween(motion.short, easing = motion.standard))
+            opacity.animateTo(1f, motion.inkIn())
         }
     }
     val fading by remember { derivedStateOf { opacity.value < 1f } }

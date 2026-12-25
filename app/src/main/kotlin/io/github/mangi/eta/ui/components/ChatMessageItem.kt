@@ -204,7 +204,7 @@ private fun MessageThumbnail(source: String, modifier: Modifier, canOpen: Boolea
     val image = bitmap
     val motion = EtaTheme.motion
     val opacity = animateFloatAsState(if (image == null) 0f else 1f,
-        if (motion.reduceMotion) androidx.compose.animation.core.snap() else tween(motion.short, easing = motion.standard),
+        if (motion.reduceMotion) androidx.compose.animation.core.snap() else motion.inkIn(),
         label = "messageThumbnail")
     Box(modifier.background(EtaTheme.colors.surfaceSunken), contentAlignment = Alignment.Center) {
         if (image != null) {
@@ -1240,7 +1240,7 @@ internal fun ThinkingRow(
             enter = expandVertically(motion.settle(), expandFrom = Alignment.Top) +
                 fadeIn(tween(motion.short, easing = motion.emphasizedDecelerate)),
             exit = shrinkVertically(motion.settle(), shrinkTowards = Alignment.Top) +
-                fadeOut(tween(motion.exitDuration(motion.medium), easing = motion.accelerate)),
+                fadeOut(motion.contentOut()),
         ) {
             // 点流式尾窗看全文不会切换 visible，内容本身也需要从尾窗的高度展开。
             Column(Modifier.animateContentSize(animationSpec = motion.settle())) {

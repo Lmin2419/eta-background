@@ -14,7 +14,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -423,7 +422,7 @@ internal fun ChatBrowserDockStage(
                     targetState = isExpanded,
                     contentAlignment = Alignment.BottomCenter,
                     transitionSpec = {
-                        (fadeIn(tween(uiMotion.short, delayMillis = 45)) + scaleIn(
+                        (fadeIn(tween(uiMotion.short, delayMillis = uiMotion.dockInkDelay)) + scaleIn(
                             initialScale = 0.96f,
                             animationSpec = uiMotion.follow(),
                         )) togetherWith fadeOut(tween(uiMotion.micro)) using SizeTransform(clip = false) { _, _ ->
