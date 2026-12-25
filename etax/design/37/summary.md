@@ -8,6 +8,7 @@
 
 - 应用代码截止 `e98eb88`。[Etax Build](https://github.com/Lmin2419/eta-background/actions/runs/51696521796) 通过。下载 unit-0、unit-1、unit-2 的 XML，680 个不同测试类，4194 项中 4188 通过，0 失败，0 错误，6 跳过。跳过项分属 AdbHostInteropTest 3 项、ScreenOperatorLiveTest 1 项、DesktopBridgeClientE2ETest 2 项。页面巡检 11 项无失败，Lint 基准存量 1000 条、新增 0 条。引擎部署与接线、体积检查和 DSH 五个版本均通过。
 - [Android 16 模拟器](https://github.com/Lmin2419/eta-background/actions/runs/51696521764) 冷启动、70 张页面采集、三档悬浮窗通过。直屏 1080×2280、展开 1768×2208、外屏 832×2268 在 500ms 均已收回。包括全屏、恢复和旋转。页面采集另对 Home、Settings、AppearanceSettings 和 Terminal 核对前台与互异，不能由截图数量推断所有按钮可用。
+- [压力测试](https://github.com/Lmin2419/eta-background/actions/runs/51696521764/job/159807471173) 通过。android36-stress-1 内 30 次预览关闭均有释放、销毁、脱离窗口和宿主恢复焦点的记录。种子 361 至 370 各运行 300 秒，共 50 分钟，均按时结束，未触发崩溃或 ANR 断言。旧分支出现过种子提前退出，不能把本次结果外推到所有版本。
 - 阻塞项为第 9 块主屏最近任务接管和第 3 块 500 条历史的基准滚动。前者在 root 和 shell 都未出现新的接管信号，对照组回主屏后点击成功。后者等到目标消息出现，但甩动后未在 15 秒内等到它离开可见树，ChatBenchmark.kt 第 50 行失败。两项都超过三轮，按第 0 节保留失败并停止重复尝试。
 - e98eb88 的升级前后验证均为 OK，恢复作业在进程终止前失败。另一次 `f0f3211` 只改第 9 块的 recovery 云端脚本和记录，先等待验证进程退出，再确认独立冷启动及前后 PID 一致。保留原有全部断言，未改应用、签名或版本号。
 - f0f3211 的 [恢复作业](https://github.com/Lmin2419/eta-background/actions/runs/51699826243/job/159818385182) 通过，冷启、进程退出、再次冷启和工具、文本两个检查点均有回执。该次模拟器按变更范围只跑 recovery，其他项仍以 e98eb88 实测为准。[整合构建](https://github.com/Lmin2419/eta-background/actions/runs/51699826330) 的 17 个作业全过，第二次下载三个单测分片核对，仍是 4188 通过、6 跳过、0 失败、0 错误。
