@@ -57,6 +57,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.components.ActionStroke
+import io.github.mangi.eta.ui.components.StrokeKind
 import io.github.mangi.eta.ui.components.EtaIconButton
 import io.github.mangi.eta.ui.components.EtaSymbols
 import io.github.mangi.eta.ui.components.label
@@ -479,7 +481,7 @@ private fun RoundAction(icon: ImageVector, label: Int, onClick: () -> Unit, prim
                 icon == EtaSymbols.Pause, ink, Modifier.size(20.dp), stringResource(label))
         else if (danger) {
             val text = stringResource(label)
-            Icon(EtaSymbols.Stop, contentDescription = text, modifier = Modifier.size(20.dp), tint = ink)
+            ActionStroke(StrokeKind.Send, ink, Modifier.size(22.dp), text) { 1f }
         } else Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp), tint = ink)
     }
 }

@@ -99,9 +99,14 @@ internal fun Modifier.pageCapsule(pages: CapsulePager?, select: (String) -> Unit
 
 /** Translate the whole row together. A non-interactive neighbour follows its trailing edge. */
 @Composable
+internal fun PageHeader(pages: CapsulePager?, current: @Composable () -> Unit) {
+    PageHeader(pages, null, current)
+}
+
+@Composable
 internal fun PageHeader(
     pages: CapsulePager?,
-    snapshots: StateFlow<List<TaskNotificationState>>? = null,
+    snapshots: StateFlow<List<TaskNotificationState>>?,
     current: @Composable () -> Unit,
 ) {
     if (pages == null) {
