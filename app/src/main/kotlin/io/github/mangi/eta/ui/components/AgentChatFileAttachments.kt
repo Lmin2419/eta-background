@@ -288,6 +288,7 @@ internal fun SentFileReferenceFlow(
 @Composable
 private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = Modifier, onRemove: (() -> Unit)? = null) {
     val path = reference.absolutePath
+    val opaque = DocumentIntake.attachmentOnly(path)
     val document = DocumentShelf.alias(path) != null
     val folder = reference.kind == AgentFileReferenceKind.Directory
     val owner = LocalChatHomeShortcuts.current.conversationId
@@ -301,6 +302,7 @@ private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = M
             failed = withContext(Dispatchers.IO) {
                 try {
                     if (onRemove == null && (owner == null || !DocumentShelf.owns(context, path, owner))) R.string.doc_unavailable
+                    else if (opaque) { DocumentShelf.snapshot(context, path); null }
                     else { DocumentIntake.preview(context, path); null }
                 } catch (error: io.github.mangi.eta.agent.document.DocumentException) {
                     error.reason.messageRes
@@ -313,6 +315,7 @@ private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = M
     val fraction = if (state != null && state.size > 0) (state.bytes.toFloat() / state.size).coerceIn(0f, 1f) else null
     val detail = when {
         error != null -> stringResource(error)
+        opaque && (state == null || state.attachmentOnly) -> stringResource(R.string.doc_attached)
         state?.unit != null -> {
             val units = when (state.unit) {
                 DocumentUnit.Slide, DocumentUnit.Page -> R.plurals.doc_pages
@@ -345,7 +348,7 @@ private fun AttachmentCard(reference: AgentFileReference, modifier: Modifier = M
             if (detail != null) Text(detail, style = EtaTheme.type.footnote,
                 color = if (error != null) colors.dangerText else colors.textSecondary,
                 maxLines = if (error == null) 1 else 4, overflow = TextOverflow.Ellipsis)
-            if (fraction != null && state?.unit == null && error == null) {
+            if (fraction != null && state?.unit == null && state?.attachmentOnly != true && error == null) {
                 EtaProgressTrack(fraction, Modifier.fillMaxWidth().height(4.dp))
             }
         }

@@ -7,7 +7,9 @@
     <string name="doc_unsafe">这个文件无法安全打开，请重新导出</string>
     <string name="doc_range">请确认页码、工作表名和单元格范围</string>
     <string name="doc_unavailable">文件不可用，请重新选择</string>
-    <string name="doc_vision">这一页没有可读文字，请换能看图的模型</string>
+    <string name="doc_vision">这页没有文字层。可以粘贴识别出的文字、切换看图模型，或只发文件。</string>
+    <string name="doc_attached">已附上 · 无预览</string>
+    <string name="doc_switch_vision">扫描件 · 点此换用 %1$s 看图</string>
     <string name="doc_source">原文</string>
     <string name="doc_previous">上一页</string>
     <string name="doc_next">下一页</string>

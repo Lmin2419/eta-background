@@ -55,6 +55,22 @@ internal class AgentFileReferenceGateway(
         },
     )
 
+    /** Resolve only originals exposed by system storage providers. Never treat a
+     * provider's arbitrary _data column, or a newly imported copy, as the original. */
+    fun sharedOriginal(uri: Uri): AgentFileReference? {
+        if (uri.scheme != "content" || uri.authority !in setOf(EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY,
+                MEDIA_DOCUMENTS_AUTHORITY, "com.android.providers.downloads.documents", "media")) return null
+        val id = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+        val path = id?.let { mapPrimaryStorageDocument(uri.authority, it) } ?: resolveDocumentPath(uri) ?: return null
+        if (!isSharedFile(path)) return null
+        val resolved = resolveAbsolutePath(path, AgentFileReferenceKind.File) as? Resolution.Success ?: return null
+        return resolved.reference.takeIf { isSharedFile(it.absolutePath) }
+    }
+
+    private fun isSharedFile(path: String) = (path.startsWith("$SHARED_STORAGE_ROOT/") ||
+        path.startsWith("/sdcard/") || REMOVABLE.matches(path)) &&
+        !path.hasUnsupportedControlCharacter() && path.split('/').none { it == ".." || it == "." }
+
     fun resolveDocumentUri(
         uri: Uri,
         expectedKind: AgentFileReferenceKind,
@@ -187,6 +203,7 @@ internal class AgentFileReferenceGateway(
         const val EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY = "com.android.externalstorage.documents"
         const val SHARED_STORAGE_ROOT = "/storage/emulated/0"
 
+        private val REMOVABLE = Regex("/storage/[a-fA-F0-9]{4}-[a-fA-F0-9]{4}/.+")
         private const val MEDIA_DOCUMENTS_AUTHORITY = "com.android.providers.media.documents"
 
         private data class DocumentMetadata(

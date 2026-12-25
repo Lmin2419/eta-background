@@ -1992,8 +1992,7 @@ internal class AgentAppState(
             }
         }
         val fileReferences = pendingFileReferences.map { it.reference }
-        val hasVision = providers.enabledModel(homeState.effectiveModelId)?.model?.isKnownTextOnly != true
-        DocumentIntake.blockReason(fileReferences, hasVision)?.let { reason ->
+        DocumentIntake.blockReason(fileReferences)?.let { reason ->
             updateCurrentConversation(homeState.copy(input = prompt, inputSyncVersion = homeState.inputSyncVersion + 1), updateTimestamp = false)
             io.github.mangi.eta.ui.components.EtaToastCenter.show(appContext, appContext.getString(reason), Toast.LENGTH_SHORT)
             return
@@ -2101,7 +2100,8 @@ internal class AgentAppState(
         }
         scope.launch(Dispatchers.IO) {
             val extra = prepareDocumentInput(appContext, targetConversationId, steerPrompt,
-                item.pendingFileReferences.map { it.reference }, vision = false, precedingImages = 0)
+                item.pendingFileReferences.map { it.reference }, vision = false, precedingImages = 0,
+                terminalEnabled = attachmentTerminalEnabled())
             val outcome = AgentRuntimeClient(appContext, AndroidAgentLogger).steerRun(activeRunId, extra.prompt)
             withContext(Dispatchers.Main) {
                 val current = conversationsById[targetConversationId] ?: return@withContext
@@ -2702,7 +2702,7 @@ internal class AgentAppState(
                 return@launch
             }
             val documents = prepareDocumentInput(appContext, conversationId, prompt, selectedFiles,
-                config.supportsImageInput, precedingImages = images.size)
+                config.supportsImageInput, precedingImages = images.size, terminalEnabled = attachmentTerminalEnabled())
             val modelImages = images.map { p ->
                 AgentModelClient.ModelImage(
                     reference = p.uri,
@@ -2883,12 +2883,18 @@ internal class AgentAppState(
         updateCurrentConversation(homeState.copy(pendingImages = homeState.pendingImages.filterNot { it.id == id }))
     }
 
+    private fun attachmentTerminalEnabled() = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS) &&
+        Prefs.isToolEnabled("terminal")
+
     fun attachFiles(uris: List<String>) {
         if (uris.isEmpty()) return
         val ownerVersion = fileAttachmentOwnerVersion
         scope.launch(Dispatchers.IO) {
+            val gateway = AgentFileReferenceGateway(appContext, AndroidAgentLogger)
             for (raw in uris.distinct()) {
-                val failure = DocumentIntake.select(appContext, raw.toUri()) { reference ->
+                val uri = raw.toUri()
+                val original = if (attachmentTerminalEnabled()) gateway.sharedOriginal(uri) else null
+                val failure = DocumentIntake.select(appContext, uri, original) { reference ->
                     withContext(Dispatchers.Main) {
                         if (ownerVersion != fileAttachmentOwnerVersion) return@withContext false
                         val pending = PendingFileReferenceUi(id = "file-${UUID.randomUUID()}", reference = reference)

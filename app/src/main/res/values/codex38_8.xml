@@ -7,7 +7,9 @@
     <string name="doc_unsafe">This file cannot be opened safely. Export a new copy.</string>
     <string name="doc_range">Choose an existing page, sheet or cell</string>
     <string name="doc_unavailable">Select this file again to restore access</string>
-    <string name="doc_vision">This page needs a model that accepts images</string>
+    <string name="doc_vision">No text on this page. Paste recognized text, switch to a vision model, or send the file without an image.</string>
+    <string name="doc_attached">Attached · no preview</string>
+    <string name="doc_switch_vision">Scanned page · Use %1$s to read the image</string>
     <string name="doc_source">Source</string>
     <string name="doc_previous">Previous</string>
     <string name="doc_next">Next</string>

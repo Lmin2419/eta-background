@@ -26,8 +26,8 @@ internal object DocumentShelf {
     fun allocate(label: String): AgentFileReference {
         val clean = label.substringAfterLast('/').substringAfterLast('\\').filterNot { it.isISOControl() }.trim().take(240)
         val ext = clean.substringAfterLast('.', "").lowercase()
-        if (!Regex("[a-z0-9]{1,12}").matches(ext)) reject(DocumentFailure.Unsupported)
-        return AgentFileReference(clean, "$PREFIX${UUID.randomUUID()}.$ext", AgentFileReferenceKind.File)
+        val suffix = ext.takeIf { Regex("[a-z0-9]{1,12}").matches(it) } ?: "bin"
+        return AgentFileReference(clean.ifBlank { "file.bin" }, "$PREFIX${UUID.randomUUID()}.$suffix", AgentFileReferenceKind.File)
     }
 
     fun copy(context: Context, ref: AgentFileReference, input: InputStream, size: Long?, progress: ReadingProgress = { _, _ -> }) {
@@ -61,6 +61,25 @@ internal object DocumentShelf {
     fun snapshot(context: Context, path: String): File =
         file(context, path).takeIf { it.isFile } ?: reject(DocumentFailure.Unavailable)
 
+    // Local provenance is separate from model-authored text. The owner check must
+    // precede every lookup, even when the draft is restored in another conversation.
+    private fun source(target: File) = File(target.parentFile, target.name + ".source")
+
+    fun rememberSource(context: Context, ref: AgentFileReference, sourcePath: String) {
+        val target = snapshot(context, ref.absolutePath)
+        val local = source(target)
+        if (!owner(target).exists() && local.createNewFile()) local.writeText(sourcePath)
+    }
+
+    fun original(context: Context, path: String, conversationId: String): String? {
+        if (!owns(context, path, conversationId)) return null
+        val target = file(context, path)
+        val local = source(target)
+        if (local.canonicalFile != File(target.canonicalFile.parentFile, local.name) ||
+            !local.isFile || local.length() !in 1..4096) return null
+        return local.readText().takeIf { it.startsWith('/') && it.none(Char::isISOControl) }
+    }
+
     private fun owner(target: File) = File(target.parentFile, target.name + ".owner")
 
     @Synchronized
@@ -86,6 +105,9 @@ internal object DocumentShelf {
     fun discardDraft(context: Context, ref: AgentFileReference) {
         if (alias(ref.absolutePath) == null) return
         val target = file(context, ref.absolutePath)
-        if (!owner(target).exists()) target.delete()
+        if (!owner(target).exists()) {
+            source(target).delete()
+            target.delete()
+        }
     }
 }

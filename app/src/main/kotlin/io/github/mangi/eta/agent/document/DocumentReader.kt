@@ -74,6 +74,11 @@ internal object DocumentReader {
         "scala", "dart", "gradle", "lua", "r", "bat", "ps1", "zsh", "m", "mm", "ipynb", "srt", "vtt",
     )
 
+    fun supports(ext: String): Boolean = ext in textFormats || when (ext) {
+        "pdf", "docx", "xlsx", "pptx", "csv", "tsv", "png", "jpg", "jpeg", "webp" -> true
+        else -> false
+    }
+
     fun read(
         file: File,
         selection: DocumentSelection = DocumentSelection(),
