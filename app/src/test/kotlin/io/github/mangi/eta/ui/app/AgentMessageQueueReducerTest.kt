@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.app
 
 import io.github.mangi.eta.agent.model.AgentFileReference
 import io.github.mangi.eta.agent.model.AgentFileReferenceKind
+import io.github.mangi.eta.ui.app.composer.ReferenceTokens
 import io.github.mangi.eta.ui.model.AgentChatUiState
 import io.github.mangi.eta.ui.model.PendingFileReferenceUi
 import io.github.mangi.eta.ui.model.PendingImageUi
@@ -178,6 +179,22 @@ class AgentMessageQueueReducerTest {
         assertEquals("", enqueuedHead.input)
         assertEquals(listOf("q-3", "q-2", "q-1"), enqueuedHead.queuedMessages.map { it.id })
         assertFalse(enqueuedHead.queuedMessages.first().immediateInterrupt)
+    }
+
+    @Test fun recallMergesBothReferenceRangesAtTheActualTrimmedOffset() {
+        val current = "原稿@conv-1234  "
+        val content = "看下＠conv-4321"
+        val draft = ReferenceTokens.withTypedIds(current, emptyList(), emptyList(), null)
+        val queued = ReferenceTokens.withTypedIds(content, emptyList(), emptyList(), null)
+        val item = QueuedMessageUi("ref-1", content, references = queued)
+        val state = AgentMessageQueueReducer.enqueue(baseState(true).copy(draftReferences = draft), item)
+        assertTrue(state.draftReferences.isEmpty())
+        val result = AgentMessageQueueReducer.recallToDraft(state.copy(draftReferences = draft), current, item.id)!!
+        assertEquals(current.trimEnd() + "\n" + content, result.input)
+        assertEquals(2, result.draftReferences.size)
+        assertEquals((draft + queued).map { it.payload }, result.draftReferences.map { it.payload })
+        result.draftReferences.forEach { token -> assertEquals(token.displayText, result.input.substring(token.start, token.end)) }
+        assertTrue(result.queuedMessages.isEmpty())
     }
 
     private fun baseState(

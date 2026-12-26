@@ -83,6 +83,7 @@ internal object ComposerSubmissionResolver {
         pendingFileReferences: List<PendingFileReferenceUi>,
         conversationsById: Map<String, ConversationSummaryUi> = emptyMap(),
         currentConversationId: String? = null,
+        parseTypedIds: Boolean = true,
     ): ComposerResolvedSubmission {
         val reconciled = ComposerInlineTokenTracker.reconcile(inlineTokens, rawText)
         val skills = mutableListOf<AgentExplicitSkillInvocation>()
@@ -147,8 +148,10 @@ internal object ComposerSubmissionResolver {
         val strippedRequest = stripRanges(rawText, leadingSkillRanges).trim()
         // 兼容直接粘贴 `@session:<id>` 或 `@<真实会话ID>`（无需点选补全菜单），自动补入跨会话引用交给 Runtime 从 Room 实读完整历史；
         // 排除自引用并按 `canonicalKey` 去重，单条消息最多保留 3 个不同会话引用。
-        extractDirectSessionReferences(strippedRequest, conversationsById, normalizedSelfId)
-            .forEach { contextRefs += it }
+        if (parseTypedIds) {
+            extractDirectSessionReferences(strippedRequest, conversationsById, normalizedSelfId)
+                .forEach { contextRefs += it }
+        }
         val mergedFiles = (pendingFileReferences.map { it.reference } + inlineFiles)
             .distinctBy { it.absolutePath }
         val normalizedRefs = capConversationReferences(
@@ -406,10 +409,11 @@ internal object ComposerSubmissionResolver {
         return sb.toString()
     }
 
-    private fun extractDirectSessionReferences(
+    internal fun extractDirectSessionReferences(
         text: String,
         conversationsById: Map<String, ConversationSummaryUi>,
         selfConversationId: String?,
+        onFound: (Int, Int, AgentContextReference.ConversationSummary) -> Unit = { _, _, _ -> },
     ): List<AgentContextReference.ConversationSummary> {
         if (text.isEmpty() || ('@' !in text && '＠' !in text)) return emptyList()
         val found = mutableListOf<Pair<Int, AgentContextReference.ConversationSummary>>()
@@ -431,7 +435,7 @@ internal object ComposerSubmissionResolver {
                     conversationId = rawId,
                     title = known?.title.orEmpty(),
                     summary = "",
-                )
+                ).also { onFound(start, end, it) }
             }
         }
 

@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.composer.ReferenceEditor
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicText
@@ -91,6 +92,7 @@ internal class DraftTrip(
 }
 
 internal class DraftPlace(val state: TextFieldState) {
+    var references by mutableStateOf<ReferenceEditor?>(null)
     var bounds by mutableStateOf(Rect.Zero)
     var card by mutableStateOf(Rect.Zero)
     /** What the scrolling page leaves visible of [bounds]. */
@@ -279,7 +281,9 @@ private fun DraftLayer(relay: HomeDraftRelay, root: State<Offset>, home: Boolean
         }
         BasicTextField(
             state = place.state,
-            modifier = Modifier.layout { measurable, constraints ->
+            inputTransformation = place.references?.input,
+            outputTransformation = place.references?.output,
+            modifier = (place.references?.semantics ?: Modifier).layout { measurable, constraints ->
                 val width = measured.coerceIn(1, constraints.maxWidth)
                 val field = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = 0))
                 layout(constraints.maxWidth, constraints.maxHeight) { if (measured > 0) field.place(0, 0) }

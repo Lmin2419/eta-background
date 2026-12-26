@@ -1,3 +1,15 @@
 <resources>
     <string name="copy_conversation_id">Copy conversation ID</string>
+    <string name="ref42_header">References</string>
+    <string name="ref42_file">File</string>
+    <string name="ref42_chat">Conversation</string>
+    <string name="ref42_memory">Memory</string>
+    <string name="ref42_mcp">MCP</string>
+    <string name="ref42_more">More</string>
+    <string name="ref42_limit">Up to 16 references, including 3 conversations.</string>
+    <string name="ref42_missing">This reference is unavailable. Remove it and send again.</string>
+    <string name="ref42_remove">Remove %1$s</string>
+    <string name="ref42_deleted">Deleted</string>
+    <string name="ref42_announce">Reference, %1$s, %2$s</string>
+    <string name="ref42_deferred">This message has references. It will go first when the current reply finishes.</string>
 </resources>

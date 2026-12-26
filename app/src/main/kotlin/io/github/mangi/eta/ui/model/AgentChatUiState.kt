@@ -26,6 +26,7 @@ internal data class AgentChatUiState(
     val pendingFileReferences: List<PendingFileReferenceUi> = emptyList(),
     val queuedMessages: List<QueuedMessageUi> = emptyList(),
     val inputSyncVersion: Int = 0,
+    val draftReferences: List<ComposerInlineToken> = emptyList(),
     val focusInputOnSync: Boolean = true,
     val appliedRuntimeRunIds: List<String> = emptyList(),
     val messageEdit: MessageEditUiState? = null,
@@ -66,6 +67,7 @@ data class UserMessageUi(
     val content: String,
     val images: List<String> = emptyList(),
     val isEdited: Boolean = false,
+    val references: List<ComposerInlineToken> = emptyList(),
 ) : AgentChatMessageUi
 
 @Immutable
@@ -323,6 +325,7 @@ internal data class QueuedMessageUi(
     val pendingImages: List<PendingImageUi> = emptyList(),
     val pendingFileReferences: List<PendingFileReferenceUi> = emptyList(),
     val immediateInterrupt: Boolean = false,
+    val references: List<ComposerInlineToken> = emptyList(),
 )
 
 @Immutable
@@ -333,6 +336,7 @@ data class MessageEditUiState(
     val previousFileReferences: List<PendingFileReferenceUi>,
     val hasLaterTurns: Boolean,
     val preserveFollowingMessages: Boolean = false,
+    val previousReferences: List<ComposerInlineToken> = emptyList(),
 )
 
 /** 角色对话在界面上的身份投影；普通对话返回 null。 */

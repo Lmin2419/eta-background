@@ -17,6 +17,7 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +30,8 @@ import io.github.mangi.eta.ui.theme.EtaTheme
 import top.yukonga.miuix.kmp.basic.Text
 
 internal enum class ChatCommandKind(val label: Int) {
-    Task(R.string.command_task), Skill(R.string.command_skill), Character(R.string.command_character)
+    Task(R.string.command_task), Skill(R.string.command_skill), Character(R.string.command_character),
+    File(R.string.ref42_file), Conversation(R.string.ref42_chat), Memory(R.string.ref42_memory), Mcp(R.string.ref42_mcp)
 }
 
 internal data class ChatCommand(val kind: ChatCommandKind, val id: String, val name: String, val draft: String = "") {
@@ -83,6 +85,7 @@ internal fun matchingCommands(entries: List<ChatCommand>, query: String): List<C
 internal class ChatCommandMenu(
     val items: List<ChatCommand>, val active: Int, val highlight: (Int) -> Unit,
     val choose: (ChatCommand) -> Unit, val dismiss: () -> Unit,
+    val references: Boolean = false, val atLimit: Boolean = false,
 ) {
     fun handle(event: KeyEvent, composing: Boolean): Boolean {
         if (composing || event.type != KeyEventType.KeyDown || event.isCtrlPressed ||
@@ -126,6 +129,7 @@ internal fun rememberChatCommandMenu(field: TextFieldState, source: ChatCommandS
             ChatCommandKind.Task -> field.setTextAndPlaceCursorAtEnd(item.draft)
             ChatCommandKind.Skill -> field.setTextAndPlaceCursorAtEnd(resources.getString(R.string.command_skill_draft, item.name))
             ChatCommandKind.Character -> source.openCharacter(item.id)
+            else -> Unit
         }
         dismissedQuery = commandQuery(field.text)
     }, { dismissedQuery = filter })
@@ -133,6 +137,7 @@ internal fun rememberChatCommandMenu(field: TextFieldState, source: ChatCommandS
 
 @Composable
 internal fun ChatCommandPanel(menu: ChatCommandMenu) {
+    val resources = LocalResources.current
     val colors = EtaTheme.colors
     val shape = EtaTheme.shapes.radiusLg
     val list = rememberLazyListState()
@@ -142,9 +147,13 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(shape)
-        .background(colors.surface).border(1.dp, colors.outline, shape).testTag("chat-command-panel")) {
+        .background(colors.surface).border(1.dp, colors.outline, shape).testTag(if (menu.references) "chat-reference-panel" else "chat-command-panel")) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.command_panel), modifier = Modifier.weight(1f),
+            Text(stringResource(when {
+                menu.atLimit -> R.string.ref42_limit
+                menu.references -> R.string.ref42_header
+                else -> R.string.command_panel
+            }), modifier = Modifier.weight(1f),
                 style = EtaTheme.type.subhead, color = colors.textSecondary)
             Box(Modifier.clickable(onClick = menu.dismiss).heightIn(min = 48.dp).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center) {
@@ -162,7 +171,13 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
                     val active = index == menu.active
                     Row(etaAnimateItem().fillMaxWidth().clip(EtaTheme.shapes.radiusMd)
                         .background(if (active) colors.surfaceSunken else colors.surface)
-                        .clickable { menu.choose(item) }.semantics { selected = active }
+                        .then(if (menu.references) Modifier.testTag("chat-reference-${item.kind.name.lowercase()}") else Modifier)
+                        .clickable { menu.choose(item) }.semantics {
+                            selected = active
+                            if (menu.references) contentDescription = resources.getString(
+                                R.string.ref42_announce, resources.getString(item.kind.label), item.name,
+                            )
+                        }
                         .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(item.name, modifier = Modifier.weight(1f), style = EtaTheme.type.body,

@@ -1,3 +1,15 @@
 <resources>
     <string name="copy_conversation_id">複製對話 ID</string>
+    <string name="ref42_header">引用</string>
+    <string name="ref42_file">檔案</string>
+    <string name="ref42_chat">對話</string>
+    <string name="ref42_memory">記憶</string>
+    <string name="ref42_mcp">MCP</string>
+    <string name="ref42_more">更多</string>
+    <string name="ref42_limit">最多引用 16 項，其中對話最多 3 個。</string>
+    <string name="ref42_missing">引用的內容已無法使用，請移除後再傳送。</string>
+    <string name="ref42_remove">移除 %1$s</string>
+    <string name="ref42_deleted">已刪除</string>
+    <string name="ref42_announce">引用，%1$s，%2$s</string>
+    <string name="ref42_deferred">含引用的訊息將在目前回答結束後優先傳送。</string>
 </resources>

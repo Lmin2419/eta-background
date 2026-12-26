@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.components.composer.rememberReferenceEditor
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import io.github.mangi.eta.ui.app.ContinueInterrupted37
 import io.github.mangi.eta.ui.app.ModelIssueCard37
 import io.github.mangi.eta.ui.app.RetryCountdown37
@@ -597,18 +601,25 @@ private fun UserMessageBubble(
 
 @Composable
 private fun InlineUserMessageEditor(editor: ChatInlineEditor, hasAttachments: Boolean) {
-    var text by rememberSaveable(editor.messageId) { mutableStateOf(editor.initialText) }
+    val field = rememberSaveable(editor.messageId, saver = TextFieldState.Saver) { TextFieldState(editor.initialText) }
+    val refs = rememberReferenceEditor(field, true, enabled = !editor.preserveFollowing)
+    val text = field.text.toString()
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(editor.messageId) { focus.requestFocus(); keyboard?.show() }
     Column {
-        EtaTextField(text, { text = it }, modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            minLines = 2, maxLines = 8, textStyle = EtaTheme.type.body,
+        refs?.menu?.let { ChatCommandPanel(it) }
+        BasicTextField(state = field, modifier = (refs?.semantics ?: Modifier).fillMaxWidth().focusRequester(focus),
+            inputTransformation = refs?.input, outputTransformation = refs?.output,
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 8),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(EtaTheme.colors.accent),
+            textStyle = EtaTheme.type.body.copy(color = EtaTheme.colors.textPrimary),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Default))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaButton(stringResource(R.string.action_cancel), editor.onCancel, size = EtaButtonSize.Small, kind = EtaButtonKind.Tonal)
             EtaButton(stringResource(if (editor.preserveFollowing) R.string.chat_save_message else R.string.eta_edit_resend),
-                { editor.onSubmit(text) }, enabled = text.isNotBlank() || hasAttachments, size = EtaButtonSize.Small)
+                { if (refs != null) refs.submit(text, editor.onSubmit) else editor.onSubmit(text) },
+                enabled = text.isNotBlank() || hasAttachments, size = EtaButtonSize.Small)
         }
     }
 }
