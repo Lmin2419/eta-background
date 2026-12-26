@@ -25,6 +25,14 @@
       "value": "Send message"
     },
     {
+      "name": "hig_settings_search",
+      "value": "Search Settings"
+    },
+    {
+      "name": "history_recent",
+      "value": "Recent"
+    },
+    {
       "name": "hub_bar_none",
       "value": "Hide"
     },
