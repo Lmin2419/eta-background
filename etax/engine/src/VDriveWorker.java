@@ -1602,6 +1602,16 @@ class VDriveWorker implements VDrive.Worker {
             // even if createVirtualDisplay itself failed, before a frame/session was registered.
             try { fr.close(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
             try { destroyIdleDisplay(); } catch (Throwable cleanup) { failure.addSuppressed(cleanup); }
+            // Android R's DisplayManagerService checks package ownership even for UID 0.
+            // Do not change identities or start the requested application on another display.
+            if (failure instanceof SecurityException && android.os.Build.VERSION.SDK_INT == 30
+                    && android.os.Process.myUid() == 0
+                    && "packageName must match the calling uid".equals(failure.getMessage())) {
+                log("event=root_display_package_denied");
+                return fail("ROOT_DISPLAY_PACKAGE_UNSUPPORTED",
+                        "安卓 11 要求创建后台屏的包名属于调用者，系统拒绝了 Root 请求。"
+                        + "请告知用户，不要自动重试或改用主屏。未使用 Root 时，用户可自行配对无线调试并开启免 Root 后台屏。");
+            }
             throw failure;
         }
     }
