@@ -62,6 +62,10 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  * （电脑上的任务可能一直在跑），这些都在「设置 → 电脑」里单独打开。
  */
 internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
     override val lifecycle: Lifecycle get() = lifecycleRegistry

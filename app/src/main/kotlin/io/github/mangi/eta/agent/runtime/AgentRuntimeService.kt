@@ -105,6 +105,10 @@ import io.github.mangi.eta.ui.theme.toMiuixColors
  * Hook 入口只发送请求和接收结果；模型调用、工具执行、运行状态浮窗都在本服务中完成。
  */
 internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)

@@ -54,6 +54,11 @@ import java.util.UUID
 
 /** Temporary task window opened by a notification, not a persistent overlay or a second card. */
 internal class TaskPreviewActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     private val owner = UUID.randomUUID().toString()
     private val io = Mutex()
     private val frameRequests = Channel<Unit>(Channel.CONFLATED)

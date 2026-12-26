@@ -103,6 +103,11 @@ class PowerBootWorker(app: Context, params: WorkerParameters) : Worker(app, para
 
 /** Explicit user review. Never open ADB, request root or apply a role from the notification. */
 class ReviewPowerActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         AlertDialog.Builder(this).setTitle(R.string.native_assistant_title)

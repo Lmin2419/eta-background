@@ -30,6 +30,10 @@ import kotlinx.coroutines.launch
  * 只由用户在权限页点按钮启动；10 分钟没配上自己结束。
  */
 class WirelessAdbService : Service() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var watchJob: Job? = null
     private var workJob: Job? = null

@@ -74,6 +74,11 @@ private object CardProcess {
 
 /** Non-exported activity in :artifact. No shared WebView, profile, app bridge or implicit URL handler. */
 internal class ArtifactWebActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     private var stopped by mutableStateOf(false)
     private var pendingUrl by mutableStateOf<String?>(null)
     private var web: WebView? = null

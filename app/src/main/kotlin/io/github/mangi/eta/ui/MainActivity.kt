@@ -35,6 +35,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     internal var chatKeyboardActions: Map<Int, Pair<String, () -> Unit>> = emptyMap()
     // Let the focused view (notably the terminal) process Escape first.
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {

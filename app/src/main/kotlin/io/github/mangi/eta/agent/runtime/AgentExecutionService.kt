@@ -66,6 +66,10 @@ internal data class TaskNotificationState(
 
 /** One execution service; each task owns one card, including its final state. */
 internal class AgentExecutionService : Service() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val stopQueue = ExecutionStopQueue { failure ->
         AndroidAgentLogger.warn("Execution task stop failed: type=${failure.safeLogType()}")
     }
