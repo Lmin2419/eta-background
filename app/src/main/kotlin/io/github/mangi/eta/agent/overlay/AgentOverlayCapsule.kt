@@ -211,6 +211,7 @@ internal fun AgentOverlayCapsule(
         selectedTaskId, state)
     val dim = animateFloatAsState(if (stale) 1f else 0f, motion.calm(), label = "capsule_quiet")
     val attention = visualStatus == TaskVisualStatus.Attention
+    val openChat = island?.covered == false && state.status == AgentOverlayStatus.ContinuationUnavailable
     val haptic = LocalHapticFeedback.current
     var previous by remember(selectedTaskId) { mutableStateOf(visualStatus) }
     LaunchedEffect(visualStatus, selectedTaskId) {
@@ -231,7 +232,7 @@ internal fun AgentOverlayCapsule(
     val trailing = key(selectedTaskId) { heldUnless(!completed, copy.trailing) }
     val plan = state.plan?.takeIf { state.phase == AgentOverlayPhase.RUNNING && it.total > 0 }
     val title = tasks.firstOrNull { it.id == selectedTaskId }?.title
-    val spoken = if (plan != null && !(attention && island?.covered == false))
+    val spoken = if (plan != null && !openChat)
         stringResource(R.string.task_plan_step, plan.current, plan.total, plan.text) else copy.text
     val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
 
@@ -326,12 +327,15 @@ internal fun AgentOverlayCapsule(
                         CapsulePage.Main -> {
                             key(selectedTaskId) { ThoughtLine(thought, secondary) }
                             Row(Modifier.revealLastActions().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED) {
+                                if (!openChat && (phase == AgentOverlayPhase.RUNNING || phase == AgentOverlayPhase.PAUSED)) {
                                     val pause = phase == AgentOverlayPhase.RUNNING
                                     CapsuleAction(if (pause) R.string.overlay_pause else R.string.overlay_resume,
                                         Modifier.weight(1f), onClick = if (pause) onPause else onResume)
                                 }
-                                CapsuleAction(R.string.overlay_supplement_short, Modifier.weight(1f), primary = true) {
+                                // 这个入口已经拒绝过补充，再点同一个按钮只会绕回来。
+                                if (openChat) CapsuleAction(R.string.overlay_open_conversation, Modifier.weight(1f),
+                                    primary = true, onClick = onOpenConversation)
+                                else CapsuleAction(R.string.overlay_supplement_short, Modifier.weight(1f), primary = true) {
                                     setSupplementMode(true)
                                 }
                             }
@@ -392,7 +396,7 @@ internal fun AgentOverlayCapsule(
         val words = remember(state, tasks.size, title, resources) { state.islandCopy(resources, tasks.size, title) }
         val view = LocalView.current
         val tail = key(selectedTaskId) { heldUnless(!completed, words.tail) }
-        val heading = if (attention && !island.covered) stringResource(R.string.island_open_chat_to_continue) else main
+        val heading = if (openChat) stringResource(R.string.island_open_chat_to_continue) else main
         TaskIsland(island, words.copy(tail = tail, title = heading, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { maxOf(clearance, .22f * dim.value) }, busy = visualStatus == TaskVisualStatus.Running && !yielded && !stale, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,

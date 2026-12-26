@@ -145,6 +145,7 @@ class TaskIslandTest {
     private val open = mutableStateOf(false)
     /** 从卡片里发出去的话。 */
     private val sent = mutableListOf<String>()
+    private var openedChat = 0
     private val fullscreen = mutableStateOf(false)
     private val tasks = listOf(OverlayTaskItem("a", "帮我点一杯冰拿铁送到公司"))
 
@@ -162,6 +163,7 @@ class TaskIslandTest {
         content.value = {
             AgentOverlayCapsule(state.value, open.value, false, { if (!open.value) frame.open(); open.value = !open.value },
                 { if (!open.value) frame.settled() }, {}, {}, {}, {}, { sent += it }, tasks = tasks, selectedTaskId = "a",
+                onOpenConversation = { openedChat++ },
                 onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandPress = { if (!plan.covered) frame.prime() }, onIslandTouchable = { touch.value = it }, onCalibrate = {},
                 fullscreen = fullscreen.value, onTucked = { hidden -> if (hidden) open.value = false; frame.tuck(hidden) })
         }
@@ -403,6 +405,9 @@ class TaskIslandTest {
         walk(TASK_CAPSULE_TAG, "attention-open", 60, listOf(60))
         assertTrue("点开就看到处理办法", open.value && panel.nodes().any { n -> n.layoutInfo.isPlaced &&
             n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == "请打开对话补充内容" } })
+        panel.click(panel.nodes().first { n -> n.layoutInfo.isPlaced &&
+            n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("打开会话") })
+        assertEquals("从卡片直接打开对话", 1, openedChat)
     }
 
     /** 2026-12-22 用户要求：应用全屏时收起来。缩回摄像头里、窗口只剩一像素、不接触摸；退出全屏再长出来，不重说那句话。 */
