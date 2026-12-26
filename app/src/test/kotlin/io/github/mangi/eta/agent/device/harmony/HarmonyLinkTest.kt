@@ -37,6 +37,7 @@ class HarmonyLinkTest {
         HarmonyLink.keyForTest = KEY
         HarmonyLink.findPort = { phone?.let { HdcEndpoint("127.0.0.1", it.port) } }
         HarmonyLink.desktop = { null }
+        HarmonyLink.outsideHosts = { emptyList() }
     }
 
     @After fun tearDown() {
@@ -271,6 +272,65 @@ class HarmonyLinkTest {
         }
         // 电脑整个连不上。
         assertEquals(HarmonyLink.Problem.DESKTOP_OFFLINE, connect().problem)
+    }
+
+    /**
+     * 用户在卓易通里填的是无线调试页上的 Wi-Fi 地址，连到的是容器自己；手机在 172.17.1.1（小白调试助手 v2.5.0 的说明）。
+     * 填的地址不通就换手机真正的地址，不用用户自己知道，也不用电脑。
+     */
+    @Test fun insideTheContainerThePhoneIsAtItsOwnAddress() {
+        assertEquals("172.17.1.1", HdcDiscovery.outsideHosts(context).first())
+        HarmonyLink.findPort = { null }
+        HarmonyLink.ownHosts = { listOf("127.0.0.3") }
+        HarmonyLink.nobodyListens = { true }
+        HarmonyLink.outsideHosts = { listOf("127.0.0.1") }
+        HarmonyLink.desktop = { error("不该去找电脑") }
+        phone = FakeHdcd(execute = ::answer)
+        val linked = connect("127.0.0.3:${phone!!.port}")
+        assertEquals(linked.toString(), HarmonyLink.Phase.READY, linked.phase)
+        assertFalse(linked.viaDesktop)
+        assertEquals("下次直接用通了的地址", "127.0.0.1:${phone!!.port}", Prefs.harmonyLinkEndpoint())
+    }
+
+    /** 手机那一侧直接拒绝是端口不对；哪边都没人理才是被隔开了。 */
+    @Test fun aWrongPortIsNotCalledIsolation() {
+        HarmonyLink.findPort = { null }
+        HarmonyLink.ownHosts = { listOf("127.0.0.3") }
+        HarmonyLink.nobodyListens = { true }
+        HarmonyLink.desktop = { null }
+        HarmonyLink.outsideHosts = { listOf("127.0.0.4") }
+        val wrong = connect("127.0.0.3:$STALE_PORT")
+        assertEquals(HarmonyLink.Problem.REFUSED, wrong.problem)
+        assertEquals("试过哪些要写出来", "127.0.0.3:$STALE_PORT · 127.0.0.4:$STALE_PORT", wrong.detail)
+        HarmonyLink.outsideHosts = { emptyList() }
+        assertEquals(HarmonyLink.Problem.ISOLATED, connect("127.0.0.3:$STALE_PORT").problem)
+    }
+
+    /** 真插件对真客户端：两边各自拿假对象测过，还要确认对得上。 */
+    @Test fun theRealPluginCarriesTheRealClient() {
+        val plugin = java.io.File("../dsh-bridge/lib/server.js").canonicalFile
+        val node = runCatching { ProcessBuilder("node", "--version").start().waitFor() == 0 }.getOrDefault(false)
+        org.junit.Assume.assumeTrue("这台机器没有 node", node && plugin.isFile)
+        phone = FakeHdcd(execute = ::answer)
+        val script = """
+            import { startServer } from '${plugin.toURI()}'
+            import { HdcRelay } from '${plugin.resolveSibling("hdc-relay.js").toURI()}'
+            const logger = { info() {}, warn(text) { console.error(text) }, error(text) { console.error(text) } }
+            const hdcRelay = new HdcRelay({ logger, allow: () => ({ host: '127.0.0.1', port: ${phone!!.port} }) })
+            const server = await startServer({ bridge: {}, token: 'test-token-0123456789abcdef', host: '127.0.0.1', port: 0, logger, hdcRelay })
+            console.log(server.port)
+        """.trimIndent()
+        val process = ProcessBuilder("node", "--input-type=module", "-e", script).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        try {
+            val port = process.inputStream.bufferedReader().readLine().trim().toInt()
+            HarmonyLink.findPort = { null }
+            HarmonyLink.ownHosts = { listOf(OWN) }
+            HarmonyLink.desktop = { io.github.mangi.eta.agent.remote.DesktopBridgeConfig("http://127.0.0.1:$port", "test-token-0123456789abcdef") }
+            val linked = connect()
+            assertEquals(linked.toString(), HarmonyLink.Phase.READY, linked.phase)
+            assertTrue(linked.viaDesktop && linked.checks.all { it.ok })
+            assertEquals("$OWN:${phone!!.port}", Prefs.harmonyLinkEndpoint())
+        } finally { process.destroy() }
     }
 
     @Test fun thePhoneSystemCanBeChosenByHand() {

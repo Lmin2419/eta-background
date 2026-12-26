@@ -69,6 +69,10 @@ internal object HarmonyLink {
     @Volatile internal var desktop: (Context) -> DesktopBridgeConfig? = ::savedDesktop
     @androidx.annotation.VisibleForTesting
     @Volatile internal var ownHosts: () -> List<String> = HdcDiscovery::localHosts
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var outsideHosts: (Context) -> List<String> = HdcDiscovery::outsideHosts
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var nobodyListens: (Int) -> Boolean = HdcDiscovery::nobodyListens
 
     private fun savedDesktop(context: Context): DesktopBridgeConfig? =
         runCatching { DesktopBridgeConfigStore(context).load() }.getOrNull()?.takeIf { it.isComplete }
@@ -127,7 +131,7 @@ internal object HarmonyLink {
         connection = null
         val given = HdcEndpoint.parse(address)
         val key = keyForTest ?: HdcKey.loadOrCreate(context)
-        val direct = { openDirect(given, key, trustTimeoutMs) }
+        val direct = { openDirect(context, given, key, trustTimeoutMs) }
         val desktop = { openViaDesktop(context, given, key, trustTimeoutMs) }
         // 上次就是电脑转接的，先走那条；电脑这会儿不在再试直接连。
         val failures = ArrayList<Failure>()
@@ -143,32 +147,43 @@ internal object HarmonyLink {
     }
 
     /** 直接连。返回没连成的原因，连上了就是空的。 */
-    private fun openDirect(given: HdcEndpoint?, key: HdcKey, trustTimeoutMs: Int): List<Failure> {
-        val tried = LinkedHashSet<HdcEndpoint>()
-        var last: Failure? = null
-        fun spread(endpoint: HdcEndpoint) = if (endpoint.host.isNotEmpty()) listOf(endpoint) else ownHosts().map { HdcEndpoint(it, endpoint.port) }
+    private fun openDirect(context: Context, given: HdcEndpoint?, key: HdcKey, trustTimeoutMs: Int): List<Failure> {
+        val outside = outsideHosts(context)
+        val failures = LinkedHashMap<HdcEndpoint, Failure>()
+        // 无线调试页上写的是 Wi-Fi 地址，从卓易通里连它连到的是容器自己。所以填了完整地址，也要把这台手机的其他地址试一遍。
+        fun spread(endpoint: HdcEndpoint) = (listOf(endpoint.host) + ownHosts() + outside).filter { it.isNotEmpty() }.distinct().map { HdcEndpoint(it, endpoint.port) }
         // 手填的（或上次的）先试，不行再问手机现在开在哪个端口。
         for (candidates in sequenceOf({ given?.let(::spread).orEmpty() }, { findPort()?.let(::listOf).orEmpty() })) {
             for (endpoint in candidates()) {
-                if (!tried.add(endpoint)) continue
-                last = tryOnce(endpoint.toString(), viaDesktop = false, key, trustTimeoutMs) {
-                    DirectPipe(endpoint.host, endpoint.port, CONNECT_TIMEOUT_MS) to endpoint.toString()
+                if (endpoint in failures) continue
+                val timeout = if (endpoint.host in outside) OUTSIDE_TIMEOUT_MS else CONNECT_TIMEOUT_MS
+                val failure = tryOnce(endpoint.toString(), viaDesktop = false, key, trustTimeoutMs) {
+                    DirectPipe(endpoint.host, endpoint.port, timeout) to endpoint.toString()
                 } ?: return emptyList()
-                if (last.final) return listOf(last)
+                failures[endpoint] = failure
+                if (failure.final) return listOf(failure)
             }
         }
-        val failure = last ?: Failure(Problem.PORT_NOT_FOUND, "", "", viaDesktop = false)
-        // 端口没填错、只是走不通时把话说清楚：PANG 连到的是卓易通自己，不是手机。
-        val isolated = failure.problem == Problem.REFUSED && given != null && HdcDiscovery.nobodyListens(given.port)
-        return listOf(if (isolated) Failure(Problem.ISOLATED, "", failure.endpoint, viaDesktop = false) else failure)
+        if (failures.isEmpty()) return listOf(Failure(Problem.PORT_NOT_FOUND, "", "", viaDesktop = false))
+        // 有一处连上了又断，比「连不上」更说明问题。
+        failures.values.firstOrNull { it.problem == Problem.FAILED }?.let { return listOf(it) }
+        val shown = failures.entries.first()
+        // 手机那一侧直接拒绝：走得通，是端口不对。没有一个地址走得通、这边又没人在听：PANG 被隔开了。
+        val refusedOutside = failures.any { (endpoint, failure) -> endpoint.host in outside && failure.problem == Problem.REFUSED }
+        val problem = when {
+            refusedOutside -> Problem.REFUSED
+            shown.value.problem == Problem.REFUSED && nobodyListens(shown.key.port) -> Problem.ISOLATED
+            else -> shown.value.problem
+        }
+        return listOf(Failure(problem, failures.keys.joinToString(" · "), shown.value.endpoint, viaDesktop = false))
     }
 
     /** 请电脑转接。没配过电脑时什么都不做。 */
     private fun openViaDesktop(context: Context, given: HdcEndpoint?, key: HdcKey, trustTimeoutMs: Int): List<Failure> {
         val config = desktop(context) ?: return emptyList()
         val url = config.webSocketUrl?.let { it.removeSuffix("/v1/ws") + "/v1/hdc" } ?: return emptyList()
-        // 电脑要的是手机在 Wi-Fi 里的地址；没填就用 PANG 自己看到的，卓易通里两者一样。
-        val host = given?.host?.takeIf { it.isNotEmpty() && !it.startsWith("127.") } ?: ownHosts().firstOrNull { !it.startsWith("127.") }
+        // 电脑要的是手机在 Wi-Fi 里的地址；没填、或者上次连的是只有卓易通里才认得的地址，就用 PANG 自己看到的，卓易通里两者一样。
+        val host = given?.host?.takeIf { it.isNotEmpty() && !it.startsWith("127.") && it !in outsideHosts(context) } ?: ownHosts().firstOrNull { !it.startsWith("127.") }
             ?: return listOf(Failure(Problem.PORT_NOT_FOUND, "", "", viaDesktop = true))
         val http = AgentHttpClient.client.newBuilder().pinnedTo(config.pin).build()
         val failures = ArrayList<Failure>()
@@ -252,6 +267,7 @@ internal object HarmonyLink {
         val now = mutableState.value
         return JSONObject().put("paired", paired(context)).put("connected", connection?.usable == true)
             .put("phase", now.phase.name).put("problem", now.problem?.name ?: JSONObject.NULL).put("detail", now.detail).put("viaDesktop", now.viaDesktop)
+            .put("ownHosts", JSONArray(ownHosts())).put("outsideHosts", JSONArray(outsideHosts(context)))
             .put("checks", JSONArray(now.checks.map { JSONObject().put("id", it.id).put("ok", it.ok).put("detail", it.detail) }))
     }
 
@@ -262,9 +278,13 @@ internal object HarmonyLink {
         findPort = { HdcDiscovery.find() }
         desktop = ::savedDesktop
         ownHosts = HdcDiscovery::localHosts
+        outsideHosts = HdcDiscovery::outsideHosts
+        nobodyListens = HdcDiscovery::nobodyListens
     }
 
     private const val CONNECT_TIMEOUT_MS = 2_500
+    /** 猜的地址不等太久：路由器一般马上拒绝，不理人的也别让用户干等。 */
+    private const val OUTSIDE_TIMEOUT_MS = 1_200
     private const val TRUST_BY_HAND_MS = 60_000
     private const val TRUST_IN_TASK_MS = 20_000
     private const val PROBE_TIMEOUT_MS = 2_500

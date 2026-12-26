@@ -26,7 +26,7 @@
   <string name="harmony_check_failed">Doesn\'t work</string>
   <string name="harmony_link_working_desktop">Connecting through your computer…</string>
   <string name="harmony_link_via_desktop">Connected through your computer. Keep it on and on the same Wi-Fi</string>
-  <string name="harmony_link_problem_isolated">The port is right. This Android container keeps apps on a separate network, so PANG can\'t reach the phone\'s own port and needs your computer to pass it on. Update the PANG plugin for DSH on the computer to 1.1.3, put it on the same Wi-Fi as the phone, connect it in Settings › Computer, then tap Connect again</string>
+  <string name="harmony_link_problem_isolated">PANG couldn\'t reach this phone\'s own port from inside the Android container. Check that the port matches the one shown on the Wireless debugging page. If it does, let your computer pass the connection on: update the PANG plugin for DSH there to 1.1.3, put it on the same Wi-Fi as the phone, connect it in Settings › Computer, then tap Connect again</string>
   <string name="harmony_link_problem_desktop_offline">PANG needs your computer to pass the connection on, but can\'t reach the computer now. Open DSH on it, check that PANG shows it as connected, then tap Connect again</string>
   <string name="harmony_link_problem_desktop_old">The PANG plugin for DSH on your computer is too old. Update it to 1.1.3, restart DSH, then tap Connect again</string>
   <string name="harmony_link_problem_desktop_elsewhere">Your computer can\'t reach the phone either. Check that both are on the same Wi-Fi, wireless debugging is still on, and the port matches the one shown on the phone</string>
@@ -37,4 +37,5 @@
   <string name="onboarding_step_permissions_harmony_summary">Overlay, notifications, and the rest. Turn them on one by one on the permissions page.</string>
   <string name="onboarding_step_harmony_summary">Lets PANG see the HarmonyOS screen and tap and type for you.</string>
   <string name="onboarding_step_try_harmony_summary">Opens system settings and reads the phone model. It only looks and changes nothing.</string>
+  <string name="harmony_link_tried">Tried: %1$s</string>
 </resources>

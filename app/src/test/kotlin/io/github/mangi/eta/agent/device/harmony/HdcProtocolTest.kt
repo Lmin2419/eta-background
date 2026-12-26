@@ -64,18 +64,22 @@ class HdcProtocolTest {
     }
 
     @Test fun thePhoneTellsWhichPortItIsOn() {
-        DatagramSocket(InetSocketAddress("127.0.0.2", 0)).use { phone ->
-            val free = DatagramSocket(InetSocketAddress("127.0.0.1", 0)).use { it.localPort }
-            val asked = thread {
-                val packet = DatagramPacket(ByteArray(64), 64).also(phone::receive)
-                assertEquals("OHOS HDC", String(packet.data, 0, packet.length))
-                val answer = "OHOS HDC-43210".toByteArray()
-                phone.send(DatagramPacket(answer, answer.size, packet.address, packet.port))
+        fun answering(host: String, find: (askPort: Int, answerPort: Int) -> HdcEndpoint?): HdcEndpoint? =
+            DatagramSocket(InetSocketAddress(host, 0)).use { phone ->
+                val free = DatagramSocket(0).use { it.localPort }
+                val asked = thread {
+                    val packet = DatagramPacket(ByteArray(64), 64).also(phone::receive)
+                    assertEquals("OHOS HDC", String(packet.data, 0, packet.length))
+                    val answer = "OHOS HDC-43210".toByteArray()
+                    phone.send(DatagramPacket(answer, answer.size, packet.address, packet.port))
+                }
+                find(phone.localPort, free).also { asked.join() }
             }
-            assertEquals(HdcEndpoint("127.0.0.1", 43210), HdcDiscovery.find(3_000, askPort = phone.localPort, answerPort = free))
-            asked.join()
-        }
-        assertNull("没人回答就是没找到", HdcDiscovery.find(200, askPort = 9, answerPort = 0))
+        // 和手机共用网络。
+        assertEquals(HdcEndpoint("127.0.0.1", 43210), answering("127.0.0.2") { ask, answer -> HdcDiscovery.find(1_500, outside = "127.0.0.9", askPort = ask, answerPort = answer) })
+        // 在卓易通里：问的是容器外面的手机，连也连那个地址。
+        assertEquals(HdcEndpoint("127.0.0.5", 43210), answering("127.0.0.5") { ask, answer -> HdcDiscovery.find(1_500, outside = "127.0.0.5", askPort = ask, answerPort = answer) })
+        assertNull("没人回答就是没找到", HdcDiscovery.find(200, outside = "127.0.0.9", askPort = 9, answerPort = 0))
     }
 
     @Test fun successIsReadFromTheWordsNotJustTheExitCode() {

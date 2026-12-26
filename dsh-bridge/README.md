@@ -31,7 +31,7 @@ PANG ──wss──▶ 服务器 nginx(:8443, TLS) ──▶ frps ══隧道�
 **Windows**（在仓库目录执行）：
 
 ```powershell
-git clone https://github.com/Lmin2419/eta-background.git
+git clone -b claude/deepseek-mobile-sync-j54ub0 https://github.com/Lmin2419/eta-background.git
 powershell -ExecutionPolicy Bypass -File eta-background\deploy\desktop\install-plugin.ps1 -Start
 ```
 
@@ -49,10 +49,12 @@ powershell -ExecutionPolicy Bypass -File eta-background\deploy\desktop\install-p
 
 ### 更新插件
 
-插件以链接方式安装，更新只需拉取代码后重启桌面版：
+插件以链接方式安装，更新只需拉取代码后重启桌面版。新版插件目前只在开发分支上（默认分支 `main` 上还是 0.6.1，在那里 `git pull` 拿不到新版），所以写明分支：
 
 ```sh
-cd eta-background && git pull
+cd eta-background
+git fetch origin claude/deepseek-mobile-sync-j54ub0
+git checkout -B claude/deepseek-mobile-sync-j54ub0 FETCH_HEAD
 # 从托盘完全退出 DeepSeek Harness，再打开
 curl http://127.0.0.1:7788/v1/health   # version 应为新版本
 ```

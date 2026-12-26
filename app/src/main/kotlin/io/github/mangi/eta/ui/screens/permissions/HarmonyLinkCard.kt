@@ -124,6 +124,7 @@ internal fun harmonyProblemText(resources: Resources, problem: HarmonyLink.Probl
         HarmonyLink.Problem.DESKTOP_OLD -> R.string.harmony_link_problem_desktop_old
         HarmonyLink.Problem.DESKTOP_ELSEWHERE -> R.string.harmony_link_problem_desktop_elsewhere
     })
+    if (problem in setOf(HarmonyLink.Problem.ISOLATED, HarmonyLink.Problem.REFUSED) && detail.isNotBlank()) return "$text\n${resources.getString(R.string.harmony_link_tried, detail)}"
     // 这两种原因已经说全了，后面再跟一句英文只会添乱。
     return if (detail.isBlank() || problem == HarmonyLink.Problem.PORT_NOT_FOUND || problem == HarmonyLink.Problem.DESKTOP_OLD) text else "$text\n$detail"
 }

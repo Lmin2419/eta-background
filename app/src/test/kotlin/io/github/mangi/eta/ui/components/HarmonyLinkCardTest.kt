@@ -100,8 +100,9 @@ class HarmonyLinkCardTest {
         assertTrue(shown(R.string.harmony_link_title) && !shown(R.string.one_tap_title))
         assertTrue(HarmonyContainer.active(activity))
 
-        // 用户真机上的情形：端口没填错，PANG 却碰不到。要说清楚，并告诉他找电脑转接。
+        // 哪个地址都碰不到手机：要说清楚，并告诉他找电脑转接。
         HarmonyLink.desktop = { null }
+        HarmonyLink.outsideHosts = { emptyList() }
         HarmonyLink.connect(activity, "127.0.0.1:" + java.net.ServerSocket(0).use { it.localPort })
         waitFor("isolated") { shown(R.string.harmony_link_problem_isolated) }
         page.capture("phone-system-harmony")
