@@ -1,6 +1,6 @@
 """Deterministic five-way own-app preview planning/aggregation. No UI actions.
 
-Every root tests/ui/*.json scene is assigned exactly once. Only fixed same-run
+Every root tests/ui/*.json scene and explicitly registered own-line preview is assigned exactly once. Only fixed same-run
 artifacts are accepted, with exact source SHA, attempt, scene identity and hash.
 """
 import argparse
@@ -12,12 +12,96 @@ import shutil
 import sys
 
 SHARDS = 5
+LEGACY_SCENE_COUNT = 44
+LEGACY_SOURCE_SHA="926a07c48f4f6147489b3be64026ef10576a42b9"
+SCOPE_CATALOG=json.loads(Path(__file__).with_name("legacy-scene-scope.json").read_text(encoding="utf-8"))
 SAFE_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.json\Z")
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*\Z")
 
+LEGACY_PAGES = ("pages/FoundationPreview", "pages/PangLocalRolePreview", "pages/PangLocalMemoryPreview")
+# Only explicitly reviewed own-app preview wrappers; no production or device route.
+LINE_PAGES = {
+    "base": (), "shell": (), "chat": (), "model": ("pages/PangModelPickerPreview",), "data": (),
+    "media": ("pages/PangSelectedPngPreview",), "tasks": (), "tools": (),
+    "desktop": ("pages/PangDesktopUnconfiguredReferencePreview", "pages/PangDesktopGroupedReferencePreview"),
+    "library": ("pages/PangProjectHubPreview", "pages/PangMemoryOriginalLayoutPreview"),
+}
+
+def scope_for_ref(ref):
+    prefix="refs/heads/harmony/pang-41-"
+    if not isinstance(ref,str) or not ref.startswith("refs/"):
+        raise ValueError("invalid workflow ref")
+    if not ref.startswith(prefix): return "all"
+    line=ref[len(prefix):]
+    if line not in LINE_PAGES: raise ValueError("unknown Plan 41 line ref")
+    return "all" if line=="base" else line
+
+def fixed_root_catalog():
+    catalog=SCOPE_CATALOG
+    if catalog.get("source_sha")!=LEGACY_SOURCE_SHA: raise ValueError("legacy reference SHA differs")
+    old=catalog.get("legacy");new=catalog.get("approved_new_root")
+    if not isinstance(old,dict) or len(old)!=LEGACY_SCENE_COUNT or not isinstance(new,dict) or set(old)&set(new):
+        raise ValueError("legacy scene catalog incomplete or ambiguous")
+    for name,entry in list(old.items())+list(new.items()):
+        if not SAFE_FILE.fullmatch(name) or not isinstance(entry,dict): raise ValueError("invalid fixed root scene identity")
+        expected={"name","lines","original_sha256","accepted_sha256"} if name in old else {"name","lines"}
+        if set(entry)!=expected or not isinstance(entry["name"],str) or not SAFE_NAME.fullmatch(entry["name"]): raise ValueError("invalid fixed root scene entry")
+        lines=entry["lines"]
+        if not isinstance(lines,list) or not lines or any(not isinstance(line,str) or line not in LINE_PAGES for line in lines) or len(set(lines))!=len(lines):
+            raise ValueError("unknown or missing scene responsibility")
+        if name in old and any(not isinstance(entry[k],str) or not re.fullmatch(r"[0-9a-f]{64}",entry[k]) for k in ("original_sha256","accepted_sha256")):
+            raise ValueError("invalid legacy scene hash")
+    return old,new
+
+def registered_line_scenes(project):
+    root=Path(project)/"tests/pang"
+    if not root.exists(): return []
+    if root.is_symlink() or not root.is_dir(): raise ValueError("unsafe line root")
+    result=[]
+    for line in sorted(root.iterdir(),key=lambda p:p.name):
+        if not line.is_dir() or line.is_symlink(): raise ValueError("unsafe line entry")
+        manifest=line/"preview-manifest.json"
+        found=set(line.rglob("*.json"))-{manifest}
+        if not found and not manifest.exists(): continue
+        if line.name not in LINE_PAGES: raise ValueError("unregistered preview line")
+        entries=read_json(manifest)
+        if not isinstance(entries,list): raise ValueError("invalid line preview manifest")
+        paths=set()
+        for item in entries:
+            if not isinstance(item,dict) or set(item)!={"file","page"}: raise ValueError("invalid line preview entry")
+            file,page=item["file"],item["page"]
+            if not isinstance(file,str) or not SAFE_FILE.fullmatch(file) or file==manifest.name: raise ValueError("unsafe line preview filename")
+            if page not in LINE_PAGES[line.name]+LEGACY_PAGES: raise ValueError("unapproved own preview page")
+            path=line/file
+            if path in paths or path not in found or path.is_symlink() or not path.is_file(): raise ValueError("duplicate or missing line preview scene")
+            paths.add(path)
+            if read_json(path).get("page")!=page: raise ValueError("preview page differs from manifest")
+            result.append(path)
+        if paths!=found: raise ValueError("unlisted line preview scene")
+    return result
+
+def approved_preview_pages(project):
+    project=Path(project)
+    paths=registered_line_scenes(project)
+    declared={read_json(p)["page"] for p in paths}
+    extra=declared-set(LEGACY_PAGES)
+    if extra:
+        production=read_json(project/"entry/src/main/resources/base/profile/main_pages.json")["src"]
+        for page in extra:
+            wrapper=project/"entry/src/main/ets"/(page+".ets")
+            if page in production or wrapper.is_symlink() or not wrapper.is_file(): raise ValueError("preview-only wrapper absent or exposed in production")
+    return list(LEGACY_PAGES)+sorted(extra)
+
 def scenarios(project):
-    root=Path(project)/"tests"/"ui"
-    files=sorted(root.glob("*.json"),key=lambda p:p.name)
+    project=Path(project)
+    root=project/"tests/ui"
+    root_files=sorted(root.glob("*.json"),key=lambda p:p.name)
+    old,new=fixed_root_catalog()
+    root_names={p.name for p in root_files}
+    if not set(old)<=root_names or root_names-set(old)-set(new):
+        raise ValueError("missing legacy or unregistered root preview scene")
+    files=root_files+registered_line_scenes(project)
+    approved=set(approved_preview_pages(project))
     if len(files)<SHARDS:
         raise ValueError("not enough scenes to populate every shard")
     out=[];names=set()
@@ -26,34 +110,57 @@ def scenarios(project):
             raise ValueError("unsafe preview scene path")
         data=p.read_bytes();doc=json.loads(data)
         name=doc.get("name") if isinstance(doc,dict) else None
+        page=doc.get("page") if isinstance(doc,dict) else None
+        if page not in approved: raise ValueError("unapproved preview scene page")
         if not isinstance(name,str) or not SAFE_NAME.fullmatch(name) or name in ("summary.md","shard-summary.json","shard-plan.json","build.txt") or name in names:
             raise ValueError("missing, unsafe or duplicate preview scene name")
         names.add(name)
-        out.append({"path":f"tests/ui/{p.name}","name":name,"sha256":hashlib.sha256(data).hexdigest()})
+        sha=hashlib.sha256(data).hexdigest()
+        if p.parent==root:
+            entry=old.get(p.name) or new[p.name]
+            if name!=entry["name"] or (p.name in old and sha!=entry["accepted_sha256"]):
+                raise ValueError("root scene identity or reviewed hash differs")
+            lines=entry["lines"]
+        else:
+            lines=[p.relative_to(project).parts[2]]
+        out.append({"path":p.relative_to(project).as_posix(),"name":name,"page":page,"sha256":sha,"lines":lines})
     # The runner uses -attempt1 to archive a previewer-native crash.
     if any(name+"-attempt1" in names for name in names):
         raise ValueError("scene name collides with preserved native retry directory")
     return out
 
-def manifests(project,sha,run,attempt):
+def selected_scenes(project,scope):
+    if scope!="all" and (scope not in LINE_PAGES or scope=="base"): raise ValueError("unknown preview scope")
+    all_scenes=scenarios(project)
+    selected=all_scenes if scope=="all" else [scene for scene in all_scenes if scope in scene["lines"]]
+    if not selected: raise ValueError("empty line would incorrectly run full suite")
+    return selected
+
+def shard_count(scope,total):
+    # Root/base preserve five independent runners; short child lines avoid four wasted SDK runners.
+    return SHARDS if scope=="all" else min(SHARDS,max(1,(total+4)//5))
+
+def manifests(project,sha,run,attempt,scope="all"):
     if not re.fullmatch(r"[0-9a-f]{40}",sha) or not re.fullmatch(r"[1-9][0-9]*",run) or not re.fullmatch(r"[1-9][0-9]*",attempt):
         raise ValueError("invalid workflow commit/run/attempt")
-    all_scenes=scenarios(project)
+    all_scenes=selected_scenes(project,scope)
+    count=shard_count(scope,len(all_scenes))
     plans=[]
-    for shard in range(1,SHARDS+1):
-        subset=all_scenes[shard-1::SHARDS]
+    for shard in range(1,count+1):
+        subset=all_scenes[shard-1::count]
         if not subset:
             raise ValueError("empty shard would incorrectly run full suite")
-        plans.append({"schema":"pang-ui-shard-v1","source_sha":sha,"run_id":run,"attempt":attempt,
-                      "shard":shard,"shards":SHARDS,"total":len(all_scenes),"scenes":subset})
+        plans.append({"schema":"pang-ui-shard-v2","source_sha":sha,"run_id":run,"attempt":attempt,"scope":scope,
+                      "shard":shard,"shards":count,"total":len(all_scenes),"scenes":subset})
     if sorted(s["path"] for p in plans for s in p["scenes"])!=sorted(s["path"] for s in all_scenes):
         raise ValueError("unexpected shard partition")
     return plans
 
-def plan(project,sha,run,attempt,shard,manifest,files):
-    if type(shard)is not int or not 1<=shard<=SHARDS:
+def plan(project,sha,run,attempt,shard,manifest,files,scope="all"):
+    plans=manifests(project,sha,run,attempt,scope)
+    if type(shard)is not int or not 1<=shard<=len(plans):
         raise ValueError("unknown shard")
-    selected=manifests(project,sha,run,attempt)[shard-1]
+    selected=plans[shard-1]
     Path(manifest).write_text(json.dumps(selected,indent=2)+"\n",encoding="utf-8")
     Path(files).write_bytes(b"".join(s["path"].encode()+b"\0" for s in selected["scenes"]))
     return selected
@@ -88,8 +195,8 @@ def row_for(summary,name):
         raise ValueError("unrecognized scene summary")
     return result.replace("|","/")[:360]
 
-def aggregate(project,sha,run,attempt,received,report,matrix_result):
-    plans=manifests(project,sha,run,attempt)
+def aggregate(project,sha,run,attempt,received,report,matrix_result,scope="all"):
+    plans=manifests(project,sha,run,attempt,scope)
     received=Path(received);report=Path(report)
     if report.exists():
         raise ValueError("report output must be new")
@@ -148,22 +255,22 @@ def aggregate(project,sha,run,attempt,received,report,matrix_result):
                 all_rows[name]=detail
             except (OSError,ValueError,TypeError):
                 all_rows[name]="**FAIL** missing or invalid actual scene result"
-    expected=scenarios(project)
+    expected=selected_scenes(project,scope)
     if len(all_rows)!=len(expected):
         diagnostics.append("Unexpected expected-scene coverage")
     if matrix_result!="success":
         diagnostics.append(f"Matrix did not succeed ({matrix_result if matrix_result in ('failure','cancelled','skipped') else 'unknown'})")
-    lines=["# UI preview test report","",f"Source SHA: {sha}","",f"Run {run}, attempt {attempt}; {pass_count}/{len(expected)} passed across {SHARDS} independent shards.","",
+    lines=["# UI preview test report","",f"Source SHA: {sha}","",f"Run {run}, attempt {attempt}; scope {scope}; {pass_count}/{len(expected)} passed across {len(plans)} independent shards.","",
            "| Scenario | Result |","| --- | --- |"]
     for s in expected:
         lines.append(f"| {s['name']} | {all_rows.get(s['name'],'**FAIL** no evidence')} |")
     if diagnostics:
         lines+=["","## Verification issues"]+[f"- {item}" for item in diagnostics]
     (report/"summary.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
-    summary={"source_sha":sha,"run_id":run,"attempt":attempt,"total":len(expected),
+    summary={"source_sha":sha,"run_id":run,"attempt":attempt,"scope":scope,"shards":len(plans),"total":len(expected),
              "pass":pass_count,"fail_or_unverified":len(expected)-pass_count,
              "matrix_success":matrix_result=="success",
-             "verified_shard_union":actual_dirs==expected_dirs and len(valid_manifests)==SHARDS and
+             "verified_shard_union":actual_dirs==expected_dirs and len(valid_manifests)==len(plans) and
                  sorted(seen_paths)==sorted(s["path"] for s in expected),
              "actual_scene_results":actual_results}
     (report/"shard-summary.json").write_text(json.dumps(summary,indent=2)+"\n",encoding="utf-8")
@@ -172,9 +279,11 @@ def aggregate(project,sha,run,attempt,received,report,matrix_result):
 def main():
     p=argparse.ArgumentParser()
     sub=p.add_subparsers(dest="op",required=True)
+    pages=sub.add_parser("pages");pages.add_argument("--project",required=True);pages.add_argument("--files",required=True);pages.add_argument("--ref",required=True)
+    matrix=sub.add_parser("matrix");matrix.add_argument("--project",required=True);matrix.add_argument("--ref",required=True)
     for mode in ("plan","aggregate"):
         a=sub.add_parser(mode)
-        for arg in ("project","sha","run","attempt"):
+        for arg in ("project","sha","run","attempt","ref"):
             a.add_argument("--"+arg,required=True)
         if mode=="plan":
             a.add_argument("--shard",type=int,required=True);a.add_argument("--manifest",required=True);a.add_argument("--files",required=True)
@@ -182,11 +291,20 @@ def main():
             a.add_argument("--received",required=True);a.add_argument("--report",required=True)
             a.add_argument("--matrix-result",required=True)
     a=p.parse_args()
-    if a.op=="plan":
-        result=plan(a.project,a.sha,a.run,a.attempt,a.shard,a.manifest,a.files)
-        print(f"Preview shard {a.shard}/{SHARDS}: {len(result['scenes'])}/{result['total']} scenes")
+    scope=scope_for_ref(a.ref)
+    if a.op=="matrix":
+        total=len(selected_scenes(a.project,scope));count=shard_count(scope,total)
+        if count>total: raise ValueError("empty shard matrix")
+        print(json.dumps({"include":[{"shard":i,"total":count} for i in range(1,count+1)]},separators=(",",":")))
+    elif a.op=="pages":
+        selected={s["page"] for s in selected_scenes(a.project,scope)}
+        pages=[p for p in approved_preview_pages(a.project) if p in LEGACY_PAGES or p in selected]
+        Path(a.files).write_bytes(b"".join(p.encode()+b"\0" for p in pages))
+    elif a.op=="plan":
+        result=plan(a.project,a.sha,a.run,a.attempt,a.shard,a.manifest,a.files,scope)
+        print(f"Preview scope {scope}; shard {a.shard}/{result['shards']}: {len(result['scenes'])}/{result['total']} scenes")
     else:
-        sys.exit(0 if aggregate(a.project,a.sha,a.run,a.attempt,a.received,a.report,a.matrix_result) else 1)
+        sys.exit(0 if aggregate(a.project,a.sha,a.run,a.attempt,a.received,a.report,a.matrix_result,scope) else 1)
 
 if __name__=="__main__":
     main()
