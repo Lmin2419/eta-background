@@ -255,6 +255,23 @@ case "$SUITE" in
       done
     done
     exit "$failures" ;;
+  vivo)
+    [[ "$api" == 30 ]]
+    adb install -t "$1"
+    adb install -t app/build/outputs/apk/androidTest/debug/*.apk
+    stage vivo-debug-only
+    ok=0
+    adb shell am instrument -w -e suite vivo "$pkg.test/io.github.mangi.eta.SmokeDriver" | tee "$report/result.txt" | grep 'result=OK' || ok=1
+    for label in locale-en locale-zh-Hans locale-zh-Hant vivo-permissions vivo-permissions-bottom vivo-wake vivo-guide; do
+      if adb shell run-as "$pkg" test -s "files/$label.png"; then
+        adb exec-out run-as "$pkg" cat "files/$label.png" > "$report/$label.png"
+        test -s "$report/$label.png" || ok=1
+      else
+        echo "::error::Missing $label"
+        ok=1
+      fi
+    done
+    exit "$ok" ;;
   pages)
     adb install -t "$1"
     adb install -t app/build/outputs/apk/androidTest/debug/*.apk

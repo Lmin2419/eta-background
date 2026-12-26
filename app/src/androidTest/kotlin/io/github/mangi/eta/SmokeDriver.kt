@@ -115,7 +115,7 @@ class SmokeDriver : Instrumentation() {
                 recoverySmoke(targetContext.applicationContext as Application, suite)
                 error("Checkpoint writer returned before process loss")
             }
-            if (suite in listOf("pages", "stress", "leak39", "endurance39")) {
+            if (suite in listOf("pages", "vivo", "stress", "leak39", "endurance39")) {
                 // Set the fixture before MainActivity can start the first-run route.
                 // No permission grant. Use the state after the user declined notifications
                 // so the terminal probe measures the terminal, not PermissionController.
@@ -129,6 +129,7 @@ class SmokeDriver : Instrumentation() {
             when (suite) {
                 "overlay" -> overlay()
                 "pages" -> pages()
+                "vivo" -> vivo42()
                 "stress" -> stress()
                 "leak39" -> stressMemory39()
                 "endurance39" -> endurance39()
@@ -830,6 +831,99 @@ class SmokeDriver : Instrumentation() {
         }
         snap("failed-ready-" + route.javaClass.simpleName)
         error("Expected page content missing for " + route.javaClass.simpleName)
+    }
+
+    /** Blank debug AVD only. No property writes, installs or assistant changes. */
+    private fun vivo42() {
+        check(android.os.Build.VERSION.SDK_INT == 30 && BuildConfig.DEBUG)
+        val repo = io.github.mangi.eta.data.repository.LanguageSettingsRepository(host)
+        val original = repo.selectedLocale()
+        // Block 9 also compiles before block 8 is merged. Missing probes must fail the job.
+        val vendor = Class.forName("io.github.mangi.eta.agent.device.VendorSettings")
+        val vendorInstance = vendor.getField("INSTANCE").get(null)
+        fun inject(value: String?) {
+            vendor.getMethod("setVivoVersionForTest", String::class.java).invoke(vendorInstance, value)
+            check(vendor.getMethod("property", String::class.java)
+                .invoke(vendorInstance, "ro.vivo.os.version") == value.orEmpty())
+        }
+        fun text(name: String): String {
+            val id = host.resources.getIdentifier(name, "string", targetContext.packageName)
+            check(id != 0) { "Missing string $name" }
+            return host.getString(id)
+        }
+        fun switchLanguage(locale: java.util.Locale?) {
+            val old = host
+            runOnMainSync {
+                repo.selectLocale(locale)
+                old.recreate()
+            }
+            val end = SystemClock.uptimeMillis() + 15_000
+            while (SystemClock.uptimeMillis() < end) {
+                waitForIdleSync()
+                val current = host
+                if (current !== old && !current.isDestroyed && current.hasWindowFocus() &&
+                    (locale == null || current.resources.configuration.locales[0] == locale)) {
+                    check(repo.selectedLocale() == locale)
+                    return
+                }
+                SystemClock.sleep(100)
+            }
+            error("Language did not apply on the next activity: $locale")
+        }
+        fun open(route: AppRoute) {
+            runOnMainSync {
+                host.setContent {
+                    AgentAppTheme(AppearanceSettings(), true) { AgentAppRoot(initialRoute = route) }
+                }
+            }
+            waitForIdleSync()
+            SystemClock.sleep(1500)
+        }
+        fun find(label: String, maxScrolls: Int): android.graphics.Rect? {
+            val dm = host.resources.displayMetrics
+            val x = dm.widthPixels / 2
+            for (step in 0..maxScrolls) {
+                val match = driver.rootInActiveWindow?.findAccessibilityNodeInfosByText(label)
+                    ?.firstOrNull { it.isVisibleToUser && (it.text?.contains(label) == true ||
+                        it.contentDescription?.contains(label) == true) }
+                if (match != null) return android.graphics.Rect().also(match::getBoundsInScreen)
+                if (step < maxScrolls) {
+                    command("input swipe $x ${dm.heightPixels * 3 / 4} $x ${dm.heightPixels / 3} 510")
+                    SystemClock.sleep(750)
+                }
+            }
+            return null
+        }
+        try {
+            check(repo.supportedLocales.map { it.toLanguageTag() }.toSet() == setOf("en", "zh-Hans", "zh-Hant"))
+            for (locale in repo.supportedLocales) {
+                switchLanguage(locale)
+                open(AppRoute.Settings)
+                awaitPageContent(AppRoute.Settings)
+                snap("locale-" + locale.toLanguageTag())
+            }
+            inject(null)
+            open(AppRoute.Permissions)
+            val title = text("vivo_title")
+            check(find(title, 7) == null)
+            inject("OriginOS 1.0")
+            open(AppRoute.Permissions)
+            checkNotNull(find(title, 9)) { "vivo group missing" }
+            snap("vivo-permissions")
+            checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
+            snap("vivo-permissions-bottom")
+            open(AppRoute.AssistantSettings)
+            val wake = checkNotNull(find(host.getString(R.string.native_assistant_title), 6))
+            command("input tap ${wake.centerX()} ${wake.centerY()}")
+            SystemClock.sleep(1500)
+            checkNotNull(find(text("wake_methods_42"), 3)) { "Missing Android 11 wake methods" }
+            snap("vivo-wake")
+            checkNotNull(find(text("vivo_assistant_guide"), 4)) { "Missing vivo wake guide" }
+            snap("vivo-guide")
+        } finally {
+            inject(null)
+            runOnMainSync { repo.selectLocale(original) }
+        }
     }
 
     private fun pages() {
