@@ -28,6 +28,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.compose.runtime.Composable
@@ -41,6 +42,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -172,6 +175,17 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var backInvokedCallback: OnBackInvokedCallback? = null
     private var runJob: Job? = null
     private var dismissalJob: Job? = null
+    private var afterDismiss: (() -> Unit)? = null
+    internal val overlayUriHandler: UriHandler = AssistantOverlayUriHandler(
+        dismiss = { launch ->
+            if (!handoffInProgress && !handoffExitRequested) {
+                afterDismiss = launch
+                dismissAndStop()
+            }
+        },
+        startActivity = ::startActivity,
+        onFailed = { Toast.makeText(this, R.string.chat_sources_open_failed, Toast.LENGTH_SHORT).show() },
+    )
     private var activeRunId: String? = null
     private var entryGeneration = 0L
     private var presentedEntryGeneration = -1L
@@ -274,6 +288,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
     override fun onDestroy() {
         entryGeneration++
+        afterDismiss = null
         EtaAssistantScreenContexts.release(entryScreenContext?.id)
         entryScreenContext = null
         detachCurrentRun()   // ⑤: 销毁时脱钩而非取消，任务留在后台继续跑
@@ -296,6 +311,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
         dismissalJob?.cancel()
         dismissalJob = null
+        afterDismiss = null
         detachCurrentRun()   // 独立唤醒不替换仍在后台执行的会话
         conversationKey = "eta_assistant_${UUID.randomUUID()}"
         if (entryScreenContext?.id != screenContextId) {
@@ -503,6 +519,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 // ColorOS 在 Overlay 窗口切换期间可能短暂使用软件画布；RuntimeShader
                 // 无法在该画布绘制，因此浮窗统一使用 Miuix 的圆角回退路径。
                 CompositionLocalProvider(LocalSquircleEnabled provides false,
+                    LocalUriHandler provides overlayUriHandler,
                     LocalSpeechPlayback provides playback,
                     LocalSpeechPlaybackEnabled provides (speechSettings?.let { it.tts != TtsProvider.NONE } == true)) {
                     SpeechPlaybackErrors(playback)
@@ -1089,8 +1106,14 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         dismissalJob?.cancel()
         dismissalJob = null
         handoffInProgress = false
-        removeWindow()
-        stopSelf()
+        val launch = afterDismiss
+        afterDismiss = null
+        val dismissed = entryGeneration
+        removeWindow { removed ->
+            if (entryGeneration != dismissed) return@removeWindow
+            if (removed) launch?.invoke()
+            stopSelf()
+        }
     }
 
     private fun openConversation() {
@@ -1265,4 +1288,35 @@ internal class AssistantTurnHistory(
         messages + AgentModelClient.buildUserHistoryMessage(prompt, listOfNotNull(image)) + transcript,
         entryImage ?: image,
     )
+}
+
+/** 服务窗口内只跳到浏览器、邮件草稿或拨号盘，绝不直接发送或拨出。 */
+internal class AssistantOverlayUriHandler(
+    private val dismiss: (() -> Unit) -> Unit,
+    private val startActivity: (Intent) -> Unit,
+    private val onFailed: () -> Unit,
+) : UriHandler {
+    override fun openUri(uri: String) {
+        val raw = uri.trim()
+        if (raw.isEmpty() || raw.any { it.isWhitespace() || it.isISOControl() }) return
+        val target = Uri.parse(raw).normalizeScheme()
+        val intent = when (target.scheme) {
+            "https", "http" -> {
+                if (target.host.isNullOrBlank() || target.userInfo != null) return
+                Intent(Intent.ACTION_VIEW, target).addCategory(Intent.CATEGORY_BROWSABLE)
+            }
+            "mailto", "tel" -> {
+                if (!target.isOpaque || target.schemeSpecificPart.isNullOrBlank()) return
+                Intent(if (target.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, target)
+            }
+            else -> return
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        dismiss {
+            try {
+                startActivity(intent)
+            } catch (_: RuntimeException) {
+                onFailed()
+            }
+        }
+    }
 }
