@@ -5,6 +5,7 @@ import {mkdtempSync,rmSync,readFileSync,existsSync,mkdirSync,writeFileSync,symli
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
 const {stageTargetSources,stageEmulatorChatProduct}=createRequire(import.meta.url)('../scripts/target-source-stage.cjs') as {stageTargetSources(project:string,destination:string,target:string):{project:string;moduleDir:string;src:string};stageEmulatorChatProduct(source:string,destination:string):void};
 const project=fileURLToPath(new URL('..',import.meta.url));
 function isolated<T>(work:(root:string)=>T):T{const root=mkdtempSync(join(tmpdir(),'pang-source-stage-test-'));try{return work(root);}finally{rmSync(root,{recursive:true,force:true});}}
@@ -52,4 +53,16 @@ test('disposable HAP staging replaces exactly the checked real shim and moves tw
  const changed=join(root,'changed');mkdirSync(changed);
  for(const name of ['AppScope','oh-package.json5','build-profile.json5','hvigorfile.ts','entry'])cpSync(join(project,name),join(changed,name),{recursive:true});
  writeFileSync(join(changed,main),'unexpected');assert.throws(()=>stageEmulatorChatProduct(project,changed),/differs from source/);assert.equal(readFileSync(join(changed,main),'utf8'),'unexpected');assert.equal(existsSync(join(changed,fixtureMain)),false);
+}));
+
+test('empty protected ancestor marker is not a checkout; actual initialized repo and linked worktree markers still reject',()=>isolated(root=>{
+ const parent=join(root,'placeholder');mkdirSync(parent);mkdirSync(join(parent,'.git'));
+ function archive(dir:string){mkdirSync(dir);for(const name of ['AppScope','oh-package.json5','build-profile.json5','hvigorfile.ts','entry'])cpSync(join(project,name),join(dir,name),{recursive:true});return dir;}
+ const permitted=archive(join(parent,'archive'));stageEmulatorChatProduct(project,permitted);
+ assert.equal(existsSync(join(parent,'.git','HEAD')),false);
+ const repo=join(root,'real-repo');mkdirSync(repo);execFileSync('git',['init','-q',repo]);const refused=archive(join(repo,'archive'));
+ const main='entry/src/main/ets/platform/ChatProduct.ets',before=readFileSync(join(refused,main));
+ assert.throws(()=>stageEmulatorChatProduct(project,refused),/Git checkout/);assert.deepEqual(readFileSync(join(refused,main)),before);
+ const marker=join(root,'linked-worktree');mkdirSync(marker);writeFileSync(join(marker,'.git'),'gitdir: /synthetic/path');const linked=archive(join(marker,'archive'));
+ assert.throws(()=>stageEmulatorChatProduct(project,linked),/Git checkout/);
 }));

@@ -41,12 +41,25 @@ function replaceFixture(source,destination){
   if(!checkedBytes(path.join(destination,CHAT_MAIN)).equals(bytes[1])||!checkedBytes(path.join(destination,FIXTURE_MAIN)).equals(bytes[2]))throw Error('Emulator fixture staging verification failed');
   for(let i=0;i<paths.length;i++)if(!checkedBytes(path.join(source,paths[i])).equals(bytes[i]))throw Error('Original source changed during fixture staging');
 }
+// Some cloud sandboxes reserve an empty .git directory as a protected path.
+// Check metadata existence only, never read or modify that marker. A real/ambiguous
+// worktree file, linked marker or repository structure still fails closed.
+function gitMarker(directory){
+  const marker=path.join(directory,'.git');let info;
+  try{info=fs.lstatSync(marker);}catch(error){if(error.code==='ENOENT')return false;throw error;}
+  if(info.isSymbolicLink())return true;
+  if(info.isFile())return info.size>0;
+  if(!info.isDirectory())return true;
+  return ['HEAD','config','objects','refs','commondir','gitdir'].some(name=>{
+    try{fs.lstatSync(path.join(marker,name));return true;}catch(error){if(error.code==='ENOENT')return false;throw error;}
+  });
+}
 function stageEmulatorChatProduct(source,destination){
   source=fs.realpathSync(source);destination=fs.realpathSync(destination);
   const rel=path.relative(source,destination);
   if(!rel||(!rel.startsWith('..'+path.sep)&&rel!=='..'&&!path.isAbsolute(rel)))throw Error('Emulator fixture requires a separate disposable archive outside input project');
   for(let directory=destination;;directory=path.dirname(directory)){
-    if(fs.existsSync(path.join(directory,'.git')))throw Error('Emulator fixture must not modify a Git checkout');
+    if(gitMarker(directory))throw Error('Emulator fixture must not modify a Git checkout');
     if(path.dirname(directory)===directory)break;
   }
   const profile=JSON.parse(fs.readFileSync(path.join(destination,'build-profile.json5'),'utf8'));
