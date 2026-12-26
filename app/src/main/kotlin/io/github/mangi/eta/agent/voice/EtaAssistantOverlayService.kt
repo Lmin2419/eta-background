@@ -309,6 +309,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private fun showEntry(screenContextId: String?) {
         PowerProbe.reached(WakeStage.SERVICE)
         if (!Settings.canDrawOverlays(this)) {
+            if (!PowerProbe.testing) Toast.makeText(this, R.string.native_assistant_overlay_required, Toast.LENGTH_LONG).show()
             EtaAssistantScreenContexts.release(screenContextId)
             AndroidAgentLogger.warnThrottled("eta_assistant_overlay_permission_missing") {
                 "Eta assistant overlay permission is missing"
@@ -345,6 +346,8 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         presentedEntryGeneration = generation
         showWindow()
         if (windowView == null) {
+            PowerProbe.reached(WakeStage.BLOCKED)
+            if (!PowerProbe.testing) Toast.makeText(this, R.string.power_wake_interrupted, Toast.LENGTH_LONG).show()
             stopSelf()
             return
         }

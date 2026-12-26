@@ -196,6 +196,10 @@
             </intent-filter>
         </service>
 
+        <activity android:name=".agent.voice.AssistantWakeHelpActivity"
+            android:excludeFromRecents="true" android:exported="false" android:noHistory="true"
+            android:theme="@android:style/Theme.Material.Dialog.Alert" />
+
         <activity
             android:name=".agent.voice.EtaVoiceAssistActivity"
             android:excludeFromRecents="true"

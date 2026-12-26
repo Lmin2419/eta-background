@@ -59,7 +59,34 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
         super.onShow(args, showFlags)
         shown = true
         PowerProbe.reached(WakeStage.SESSION)
-        EtaAssistantOverlayService.show(context, screenContext?.id)
+        if (!android.provider.Settings.canDrawOverlays(context)) {
+            if (!PowerProbe.testing) showExplanation(true)
+            return
+        }
+        try {
+            EtaAssistantOverlayService.show(context, screenContext?.id)
+        } catch (_: IllegalStateException) {
+            serviceBlocked()
+        } catch (_: SecurityException) {
+            serviceBlocked()
+        }
+    }
+
+    private fun serviceBlocked() {
+        PowerProbe.reached(WakeStage.BLOCKED)
+        if (!PowerProbe.testing) showExplanation(false)
+    }
+
+    private fun showExplanation(permission: Boolean) {
+        // Use the current voice session only for a failed launch. Never start a second
+        // activity alongside an accepted overlay, or open Settings without a user tap.
+        val intent = Intent(context, AssistantWakeHelpActivity::class.java)
+            .putExtra(AssistantWakeHelpActivity.PERMISSION, permission)
+        runCatching { startAssistantActivity(intent) }.onFailure {
+            android.widget.Toast.makeText(context, if (permission)
+                io.github.mangi.eta.R.string.native_assistant_overlay_required
+            else io.github.mangi.eta.R.string.power_wake_interrupted, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onHandleAssist(state: AssistState) {
