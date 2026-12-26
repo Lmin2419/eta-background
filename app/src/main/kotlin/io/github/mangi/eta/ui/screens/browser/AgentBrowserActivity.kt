@@ -31,6 +31,11 @@ class AgentBrowserActivity : ComponentActivity() {
             return
         }
         enableEdgeToEdge()
+        if (io.github.mangi.eta.core.compat.LegacyWebView.unavailable()) {
+            android.widget.Toast.makeText(this, io.github.mangi.eta.R.string.update_webview_42, android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         val session = BrowserSessionRegistry.get(sessionKey)
         lifecycleScope.launch {
             val initialAppearance = AppearanceSettingsRepository.settings()

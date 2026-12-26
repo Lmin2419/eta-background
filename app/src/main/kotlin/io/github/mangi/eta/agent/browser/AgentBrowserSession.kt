@@ -2258,6 +2258,8 @@ internal class AgentBrowserSession(
         return measured("browser_start") { callOnMain {
             webView ?: run {
                 val base = appContext ?: error("browser context unavailable")
+                if (io.github.mangi.eta.core.compat.LegacyWebView.unavailable())
+                    throw BrowserFailure("WEBVIEW_UPDATE_REQUIRED", base.getString(io.github.mangi.eta.R.string.update_webview_42))
                 val wrapper = MutableContextWrapper(attachedContainer?.context ?: base)
                 val view = WebView(wrapper).apply {
                     BrowserWebViewController.configureBaseSettings(
