@@ -96,6 +96,26 @@
         "path": "app/src/main/res/values-b+zh+Hans/strings_ui_misc.xml",
         "blob": "299350b6ce084268163dd0c22615e310918f7e8e",
         "value": "示例：%1$s"
+      },
+      "pang_model_provider_default": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "默认",
+        "sourceName": "provider_selected"
+      },
+      "pang_model_count_one": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "%d 个模型",
+        "sourceName": "provider_models_count",
+        "quantity": "other"
+      },
+      "pang_model_count_other": {
+        "path": "app/src/main/res/values-b+zh+Hans/strings.xml",
+        "blob": "e86c8e9f70255d904553bcc7d17b3a070e19f9d6",
+        "value": "%d 个模型",
+        "sourceName": "provider_models_count",
+        "quantity": "other"
       }
     },
     "en_US": {
@@ -193,6 +213,26 @@
         "path": "app/src/main/res/values/strings_ui_misc.xml",
         "blob": "b72e03e6e7dae6c4dcc2f607fed81c4314454b65",
         "value": "Example: %1$s"
+      },
+      "pang_model_provider_default": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "Default",
+        "sourceName": "provider_selected"
+      },
+      "pang_model_count_one": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "%d model",
+        "sourceName": "provider_models_count",
+        "quantity": "one"
+      },
+      "pang_model_count_other": {
+        "path": "app/src/main/res/values/strings.xml",
+        "blob": "c084b2b07672fd4ca90c37417f32a07a6c702562",
+        "value": "%d models",
+        "sourceName": "provider_models_count",
+        "quantity": "other"
       }
     },
     "zh_Hant": {
@@ -290,6 +330,26 @@
         "path": "app/src/main/res/values-b+zh+Hant/strings_ui_misc.xml",
         "blob": "5f4d858a1ef56656b6f7af59de771026e9411602",
         "value": "範例：%1$s"
+      },
+      "pang_model_provider_default": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "預設",
+        "sourceName": "provider_selected"
+      },
+      "pang_model_count_one": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "%d 個模型",
+        "sourceName": "provider_models_count",
+        "quantity": "other"
+      },
+      "pang_model_count_other": {
+        "path": "app/src/main/res/values-b+zh+Hant/strings.xml",
+        "blob": "e31e81e139c07925f55574f9ff9bf225d388e019",
+        "value": "%d 個模型",
+        "sourceName": "provider_models_count",
+        "quantity": "other"
       }
     }
   }

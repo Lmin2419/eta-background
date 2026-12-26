@@ -12,11 +12,19 @@ struct PangModelPickerPreview {
   private fixture=modelPickerPreviewFixture();
   @State private state:ShellState=emptyShellState();
   @State private sheetVisible:boolean=false;
+  @State private sheetHeight:string='45%';
+  private viewportWidth:number=0;
   private unsubscribe:(()=>void)|undefined=undefined;
   aboutToAppear():void{
     registerEtaFonts(this.getUIContext());
     this.unsubscribe=this.fixture.controller.subscribe(()=>{
-      this.state=this.fixture.controller.snapshot();this.sheetVisible=this.state.sheet==='models';
+      this.state=this.fixture.controller.snapshot();
+      if(this.state.sheet==='models'){
+        // Test wrapper displays only these two real fixture choices. Short window uses
+        // adequate scrollable height; no text is hidden or cropped for comparison.
+        this.sheetHeight=this.viewportWidth>0&&this.viewportWidth<300?'58%':'45%';
+        this.sheetVisible=true;
+      }else this.sheetVisible=false;
     });
     void this.fixture.controller.initialize();
   }
@@ -34,10 +42,11 @@ struct PangModelPickerPreview {
         Text(String(this.fixture.requestCount())).id('model41-fixture-requests').fontSize(F.Footnote1)
         Button($r('app.string.model_picker_title')).id('model41-fixture-open').enabled(this.state.ready&&!this.state.busy)
           .onClick(()=>this.fixture.controller.chooseModel())
-          .bindSheet($$this.sheetVisible,this.content,{height:'65%',showClose:true,
+          .bindSheet($$this.sheetVisible,this.content,{height:this.sheetHeight,showClose:true,
             title:{title:$r('app.string.model_picker_title')},backgroundColor:$r('app.color.pang_surface'),
             onDisappear:()=>{if(this.state.sheet==='models')this.fixture.controller.back();}})
       }
     }.width('100%').height('100%').padding(S.Dp16).backgroundColor($r('app.color.pang_surface'))
+      .onAreaChange((_old,area)=>{this.viewportWidth=Number(area.width);})
   }
 }

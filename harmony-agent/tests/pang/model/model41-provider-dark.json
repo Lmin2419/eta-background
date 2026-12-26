@@ -15,6 +15,22 @@
       "timeout": 20
     },
     {
+      "expect": {
+        "text": "默认",
+        "within": {
+          "id": "provider-row-provider41-alpha"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "1 个模型",
+        "within": {
+          "id": "provider-row-provider41-alpha"
+        }
+      }
+    },
+    {
       "dump": "provider-list-dark"
     },
     {

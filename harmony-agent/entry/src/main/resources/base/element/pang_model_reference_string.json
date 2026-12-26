@@ -75,6 +75,18 @@
     {
       "name": "provider_i18n_base_url_example",
       "value": "示例：%1$s"
+    },
+    {
+      "name": "pang_model_provider_default",
+      "value": "默认"
+    },
+    {
+      "name": "pang_model_count_one",
+      "value": "%d 个模型"
+    },
+    {
+      "name": "pang_model_count_other",
+      "value": "%d 个模型"
     }
   ]
 }

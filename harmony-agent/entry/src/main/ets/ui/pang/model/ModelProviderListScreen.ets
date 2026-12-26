@@ -6,7 +6,8 @@ import { resolveProviderSource } from '../../../core/eta/providerSourceRegistry'
 import { implementedProtocol } from '../../../core/eta/protocol/foundationProviderBridge';
 import { ModelProfile } from '../../../core/profiles';
 import { EtaComponentSizes as S, EtaProviderDefaults as P, MiuixFontSizes as F } from '../../../core/eta/tokens';
-import { ProviderSection, ProviderBrandIcon } from '../../eta/pages/providers/ProviderComponents';
+import { ProviderSection } from '../../eta/pages/providers/ProviderComponents';
+import { modelBrandResource } from '../../eta/components/ModelBrandResources';
 import { MiuixScaffoldPage } from '../../eta/components/MiuixScaffoldPage';
 import { EtaPreferenceRow, EtaArrowPreference } from '../../eta/components/EtaPreferenceRow';
 import { EtaPreferenceDivider, EtaPreferenceIcon } from '../../eta/components/EtaPreferenceStyle';
@@ -93,30 +94,39 @@ export struct ModelProviderListScreen {
     }.width('100%').constraintSize({minHeight:S.Dp44}).borderRadius(S.Dp24)
       .backgroundColor($r('app.color.miuix_secondary')).padding({left:S.Dp16,right:S.Dp8})
   }
+  @Builder private addIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_add'),color:$r('app.color.eta_preference_blue')})}
+  @Builder private catalogIcon(){EtaPreferenceIcon({icon:$r('app.media.ic_rounded_storefront'),color:$r('app.color.eta_preference_blue')})}
   @Builder private create() {
     Column(){
       EtaArrowPreference({controlId:'provider-add-custom',title:$r('app.string.provider_i18n_add_custom'),
         summary:$r('app.string.provider_i18n_add_custom_summary'),hasLeading:true,
-        startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_add'),color:$r('app.color.eta_preference_blue')})},
+        startAction:()=>{this.addIcon();},
         onAction:()=>{void this.controller?.openProvider('','chat_completions');}})
       EtaPreferenceDivider()
       EtaArrowPreference({controlId:'provider-catalog',title:$r('app.string.catalog_add_from_catalog'),
         summary:$r('app.string.catalog_add_from_catalog_summary'),hasLeading:true,
-        startAction:()=>{EtaPreferenceIcon({icon:$r('app.media.ic_rounded_storefront'),color:$r('app.color.eta_preference_blue')})},
+        startAction:()=>{this.catalogIcon();},
         onAction:()=>this.controller?.openCommunity()})
     }
   }
-  private count(resource:Resource,value:number): string {
-    return this.getUIContext().getHostContext()!.resourceManager.getIntPluralStringValueSync(resource.id,value,value);
+  private modelCountLabel(p:ModelProfile):Resource{
+    const n=p.models?.length||0;
+    return n===1?$r('app.string.pang_model_count_one',n):$r('app.string.pang_model_count_other',n);
   }
-  private summary(p:ModelProfile): string {
-    const result:string[]=[];
-    if(p.id===this.state.selectedProviderId){
-      result.push(this.getUIContext().getHostContext()!.resourceManager.getStringSync($r('app.string.provider_selected').id));
-    }
-    result.push(this.count($r('app.plural.provider_models_count'),p.models?.length||0));
-    const host=providerCustomHost(p);if(host)result.push(host);
-    return result.join(' · ');
+  @Builder private listSummary(p:ModelProfile){
+    Row({space:S.Dp4}){
+      if(p.id===this.state.selectedProviderId){
+        Text($r('app.string.pang_model_provider_default')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          .maxLines(1).flexShrink(0)
+        Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+      }
+      Text(this.modelCountLabel(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).flexShrink(0)
+      if(providerCustomHost(p)){
+        Text('·').fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary')).flexShrink(0)
+        Text(providerCustomHost(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+    }.width('100%').alignItems(VerticalAlign.Center)
   }
   private remove(p:ModelProfile): void {
     if(p.isBuiltIn)return;
@@ -128,15 +138,20 @@ export struct ModelProviderListScreen {
     });
   }
   @Builder private logo(p:ModelProfile) {
-    ProviderBrandIcon({source:resolveProviderSource(p.id,p.baseUrl,p.protocol)})
+    if(modelBrandResource('',resolveProviderSource(p.id,p.baseUrl,p.protocol))!==null){
+      Image(modelBrandResource('',resolveProviderSource(p.id,p.baseUrl,p.protocol))!).width(S.Dp24).height(S.Dp24)
+        .borderRadius(S.Dp24).objectFit(ImageFit.Contain).accessibilityLevel('no')
+    }else{
+      Image($r('app.media.ic_rounded_dns')).width(S.Dp24).height(S.Dp24)
+        .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
+    }
   }
   @Builder private title(p:ModelProfile) {
     Column({space:S.Dp2}){
       Text(p.name).fontSize(F.Headline1).fontColor(p.isEnabled!==false?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary'))
         .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
       if(!this.ordering){
-        Text(this.summary(p)).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
-          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
+        this.listSummary(p)
       }else if(p.isEnabled===false){
         Text($r('app.string.ui_disabled_0fe5a9')).fontSize(F.Footnote1).fontColor($r('app.color.miuix_on_surface_variant_summary'))
       }
@@ -160,21 +175,24 @@ export struct ModelProviderListScreen {
           startAction:()=>{this.logo(p);},titleAction:()=>{this.title(p);},endActions:()=>{this.select(p);},
           onAction:()=>{void this.controller?.openProvider(p.id);},onLongClick:()=>this.remove(p)})
           .opacity(p.isEnabled===false?P.DisabledAlpha:1)
-      },(p:ModelProfile)=>renderKey(p.id,p.name+':'+p.isEnabled+':'+this.summary(p)+':'+this.state.selectedProviderId))
+      },(p:ModelProfile)=>renderKey(p.id,p.name+':'+p.isEnabled+':'+(p.models?.length||0)+':'+providerCustomHost(p)+':'+this.state.selectedProviderId))
     }
   }
+  @Builder private disabledChevron(){
+    Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp20).height(S.Dp20)
+      .rotate({angle:this.sections().disabledExpanded?90:0})
+      .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
+  }
   @Builder private disabledHeader() {
-    EtaPreferenceRow({controlId:'provider-disabled-header',title:$r('app.string.provider_i18n_disabled_count',this.sections().disabled.length),
-      isEnabled:!this.sections().searching,hasActions:true,
-      endActions:()=>{
-        Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp20).height(S.Dp20)
-          .rotate({angle:this.sections().disabledExpanded?90:0})
-          .fillColor($r('app.color.miuix_on_surface_variant_actions')).accessibilityLevel('no')
-      },onAction:()=>{this.showDisabled=!this.showDisabled;}})
-    if(this.sections().disabledExpanded){
-      EtaPreferenceDivider({hasLeading:false})
-      this.rows(this.sections().disabled)
-    }
+    Column(){
+      EtaPreferenceRow({controlId:'provider-disabled-header',title:$r('app.string.provider_i18n_disabled_count',this.sections().disabled.length),
+        isEnabled:!this.sections().searching,hasActions:true,
+        endActions:()=>{this.disabledChevron();},onAction:()=>{this.showDisabled=!this.showDisabled;}})
+      if(this.sections().disabledExpanded){
+        EtaPreferenceDivider({hasLeading:false})
+        this.rows(this.sections().disabled)
+      }
+    }.width('100%')
   }
   @Builder private arrow(p:ModelProfile,direction:number) {
     Button({type:ButtonType.Normal}){

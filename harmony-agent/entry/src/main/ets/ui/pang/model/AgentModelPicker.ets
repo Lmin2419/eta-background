@@ -73,7 +73,7 @@ export struct AgentModelPicker {
         Row({space:S.Dp8}){
           Text($r('app.string.hig_reasoning')).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).layoutWeight(1)
           Text(this.label(this.levels[Math.max(0,Math.min(this.draftIndex,this.levels.length-1))]))
-            .fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.End)
+            .fontSize(F.Body2).fontColor($r('app.color.pang_text_secondary')).textAlign(TextAlign.End).id('model41-picker-effort-value')
         }.width('100%')
         Slider({min:0,max:this.levels.length-1,value:this.draftIndex,step:1,style:SliderStyle.OutSet})
           .width('100%').selectedColor($r('app.color.pang_text_primary')).showSteps(true).showTips(false)
@@ -94,21 +94,41 @@ export struct AgentModelPicker {
           })
         Row(){
           Text($r('app.string.eta_effort_faster')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
-          Blank()
           Text($r('app.string.eta_effort_deeper')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
-        }
+        }.width('100%').justifyContent(FlexAlign.SpaceBetween)
       }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(S.Dp20).padding(S.Dp16)
         .margin({bottom:S.Dp8})
     }
   }
-  private features(model:AgentModelOptionUi):string {
+  private featureKey(model:AgentModelOptionUi):string{
     const features=pickerCapabilities(this.state.providers,model);
-    const labels:string[]=[];
-    const strings=this.getUIContext().getHostContext()!.resourceManager;
-    if(features.vision)labels.push(strings.getStringSync($r('app.string.eta_vision').id));
-    if(features.reasoning)labels.push(strings.getStringSync($r('app.string.eta_reasoning').id));
-    if(features.tools)labels.push(strings.getStringSync($r('app.string.eta_tools').id));
-    return labels.join(' · ');
+    return String(features.vision)+':'+String(features.reasoning)+':'+String(features.tools);
+  }
+  private hasFeatures(model:AgentModelOptionUi):boolean{
+    const value=pickerCapabilities(this.state.providers,model);
+    return value.vision||value.reasoning||value.tools;
+  }
+  @Builder private featureLabels(model:AgentModelOptionUi){
+    Row({space:S.Dp4}){
+      if(pickerCapabilities(this.state.providers,model).vision){
+        Text($r('app.string.eta_vision')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+      if(pickerCapabilities(this.state.providers,model).reasoning){
+        if(pickerCapabilities(this.state.providers,model).vision){
+          Text('·').fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).flexShrink(0)
+        }
+        Text($r('app.string.eta_reasoning')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+      if(pickerCapabilities(this.state.providers,model).tools){
+        if(pickerCapabilities(this.state.providers,model).vision||pickerCapabilities(this.state.providers,model).reasoning){
+          Text('·').fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary')).flexShrink(0)
+        }
+        Text($r('app.string.eta_tools')).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
+          .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis}).flexShrink(1)
+      }
+    }.width('100%')
   }
   private selected(model:AgentModelOptionUi):boolean{return model.id===(this.state.pickerPending||this.state.picker.selectedModel?.id);}
   private manage():void {
@@ -134,10 +154,7 @@ export struct AgentModelPicker {
       Column(){
         Text(model.displayName).fontSize(F.Headline1).fontColor($r('app.color.pang_text_primary')).maxLines(2)
           .textOverflow({overflow:TextOverflow.Ellipsis})
-        if(this.features(model)){
-          Text(this.features(model)).fontSize(F.Footnote1).fontColor($r('app.color.pang_text_tertiary'))
-            .maxLines(1).textOverflow({overflow:TextOverflow.Ellipsis})
-        }
+        if(this.hasFeatures(model)){this.featureLabels(model)}
       }.layoutWeight(1).alignItems(HorizontalAlign.Start)
       if(this.selected(model)){
         Image($r('app.media.ic_rounded_check')).width(S.Dp20).height(S.Dp20)
@@ -165,7 +182,7 @@ export struct AgentModelPicker {
             }
             ForEach(group.models,(model:AgentModelOptionUi)=>{
               this.model(model)
-            },(model:AgentModelOptionUi)=>renderKey(model.id,model.displayName+':'+this.features(model)+':'+this.selected(model)))
+            },(model:AgentModelOptionUi)=>renderKey(model.id,model.displayName+':'+this.featureKey(model)+':'+this.selected(model)))
           },(group:AgentModelProviderGroupUi)=>renderKey(group.providerId,group))
           Divider().color($r('app.color.eta_preference_divider')).margin({left:S.Dp12,right:S.Dp12,top:S.Dp8,bottom:S.Dp8})
           Row(){
@@ -175,7 +192,7 @@ export struct AgentModelPicker {
             .id('manage-models').enabled(!this.state.busy&&!this.state.chat.active&&!this.saving)
             .onClick(()=>this.manage())
         }.width('100%')
-      }.width('100%').layoutWeight(1).scrollBar(BarState.Auto)
+      }.width('100%').layoutWeight(1).align(Alignment.Top).scrollBar(BarState.Auto)
     }.width('100%').height('100%').padding({left:S.Dp16,right:S.Dp16,bottom:S.Dp16})
   }
 }
