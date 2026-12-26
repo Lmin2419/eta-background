@@ -102,6 +102,26 @@ class AgentRunMessageProjectorTest {
     }
 
     @Test
+    fun fourConsecutiveRetriesReplaceOneRowAndLeaveTheLatestResultTarget() {
+        val projector = AgentRunMessageProjector { 1_000L }
+        var messages: List<AgentChatMessageUi> = emptyList()
+        for (attempt in 1..4) {
+            val event = AgentEvent.ModelRetryScheduled(attempt, attempt, 8, 2_000, "MODEL_TIMEOUT")
+            messages = projector.scheduleModelRetry("group", event, messages)
+            val row = messages.single() as SystemNoticeMessageUi
+            assertEquals("assistant-group-retry-1", row.id)
+            assertEquals(attempt, row.retryProgress?.attempt)
+            assertEquals(attempt, row.retryProgress?.round)
+            assertEquals("assistant-group-${attempt + 1}-result", AgentRunMessageProjector.resultFallbackId("group", messages))
+            assertEquals(messages, projector.scheduleModelRetry("group", event, messages))
+        }
+        val partial = projector.appendTextDelta("group", 5, 0, "保留的正文", messages)
+        val next = projector.scheduleModelRetry("group", AgentEvent.ModelRetryScheduled(5, 5, 8, 2_000, "MODEL_TIMEOUT"), partial)
+        assertEquals(2, next.filterIsInstance<SystemNoticeMessageUi>().size)
+        assertEquals("保留的正文", next.filterIsInstance<AgentMessageUi>().single().content)
+    }
+
+    @Test
     fun retryKeepsFailedAttemptSeparateAndReplayClearsItsNotice() {
         val projector = AgentRunMessageProjector { 1_000L }
         val partial = projector.appendTextDelta("retry-run", 2, 0, "半截", emptyList())

@@ -14,6 +14,7 @@ import io.github.mangi.eta.ui.model.CompactionOutcome
 import io.github.mangi.eta.ui.model.CompactionStatus
 import io.github.mangi.eta.ui.model.LiveTurnUsageUi
 import io.github.mangi.eta.ui.model.compactionStatus
+import io.github.mangi.eta.ui.model.RetryProgress
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
@@ -356,12 +357,22 @@ internal class AgentRunMessageProjector(
         val finalized = finalizeTextRound(
             runId, event.round, finalizeThinkingRound(runId, event.round, messages),
         )
+        val previous = (finalized.lastOrNull() as? SystemNoticeMessageUi)?.takeIf {
+            it.code == SystemNoticeCode.ModelRetry && it.id.startsWith("assistant-$runId-retry-")
+        }
+        val progress = RetryProgress(event.round, event.attempt, event.maxAttempts)
+        if (previous?.retryProgress == progress) return finalized
+        // 只合并紧邻的同一组重试。新的用户输入、工具结果、压缩或部分回答都构成分界。
+        val merge = previous?.retryProgress?.let {
+            event.attempt == it.attempt + 1 && event.maxAttempts == it.maxAttempts && event.round >= it.round
+        } == true
         val notice = SystemNoticeMessageUi(
-            id = "assistant-$runId-retry-${event.round}",
+            id = if (merge) checkNotNull(previous).id else "assistant-$runId-retry-${event.round}",
             code = SystemNoticeCode.ModelRetry,
             detail = event.displayMessage,
+            retryProgress = progress,
         )
-        return finalized.filterNot { it.id == notice.id } + notice
+        return if (merge) finalized.dropLast(1) + notice else finalized.filterNot { it.id == notice.id } + notice
     }
 
     fun startAssistantBlock(
@@ -1024,7 +1035,8 @@ internal class AgentRunMessageProjector(
         fun resultFallbackId(runId: String, messages: List<AgentChatMessageUi>): String {
             val retry = messages.getOrNull(lastRetryIndex(runId, messages))
             if (retry == null) return "assistant-$runId-1"
-            val round = retry.id.substringAfterLast('-').toIntOrNull()?.plus(1) ?: 1
+            val round = ((retry as? SystemNoticeMessageUi)?.retryProgress?.round
+                ?: retry.id.substringAfterLast('-').toIntOrNull() ?: 0) + 1
             return "assistant-$runId-$round-result"
         }
 

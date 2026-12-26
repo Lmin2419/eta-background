@@ -36,6 +36,7 @@ import io.github.mangi.eta.ui.model.MessageSourceUi
 import io.github.mangi.eta.ui.model.SessionStatsFold
 import io.github.mangi.eta.ui.model.SessionStatsPrefixState
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
+import io.github.mangi.eta.ui.model.RetryProgress
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.model.TokenUsageUi
@@ -651,10 +652,12 @@ internal object AgentConversationStore {
                 type = TYPE_SYSTEM_NOTICE,
                 content = code.wireValue,
                 // 系统通知复用空闲的 argumentsSummary 列持久化压缩摘要、覆盖轮数与显式终态，无需数据库迁移。
-                argumentsSummary = if (code == SystemNoticeCode.ContextCompaction) {
-                    encodeCompactionPayload(summaryText, coveredUserTurns, compactionOutcome)
-                } else {
-                    null
+                argumentsSummary = when (code) {
+                    SystemNoticeCode.ContextCompaction -> encodeCompactionPayload(summaryText, coveredUserTurns, compactionOutcome)
+                    SystemNoticeCode.ModelRetry -> retryProgress?.let {
+                        JSONObject().put("round", it.round).put("attempt", it.attempt).put("max", it.maxAttempts).toString()
+                    }
+                    else -> null
                 },
                 resultSummary = detail,
                 contextTokens = contextTokens ?: tokensBefore ?: if (code == SystemNoticeCode.ContextCompaction) null else usage?.contextTokens,
@@ -799,6 +802,13 @@ internal object AgentConversationStore {
                     summaryText = payload.summaryText,
                     coveredUserTurns = payload.coveredUserTurns,
                     compactionOutcome = payload.outcome,
+                    retryProgress = if (code == SystemNoticeCode.ModelRetry && !argumentsSummary.isNullOrEmpty()) {
+                        runCatching {
+                            val json = JSONObject(argumentsSummary)
+                            RetryProgress(json.getInt("round"), json.getInt("attempt"), json.getInt("max"))
+                                .takeIf { it.round >= 0 && it.attempt in 1..it.maxAttempts }
+                        }.getOrNull()
+                    } else null,
                 )
             }
 

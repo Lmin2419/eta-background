@@ -447,8 +447,11 @@ internal fun ChatMessageItem(
         } else if (message.code == SystemNoticeCode.Marker && message.id.startsWith(OfflineTurn37.PREFIX)) {
             WaitingForNetwork37(message.id, modifier)
         } else if (message.code == SystemNoticeCode.ModelRetry) {
-            RetryCountdown37(message.id, modifier) {
-                Text(stringResource(R.string.system_notice_model_retry), modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
+            val retry = message.retryProgress
+            val progress = retry?.let { " · ${it.attempt}/${it.maxAttempts}" }.orEmpty()
+            val windowId = retry?.let { message.id.substringBeforeLast('-') + "-${it.round}" } ?: message.id
+            RetryCountdown37(windowId, modifier, progress) {
+                Text(stringResource(R.string.system_notice_model_retry) + progress, modifier, style = EtaTheme.type.footnote, color = EtaTheme.colors.textSecondary)
             }
         } else if (message.code == SystemNoticeCode.RuntimeFailed &&
             io.github.mangi.eta.agent.model.ModelIssue37.fromNotice(message.detail.orEmpty()) != null) {
