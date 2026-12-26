@@ -1,4 +1,4 @@
-<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+<appwidget-provider xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31" xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="205dp" android:minHeight="112dp"
     android:minResizeWidth="104dp" android:minResizeHeight="64dp"
     android:targetCellWidth="4" android:targetCellHeight="2"

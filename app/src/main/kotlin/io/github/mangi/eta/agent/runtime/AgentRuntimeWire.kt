@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.core.compat.parcelOrNull
+import io.github.mangi.eta.core.compat.parcelsOrNull
+
 import io.github.mangi.eta.agent.model.AgentContextSnapshot
 import io.github.mangi.eta.agent.model.AgentModelRetry
 import io.github.mangi.eta.agent.model.AssistantScreenContextProjection
@@ -416,8 +419,8 @@ internal object AgentRuntimeWire {
     fun incomingRunRequestFromBundle(bundle: Bundle): IncomingRunRequest {
         val images = mutableListOf<WireImage>()
         try {
-            bundle.getParcelableArrayList(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
-                val descriptor = image.getParcelable(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)
+            bundle.parcelsOrNull(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
+                val descriptor = image.parcelOrNull(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)
                 val reference = image.getString(KEY_IMAGE_URL)
                     ?: image.getString(KEY_DATA_URL) // 兼容升级前仍内联 data URL 的入口进程。
                 require((reference == null) xor (descriptor == null)) {
@@ -449,8 +452,8 @@ internal object AgentRuntimeWire {
     fun closeImageDescriptors(bundle: Bundle?) {
         bundle?.let(AgentWireText::close)
         runCatching {
-            bundle?.getParcelableArrayList(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
-                image.getParcelable(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)?.close()
+            bundle?.parcelsOrNull(KEY_IMAGES, Bundle::class.java).orEmpty().forEach { image ->
+                image.parcelOrNull(KEY_IMAGE_FD, ParcelFileDescriptor::class.java)?.close()
             }
         }
     }
@@ -564,7 +567,7 @@ internal object AgentRuntimeWire {
                 customBody = decodeCustomBody(bundle.getString(KEY_CUSTOM_BODY_JSON))
             ),
             history = if (!readText) emptyList() else AgentWireText.read(bundle, "history_json")?.let(AgentConversationCodec::decodeTranscript)
-                ?: bundle.getParcelableArrayList(KEY_HISTORY, Bundle::class.java).orEmpty().map { message ->
+                ?: bundle.parcelsOrNull(KEY_HISTORY, Bundle::class.java).orEmpty().map { message ->
                 AgentModelClient.ConversationMessage(
                     role = message.getString(KEY_ROLE).orEmpty(),
                     content = message.getString(KEY_CONTENT).orEmpty(),
@@ -679,7 +682,7 @@ internal object AgentRuntimeWire {
     }
 
     fun completedRunsFromBundle(bundle: Bundle): List<CompletedRun> =
-        bundle.getParcelableArrayList(KEY_RESULTS, Bundle::class.java)
+        bundle.parcelsOrNull(KEY_RESULTS, Bundle::class.java)
             .orEmpty()
             .map(::completedRunFromBundle)
 
@@ -700,7 +703,7 @@ internal object AgentRuntimeWire {
     }
 
     fun activeRunsFromBundle(bundle: Bundle): List<ActiveRunSnapshot> =
-        bundle.getParcelableArrayList("active_runs", Bundle::class.java).orEmpty().mapNotNull { item ->
+        bundle.parcelsOrNull("active_runs", Bundle::class.java).orEmpty().mapNotNull { item ->
             val runId = runIdFromBundle(item).takeIf(String::isNotBlank) ?: return@mapNotNull null
             ActiveRunSnapshot(
                 runId = runId,

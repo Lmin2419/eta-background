@@ -55,6 +55,10 @@ import kotlin.concurrent.withLock
 import org.json.JSONObject
 
 class AgentAccessibilityService : AccessibilityService() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
 
     private data class ScreenshotWindow(
         val id: Int,

@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [30, 36], application = Application::class)
 class RuntimeRunRegistryTest {
     @Test fun onlyTwoTasksStartAndQueuedCancellationNeverOccupiesASlot() {
         val registry = RuntimeRunRegistry()

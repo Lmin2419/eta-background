@@ -90,7 +90,7 @@ internal object StartupTrace {
     fun applicationCreated() {
         val now = SystemClock.uptimeMillis()
         // 「请求启动」的时刻包含了 zygote 分出进程的时间，比进程起来的时刻更接近用户点图标的那一下。
-        val requested = Process.getStartRequestedUptimeMillis()
+        val requested = if (android.os.Build.VERSION.SDK_INT >= 33) Process.getStartRequestedUptimeMillis() else 0L
         processStart = if (requested in 1..now) requested else Process.getStartUptimeMillis()
         appDone = now
     }

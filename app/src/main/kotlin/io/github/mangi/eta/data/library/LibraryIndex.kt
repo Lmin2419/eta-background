@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.library
 
+import io.github.mangi.eta.core.compat.readAtMost
 import android.content.Context
 import androidx.core.util.AtomicFile
 import io.github.mangi.eta.agent.imagegen.GeneratedImageActivityPayload
@@ -167,7 +168,7 @@ internal class LibraryIndexFile(file: File) {
     fun read(): List<LibraryEntry> = snapshot().entries
 
     fun snapshot(): LibrarySnapshot = synchronized(lock) { runCatching {
-        val bytes = atomic.openRead().use { input -> input.readNBytes(MAX_INDEX_BYTES + 1) }
+        val bytes = atomic.openRead().use { input -> input.readAtMost(MAX_INDEX_BYTES + 1) }
         if (bytes.size > MAX_INDEX_BYTES) return LibrarySnapshot()
         val snapshot = json.decodeFromString<LibrarySnapshot>(bytes.decodeToString())
         if (snapshot.format != 1 || snapshot.entries.any { it.versions.isEmpty() }) LibrarySnapshot() else snapshot

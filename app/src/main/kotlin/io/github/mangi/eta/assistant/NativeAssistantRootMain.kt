@@ -1,5 +1,6 @@
 package io.github.mangi.eta.assistant
 
+import io.github.mangi.eta.core.compat.readAtMost
 import android.os.IBinder
 import android.os.Process
 import java.util.concurrent.Executors
@@ -26,7 +27,7 @@ internal object NativeAssistantRootMain {
             }
         }, 25_000L)
         val reply = try {
-            val bytes = System.`in`.readNBytes(16 * 1024 + 1)
+            val bytes = System.`in`.readAtMost(16 * 1024 + 1)
             require(bytes.size <= 16 * 1024)
             val request = JSONObject(bytes.toString(Charsets.UTF_8))
             require(request.getInt("version") == 1)

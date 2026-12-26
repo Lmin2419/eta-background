@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [30, 36])
 class McpRunContextTest {
     @Test
     fun enabledToolIsActiveRegardlessOfSchemaKeywords() {

@@ -13,6 +13,10 @@ import android.speech.SpeechRecognizer
  * Android 助理角色要求声明识别服务。系统调用委托给外部 ASR；浮窗直接使用同一服务解析入口，避免回调自身。
  */
 class EtaRecognitionService : RecognitionService() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
     private var activeCallback: Callback? = null
     private var recognizer: SpeechRecognizer? = null
@@ -112,11 +116,11 @@ class EtaRecognitionService : RecognitionService() {
         override fun onEvent(eventType: Int, params: Bundle) = Unit
 
         override fun onSegmentResults(segmentResults: Bundle) {
-            runCatching { callback.segmentResults(segmentResults) }
+            if (Build.VERSION.SDK_INT >= 33) runCatching { callback.segmentResults(segmentResults) }
         }
 
         override fun onEndOfSegmentedSession() {
-            runCatching { callback.endOfSegmentedSession() }
+            if (Build.VERSION.SDK_INT >= 33) runCatching { callback.endOfSegmentedSession() }
             releaseRecognizer(callback)
         }
 

@@ -8,6 +8,10 @@ import androidx.core.service.quicksettings.TileServiceCompat
 
 /** User-added Quick Settings shortcut to the same voice assistant as the system Assist entry. */
 class VoiceAssistantTileService : TileService() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     override fun onClick() {
         super.onClick()
         if (isLocked) unlockAndRun(::launchAssistant) else launchAssistant()

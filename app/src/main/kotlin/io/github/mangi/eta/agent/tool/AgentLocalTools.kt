@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import io.github.mangi.eta.core.compat.activitiesCompat
 import android.content.Context
 import android.graphics.Rect
 import android.content.Intent
@@ -1130,9 +1131,9 @@ internal class AgentLocalTools(
         val context = requireContext()
         val packageManager = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val resolveInfos = packageManager.queryIntentActivities(
+        val resolveInfos = packageManager.activitiesCompat(
             intent,
-            PackageManager.ResolveInfoFlags.of(0L)
+            0
         )
         val apps = linkedMapOf<String, AppInfo>()
         resolveInfos.forEach { resolveInfo ->

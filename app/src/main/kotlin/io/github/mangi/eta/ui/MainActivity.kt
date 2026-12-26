@@ -35,6 +35,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     internal var chatKeyboardActions: Map<Int, Pair<String, () -> Unit>> = emptyMap()
     // Let the focused view (notably the terminal) process Escape first.
     override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
@@ -250,7 +255,7 @@ class MainActivity : ComponentActivity() {
             // 应用级 AUTO 清除夜间模式覆盖，恢复跟随系统。
             AppearanceThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
         }
-        getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
+        if (android.os.Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java).setApplicationNightMode(mode)
     }
 
     private fun updateSystemBars(isDark: Boolean) {

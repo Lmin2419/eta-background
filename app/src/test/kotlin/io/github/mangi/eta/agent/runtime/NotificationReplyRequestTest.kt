@@ -25,7 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = Application::class)
+@Config(sdk = [30, 36], application = Application::class)
 class NotificationReplyRequestTest {
     private val databaseName = "reply-${UUID.randomUUID()}.db"
     private lateinit var context: Context

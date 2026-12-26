@@ -74,6 +74,11 @@ private object CardProcess {
 
 /** Non-exported activity in :artifact. No shared WebView, profile, app bridge or implicit URL handler. */
 internal class ArtifactWebActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     private var stopped by mutableStateOf(false)
     private var pendingUrl by mutableStateOf<String?>(null)
     private var web: WebView? = null
@@ -99,13 +104,15 @@ internal class ArtifactWebActivity : ComponentActivity() {
         val appearance = AppearanceSettings(themeMode = if (dark) AppearanceThemeMode.DARK else AppearanceThemeMode.LIGHT)
         // The activity handles size changes. Resizing the AndroidView must never call loadData again.
         root = FrameLayout(this)
-        if (CardProcess.ready) open() else failed()
+        val oldWebView = CardProcess.ready && io.github.mangi.eta.core.compat.LegacyWebView.unavailable()
+        if (CardProcess.ready && !oldWebView) open() else failed()
         setContent {
             AgentAppTheme(appearance, applyInterfaceScale = false, captureSceneBackdrop = false) {
                 Column(Modifier.fillMaxSize().background(EtaTheme.colors.canvas).safeDrawingPadding()) {
                     WebArtifactBar(item, version, ::finish)
                     if (stopped) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        EtaButton(stringResource(R.string.artifact_retry), { if (CardProcess.ready) open() else finish() })
+                        if (oldWebView) Text(stringResource(R.string.update_webview_42))
+                        else EtaButton(stringResource(R.string.artifact_retry), { if (CardProcess.ready) open() else finish() })
                     } else AndroidView(factory = { root }, modifier = Modifier.fillMaxWidth().weight(1f))
                 }
                 val link = pendingUrl

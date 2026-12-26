@@ -18,6 +18,11 @@ import kotlinx.coroutines.launch
 
 /** WebView 保持在固定窗口内，进出动画由系统合成窗口，避免整页绘制裁剪介入网页渲染。 */
 class AgentBrowserActivity : ComponentActivity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sessionKey = intent.getStringExtra(EXTRA_SESSION_KEY)?.takeIf { it.isNotBlank() }
@@ -26,6 +31,11 @@ class AgentBrowserActivity : ComponentActivity() {
             return
         }
         enableEdgeToEdge()
+        if (io.github.mangi.eta.core.compat.LegacyWebView.unavailable()) {
+            android.widget.Toast.makeText(this, io.github.mangi.eta.R.string.update_webview_42, android.widget.Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         val session = BrowserSessionRegistry.get(sessionKey)
         lifecycleScope.launch {
             val initialAppearance = AppearanceSettingsRepository.settings()

@@ -23,7 +23,7 @@ import org.robolectric.annotation.LooperMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
-@Config(sdk = [36], application = android.app.Application::class, qualifiers = "w411dp-h896dp-xhdpi")
+@Config(sdk = [30, 36], application = android.app.Application::class, qualifiers = "w411dp-h896dp-xhdpi")
 class Stage5PermissionHealthTest {
     private lateinit var activity: ComponentActivity
     private lateinit var controller: org.robolectric.android.controller.ActivityController<ComponentActivity>

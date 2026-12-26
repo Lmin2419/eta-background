@@ -78,7 +78,7 @@ private object EtaMenuCollectScope : ColumnScope {
  */
 internal object EtaCouiSupport {
     @Volatile
-    var shaders: Boolean = android.os.Build.FINGERPRINT != "robolectric"
+    var shaders: Boolean = android.os.Build.VERSION.SDK_INT >= 33 && android.os.Build.FINGERPRINT != "robolectric"
 
     /**
      * Miuix 0.9.5 的圆角遮罩（squircle）和玻璃按钮遮罩用的着色器：本机测试（Robolectric）即使按真机模式

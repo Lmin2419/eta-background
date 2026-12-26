@@ -44,6 +44,10 @@ import kotlinx.coroutines.launch
  * UI 侧通过 [XposedService] 写入 RemotePreferences。
  */
 class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.work.Configuration.Provider {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     // The native orphan sweep uses job 36001. Leave it outside WorkManager's allocation.
     override val workManagerConfiguration: androidx.work.Configuration
         get() = androidx.work.Configuration.Builder().setJobSchedulerJobIdRange(0, 35_999).build()
@@ -60,6 +64,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.wo
         super.onCreate()
         val processName = Application.getProcessName()
         val mainProcess = AppProcessPolicy.shouldInitializeFullRuntime(processName, packageName)
+        if (mainProcess) runCatching { io.github.mangi.eta.core.compat.AppLanguage.migrate(this) }
         val crashLog = io.github.mangi.eta.agent.runtime.LocalCrashLog(this)
         Thread.getDefaultUncaughtExceptionHandler()?.let { previous ->
             val record = crashLog.fatalHandler(processName, previous)

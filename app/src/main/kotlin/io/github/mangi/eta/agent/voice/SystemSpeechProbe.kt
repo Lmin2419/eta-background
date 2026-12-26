@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.core.compat.activitiesCompat
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -95,7 +96,7 @@ internal object SystemSpeechProbe {
     suspend fun run(context: Context, onProgress: (Int, Int) -> Unit = { _, _ -> }): Report {
         val app = context.applicationContext
         val candidates = runCatching { SystemSpeechRecognizer.candidates(app) }.getOrDefault(emptyList())
-        val onDevice = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
+        val onDevice = android.os.Build.VERSION.SDK_INT >= 33 && runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(app) }.getOrDefault(false)
         val sources = candidates.map { Triple(it.label, SystemSpeechRecognizer.Source(it.component), it) } +
             if (onDevice) listOf(Triple(ON_DEVICE, SystemSpeechRecognizer.Source(null), null)) else emptyList()
         val micGranted = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -169,9 +170,9 @@ internal object SystemSpeechProbe {
     }
 
     private fun dialogApps(context: Context): List<String> = runCatching {
-        context.packageManager.queryIntentActivities(
+        context.packageManager.activitiesCompat(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH),
-            PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+            PackageManager.MATCH_DEFAULT_ONLY,
         ).mapNotNull { it.activityInfo }
             .filter { it.packageName != context.packageName && it.exported }
             .map { "${it.packageName}/${it.name.substringAfterLast('.')}" }

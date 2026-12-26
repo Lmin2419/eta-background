@@ -8,6 +8,10 @@ import android.service.notification.StatusBarNotification
 import io.github.mangi.eta.data.repository.NotificationHistoryRepository
 
 class AgentNotificationHistoryService : NotificationListenerService() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val repository by lazy { NotificationHistoryRepository(this) }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {

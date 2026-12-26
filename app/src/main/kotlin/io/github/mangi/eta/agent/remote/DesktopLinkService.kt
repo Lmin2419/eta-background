@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.remote
 
+import io.github.mangi.eta.core.compat.UnlockActionActivity
 import io.github.mangi.eta.ui.notifications.privateNotification
 import android.app.Notification
 import android.app.NotificationChannel
@@ -62,6 +63,10 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme
  * （电脑上的任务可能一直在跑），这些都在「设置 → 电脑」里单独打开。
  */
 internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistryOwner {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateController = SavedStateRegistryController.create(this)
     override val lifecycle: Lifecycle get() = lifecycleRegistry
@@ -183,7 +188,8 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
     }
 
     private fun startInForeground(notification: Notification) {
-        startForeground(ONGOING_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (Build.VERSION.SDK_INT >= 34) startForeground(ONGOING_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        else startForeground(ONGOING_ID, notification)
         started = true
     }
 
@@ -297,9 +303,12 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         }
         val channel = if (summary.lowPriority && !summary.fluidCloud) CHANNEL_ONGOING_LOW else CHANNEL_ONGOING
         // 断开要先解锁：锁屏上别人按不了。
+        val disconnect = PendingIntent.getService(this, REQUEST_DISABLE,
+            Intent(this, DesktopLinkService::class.java).setAction(ACTION_DISABLE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val disable = Notification.Action.Builder(null, getString(R.string.desktop_link_disable),
-            PendingIntent.getService(this, REQUEST_DISABLE, Intent(this, DesktopLinkService::class.java).setAction(ACTION_DISABLE),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).setAuthenticationRequired(true).build()
+            UnlockActionActivity.protect(this, "desktop-disable", disconnect))
+            .apply { if (Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(true) }.build()
         val builder = privateNotification(this, channel, R.string.desktop_link_subtext)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -308,7 +317,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .setContentIntent(DesktopLinkNav.openIntent(this, null, REQUEST_OPEN_LIST))
             .addAction(disable)
         if (summary.fluidCloud && Build.VERSION.SDK_INT >= 36) {
@@ -444,7 +453,7 @@ internal class DesktopLinkService : Service(), LifecycleOwner, SavedStateRegistr
         val display = context.getSystemService(android.hardware.display.DisplayManager::class.java)
             ?.getDisplay(android.view.Display.DEFAULT_DISPLAY)
         val fallback = 32f * context.resources.displayMetrics.density
-        fun radius(position: Int): Float = display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
+        fun radius(position: Int): Float = if (android.os.Build.VERSION.SDK_INT < 31) fallback else display?.getRoundedCorner(position)?.radius?.takeIf { it > 0 }?.toFloat() ?: fallback
         return ScreenCornerRadii(
             topLeft = radius(android.view.RoundedCorner.POSITION_TOP_LEFT),
             topRight = radius(android.view.RoundedCorner.POSITION_TOP_RIGHT),

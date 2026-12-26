@@ -28,7 +28,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 36])
+@Config(sdk = [30, 33, 36])
 class AgentRuntimeWireTest {
     @Test
     fun legacySearchSuggestionsEventsAreIgnoredAndBlockSourcesRoundTrip() {

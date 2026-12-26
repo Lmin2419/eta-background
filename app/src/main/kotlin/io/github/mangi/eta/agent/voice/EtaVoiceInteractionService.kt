@@ -13,6 +13,10 @@ import io.github.mangi.eta.assistant.OplusPowerWake
 import io.github.mangi.eta.core.AssistantContextFlags
 
 class EtaVoiceInteractionService : VoiceInteractionService() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(io.github.mangi.eta.core.compat.AppLanguage.wrap(base))
+    }
+
     override fun onReady() {
         super.onReady()
         activeService = this
@@ -83,6 +87,11 @@ class EtaVoiceInteractionService : VoiceInteractionService() {
 }
 
 class EtaVoiceAssistActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        io.github.mangi.eta.core.compat.AppLanguage.configuration(base)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!EtaVoiceInteractionService.requestSession()) {
