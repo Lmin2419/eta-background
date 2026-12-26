@@ -9,6 +9,7 @@ import { etaRouteTitle } from './RouteTitles';
 
 @Component
 export struct AgentTopBar {
+  @Prop conversationTitle: string = '';
   @Prop route: AppRouteName = AppRouteName.Home;
   @Prop isWide: boolean = false;
   @Prop diagnostics: boolean = false;
@@ -23,7 +24,7 @@ export struct AgentTopBar {
         Image($r('app.media.ic_outlined_short_text')).width(S.Dp24).height(S.Dp24)
           .fillColor($r('app.color.miuix_on_background')).matchTextDirection(true)
       }.width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius)
-        .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_conversation_history'))
+        .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_conversation_history'))
         .enabled(this.isEnabled).onClick(this.onOpenPane)
     } else { MiuixBackButton({ onAction: this.onBack }) }
   }
@@ -40,13 +41,13 @@ export struct AgentTopBar {
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.ic_outlined_more_horiz')).width(S.Dp24).height(S.Dp24).fillColor($r('app.color.miuix_on_background'))
       }.width(I.MinWidth).height(I.MinHeight).padding(S.Dp0).borderRadius(I.CornerRadius)
-        .backgroundColor($r('app.color.eta_transparent')).accessibilityText($r('app.string.action_more'))
+        .backgroundColor($r('app.color.miuix_surface_container_high')).accessibilityText($r('app.string.action_more'))
         .enabled(this.isEnabled).onClick(() => { this.menuOpen = true; })
         .bindMenu(this.menuOpen, this.menu, { onDisappear: () => { this.menuOpen = false; } })
     }
   }
   @Builder private bar() {
-    AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : etaRouteTitle(this.route),
+    AdaptiveTopAppBar({ title: this.diagnostics ? $r('app.string.background_diagnostics_title') : (this.route===AppRouteName.Home&&this.conversationTitle?this.conversationTitle:etaRouteTitle(this.route)),
       wide: this.isWide, compact: this.route === AppRouteName.Home && !this.diagnostics, navigationIcon: () => { this.navigationIcon(); }, actions: () => { this.actions(); } })
   }
   build() { TopBarBackdrop({ content: () => { this.bar(); } }) }

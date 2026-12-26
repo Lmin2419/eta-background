@@ -63,7 +63,7 @@ export struct AgentAppShell {
   }
   @Builder private homeContent() {
     Column() {
-      AgentTopBar({ route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy,
+      AgentTopBar({ conversationTitle: this.state.chat.rows.length>0?this.state.chat.title:'', route: AppRouteName.Home, isWide: this.widthVp >= P.WideScreenMinWidth, isEnabled: !this.state.busy,
         onOpenPane: () => this.controller?.drawer(true), onNewConversation: () => { void this.controller?.newConversation(); } })
       this.error()
       Column() {
@@ -98,7 +98,7 @@ export struct AgentAppShell {
         pane: () => { this.pane(); }, content: () => { this.homeContent(); }, onOpenChange: (open: boolean) => this.controller?.drawer(open) })
     }.mode(NavigationMode.Stack).hideTitleBar(true).navDestination(this.destination)
       .width('100%').height('100%').backgroundColor($r('app.color.miuix_background'))
-      .onAreaChange((_old, area) => { this.widthVp = Number(area.width); })
+      .onAreaChange((_old, area) => { const width=Number(area.width); if(this.widthVp!==width)this.widthVp=width; })
       .bindSheet($$this.sheetVisible, this.modelSheet, { height: (ProviderMetrics.SheetHeightFraction*100)+'%', showClose: false,
         backgroundColor: $r('app.color.miuix_surface'), onDisappear: () => { if(this.state.sheet === 'catalog') this.controller?.back(); } })
   }

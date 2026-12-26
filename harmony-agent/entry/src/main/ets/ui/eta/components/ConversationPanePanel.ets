@@ -4,6 +4,7 @@
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { ConversationDrawerGroup, ConversationSummaryUi } from '../../../core/eta/conversationDrawer';
 import { ConversationPanelMetrics as M, EtaComponentSizes as S, MiuixFontSizes as F, EtaFontWeights as W } from '../../../core/eta/tokens';
+import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaDialogContent, MiuixDialogActions } from './EtaDialogs';
@@ -66,7 +67,7 @@ export struct ConversationPanePanel {
     .enabled(enabled).accessibilityText(label).bindTips(enabled?label:$r('app.string.eta_port_unavailable')).onClick(action)}
   build(){Column(){
     Row(){
-      Text('PANG').fontFamily('serif').fontSize(28).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
+      Text('PANG').fontFamily('serif').fontSize(T.BrandTitle).fontColor($r('app.color.miuix_on_surface')).layoutWeight(1)
     }.width('100%').padding({left:M.PaneHorizontalPadding+S.Dp8,right:M.PaneHorizontalPadding,top:S.Dp16,bottom:S.Dp4})
     Search({value:this.state.search,placeholder:$r('app.string.conversation_search_hint')}).searchButton('').fontColor($r('app.color.miuix_on_surface')).backgroundColor($r('app.color.miuix_surface_container_highest')).onChange((value:string)=>this.controller?.searchConversations(value))
       .margin({top:M.TopInset,bottom:M.AfterActionBar,left:M.PaneHorizontalPadding,right:M.PaneHorizontalPadding})
