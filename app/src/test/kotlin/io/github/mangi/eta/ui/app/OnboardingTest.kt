@@ -66,13 +66,13 @@ class OnboardingTest {
     }
 
     @Test fun harmonyPhonesGetTheirOwnSteps() {
-        fun steps(linked: Boolean) = Onboarding.steps(modelReady = true, permissions = permissions("overlay"), engineReady = null, harmony = true, harmonyLinked = linked)
-        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.HARMONY, Onboarding.TRY), steps(false).map { it.key })
+        fun steps(vararg ready: String) = Onboarding.steps(modelReady = true, permissions = permissions(*ready), engineReady = null, harmony = true)
+        assertEquals(listOf(Onboarding.MODELS, Onboarding.PERMISSIONS, Onboarding.TRY), steps().map { it.key })
         // 卓易通里没有安卓的无障碍，开了悬浮窗就算数。
-        assertEquals(listOf(true, true, false, false), steps(false).map { it.done })
-        assertTrue(steps(true)[2].done)
+        assertEquals(listOf(true, true, false), steps("overlay").map { it.done })
+        assertEquals(listOf(true, false, false), steps("root", "accessibility").map { it.done })
         val shot = DeviceModeScreens.capture("onboarding-harmony", dark = false, fontScale = 1f, deviceMode = false) {
-            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(false), onStep = {}, onFinish = {}, onBack = {},
+            DeviceModeScreens.SettingsProviders { OnboardingScreen(steps(), onStep = {}, onFinish = {}, onBack = {},
                 system = io.github.mangi.eta.ui.components.PhoneSystemChoice(true) {}) }
         }
         assertEquals(android.view.PixelCopy.SUCCESS, shot.result)

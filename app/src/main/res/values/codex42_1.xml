@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_system_android">Android</string>
+  <string name="phone_system_harmony">HarmonyOS</string>
+  <string name="phone_system_android_note">Selected to match this phone. If it runs HarmonyOS, switch here</string>
+  <string name="phone_system_harmony_note">For HarmonyOS phones that run PANG inside an Android container</string>
+  <string name="onboarding_step_permissions_harmony_summary">Overlay, notifications, and the rest. Turn them on one by one on the permissions page.</string>
+  <string name="onboarding_step_try_harmony_summary">Opens system settings and reads the phone model. It only looks and changes nothing.</string>
+</resources>

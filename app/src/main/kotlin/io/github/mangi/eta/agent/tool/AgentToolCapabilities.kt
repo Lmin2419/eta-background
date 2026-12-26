@@ -137,12 +137,9 @@ internal data class AgentToolCapabilities(
                 rootAvailable = root.isGranted,
                 rootState = root,
                 lsposedAvailable = EtaApp.serviceInstance != null,
-                accessibilityAvailable = AgentAccessibilityService.isAvailable() ||
-                    io.github.mangi.eta.agent.device.harmony.HarmonyLink.screen() != null,
-                // 鸿蒙通道以前连上过：工具照样给，真要操作时再重连。
+                accessibilityAvailable = AgentAccessibilityService.isAvailable(),
                 accessibilityRecoveryAvailable = EtaApp.serviceInstance != null &&
-                    AccessibilityProtectionClient.isEnabled(context) ||
-                    io.github.mangi.eta.agent.device.harmony.HarmonyLink.paired(context),
+                    AccessibilityProtectionClient.isEnabled(context),
                 notificationsAllowed = AgentNotificationHistoryService.isEnabled(context),
                 usageAllowed = AgentPersonalContextTools.hasUsageAccess(context),
                 locationAllowed = context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==

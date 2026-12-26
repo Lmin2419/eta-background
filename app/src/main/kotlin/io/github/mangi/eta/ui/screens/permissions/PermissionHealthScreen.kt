@@ -69,7 +69,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             else -> startEngine()
         }
     }
-    // 卓易通里没有安卓的 Root、无线调试和 Shizuku，换成鸿蒙自己的调试通道。
+    // 卓易通里没有安卓的 Root、无线调试和 Shizuku。
     val system = io.github.mangi.eta.ui.components.rememberPhoneSystem()
     val harmony = system.harmony
     // 引擎是 App 自己的后台程序，不是一项权限；没有 Root 时 Root 也只是可选项（引擎那一行就能去开），都不算进「还没开」的数。
@@ -89,8 +89,8 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
             )
         }
         // 原有授权流程保持不变。
-        item(key = "one_tap") {
-            if (harmony) HarmonyLinkCard() else OneTapGrantCard(
+        if (!harmony) item(key = "one_tap") {
+            OneTapGrantCard(
                 rootReady = rootReady,
                 missing = missing.size,
                 onGranted = { onAction(PermissionHealthAction.Refresh) },

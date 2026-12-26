@@ -10,6 +10,7 @@ import io.github.mangi.eta.agent.model.AgentPhoneToolCatalog
 import io.github.mangi.eta.agent.model.AgentTerminalToolCatalog
 import io.github.mangi.eta.agent.tool.AgentConsolidatedTools
 import io.github.mangi.eta.data.model.ReasoningEffort
+import kotlin.io.path.deleteRecursively
 import org.json.JSONArray
 
 /**
@@ -64,8 +65,6 @@ internal object Prefs {
         /** Shizuku 降级通道开关（31.1）：打开后可以用 Shizuku 一键补齐权限。 */
         const val SHIZUKU_CHANNEL_ENABLED = "shizuku_channel_enabled"
         const val BUILTIN_ADB_PAIRED = "builtin_adb_paired"
-        const val HARMONY_LINK_ENDPOINT = "harmony_link_endpoint"
-        const val HARMONY_LINK_VIA_DESKTOP = "harmony_link_via_desktop"
         /** 用户自己选的手机系统：android / harmony；没选过就由 PANG 认。 */
         const val PHONE_SYSTEM = "phone_system"
         /** 免 Root 后台屏（31.1d，实验）：没有 Root 时经内置无线调试以 shell 身份跑后台引擎。 */
@@ -239,16 +238,21 @@ internal object Prefs {
         return runCatching { target.edit().putBoolean(Keys.BUILTIN_ADB_PAIRED, paired).commit() }.getOrDefault(false)
     }
 
-    /** 鸿蒙调试通道上次连上的地址；空的就是没连过。每次重开无线调试端口都会变，只当线索用。 */
-    fun harmonyLinkEndpoint(preferences: SharedPreferences? = localAgent): String =
-        runCatching { preferences?.getString(Keys.HARMONY_LINK_ENDPOINT, null) }.getOrNull().orEmpty()
-
-    /** 上次是不是请电脑转接的：是的话下次直接走电脑，不再先碰一遍连不上的路。 */
-    fun harmonyLinkViaDesktop(preferences: SharedPreferences? = localAgent): Boolean =
-        runCatching { preferences?.getBoolean(Keys.HARMONY_LINK_VIA_DESKTOP, false) }.getOrNull() ?: false
-
-    fun setHarmonyLink(endpoint: String, viaDesktop: Boolean, preferences: SharedPreferences? = localAgent) {
-        runCatching { preferences?.edit { putString(Keys.HARMONY_LINK_ENDPOINT, endpoint).putBoolean(Keys.HARMONY_LINK_VIA_DESKTOP, viaDesktop) } }
+    /** 旧版卓易通调试数据，只在主进程的后台恢复时清一次。共用的系统密钥和 adb 目录不能动。 */
+    @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+    fun retireLegacyDebugData(context: Context) {
+        val prefs = localAgent ?: return
+        val marker = "legacy_debug_cleanup_v1"
+        runCatching {
+            if (prefs.contains(marker)) return
+            // Path.deleteRecursively 不跟随链接，即使旧目录里有指向无线调试目录的链接也只删链接。
+            runCatching { context.noBackupFilesDir.toPath().resolve("hdc").deleteRecursively() }
+            prefs.edit {
+                remove("harmony_link_endpoint")
+                remove("harmony_link_via_desktop")
+                putBoolean(marker, true)
+            }
+        }
     }
 
     fun phoneSystem(preferences: SharedPreferences? = localAgent): String =

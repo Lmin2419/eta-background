@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_system_android">安卓</string>
+  <string name="phone_system_harmony">鴻蒙</string>
+  <string name="phone_system_android_note">已按這台手機選好。如果是鴻蒙手機，在這裡換</string>
+  <string name="phone_system_harmony_note">適合在卓易通裡用 PANG 的鴻蒙手機</string>
+  <string name="onboarding_step_permissions_harmony_summary">懸浮窗、通知這些，在權限頁裡逐個打開。</string>
+  <string name="onboarding_step_try_harmony_summary">打開系統設定讀出手機型號，只看不改。</string>
+</resources>

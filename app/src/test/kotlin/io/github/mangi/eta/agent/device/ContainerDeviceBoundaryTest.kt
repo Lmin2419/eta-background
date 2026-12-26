@@ -1,0 +1,165 @@
+package io.github.mangi.eta.agent.device
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import io.github.mangi.eta.agent.accessibility.AgentAccessibilityKeeper
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.runtime.RuntimeDiagnostics
+import io.github.mangi.eta.agent.tool.AgentLocalTools
+import io.github.mangi.eta.agent.tool.AgentToolCapabilities
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.core.AndroidAgentLogger
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** 旧调试连接不再能给任何工具增加权限，已存过的地址也不能用来恢复连接。 */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ContainerDeviceBoundaryTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val controller = RootShellDeviceController(AndroidAgentLogger, rootAvailable = { false })
+
+    @Before fun setUp() {
+        HarmonyContainer.forTest = true
+        Prefs.initLocal(context)
+    }
+
+    @After fun tearDown() {
+        controller.close()
+        HarmonyContainer.forTest = null
+        Prefs.setPhoneSystem("")
+    }
+
+    private fun denied(result: String, expected: String = "ACCESSIBILITY_UNAVAILABLE") {
+        val error = JSONObject(result)
+        assertFalse(result, error.getBoolean("ok"))
+        assertEquals(expected, error.getString("code"))
+        assertFalse(error.has("executor"))
+    }
+
+    @Test fun selectingTheContainerDoesNotPromptForTrustOrTryToRecoverAccessibility() {
+        repeat(2) {
+            val check = AgentAccessibilityKeeper.ensureEnabledForGuiOperation(context)
+            assertFalse(check.available)
+            assertFalse(check.recoveryRequested)
+            assertEquals("ACCESSIBILITY_UNAVAILABLE", check.code)
+        }
+    }
+
+    @Test fun anAndroidPairingDoesNotTurnIntoScreenAccess() {
+        Prefs.setBuiltinAdbPaired(true)
+        try {
+            val capabilities = AgentToolCapabilities.capture(context)
+            assertFalse(capabilities.accessibilityAvailable)
+            assertFalse(capabilities.accessibilityRecoveryAvailable)
+            for (name in listOf("observe_screen", "tap", "type_text", "open_system_panel")) {
+                assertEquals(name, "ACCESSIBILITY_UNAVAILABLE", capabilities.unavailableCode(name))
+            }
+        } finally {
+            Prefs.setBuiltinAdbPaired(false)
+        }
+    }
+
+    @Test fun missingAndStaleConnectionsNeverReturnAnActionableLayout() {
+        val seen = controller.observe(includeScreenshot = false, includeUiTree = true, maxNodes = 60)
+        denied(seen.content)
+        assertNull(seen.elementObservation)
+        assertNull(seen.inputLayout)
+        assertThrows(DeviceControlUnavailableException::class.java) { controller.screenDimensions() }
+    }
+
+    @Test fun aStoredLocalPortCannotReconnectToThePhoneOrToTheComputer() {
+        java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { server ->
+            val prefs = context.getSharedPreferences("eta_agent_preferences", Context.MODE_PRIVATE)
+            for (viaComputer in listOf(false, true)) {
+                prefs.edit().putString("harmony_link_endpoint", "127.0.0.1:" + server.localPort)
+                    .putBoolean("harmony_link_via_desktop", viaComputer).apply()
+                assertFalse(AgentAccessibilityKeeper.ensureEnabledForGuiOperation(context).available)
+                denied(controller.tap(10, 10))
+            }
+            server.soTimeout = 200
+            assertThrows(java.net.SocketTimeoutException::class.java) { server.accept().close() }
+        }
+    }
+
+    @Test fun staleNodesNeverDispatchInputOrTriggerFeedback() {
+        val stale = RootShellDeviceController.ElementObservation(
+            "old", RootShellDeviceController.ElementSource.UIAUTOMATOR, "com.example.notes", null,
+            emptyList(), 60, false,
+        )
+        denied(controller.tapElement(stale, 0) { error("unexpected tap") }, "ROOT_REQUIRED")
+        denied(controller.longPressElement(stale, 0, 400) { _, _ -> error("unexpected press") }, "ROOT_REQUIRED")
+        denied(controller.replaceText("示例", 0, stale))
+    }
+
+    @Test fun gesturesAndKeysCannotExecuteThroughAnotherTransport() {
+        denied(controller.tap(600, 1050))
+        denied(controller.longPress(600, 1050, 500))
+        denied(controller.swipe(600, 2000, 600, 1000, 500))
+        denied(controller.scroll("down"))
+        for (button in listOf("ENTER", "RECENTS", "HOME", "BACK")) denied(controller.pressKey(button))
+        denied(controller.pressKey("PASTE"), "ROOT_REQUIRED")
+        denied(controller.openSystemPanel("notifications"))
+        denied(controller.openSystemPanel("quick_settings"))
+    }
+
+    @Test fun appSearchCannotPublishContainerHostBundlesOrInstructions() {
+        AgentLocalTools(context, AndroidAgentLogger, rootAvailable = { false }).use { tools ->
+            val result = JSONObject(tools.execute(AgentModelClient.ToolCall("apps", "search_apps", """{"query":"notes"}""")).content)
+            assertTrue(result.toString(), result.getBoolean("ok"))
+            assertTrue(result.has("apps"))
+            assertFalse(result.has("harmony_apps"))
+            assertFalse(result.has("note"))
+        }
+    }
+
+    @Test fun screenshotCannotLeakAnImageOrAReusableCoordinateSpace() {
+        val shot = controller.observe(includeScreenshot = true, includeUiTree = false, maxNodes = 60)
+        denied(shot.content)
+        assertNull(shot.image)
+        assertNull(shot.coordinateSpace)
+        assertNull(controller.captureFeedbackFrame("com.example.notes", 1))
+    }
+
+    @Test fun diagnosticsReportTheContainerWithoutEndpointOrConnectionFailures() {
+        val diagnostics = JSONObject(RuntimeDiagnostics.snapshot(context) { JSONObject() })
+        assertTrue(diagnostics.getBoolean("harmonyContainer"))
+        assertFalse(diagnostics.has("harmonyLink"))
+        assertTrue(diagnostics.has("overlayAllowed"))
+    }
+
+    @Test fun typingCannotFallBackToTheClipboardOrAnUnverifiedInputTarget() {
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("", "保留"))
+        denied(controller.inputText("追加"))
+        denied(controller.replaceText("it's 好", null, null))
+        denied(controller.pasteText("内容"))
+        assertEquals("保留", clipboard.primaryClip!!.getItemAt(0).text.toString())
+    }
+
+    @Test fun waitToolsDoNotTreatAnUnreachableDeviceAsACompletedAction() {
+        denied(controller.waitForPackage("com.example.notes", 2_000))
+        denied(controller.waitForText("标题", 2_000, true, "exact"))
+    }
+
+    @Test fun thePhoneSystemCanBeChosenByHand() {
+        HarmonyContainer.forTest = null
+        assertFalse(HarmonyContainer.active(context))
+        HarmonyContainer.choose(harmony = true)
+        assertTrue(HarmonyContainer.active(context) && HarmonyContainer.known)
+        HarmonyContainer.choose(harmony = false)
+        assertFalse(HarmonyContainer.active(context) || HarmonyContainer.known)
+    }
+}

@@ -997,32 +997,7 @@ internal class AgentLocalTools(
             .put("tool", "search_apps")
             .put("query", query)
             .put("apps", apps.toJsonArray())
-            .also { result -> harmonyApps(query)?.let { result.put("harmony_apps", it).put("note", HARMONY_APPS_NOTE) } }
             .toString()
-    }
-
-    /** 鸿蒙自己的应用：系统只给包名。名字对得上就只给那几个，对不上就把装了的都给模型，让它认。 */
-    private fun harmonyApps(query: String): JSONArray? {
-        if (!harmonyReady()) return null
-        val all = io.github.mangi.eta.agent.device.harmony.HarmonyLink.screen()?.bundles().orEmpty()
-        val matched = all.filter { it.contains(query, ignoreCase = true) }
-        return JSONArray(matched.ifEmpty { all.filterNot { HARMONY_SYSTEM_BUNDLES.any(it::startsWith) } }.take(MAX_HARMONY_APPS))
-    }
-
-    private fun harmonyReady(): Boolean = io.github.mangi.eta.agent.device.HarmonyContainer.active(context) &&
-        io.github.mangi.eta.agent.device.harmony.HarmonyLink.ensure(context)
-
-    /** 在鸿蒙上打开它自己的应用。返回 null：这里不是鸿蒙，或者通道没连上。 */
-    private fun launchHarmonyApp(bundle: String): String? {
-        if (!harmonyReady()) return null
-        val phone = io.github.mangi.eta.agent.device.harmony.HarmonyLink.screen() ?: return null
-        val output = phone.launch(bundle)
-        if (output.exitCode == 0) {
-            logger.info("Agent local tool action=launch_app outcome=started_harmony")
-            return JSONObject().put("ok", true).put("tool", "launch_app").put("package_name", bundle).put("platform", "harmony").toString()
-        }
-        return if (output.text == "APP_NOT_FOUND") errorResult("APP_NOT_FOUND", "鸿蒙上没有装 $bundle；请先用 search_apps 查包名")
-        else errorResult(if (output.exitCode == null) "ACTION_OUTCOME_UNKNOWN" else "APP_NOT_LAUNCHABLE", "鸿蒙没能打开 $bundle：${output.text.take(160)}")
     }
 
     private fun launchApp(args: JSONObject): String {
@@ -1042,8 +1017,7 @@ internal class AgentLocalTools(
                 matches.size == 1 -> matches.single()
                 matches.isEmpty() -> return errorResult(
                     code = "APP_NOT_FOUND",
-                    message = if (harmonyReady()) "未找到应用：$appName。这是鸿蒙手机，请用 search_apps 查到鸿蒙包名，再传 package_name"
-                    else "未找到应用：$appName"
+                    message = "未找到应用：$appName"
                 )
                 else -> return JSONObject()
                     .put("ok", false)
@@ -1057,7 +1031,7 @@ internal class AgentLocalTools(
         val context = requireContext()
         val launchIntent = context.packageManager.getLaunchIntentForPackage(app.packageName)
         if (launchIntent == null) {
-            return launchHarmonyApp(app.packageName) ?: errorResult(
+            return errorResult(
                 code = "APP_NOT_LAUNCHABLE",
                 message = "应用不可启动或未安装：${app.packageName}"
             )
@@ -1086,10 +1060,6 @@ internal class AgentLocalTools(
         val intent = Intent(Intent.ACTION_VIEW, uri)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!HookSupport.resolvesActivity(context, intent)) {
-            if (harmonyReady() && io.github.mangi.eta.agent.device.harmony.HarmonyLink.screen()?.openLink(uriText)?.exitCode == 0) {
-                return JSONObject().put("ok", true).put("tool", "open_uri").put("scheme", uri.scheme?.lowercase(Locale.ROOT))
-                    .put("platform", "harmony").toString()
-            }
             return errorResult("NO_ACTIVITY", "没有应用可以处理该 URI")
         }
         context.startActivity(intent)
@@ -1731,10 +1701,6 @@ internal class AgentLocalTools(
     )
 
     private companion object {
-        const val MAX_HARMONY_APPS = 150
-        val HARMONY_SYSTEM_BUNDLES = listOf("com.ohos.", "com.huawei.hmsapp.", "ohos.")
-        const val HARMONY_APPS_NOTE = "这是纯血鸿蒙手机：apps 是卓易通里的安卓应用，harmony_apps 是鸿蒙自己的应用（只有包名，按常识认是哪个）；" +
-            "打开时把包名传给 launch_app 的 package_name"
         val FEEDBACK_IMAGE_ACTIONS = setOf("tap", "tap_area", "tap_element", "long_press", "long_press_element", "type_text", "press_key")
         val DEVICE_DIRECT_TOOL_NAMES = io.github.mangi.eta.agent.model.AgentPhoneToolCatalog.direct + setOf(
             "set_alarm",

@@ -131,6 +131,9 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener, androidx.wo
      */
     internal fun startBackgroundRecovery() {
         if (!backgroundRecoveryStarted.compareAndSet(false, true)) return
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            Prefs.retireLegacyDebugData(this@EtaApp)
+        }
         applicationScope.launch {
             try { io.github.mangi.eta.data.db.ChunkMaintenance.schedule(this@EtaApp) }
             catch (_: IllegalStateException) { AndroidAgentLogger.warn("Maintenance unavailable") }
