@@ -88,6 +88,8 @@ internal data class IslandCopy(
     /** 卡片的标题和说明。 */
     val title: String,
     val detail: String? = null,
+    /** 岛被状态栏盖住、点不到时，一直挂在下面的那句短话：这会儿在做什么。 */
+    val hint: String = line,
 )
 
 /**
@@ -147,19 +149,22 @@ internal fun TaskIsland(
     val bulge = animateFloatAsState(if (pressed && !motion.reduceMotion) 1f else 0f, if (pressed) motion.pressDown() else motion.pressRelease(), label = "island_press")
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
-    // 往下划点开，往上划收起。
-    val swipe = modifier.dragCapsule(expansion, expanded) { toggle() }
+    // 往下划点开，往上划收起。窗口要等点开才变大时，卡片不跟着手指走：窗口外面的部分画不出来。
+    val swipe = modifier.dragCapsule(expansion, expanded, { toggle() }, follow = expanded || !plan.covered)
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
 
-    // 需要用户处理时滴一句话。收回去的路上还显示原来那句，不会半路换字。
+    // 需要用户处理时滴一句话。收回去的路上还显示原来那句，不会半路换字。岛本身点不到的地方一直挂着一句。
+    val speaking = attention || plan.covered
+    val words = if (attention) copy.line else copy.hint
     var line by remember { mutableStateOf(false) }
-    var said by remember(taskKey) { mutableStateOf(copy.line) }
+    var said by remember(taskKey) { mutableStateOf(words) }
     val report by rememberUpdatedState(onLineShown)
-    LaunchedEffect(taskKey, copy.line, attention, expanded, tucked) {
-        if (attention && !expanded && !tucked) {
-            said = copy.line
+    LaunchedEffect(taskKey, words, speaking, expanded, tucked) {
+        // 一直挂着的那句，卡片开着时也留在卡片后面：收起来时黑底直接停在它的大小，不会先瘪下去再鼓起来。
+        if (speaking && (!expanded || plan.covered) && !tucked) {
+            said = words
             // 刚冒出来时等岛长全了再滴。
             if (birth.value < 1f) snapshotFlow { birth.value }.first { it >= 1f }
             report(true)
@@ -217,12 +222,19 @@ internal fun TaskIsland(
         // 那句话和卡片各多大，排版时量出来。
         val lineSize = remember { mutableStateOf(IntSize.Zero) }
         val cardSize = remember { mutableStateOf(IntSize.Zero) }
+        // 一直挂着的那句会换字：黑底的宽度跟着变过去，不跳。第一次出现时直接就位。
+        val lineWidth = remember { Animatable(0f) }
+        if (plan.covered) LaunchedEffect(lineSize.value.width) {
+            val next = lineSize.value.width.toFloat()
+            if (lineWidth.value == 0f || next == 0f || motion.reduceMotion) lineWidth.snapTo(next) else lineWidth.animateTo(next, motion.morph())
+        }
         val density = LocalDensity.current
         val cut by rememberUpdatedState(trim)
         val shape = remember(plan, density) {
             derivedStateOf {
                 val card = cardSize.value.let { IntSize(it.width, (it.height - cut().roundToInt()).coerceAtLeast(0)) }
-                plan.shape(wing.value.roundToInt(), birth.value.coerceIn(0f, 1f), lineSize.value, lineShown.value.coerceAtLeast(0f),
+                val spoken = if (plan.covered) IntSize(lineWidth.value.roundToInt(), lineSize.value.height) else lineSize.value
+                plan.shape(wing.value.roundToInt(), birth.value.coerceIn(0f, 1f), spoken, lineShown.value.coerceAtLeast(0f),
                     card, expansion.value.coerceAtLeast(0f), with(density) { CARD_RADIUS_DP.dp.toPx() }, bulge.value)
             }
         }
@@ -241,7 +253,7 @@ internal fun TaskIsland(
                 },
                 {
                     // 卡片自己有按钮，这一层只接那句话的点击。
-                    if (line || lineVisible || showing) Box(Modifier.testTag(ISLAND_DROP_TAG)) {
+                    if (line || lineVisible || showing) Box(Modifier.testTag(ISLAND_DROP_TAG).then(if (plan.covered && !expanded) swipe else Modifier)) {
                         if (!expanded) Box(Modifier.fillMaxSize().clearAndSetSemantics { }.clickable(
                             interactionSource = press, indication = null) { toggle() })
                     }
@@ -249,7 +261,7 @@ internal fun TaskIsland(
                 { Box(Modifier.size(IslandPlan.RING_DP.dp), contentAlignment = Alignment.Center) { ring() } },
                 { androidx.compose.runtime.key(taskKey, busy) { IslandTail(tailText, ink) } },
                 {
-                    if (line || lineVisible) Text(said, color = ink, maxLines = 1, style = EtaTypography.footnote,
+                    if (line || lineVisible) Text(said, if (showing) Modifier.clearAndSetSemantics { } else Modifier, color = ink, maxLines = 1, style = EtaTypography.footnote,
                         fontWeight = FontWeight.Medium, overflow = TextOverflow.Ellipsis)
                 },
                 {
@@ -279,24 +291,26 @@ internal fun TaskIsland(
             // Fit the complete measured result into the existing bounded wing at placement.
             val tail = slots[3].first().measure(loose)
             val side = IslandPlan.LINE_SIDE_DP.dp.roundToPx()
-            val sentence = slots[4].firstOrNull()?.measure(Constraints(maxWidth = plan.cardWidth - 2 * side))
+            val sentence = slots[4].firstOrNull()?.measure(Constraints(maxWidth = plan.lineRoom))
             val content = slots[5].firstOrNull()?.measure(Constraints(minWidth = plan.cardWidth, maxWidth = plan.cardWidth,
                 maxHeight = bodyLimit.roundToPx()))
-            val spoken = sentence?.let { IntSize(it.width + 2 * side, it.height + 2 * IslandPlan.LINE_PAD_DP.dp.roundToPx()) } ?: IntSize.Zero
+            val small = plan.small(fullWing)
+            // 挂着的那句不比岛窄，短到两三个字时也和岛一样宽。
+            val spoken = sentence?.let { IntSize(maxOf(it.width + 2 * side, if (plan.covered) small.width else 0),
+                it.height + 2 * IslandPlan.LINE_PAD_DP.dp.roundToPx()) } ?: IntSize.Zero
             val card = content?.let { IntSize(plan.cardWidth, it.height) } ?: IntSize.Zero
             if (lineSize.value != spoken) lineSize.value = spoken
             if (cardSize.value != card) cardSize.value = card
             if (content != null && height.value != plan.dropTop + card.height) height.value = plan.dropTop + card.height
 
             val middle = constraints.maxWidth / 2
-            val small = plan.small(fullWing)
             fun below(size: IntSize) = plan.under(size.width).let {
                 IntRect(middle + it.left, plan.dropTop, middle + it.right, plan.dropTop + size.height)
             }
             val drop = if (showing && content != null) below(card) else if (sentence != null) below(spoken) else null
-            val island = IntRect(middle + small.left, 0, middle + small.right, plan.band + plan.foot)
+            val island = IntRect(middle + small.left, 0, middle + small.right, plan.band)
             // 触摸的范围按停稳以后算，动画里不跟着变：每变一次系统都要重新登记一遍窗口。
-            val hanging = drop?.takeIf { if (expanded) content != null else attention && sentence != null }?.let { if (expanded) it else below(spoken) }
+            val hanging = drop?.takeIf { if (expanded) content != null else speaking && sentence != null }?.let { if (expanded) it else below(spoken) }
             // 岛和下面那块之间连着的一截也算：点在黑色上，不该点到后面的应用。
             val wantedTouch = if (tucked) emptyList() else listOfNotNull(if (hanging != null) island.copy(bottom = plan.dropTop) else island, hanging)
             if (touch.value != wantedTouch) touch.value = wantedTouch
@@ -306,7 +320,7 @@ internal fun TaskIsland(
             val dropTouch = drop?.let { slots[1].firstOrNull()?.measure(fixed(it.size)) }
             // 报的高度必须是窗口要求的高度：窗口比内容高（手指按下就先放高了）或者矮的时候，报别的数，
             // Compose 会把内容摆到窗口正中间，岛就从摄像头掉下去了（2026122208 真机）。
-            layout(constraints.maxWidth, constraints.constrainHeight(maxOf(plan.band + plan.foot, drop?.bottom ?: 0))) {
+            layout(constraints.maxWidth, constraints.constrainHeight(maxOf(plan.band, drop?.bottom ?: 0))) {
                 islandTouch?.place(island.topLeft)
                 if (drop != null) dropTouch?.place(drop.topLeft)
                 // 圆环和步数一开始就停在长全以后的地方，岛从摄像头往两边长开把它们露出来，不从摄像头底下穿过去。
@@ -330,7 +344,7 @@ internal fun TaskIsland(
                 }
                 sentence?.let {
                     val at = below(spoken)
-                    val x = at.left + side
+                    val x = at.left + (spoken.width - it.width) / 2
                     val y = at.top + (spoken.height - it.height) / 2
                     it.placeWithLayer(x, y) {
                         val now = shape.value
@@ -421,7 +435,10 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
  * 窗口里只有 [areas] 这几块接触摸。岛开着卡片时窗口横跨整条状态栏，不这样做的话从时间那里往下拉通知栏会拉不动。
  * 只用在无障碍浮层上：那是受信任的窗口，放过去的触摸系统不会拦。
  */
-internal fun View.limitTouches(areas: List<IntRect>) {
+internal fun View.limitTouches(areas: List<IntRect>, plan: IslandPlan? = null) {
+    // 卓易通把窗口交给鸿蒙去摆，这几块地方能不能原样传过去没人保证，传错了就点不到。窗口本来就只有看得见的那么大，
+    // 所以不划范围，只在收起来的时候整个让开。
+    if (plan?.covered == true && areas.isNotEmpty()) { runCatching { rootSurfaceControl?.setTouchableRegion(null) }; return }
     val region = Region()
     for (area in areas) region.op(area.left, area.top, area.right, area.bottom, Region.Op.UNION)
     runCatching { rootSurfaceControl?.setTouchableRegion(region) }

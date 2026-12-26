@@ -32,11 +32,12 @@ internal data class IslandSpan(val left: Int, val right: Int) {
  * @param gap 给摄像头空出来的宽度（两边各多留一点）
  * @param band 岛的高度
  * @param dropTop 滴下来的那一块停在哪，从岛的上边量起：在状态栏下面，和岛之间留一条缝
- * @param foot 岛的下边再往下多少也算点在岛上（看不见）。只有状态栏会抢走点击的地方才有，见 [CapsulePlacement]
+ * @param covered 状态栏在岛的上面一层，点岛等于点状态栏（纯血鸿蒙的卓易通，见 [CapsulePlacement]）。这时岛下面一直挂着
+ * 一句短话，整句都在状态栏下面，点它展开
  */
 internal data class IslandPlan(
     val windowCenterX: Int, val top: Int, val holeX: Int, val holeY: Int,
-    val gap: Int, val band: Int, val dropTop: Int, val cardWidth: Int, val density: Float, val foot: Int = 0,
+    val gap: Int, val band: Int, val dropTop: Int, val cardWidth: Int, val density: Float, val covered: Boolean = false,
 ) {
     private fun px(dp: Int): Int = (dp * density).roundToInt()
 
@@ -56,6 +57,9 @@ internal data class IslandPlan(
         return IslandSpan(left, left + fitted)
     }
 
+    /** 滴下来的那句话最多多宽，不算两边留的空。一直挂着的要短，别挡住下面应用的标题栏。 */
+    val lineRoom: Int get() = if (covered) px(HINT_MAX_DP) else cardWidth - 2 * px(LINE_SIDE_DP)
+
     companion object {
         const val RING_DP = 20
         const val WING_INSET_DP = 8
@@ -64,6 +68,8 @@ internal data class IslandPlan(
         /** 一句话左右、上下各留多少。 */
         const val LINE_SIDE_DP = 18
         const val LINE_PAD_DP = 8
+        /** 一直挂着的那句话最多多宽：十来个字。 */
+        private const val HINT_MAX_DP = 144
         /** 弹簧到头会冲过一点点再回来，窗口比卡片四周多留这么多，不切到它。 */
         const val SLACK_DP = 6
         private const val CARD_WIDTH_DP = 344
@@ -72,12 +78,10 @@ internal data class IslandPlan(
         private const val AIR_DP = 5
         private const val EDGE_DP = 2
         private const val DROP_GAP_DP = 6
-        /** 状态栏抢走点击时，岛在状态栏下面至少露出多高能点。 */
-        private const val FOOT_DP = 16
 
         /**
          * [statusBar] 是状态栏的高度。摄像头太靠边、两翼放不下时返回 null，胶囊改放状态栏下面。
-         * [covered]：状态栏在岛的上面一层，会抢走点击，岛要在它下面多留一截能点的地方。
+         * [covered]：状态栏在岛的上面一层，会抢走点击。滴下来的那句话紧贴着岛，不再往下空一条缝，少占一点屏幕。
          */
         fun of(hole: CameraHole, screenWidth: Int, density: Float, statusBar: Int, covered: Boolean = false): IslandPlan? {
             fun px(dp: Int) = (dp * density).roundToInt()
@@ -93,9 +97,8 @@ internal data class IslandPlan(
             val high = screenWidth - px(CARD_SIDE_DP) - card / 2
             val center = if (low >= high) screenWidth / 2 else hole.centerX.coerceIn(low, high)
             return IslandPlan(windowCenterX = center, top = top, holeX = hole.centerX - center, holeY = hole.centerY - top,
-                gap = hole.width + 2 * px(AIR_DP), band = band, dropTop = maxOf(band + px(DROP_GAP_DP), statusBar + px(2) - top),
-                cardWidth = card, density = density,
-                foot = if (covered) (statusBar + px(FOOT_DP) - top - band).coerceAtLeast(0) else 0)
+                gap = hole.width + 2 * px(AIR_DP), band = band, dropTop = maxOf(band + if (covered) 0 else px(DROP_GAP_DP), statusBar + px(2) - top),
+                cardWidth = card, density = density, covered = covered)
         }
     }
 }
@@ -104,8 +107,8 @@ internal data class IslandPlan(
  * 胶囊摆在哪：围着摄像头（[island] 不为空），或者状态栏下面居中的药丸。
  * 岛盖在状态栏上，只有无障碍浮层能在那里接到点击；悬浮窗权限画的窗口在状态栏下面一层，点不到，所以退回药丸。
  *
- * 纯血鸿蒙的卓易通里没有无障碍，悬浮窗照样画得到鸿蒙的状态栏后面（2026-12-26 用户真机照片）：也做成围着摄像头的岛，
- * 状态栏可能抢走点击，所以岛的下边多留一截能点的地方（[IslandPlan.foot]）。
+ * 纯血鸿蒙的卓易通里没有无障碍，悬浮窗照样画得到鸿蒙的状态栏后面（2026-12-26 用户真机照片）：也做成围着摄像头的岛。
+ * 状态栏抢走了点击，点岛没反应（同一天的真机反馈），所以下面一直挂着一句能点的话（[IslandPlan.covered]）。
  */
 internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y: Int) {
     fun applyTo(params: WindowManager.LayoutParams) = with(params) {
@@ -147,16 +150,22 @@ internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y:
  * 岛的窗口多大。宽度从头到尾是同一个数（装得下卡片），只有高度分档：窗口居中摆，宽度一变左边缘就跟着挪，
  * 真机上点开的那一下整个岛会跳（2026-12-22 用户反馈）。上边和左边都不动，变高就看不出来。
  * 多出来的透明部分不接触摸，见 [limitTouches]。
+ *
+ * [IslandPlan.covered] 时例外：透明的地方会不会挡住鸿蒙应用的标题栏没人保证，所以收着时窗口只有岛和那句话那么宽。
+ * 收起的两档一样大，换一句话、手指按下都不改窗口，只有点开和收完各改一次。
  */
 internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHeight: Int): IntSize {
     fun px(dp: Int): Int = (dp * density).roundToInt()
     // 弹簧冲过一点点时不切到边。
     val slack = px(IslandPlan.SLACK_DP)
-    val width = maxOf(cardWidth, small(wing(Int.MAX_VALUE)).windowWidth) + 2 * slack
-    return IntSize(width, when (level) {
-        CapsuleLevel.Small -> band + maxOf(px(2), foot)
-        CapsuleLevel.Line -> dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
-            2 * px(IslandPlan.LINE_PAD_DP) + slack
+    val widest = small(wing(Int.MAX_VALUE)).windowWidth
+    val line = dropTop + (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +
+        2 * px(IslandPlan.LINE_PAD_DP) + slack
+    if (covered && level != CapsuleLevel.Card)
+        return IntSize(maxOf(under(lineRoom + 2 * px(IslandPlan.LINE_SIDE_DP)).windowWidth, widest) + 2 * slack, line)
+    return IntSize(maxOf(cardWidth, widest) + 2 * slack, when (level) {
+        CapsuleLevel.Small -> band + px(2)
+        CapsuleLevel.Line -> line
         CapsuleLevel.Card -> cardHeight + slack
     })
 }

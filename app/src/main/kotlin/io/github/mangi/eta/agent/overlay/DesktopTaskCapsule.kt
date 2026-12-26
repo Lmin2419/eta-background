@@ -73,12 +73,13 @@ internal fun DesktopTaskCapsule(
     val glyph = rememberVectorPainter(EtaSymbols.ComputerFilled)
     val label = desktopCapsuleLabel(tasks)
     if (island != null) {
+        val host = androidx.compose.ui.platform.LocalView.current
         val resources = androidx.compose.ui.platform.LocalResources.current
         TaskIsland(island, remember(tasks, resources) { desktopIslandCopy(resources, tasks) }, expanded, attention = false,
             description = stringResource(R.string.overlay_capsule_toggle, label), tag = DESKTOP_CAPSULE_TAG,
             ring = { if (!fullscreen) CapsuleRing(TaskVisualStatus.Running, null, glyph, moving = !stale && !expanded) },
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
-            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = androidx.compose.ui.platform.LocalView.current::limitTouches) {
+            onExpandedHeight = onExpandedHeight, onPress = onIslandPress, tucked = fullscreen, clearance = { .22f * dim.value }, taskInk = Modifier, onTouchable = { areas -> host.limitTouches(areas, island) }) {
             Column {
                 CapsuleTaskList(tasks, onOpenTask, onOpenList, side = 16)
                 if (onCalibrate != null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { CalibrateHint(onCalibrate) }
@@ -87,6 +88,7 @@ internal fun DesktopTaskCapsule(
         return
     }
     val expansion = rememberCapsuleDrag(expanded, onIslandPress) { onCollapsedSettled() }
+    val steady = rememberSteadyWindow()
     val opening by remember { derivedStateOf { expansion.value > 0f } }
     val (birth, drop) = rememberCapsuleBirth()
     val gone = animateFloatAsState(if (fullscreen) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_capsule_fullscreen")
@@ -116,7 +118,7 @@ internal fun DesktopTaskCapsule(
                     text = text, trailing = null, title = null, attention = false,
                     progress = { expansion.value },
                     description = stringResource(R.string.overlay_capsule_toggle, label),
-                    opened = opened, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), onClick = onToggleExpanded,
+                    opened = opened, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded, follow = expanded || !steady), onClick = onToggleExpanded,
                 )
             },
             body = { if (expanded || opening) CapsuleTaskList(tasks, onOpenTask, onOpenList) },

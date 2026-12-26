@@ -18,6 +18,9 @@ internal object RuntimeDiagnostics {
 
     /** 悬浮胶囊的窗口上一次加上了没有：只有窗口类型或异常类名，不含任务内容。 */
     @Volatile var lastCapsule: String? = null
+    /** 手指按到胶囊上几次、点成了几次。按到了却点不成，是中途被打断；一次都没按到，是点击没送到这里。 */
+    @Volatile var capsulePresses = 0
+    @Volatile var capsuleTaps = 0
 
     @Synchronized fun record(event: String, state: String) {
         if (event !in setOf("screen_phase", "screen_cleanup", "entry_persistence") || state !in states) return
@@ -100,6 +103,7 @@ internal object RuntimeDiagnostics {
             .put("overlayAllowed", android.provider.Settings.canDrawOverlays(context))
             .put("capsuleOwnsProgress", AgentExecutionService.capsuleOwnsTaskSurface(context))
             .put("lastCapsule", lastCapsule ?: "never")
+            .put("capsulePresses", capsulePresses).put("capsuleTaps", capsuleTaps)
             .put("refreshRate", io.github.mangi.eta.ui.app.EtaRefreshRate.snapshot(context))
             .put("notificationsEnabled", AgentExecutionService.taskNotificationsEnabled(context))
             .put("liveUpdatesAllowed", if (AgentExecutionService.usesSystemTaskSurface())

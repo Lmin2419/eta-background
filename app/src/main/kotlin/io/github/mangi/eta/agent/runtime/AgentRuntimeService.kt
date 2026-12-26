@@ -46,6 +46,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import io.github.mangi.eta.agent.device.RootAccess
 import io.github.mangi.eta.agent.media.AgentImageCodec
 import io.github.mangi.eta.agent.model.AgentModelClient
@@ -1581,7 +1582,8 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 onExpandedHeight = ::onCapsuleCardHeight,
                 island = island,
                 onIslandLine = capsuleFrame::line,
-                onIslandPress = capsuleFrame::prime,
+                // 卓易通里手指还按着时改窗口大小，这一下点击可能就断了：松手点开时再放大。
+                onIslandPress = { RuntimeDiagnostics.capsulePresses++; if (!HarmonyContainer.active(this)) capsuleFrame.prime() },
                 onIslandTouchable = { capsuleTouchAreas = it },
                 onTucked = { hidden -> if (hidden) capsuleExpanded.value = false; capsuleFrame.tuck(hidden) },
                 onCalibrate = calibrate,
@@ -1648,6 +1650,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     private fun toggleCapsule() {
         val expand = !capsuleExpanded.value
+        RuntimeDiagnostics.capsuleTaps++
         // 先把窗口扩到展开档再开始动画；收起由胶囊在动画结束后回调 onCollapsedSettled 缩窗。
         if (expand) openCapsuleWindow()
         capsuleExpanded.value = expand

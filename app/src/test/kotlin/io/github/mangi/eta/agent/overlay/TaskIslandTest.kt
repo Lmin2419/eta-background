@@ -116,10 +116,12 @@ class TaskIslandTest {
         if (drop != null && drop.top < BAR - 8) assertTrue("$at 还在状态栏里就张开了：$drop，岛 $box", drop.left >= box.left - 1 && drop.right <= box.right + 1)
         for (text in panel.nodes().filter { it.config.getOrNull(SemanticsProperties.Text) != null }) {
             if (!text.layoutInfo.isPlaced) continue
-            val bounds = text.boundsInRoot
+            // 那句话和卡片里的字都裁在长出来的那一块里面，露在外面的才算看得见。
+            val inside = !text.config[SemanticsProperties.Text].first().text.matches(Regex("\\d+(/\\d+)?"))
+            val bounds = text.boundsInRoot.let { if (drop != null && inside) it.intersect(drop) else it }
             // 滴下来的字越过状态栏之前是透明的。
             if (drop != null && drop.top < BAR - 8 && !text.config[SemanticsProperties.Text].first().text.matches(Regex("\\d+(/\\d+)?"))) continue
-            if (bounds.width <= 0f || bounds.top > box.bottom || bounds.left > box.right || bounds.right < box.left) continue
+            if (bounds.width <= 0f || bounds.height <= 0f || bounds.top > box.bottom || bounds.left > box.right || bounds.right < box.left) continue
             assertTrue("$at 「${text.config[SemanticsProperties.Text].first().text}」压在摄像头上：$bounds", !bounds.deflate(1f).overlaps(camera))
         }
     }
@@ -157,7 +159,7 @@ class TaskIslandTest {
         content.value = {
             AgentOverlayCapsule(state.value, open.value, false, { if (!open.value) frame.open(); open.value = !open.value },
                 { if (!open.value) frame.settled() }, {}, {}, {}, {}, { sent += it }, tasks = tasks, selectedTaskId = "a",
-                onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandPress = frame::prime, onIslandTouchable = { touch.value = it }, onCalibrate = {},
+                onExpandedHeight = { cardHeight = it; if (open.value) frame.fit() }, island = plan, onIslandLine = frame::line, onIslandPress = { if (!plan.covered) frame.prime() }, onIslandTouchable = { touch.value = it }, onCalibrate = {},
                 fullscreen = fullscreen.value, onTucked = { hidden -> if (hidden) open.value = false; frame.tuck(hidden) })
         }
         stage(fontScale)
@@ -204,21 +206,81 @@ class TaskIslandTest {
         assertEquals("左右从头到尾没动过", 1, sizes.map { it.width }.distinct().size)
     }
 
-    /** 纯血鸿蒙：摄像头位置是按状态栏估的，状态栏自己收走点击，所以岛下面留一截看不见但点得到的。 */
-    @Test fun onHarmonyTheIslandWrapsTheEstimatedCameraAndLeavesAPlaceToTap() {
+    /** 纯血鸿蒙：摄像头位置是按状态栏估的。状态栏在岛上面一层，把点击都收走了。 */
+    private fun harmony() {
         hole = CameraHole.behindHarmonyBar(IntSize(822, 1000), BAR)
         plan = IslandPlan.of(hole, 822, 2f, BAR, covered = true)!!
         phone()
-        walk(TASK_CAPSULE_TAG, "harmony-rest", 200, listOf(200))
-        val reach = touch.value.single().bottom + plan.top
-        assertTrue("状态栏下面要有能点的地方：$reach", reach >= BAR + 2 * 12)
-        assertTrue("看得见的岛没有跟着变高", island().height < 90f)
-        press(); toggle()
-        walk(TASK_CAPSULE_TAG, "harmony-open", 80, listOf(8, 80))
-        joined("鸿蒙上展开以后")
-        toggle()
-        walk(TASK_CAPSULE_TAG, "harmony-close", 90, listOf(90))
-        assertEquals(null, drop())
+    }
+
+    /** 手指碰得到的只有状态栏下面那一截：按在挂着的那句话正中间。 */
+    private fun belowTheBar(): Offset = drop()!!.let { Offset(it.center.x, (maxOf(it.top, BAR.toFloat()) + it.bottom) / 2) }
+
+    /** 2026-12-26 真机反馈：悬浮窗显示正常，点它没反应。看得见的岛大半在状态栏里，能点的那一截又看不见。 */
+    @Test fun onHarmonyALineHangsBelowTheStatusBarAndARealTapOnItOpens() {
+        harmony()
+        walk(TASK_CAPSULE_TAG, "harmony-rest", 200, listOf(8, 14, 20, 200))
+        val line = drop()!!
+        assertTrue("看得见、点得到的一截至少 28dp 高：$line", line.bottom - maxOf(line.top, BAR.toFloat()) >= 28 * 2)
+        joined("平时")
+        val rest = window.value
+        assertTrue("收着时窗口不横在整条标题栏上：$rest", rest.width < plan.cardWidth * 0.7f)
+        assertEquals("从出现到停稳没改过窗口", 1, sizes.size)
+
+        val at = belowTheBar()
+        val down = android.os.SystemClock.uptimeMillis()
+        panel.touch(android.view.MotionEvent.ACTION_DOWN, at.x, at.y, down)
+        walk(TASK_CAPSULE_TAG, "harmony-press", 6, listOf(6))
+        assertEquals("手指还按着时窗口不能变", 1, sizes.size)
+        panel.touch(android.view.MotionEvent.ACTION_UP, at.x, at.y, down)
+        walk(TASK_CAPSULE_TAG, "harmony-open", 80, listOf(3, 6, 10, 16, 80))
+        assertTrue("一点就展开", open.value && stop() != null)
+        assertEquals("只放大了一次", 2, sizes.size)
+        joined("展开以后")
+
+        val head = Offset(drop()!!.left + 60, drop()!!.top + 40)
+        val again = android.os.SystemClock.uptimeMillis()
+        panel.touch(android.view.MotionEvent.ACTION_DOWN, head.x, head.y, again)
+        panel.advance(4)
+        panel.touch(android.view.MotionEvent.ACTION_UP, head.x, head.y, again)
+        walk(TASK_CAPSULE_TAG, "harmony-close", 90, listOf(4, 8, 14, 90))
+        assertTrue("再点收起", !open.value)
+        assertEquals("回到原来那么大", rest, window.value)
+        assertEquals("那句话还挂着", line, drop())
+    }
+
+    /** 换步骤时那句话跟着换，黑底的宽度滑过去，窗口不动。 */
+    @Test fun onHarmonyTheLineFollowsTheStepWithoutJumping() {
+        harmony()
+        walk(TASK_CAPSULE_TAG, "harmony-step-before", 120, emptyList())
+        for (words in listOf("把常点的那杯冰拿铁加进购物车", "付款")) {
+            state.value = state.value.copy(plan = io.github.mangi.eta.agent.tool.PlanTool.Progress(2, 5, words))
+            var last = drop()!!.width
+            for (frame in 1..60) {
+                panel.advance(); check(TASK_CAPSULE_TAG, "换成「$words」第 $frame 帧")
+                val now = drop()!!.width
+                assertTrue("第 $frame 帧跳了 ${now - last}", kotlin.math.abs(now - last) < 60)
+                last = now
+            }
+            panel.capture("island-harmony-step-${words.length}")
+            assertTrue("写着「$words」", panel.nodes().any { n -> n.layoutInfo.isPlaced && n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == words } })
+        }
+        assertEquals("一直没改过窗口", 1, sizes.size)
+    }
+
+    /** 手指往下划一小段也能点开；划的过程里窗口和卡片都不动。 */
+    @Test fun onHarmonyAShortSwipeDownOpensAfterTheFingerLifts() {
+        harmony()
+        walk(TASK_CAPSULE_TAG, "harmony-swipe-before", 120, emptyList())
+        val at = belowTheBar()
+        val before = drop()!!
+        val down = android.os.SystemClock.uptimeMillis()
+        panel.touch(android.view.MotionEvent.ACTION_DOWN, at.x, at.y, down)
+        for (step in 1..10) { panel.touch(android.view.MotionEvent.ACTION_MOVE, at.x, at.y + step * 10, down); panel.advance() }
+        assertEquals("还没松手", before, drop()); assertEquals(1, sizes.size)
+        panel.touch(android.view.MotionEvent.ACTION_UP, at.x, at.y + 100, down)
+        walk(TASK_CAPSULE_TAG, "harmony-swipe", 60, emptyList())
+        assertTrue(open.value && drop()!!.height > plan.band * 3)
     }
 
     /** 2026-12-23 用户反馈「大窗和悬浮窗分开了」：从岛一直黑到卡片，中间不能露出后面的画面。 */

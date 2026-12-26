@@ -115,6 +115,7 @@ internal fun AgentOverlayState.islandCopy(resources: Resources, taskCount: Int, 
         line = if (attention) prompt else step?.text?.takeIf(String::isNotBlank) ?: title ?: now,
         title = title ?: now,
         detail = (if (attention) prompt else step?.text?.takeIf(String::isNotBlank) ?: now).takeIf { title != null },
+        hint = if (attention) prompt else step?.text?.takeIf(String::isNotBlank) ?: now,
     )
 }
 
@@ -229,6 +230,7 @@ internal fun AgentOverlayCapsule(
     val description = listOfNotNull(title, visualStatus.label(), stringResource(R.string.overlay_capsule_toggle, spoken)).joinToString(", ")
 
     val expansion = rememberCapsuleDrag(expanded, onIslandPress, onCollapsedSettled)
+    val steady = rememberSteadyWindow()
     // 点开那一下和收完那一下各变一次，中间不变。
     val wantOpen by rememberUpdatedState(expanded)
     val live by remember { derivedStateOf { wantOpen || expansion.value > 0f } }
@@ -387,7 +389,7 @@ internal fun AgentOverlayCapsule(
         TaskIsland(island, words.copy(tail = tail, title = main, detail = detail), expanded, attention, description, TASK_CAPSULE_TAG, ring,
             onToggleExpanded = onToggleExpanded, onLineShown = onIslandLine, onCollapsedSettled = onCollapsedSettled,
             onExpandedHeight = onExpandedHeight, onPress = onIslandPress, clearance = { maxOf(clearance, .22f * dim.value) }, busy = visualStatus == TaskVisualStatus.Running && !yielded && !stale, tucked = fullscreen || retired, modifier = pageSwipe, taskInk = taskInk, pages = pages, links = links,
-            taskKey = selectedTaskId, expansion = expansion, trim = trim, onTouchable = { areas -> view.limitTouches(areas); onIslandTouchable(areas) }, body = controls)
+            taskKey = selectedTaskId, expansion = expansion, trim = trim, onTouchable = { areas -> view.limitTouches(areas, island); onIslandTouchable(areas) }, body = controls)
         return
     }
 
@@ -419,7 +421,7 @@ internal fun AgentOverlayCapsule(
                     PageHeader(pages) { key(selectedTaskId) { CapsuleHeader(
                     ring = ring,
                     text = copy.text, trailing = trailing, title = title, attention = attention,
-                    progress = { expansion.value }, description = description, opened = opened, links = links, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded), titleModifier = taskInk, onClick = onToggleExpanded,
+                    progress = { expansion.value }, description = description, opened = opened, links = links, modifier = Modifier.dragCapsule(expansion, expanded, onToggleExpanded, follow = expanded || !steady), titleModifier = taskInk, onClick = onToggleExpanded,
                     ) } }
                 }
             },

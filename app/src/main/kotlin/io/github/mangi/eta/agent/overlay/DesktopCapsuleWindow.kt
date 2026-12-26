@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.device.HarmonyContainer
 import kotlin.math.ceil
 
 /**
@@ -60,7 +61,7 @@ internal class DesktopCapsuleWindow(
                 onCollapsedSettled = ::onCollapsedSettled,
                 island = island,
                 onIslandLine = frame::line,
-                onIslandPress = frame::prime,
+                onIslandPress = { if (!HarmonyContainer.active(context)) frame.prime() },
                 onExpandedHeight = { px -> cardHeight = px; if (expanded.value) frame.fit() },
                 onTucked = { hidden -> if (hidden) collapse(); frame.tuck(hidden) },
                 onCalibrate = calibrate?.let { open -> { collapse(); open() } },

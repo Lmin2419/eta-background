@@ -124,7 +124,8 @@ class IslandPlanTest {
         val plan = IslandPlan.of(hole, screen.width, d, bar, covered = true)!!
         assertTrue("上边不出屏幕", plan.top >= 0)
         assertTrue("包住摄像头", plan.top <= hole.centerY - hole.height / 2 && plan.top + plan.band >= hole.centerY + hole.height / 2)
-        assertTrue("状态栏下面露出能点的一截", plan.top + plan.band + plan.foot >= bar + (15 * d).toInt())
-        assertEquals("别的手机不多占", 0, IslandPlan.of(hole, screen.width, d, bar)!!.foot)
+        assertTrue("那句话整个在状态栏下面", plan.top + plan.dropTop >= bar)
+        assertTrue("岛和那句话之间不空一条缝", plan.dropTop == plan.band || plan.top + plan.dropTop <= bar + 3 * d)
+        assertTrue("一直挂着的话要短", plan.lineRoom < IslandPlan.of(hole, screen.width, d, bar)!!.lineRoom)
     }
 }
