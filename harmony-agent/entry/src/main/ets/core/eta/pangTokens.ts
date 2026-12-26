@@ -114,4 +114,3 @@ export class PangElevation {
   static readonly FloatNearOffsetY: number = 1;
   static readonly FloatNearAlpha: number = 0.1;
 }
-

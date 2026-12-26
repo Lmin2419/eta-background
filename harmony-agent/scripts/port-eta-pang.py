@@ -85,7 +85,7 @@ def write_tokens(root, output, check):
         for token,value in keys.items():
             result+=f'  static readonly {token}: '+('number[]' if isinstance(value,list) else 'number')+' = '+json.dumps(value)+';\n'
         result+='}\n\n'
-    emit(output/'entry/src/main/ets/core/eta/pangTokens.ts',result,check)
+    emit(output/'entry/src/main/ets/core/eta/pangTokens.ts',result.rstrip('\n')+'\n',check)
 
 
 LEGACY = '48b7225b832c1cfa5eee158fd2eff71a466a4393'
