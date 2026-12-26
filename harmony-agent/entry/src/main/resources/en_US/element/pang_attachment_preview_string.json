@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "pang_attachment_preview_choose",
+      "value": "Choose local attachment preview"
+    },
+    {
+      "name": "pang_attachment_preview_cancel",
+      "value": "Cancel selection"
+    },
+    {
+      "name": "pang_attachment_preview_remove",
+      "value": "Remove preview"
+    },
+    {
+      "name": "pang_attachment_preview_scope",
+      "value": "Local file details only; not sent with messages. Choose an ordinary file directly in Download or Documents."
+    },
+    {
+      "name": "pang_attachment_preview_unavailable",
+      "value": "System file picker is unavailable in this environment. No simulated selection or sending."
+    },
+    {
+      "name": "pang_attachment_preview_choosing",
+      "value": "Choose one local file in the system picker, or cancel."
+    },
+    {
+      "name": "pang_attachment_preview_accepted",
+      "value": "Preview only, not sent with messages. A bounded file-prefix check is not full file validation."
+    },
+    {
+      "name": "pang_attachment_preview_cancelled",
+      "value": "Preview cancelled or removed. The original file was not deleted or sent."
+    },
+    {
+      "name": "pang_attachment_preview_rejected",
+      "value": "Could not verify local file type, size or source; not accepted or sent."
+    },
+    {
+      "name": "pang_attachment_preview_type",
+      "value": "Estimated type: %s"
+    },
+    {
+      "name": "pang_attachment_preview_bytes",
+      "value": "Size: %d bytes"
+    }
+  ]
+}

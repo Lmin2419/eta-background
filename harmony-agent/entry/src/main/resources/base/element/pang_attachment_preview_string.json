@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "pang_attachment_preview_choose",
+      "value": "选择本地附件预览"
+    },
+    {
+      "name": "pang_attachment_preview_cancel",
+      "value": "取消选择"
+    },
+    {
+      "name": "pang_attachment_preview_remove",
+      "value": "移除预览"
+    },
+    {
+      "name": "pang_attachment_preview_scope",
+      "value": "仅本机文件信息预览，不会随消息发送。请选择“Download”或“Documents”顶层的普通文件。"
+    },
+    {
+      "name": "pang_attachment_preview_unavailable",
+      "value": "此环境无法打开系统文件选择器。不会模拟选择或发送。"
+    },
+    {
+      "name": "pang_attachment_preview_choosing",
+      "value": "请在系统选择器中选择一个本地文件，可取消。"
+    },
+    {
+      "name": "pang_attachment_preview_accepted",
+      "value": "仅预览，不会随消息发送。已进行有限文件前缀预检，并非完整文件判定。"
+    },
+    {
+      "name": "pang_attachment_preview_cancelled",
+      "value": "已取消／移除预览，未删除原文件，也未发送。"
+    },
+    {
+      "name": "pang_attachment_preview_rejected",
+      "value": "无法确认所选本地文件的类型、大小或来源；未接受、未发送。"
+    },
+    {
+      "name": "pang_attachment_preview_type",
+      "value": "推定类型：%s"
+    },
+    {
+      "name": "pang_attachment_preview_bytes",
+      "value": "大小：%d 字节"
+    }
+  ]
+}

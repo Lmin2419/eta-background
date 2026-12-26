@@ -1,0 +1,48 @@
+{
+  "string": [
+    {
+      "name": "pang_attachment_preview_choose",
+      "value": "選擇本機附件預覽"
+    },
+    {
+      "name": "pang_attachment_preview_cancel",
+      "value": "取消選擇"
+    },
+    {
+      "name": "pang_attachment_preview_remove",
+      "value": "移除預覽"
+    },
+    {
+      "name": "pang_attachment_preview_scope",
+      "value": "僅預覽本機檔案資訊，不會隨訊息傳送。請選取「Download」或「Documents」頂層的一般檔案。"
+    },
+    {
+      "name": "pang_attachment_preview_unavailable",
+      "value": "此環境無法開啟系統檔案選擇器。不會模擬選擇或傳送。"
+    },
+    {
+      "name": "pang_attachment_preview_choosing",
+      "value": "請在系統選擇器中選擇一個本機檔案，可取消。"
+    },
+    {
+      "name": "pang_attachment_preview_accepted",
+      "value": "僅預覽，不會隨訊息傳送。已進行有限檔案前綴預檢，並非完整檔案判定。"
+    },
+    {
+      "name": "pang_attachment_preview_cancelled",
+      "value": "已取消／移除預覽，未刪除原檔案，也未傳送。"
+    },
+    {
+      "name": "pang_attachment_preview_rejected",
+      "value": "無法確認所選本機檔案的類型、大小或來源；未接受、未傳送。"
+    },
+    {
+      "name": "pang_attachment_preview_type",
+      "value": "推定類型：%s"
+    },
+    {
+      "name": "pang_attachment_preview_bytes",
+      "value": "大小：%d 位元組"
+    }
+  ]
+}

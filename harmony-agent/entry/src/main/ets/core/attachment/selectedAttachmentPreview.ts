@@ -17,7 +17,7 @@ export interface AttachmentPreviewCandidate {
 }
 export type SelectionResult = 'accepted' | 'cancelled' | 'rejected' | 'stale';
 const MAX_COUNT = 5;
-const MAX_SINGLE = 4_000_000; // matches the existing workspace file size cap
+export const ATTACHMENT_MAX_SINGLE_BYTES = 4_000_000; // matches the existing workspace file size cap
 const MAX_TOTAL = 12_000_000;
 export const ATTACHMENT_PREFIX_BYTES = 512;
 function invalid(): never { throw new Error('附件类型、大小或名称不符合本地预检限制。'); }
@@ -40,6 +40,15 @@ function filenameMime(name: string): PreviewMime {
     default: return invalid();
   }
 }
+/** Expected MIME from the extension only; native picker has no verified MIME field.
+ * This is never an independent MIME claim; the actual prefix must still pass preflight. */
+export function attachmentMimeForName(value: string): PreviewMime | undefined {
+  try {
+    const name=checkedName(value);
+    return name.includes('.') ? filenameMime(name) : undefined;
+  } catch (_) { return undefined; }
+}
+
 function prefix(h: Uint8Array, offset: number, bytes: number[]): boolean {
   return h.length >= offset + bytes.length && bytes.every((b, i) => h[offset+i] === b);
 }
@@ -76,7 +85,7 @@ function checkedCandidate(item: SelectedAttachmentMetadata, id: string): Attachm
   if (!name.includes('.')) return invalid();
   const mime=filenameMime(name);
   if (item.mimeType.toLowerCase()!==mime || !Number.isSafeInteger(item.sizeBytes) || item.sizeBytes<=0 ||
-      item.sizeBytes>MAX_SINGLE || !(item.header instanceof Uint8Array) ||
+      item.sizeBytes>ATTACHMENT_MAX_SINGLE_BYTES || !(item.header instanceof Uint8Array) ||
       item.header.length!==Math.min(item.sizeBytes, ATTACHMENT_PREFIX_BYTES) ||
       !matchesPrefix(mime,item.header,item.sizeBytes)) return invalid();
   // A candidate deliberately carries neither the header nor the file location.
