@@ -36,7 +36,19 @@ test('stale, forged, unknown, unclosed, or no-longer-completed selected table ne
   assert.equal(openSelectedCsvArtifact(withReply('```html\n'+csv+'```'),e),null);
 });
 test('dedicated Android strings match manifest and viewer contains only inert native text',()=>{
-  const root=new URL('../../../entry/src/main/',import.meta.url),manifest=JSON.parse(readFileSync(new URL('RESOURCE_REFERENCES.json',import.meta.url),'utf8')) as {keys:string[];sources:{locale:string;values:string[]}[]};
+  const root=new URL('../../../entry/src/main/',import.meta.url),manifest=JSON.parse(readFileSync(new URL('RESOURCE_REFERENCES.source',import.meta.url),'utf8')) as {keys:string[];sources:{locale:string;values:string[]}[]};
   for(const s of manifest.sources){const rows=JSON.parse(readFileSync(new URL('resources/'+s.locale+'/element/pang41_data_string.json',root),'utf8')).string;assert.deepEqual(rows,manifest.keys.map((name,i)=>({name,value:s.values[i]})));}
   const view=readFileSync(new URL('ets/ui/pang/data/SelectedCsvArtifactViewer.ets',root),'utf8');assert.match(view,/Text\(this\.artifact\.body\)/);assert.match(view,/ScrollDirection\.Horizontal/);assert.doesNotMatch(view,/WebView|Web\(|loadUrl|loadData|eval\(|copyOption|exportFile|\.maxLines\([^)]*\).*pang-local-artifact-full-body/);
+});
+
+test('explicit preview-only fixture resolves both exact persisted artifact refs with full raw content; production page registration unchanged',async()=>{
+  const f=await import('../../../entry/src/main/ets/pages/PangSelectedCsvFixture');
+  const storage=new Store();let seq=0;const id=()=>`preview-fixture-${++seq}`;
+  const repo=new ConversationRepository(storage,id,()=>1000);await repo.load();const c=await repo.create('fixture-profile','chat');
+  const turn=await repo.begin(c,'Synthetic table fixture','fixed-model','fixture-profile','chat','fixture-run');await repo.finish(c,turn.turnId,'completed',f.selectedCsvFixtureReply());
+  const reopened=new ConversationRepository(storage,id,()=>2000);await reopened.load();const entries=localArtifactCatalog(reopened.snapshot()).entries.sort((a,b)=>a.reference.offset-b.reference.offset);
+  assert.equal(entries.length,2);const first=openSelectedCsvArtifact(reopened.get(c)!,entries[0])!,second=openSelectedCsvArtifact(reopened.get(c)!,entries[1])!;
+  assert.equal(first.body,f.selectedCsvFixture());assert.equal(second.body,f.selectedTsvFixture());assert.ok(first.body.includes('TEN-CSV,20,30,"long-cell-start'));assert.ok(first.body.includes('long-cell-end'));assert.ok(first.body.includes('LAST-CSV'));assert.ok(second.body.includes('TEN-TSV\t20\t30\t40'));assert.ok(second.body.endsWith('LAST-TSV\t72\t108\t\n'));
+  const root=new URL('../../../entry/src/main/',import.meta.url),pages=JSON.parse(readFileSync(new URL('resources/base/profile/main_pages.json',root),'utf8')).src as string[];assert.equal(pages.includes('pages/PangSelectedCsvArtifactPreview'),false);
+  const manifest=JSON.parse(readFileSync(new URL('preview-manifest.json',import.meta.url),'utf8'));assert.deepEqual(manifest,[{file:'selected-csv-preview.json',page:'pages/PangSelectedCsvArtifactPreview'}]);
 });

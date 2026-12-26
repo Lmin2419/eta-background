@@ -19,8 +19,8 @@ export struct SelectedCsvArtifactViewer {
         Scroll(){
           Scroll(){
             Text(this.artifact.body).fontFamily('monospace').fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface')).id('pang-local-artifact-full-body')
-          }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
-        }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Auto)
+          }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto).id('pang-local-artifact-full-horizontal')
+        }.width('100%').layoutWeight(1).align(Alignment.TopStart).scrollBar(BarState.Auto).id('pang-local-artifact-full-vertical')
       }.width('100%').height('100%').padding(S.Dp16).backgroundColor($r('app.color.pang_grouped_canvas')).id('pang-local-artifact-full')
     }
   }
