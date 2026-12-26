@@ -1,0 +1,32 @@
+{
+  "name": "25-pang-probe-local",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    { "waitFor": { "a11y": "会话历史" }, "timeout": 20 },
+    { "tap": { "a11y": "会话历史" } },
+    { "waitFor": { "a11y": "设置" }, "timeout": 10 },
+    { "tap": { "a11y": "设置" } },
+    { "wait": 1 },
+    { "swipe": { "direction": "up", "distance": 0.6 } },
+    { "tap": { "text": "试一试" } },
+    { "waitFor": { "text": "点一下本应用按钮", "enabled": true }, "timeout": 10 },
+    { "expect": { "text": "本地点击：0 次" } },
+    { "tap": { "text": "点一下本应用按钮" } },
+    { "expect": { "text": "本地点击：1 次" } },
+    { "tap": { "text": "开始前台计时" } },
+    { "waitFor": { "text": "正在前台计时" } },
+    { "wait": 2 },
+    { "expect": { "contains": "实际采样：" } },
+    { "expectMissing": { "text": "实际采样：0 次" } },
+    { "tap": { "text": "暂停计时" } },
+    { "expect": { "text": "已手动暂停" } },
+    { "screenshot": "probe-paused" },
+    { "swipe": { "direction": "up", "distance": 0.6 } },
+    { "tap": { "text": "测试普通通知" } },
+    { "expect": { "text": "预览环境或本平台不可测试通知。" } },
+    { "waitFor": { "text": "复制报告" } },
+    { "tap": { "text": "复制报告" } },
+    { "waitFor": { "contains": "报告已复制" }, "timeout": 10 },
+    { "screenshot": "probe-local-report" }
+  ]
+}

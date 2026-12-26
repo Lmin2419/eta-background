@@ -94,6 +94,7 @@ test('departing page stops; returning requires a new explicit start', async () =
   const { probe, sampler } = setup();
   await open(probe);
   probe.start();
+  const previousCallback = sampler.late;
   probe.setPageVisible(false);
   assert.equal(probe.snapshot().stop, 'page-left');
   assert.equal(probe.manualClick(), false);
@@ -103,6 +104,8 @@ test('departing page stops; returning requires a new explicit start', async () =
   assert.equal(sampler.starts, 1);
   assert.equal(probe.start(), true);
   assert.equal(sampler.starts, 2);
+  previousCallback?.();
+  assert.equal(probe.snapshot().samples, 0);
   probe.pause();
 });
 
@@ -132,6 +135,9 @@ test('storage errors and invalid document are explicit without raw or personal c
   const { probe } = setup(memory);
   await open(probe);
   assert.equal(probe.snapshot().storage, 'invalid');
+  await probe.flush();
+  assert.equal(probe.snapshot().storage, 'invalid');
+  assert.equal(memory.raw, '{"version":1,"personal":"synthetic-private-address"}');
   assert.equal(probe.report().includes('synthetic-private-address'), false);
   memory.failedWrite = true;
   probe.manualClick();
