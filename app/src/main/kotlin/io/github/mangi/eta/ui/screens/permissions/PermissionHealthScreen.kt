@@ -99,6 +99,7 @@ fun PermissionHealthScreen(state: PermissionHealthUiState, onAction: (Permission
                 onOpenRoot = { onAction(PermissionHealthAction.OpenItemAction("root")) },
             )
         }
+        if (!harmony) item(key = "vivo_settings") { VivoSettingsGroup() }
         if (missing.isNotEmpty()) {
             itemsIndexed(missing, key = { _, it -> it.id }) { index, item ->
                 EtaPreferenceGroupItem(isFirst = index == 0, isLast = index == missing.lastIndex, hasLeading = true) {
