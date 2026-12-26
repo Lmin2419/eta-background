@@ -1,6 +1,6 @@
 // Ported from app/src/main/kotlin/io/github/mangi/eta/ui/components/MiuixScaffoldPage.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { EtaPageDefaults as P, EtaComponentSizes as S } from '../../../core/eta/tokens';
+import { EtaPageDefaults as P, EtaComponentSizes as S, MiuixTopBarDefaults as T } from '../../../core/eta/tokens';
 import { EtaBlurDefaults as B } from '../../../core/eta/tokens';
 import { progressiveTopStops } from '../../../core/eta/progressiveBlur';
 import { ScrollEndHapticGate, EtaHaptic } from '../../../core/eta/hapticFeedback';
@@ -20,6 +20,7 @@ export struct MiuixScaffoldPage {
   @Provide('etaPreferenceTheme') preferenceTheme: boolean = true;
   @Prop title: ResourceStr = '';
   @Prop compactTitle: boolean = false;
+  @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @Prop alignContentTop:boolean=false;
   @Prop pageColor:Resource|undefined=undefined;
   @Prop blurEnabled: boolean = true;
@@ -50,7 +51,8 @@ export struct MiuixScaffoldPage {
     Column() {
       Blank().height(this.topInset)
       AdaptiveTopAppBar({ title: this.title, wide: this.widthVp >= P.WideScreenMinWidth,
-        compact: this.compactTitle, scrollOffset: this.scrollOffset, navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
+        compact: this.compactTitle, scrollOffset: this.scrollOffset, largeTitleHorizontalPadding: this.largeTitleHorizontalPadding,
+        navigationIcon: () => { this.back(); }, actions: () => { this.actions(); } })
     }.width('100%').onAreaChange((_old, area) => { this.barHeight = Number(area.height); })
   }
   build() {

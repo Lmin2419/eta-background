@@ -11,6 +11,7 @@ export struct AdaptiveTopAppBar {
   @Prop wide: boolean = false;
   @Prop compact: boolean = false;
   @Prop scrollOffset: number = S.Dp0;
+  @Prop largeTitleHorizontalPadding: number = T.TitlePadding;
   @BuilderParam navigationIcon: () => void = EmptyEtaSlot;
   @BuilderParam actions: () => void = EmptyEtaSlot;
   @BuilderParam bottomContent: () => void = EmptyEtaSlot;
@@ -41,7 +42,7 @@ export struct AdaptiveTopAppBar {
         if (!this.wide && !this.compact) {
           Text(this.title).fontSize(F.Title1).fontWeight(FontWeight.Normal)
             .fontColor($r('app.color.miuix_on_background')).width('100%')
-            .padding({ left: T.TitlePadding, right: T.TitlePadding })
+            .padding({ left: this.largeTitleHorizontalPadding, right: this.largeTitleHorizontalPadding })
             .opacity(1 - Math.min(1, this.fraction() * T.TitleFadeMultiplier))
             .translate({ y: T.CollapsedHeight - this.expansion * this.fraction() })
             .onAreaChange((_old, area) => { this.expansion = Number(area.height); })

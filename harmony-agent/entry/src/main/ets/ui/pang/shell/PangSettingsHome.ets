@@ -244,5 +244,5 @@ export struct PangSettingsHome {
       else {ForEach(this.categoryRows(this.current()),(category:PangSettingsCategory)=>{this.categorySections(category)},(category:PangSettingsCategory)=>category.key)}
     }.width('100%').onAreaChange((_old,area)=>{this.contentWidth=Number(area.width);})
   }
-  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.ui_set_up_7debf9'):this.categoryLabel(this.current()),alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
+  build(){MiuixScaffoldPage({title:this.current()===''?$r('app.string.ui_set_up_7debf9'):this.categoryLabel(this.current()),largeTitleHorizontalPadding:G.Lg,alignContentTop:true,pageColor:$r('app.color.pang_grouped_canvas'),blurEnabled:this.state.appearance.blurEnabled,progressiveBlur:this.state.appearance.topBarBlurStyle==='progressive',content:()=>{this.body()},onBack:()=>this.back()})}
 }
