@@ -29,7 +29,7 @@ test('slider preserves inherit, offers only actual choices, rejects stale, locke
  }
 });
 test('all added picker strings equal exact reference locale manifest',()=>{
- const manifest=JSON.parse(readFileSync(new URL('./picker-resources.json',import.meta.url),'utf8'));
+ const manifest=JSON.parse(readFileSync(new URL('./picker-resources.reference',import.meta.url),'utf8'));
  for(const locale of ['base','en_US','zh_Hant']){
   const resource=JSON.parse(readFileSync(new URL('../../../entry/src/main/resources/'+locale+'/element/pang_model_picker_reference_string.json',import.meta.url),'utf8'));
   assert.deepEqual(Object.fromEntries(resource.string.map((e:{name:string;value:string})=>[e.name,e.value])),

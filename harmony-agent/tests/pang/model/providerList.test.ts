@@ -36,7 +36,7 @@ test('provider list only exposes custom hostname, not full address, built-in hos
   assert.equal(providerCustomHost({...profile('other'),baseUrl:'ftp://example.invalid'}),'');
 });
 test('three locale reference resources exactly match fixed source manifest',()=>{
-  const manifest=JSON.parse(readFileSync(new URL('./provider-list-resources.json',import.meta.url),'utf8'));
+  const manifest=JSON.parse(readFileSync(new URL('./provider-list-resources.reference',import.meta.url),'utf8'));
   assert.equal(manifest.reference,'bc97071646536047e93e2c1f2ca8a19f68e89816');
   for(const locale of ['base','en_US','zh_Hant']){
     const resources=JSON.parse(readFileSync(new URL('../../../entry/src/main/resources/'+locale+'/element/pang_model_reference_string.json',import.meta.url),'utf8'));

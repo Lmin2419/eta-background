@@ -24,7 +24,7 @@ test('seven local calendar dates; unknown separate from real zero; exact known t
  assert.equal(hasUsageHistory(localUsageSummary(doc([turn('unknown-only',0)]),now)),true);
 });
 test('added Usage labels exactly match fixed Android locale manifest',()=>{
- const manifest=JSON.parse(readFileSync(new URL('./usage-resources.json',import.meta.url),'utf8'));
+ const manifest=JSON.parse(readFileSync(new URL('./usage-resources.reference',import.meta.url),'utf8'));
  for(const locale of ['base','en_US','zh_Hant']){
   const r=JSON.parse(readFileSync(new URL('../../../entry/src/main/resources/'+locale+'/element/pang_model_usage_reference_string.json',import.meta.url),'utf8'));
   assert.deepEqual(Object.fromEntries(r.string.map((e:{name:string;value:string})=>[e.name,e.value])),
