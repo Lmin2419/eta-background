@@ -15,6 +15,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.Stage3TestPanel
 import io.github.mangi.eta.ui.components.flushMainLooperAfterTest
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -138,5 +139,45 @@ class IslandCalibrationTest {
         assertEquals("没找到摄像头，直接带去校正", 1, opened)
         assertTrue(hasText("校正摄像头位置"))
         assertNotEquals(0, opened)
+    }
+
+    @Test fun mistakenAndroidChoiceCanRecoverAndCalibrationShowsIslandUnderTheRing() {
+        Prefs.initLocal(context)
+        val saved = Prefs.phoneSystem()
+        val oldDetection = io.github.mangi.eta.agent.device.HarmonyContainer.detected
+        io.github.mangi.eta.agent.device.HarmonyContainer.detected = io.github.mangi.eta.agent.device.HarmonyContainer.Detection.YES
+        Prefs.setPhoneSystem("android")
+        try {
+            val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible().get()
+            panel = Stage3TestPanel(activity) { EtaPreferenceGroup { CapsulePlacePreferences {} } }
+            panel.advance(12)
+            assertTrue(hasText("状态栏下方 · 你选了安卓"))
+            assertFalse(hasText("去开无障碍"))
+            panel.capture("island42-repair")
+            panel.click(byText("这是鸿蒙手机，放到摄像头位置"))
+            panel.advance(15)
+            assertEquals("harmony", Prefs.phoneSystem())
+            assertTrue(hasText("围着摄像头 · 卓易通"))
+            panel.close()
+            open()
+            panel.advance(50)
+            assertTrue(byTag(ISLAND_PREVIEW_TAG).layoutInfo.isPlaced)
+            assertTrue(byTag(ISLAND_AIM_TAG).layoutInfo.isPlaced)
+            panel.click(byDescription("往右挪一点"))
+            panel.advance(12)
+            panel.capture("island42-adjust")
+            panel.click(byText("看效果"))
+            panel.advance(30)
+            val at = byTag(ISLAND_DROP_TAG).boundsInRoot.center
+            val down = android.os.SystemClock.uptimeMillis()
+            panel.touch(MotionEvent.ACTION_DOWN, at.x, at.y, down)
+            panel.advance(3)
+            panel.touch(MotionEvent.ACTION_UP, at.x, at.y, down)
+            panel.advance(60)
+            assertTrue(byTag(ISLAND_CARD_TAG).layoutInfo.isPlaced)
+        } finally {
+            io.github.mangi.eta.agent.device.HarmonyContainer.detected = oldDetection
+            Prefs.setPhoneSystem(saved)
+        }
     }
 }
