@@ -71,7 +71,9 @@ def vector_svg(path):
         for child in root: svg.append(convert(child))
     else: raise ValueError('Unsupported drawable: ' + root.tag)
     comment = f'<!-- Ported from app/src/main/res/drawable/{path.name} @ 3b1794d; Required Notice: Copyright © 2026 蛮吉 (Mangi-11). -->\n'
-    return comment + ET.tostring(svg, encoding='unicode') + '\n'
+    # 真机的图片解码只认开头就是 <svg 的文件，来源注释要放在标签里面。
+    head, body = ET.tostring(svg, encoding='unicode').split('>', 1)
+    return head + '>' + comment + body + '\n'
 
 
 if __name__ == '__main__':

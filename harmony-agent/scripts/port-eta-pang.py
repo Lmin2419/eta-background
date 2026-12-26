@@ -253,7 +253,7 @@ def generate(root, output, check):
     for name,extent,dy,mirror,paths in re.findall(r'val (\w+): ImageVector by symbol\("\w+", ([\d.]+)f, (-?[\d.]+)f, (true|false), listOf\((.+)\)\)',symbols):
         if name not in selected: continue
         ds=json.loads('['+paths+']')
-        svg=f'<!-- Material Symbols Rounded, Google LLC; Apache-2.0; PANG {REF}; autoMirror={mirror} -->\n<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 {extent} {extent}"><g transform="translate(0 {dy})">'+''.join(f'<path fill="#000000" d="{d}"/>' for d in ds)+'</g></svg>\n'
+        svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 {extent} {extent}"><!-- Material Symbols Rounded, Google LLC; Apache-2.0; PANG {REF}; autoMirror={mirror} -->\n<g transform="translate(0 {dy})">'+''.join(f'<path fill="#000000" d="{d}"/>' for d in ds)+'</g></svg>\n'
         dest='entry/src/main/resources/base/media/pang_symbol_'+snake(name)+'.svg'
         emit(output/dest,svg,check); rows.append({'symbol':name,'path':dest,'sha256':hashlib.sha256(svg.encode()).hexdigest(),'autoMirror':mirror=='true'})
     report['symbols']=rows
