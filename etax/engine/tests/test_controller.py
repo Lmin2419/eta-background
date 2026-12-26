@@ -1,4 +1,5 @@
 """Run the real controller with real socket binding; no Android services are attached."""
+import hashlib
 import os
 import pathlib
 import shlex
@@ -74,7 +75,47 @@ class ControllerTest(unittest.TestCase):
                 result = subprocess.run(command, env=env, text=True, capture_output=True, timeout=15)
                 self.assertNotEqual(0, result.returncode)
                 self.assertEqual(['unset', '/dev/null'], (live / 'daemon-environment').read_text().splitlines())
+                self.assertEqual([], list(live.glob('.launch.*')))
                 lock = subprocess.run(['sh', '-c', 'flock -n 0 < "$1"', 'check', str(live / 'engine.lock')], env=env)
                 self.assertEqual(0, lock.returncode)
+
+    def test_launch_tracks_exec_pid_even_when_android_11_setsid_forks(self):
+        for fork in (False, True):
+            for name, shell in shells():
+                with self.subTest(fork=fork, shell=name), tempfile.TemporaryDirectory() as temp:
+                    root = pathlib.Path(temp)
+                    sock = self.listener(); port = sock.getsockname()[1]; sock.close()
+                    live, command, env = self.setup_controller(root, shell, port)
+                    # Keep real /proc start times, but use the fixture's UID and argv only.
+                    # Never enumerate or signal host processes in this test.
+                    script = live / 'vd.sh'
+                    script.write_text(script.read_text().replace('directory=/proc/', f'directory={root}/proc/')
+                                      .replace('in /proc/[0-9]*', f'in {root}/empty/[0-9]*'))
+                    setsid = root / 'bin/setsid'
+                    setsid.write_text('#!/bin/sh\necho $$ > "' + str(root / 'launcher') + '"\n'
+                                      + ('"$@" </dev/null &\n' if fork else 'exec "$@"\n'))
+                    setsid.chmod(0o700)
+                    android = root / 'app_process'
+                    android.write_text(android.read_text() + f'''
+mkdir -p "{root}/proc/$$"
+echo "Uid: 2000 2000 2000 2000" > "{root}/proc/$$/status"
+printf 'eta-vdrive-8733\\0' > "{root}/proc/$$/cmdline"
+awk '{{print $1, $22}}' /proc/$$/stat > "{root}/resident"
+exec sleep 2
+''')
+                    digest = hashlib.sha256((live / 'vdrive.dex').read_bytes()).hexdigest()
+                    nc = root / 'bin/nc'
+                    nc.write_text(f'''#!/bin/sh
+read -r request
+read -r pid ticks < "{root}/resident" || exit 1
+printf 'RESULT:{{"ok":true,"healthy":true,"pid":%s,"build":"test","dexSha256":"{digest}"}}\\n' "$pid"
+''')
+                    nc.chmod(0o700)
+                    result = subprocess.run(command, env=env, text=True, capture_output=True, timeout=15)
+                    self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    resident = (root / 'resident').read_text().split()
+                    self.assertEqual(fork, resident[0] != (root / 'launcher').read_text().strip())
+                    self.assertEqual(resident, (live / 'vdrive.pid').read_text().split())
+                    self.assertEqual([], list(live.glob('.launch.*')))
 
 if __name__ == '__main__': unittest.main()
