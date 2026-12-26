@@ -3,6 +3,7 @@
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S, MiuixFontSizes as F } from '../../../core/eta/tokens';
+import { homeGreetingPeriod } from '../../../core/eta/homeGreeting';
 import { PangTypography as T } from '../../../core/eta/pangTokens';
 import { AgentChatInputBar } from '../components/AgentChatInputBar';
 import { AgentChatBody } from '../components/AgentChatBody';
@@ -26,8 +27,12 @@ export struct AgentHomeScreen {
       cancel:()=>this.controller?.dismissMessageMutation()});
   }
   private greeting(): Resource {
-    const hour = new Date().getHours();
-    return hour < 12 ? $r('app.string.eta_good_morning') : hour < 18 ? $r('app.string.eta_good_afternoon') : $r('app.string.eta_good_evening');
+    switch(homeGreetingPeriod(new Date().getHours())){
+      case 'morning':return $r('app.string.eta_good_morning');
+      case 'afternoon':return $r('app.string.eta_good_afternoon');
+      case 'evening':return $r('app.string.eta_good_evening');
+      case 'late':return $r('app.string.eta_good_late');
+    }
   }
   @Builder private empty() {
     if (!this.keyboardVisible) {
