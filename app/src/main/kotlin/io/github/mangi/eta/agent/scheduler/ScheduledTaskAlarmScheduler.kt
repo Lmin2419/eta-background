@@ -35,7 +35,7 @@ internal object ScheduledTaskAlarmScheduler {
         }
 
         val triggerAt = maxOf(nextRunAt, nowMs + MIN_FUTURITY_MS)
-        val canExact = runCatching { alarmManager.canScheduleExactAlarms() }.getOrElse {
+        val canExact = android.os.Build.VERSION.SDK_INT < 31 || runCatching { alarmManager.canScheduleExactAlarms() }.getOrElse {
             AndroidAgentLogger.warn("Exact alarm check failed: type=${it.safeLogType()}")
             false
         }

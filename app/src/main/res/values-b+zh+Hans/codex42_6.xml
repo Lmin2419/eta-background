@@ -1,0 +1,5 @@
+<resources>
+    <string name="tile_add_manually_42">下拉两次通知栏，点「编辑」，把 PANG 语音拖到快捷设置里。</string>
+    <string name="open_reply_42">打开回复</string>
+    <string name="update_webview_42">系统网页组件太旧，请更新 Android 系统 WebView 或 Chrome。</string>
+</resources>

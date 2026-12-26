@@ -510,7 +510,8 @@ private fun OtherWakeMethods() {
     val title = stringResource(R.string.quick_tile_voice_label)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.wake37_other), style = EtaTheme.type.headline, color = EtaTheme.colors.textPrimary)
-        EtaButton(stringResource(R.string.wake37_tile), {
+        if (android.os.Build.VERSION.SDK_INT < 33) Footnote(stringResource(R.string.tile_add_manually_42))
+        else EtaButton(stringResource(R.string.wake37_tile), {
             fallback = runCatching {
                 val manager = checkNotNull(context.getSystemService(android.app.StatusBarManager::class.java))
                 val tile = android.content.ComponentName(context, io.github.mangi.eta.agent.voice.VoiceAssistantTileService::class.java)
