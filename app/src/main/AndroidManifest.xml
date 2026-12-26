@@ -48,6 +48,12 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <permission
+        android:name="io.github.mangi.eta.permission.CONTROL_ASSISTANT_SELECTION"
+        android:protectionLevel="signature" />
+
+    <uses-permission android:name="io.github.mangi.eta.permission.CONTROL_ASSISTANT_SELECTION" />
+
     <queries>
         <package android:name="com.google.android.googlequicksearchbox" />
         <package android:name="moe.shizuku.privileged.api" />
