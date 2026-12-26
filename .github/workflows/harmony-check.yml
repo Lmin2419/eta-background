@@ -119,6 +119,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.scope.outputs.matrix }}
+      shards: ${{ steps.scope.outputs.shards }}
     defaults:
       run:
         working-directory: harmony-agent
@@ -134,7 +135,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B scripts/ui-preview/test-shard-plan.py
           matrix="$(python3 -B scripts/ui-preview/shard-plan.py matrix --project . --ref "$GITHUB_REF")"
-          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+          count="$(python3 -c 'import json,sys; rows=json.loads(sys.argv[1])["include"]; n=len(rows); assert 1<=n<=5 and rows==[{"shard":i,"total":n} for i in range(1,n+1)]; print(n)' "$matrix")"
+          printf 'matrix=%s\nshards=%s\n' "$matrix" "$count" >> "$GITHUB_OUTPUT"
           printf 'Preview matrix: %s\n' "$matrix" >> "$GITHUB_STEP_SUMMARY"
 
   ui:
@@ -229,7 +231,17 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: 下载同一运行及attempt的独立分片
+      # With exactly one artifact the action extracts its files directly into path.
+      # Bind that extraction to the expected shard directory, never relax the aggregate guard.
+      - name: 下载同一运行及attempt的唯一精确分片
+        if: always() && steps.source.outcome == 'success' && needs.ui_plan.result == 'success' && needs.ui_plan.outputs.shards == '1'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ui-report-shard-${{ github.run_attempt }}-1
+          path: ${{ runner.temp }}/ui-preview-shards/ui-report-shard-${{ github.run_attempt }}-1
+          merge-multiple: false
+      - name: 下载同一运行及attempt的多个独立分片
+        if: always() && steps.source.outcome == 'success' && needs.ui_plan.result == 'success' && needs.ui_plan.outputs.shards != '1'
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           pattern: ui-report-shard-${{ github.run_attempt }}-*
