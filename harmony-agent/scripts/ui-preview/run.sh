@@ -20,7 +20,7 @@ echo "Building preview…"
 rm -rf "$REPORT"; mkdir -p "$REPORT"
 # Only explicitly registered own-app preview wrappers are added to the disposable profile.
 pages_file="$(mktemp)"
-if ! python3 "$HERE/shard-plan.py" pages --project "$PROJECT" --files "$pages_file"; then rm -f "$pages_file"; exit 2; fi
+if ! python3 "$HERE/shard-plan.py" pages --project "$PROJECT" --files "$pages_file" --ref "${GITHUB_REF:-refs/heads/harmony/pang}"; then rm -f "$pages_file"; exit 2; fi
 mapfile -d '' -t pages < "$pages_file"
 rm -f "$pages_file"
 [ "${#pages[@]}" -ge 3 ] || exit 2
