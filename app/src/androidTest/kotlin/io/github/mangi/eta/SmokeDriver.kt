@@ -2,6 +2,8 @@ package io.github.mangi.eta
 
 import android.app.*
 import io.github.mangi.eta.agent.accessibility.AgentAccessibilityService
+import io.github.mangi.eta.agent.device.ShellGrants
+import io.github.mangi.eta.agent.device.adb.AdbGrantRunner
 import io.github.mangi.eta.ui.navigation.*
 import io.github.mangi.eta.ui.app.hub.Onboarding
 import androidx.compose.runtime.key
@@ -144,6 +146,7 @@ class SmokeDriver : Instrumentation() {
                 "overlay" -> overlay()
                 "pages" -> pages()
                 "vivo" -> vivo42()
+                "wireless" -> wireless42()
                 "accessibility" -> accessibility42()
                 "accessops" -> accessibility42(operations = true)
                 "exam39" -> accessibility42(exam = true)
@@ -863,9 +866,54 @@ class SmokeDriver : Instrumentation() {
         error("Expected page content missing for " + route.javaClass.simpleName)
     }
 
+    /**
+     * Exercise the shipping post-connection grant runner on an actual Android 17 shell.
+     * The offline AVD supplies the authorised shell via UiAutomation, not Wi-Fi pairing.
+     * The shell output never enters instrumentation results, files or logs.
+     */
+    private fun wireless42() {
+        check(BuildConfig.DEBUG && android.os.Build.VERSION.SDK_INT == 37 &&
+            android.os.Build.MODEL.contains("sdk") && targetContext.packageName == "io.github.mangi.etax")
+        val shell = object : AdbGrantRunner.ShellSession {
+            override fun close() = Unit
+            override fun run(command: String, stdin: ByteArray?, timeoutMs: Int): ShellGrants.ShellOutput {
+                check(stdin == null)
+                // UiAutomation splits the executable on whitespace. Send the original
+                // quoted command on stdin and save its status before printing anything.
+                val pipes = driver.executeShellCommandRw("sh")
+                val text = android.os.ParcelFileDescriptor.AutoCloseInputStream(pipes[0]).bufferedReader().use { out ->
+                    android.os.ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]).bufferedWriter().use {
+                        it.write("$command 2>&1\nrc=\$?\necho\necho EXIT=\$rc\n")
+                    }
+                    out.readText().trim()
+                }
+                val exit = text.substringAfterLast("EXIT=", "").toIntOrNull() ?: -1
+                val body = text.substringBeforeLast("EXIT=").trim()
+                return ShellGrants.ShellOutput(exit, stdout = body, stderr = body)
+            }
+        }
+        check(shell.run("id -u").stdout == "2000")
+        val runner = AdbGrantRunner(findPort = { 1 }, open = { shell }, wirelessSwitch = null)
+        val steps = ShellGrants.stepsFor(targetContext)
+        check(steps.any { it.id == "local_network" })
+        val done = kotlinx.coroutines.runBlocking { runner.run(steps) }
+        check(done is AdbGrantRunner.Outcome.Done)
+        done.results.forEach { result ->
+            sendStatus(1, Bundle().apply { putString("shellGrant", result.id + " ok=" + result.ok) })
+        }
+        check(done.results.size == steps.size && done.results.all { it.ok })
+        for (permission in listOf("RECORD_AUDIO", "POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK", "WRITE_SECURE_SETTINGS")) {
+            check(targetContext.checkSelfPermission("android.permission.$permission") ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
+        check(android.provider.Settings.canDrawOverlays(targetContext))
+        sendStatus(1, Bundle().apply { putString("wireless42", "post-connection-shell checked=" + steps.size) })
+    }
+
     /** Blank debug AVD only. No property writes, installs or assistant changes. */
     private fun vivo42() {
-        check(android.os.Build.VERSION.SDK_INT == 30 && BuildConfig.DEBUG)
+        val sdk = android.os.Build.VERSION.SDK_INT
+        check((sdk == 30 || sdk == 37) && BuildConfig.DEBUG)
         val repo = io.github.mangi.eta.data.repository.LanguageSettingsRepository(host)
         val original = repo.selectedLocale()
         // Block 9 also compiles before block 8 is merged. Missing probes must fail the job.
@@ -971,18 +1019,25 @@ class SmokeDriver : Instrumentation() {
             check(find(title, 7) == null)
             open(AppRoute.Settings)
             awaitPageContent(AppRoute.Settings)
-            inject("OriginOS 1.0")
+            inject(if (sdk == 37) "OriginOS 7" else "OriginOS 1.0")
             open(AppRoute.Permissions)
             snap("vivo-initial")
             checkNotNull(find(title, 9)) { "vivo group missing" }
             snap("vivo-permissions")
+            if (sdk == 37) {
+                for (name in listOf("vivo_start", "vivo_popup", "vivo_lock")) {
+                    checkNotNull(find(text(name), 4))
+                    snap(name)
+                }
+            }
             checkNotNull(find(text("vivo_battery"), 4)) { "vivo battery guidance missing" }
             snap("vivo-permissions-bottom")
             open(AppRoute.SettingsCategory("Assistant"))
-            val wake = checkNotNull(find(text("wake_methods_42"), 6))
+            val entry = text(if (sdk == 30) "wake_methods_42" else "native_assistant_title")
+            val wake = checkNotNull(find(entry, 6))
             command("input tap ${wake.centerX()} ${wake.centerY()}")
             SystemClock.sleep(1500)
-            checkNotNull(find(text("wake_methods_42"), 3)) { "Missing Android 11 wake methods" }
+            checkNotNull(find(entry, 3)) { "Missing wake methods" }
             snap("vivo-wake")
             checkNotNull(find(text("vivo_assistant_guide"), 4)) { "Missing vivo wake guide" }
             snap("vivo-guide")
@@ -1588,6 +1643,46 @@ class SmokeDriver : Instrumentation() {
             SystemClock.sleep(900)
             runOnMainSync { capsule.refit() }
             at("rotate$rotation")
+        }
+        if (island && args.getString("fold") == "yes") {
+            check(android.os.Build.VERSION.SDK_INT == 37)
+            // AOSP emulates a corner hole. Simulate two explicitly calibrated cameras
+            // on the same task, not two independent starts of the capsule.
+            runOnMainSync {
+                host.setContent {
+                    AgentAppTheme(AppearanceSettings(), true) {
+                        AgentOverlayGlow(AgentOverlayState.Initial, ScreenCornerRadii(42f, 42f, 42f, 42f))
+                    }
+                }
+            }
+            val centers = mutableListOf<Int>()
+            for ((width, height, tag) in listOf(Triple(1172, 2748, "outer"), Triple(2200, 2480, "inner"),
+                Triple(1172, 2748, "refolded"))) {
+                command("wm size ${width}x$height")
+                val deadline = SystemClock.uptimeMillis() + 10_000
+                while (SystemClock.uptimeMillis() < deadline) {
+                    val screen = CameraHoles.screen(windowHost)
+                    if (screen?.size?.width == width && screen.size.height == height &&
+                        wm.currentWindowMetrics.bounds.width() == width) break
+                    SystemClock.sleep(100)
+                }
+                val screen = checkNotNull(CameraHoles.screen(windowHost))
+                check(screen.size.width == width && screen.size.height == height && screen.rotation == 0)
+                val hole = CameraHole.guess(screen.size, windowHost.resources.displayMetrics.density)
+                check(CameraHoles.save(screen, hole))
+                runOnMainSync { capsule.refit() }
+                at(tag)
+                runOnMainSync {
+                    val xy = IntArray(2).also(view::getLocationOnScreen)
+                    val plan = checkNotNull(CapsulePlacement.resolve(windowHost, wm, type).island)
+                    val x = xy[0] + view.width / 2 + plan.holeX
+                    val y = xy[1] + plan.holeY
+                    check(kotlin.math.abs(x - hole.centerX) <= 1 && kotlin.math.abs(y - hole.centerY) <= 1)
+                    centers.add(x)
+                    sendStatus(1, Bundle().apply { putString("fold42", "$tag x=$x y=$y") })
+                }
+            }
+            check(centers[0] != centers[1] && centers[0] == centers[2])
         }
         runOnMainSync { capsule.update(emptyList()) }
         SystemClock.sleep(500)

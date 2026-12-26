@@ -10,6 +10,13 @@ class DeviceMatrix(unittest.TestCase):
         self.assertEqual([d["suite"] for d in rows if d["api"] == 30], [*ANDROID_11, "vivo", "accessibility", "exam39", "ops-root", "ops-shell", "accessops"])
         self.assertEqual(len(rows), len({tuple(row.items()) for row in rows}))
 
+    def test_api37_has_its_own_jobs(self):
+        probe = jobs("codex42/10", ["power"])
+        self.assertEqual([{"api": 37, "suite": s} for s in ("power", "power-boot", "power-exceptions")], probe)
+        checks = [d["suite"] for d in jobs("codex42/all", list(ANDROID_11)) if d["api"] == 37]
+        self.assertEqual(checks, ["power", "power-boot", "power-exceptions", "launch", "pages", "overlay",
+                                  "accessibility", "wireless", "vivo", "root", "shell", "ops-root", "ops-shell", "accessops"])
+
     def test_selection(self):
         self.assertEqual([], jobs("codex42/9", []))
         self.assertEqual([{"api":36, "suite":"pages"}], jobs("codex39/all", ["pages"]))

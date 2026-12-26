@@ -119,7 +119,7 @@ class Tasks(Smoke):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--api", choices=["30", "36"], required=True)
+    parser.add_argument("--api", choices=["30", "36", "37"], required=True)
     parser.add_argument("--identity", choices=["root", "shell"], required=True)
     parser.add_argument("--serial", required=True)
     for name in ("apk", "fixture", "out"):

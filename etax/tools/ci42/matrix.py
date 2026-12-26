@@ -5,6 +5,8 @@ import sys
 ANDROID_11 = ("launch", "pages", "overlay", "root", "shell", "recovery")
 
 
+ANDROID_17 = ("launch", "pages", "overlay", "accessibility", "wireless", "vivo",
+              "root", "shell", "ops-root", "ops-shell", "accessops")
 POWER = ("power", "power-boot", "power-exceptions")
 
 
@@ -26,7 +28,7 @@ def jobs(branch, suites):
             result.extend({"api": api, "suite": suite} for api in (30, 36)
                           for suite in ("ops-root", "ops-shell", "accessops"))
     if branch == "codex42/all" and "launch" in suites:
-        result.extend({"api": 37, "suite": suite} for suite in POWER)
+        result.extend({"api": 37, "suite": suite} for suite in POWER + ANDROID_17)
     return result
 
 
