@@ -1,5 +1,6 @@
 """Expand selected device checks. One AVD per job, no shared writable snapshots."""
 import json
+from pathlib import Path
 import sys
 
 ANDROID_11 = ("launch", "pages", "overlay", "root", "shell", "recovery")
@@ -12,7 +13,10 @@ POWER = ("power", "power-boot", "power-exceptions")
 
 def jobs(branch, suites):
     if branch == "codex42/10" and suites == ["power"]:
-        return [{"api": 37, "suite": suite} for suite in POWER]
+        probes = [{"api": 37, "suite": suite} for suite in POWER]
+        if Path("etax/engine/power.sh").is_file():
+            probes.extend({"api": api, "suite": "watch"} for api in (36, 37))
+        return probes
     result = [{"api": 36, "suite": suite} for suite in suites]
     if branch.startswith("codex42/"):
         result += [{"api": 30, "suite": suite} for suite in ANDROID_11 if suite in suites]
@@ -29,6 +33,7 @@ def jobs(branch, suites):
                           for suite in ("ops-root", "ops-shell", "accessops"))
     if branch == "codex42/all" and "launch" in suites:
         result.extend({"api": 37, "suite": suite} for suite in POWER + ANDROID_17)
+        result.extend({"api": api, "suite": "watch"} for api in (36, 37))
     return result
 
 

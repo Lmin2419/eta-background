@@ -150,6 +150,11 @@ host_diagnostics "$host_label-boot" || true
 pkg=io.github.mangi.etax
 component="$pkg/io.github.mangi.eta.ui.MainActivity"
 case "$SUITE" in
+  watch)
+    [[ "$api" == 36 || "$api" == 37 ]]
+    stage watch
+    adb install -t "$1"
+    python3 etax/engine/smoke/watch42.py "$1" ;;
   power|power-boot|power-exceptions)
     [[ "$api" == 37 ]]
     stage "$SUITE"
