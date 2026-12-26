@@ -7,7 +7,11 @@ export function projectHubCards(document:ConversationDocument):ProjectHubCard[]{
  const chats=projectHubChats(document);
  return (document.projects||[]).map(p=>{
   const rows=chats.filter(c=>c.projectId===p.id);
-  return {id:p.id,name:p.name,rows,count:rows.length};
+  // Fixed Android AgentAppState.kt builds groupCounts from all grouped conversations;
+  // ProjectsHubTab.kt uses that count but renders only active rows. Retain the
+  // existing Harmony history policy: a never-saved empty draft is not a record.
+  const count=document.conversations.filter(c=>c.projectId===p.id&&c.turns.length>0).length;
+  return {id:p.id,name:p.name,rows,count};
  });
 }
 export function projectHubChats(document:ConversationDocument):ProjectHubChat[]{

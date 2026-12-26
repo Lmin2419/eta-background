@@ -11,10 +11,10 @@ test('real local repository project cards track counts, explicit move, open iden
  await f.repo.moveLocalConversation(a,null);
  const reopened=new ConversationRepository(f.storage,()=> 'restart');reopened.useEtaEmptyConversationPolicy();await reopened.load();assert.deepEqual(f.repo.get(a),before);assert.equal(JSON.stringify(reopened.get(a)),JSON.stringify(beforePersisted));assert.equal(projectHubCards(reopened.snapshot())[0].count,0);assert.equal(projectHubCards(reopened.snapshot())[1].rows[0].id,b);
 });
-test('cards filter archived and never-saved empty rows; three newest first and expansion stable',async()=>{
+test('counts include archived nonempty members but active cards filter archived and empty rows; three newest first and expansion stable',async()=>{
  const f=await fixture(),p=await f.repo.createLocalProject('Local fixture');for(let i=0;i<5;i++){const id=await f.chat('chat '+i);await f.repo.moveLocalConversation(id,p);}
  const document=f.repo.snapshot() as ConversationDocument;document.conversations[0].archived=true;document.conversations.push({...document.conversations[1],id:'empty',turns:[],projectId:p});
- const before=JSON.stringify(document),card=projectHubCards(document)[0];assert.equal(card.count,4);assert.equal(projectHubVisibleRows(card,false).length,3);assert.equal(projectHubVisibleRows(card,true).length,4);assert.ok(card.rows[0].updatedAt>=card.rows[1].updatedAt);assert.equal(JSON.stringify(document),before);assert.equal(projectHubChats(document).some(c=>c.id==='empty'),false);
+ const before=JSON.stringify(document),card=projectHubCards(document)[0];assert.equal(card.count,5);assert.equal(card.rows.length,4);assert.equal(card.rows.some(row=>row.id===document.conversations[0].id),false);assert.equal(projectHubVisibleRows(card,false).length,3);assert.equal(projectHubVisibleRows(card,true).length,4);assert.ok(card.rows[0].updatedAt>=card.rows[1].updatedAt);assert.equal(JSON.stringify(document),before);assert.equal(projectHubChats(document).some(c=>c.id==='empty'),false);
 });
 test('failed local save does not publish speculative card, nor delete or rewrite old history',async()=>{
  const f=await fixture(),p=await f.repo.createLocalProject('Original');const id=await f.chat('synthetic');await f.repo.moveLocalConversation(id,p);const before=JSON.stringify(f.repo.snapshot());f.fail(true);await assert.rejects(f.repo.renameLocalProject(p,'Changed'));await assert.rejects(f.repo.createLocalProject('New'));assert.equal(JSON.stringify(f.repo.snapshot()),before);assert.equal(projectHubCards(f.repo.snapshot())[0].name,'Original');
@@ -35,4 +35,33 @@ test('blank native plural fallback is exact pinned Android quantity in every app
   assert.equal(fallback.find(x=>x.name==='project_conversation_count_fallback_one')?.value,one);
   assert.equal(fallback.find(x=>x.name==='project_conversation_count_fallback_other')?.value,other);
  }
+});
+
+test('archived project member remains counted, explicit local move preserves archive identity and history across durable reopen',async()=>{
+ const f=await fixture(),p=await f.repo.createLocalProject('Work'),q=await f.repo.createLocalProject('Reading');
+ const a=await f.chat('active synthetic'),b=await f.chat('archived synthetic');
+ await f.repo.moveLocalConversation(a,p);await f.repo.moveLocalConversation(b,p);await f.repo.setListFlag(b,'archived',true);
+ const before=f.repo.get(b)!;const durableBefore=parseConversationDocument(await f.storage.read()).conversations.find(c=>c.id===b)!;const selected=f.repo.selectedId;assert.equal(before.archived,true);assert.equal(durableBefore.archived,true);
+ let cards=projectHubCards(f.repo.snapshot());assert.deepEqual(cards.map(c=>[c.id,c.count,c.rows.map(row=>row.id)]),[[p,2,[a]],[q,0,[]]]);
+ f.fail(true);const beforeFailure=JSON.stringify(f.repo.snapshot()),rawBeforeFailure=await f.storage.read();
+ await assert.rejects(f.repo.moveLocalConversation(b,q));assert.equal(JSON.stringify(f.repo.snapshot()),beforeFailure);assert.equal(await f.storage.read(),rawBeforeFailure);
+ f.fail(false);await f.repo.moveLocalConversation(b,q);
+ cards=projectHubCards(f.repo.snapshot());assert.deepEqual(cards.map(c=>[c.id,c.count,c.rows.map(row=>row.id)]),[[p,1,[a]],[q,1,[]]]);
+ const after=f.repo.get(b)!;assert.deepEqual(after,{...before,projectId:q});assert.equal(after.archived,true);assert.equal(f.repo.selectedId,selected);
+ const durableAfter=parseConversationDocument(await f.storage.read()).conversations.find(c=>c.id===b)!;assert.deepEqual(durableAfter,{...durableBefore,projectId:q});
+ assert.equal(projectHubChats(f.repo.snapshot()).some(row=>row.id===b),false);
+ const reopened=new ConversationRepository(f.storage,()=> 'restart');reopened.useEtaEmptyConversationPolicy();await reopened.load();
+ // Repository.get() returns a JSON clone; the parser includes undefined optional
+ // usage fields. Compare the complete durable JSON value, not undefined keys.
+ assert.deepEqual(reopened.get(b),JSON.parse(JSON.stringify(durableAfter)));assert.equal(reopened.selectedId,selected);
+ assert.deepEqual(projectHubCards(reopened.snapshot()).map(c=>[c.id,c.count,c.rows.map(r=>r.id)]),[[p,1,[a]],[q,1,[]]]);
+});
+test('running project member cannot move; active card and durable old record stay unchanged',async()=>{
+ const f=await fixture(),p=await f.repo.createLocalProject('Work'),q=await f.repo.createLocalProject('Reading');
+ const id=await f.chat('running synthetic');await f.repo.moveLocalConversation(id,p);
+ await f.repo.begin(id,'ongoing synthetic','fixture','','chat');
+ const before=JSON.stringify(f.repo.snapshot()),raw=await f.storage.read();
+ await assert.rejects(f.repo.moveLocalConversation(id,q));
+ assert.equal(JSON.stringify(f.repo.snapshot()),before);assert.equal(await f.storage.read(),raw);
+ const cards=projectHubCards(f.repo.snapshot());assert.deepEqual(cards.map(c=>[c.id,c.count]),[[p,1],[q,0]]);assert.equal(cards[0].rows[0].running,true);
 });
