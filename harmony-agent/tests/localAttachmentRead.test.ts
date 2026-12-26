@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LocalAttachmentReadHandle, LocalAttachmentStat, previewSingleLocalHandle } from '../entry/src/main/ets/core/attachment/localAttachmentRead';
+import { LocalAttachmentReadHandle, LocalAttachmentStat, normalizeLocalAttachmentInode, previewSingleLocalHandle } from '../entry/src/main/ets/core/attachment/localAttachmentRead';
 import { AttachmentPreviewSelection } from '../entry/src/main/ets/core/attachment/selectedAttachmentPreview';
 
 class SyntheticHandle implements LocalAttachmentReadHandle {
   calls:string[]=[];
   buffer:Uint8Array|undefined;
-  current:LocalAttachmentStat={size:2048,mtime:1,ctime:2,inode:'synthetic-inode',local:true,regular:true};
+  current:LocalAttachmentStat={size:2048,mtime:1,ctime:2,inode:'123',local:true,regular:true};
   short=false; changed=false; failClose=false; failedRead=false; afterRead:()=>void=()=>{};
   stat():LocalAttachmentStat{
     this.calls.push('stat');
@@ -35,7 +35,7 @@ test('one actual bounded read, prefix wiped and candidate only after close succe
   assert.equal(s.snapshot()[0].sizeBytes,2048);
 });
 test('unknown or cloud and invalid ordinary file status rejects with no read',()=>{
-  for(const change of [{local:false},{regular:false},{size:0},{size:4_000_001},{mtime:NaN},{inode:''}]){
+  for(const change of [{local:false},{regular:false},{size:0},{size:4_000_001},{mtime:NaN},{inode:''},{inode:'undefined'},{inode:'0'},{inode:'18446744073709551616'}]){
     const h=new SyntheticHandle();h.current={...h.current,...change};
     const r=invoke(h);assert.equal(r.result,'rejected');assert.deepEqual(r.selection.snapshot(),[]);
     assert.deepEqual(h.calls,['stat','close']);
@@ -60,4 +60,13 @@ test('foreground or scope invalidated before or during read closes without candi
   const during=new SyntheticHandle();let visible=true;during.afterRead=()=>{visible=false;};
   const r=invoke(during,()=>visible);assert.equal(r.result,'stale');assert.deepEqual(r.selection.snapshot(),[]);
   assert.deepEqual(during.calls,['stat','read','close']);assert.equal(during.buffer?.every(b=>b===0),true);
+});
+
+
+test('native inode normalization refuses missing, non-bigint, nonpositive or overflow values',()=>{
+  assert.equal(normalizeLocalAttachmentInode(17n),'17');
+  assert.equal(normalizeLocalAttachmentInode(0xffffffffffffffffn),'18446744073709551615');
+  for(const invalid of [undefined,null,'17',17,NaN,0n,-1n,0x10000000000000000n]){
+    assert.equal(normalizeLocalAttachmentInode(invalid),'');
+  }
 });

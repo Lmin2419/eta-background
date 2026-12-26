@@ -12,10 +12,15 @@ export interface LocalAttachmentReadHandle {
   close():void;
 }
 
+/** Native Stat.ino is bigint; only a positive uint64 can identify a regular file. */
+export function normalizeLocalAttachmentInode(value:unknown):string {
+  return typeof value==='bigint'&&value>0n&&value<=0xffffffffffffffffn?value.toString():'';
+}
+
 function validStat(stat:LocalAttachmentStat):boolean {
   return stat.local&&stat.regular&&Number.isSafeInteger(stat.size)&&stat.size>0&&
     stat.size<=ATTACHMENT_MAX_SINGLE_BYTES&&Number.isFinite(stat.mtime)&&
-    Number.isFinite(stat.ctime)&&!!stat.inode;
+    Number.isFinite(stat.ctime)&&typeof stat.inode==='string'&&/^[1-9][0-9]{0,19}$/.test(stat.inode)&&BigInt(stat.inode)<=0xffffffffffffffffn;
 }
 
 /** The handle is already opened by the authorized native picker. One bounded read only;
