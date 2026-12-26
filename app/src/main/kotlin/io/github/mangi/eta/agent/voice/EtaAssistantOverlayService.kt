@@ -18,6 +18,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.PixelFormat
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -1306,7 +1307,7 @@ internal class AssistantOverlayUriHandler(
     override fun openUri(uri: String) {
         val raw = uri.trim()
         if (raw.isEmpty() || raw.any { it.isWhitespace() || it.isISOControl() }) return
-        val target = Uri.parse(raw).normalizeScheme()
+        val target = raw.toUri().normalizeScheme()
         val intent = when (target.scheme) {
             "https", "http" -> {
                 if (target.host.isNullOrBlank() || target.userInfo != null) return

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
+import androidx.core.content.edit
 import io.github.mangi.eta.BuildConfig
 import io.github.mangi.eta.R
 import org.json.JSONObject
@@ -25,10 +26,7 @@ internal object VendorSettings {
 
     fun property(name: String): String {
         if (BuildConfig.DEBUG && name == VIVO_VERSION) testVersion?.let { return it }
-        return runCatching {
-            Class.forName("android.os.SystemProperties").getMethod("get", String::class.java, String::class.java)
-                .invoke(null, name, "") as String
-        }.getOrDefault("")
+        return io.github.mangi.eta.assistant.PowerKeyAdapterSettings.property(name)
     }
 
     fun isVivo(
@@ -85,7 +83,7 @@ internal object VendorSettings {
 
     fun open(context: Context, item: VivoSwitch): Destination {
         val destination = launch(context.packageName, item, context::startActivity)
-        context.getSharedPreferences(PREFS, 0).edit().putString("entry_${item.name}", destination.name).apply()
+        context.getSharedPreferences(PREFS, 0).edit { putString("entry_${item.name}", destination.name) }
         return destination
     }
 
@@ -95,7 +93,7 @@ internal object VendorSettings {
     }
 
     fun confirm(context: Context, item: VivoSwitch, value: Boolean) {
-        context.getSharedPreferences(PREFS, 0).edit().putBoolean("confirmed_${item.name}", value).apply()
+        context.getSharedPreferences(PREFS, 0).edit { putBoolean("confirmed_${item.name}", value) }
     }
 
     /** 只记真正尝试过的入口，没试过就写未知，不把入口能打开当作已授权。 */
