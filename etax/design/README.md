@@ -29,7 +29,8 @@
 | [36-commercial-sprint.md](36-commercial-sprint.md) | **已合入（2026122401）**：商用级冲刺计划书。用户选定四条线：K 动效和界面、A 云端真系统测试、B 快和稳、G 测试流水线；记录写在 `36/<线>.md` |
 | [36-round2.md](36-round2.md) | **已合入（2026122401）**：36 号第二轮，八块并行，每块还差什么、怎么认领、最后怎么合成 `codex36/all` |
 | [37-refine-sprint.md](37-refine-sprint.md) | **已合入（2026122501）**：精修冲刺，十块——悬浮窗和小动效、全 App 统一、小组件、长按电源键、折叠屏、电脑互联、AI 操作手机、出错和恢复；记录写在 `37/<块>.md`，结果见 `37/summary.md` |
-| [41-upstream-403.md](41-upstream-403.md) | **等用户选**：上游 4.0.3 对照表，42 个新提交，22 个建议合、5 个是新功能、15 个不合 |
+| [42-android11-vivo.md](42-android11-vivo.md) | **现在做（Codex）**：删鸿蒙调试通道；岛下面的短话只在卓易通；上游两批；`@` 引用；最低系统降到安卓 11 并支持 vivo。安卓 11 缺的接口清单在 [42/api30.md](42/api30.md) |
+| [41-upstream-403.md](41-upstream-403.md) | **已定**：上游 4.0.3 对照表。22 个建议合的全做，新功能只做 `@` 引用，排进 42 号 |
 | [40-harmony-native.md](40-harmony-native.md) | **现在做（ChatGPT 的 dot）**：鸿蒙原生版 PANG。从 `harmony/checkpoint-b` 接着做，先试验包、再第一版、再补齐到 80 条功能里走通 72 条以上；进度写在 `harmony/pang` 分支的 `harmony-agent/docs/PANG_PROGRESS.md` |
 | [39-finish-and-carry.md](39-finish-and-carry.md) | **已合入（2026122601）**：接管后台应用、动画磨到底、DSH 0.3、操作更快、真应用练习、圈一下就问、成品库、长图和导入、长对话不忘事、长时间不变慢；记录写在 `39/<块>.md` |
 | [38-deep-craft.md](38-deep-craft.md) | **已合入（2026122502）**：画面、界面、动画往深处做，再补操作复盘、直接发文件、对话里出成品、随处能问四样；记录写在 `38/<块>.md` |
