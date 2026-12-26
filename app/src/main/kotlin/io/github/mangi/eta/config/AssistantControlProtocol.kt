@@ -11,9 +11,9 @@ internal object AssistantControlProtocol {
     const val VERSION = 1
 
     const val ACTION_SYNC_SELECTION =
-        "io.github.mangi.eta.action.SYNC_ASSISTANT_SELECTION"
+        io.github.mangi.eta.core.ModuleConfig.ETA_PACKAGE + ".action.SYNC_ASSISTANT_SELECTION"
     const val PERMISSION =
-        "io.github.mangi.eta.permission.CONTROL_ASSISTANT_SELECTION"
+        io.github.mangi.eta.core.ModuleConfig.ETA_PACKAGE + ".permission.CONTROL_ASSISTANT_SELECTION"
     const val RECEIVER_PACKAGE = "android"
 
     const val EXTRA_PROTOCOL_VERSION = "protocol_version"

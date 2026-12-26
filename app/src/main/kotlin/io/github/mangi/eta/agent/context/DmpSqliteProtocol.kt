@@ -11,7 +11,7 @@ import org.json.JSONObject
 internal object DmpSqliteProtocol {
     const val PROTOCOL_VERSION = 1
     const val MARKER = "ETA_DMP_SQLITE_RESULT:"
-    const val APP_PACKAGE = "io.github.mangi.eta"
+    const val APP_PACKAGE = io.github.mangi.eta.core.ModuleConfig.ETA_PACKAGE
     const val DATABASE_PACKAGE = "com.oplus.dmp"
     const val DATABASE_SUFFIX = "-mini-search.db"
     const val TABLE_NAME = "metainfo"
