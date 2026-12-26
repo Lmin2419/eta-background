@@ -20,7 +20,7 @@ A development candidate adds built-in Root configuration for the system assistan
 - The action history, the library and the long-image preview no longer switch abruptly.
 - Covered by automated tests; not yet verified on a real phone. The library, long images and chat import from the previous build are all here.
 
-[Download the signed APK: PANG-3.3.5-2026122606.apk](https://github.com/Lmin2419/eta-background/actions/runs/51942455656) · [Changelog](etax/README.md#release-2026122607)
+[Download the signed APK: PANG-3.3.5-2026122607.apk](https://github.com/Lmin2419/eta-background/actions/runs/51959483925) · [Changelog](etax/README.md#release-2026122607)
 
 ## What this branch adds
 
