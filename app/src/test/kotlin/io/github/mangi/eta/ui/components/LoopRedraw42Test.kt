@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.components
 
 import android.app.Application
+import android.os.SystemClock
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
@@ -54,14 +55,19 @@ class LoopRedraw42Test {
             for (scene in listOf("idle", "thinking", "streaming", "glow", "skeleton")) {
                 page.value = scene
                 panel.advance(100)
+                panel.draw(before)
+                panel.advance(5)
                 var draws = 0
                 var changed = 0
                 before.eraseColor(0)
                 panel.draw(before)
-                repeat(312) { frame ->
+                val start = SystemClock.uptimeMillis() * 1_000_000L
+                var frame = 0
+                while (frame < 300) {
                     window.clearWasInvalidated()
                     if (scene == "streaming" && frame % 8 == 0) text.value += "字"
-                    panel.advance()
+                    frame++
+                    panel.advanceAt(start + frame * 1_000_000_000L / 60)
                     if (window.wasInvalidated()) draws++
                     after.eraseColor(0)
                     panel.draw(after)
@@ -71,11 +77,11 @@ class LoopRedraw42Test {
                     after = swap
                 }
                 counts[scene] = draws
-                println("Scene $scene, draws=$draws, changed=$changed")
+                println("Scene $scene, frames=$frame, draws=$draws, changed=$changed")
             }
             before.recycle()
             after.recycle()
-            println("Window draws in 4,992 ms: $counts")
+            println("Window draws in 5 s: $counts")
             assertTrue("idle draws: $counts", counts.getValue("idle") == 0)
             for (scene in listOf("glow", "skeleton")) {
                 assertTrue("$scene draws: $counts", counts.getValue(scene) in 100..155)
