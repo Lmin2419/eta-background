@@ -8,6 +8,8 @@ import { EtaHaptic } from '../../../core/eta/hapticFeedback';
 import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
+import { PangTypography } from '../../../core/eta/pangTokens';
+import { messageUsageLine } from '../../../core/eta/presentation/messageUsageLine';
 @Component
 export struct ThinkingRow {
   @Prop message:ThinkingMessageUi={kind:'thinking',id:'',content:'',isStreaming:false,elapsedSeconds:null,collapsed:false};
@@ -42,6 +44,14 @@ export struct ChatMessageItem {
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
+  private usageLine():string {
+    if(this.message.kind!=='assistant'||this.message.isStreaming||!this.message.usage)return '';
+    const manager=this.getUIContext().getHostContext()!.resourceManager;
+    return messageUsageLine(this.message.usage,
+      manager.getStringSync($r('app.string.pang_message_usage_tokens').id),
+      manager.getStringSync($r('app.string.pang_usage_input').id),
+      manager.getStringSync($r('app.string.pang_usage_output').id));
+  }
   @Builder private userMenu(){Menu(){MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')}).onClick(()=>this.copy())
     MenuItem({content:$r('app.string.ui_edit_a7f814')}).enabled(this.actionsEnabled).onClick(()=>this.controller?.editMessage(this.message.id))
     MenuItem({content:$r('app.string.ui_delete_3755f5')}).enabled(this.actionsEnabled).onClick(()=>{void this.controller?.requestMessageMutation(this.message.id,'delete');})
@@ -60,7 +70,12 @@ export struct ChatMessageItem {
       }.width('100%').justifyContent(FlexAlign.End)
     }else if(this.message.kind==='assistant'){
       StreamingMarkdown({content:this.content(),streaming:(this.message as AgentMessageUi).isStreaming,session:this.store?.get(this.message.id),onRevealComplete:(complete:boolean)=>{this.revealed=complete;}})
-      if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){this.actions()}
+      if(this.revealed&&!(this.message as AgentMessageUi).isStreaming){
+        if(this.usageLine()){
+          Text(this.usageLine()).id('pang-message-usage').fontSize(PangTypography.Micro).fontColor($r('app.color.pang_text_tertiary')).width('100%').margin({top:S.Dp8})
+        }
+        this.actions()
+      }
     }else if(this.message.kind==='notice'){
       Text(this.noticeLabel()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice)
       if(this.content()){Text(this.content()).fontSize(F.Body1).fontColor($r('app.color.miuix_on_surface')).copyOption(CopyOptions.LocalDevice).margin({top:S.Dp12})}
