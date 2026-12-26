@@ -30,7 +30,13 @@ internal fun interface KeyingMaterialExporter {
                     throw PairingUnavailable()
                 }
                 val platform = SSLSockets::class.java.classLoader ?: throw PairingUnavailable()
-                val provider = platform.loadClass("com.android.org.conscrypt.Conscrypt")
+                val implementation = socket.javaClass
+                val systemPackage = implementation.`package`?.name
+                if (implementation.classLoader !== platform || systemPackage != "com.android.org.conscrypt") {
+                    throw PairingUnavailable()
+                }
+                // Use only the exporter that belongs to the active, verified system socket.
+                val provider = platform.loadClass("$systemPackage.Conscrypt")
                 if (provider.classLoader !== platform) throw PairingUnavailable()
                 HiddenApiBypass.invoke(provider, null, "exportKeyingMaterial", socket, label, null, length) as? ByteArray
             })
