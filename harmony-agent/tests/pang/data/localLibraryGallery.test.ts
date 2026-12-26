@@ -32,3 +32,16 @@ test('gallery references existing exact Android three-language keys and only nat
  for(const locale of ['base','en_US','zh_Hant']){const rows=JSON.parse(readFileSync(new URL('resources/'+locale+'/element/pang_string.json',root),'utf8')).string;for(const key of keys)assert.ok(rows.some((r:{name:string})=>r.name===key));}
  assert.match(source,/resolveLibrarySelection\(this\.readSnapshot\(\),entry\)/);assert.match(source,/PangLocalArtifactPreview/);assert.match(source,/SelectedCsvArtifactViewer/);assert.doesNotMatch(source,/WebView|Web\(|loadUrl|loadData|eval\(|http:|https:/);
 });
+
+test('Previewer fixture uses actual committed dates, retains archived source per Android, excludes removed/unclosed/interrupted and persists selected identity without simulating a chat',async()=>{
+ const {createLocalLibraryFixture,selectFixtureSource}=await import('../../../entry/src/main/ets/pages/PangLocalLibraryFixture');const f=await createLocalLibraryFixture();
+ const catalog=localArtifactCatalog(f.repository.snapshot());assert.equal(catalog.complete,true);assert.equal(catalog.entries.length,5);assert.equal(f.repository.get(f.archiveId)?.archived,true);assert.equal(f.repository.selectedId,f.webId);
+ const dates=projectLocalLibrary(catalog,'','all',1,360).groups.map(g=>g.key);assert.deepEqual(dates,['2026-1-2','2026-1-1']);
+ assert.equal(projectLocalLibrary(catalog,'','web',1,360).total,2);assert.equal(projectLocalLibrary(catalog,'','image',1,360).total,0);assert.equal(projectLocalLibrary(catalog,'CSV A','table',1,360).total,1);assert.equal(projectLocalLibrary(catalog,'forbidden','all',1,360).total,0);
+ const csv=catalog.entries.find(e=>e.title==='CSV A · CSV B · CSV C')!;assert.equal(csv.id,'["gallery-own-2","table-run",23,"table"]');assert.ok(resolveLibrarySelection(f.repository.snapshot(),csv)?.fullTable?.body.includes('late-cell-end'));
+ assert.equal(await selectFixtureSource(f,'absent'),false);assert.equal(f.repository.selectedId,f.webId);assert.equal(await selectFixtureSource(f,csv.reference.conversationId),true);assert.equal(f.repository.selectedId,f.tableId);assert.deepEqual(localArtifactCatalog(f.repository.snapshot()),catalog);
+ const root=new URL('../../../entry/src/main/',import.meta.url),pages=JSON.parse(readFileSync(new URL('resources/base/profile/main_pages.json',root),'utf8')).src as string[];assert.equal(pages.includes('pages/PangLocalLibraryPreview'),false);
+ const wrapper=readFileSync(new URL('ets/pages/PangLocalLibraryPreview.ets',root),'utf8');assert.match(wrapper,/Test-only persisted selected ID/);assert.match(wrapper,/LocalLibraryGallery/);assert.doesNotMatch(wrapper,/ChatPage|FoundationHost|WebView|loadUrl|fetch\(/);
+ const manifest=JSON.parse(readFileSync(new URL('preview-manifest.json',import.meta.url),'utf8'));assert.deepEqual(manifest,[{file:'selected-csv-preview.json',page:'pages/PangSelectedCsvArtifactPreview'},{file:'local-library-gallery-preview.json',page:'pages/PangLocalLibraryPreview'}]);
+ const scenario=JSON.parse(readFileSync(new URL('local-library-gallery-preview.json',import.meta.url),'utf8'));assert.equal(scenario.page,'pages/PangLocalLibraryPreview');for(const entry of catalog.entries){assert.ok(scenario.steps.some((s:{expect?:{id?:string};waitFor?:{id?:string}})=>s.expect?.id==='pang-library-entry-'+entry.id||s.waitFor?.id==='pang-library-entry-'+entry.id));}
+});

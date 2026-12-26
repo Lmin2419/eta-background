@@ -66,7 +66,7 @@ export struct LocalLibraryGallery {
       if(this.view().total===0&&this.catalog.complete){Text(this.filter==='all'&&!this.query.trim()?$r('app.string.library39_empty'):$r('app.string.library39_no_matches')).fontSize(T.Body).fontColor($r('app.color.pang_text_secondary'))}
       ForEach(this.view().groups,(group:LibraryDay)=>{
         Column({space:S.Md}){
-          if(group.time!==null){Text(new Date(group.time).toLocaleDateString()).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
+          if(group.time!==null){Text(new Date(group.time).toLocaleDateString()).id('pang-library-day-'+group.key).fontSize(T.Footnote).fontColor($r('app.color.pang_text_secondary')).width('100%')}
           ForEach(group.rows,(row:CatalogEntry[])=>{
             Row({space:S.Md}){ForEach(row,(entry:CatalogEntry)=>{this.tile(entry)},(entry:CatalogEntry)=>entry.id);if(row.length<libraryColumns(this.widthVp)){Blank().layoutWeight(libraryColumns(this.widthVp)-row.length)}}.width('100%').alignItems(VerticalAlign.Top)
           },(row:CatalogEntry[])=>row[0].id)
