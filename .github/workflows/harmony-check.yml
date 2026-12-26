@@ -15,6 +15,7 @@ on:
       - main
       - harmony/pang
       - harmony/pang-ci
+      - 'harmony/pang-41-*'
     paths:
       - 'harmony-agent/**'
       - '.github/workflows/harmony-check.yml'
@@ -112,8 +113,37 @@ jobs:
         if: always() && (steps.sdk-download.outcome == 'success' || steps.sdk-cache.outputs.cache-hit == 'true')
         run: OHOS_SDK_ETS="$OHOS_SDK_DIR/ets" node scripts/check-resources.cjs
 
+  ui_plan:
+    name: Harmony / UI preview scope plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.scope.outputs.matrix }}
+    defaults:
+      run:
+        working-directory: harmony-agent
+    steps:
+      - name: 检出代码（固定本次SHA）
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: 核对职责映射与非空分片矩阵
+        id: scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B scripts/ui-preview/test-shard-plan.py
+          matrix="$(python3 -B scripts/ui-preview/shard-plan.py matrix --project . --ref "$GITHUB_REF")"
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+          printf 'Preview matrix: %s\n' "$matrix" >> "$GITHUB_STEP_SUMMARY"
+
   ui:
-    name: Harmony / UI preview tests
+    name: Harmony / UI preview shard ${{ matrix.shard }}/${{ matrix.total }}
+    needs: ui_plan
+    if: needs.ui_plan.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.ui_plan.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -153,8 +183,21 @@ jobs:
         run: OHOS_SDK_ETS="$OHOS_SDK_DIR/ets" bash scripts/ui-preview/setup.sh
 
       # 预览编译 → 无头预览器 → tests/ui/ 中的场景（点击、输入、断言、截图）。
-      - name: 界面测试
-        run: OHOS_SDK_ETS="$OHOS_SDK_DIR/ets" npm run test:ui
+      - name: 界面测试（本线职责，独立runner）
+        env:
+          UI_SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B scripts/ui-preview/shard-plan.py plan --project . --ref "$GITHUB_REF" --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --shard "$UI_SHARD" --manifest "$RUNNER_TEMP/shard-plan.json" --files "$RUNNER_TEMP/scenes.bin"
+          mapfile -d '' -t scenes < "$RUNNER_TEMP/scenes.bin"
+          # No arguments would run the full suite; reject that path instead.
+          (( ${#scenes[@]} > 0 ))
+          rc=0
+          OHOS_SDK_ETS="$OHOS_SDK_DIR/ets" npm run test:ui -- "${scenes[@]}" || rc=$?
+          mkdir -p dist/ui-report
+          cp "$RUNNER_TEMP/shard-plan.json" dist/ui-report/shard-plan.json
+          exit "$rc"
 
       # 把场景结果（失败时含出错的步骤）写到运行页面的摘要里，不下载附件也能看到。
       - name: 写入运行摘要
@@ -166,14 +209,53 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: ui-report
+          name: ui-report-shard-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: harmony-agent/dist/ui-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ui_summary:
+    name: Harmony / UI preview tests
+    needs: [ui_plan, ui]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: harmony-agent
+    steps:
+      - name: 检出代码（核对预期全部场景及SHA）
+        id: source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: 下载同一运行及attempt的独立分片
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: ui-report-shard-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/ui-preview-shards
+          merge-multiple: false
+      - name: 核对本次职责全部分片及真实场景结果
+        if: always() && steps.source.outcome == 'success'
+        env:
+          MATRIX_RESULT: ${{ needs.ui.result }}
+        run: python3 -B scripts/ui-preview/shard-plan.py aggregate --project . --ref "$GITHUB_REF" --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --received "$RUNNER_TEMP/ui-preview-shards" --report dist/ui-report --matrix-result "$MATRIX_RESULT"
+      - name: 写入合成摘要
+        if: always()
+        run: |
+          if [ -f dist/ui-report/summary.md ]; then cat dist/ui-report/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: 上传合成截图与日志（保留各分片原件）
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ${{ github.run_attempt == 1 && 'ui-report' || format('ui-report-attempt-{0}', github.run_attempt) }}
           path: harmony-agent/dist/ui-report/
           if-no-files-found: ignore
           retention-days: 7
 
   oniro:
-    name: Harmony / Oniro API 26 toolchain and app smoke
-    if: github.ref == 'refs/heads/harmony/pang' || github.ref == 'refs/heads/harmony/pang-ci'
+    name: ${{ startsWith(github.ref, 'refs/heads/harmony/pang-41-') && 'Harmony / HAP compile only (no device)' || 'Harmony / Oniro API 26 toolchain and app smoke' }}
+    if: github.ref == 'refs/heads/harmony/pang' || github.ref == 'refs/heads/harmony/pang-ci' || startsWith(github.ref, 'refs/heads/harmony/pang-41-')
     runs-on: ubuntu-24.04
     timeout-minutes: 100
     defaults:
@@ -197,6 +279,7 @@ jobs:
         run: bash scripts/pang-ci/toolchain.sh
       - name: 下载并校验 Oniro v7.0.7 x86_64
         id: image
+        if: ${{ !startsWith(github.ref, 'refs/heads/harmony/pang-41-') }}
         run: bash scripts/pang-ci/fetch-image.sh
       # Cache only the original public archive; fetch-sdk always rechecks its entire
       # pinned SHA256 before the official install, including cache hits.
@@ -256,8 +339,11 @@ jobs:
       - name: 一次真实安装与固定三轮聊天重启（不是三次安装）
         if: always() && steps.host.outcome == 'success'
         run: bash scripts/pang-ci/emulator-smoke.sh
+      - name: 子分支编译范围
+        if: startsWith(github.ref, 'refs/heads/harmony/pang-41-') && steps.build.outcome == 'success'
+        run: echo "HAP compile/sign receipt only; no emulator or device acceptance ran." >> "$GITHUB_STEP_SUMMARY"
       - name: 上传实际模拟器报告（不含 SDK、签名密钥或安装包）
-        if: always()
+        if: always() && !startsWith(github.ref, 'refs/heads/harmony/pang-41-')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: oniro-smoke-report-${{ github.run_attempt }}
