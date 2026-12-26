@@ -64,11 +64,16 @@ export class ProfileRepository {
     if(this.busy)throw Error('模型配置正在保存');const preset=BUILTIN_PROVIDERS.find(p=>p.id===id),old=this.document.profiles.find(p=>p.id===id);
     if(!preset||!old?.isBuiltIn)throw Error('不是内置提供商');this.busy=true;const release=this.gate?.enter();
     try{
-      // Keep the existing key reference, never read/rewrite its plaintext while resetting metadata.
-      const restored={...seedOfficialModels(preset),secretRef:old.secretRef,hasApiKey:old.hasApiKey};
+      // Reset is not consent to send an existing secret to a different endpoint.
+      // Preserve the reference only at the exact same address; never read/rewrite plaintext.
+      const defaults=seedOfficialModels(preset),sameAddress=old.baseUrl===defaults.baseUrl;
+      const restored={...defaults,secretRef:sameAddress?old.secretRef:undefined,hasApiKey:sameAddress?old.hasApiKey:false};
       const next={...this.document,profiles:this.document.profiles.map(p=>p.id===id?restored:p)};
       await this.metadata.write(durableProfiles(next));this.document=next;
-      const session=this.sessionKeys.get(id);if(session)this.sessionKeys.set(id,{url:restored.baseUrl,key:session.key});
+      const session=this.sessionKeys.get(id);
+      if(!sameAddress||session&&session.url!==restored.baseUrl)this.sessionKeys.delete(id);
+      // Metadata commits first. A failed reset leaves the previous key/address untouched.
+      if(!sameAddress&&old.secretRef)await this.cleanup(old.secretRef);
       if(old.headersRef)await this.cleanup(old.headersRef);return restored;
     }finally{release?.();this.busy=false;}
   }
