@@ -48,7 +48,7 @@ internal object SystemSpeechRecognizer {
 
     fun create(context: Context, source: Source): SpeechRecognizer =
         if (source.component == null) {
-            require(android.os.Build.VERSION.SDK_INT >= 33)
+            if (android.os.Build.VERSION.SDK_INT < 33) error("On-device source unavailable on this OS")
             SpeechRecognizer.createOnDeviceSpeechRecognizer(context.applicationContext)
         } else {
             SpeechRecognizer.createSpeechRecognizer(context.applicationContext, source.component)
