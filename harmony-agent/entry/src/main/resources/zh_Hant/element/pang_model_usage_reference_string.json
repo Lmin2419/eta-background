@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "usage_title",
+      "value": "用量"
+    },
+    {
+      "name": "usage_today",
+      "value": "今天"
+    },
+    {
+      "name": "usage_today_short",
+      "value": "今"
+    },
+    {
+      "name": "usage_tokens",
+      "value": "%1$s tokens"
+    },
+    {
+      "name": "usage_input",
+      "value": "輸入"
+    },
+    {
+      "name": "usage_output",
+      "value": "輸出"
+    },
+    {
+      "name": "usage_cache_hit",
+      "value": "快取命中"
+    },
+    {
+      "name": "usage_week",
+      "value": "最近 7 天"
+    },
+    {
+      "name": "usage_day_value",
+      "value": "%1$s：%2$s tokens"
+    },
+    {
+      "name": "usage_by_model",
+      "value": "按模型（7 天）"
+    },
+    {
+      "name": "hig_usage_table",
+      "value": "表格"
+    },
+    {
+      "name": "hig_usage_chart",
+      "value": "圖表"
+    },
+    {
+      "name": "usage_empty_summary",
+      "value": "聊一次或做完一個任務，這裡就有數字了"
+    }
+  ]
+}

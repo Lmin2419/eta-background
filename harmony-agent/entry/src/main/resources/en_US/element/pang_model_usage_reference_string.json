@@ -1,0 +1,56 @@
+{
+  "string": [
+    {
+      "name": "usage_title",
+      "value": "Usage"
+    },
+    {
+      "name": "usage_today",
+      "value": "Today"
+    },
+    {
+      "name": "usage_today_short",
+      "value": "Today"
+    },
+    {
+      "name": "usage_tokens",
+      "value": "%1$s tokens"
+    },
+    {
+      "name": "usage_input",
+      "value": "Input"
+    },
+    {
+      "name": "usage_output",
+      "value": "Output"
+    },
+    {
+      "name": "usage_cache_hit",
+      "value": "Cache hits"
+    },
+    {
+      "name": "usage_week",
+      "value": "Last 7 days"
+    },
+    {
+      "name": "usage_day_value",
+      "value": "%1$s: %2$s tokens"
+    },
+    {
+      "name": "usage_by_model",
+      "value": "By model (7 days)"
+    },
+    {
+      "name": "hig_usage_table",
+      "value": "Table"
+    },
+    {
+      "name": "hig_usage_chart",
+      "value": "Chart"
+    },
+    {
+      "name": "usage_empty_summary",
+      "value": "Finish a chat or a task and it shows up here"
+    }
+  ]
+}
