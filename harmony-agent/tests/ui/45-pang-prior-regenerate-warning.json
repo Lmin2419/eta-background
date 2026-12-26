@@ -1,0 +1,212 @@
+{
+  "name": "45-pang-prior-regenerate-warning",
+  "page": "pages/FoundationPreview",
+  "steps": [
+    {
+      "waitFor": {
+        "id": "eta-composer"
+      },
+      "timeout": 20
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "a6 first fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "a6 first fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "text": "a6 first fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "复制",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "a6 later fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "a6 later fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "tap": {
+        "a11y": "发送",
+        "enabled": true
+      }
+    },
+    {
+      "waitFor": {
+        "text": "a6 later fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "waitFor": {
+        "a11y": "发送",
+        "enabled": false
+      },
+      "timeout": 15
+    },
+    {
+      "expect": {
+        "text": "a6 first fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "waitFor": {
+        "contains": "这是预览数据",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 15
+    },
+    {
+      "tap": {
+        "id": "eta-composer"
+      },
+      "expectChange": false
+    },
+    {
+      "type": "a6 unsent fixture"
+    },
+    {
+      "waitFor": {
+        "id": "eta-composer",
+        "text": "a6 unsent fixture"
+      },
+      "timeout": 10
+    },
+    {
+      "expectMissing": {
+        "text": "a6 unsent fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "a6 first fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "a6 later fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expectMissing": {
+        "a11y": "停止"
+      }
+    },
+    {
+      "waitFor": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "timeout": 10
+    },
+    {
+      "screenshot": "two-completed-turns-and-unsent-draft"
+    },
+    {
+      "tap": {
+        "a11y": "重新生成",
+        "enabled": true,
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      },
+      "expectChange": false
+    },
+    {
+      "screenshot": "review-prior-regenerate-warning-one-later-turn"
+    },
+    {
+      "expect": {
+        "text": "a6 first fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "text": "a6 later fixture",
+        "within": {
+          "id": "eta-chat-message-list"
+        }
+      }
+    },
+    {
+      "expect": {
+        "id": "eta-composer",
+        "text": "a6 unsent fixture"
+      }
+    },
+    {
+      "expectMissing": {
+        "a11y": "停止"
+      }
+    }
+  ]
+}
