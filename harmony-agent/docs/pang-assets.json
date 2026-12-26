@@ -92,6 +92,7 @@
         "eta_new_session",
         "focus_send",
         "hig_settings_search",
+        "history_recent",
         "hub_bar_none",
         "hub_bar_only_fixed",
         "hub_bar_reset",
@@ -390,6 +391,7 @@
         "eta_new_session",
         "focus_send",
         "hig_settings_search",
+        "history_recent",
         "hub_bar_none",
         "hub_bar_only_fixed",
         "hub_bar_reset",
@@ -690,6 +692,7 @@
         "eta_new_session",
         "focus_send",
         "hig_settings_search",
+        "history_recent",
         "hub_bar_none",
         "hub_bar_only_fixed",
         "hub_bar_reset",
@@ -1154,6 +1157,12 @@
       "symbol": "Edit",
       "path": "entry/src/main/resources/base/media/pang_symbol_edit.svg",
       "sha256": "58ec89f62e3aa8e65f50bd9e1bf3305ebbe180c60ceeb4b856c0fedfcb3d99e5",
+      "autoMirror": false
+    },
+    {
+      "symbol": "EditSquare",
+      "path": "entry/src/main/resources/base/media/pang_symbol_edit_square.svg",
+      "sha256": "7814dc8cded3927759fb621b98d50d9815a42278497f26869ef92d30ea39a4a7",
       "autoMirror": false
     },
     {

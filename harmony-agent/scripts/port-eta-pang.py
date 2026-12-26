@@ -92,7 +92,7 @@ LEGACY = '48b7225b832c1cfa5eee158fd2eff71a466a4393'
 LOCALES = [('base','values-b+zh+Hans'), ('en_US','values'), ('zh_Hant','values-b+zh+Hant')]
 SHELL_PREFIXES = ('hub_', 'sidebar_', 'settings_', 'layout_', 'library39_', 'search_')
 SHELL_KEYS = {'eta_good_morning','eta_good_afternoon','eta_good_evening','eta_new_session',
-              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search','hig_settings_search'}
+              'appearance_title','route_settings','route_skills','focus_send','eta_clear_search','hig_settings_search','history_recent'}
 
 
 def legacy_json(relative):
@@ -248,7 +248,7 @@ def generate(root, output, check):
     write_tokens(root,output,check)
     # PANG's exact Material Symbols source encodes viewport and translateY. No redraw.
     symbols=read(SOURCE_SYMBOLS).decode()
-    selected={'Menu','Search','Chat','ChatFilled','Add','ArrowUpward','Close','MoreHoriz','Settings','Folder','FolderFilled','Computer','ComputerFilled','Check','ChevronLeft','KeyboardArrowDown','KeyboardArrowRight','Description','History','Memory','Smartphone','Mic','Stop','Task','TaskAlt','MenuBook','MenuBookFilled','Code','Image','ImageFilled','Delete','Edit','ContentCopy','CheckCircle','AttachFile','ArrowForward','ArrowDownward','NeurologyFilled','ExtensionFilled','SmartphoneFilled','MicFilled','VerifiedUserFilled','PaletteFilled','InfoFilled','InsightsFilled'}
+    selected={'Menu','Search','Chat','ChatFilled','Add','ArrowUpward','Close','MoreHoriz','Settings','Folder','FolderFilled','Computer','ComputerFilled','Check','ChevronLeft','KeyboardArrowDown','KeyboardArrowRight','Description','History','Memory','Smartphone','Mic','Stop','Task','TaskAlt','MenuBook','MenuBookFilled','Code','Image','ImageFilled','Delete','Edit','ContentCopy','CheckCircle','AttachFile','ArrowForward','ArrowDownward','NeurologyFilled','ExtensionFilled','SmartphoneFilled','MicFilled','VerifiedUserFilled','PaletteFilled','InfoFilled','InsightsFilled','EditSquare'}
     rows=[]
     for name,extent,dy,mirror,paths in re.findall(r'val (\w+): ImageVector by symbol\("\w+", ([\d.]+)f, (-?[\d.]+)f, (true|false), listOf\((.+)\)\)',symbols):
         if name not in selected: continue
