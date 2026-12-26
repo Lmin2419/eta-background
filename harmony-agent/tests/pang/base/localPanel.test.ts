@@ -111,3 +111,24 @@ test('Missing actual role repository and a pending sheet or local mutation canno
   c.navigation.sheet='catalog';assert.equal(c.openLocalImportFromSettings(),false);c.back();
   c.requestPaneMutation(c.snapshot().chat.id,'delete');assert.equal(c.openBackupInventoryFromSettings(),false);c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});assert.equal(c.openLocalDiagnosticsFromSettings(),true);assert.equal(requests(),0);
 });
+
+test('History query publishes only a changed live value, rejects stale echoes after Back/archive',async()=>{
+  const {c,requests}=await fixture();let publications=0;const unsubscribe=c.subscribe(()=>publications++);
+  c.searchConversations('legacy');const legacy=publications;
+  c.searchHistoryConversations('closed');assert.equal(c.snapshot().search,'legacy');assert.equal(publications,legacy);
+  c.drawer(true);assert.equal(c.openHistory(),true);assert.equal(c.snapshot().search,'');const opened=publications;
+  c.searchHistoryConversations('zzz');assert.equal(c.snapshot().search,'zzz');assert.equal(publications,opened+1);
+  c.searchHistoryConversations('zzz');assert.equal(publications,opened+1);
+  c.searchHistoryConversations('');assert.equal(c.snapshot().search,'');assert.equal(publications,opened+2);
+  c.searchHistoryConversations('active');assert.equal(c.openArchive(),true);assert.equal(c.snapshot().search,'');const archived=publications;
+  c.searchHistoryConversations('late history');assert.equal(c.snapshot().search,'');assert.equal(publications,archived);
+  assert.equal(c.back(),true);assert.deepEqual(c.snapshot().localPanel,{kind:'history'});const restored=publications;
+  c.searchHistoryConversations('');assert.equal(publications,restored);
+  c.searchHistoryConversations('active after return');assert.equal(c.snapshot().search,'active after return');
+  assert.equal(c.back(),true);assert.equal(c.snapshot().localPanel,null);assert.equal(c.snapshot().search,'');const closed=publications;
+  c.searchHistoryConversations('late closed');assert.equal(c.snapshot().search,'');assert.equal(publications,closed);
+  assert.equal(c.openLocalSearch(),true);c.searchConversations('ordinary global');const global=publications;
+  c.searchHistoryConversations('late history global');assert.equal(c.snapshot().search,'ordinary global');assert.equal(publications,global);
+  c.searchConversations('ordinary global');assert.equal(publications,global+1); // old generic behavior unchanged
+  unsubscribe();assert.equal(requests(),0);
+});

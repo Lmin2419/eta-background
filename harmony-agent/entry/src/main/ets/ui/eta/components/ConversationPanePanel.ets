@@ -143,7 +143,7 @@ export struct ConversationPanePanel {
     if(this.viewMode!=='sidebar'&&this.onHistoryBack&&this.onArchiveMode&&this.onNewHistoryConversation){
       PangConversationHistory({groups:this.state.paneGroups,searchQuery:this.state.search,archived:this.viewMode==='archive',
         rowContent:(item:ConversationSummaryUi)=>{this.historyRow(item)},onBack:()=>this.onHistoryBack?.(),onArchiveMode:(archived:boolean)=>this.onArchiveMode?.(archived),
-        onSearchChange:(query:string)=>this.controller?.searchConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
+        onSearchChange:(query:string)=>this.controller?.searchHistoryConversations(query),onNew:()=>this.onNewHistoryConversation?.()})
     }else if(this.viewMode==='sidebar'&&this.onCloseSidebar&&this.onOpenHistory&&this.onOpenLocalSearch){
       PangSidebar({groups:this.state.paneGroups,rowContent:(item:ConversationSummaryUi)=>{this.quickRow(item)},
         onClose:()=>this.onCloseSidebar?.(),onOpenHistory:()=>this.onOpenHistory?.(),onOpenSearch:()=>this.onOpenLocalSearch?.(),onOpenGallery:this.onOpenGallery,

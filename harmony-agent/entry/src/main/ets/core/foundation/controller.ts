@@ -303,6 +303,11 @@ export class FoundationController {
   openAppearance():void{if(this.busy)return;this.navigation.appearance();this.changed();}
   dismissError(): void { this.error = ''; this.changed(); }
   searchConversations(value: string): void { this.search = value; this.changed(); }
+  // Ignore a late Search echo from a closed/replaced history pane, or an unchanged value.
+  searchHistoryConversations(value: string): void {
+    if(this.navigation.localPanel?.kind!=='history'||this.search===value)return;
+    this.searchConversations(value);
+  }
   searchProviders(value: string): void { this.providerSearch = value; this.changed(); }
   searchModels(value: string): void { this.modelQuery = value; this.changed(); }
   draft(text: string): void {
