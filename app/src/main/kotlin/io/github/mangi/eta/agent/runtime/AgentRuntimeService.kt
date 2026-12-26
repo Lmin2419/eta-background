@@ -71,6 +71,7 @@ import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
 import io.github.mangi.eta.agent.overlay.AgentOverlayState
 import io.github.mangi.eta.agent.overlay.AgentOverlayStatus
 import io.github.mangi.eta.agent.overlay.AgentOverlayVisibilityPolicy
+import io.github.mangi.eta.agent.overlay.PhoneSystemQuestion
 import io.github.mangi.eta.agent.overlay.applyEvent
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunContext
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
@@ -214,6 +215,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
     private val hideToken = Any()
     private var finishingCapsule: ComposeView? = null
+    private val phoneQuestion = PhoneSystemQuestion()
 
     override fun onCreate() {
         super.onCreate()
@@ -238,10 +240,18 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
                 if (key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_ENABLED || key == Prefs.Keys.AGENT_KEEP_SCREEN_ON_MODE) {
                     mainHandler.post(::updateKeepScreenOn)
                 }
-                if (key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
+                val reposition = CapsulePlacement.affectedBy(key, this)
+                if (reposition || key == Prefs.Keys.TASK_PROGRESS_SURFACE) mainHandler.post {
                     if (destroyed) return@post
+                    // 先拿走展开的卡片和旧窗口。只重新发布已有任务，不能换运行实例或中止任务。
+                    if (reposition) {
+                        phoneQuestion.dismiss()
+                        if (finishingCapsule == null) removeCapsuleWindow()
+                    }
                     publishExecutionState()
-                    AgentExecutionService.onProgressSurfaceChanged(this)
+                    if (key == Prefs.Keys.PHONE_SYSTEM || key == Prefs.Keys.TASK_PROGRESS_SURFACE) {
+                        AgentExecutionService.onProgressSurfaceChanged(this)
+                    }
                 }
             }
             localPrefsListener = listener
@@ -313,6 +323,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         resultIo.shutdownNow()
         mainHandler.removeCallbacksAndMessages(null)
         AgentOverlayClearance.detach(clearanceHost)
+        phoneQuestion.dismiss()
         unregisterResultCardBack()
         resultCardView?.let { view -> runCatching { windowManager?.removeView(view) } }
         capsuleCard.remove()
@@ -1529,6 +1540,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         if (AgentAccessibilityService.current() == null && !Settings.canDrawOverlays(this)) return
         val wm = overlayContext().getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
         windowManager = wm
+        phoneQuestion.showOnce(this, wm, overlayType(), ::createOverlayComposeView)
 
         // ── 氛围光窗口：全屏触摸穿透，彩虹光圈，截图时被 takeScreenshotOfWindow 过滤 ─
         // 2026121102：四周流光只表示「AI 正在动你眼前的屏幕」。后台屏幕、查网页、终端、思考和写回答不拿屏幕操作权，
@@ -1603,9 +1615,11 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
             AndroidAgentLogger.warnThrottled("runtime_capsule_add_view_failed") {
                 "Agent runtime capsule addView failed: type=${throwable.safeLogType()}"
             }
+            RuntimeDiagnostics.phonePlacement = null
             RuntimeDiagnostics.lastCapsule = "add_failed ${throwable.safeLogType()}"
             return
         }
+        RuntimeDiagnostics.phonePlacement = capsulePlace.diagnostic(capsuleLp.type)
         RuntimeDiagnostics.lastCapsule = "added type=${capsuleLp.type}"
         capsuleView = capsule
         capsuleParams = capsuleLp
@@ -2124,6 +2138,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeAmbientWindows() {
+        phoneQuestion.dismiss()
         mainHandler.removeCallbacks(restoreCapsule)
         capsuleYielded.value = false
         capsuleView?.keepScreenOn = false
@@ -2142,6 +2157,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
     }
 
     private fun removeOverlayWindows() {
+        phoneQuestion.dismiss()
         removeEndPulse()
         mainHandler.removeCallbacksAndMessages(hideToken)
         mainHandler.removeCallbacks(restoreCapsule)

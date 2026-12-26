@@ -996,6 +996,54 @@ class AgentRuntimeScreenOnTest {
         } finally { controller.destroy() }
     }
 
+    @Test
+    fun phoneSystemChangeMovesOpenCapsuleThenReturnsProgressToTheSystem() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val prefs = io.github.mangi.eta.config.Prefs
+        prefs.initLocal(app)
+        val saved = prefs.phoneSystem()
+        val originalMode = prefs.taskProgressSurface()
+        prefs.setPhoneSystem("android")
+        prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.CAPSULE)
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        AgentExecutionService.promotionAllowedForTest = true
+        val controller = Robolectric.buildService(AgentRuntimeService::class.java).create()
+        try {
+            val service = controller.get()
+            val run = service.registerRun("keep-running", ownsGui = false)
+            val open = service.field<MutableState<Boolean>>("capsuleExpanded")
+            fun place() = service.field<io.github.mangi.eta.agent.overlay.CapsulePlacement>("capsulePlace")
+            fun idle() = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(800))
+            service.invoke("publishExecutionState")
+            assertNull(place().island)
+            service.invoke("toggleCapsule")
+            idle()
+            assertTrue(open.value)
+            io.github.mangi.eta.agent.device.HarmonyContainer.choose(true)
+            idle()
+            assertFalse(open.value)
+            assertTrue(place().island?.covered == true)
+            prefs.setTaskProgressSurface(io.github.mangi.eta.config.TaskProgressSurface.AUTO)
+            idle()
+            service.invoke("toggleCapsule")
+            idle()
+            assertTrue(open.value && service.field<io.github.mangi.eta.agent.overlay.CapsuleCardWindow>("capsuleCard").showing)
+            io.github.mangi.eta.agent.device.HarmonyContainer.choose(false)
+            idle()
+            assertFalse(open.value)
+            assertNull(service.field<ComposeView?>("capsuleView"))
+            assertFalse(service.field<io.github.mangi.eta.agent.overlay.CapsuleCardWindow>("capsuleCard").showing)
+            assertTrue(service.field<RuntimeRunRegistry>("runs").get(run.runId) === run)
+            assertFalse(run.session.isTerminal)
+        } finally {
+            controller.destroy()
+            prefs.setPhoneSystem(saved)
+            prefs.setTaskProgressSurface(originalMode)
+            AgentExecutionService.promotionAllowedForTest = null
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        }
+    }
+
     private fun AgentRuntimeService.supplement(runId: String, text: String) {
         AgentRuntimeService::class.java.getDeclaredMethod("requestSupplement", String::class.java, String::class.java)
             .apply { isAccessible = true }.invoke(this, runId, text)

@@ -41,11 +41,13 @@ class HarmonyPermissionsTest {
     @Before fun setUp() {
         activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible().get()
         HarmonyContainer.forTest = true
+        HarmonyContainer.detected = null
         Prefs.initLocal(activity)
     }
 
     @After fun tearDown() {
         panel?.close()
+        HarmonyContainer.detected = null
         HarmonyContainer.forTest = null
         Prefs.setPhoneSystem("")
         flushMainLooperAfterTest()
@@ -98,5 +100,24 @@ class HarmonyPermissionsTest {
         assertTrue(shown(activity.getString(R.string.one_tap_title)))
         assertFalse(HarmonyContainer.active(activity))
         assertTrue(actions.isEmpty())
+    }
+
+    @Test fun detectedContainerNeedsConfirmationBeforeChangingToAndroid() {
+        HarmonyContainer.forTest = null
+        org.robolectric.shadows.ShadowBuild.setManufacturer("HUAWEI")
+        val page = page()
+        assertContainerPermissions()
+        val android = activity.getString(R.string.phone_system_android)
+        click(android)
+        assertTrue(shown(activity.getString(R.string.island42_confirm)))
+        assertTrue(HarmonyContainer.active(activity))
+        assertEquals("", Prefs.phoneSystem())
+        click(activity.getString(R.string.action_cancel))
+        assertTrue(HarmonyContainer.active(activity))
+        click(android)
+        page.click(page.nodes().last { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == android } })
+        page.advance(40)
+        assertFalse(HarmonyContainer.active(activity))
+        assertEquals("android", Prefs.phoneSystem())
     }
 }
