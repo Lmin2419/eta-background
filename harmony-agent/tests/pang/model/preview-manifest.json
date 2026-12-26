@@ -6,5 +6,9 @@
   {
     "file": "model41-provider-list-dark-cover.json",
     "page": "pages/FoundationPreview"
+  },
+  {
+    "file": "model41-provider-detail-tabs.json",
+    "page": "pages/FoundationPreview"
   }
 ]
