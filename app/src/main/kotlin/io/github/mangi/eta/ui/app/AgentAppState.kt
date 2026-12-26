@@ -3727,7 +3727,8 @@ internal class AgentAppState(
             }
             .map { (id, state) ->
                 val lastMessage = state.messages.lastOrNull {
-                    it !is SystemNoticeMessageUi || it.code != SystemNoticeCode.RunPerformance
+                    (it !is SystemNoticeMessageUi || it.code != SystemNoticeCode.RunPerformance) &&
+                        (it !is ThinkingMessageUi || it.isVisible)
                 }
                 ConversationSummaryUi(
                     id = id,
