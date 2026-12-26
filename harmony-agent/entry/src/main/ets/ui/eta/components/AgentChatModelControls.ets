@@ -39,7 +39,7 @@ export struct AgentContextUsageButton {
           .style({strokeWidth:S.Dp2}).color(this.progress()>=0.95?$r('app.color.pang_danger'):$r('app.color.pang_brand'))
           .backgroundColor($r('app.color.pang_outline'))
       }.width(S.Dp44).height(S.Dp44).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
-        .id('pang-context-usage-ring').accessibilityText($r('app.string.context_usage_ring',this.percent()))
+        .id('pang-context-usage-ring').accessibilityText($r('app.string.pang_context_usage_ring_label',String(this.percent())+'%'))
         .onClick(()=>{this.visible=true;})
         .bindPopup(this.visible,{builder:this.detail,placement:Placement.Bottom,enableArrow:false,popupColor:$r('app.color.miuix_surface')})
     }

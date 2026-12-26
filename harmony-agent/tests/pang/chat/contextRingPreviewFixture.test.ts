@@ -70,3 +70,22 @@ test('canonical context usage accessibility labels unique and dedicated wrapper 
     assert.deepEqual(all.filter(x=>x.name==='context_usage_ring'),[{name:'context_usage_ring',value:expected[locale]}]);
   }
 });
+
+// Native ArkUI does not collapse Android's literal percent escape (%%). Keep
+// the canonical fixed reference intact; pass the measured percent as one String.
+test('native ring label uniquely adapts the canonical Android percent escape without changing wording',()=>{
+  const root=new URL('../../../entry/src/main/',import.meta.url);
+  for(const locale of ['base','en_US','zh_Hant']){
+    const folder=new URL('resources/'+locale+'/element/',root);
+    const all=readdirSync(folder).filter(f=>f.endsWith('.json')).flatMap(f=>(JSON.parse(readFileSync(new URL(f,folder),'utf8')) as ResourceFile).string||[]);
+    const canonical=all.filter(x=>x.name==='context_usage_ring');
+    assert.equal(canonical.length,1);
+    const native=all.filter(x=>x.name==='pang_context_usage_ring_label');
+    assert.deepEqual(native,[{name:'pang_context_usage_ring_label',value:canonical[0].value.replace('%1$d%%','%1$s')}]);
+    for(const percent of [30,95,100]){
+      assert.equal(native[0].value.replace('%1$s',String(percent)+'%'),canonical[0].value.replace('%1$d%%',String(percent)+'%'));
+    }
+  }
+  const component=readFileSync(new URL('ets/ui/eta/components/AgentChatModelControls.ets',root),'utf8');
+  assert.ok(component.includes(".accessibilityText($r('app.string.pang_context_usage_ring_label',String(this.percent())+'%'))"));
+});
