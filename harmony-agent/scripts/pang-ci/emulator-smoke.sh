@@ -24,6 +24,7 @@ qemu-system-x86_64 --version | head -1 >> "$ROOT/report/host.txt"
   cd "$(dirname "$launcher")"
   run_local bash "$launcher" --headless --audio none -a "$accel"
 ) > "$ROOT/report/emulator.log" 2>&1 &
+emulator_pid=$!
 # Standard Oniro development commands, fixed localhost target and app bundle.
 cli="$ROOT/cli/node_modules/.bin/oniro-app"
 [[ -x "$cli" && -x "$ROOT/sdk/linux/26/toolchains/hdc" ]] || {
@@ -31,13 +32,24 @@ cli="$ROOT/cli/node_modules/.bin/oniro-app"
   exit 1
 }
 ready=0
-for _ in $(seq 1 60); do
+# Bound the entire boot probe rather than multiplying per-command timeouts.
+# Hardware acceleration is expected to boot within minutes; TCG gets longer.
+boot_budget=900
+[[ "$accel" == tcg ]] && boot_budget=1800
+# The shell SECONDS counter covers elapsed time spent inside each probe.
+deadline=$((SECONDS + boot_budget))
+while (( SECONDS < deadline )); do
+  if ! kill -0 "$emulator_pid" 2>/dev/null; then
+    set +e; wait "$emulator_pid"; rc=$?; set -e
+    echo "Emulator launcher exited before guest screenshot: rc=$rc" | tee "$ROOT/report/smoke-status.txt"
+    exit 1
+  fi
   if run_local timeout 15 "$cli" emulator connect --address 127.0.0.1:55555 > "$ROOT/report/connect.log" 2>&1; then
-    if run_local timeout 20 "$cli" screenshot --device 127.0.0.1:55555 -o "$ROOT/report/boot.jpeg" >/dev/null 2>&1 && [[ -s "$ROOT/report/boot.jpeg" ]]; then ready=1; break; fi
+    if run_local timeout 20 "$cli" screenshot --device 127.0.0.1:55555 -o "$ROOT/report/boot.jpeg" > "$ROOT/report/boot-screen.log" 2>&1 && [[ -s "$ROOT/report/boot.jpeg" ]]; then ready=1; break; fi
   fi
   sleep 10
 done
-[[ "$ready" == 1 ]] || { echo "Guest screenshot not obtained" | tee "$ROOT/report/smoke-status.txt"; exit 1; }
+[[ "$ready" == 1 ]] || { echo "Guest screenshot not obtained within boot budget" | tee "$ROOT/report/smoke-status.txt"; exit 1; }
 echo "BOOT_SCREEN_CAPTURED" | tee "$ROOT/report/smoke-status.txt"
 [[ -s "$ROOT/emulator-test.hap" ]] || { echo "No app HAP; install and chat unverified" | tee -a "$ROOT/report/smoke-status.txt"; exit 1; }
 run_local timeout 120 "$cli" app install "$ROOT/emulator-test.hap" --device 127.0.0.1:55555 2>&1 | tee "$ROOT/report/install.log"
