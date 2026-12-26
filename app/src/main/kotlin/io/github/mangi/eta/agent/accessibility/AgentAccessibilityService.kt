@@ -1448,6 +1448,35 @@ class AgentAccessibilityService : AccessibilityService() {
         return null
     }
 
+    private val displayCaptureDelay = DisplayCaptureDelay(Build.VERSION.SDK_INT)
+
+    /** 仅供 DisplayCapture 在检查排除窗口之后使用；原图不能直接交给模型。 */
+    internal fun captureDisplayForMasking(): Bitmap? {
+        if (Looper.myLooper() == Looper.getMainLooper()) return null
+        var bitmap: Bitmap? = null
+        displayCaptureDelay.capture {
+            val pending = java.util.concurrent.CompletableFuture<Pair<Bitmap?, Int>>()
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, screenshotExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(screenshot: ScreenshotResult) {
+                    val frame = runCatching { convertToSoftwareBitmap(screenshot) }.getOrNull()
+                    if (!pending.complete(frame to 0)) frame?.recycle()
+                }
+                override fun onFailure(errorCode: Int) {
+                    pending.complete(null to errorCode)
+                }
+            })
+            try {
+                val (frame, code) = pending.get(3, TimeUnit.SECONDS)
+                bitmap = frame
+                code == ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT
+            } catch (e: Exception) {
+                if (!pending.cancel(false)) pending.getNow(null)?.first?.recycle()
+                throw e
+            }
+        }
+        return bitmap
+    }
+
     private fun convertToSoftwareBitmap(screenshot: ScreenshotResult): Bitmap? =
         screenshot.hardwareBuffer.use { hardwareBuffer ->
             val wrapped = Bitmap.wrapHardwareBuffer(hardwareBuffer, screenshot.colorSpace)

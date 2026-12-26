@@ -125,7 +125,7 @@ internal class AgentLocalTools(
     private val browserSessionRef = lazy {
         browserSessionProvider?.invoke() ?: browserSession ?: AgentBrowserSession()
     }
-    private val deviceController = RootShellDeviceController(logger, screenshotExcludedPackages, rootAvailable)
+    private val deviceController = RootShellDeviceController(logger, screenshotExcludedPackages, rootAvailable, context)
     private val rootCommandExecutor = BoundedRootCommandExecutor(logger, rootAvailable = rootAvailable)
     private val structuredDeviceTools = AgentStructuredDeviceTools(
         context = context,
