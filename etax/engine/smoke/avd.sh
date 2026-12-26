@@ -229,6 +229,22 @@ case "$SUITE" in
         adb shell settings delete secure enabled_accessibility_services
         adb shell settings put secure accessibility_enabled 0
         adb shell settings get secure accessibility_enabled | tr -d '\r' | grep -Fx 0
+        if [[ "$api" -ge 36 && "$dim" == 832* ]]; then
+          # The secure settings write alone does not prove AccessibilityManager
+          # has finished detaching the preceding 1768x2208 fixture.
+          cleared=no
+          for attempt in {1..25}; do
+            if adb shell dumpsys accessibility | tr -d '\r' | awk '
+                $1 ~ /^(Bound|Enabled|Binding|Crashed)$/ && $2 == "services:{}" { seen[$1]=1 }
+                END { exit !(seen["Bound"] && seen["Enabled"] && seen["Binding"] && seen["Crashed"]) }'; then
+              cleared=yes
+              break
+            fi
+            sleep 0.2
+          done
+          [[ "$cleared" == yes ]] || { echo "::error::Previous overlay service not cleared"; exit 1; }
+          stage overlay-detached
+        fi
       fi
       adb shell wm size "$dim"
       hole=yes
