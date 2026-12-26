@@ -103,6 +103,15 @@ class ConversationMarkdownExporterTest {
         assertEquals(expected + "\n", result)
     }
 
+    @Test fun exportRetainsReferenceIdsAndReadableLabels() {
+        val refs = io.github.mangi.eta.ui.app.composer.ReferenceTokens.withTypedIds("@conv-1234", emptyList(), emptyList(), null)
+        val message = UserMessageUi("u", "看上次", references = refs)
+        val result = ConversationMarkdownExporter.export("t", listOf(message), labels)
+        assertTrue(result.contains("看上次"))
+        assertTrue(result.contains("@conv-1234 · conv-1234"))
+        assertFalse(result.contains("context_reference"))
+    }
+
     @Test
     fun exportParsesFileReferencesInUserContent() {
         val content = AgentFileReferencePromptCodec.format(

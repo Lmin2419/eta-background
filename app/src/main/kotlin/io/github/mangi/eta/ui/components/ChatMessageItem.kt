@@ -576,7 +576,9 @@ private fun UserMessageBubble(
                 if (visiblePrompt.references.isNotEmpty()) SentFileReferenceFlow(visiblePrompt.references,
                     Modifier.padding(bottom = if (visiblePrompt.request.isNotBlank()) 8.dp else 0.dp))
                 if (isEditing && editor != null) InlineUserMessageEditor(editor, message.images.isNotEmpty() || visiblePrompt.references.isNotEmpty())
-                else if (visiblePrompt.request.isNotBlank()) MaskedUserText(visiblePrompt.request, style = when {
+                else if (visiblePrompt.request.isNotBlank()) MaskedUserText(visiblePrompt.request,
+                    references = if (selecting || assistantOverlay) emptyList() else message.references,
+                    style = when {
                     // 你发的话和回答同一个字号（16）；看板的简报、手记的引文只加粗，不再放大。
                     journal || board -> EtaTheme.type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                     else -> EtaTheme.type.body

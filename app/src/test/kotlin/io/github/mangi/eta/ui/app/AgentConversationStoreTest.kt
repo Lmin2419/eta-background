@@ -45,6 +45,19 @@ class AgentConversationStoreTest {
 
     private lateinit var context: Context
 
+    @Test fun referencesRoundTripUsingExistingUserMessageMetadata() = runBlocking {
+        val text = "看下＠conv-1234"
+        val refs = io.github.mangi.eta.ui.app.composer.ReferenceTokens.withTypedIds(text, emptyList(), emptyList(), null)
+        val user = UserMessageUi("user-ref", text, references = refs)
+        val state = AgentChatHomeUiState(messages = listOf(user), input = "", isStreaming = false, thinkingEnabled = false)
+        AgentConversationStore.save(context, "ref", mapOf("ref" to state), mapOf("ref" to "引用"), mapOf("ref" to 1L))
+        val restored = checkNotNull(AgentConversationStore.loadConversation(context, "ref"))
+        val message = restored.messages.single() as UserMessageUi
+        assertEquals(text, message.content)
+        assertEquals(refs.map { it.payload }, message.references.map { it.payload })
+        assertEquals(refs.map { it.start to it.end }, message.references.map { it.start to it.end })
+    }
+
     @Test fun waitingTurnsStayOutOfModelHistoryAcrossReload() = runBlocking {
         val a = UserMessageUi("user-first", "待发一")
         val b = UserMessageUi("user-second", "待发二")

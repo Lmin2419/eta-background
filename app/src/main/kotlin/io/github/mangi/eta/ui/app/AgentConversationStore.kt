@@ -44,6 +44,7 @@ import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
+import io.github.mangi.eta.ui.app.composer.ReferenceTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -611,6 +612,7 @@ internal object AgentConversationStore {
                 type = TYPE_USER,
                 content = content,
                 imagesJson = images.toJsonArrayString(),
+                argumentsSummary = ReferenceTokens.encode(references).takeIf { it.isNotEmpty() },
                 isEdited = isEdited,
             )
 
@@ -732,6 +734,7 @@ internal object AgentConversationStore {
                 id = id,
                 content = content,
                 images = imagesJson.toStringList(),
+                references = ReferenceTokens.decode(argumentsSummary),
                 isEdited = isEdited,
             )
 
