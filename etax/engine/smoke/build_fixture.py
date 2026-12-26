@@ -22,7 +22,7 @@ def build(output):
             subprocess.run(list(map(str, args)), cwd=work, check=True)
 
         run("javac", "--release", "8", "-cp", android, "-d", work, src / "SmokeActivity.java")
-        run("java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "33",
+        run("java", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8", "--min-api", "30",
             "--lib", android, "--output", work, *sorted(work.rglob("*.class")))
         def sdk_tool(name):
             return shutil.which(name, path=str(tools)) or str(tools / name)

@@ -15,7 +15,9 @@ stage boot
 : "${RUNNER_TEMP:?}"
 export ANDROID_AVD_HOME="$RUNNER_TEMP/eta-smoke-avd"
 mkdir -p "$ANDROID_AVD_HOME" build/engine-smoke
-image='system-images;android-36;google_apis;x86_64'
+api=${API_LEVEL:-36}
+[[ "$api" == 30 || "$api" == 36 ]] || exit 64
+image="system-images;android-$api;google_apis;x86_64"
 sdkmanager "emulator" "$image"
 snap=(-snapshot pristine -no-snapshot-save)
 if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
@@ -107,6 +109,12 @@ for attempt in {1..100}; do
   sleep 2
 done
 [[ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] || { echo "AVD boot timed out"; exit 1; }
+sdk=$(adb -s "$ANDROID_SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')
+abis=$(adb -s "$ANDROID_SERIAL" shell getprop ro.product.cpu.abilist | tr -d '\r')
+printf 'image=%s sdk=%s abi=%s\n' "$image" "$sdk" "$abis" | tee "$report/device.txt"
+[[ "$sdk" == "$api" ]] || { echo "::error::snapshot API mismatch"; exit 1; }
+[[ ",$abis," == *,arm64-v8a,* ]] || { echo "::error::image lacks arm64-v8a translation"; exit 1; }
+adb -s "$ANDROID_SERIAL" shell settings get global power_button_long_press > "$report/power-button-long-press.txt"
 adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
 adb -s "$ANDROID_SERIAL" shell cmd connectivity airplane-mode enable
 if [[ ${snap[0]} == -no-snapshot-load ]]; then
@@ -178,6 +186,10 @@ case "$SUITE" in
       else
         stage "system-hole-$dim"
         cutout=com.android.internal.display.cutout.emulation.hole
+        if [[ "$api" == 30 ]] && ! adb shell cmd overlay list | grep -F "$cutout"; then
+          cutout=com.android.internal.display.cutout.emulation.tall
+        fi
+        echo "$cutout" >> "$report/cutouts.txt"
         adb shell cmd overlay enable-exclusive --category "$cutout"
         adb shell cmd overlay list | grep -F "[x] $cutout"
       fi
@@ -198,6 +210,9 @@ case "$SUITE" in
         832*) video=416x1134 ;;
       esac
       stage "overlay-$dim"
+      if [[ "$api" == 30 && "$hole" == yes ]]; then
+        adb shell run-as "$pkg" rm -f files/island-shade.png
+      fi
       overlay_anrs > "$dest/anr-before.txt"
       adb shell screenrecord --size "$video" --bit-rate 3000000 --time-limit 90 /sdcard/clip.mp4 &
       recorder=$!
@@ -209,6 +224,10 @@ case "$SUITE" in
         adb shell dumpsys activity exit-info "$pkg" | grep -Eo 'reason=[0-9]+ *\([a-zA-Z_ ]+\)' \
           | head -3 | tee "$dest/exit-reasons.txt" || true
         adb logcat -d -b crash -t 100 | grep -Eo 'at io\.github\.mangi\.eta\.[a-zA-Z0-9_.$]+\([a-zA-Z0-9_.]+:[0-9]+\)' | head -8 || true
+      fi
+      if [[ "$api" == 30 && "$hole" == yes ]]; then
+        adb exec-out run-as "$pkg" cat files/island-shade.png > "$dest/island-shade.png"
+        grep 'islandShade42=systemui' "$dest/result.txt" && test -s "$dest/island-shade.png" || failures=1
       fi
       overlay_anrs > "$dest/anr-after.txt"
       if ! cmp -s "$dest/anr-before.txt" "$dest/anr-after.txt"; then
