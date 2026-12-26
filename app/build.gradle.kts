@@ -57,7 +57,7 @@ android {
         // etax: 独立包名，可与官方 Eta 共存；显示名统一为「PANG」（2026-12-17 起，原名胖小胖）
         applicationId = "io.github.mangi.etax"
         manifestPlaceholders["etaxLabel"] = "PANG"
-        minSdk = 33
+        minSdk = 30
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
         versionCode = 2026122607
@@ -143,6 +143,7 @@ android {
     }
 
     lint {
+        error += "NewApi"
         abortOnError = true
         checkReleaseBuilds = false
         // versionCode 采用日期编码，已发布值只能递增；上限 2100000000 足够覆盖到 2099 年。
