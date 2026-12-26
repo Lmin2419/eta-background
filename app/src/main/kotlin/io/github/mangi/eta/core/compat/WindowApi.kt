@@ -20,14 +20,22 @@ internal fun View.installOverlayBack(close: () -> Unit): AutoCloseable? {
         return AutoCloseable { dispatcher.unregisterOnBackInvokedCallback(callback) }
     }
     var down = false
-    setOnKeyListener { _, code, event ->
-        if (code != KeyEvent.KEYCODE_BACK) return@setOnKeyListener false
+    fun handleBack(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_BACK) return false
         if (event.action == KeyEvent.ACTION_DOWN) down = true
         if (event.action == KeyEvent.ACTION_UP) {
-            if (down && !event.isCanceled) close()
+            val shouldClose = down && !event.isCanceled
             down = false
+            if (shouldClose) close()
         }
-        true
+        return true
     }
-    return AutoCloseable { setOnKeyListener(null) }
+    setOnKeyListener { _, _, event -> handleBack(event) }
+    // Compose 子视图获焦后会跳过父视图的 OnKeyListener。只接手子视图未消费的按键。
+    val fallback = View.OnUnhandledKeyEventListener { _, event -> handleBack(event) }
+    addOnUnhandledKeyEventListener(fallback)
+    return AutoCloseable {
+        removeOnUnhandledKeyEventListener(fallback)
+        setOnKeyListener(null)
+    }
 }
