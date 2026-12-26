@@ -2,6 +2,7 @@ package io.github.mangi.eta.config
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import io.github.libxposed.service.XposedService
 import io.github.mangi.eta.agent.context.PersonalSearchTools
 import io.github.mangi.eta.agent.model.AgentFileToolCatalog
@@ -239,8 +240,9 @@ internal object Prefs {
     fun harmonyLinkEndpoint(preferences: SharedPreferences? = localAgent): String =
         runCatching { preferences?.getString(Keys.HARMONY_LINK_ENDPOINT, null) }.getOrNull().orEmpty()
 
-    fun setHarmonyLinkEndpoint(value: String, preferences: SharedPreferences? = localAgent): Boolean =
-        runCatching { preferences?.edit()?.putString(Keys.HARMONY_LINK_ENDPOINT, value)?.commit() }.getOrNull() ?: false
+    fun setHarmonyLinkEndpoint(value: String, preferences: SharedPreferences? = localAgent) {
+        runCatching { preferences?.edit { putString(Keys.HARMONY_LINK_ENDPOINT, value) } }
+    }
 
     fun shellEngineEnabled(preferences: SharedPreferences? = localAgent): Boolean =
         runCatching { preferences?.getBoolean(Keys.SHELL_ENGINE_ENABLED, false) }.getOrNull() ?: false
