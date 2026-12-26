@@ -27,6 +27,10 @@ export interface Conversation {
 }
 export interface ConversationSummary { id: string; title: string; preview: string; updatedAt: number; count: number; pinned?:boolean; archived?:boolean }
 export interface ConversationDocument { version: 1; selectedId: string; conversations: Conversation[]; projects?:LocalProject[] }
+export interface CompletedLocalChatMetadata {
+  conversationId:string;runId:string;title:string;mode:'chat';status:Exclude<TurnStatus,'running'>;
+  startedAt:number|null;endedAt:number|null;
+}
 export interface ConversationStorage { read(): Promise<string>; write(value: string): Promise<void> }
 export interface ConversationContext { messages: Message[]; omittedTurns: number }
 export const CHAT_LIMITS = { conversations:50, turns:200, steps:240, request:8000, reply:32000, document:2_000_000, context:48000, contextTurns:20 };
@@ -135,6 +139,31 @@ export class ConversationRepository {
     return this.state.conversations.filter(c=>!this.skipEmpty||c.turns.length>0).filter(c=>scope==='all'||Boolean(c.archived)===(scope==='archived')).filter(c=>!q || c.title.toLocaleLowerCase().includes(q) || c.turns.some(t=>(t.request+'\n'+t.reply).toLocaleLowerCase().includes(q)))
       .map(c=>({id:c.id,title:c.title,updatedAt:c.updatedAt,count:c.turns.length,preview:(c.turns[c.turns.length-1]?.request||'还没有消息').slice(0,100),...(c.pinned!==undefined?{pinned:c.pinned}:{}),...(c.archived!==undefined?{archived:c.archived}:{})}))
       .sort((a,b)=>Number(Boolean(a.archived))-Number(Boolean(b.archived)) || (!a.archived&&!b.archived?Number(Boolean(b.pinned))-Number(Boolean(a.pinned)):0) || b.updatedAt-a.updatedAt);
+  }
+  /** Retained local-model-marked terminal chat metadata, not proof of an
+   * original execution (a user-selected own backup may restore old records).
+   * Explicit text imports are not tasks. Never project prompt/reply/notice,
+   * operation steps or model/provider identity; inspect only the local loaded state. */
+  completedLocalChatMetadata():CompletedLocalChatMetadata[]|null {
+    if(!this.loaded)return null;
+    const rows:CompletedLocalChatMetadata[]=[];
+    const known=(value:number|undefined):number|null=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000?value:null;
+    for(const c of this.state.conversations){
+      for(const turn of c.turns){
+        // Local model admission requires a non-empty label; text imports
+        // deliberately lack one and use the import timestamp, not a run time.
+        if(turn.mode!=='chat'||turn.status==='running'||!turn.modelLabel.trim())continue;
+        const startedAt=known(turn.startedAt);
+        const end=turn.status==='interrupted'?null:known(turn.endedAt);
+        const endedAt=end!==null&&startedAt!==null&&end<startedAt?null:end;
+        rows.push({conversationId:c.id,runId:turn.id,title:c.title,mode:'chat',status:turn.status,startedAt,endedAt});
+        // Maintain a bounded window, newest known completion first; unknown
+        // times remain unknown and order ties keep stored traversal order.
+        rows.sort((a,b)=>(b.endedAt??-1)-(a.endedAt??-1));
+        if(rows.length>20)rows.pop();
+      }
+    }
+    return rows;
   }
   private queue<T>(fn:()=>Promise<T>):Promise<T> {
     const release=this.gate?.enter();
