@@ -2,7 +2,7 @@
 // AgentWorkSteps.kt and AgentToolActivity.kt @ 3b1794d.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
 import { AgentChatMessageUi, ThinkingMessageUi, ToolActivityMessageUi } from '../../../core/eta/model/conversation';
-import { AgentWorkStep, WorkToolGroup, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
+import { AgentWorkStep, WorkToolGroup, AgentWorkSummary, toWorkSteps, workSummary, outcomeLine } from '../../../core/eta/agentWorkSteps';
 import { MarkdownRenderStore } from '../../../core/eta/markdown/markdownRendering';
 import { EtaComponentSizes as S, MiuixFontSizes as F, EtaMessageDefaults as C } from '../../../core/eta/tokens';
 import { toolLabel,toolIcon } from './ToolResources';
@@ -10,6 +10,7 @@ import { MarkdownCopyButton } from '../markdown/MarkdownContent';
 import { EtaFontFamilies } from '../../../platform/EtaFonts';
 import { ThinkingRow } from './ChatMessageItem';
 import { syncSlots } from '../../../core/eta/renderKey';
+import { recordedThinkingCount } from '../../../core/pang/chat/recordedThinking';
 // Steps and grouped calls keep their views (and each row's expanded state) while a run updates them:
 // ForEach does not rebuild a child whose key is unchanged, so content is replaced inside observed slots.
 @Observed
@@ -84,25 +85,43 @@ export struct AgentWorkProcess {
   @Prop identity:string='';
   store:MarkdownRenderStore|undefined=undefined;
   @State private expansionRevision:number=0;
+  @State private localExpanded:boolean=false;
+  @State private recordedSummary:AgentWorkSummary={thinkingCount:0,toolCount:0,failedCount:0};
   aboutToAppear():void {this.syncSteps();}
   private syncSteps():void {
     const steps=syncSlots<AgentWorkStep,WorkStepSlot>(this.steps,toWorkSteps(this.messages),(step:AgentWorkStep)=>step.key,(step:AgentWorkStep)=>new WorkStepSlot(step));
     steps.forEach((slot:WorkStepSlot,index:number)=>{const last=index===steps.length-1;if(slot.last!==last)slot.last=last;});
     this.steps=steps;
+    const summary=workSummary(this.messages);
+    this.recordedSummary={thinkingCount:recordedThinkingCount(this.messages),toolCount:summary.toolCount,failedCount:summary.failedCount};
   }
-  private expanded():boolean {return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(this.active)??this.active);}
-  private summary():string {
-    const summary=workSummary(this.messages),r=this.getUIContext().getHostContext()?.resourceManager,parts:string[]=[];
-    if(summary.thinkingCount)parts.push(r?.getIntPluralStringValueSync($r('app.plural.work_summary_thinking').id,summary.thinkingCount,summary.thinkingCount)||'');
-    if(summary.toolCount)parts.push(r?.getIntPluralStringValueSync($r('app.plural.work_summary_tools').id,summary.toolCount,summary.toolCount)||'');
-    if(summary.failedCount)parts.push(r?.getIntPluralStringValueSync($r('app.plural.work_summary_failed').id,summary.failedCount,summary.failedCount)||'');
-    return parts.join(' · ')||r?.getStringSync($r('app.string.work_completed').id)||'';
+  private expanded():boolean {return this.expansionRevision>=0&&(this.store?.get(this.identity).thinkingExpanded(false)??this.localExpanded);}
+  private toggle():void{
+    if(this.store)this.store.get(this.identity).toggleWork(false);else this.localExpanded=!this.localExpanded;
+    this.expansionRevision++;
+  }
+  @Builder private completedSummary(){
+    Text(){
+      Span($r('app.string.eta_turn_process'))
+      if(this.recordedSummary.thinkingCount>0){
+        Span(' · ')
+        Span($r('app.plural.work_summary_thinking',this.recordedSummary.thinkingCount,this.recordedSummary.thinkingCount))
+      }
+      if(this.recordedSummary.toolCount>0){
+        Span(' · ')
+        Span($r('app.plural.work_summary_tools',this.recordedSummary.toolCount,this.recordedSummary.toolCount))
+      }
+      if(this.recordedSummary.failedCount>0){
+        Span(' · ')
+        Span($r('app.plural.work_summary_failed',this.recordedSummary.failedCount,this.recordedSummary.failedCount))
+      }
+    }.fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
   }
   build(){Column(){
     Row(){Stack(){Image(this.active?$r('app.media.ic_rounded_lightbulb'):$r('app.media.ic_rounded_checklist')).width(S.Dp15).height(S.Dp15).fillColor(this.active?$r('app.color.miuix_primary'):$r('app.color.miuix_on_surface_variant_summary')).margin({right:S.Dp0})}.width(C.WorkGutterWidth).margin({right:C.WorkGutterGap})
-      Text(this.active?$r('app.string.work_analyzing'):this.summary()).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
+      if(this.active){Text($r('app.string.work_analyzing')).fontSize(F.Body2).fontColor($r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)}else{this.completedSummary()}
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).onClick(()=>{this.store?.get(this.identity).toggleWork(this.active);this.expansionRevision++;}).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
+    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).id('pang-work-process-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.work_collapse'):$r('app.string.work_expand'))
     if(this.expanded()){Column(){ForEach(this.steps,(slot:WorkStepSlot)=>{WorkStepView({slot,store:this.store})},(slot:WorkStepSlot)=>slot.value.key)}.padding({bottom:S.Dp6})}
   }.width('100%').padding({left:S.Dp16,right:S.Dp16,top:S.Dp2,bottom:S.Dp2})}
 }

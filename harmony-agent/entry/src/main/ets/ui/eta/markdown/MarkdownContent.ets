@@ -9,6 +9,9 @@ import { renderKey, syncSlots } from '../../../core/eta/renderKey';
 import { EtaComponentSizes as S, EtaMarkdownFonts as F, EtaMarkdownDefaults as M, MiuixFontSizes as MF } from '../../../core/eta/tokens';
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { MarkdownTextView } from './MarkdownText';
+import { codePreviewEnd, ordinaryCodePreview } from '../../../core/pang/chat/codePreview';
+import { PangShapes, PangTypography } from '../../../core/eta/pangTokens';
+import { PangCodeCopyButton } from '../../pang/chat/PangCodeCopyButton';
 @Component
 export struct MarkdownCopyButton {
   @Prop text:string='';
@@ -119,12 +122,46 @@ struct MarkdownTableView {
 @Component
 struct MarkdownBlockView {
   @ObjectLink slot:MarkdownBlockSlot;
+  @State private codeExpanded:boolean=false;
   @Prop tone:MarkdownTone='Answer';
   @Prop muted:boolean=false;
   @Prop depth:number=0;
   @Prop startedKeys:number[]=[];
   reveal:SmoothTextRevealCoordinator|undefined=undefined;
   private text():MarkdownText {return this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'||this.slot.value.kind==='code'?this.slot.value.text:plainText('');}
+  private ordinaryCodeText():MarkdownText {
+    const block=this.slot.value as MarkdownCode;
+    const preview=ordinaryCodePreview(block.text.text,this.codeExpanded);
+    return preview===block.text.text?block.text:plainText(preview);
+  }
+  private foldableCode():boolean {
+    const block=this.slot.value as MarkdownCode;
+    return codePreviewEnd(block.text.text)<block.text.text.length;
+  }
+  @Builder private ordinaryCode(){
+    Column(){
+      Row(){
+        Text((this.slot.value as MarkdownCode).language?.toLowerCase()||$r('app.string.markdown_code_block'))
+          .fontSize(PangTypography.Caption).fontColor($r('app.color.pang_text_secondary')).maxLines(1)
+          .textOverflow({overflow:TextOverflow.Ellipsis}).layoutWeight(1)
+        PangCodeCopyButton({text:this.text().text,started:!this.reveal||this.startedKeys.includes(this.slot.value.offset)})
+      }.width('100%').constraintSize({minHeight:S.Dp44}).padding({left:S.Dp16,right:S.Dp4})
+      Divider().strokeWidth(S.Dp0_5).color($r('app.color.pang_outline'))
+      Scroll(){
+        MarkdownTextView({value:this.ordinaryCodeText(),fontSizeValue:this.tone==='Answer'?F.Fp13:F.Fp12,
+          lineHeightValue:this.tone==='Answer'?F.Fp20:F.Fp18,code:true,muted:this.tone==='Thinking',
+          blockKey:this.slot.value.offset,reveal:this.reveal})
+      }.width('100%').align(Alignment.TopStart).scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto)
+        .padding({left:S.Dp16,right:S.Dp16,top:S.Dp12,bottom:S.Dp12})
+      if(this.foldableCode()){
+        Button({type:ButtonType.Normal}){
+          Text(this.codeExpanded?$r('app.string.speech_collapse'):$r('app.string.speech_expand'))
+            .fontSize(PangTypography.Subhead).fontWeight(FontWeight.Medium).fontColor($r('app.color.pang_text_primary'))
+        }.width('100%').constraintSize({minHeight:S.Dp44}).padding({top:S.Dp12,bottom:S.Dp12})
+          .backgroundColor($r('app.color.eta_transparent')).onClick(()=>{this.codeExpanded=!this.codeExpanded;})
+      }
+    }.width('100%').backgroundColor($r('app.color.pang_surface_sunken')).borderRadius(PangShapes.Md).clip(true)
+  }
   private headingSize():number {if(this.tone==='Thinking')return F.Fp15;const level=this.slot.value.kind==='heading'?this.slot.value.level:0;return level===1?F.Fp20:level===2?F.Fp18:level===3?F.Fp17:F.Fp16;}
   private lineHeight():number {if(this.tone==='Thinking')return M.THINKING_LINE_HEIGHT_SP;const level=this.slot.value.kind==='heading'?this.slot.value.level:0;return level===1?F.Fp28:level===2?F.Fp26:level===3?F.Fp25:M.ANSWER_LINE_HEIGHT_SP;}
   private nested():MarkdownBlock[]{return this.slot.value.kind==='quote'||this.slot.value.kind==='alert'?this.slot.value.blocks:[];}
@@ -135,7 +172,10 @@ struct MarkdownBlockView {
   build(){Column(){
     if(this.slot.value.kind==='paragraph'||this.slot.value.kind==='heading'){
       MarkdownTextView({value:this.text(),fontSizeValue:this.slot.value.kind==='heading'?this.headingSize():this.tone==='Answer'?F.Fp16:F.Fp14,lineHeightValue:this.lineHeight(),bold:this.slot.value.kind==='heading',muted:this.muted||this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})
+    }else if(this.slot.value.kind==='code'&&!this.slot.value.isMath){
+      this.ordinaryCode()
     }else if(this.slot.value.kind==='code'){
+      // Until a reliable math layout engine exists, retain the honest LaTeX source path.
       Column(){Row(){Text((this.slot.value as MarkdownCode).language||$r('app.string.markdown_code_block')).fontSize(MF.Footnote2).fontColor($r('app.color.miuix_on_surface_variant_summary')).maxLines(1).layoutWeight(1);MarkdownCopyButton({text:this.text().text})}.width('100%').padding({left:S.Dp14,right:S.Dp4,top:S.Dp2})
         Scroll(){MarkdownTextView({value:this.text(),fontSizeValue:this.tone==='Answer'?F.Fp13:F.Fp12,lineHeightValue:this.tone==='Answer'?F.Fp20:F.Fp18,code:true,muted:this.tone==='Thinking',blockKey:this.slot.value.offset,reveal:this.reveal})}.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Auto).padding({left:S.Dp14,right:S.Dp14,bottom:S.Dp12})
       }.width('100%').backgroundColor($r('app.color.miuix_surface_container')).borderRadius(S.Dp12)

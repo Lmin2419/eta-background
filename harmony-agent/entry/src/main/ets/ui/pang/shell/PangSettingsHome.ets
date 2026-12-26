@@ -216,7 +216,7 @@ export struct PangSettingsHome {
     },(section:PangSettingsSection,index:number)=>category.key+'-'+index)
   }
   @Builder private home(){
-    Search({value:this.query,placeholder:$r('app.string.hig_settings_search')}).searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_surface_sunken')).onChange((value:string)=>{this.query=value;}).margin({left:G.Lg,right:G.Lg,bottom:G.Lg}).id('pang-settings-search')
+    Search({value:this.query,placeholder:$r('app.string.hig_settings_search')}).searchButton('').fontColor($r('app.color.pang_text_primary')).backgroundColor($r('app.color.pang_control_fill')).onChange((value:string)=>{this.query=value;}).margin({left:G.Lg,right:G.Lg,bottom:G.Lg}).id('pang-settings-search')
     if(this.query.trim().length===0){
       // Display only the actual configured default; the existing providers page is the real setup entry.
       if(this.modelName().length>0){

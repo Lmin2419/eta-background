@@ -9,7 +9,7 @@ import { EtaHaptics } from '../../../platform/EtaHaptics';
 import { copyEtaText } from '../../../platform/EtaTextActions';
 import { StreamingMarkdown } from '../markdown/StreamingMarkdown';
 import { PangTypography } from '../../../core/eta/pangTokens';
-import { messageUsageLine } from '../../../core/eta/presentation/messageUsageLine';
+import { knownMessageUsageCounts } from '../../../core/eta/presentation/messageUsageLine';
 @Component
 export struct ThinkingRow {
   @Prop message:ThinkingMessageUi={kind:'thinking',id:'',content:'',isStreaming:false,elapsedSeconds:null,collapsed:false};
@@ -24,7 +24,7 @@ export struct ThinkingRow {
   build(){Column(){
     Row(){Text(this.message.isStreaming?$r('app.string.reasoning_in_progress'):this.completedLabel()).fontSize(F.Body2).fontColor(this.message.isStreaming?$r('app.color.miuix_on_surface'):$r('app.color.miuix_on_surface_variant_summary')).layoutWeight(1)
       Image($r('app.media.ic_rounded_chevron_right')).width(S.Dp14).height(S.Dp14).rotate({angle:this.expanded()?C.ChevronExpandedDegrees:S.Dp0}).fillColor($r('app.color.miuix_on_surface_variant_summary'))
-    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.reasoning_collapse'):$r('app.string.reasoning_expand'))
+    }.width('100%').constraintSize({minHeight:C.WorkRowHeight}).padding({right:S.Dp8}).id('pang-recorded-thinking-header').onClick(()=>this.toggle()).accessibilityText(this.expanded()?$r('app.string.reasoning_collapse'):$r('app.string.reasoning_expand'))
     if(this.expanded()&&this.message.content){
       Scroll(this.scroller){StreamingMarkdown({content:this.message.content,streaming:this.message.isStreaming,tone:'Thinking',session:this.store?.get(this.message.id)}).onAreaChange(()=>{if(this.automatic())this.scroller.scrollEdge(Edge.Bottom);})}
         .width('100%').constraintSize({maxHeight:this.automatic()?this.cap():undefined}).scrollBar(BarState.Off).enableScrollInteraction(!this.automatic()).padding({right:S.Dp8,bottom:S.Dp8})
@@ -44,13 +44,16 @@ export struct ChatMessageItem {
   private content():string {if(this.message.kind==='user'||this.message.kind==='assistant'||this.message.kind==='thinking')return this.message.content;return this.message.kind==='notice'?this.message.detail||'':'';}
   private copy():void {void copyEtaText(this.content()).then(()=>{this.copied=true;EtaHaptics.perform(EtaHaptic.Confirm);clearTimeout(this.timer);this.timer=setTimeout(()=>{this.copied=false;},M.CopyResetMs);}).catch(()=>{});}
   private noticeLabel():Resource {const code=(this.message as SystemNoticeMessageUi).code;return code==='Stopped'?$r('app.string.system_notice_stopped'):code==='Interrupted'?$r('app.string.system_notice_interrupted'):code==='EmptyResult'?$r('app.string.system_notice_empty_result'):code==='ContextCompaction'?$r('app.string.context_compaction'):code==='ModelRetry'?$r('app.string.system_notice_model_retry'):$r('app.string.system_notice_runtime_failed');}
-  private usageLine():string {
+  private usageLine():ResourceStr {
     if(this.message.kind!=='assistant'||this.message.isStreaming||!this.message.usage)return '';
-    const manager=this.getUIContext().getHostContext()!.resourceManager;
-    return messageUsageLine(this.message.usage,
-      manager.getStringSync($r('app.string.pang_message_usage_tokens').id),
-      manager.getStringSync($r('app.string.pang_usage_input').id),
-      manager.getStringSync($r('app.string.pang_usage_output').id));
+    const counts=knownMessageUsageCounts(this.message.usage);
+    // Direct resource rendering retains actual labels in Previewer and native UI.
+    // String arguments preserve the validated integer exactly, including zero.
+    if(counts.input!==null&&counts.output!==null)
+      return $r('app.string.pang_message_usage_both',String(counts.input),String(counts.output));
+    if(counts.input!==null)return $r('app.string.pang_message_usage_input_only',String(counts.input));
+    if(counts.output!==null)return $r('app.string.pang_message_usage_output_only',String(counts.output));
+    return '';
   }
   @Builder private userMenu(){Menu(){MenuItem({content:$r('app.string.ui_copy_4edd1d'),startIcon:$r('app.media.pang_native_reply_content_copy')}).onClick(()=>this.copy())
     MenuItem({content:$r('app.string.ui_edit_a7f814')}).enabled(this.actionsEnabled).onClick(()=>this.controller?.editMessage(this.message.id))
