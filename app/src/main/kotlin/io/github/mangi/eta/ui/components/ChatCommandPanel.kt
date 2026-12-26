@@ -27,7 +27,10 @@ import io.github.mangi.eta.data.repository.CommonTask
 import io.github.mangi.eta.ui.model.SkillItemUi
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.theme.EtaTheme
+import top.yukonga.miuix.kmp.basic.ScrollBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.verticalScrollBar
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
 
 internal enum class ChatCommandKind(val label: Int) {
     Task(R.string.command_task), Skill(R.string.command_skill), Character(R.string.command_character),
@@ -135,6 +138,7 @@ internal fun rememberChatCommandMenu(field: TextFieldState, source: ChatCommandS
     }, { dismissedQuery = filter })
 }
 
+@OptIn(ExperimentalScrollBarApi::class)
 @Composable
 internal fun ChatCommandPanel(menu: ChatCommandMenu) {
     val resources = LocalResources.current
@@ -165,7 +169,15 @@ internal fun ChatCommandPanel(menu: ChatCommandMenu) {
                 style = EtaTheme.type.subhead, color = colors.textSecondary)
         } else {
             val maxHeight = (io.github.mangi.eta.ui.layout.rememberWindowHeight() / 4).coerceIn(96.dp, 220.dp)
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = 6.dp),
+            // 用列表原有的侧边留白提示下方还有引用，手势和读屏滚动都交给列表。
+            val hint = if (menu.references && list.canScrollForward) {
+                Modifier.testTag("chat-reference-scroll-hint").verticalScrollBar(
+                    state = list, interactive = false, isFadeEnabled = false,
+                    colors = ScrollBarDefaults.scrollBarColors(thumbColor = colors.textTertiary),
+                    thumbWidth = 2.dp, endPadding = 2.dp, trackPadding = PaddingValues(vertical = 12.dp),
+                )
+            } else Modifier
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxHeight).then(hint).padding(horizontal = 6.dp),
                 state = list, contentPadding = PaddingValues(bottom = 6.dp)) {
                 itemsIndexed(menu.items, key = { _, item -> item.key }) { index, item ->
                     val active = index == menu.active

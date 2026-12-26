@@ -44,10 +44,31 @@ class ReferencePanel42Test {
                 assertTrue(spoken.contains(examples[0].name))
                 assertTrue(spoken.contains(controller.get().getString(ChatCommandKind.File.label)))
                 assertTrue(row.boundsInRoot.height > 0f)
-                panel.capture("42-ref-$width-${if (dark) "dark" else "light"}-${scale.toInt()}")
+                val shot = "42-ref-$width-${if (dark) "dark" else "light"}-${scale.toInt()}"
+                panel.capture(shot)
+                fun hint() = panel.nodes().singleOrNull {
+                    it.config.getOrNull(SemanticsProperties.TestTag) == "chat-reference-scroll-hint"
+                }
+                val overflow = width == 360 && scale == 2f
+                assertEquals(shot, overflow, hint() != null)
                 panel.click(row)
                 panel.advance(2)
                 assertEquals(examples[0], chosen)
+                if (overflow) {
+                    // 滚动提示附在原列表上，读屏仍能滚动，不多出一个能点击的控件。
+                    val list = checkNotNull(hint())
+                    assertTrue(list.config.contains(SemanticsActions.ScrollBy))
+                    assertFalse(list.config.contains(SemanticsActions.OnClick))
+                    val bounds = list.boundsInRoot
+                    panel.dragFinger(bounds.center.x, bounds.bottom - 24f, bounds.center.x, bounds.top + 24f)
+                    assertNull(hint())
+                    val last = panel.nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "chat-reference-mcp" }
+                    assertEquals(last.size.height.toFloat(), last.boundsInRoot.height, 0f)
+                    assertTrue(last.config[SemanticsProperties.ContentDescription].single().contains(examples.last().name))
+                    panel.capture("$shot-end")
+                    panel.click(last)
+                    assertEquals(examples.last(), chosen)
+                }
             } finally {
                 panel.close()
                 controller.pause().stop().destroy()
