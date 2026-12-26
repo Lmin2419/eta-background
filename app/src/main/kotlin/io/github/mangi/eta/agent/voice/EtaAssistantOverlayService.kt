@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.assistant.PowerProbe
+import io.github.mangi.eta.assistant.WakeStage
+
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
@@ -304,6 +307,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private fun showEntry(screenContextId: String?) {
+        PowerProbe.reached(WakeStage.SERVICE)
         if (!Settings.canDrawOverlays(this)) {
             EtaAssistantScreenContexts.release(screenContextId)
             AndroidAgentLogger.warnThrottled("eta_assistant_overlay_permission_missing") {
@@ -349,6 +353,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     }
 
     private fun presentEntryInput() {
+        if (PowerProbe.testing) { entryInputPending = false; return }
         if (!entryInputPending || handoffExitRequested || windowView == null || activeRunId != null) return
         val settings = speechSettings ?: return
         val canRecord = settings.recognitionEnabled &&

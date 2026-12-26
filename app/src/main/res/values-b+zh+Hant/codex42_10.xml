@@ -1,0 +1,31 @@
+<resources>
+    <string name="power_watch_reconnect">電源鍵快捷方式未連線，點這裡重新連接無線偵錯。</string>
+    <string name="power_probe">查一下為什麼叫不出來</string>
+    <string name="power_probe_note">先試喚醒，再等你按一次。只複製機型、系統、檢查結果、長按時長和叫出的應用元件。</string>
+    <string name="power_settings_line">1 · 預設助理 %1$s · 語音服務 %2$s · 長按值 %3$s · 懸浮窗 %4$s</string>
+    <string name="power_probe_check">正在核對設定…</string>
+    <string name="power_probe_show">2 · 直接喚醒</string>
+    <string name="power_probe_press">3 · 電源鍵</string>
+    <string name="power_probe_prompt">現在按住電源鍵 1 秒再放開。正在觀察 12 秒…</string>
+    <string name="power_probe_copy">複製結果</string>
+    <string name="power_probe_ready">PANG 出來了</string>
+    <string name="power_probe_not_default">請先把預設助理和語音服務設為 PANG</string>
+    <string name="power_probe_denied">系統不允許這條喚醒命令</string>
+    <string name="power_probe_timeout">喚醒指令逾時了</string>
+    <string name="power_probe_command">喚醒指令執行出錯</string>
+    <string name="power_probe_session">系統沒有建立助理對話</string>
+    <string name="power_probe_service">懸浮窗服務沒啟動</string>
+    <string name="power_probe_blocked">系統攔住了視窗</string>
+    <string name="power_probe_app">PANG 自己沒出來，請看第 2 步。</string>
+    <string name="power_probe_other">系統叫出了其他應用</string>
+    <string name="power_probe_menu">出來的是電源選單</string>
+    <string name="power_probe_nothing">沒看到系統回應長按</string>
+    <string name="power_probe_ok">按過，成功</string>
+    <string name="power_probe_lost">連線中斷或無法使用，檢查無線偵錯或 Root。</string>
+    <string name="power_probe_unreadable">這台手機不允許讀取電源鍵。</string>
+    <string name="power_probe_no_press">沒等到按鍵，請再試。</string>
+    <string name="power_probe_multiple">按了不只一次，請只按住一次。</string>
+    <string name="power_probe_short">沒有收到完整長按。按住一秒再放開。</string>
+    <string name="power_probe_call">通話打斷了檢查，結束後再試。</string>
+    <string name="power_wake_interrupted">系統沒能開啟助理視窗，解鎖後再試。</string>
+</resources>

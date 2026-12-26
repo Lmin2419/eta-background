@@ -272,6 +272,7 @@ internal fun NativeAssistantSheetContent(state: NativeAssistantUiState, samsung:
             }
         }
 
+        if (!legacy) PowerProbePanel(state.busy)
         PowerComparisonPanel()
         if (!legacy && !confirmed) OtherWakeMethods()
         // 说明

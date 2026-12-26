@@ -1,5 +1,8 @@
 package io.github.mangi.eta.agent.voice
 
+import io.github.mangi.eta.assistant.PowerProbe
+import io.github.mangi.eta.assistant.WakeStage
+
 import io.github.mangi.eta.core.compat.parcelsOrNull
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -43,6 +46,7 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
     override fun onPrepareShow(args: Bundle?, showFlags: Int) {
         super.onPrepareShow(args, showFlags)
         shown = false
+        if (PowerProbe.testing) return
         screenContext = EtaAssistantScreenContexts.begin(
             showFlags,
             if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -54,6 +58,7 @@ internal class EtaVoiceInteractionSession(context: Context) : VoiceInteractionSe
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         shown = true
+        PowerProbe.reached(WakeStage.SESSION)
         EtaAssistantOverlayService.show(context, screenContext?.id)
     }
 

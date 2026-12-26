@@ -1,0 +1,31 @@
+<resources>
+    <string name="power_watch_reconnect">电源键快捷方式未连接，点这里重新连接无线调试。</string>
+    <string name="power_probe">查一下为什么叫不出来</string>
+    <string name="power_probe_note">先试唤醒，再等你按一次。只复制机型、系统、检查结果、长按时长和拉起的应用组件。</string>
+    <string name="power_settings_line">1 · 默认助理 %1$s · 语音服务 %2$s · 长按值 %3$s · 悬浮窗 %4$s</string>
+    <string name="power_probe_check">正在核对设置…</string>
+    <string name="power_probe_show">2 · 直接唤醒</string>
+    <string name="power_probe_press">3 · 电源键</string>
+    <string name="power_probe_prompt">现在按住电源键 1 秒再松开。正在观察 12 秒…</string>
+    <string name="power_probe_copy">复制结果</string>
+    <string name="power_probe_ready">PANG 出来了</string>
+    <string name="power_probe_not_default">请先把默认助理和语音服务设为 PANG</string>
+    <string name="power_probe_denied">系统不允许这条唤醒命令</string>
+    <string name="power_probe_timeout">唤醒命令超时了</string>
+    <string name="power_probe_command">唤醒命令执行出错</string>
+    <string name="power_probe_session">系统没有建立助理会话</string>
+    <string name="power_probe_service">悬浮窗服务没启动</string>
+    <string name="power_probe_blocked">系统拦住了窗口</string>
+    <string name="power_probe_app">PANG 自己没出来，请看第 2 步。</string>
+    <string name="power_probe_other">系统叫出了其他应用</string>
+    <string name="power_probe_menu">出来的是电源菜单</string>
+    <string name="power_probe_nothing">没看到系统响应长按</string>
+    <string name="power_probe_ok">按过，成功</string>
+    <string name="power_probe_lost">连接中断或不可用，检查无线调试或 Root。</string>
+    <string name="power_probe_unreadable">这台手机不允许读取电源键。</string>
+    <string name="power_probe_no_press">没等到按键，请再试。</string>
+    <string name="power_probe_multiple">按了不止一次，请只按住一次。</string>
+    <string name="power_probe_short">没有收到完整长按。按住一秒再松开。</string>
+    <string name="power_probe_call">通话打断了检查，结束后再试。</string>
+    <string name="power_wake_interrupted">系统没能打开助理窗口，解锁后再试。</string>
+</resources>

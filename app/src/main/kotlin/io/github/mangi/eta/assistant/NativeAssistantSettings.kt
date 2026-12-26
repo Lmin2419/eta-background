@@ -72,6 +72,14 @@ internal class NativeAssistantBackupFile(context: Context) : AssistantBackupStor
 /** Visible-window evidence only; it does not claim to identify a physical power-key press. */
 internal object NativeAssistantWakeEvidence {
     fun recordVisible(context: Context) {
+        if (PowerProbe.testing) {
+            PowerProbe.reached(WakeStage.VISIBLE)
+            return
+        }
+        recordActualWake(context)
+    }
+
+    fun recordActualWake(context: Context) {
         if (!File(context.filesDir, "native_assistant_backup.json").exists()) return
         runCatching { writeAtomic(file(context), tick(context).toJson()) }
     }

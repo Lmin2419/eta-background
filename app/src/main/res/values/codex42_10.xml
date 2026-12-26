@@ -1,0 +1,31 @@
+<resources>
+    <string name="power_watch_reconnect">Reconnect wireless debugging to use the power button shortcut.</string>
+    <string name="power_probe">Check why PANG did not open</string>
+    <string name="power_probe_note">Checks PANG, then watches for one press for 12 seconds. Only press duration, apps opened and the result can be copied.</string>
+    <string name="power_settings_line">1 · Default assistant %1$s · Voice service %2$s · Long press %3$s · Overlay %4$s</string>
+    <string name="power_probe_check">Reading settings…</string>
+    <string name="power_probe_show">2 · Direct wake</string>
+    <string name="power_probe_press">3 · Power button</string>
+    <string name="power_probe_prompt">Now hold the power button for 1 second and release. Checking for 12 seconds…</string>
+    <string name="power_probe_copy">Copy results</string>
+    <string name="power_probe_ready">PANG appeared</string>
+    <string name="power_probe_not_default">Set PANG as the default assistant and voice service first</string>
+    <string name="power_probe_denied">The system denied permission to wake the assistant</string>
+    <string name="power_probe_timeout">The wake command timed out</string>
+    <string name="power_probe_command">The wake command failed</string>
+    <string name="power_probe_session">No assistant session started</string>
+    <string name="power_probe_service">The overlay service did not start</string>
+    <string name="power_probe_blocked">The system blocked the window</string>
+    <string name="power_probe_app">PANG did not open. Check step 2.</string>
+    <string name="power_probe_other">Another app opened</string>
+    <string name="power_probe_menu">The power menu opened</string>
+    <string name="power_probe_nothing">No system response detected</string>
+    <string name="power_probe_ok">Tested. PANG opened.</string>
+    <string name="power_probe_lost">Connection unavailable. Check wireless debugging or Root.</string>
+    <string name="power_probe_unreadable">Power events are not readable on this phone.</string>
+    <string name="power_probe_no_press">No press detected. Try again.</string>
+    <string name="power_probe_multiple">More than one press. Try holding just once.</string>
+    <string name="power_probe_short">Hold for a full second, then release.</string>
+    <string name="power_probe_call">Call interrupted the check. Try again after the call.</string>
+    <string name="power_wake_interrupted">The system did not allow the assistant window to open. Try again after unlocking.</string>
+</resources>
