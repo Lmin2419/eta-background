@@ -20,10 +20,10 @@ export struct PangHomeTabs {
   @Prop interactive:boolean=true;
   onSelect:(target:PangHubTab)=>void=()=>{};
   private icon(target:PangHubTab):Resource{
-    if(target==='chat')return this.active===target?$r('app.media.pang_symbol_chat_filled'):$r('app.media.pang_symbol_chat');
-    if(target==='projects')return this.active===target?$r('app.media.pang_symbol_folder_filled'):$r('app.media.pang_symbol_folder');
-    if(target==='gallery')return this.active===target?$r('app.media.pang_symbol_image_filled'):$r('app.media.pang_symbol_image');
-    return $r('app.media.pang_symbol_task_alt');
+    if(target==='chat')return this.active===target?$r('app.media.pang_native_chat_filled'):$r('app.media.pang_native_chat');
+    if(target==='projects')return this.active===target?$r('app.media.pang_native_folder_filled'):$r('app.media.pang_native_folder');
+    if(target==='gallery')return this.active===target?$r('app.media.pang_native_image_filled'):$r('app.media.pang_native_image');
+    return $r('app.media.pang_native_task_alt');
   }
   private label(target:PangHubTab):Resource{
     if(target==='chat')return $r('app.string.hub_tab_chat');

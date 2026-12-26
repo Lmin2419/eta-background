@@ -18,7 +18,7 @@ export struct ModelBrandMark {
         .objectFit(ImageFit.Contain).borderRadius(C.ActionIconSize).accessibilityLevel('no')
     } else {
       Stack() {
-        Image($r('app.media.ic_rounded_dns')).width(C.ActionIconSize*M.FallbackIconFraction).height(C.ActionIconSize*M.FallbackIconFraction).fillColor($r('app.color.miuix_primary'))
+        Image($r('app.media.pang_native_dns')).width(C.ActionIconSize*M.FallbackIconFraction).height(C.ActionIconSize*M.FallbackIconFraction).fillColor($r('app.color.miuix_primary'))
       }.width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize).backgroundColor($r('app.color.miuix_primary_container')).accessibilityLevel('no')
     }
   }

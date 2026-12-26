@@ -46,7 +46,7 @@ export struct AgentChatInputBar {
   @Builder private sheetModels() { AgentModelPickerContent({state:this.state,isSheet:true,controller:this.controller}) }
   @Builder private stop() {
     Button({type:ButtonType.Normal}) {
-      Stack(){Image($r('app.media.ic_rounded_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
+      Stack(){Image($r('app.media.pang_native_stop')).width(C.StopIconSize).height(C.StopIconSize).fillColor($r('app.color.miuix_on_surface'))}
         .width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize).backgroundColor($r('app.color.miuix_surface_container_high'))
     }.width(C.ActionSize).height(C.ActionSize).padding(S.Dp0).backgroundColor($r('app.color.eta_transparent'))
       .accessibilityText($r('app.string.chat_stop')).onClick(()=>this.controller?.stop())
@@ -77,7 +77,7 @@ export struct AgentChatInputBar {
         if(this.state.chat.active&&this.canSend()) { this.stop() }
         Button({type:ButtonType.Normal}) {
           Stack() {
-            Image(this.primaryStop()?$r('app.media.ic_rounded_stop'):$r('app.media.ic_rounded_arrow_upward'))
+            Image(this.primaryStop()?$r('app.media.pang_native_stop'):$r('app.media.pang_native_arrow_upward'))
               .width(this.primaryStop()?C.StopIconSize:C.SendIconSize).height(this.primaryStop()?C.StopIconSize:C.SendIconSize)
               .fillColor(this.primaryStop()?$r('app.color.miuix_surface'):this.canSend()?$r('app.color.miuix_on_primary'):$r('app.color.miuix_on_surface_variant_actions'))
           }.width(C.ActionIconSize).height(C.ActionIconSize).borderRadius(C.ActionIconSize)
