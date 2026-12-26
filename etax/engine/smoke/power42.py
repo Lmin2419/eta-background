@@ -1,6 +1,6 @@
 """Power-key lab. Only ever run on this job's blank, offline hosted emulator.
 
-The emulator console sends Linux EV_KEY (power=116) followed by SYN_REPORT.
+Only the disposable emulator receives EV_KEY (power=116) and SYN_REPORT.
 Do not replace this with a framework key injection, an intent or showSession().
 Only synthetic screenshots and numeric / allowlisted evidence leave the runner.
 """
@@ -102,20 +102,61 @@ def setup(mode):
     record(stage="default-assistant", longPress=int(mode), serviceBound=True)
 
 
-def event(key, down):
-    # Numeric triples are the console form (EV_KEY, code, value), (EV_SYN, 0, 0).
-    reply = adb("emu", "event", "send", "1:%d:%d" % (key, int(down)), "0:0:0")
-    require(b"OK" in reply.splitlines(), "console-event-rejected")
+def power_sources(descriptor):
+    # Only capabilities, not the live stream. Prefer a dedicated power button.
+    paths = []
+    for part in re.split(r"(?m)^add device \d+: ", descriptor)[1:]:
+        path = part.splitlines()[0].strip()
+        if not re.fullmatch(r"/dev/input/event[0-9]+", path):
+            continue
+        match = re.search(r"(?m)^\s*KEY\s+\(0001\):((?:\s+[0-9a-fA-F]{4}\*?)+)", part)
+        if not match:
+            continue
+        codes = match[1].split()
+        if "0074" in codes or "0074*" in codes:
+            paths.append((len(codes), path, "0074*" in codes))
+    return {path: down for _, path, down in sorted(paths)}
+
+
+def transport(root):
+    # Only the hosted emulator's input writer needs UID 0. This does not
+    # promote the APK, the assistant service or the deployed watcher.
+    expected = "0" if root else "2000"
+    if shell("id", "-u") != expected:
+        adb("root" if root else "unroot")
+        adb("wait-for-device", timeout=60)
+        wait(lambda: shell("id", "-u", optional=True) == expected, 25, "adb-writer-identity")
+    require(shell("getprop", "ro.kernel.qemu") == "1" and
+            adb("emu", "avd", "name").splitlines()[0] == b"eta_smoke", "emulator-lost")
+
+
+def power_event(device, down):
+    require(re.fullmatch(r"/dev/input/event[0-9]+", device), "not-input-device")
+    shell("sh", "-c", "sendevent " + device + " 1 116 " + ("1" if down else "0") +
+          " && sendevent " + device + " 0 0 0")
 
 
 def press(key, duration):
+    if key != POWER:
+        require(key == 158, "unexpected-test-key")
+        # Dismiss via Back only. Never issue a framework power key event.
+        shell("input", "keyevent", "BACK")
+        return time.monotonic(), 0
+    transport(True)
+    devices = power_sources(shell("getevent", "-p"))
+    require(devices and not any(devices.values()), "power-source-unavailable")
+    device = next(iter(devices))
     start = time.monotonic()
     try:
-        event(key, True)
+        power_event(device, True)
+        if duration >= .8:
+            # Verify actual EVIOCGKEY state during the hold, no event logging.
+            require(power_sources(shell("getevent", "-p")).get(device) is True, "power-down-unconfirmed")
         time.sleep(max(0., start + duration - time.monotonic()))
     finally:
         released = time.monotonic()
-        event(key, False)
+        power_event(device, False)
+    require(power_sources(shell("getevent", "-p")).get(device) is False, "power-up-unconfirmed")
     return start, round((released - start) * 1000)
 
 
@@ -180,6 +221,7 @@ def clear_ui():
 def trial(group, number, short=False):
     fallback = group == "no-overlay"
     require(not windows(fallback), "stale-overlay")
+    transport(True)
     initial = awake()
     ids = set()
     first = None
@@ -233,6 +275,7 @@ def prepare(group):
         adb("wait-for-disconnect", timeout=45)
         adb("wait-for-device", timeout=180)
         wait(lambda: shell("getprop", "sys.boot_completed") == "1", 180, "boot-timeout")
+        transport(False)
         guard("37")
         require(int(setting("global", "boot_count")) > int(prev), "unchanged-boot")
         unlocked()
@@ -292,6 +335,7 @@ def audio():
     home()
     require(not windows(), "unexpected-overlay")
     shell("run-as", APP, "rm", "-f", "files/audio42.ready")
+    transport(True)
     process = subprocess.Popen(["adb", "-s", SERIAL, "shell", "am", "instrument", "-w", "-e",
                                 "suite", "power-audio", APP + ".test/io.github.mangi.eta.SmokeDriver"],
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -316,7 +360,10 @@ def audio():
 if __name__ == "__main__":
     guard(os.environ.get("API_LEVEL"))
     require(os.environ["API_LEVEL"] == "37", "power-requires-api37")
-    if os.environ["SUITE"] == "power-audio":
-        audio()
-    else:
-        power()
+    try:
+        if os.environ["SUITE"] == "power-audio":
+            audio()
+        else:
+            power()
+    finally:
+        transport(False)
