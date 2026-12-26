@@ -115,6 +115,8 @@ class Smoke:
                        "InvocationTargetException", "ClassNotFoundException", "IOException",
                        "UnsupportedOperationException", "NoClassDefFoundError", "LinkageError"}
             category = detail if detail in allowed else "unknown"
+            if reply.get("code") == "ROOT_DISPLAY_PACKAGE_UNSUPPORTED":
+                category = "ROOT_DISPLAY_PACKAGE_UNSUPPORTED"
             if str(reply.get("error", "")).startswith("IllegalStateException: INPUT_REJECTED"):
                 category = "INPUT_REJECTED"
             self.record(f"{command} failed: {category}, elapsed={int(reply.get('ms', -1))}")
