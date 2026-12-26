@@ -130,7 +130,7 @@ class VDriveWorker implements VDrive.Worker {
     Method inject;
     Method motionSetDisplay, keySetDisplay;
     Method optSetLaunchDisplay;
-    Method atmGetService, atmAllRootTasks, atmMoveRootTask, atmRemoveTask;
+    SystemTasks systemTasks;
 
     String launchedPkg = "";
     String homeFront = "";   // component that owned the main screen before we borrowed
@@ -326,11 +326,7 @@ class VDriveWorker implements VDrive.Worker {
         keySetDisplay.setAccessible(true);
 
         optSetLaunchDisplay = reflect(ActivityOptions.class, "setLaunchDisplayId", int.class);
-        atmGetService = reflect(Class.forName("android.app.ActivityTaskManager"), "getService");
-        Class<?> atmIface = Class.forName("android.app.IActivityTaskManager");
-        atmAllRootTasks = reflect(atmIface, "getAllRootTaskInfos");
-        atmMoveRootTask = reflect(atmIface, "moveRootTaskToDisplay", int.class, int.class);
-        atmRemoveTask = reflect(atmIface, "removeTask", int.class);
+        systemTasks = new SystemTasks(android.os.Build.VERSION.SDK_INT);
 
         workerThread = new HandlerThread("vdrive-work");
         workerThread.start();
@@ -549,8 +545,7 @@ class VDriveWorker implements VDrive.Worker {
     }
 
     List<?> rootTasksSnapshot() throws Exception {
-        if (atmGetService == null || atmAllRootTasks == null) return null;
-        return (List<?>) atmAllRootTasks.invoke(atmGetService.invoke(null));
+        return systemTasks == null ? null : systemTasks.snapshot();
     }
 
     private void retireFromPatrol(Session session) {
@@ -1478,9 +1473,11 @@ class VDriveWorker implements VDrive.Worker {
     private void openDisplay() {
         // Same screen-off display policy as upstream; keep our isolated focus/IME routing.
         int flags = (publicDisplays() ? flag("PUBLIC") : 0) | flag("OWN_CONTENT_ONLY") | flag("SUPPORTS_TOUCH")
-                | flag("TRUSTED") | flag("OWN_DISPLAY_GROUP") | flag("OWN_FOCUS")
-                | flag("STEAL_TOP_FOCUS_DISABLED") | flag("ROTATES_WITH_CONTENT")
-                | flag("DESTROY_CONTENT_ON_REMOVAL") | flag("ALWAYS_UNLOCKED");
+                | flag("ROTATES_WITH_CONTENT") | flag("DESTROY_CONTENT_ON_REMOVAL");
+        if (SystemTasks.privilegedDisplay(android.os.Build.VERSION.SDK_INT, ShellContext.isShell())) {
+            flags |= flag("TRUSTED") | flag("OWN_DISPLAY_GROUP") | flag("OWN_FOCUS")
+                    | flag("STEAL_TOP_FOCUS_DISABLED") | flag("ALWAYS_UNLOCKED");
+        }
         vd = dm.createVirtualDisplay("eta-bg", W, H, DPI, reader.getSurface(), flags, null, work);
         if (vd == null || vd.getDisplay() == null) throw new IllegalStateException("virtual display creation returned no display");
         displayId = vd.getDisplay().getDisplayId();
@@ -1488,8 +1485,6 @@ class VDriveWorker implements VDrive.Worker {
         keepKeyboardHere(displayId);
     }
 
-    /** 0 = 键盘显示在这块屏自己身上（WindowManager.DISPLAY_IME_POLICY_LOCAL）。 */
-    private static final int IME_POLICY_LOCAL = 0;
     /** 最近一次设置的结果，随 status 一起给出，方便查「后台屏调不出输入法」。 */
     volatile String imePolicy = "unset";
 
@@ -1499,10 +1494,12 @@ class VDriveWorker implements VDrive.Worker {
      */
     void keepKeyboardHere(int id) {
         try {
-            Object wm = Class.forName("android.view.WindowManagerGlobal").getMethod("getWindowManagerService").invoke(null);
-            Method set = wm.getClass().getMethod("setDisplayImePolicy", int.class, int.class);
-            set.setAccessible(true);
-            set.invoke(wm, id, IME_POLICY_LOCAL);
+            int sdk = android.os.Build.VERSION.SDK_INT;
+            if (!SystemTasks.privilegedDisplay(sdk, ShellContext.isShell())) {
+                imePolicy = "direct-or-paste";
+                return;
+            }
+            SystemTasks.localIme(sdk, id);
             imePolicy = "local";
         } catch (Throwable error) {
             Throwable cause = error instanceof java.lang.reflect.InvocationTargetException && error.getCause() != null
@@ -1801,8 +1798,7 @@ class VDriveWorker implements VDrive.Worker {
                             + "; pass allowForceStop=true to kill it instead");
                 }
                 try {
-                    Object atm = atmGetService.invoke(null);
-                    if (atmRemoveTask != null) atmRemoveTask.invoke(atm, beforeTask);
+                    systemTasks.remove(beforeTask);
                     Thread.sleep(350);
                 } catch (Throwable rt) {
                     log("removeTask failed: " + rt);
@@ -2798,10 +2794,7 @@ class VDriveWorker implements VDrive.Worker {
             if (!result.optBoolean("ok")) return result;
             // Raise the existing task; never deliver a new launcher Intent to a running game.
             try {
-                Object atm = atmGetService.invoke(null);
-                Method focus = atm.getClass().getMethod("setFocusedTask", int.class);
-                focus.setAccessible(true);
-                focus.invoke(atm, result.getInt("taskId"));
+                systemTasks.focus(result.getInt("taskId"));
             } catch (Throwable focusFailure) { log("focus handed-over task: " + focusFailure.getClass().getSimpleName()); }
             // Retain the task identity for the shared occupancy check. A successful move alone
             // does not prove that a login/child task has also left the old display.
@@ -3004,14 +2997,8 @@ class VDriveWorker implements VDrive.Worker {
 
     void moveTask(int taskId, int display) throws Exception {
         try {
-            if (atmGetService != null && atmMoveRootTask != null) {
-                try {
-                    Object atm = atmGetService.invoke(null);
-                    atmMoveRootTask.invoke(atm, taskId, display);
-                    return;
-                } catch (Throwable ignored) { }
-            }
-            exec("am display move-stack " + taskId + " " + display);
+            int fallback = systemTasks.move(taskId, display);
+            if (fallback >= 0) exec("am display move-stack " + fallback + " " + display);
         } finally {
             selfRaiseEndAt = SystemClock.elapsedRealtime();   // our own move is not a Recents tap
         }
@@ -3021,10 +3008,8 @@ class VDriveWorker implements VDrive.Worker {
 
     private void registerRecentsTap() {
         try {
-            Object atm = atmGetService.invoke(null);
             RecentsTapListener listener = new RecentsTapListener(this);
-            atm.getClass().getMethod("registerTaskStackListener", Class.forName("android.app.ITaskStackListener"))
-                    .invoke(atm, listener);
+            systemTasks.listen(listener, true);
             recentsListener = listener;
             log("recents tap listener registered");
         } catch (Throwable unavailable) {
@@ -3037,9 +3022,7 @@ class VDriveWorker implements VDrive.Worker {
         recentsListener = null;
         if (listener == null) return;
         try {
-            Object atm = atmGetService.invoke(null);
-            atm.getClass().getMethod("unregisterTaskStackListener", Class.forName("android.app.ITaskStackListener"))
-                    .invoke(atm, listener);
+            systemTasks.listen(listener, false);
         } catch (Throwable error) { log("recents tap listener cleanup: " + error.getClass().getSimpleName()); }
     }
 
@@ -3099,10 +3082,7 @@ class VDriveWorker implements VDrive.Worker {
         log("event=recents_takeover task=" + taskId + " from=" + ownedDisplay + " parked=" + parked);
         moveTask(taskId, Display.DEFAULT_DISPLAY);
         try {
-            Object atm = atmGetService.invoke(null);
-            Method focus = atm.getClass().getMethod("setFocusedTask", int.class);
-            focus.setAccessible(true);
-            focus.invoke(atm, taskId);
+            systemTasks.focus(taskId);
         } catch (Throwable focusFailure) { log("focus recents task: " + focusFailure.getClass().getSimpleName()); }
         // An active run pauses exactly as if the user had switched to the app by hand; a finished
         // (parked) page is simply handed over. The patrol then retires the empty hidden display.
@@ -3143,9 +3123,7 @@ class VDriveWorker implements VDrive.Worker {
     /** taskId whose base activity belongs to pkg, or null. */
     Integer taskOfPackage(String pkg) {
         try {
-            if (atmGetService == null || atmAllRootTasks == null) return null;
-            Object atm = atmGetService.invoke(null);
-            List<?> tasks = (List<?>) atmAllRootTasks.invoke(atm);
+            List<?> tasks = rootTasksSnapshot();
             if (tasks == null) return null;
             for (Object ti : tasks) {
                 Object comp = readField(ti, "baseActivity");
@@ -3161,8 +3139,7 @@ class VDriveWorker implements VDrive.Worker {
 
     int displayOfTask(int taskId) {
         try {
-            Object atm = atmGetService.invoke(null);
-            List<?> tasks = (List<?>) atmAllRootTasks.invoke(atm);
+            List<?> tasks = rootTasksSnapshot();
             if (tasks == null) return -1;
             for (Object ti : tasks) {
                 if (readInt(ti.getClass(), ti, "taskId") == taskId)
@@ -3277,10 +3254,8 @@ class VDriveWorker implements VDrive.Worker {
 
     String focusedComponent() {
         try {
-            Class<?> iface = Class.forName("android.app.IActivityTaskManager");
-            Method m = reflect(iface, "getFocusedRootTaskInfo");
-            if (m != null && atmGetService != null) {
-                Object info = m.invoke(atmGetService.invoke(null));
+            if (systemTasks != null) {
+                Object info = systemTasks.focused();
                 if (info == null) return "";
                 int disp = readInt(info.getClass(), info, "displayId");
                 if (disp != Display.DEFAULT_DISPLAY) return "";   // focused task is not on the main screen
@@ -3317,9 +3292,7 @@ class VDriveWorker implements VDrive.Worker {
     }
 
     Integer findRootTask(int did) throws Exception {
-        if (atmAllRootTasks == null) return null;
-        Object atm = atmGetService.invoke(null);
-        List<?> tasks = (List<?>) atmAllRootTasks.invoke(atm);
+        List<?> tasks = rootTasksSnapshot();
         if (tasks == null) return null;
         for (Object ti : tasks) {
             Class<?> c = ti.getClass();
