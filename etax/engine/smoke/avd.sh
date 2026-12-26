@@ -22,10 +22,15 @@ sdkmanager "emulator" "$image"
 snap=(-snapshot pristine -no-snapshot-save)
 if [[ ! -f "$ANDROID_AVD_HOME/eta_smoke.avd/snapshots/pristine/snapshot.pb" ]]; then
   echo no | avdmanager create avd -n eta_smoke -k "$image" --force
-  # WindowManager caps override height to 3x the physical panel (default 640).
+  # API 30 limits wm size overrides to twice the physical panel. Keep the
+  # 1768x2208 assertion and raise the test hardware width instead of cropping it.
   config="$ANDROID_AVD_HOME/eta_smoke.avd/config.ini"
   sed -i -E '/^(hw.lcd.(width|height)|skin.(name|path)) *=/d' "$config"
-  printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
+  if [[ "$api" == 30 ]]; then
+    printf 'hw.lcd.width=900\nhw.lcd.height=1600\nskin.name=900x1600\nskin.path=900x1600\n' >> "$config"
+  else
+    printf 'hw.lcd.width=720\nhw.lcd.height=1280\nskin.name=720x1280\nskin.path=720x1280\n' >> "$config"
+  fi
   snap=(-no-snapshot-load -no-snapshot-save -wipe-data)
 fi
 cache="$ANDROID_AVD_HOME"
