@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.os.Build
 import android.view.Gravity
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -38,6 +39,8 @@ internal data class IslandSpan(val left: Int, val right: Int) {
 internal data class IslandPlan(
     val windowCenterX: Int, val top: Int, val holeX: Int, val holeY: Int,
     val gap: Int, val band: Int, val dropTop: Int, val cardWidth: Int, val density: Float, val covered: Boolean = false,
+    /** 旧系统拿不到局部触摸接口，收起的岛另用一扇窄窗口。与状态栏是否盖住它无关。 */
+    val compactWindow: Boolean = false,
 ) {
     private fun px(dp: Int): Int = (dp * density).roundToInt()
 
@@ -116,6 +119,13 @@ internal data class IslandPlan(
  * 状态栏抢走了点击，点岛没反应（同一天的真机反馈），所以下面一直挂着一句能点的话（[IslandPlan.covered]）。
  */
 internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y: Int) {
+    /** 窄窗口以摄像头为中心，展开的卡片仍以能放下整张卡片的中线为准。 */
+    fun forWindow(onCard: Boolean): CapsulePlacement {
+        val plan = island ?: return this
+        if (onCard || !plan.compactWindow || plan.holeX == 0) return this
+        return copy(island = plan.copy(windowCenterX = plan.windowCenterX + plan.holeX, holeX = 0), x = x + plan.holeX)
+    }
+
     fun applyTo(params: WindowManager.LayoutParams) = with(params) {
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         this.x = this@CapsulePlacement.x
@@ -138,7 +148,9 @@ internal data class CapsulePlacement(val island: IslandPlan?, val x: Int, val y:
             val covered = windowType != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             if ((!covered || HarmonyContainer.active(context)) && Prefs.capsuleAroundCamera() && screen != null) {
                 CameraHoles.current(context)?.let { IslandPlan.of(it, screen.size.width, density, statusBar, covered) }?.let { plan ->
-                    return CapsulePlacement(plan, plan.windowCenterX - screen.size.width / 2, plan.top)
+                    val compact = !covered && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+                        !LegacyIslandInsets.available(context)
+                    return CapsulePlacement(plan.copy(compactWindow = compact), plan.windowCenterX - screen.size.width / 2, plan.top)
                 }
             }
             return CapsulePlacement(null, 0, statusBar)
@@ -163,6 +175,8 @@ internal fun IslandPlan.windowSize(context: Context, level: CapsuleLevel, cardHe
     fun px(dp: Int): Int = (dp * density).roundToInt()
     // 弹簧冲过一点点时不切到边。
     val slack = px(IslandPlan.SLACK_DP)
+    if (compactWindow && level != CapsuleLevel.Card)
+        return IntSize(small(wing(Int.MAX_VALUE)).width + 2 * slack, band + px(2))
     val widest = small(wing(Int.MAX_VALUE)).windowWidth
     val line = dropTop + maxOf(px(IslandPlan.LINE_TOUCH_DP),
         (22 * density * context.resources.configuration.fontScale.coerceAtLeast(1f)).roundToInt() +

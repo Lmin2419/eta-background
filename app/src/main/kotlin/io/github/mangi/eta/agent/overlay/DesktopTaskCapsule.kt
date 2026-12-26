@@ -98,7 +98,8 @@ internal fun DesktopTaskCapsule(
     val tuck by rememberUpdatedState(onTucked)
     LaunchedEffect(fullscreen) { tuck(fullscreen) }
     if (tasks.isEmpty()) return
-    val covered = LocalCapsulePart.current == CapsulePart.Covered
+    val part = LocalCapsulePart.current
+    val covered = part == CapsulePart.Covered
     val prompt = pending?.takeIf { island?.covered == false }
     val stale = rememberIdleCapsule(prompt == null && !expanded && !covered && !fullscreen, tasks.first().id, tasks)
     val dim = animateFloatAsState(if (stale) 1f else 0f, EtaTheme.motion.calm(), label = "desktop_quiet")
@@ -110,7 +111,7 @@ internal fun DesktopTaskCapsule(
         val resources = androidx.compose.ui.platform.LocalResources.current
         val haptic = LocalHapticFeedback.current
         LaunchedEffect(prompt?.requestId) {
-            if (prompt != null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (prompt != null && part != CapsulePart.Card) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         }
         val words = remember(tasks, resources, prompt) {
             val usual = desktopIslandCopy(resources, tasks)

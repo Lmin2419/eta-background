@@ -2,7 +2,9 @@ package io.github.mangi.eta.agent.overlay
 
 import io.github.mangi.eta.ui.components.EtaRollingNumber
 import android.graphics.Region
+import android.os.Build
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -154,7 +156,7 @@ internal fun TaskIsland(
     val haptic = LocalHapticFeedback.current
     val toggle by rememberUpdatedState { haptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggleExpanded() }
     // 往下划点开，往上划收起。窗口要等点开才变大时，卡片不跟着手指走：窗口外面的部分画不出来。
-    val swipe = modifier.dragCapsule(expansion, expanded, { toggle() }, follow = expanded || !plan.covered)
+    val swipe = modifier.dragCapsule(expansion, expanded, { toggle() }, follow = expanded || (!plan.covered && !plan.compactWindow))
 
     val pressing by rememberUpdatedState(onPress)
     LaunchedEffect(pressed) { if (pressed) pressing() }
@@ -445,10 +447,19 @@ private fun IslandCardHead(copy: IslandCopy, attention: Boolean, modifier: Modif
 internal fun View.limitTouches(areas: List<IntRect>, plan: IslandPlan? = null) {
     // 卓易通把窗口交给鸿蒙去摆，这几块地方能不能原样传过去没人保证，传错了就点不到。窗口本来就只有看得见的那么大，
     // 所以不划范围，只在收起来的时候整个让开。
-    if (plan?.covered == true && areas.isNotEmpty()) { runCatching { rootSurfaceControl?.setTouchableRegion(null) }; return }
+    if (plan?.compactWindow == true) return
+    if (plan?.covered == true && areas.isNotEmpty()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) runCatching { rootSurfaceControl?.setTouchableRegion(null) }
+        return
+    }
     val region = Region()
     for (area in areas) region.op(area.left, area.top, area.right, area.bottom, Region.Op.UNION)
-    runCatching { rootSurfaceControl?.setTouchableRegion(region) }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        runCatching { rootSurfaceControl?.setTouchableRegion(region) }
+    } else if (plan?.covered != true &&
+        (rootView.layoutParams as? WindowManager.LayoutParams)?.type == WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) {
+        LegacyIslandInsets.update(this, region)
+    }
 }
 
 /** 岛长出来多久以后把卡片的内容先排好。 */
