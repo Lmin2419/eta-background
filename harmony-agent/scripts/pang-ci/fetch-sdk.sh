@@ -13,19 +13,24 @@ if [[ ! -f "$archive" ]]; then
   mv "$archive.part" "$archive"
 fi
 printf '%s  %s\n' "$sha" "$archive" | sha256sum --check
-work="$(mktemp -d "$ROOT/sdk-extract.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
-tar xzf "$archive" -C "$work" --wildcards \
-  'ohos-sdk/linux/ets-linux-x64-26.0.0.38-Beta.zip' \
-  'ohos-sdk/linux/js-linux-x64-26.0.0.38-Beta.zip' \
-  'ohos-sdk/linux/native-linux-x64-26.0.0.38-Beta.zip' \
-  'ohos-sdk/linux/toolchains-linux-x64-26.0.0.38-Beta.zip'
-rm -f "$archive"
-mkdir -p "$ROOT/sdk/linux/26"
-for package in "$work"/ohos-sdk/linux/*.zip; do
-  unzip -q -o "$package" -d "$ROOT/sdk/linux/26"
-done
-test -f "$ROOT/sdk/linux/26/ets/oh-uni-package.json"
-test -x "$ROOT/sdk/linux/26/toolchains/restool"
-test -x "$ROOT/sdk/linux/26/toolchains/hdc"
-echo "OpenHarmony SDK API 26.0.0.38-Beta archive verified"
+# API 26 uses a dotted SDK directory. Let the official pinned installer read
+# the verified manifests; never rewrite component metadata or SDK checks.
+export PATH="$ROOT/node/bin:$PATH"
+export ONIRO_SDK_ROOT_DIR="$ROOT/sdk"
+"$ROOT/cli/node_modules/.bin/oniro-app" sdk install --from-archive "$archive"
+python3 - "$ROOT/sdk/linux/26.0.0" <<'PYTHON'
+from pathlib import Path
+import json
+import sys
+sdk = Path(sys.argv[1])
+for component in ("ets", "js", "native", "toolchains"):
+    path = sdk / component / "oh-uni-package.json"
+    meta = json.loads(path.read_text())
+    assert str(meta["apiVersion"]) == "26", (component, meta["apiVersion"])
+    assert meta["version"] == "26.0.0.38", (component, meta["version"])
+    assert meta.get("platformVersion") == "26.0.0", (component, meta.get("platformVersion"))
+    print(f"{component}: API {meta['apiVersion']} platform {meta['platformVersion']} version {meta['version']}")
+PYTHON
+test -x "$ROOT/sdk/linux/26.0.0/toolchains/restool"
+test -x "$ROOT/sdk/linux/26.0.0/toolchains/hdc"
+echo "OpenHarmony SDK API 26.0.0.38-Beta archive verified; official dotted layout installed"

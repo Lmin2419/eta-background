@@ -192,10 +192,28 @@ jobs:
       - name: 下载并校验 Oniro v7.0.7 x86_64
         id: image
         run: bash scripts/pang-ci/fetch-image.sh
+      # Cache only the original public archive; fetch-sdk always rechecks its entire
+      # pinned SHA256 before the official install, including cache hits.
+      - name: 恢复固定 SDK 官方压缩包
+        id: oniro-sdk-cache
+        if: always() && steps.tools.outcome == 'success'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pang40-ci/ohos-sdk-26.tar.gz
+          key: pang-sdk-26-130a438cbcddd46a2a5b09ee9925339cddf4cca99223329b860f96a5c72f338f
       - name: 下载并校验公开 API 26 SDK（不登录）
         id: sdk
         if: always() && steps.tools.outcome == 'success'
         run: bash scripts/pang-ci/fetch-sdk.sh
+      - name: 保存已校验的官方压缩包
+        if: always() && steps.sdk.outcome == 'success' && steps.oniro-sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/pang40-ci/ohos-sdk-26.tar.gz
+          key: pang-sdk-26-130a438cbcddd46a2a5b09ee9925339cddf4cca99223329b860f96a5c72f338f
+      - name: 释放临时 SDK 压缩包空间
+        if: always() && steps.sdk.outcome == 'success'
+        run: rm -f "$PANG_CI_ROOT/ohos-sdk-26.tar.gz"
       - name: 编译 emulator product（不修改默认签名）
         id: build
         if: always() && steps.tools.outcome == 'success' && steps.sdk.outcome == 'success'
