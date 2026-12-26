@@ -78,3 +78,11 @@ class PowerTest(unittest.TestCase):
             with patch.object(lab, "setting", side_effect=values), patch.object(lab, "shell",
                 return_value="mComponent=" + lab.VOICE + "\n  mBound=" + text):
                 self.assertEqual(bool(lab.configured("5")), expected)
+
+    def test_no_key_before_real_launcher(self):
+        window = ("  Window #0 Window{1234 u0 com.example.home/.Launcher}:\n"
+                  "    mHasSurface=true isOnScreen=true isVisible=true mDrawState=HAS_DRAWN\n")
+        self.assertTrue(lab.drawn_launcher(window, "com.example.home"))
+        self.assertFalse(lab.drawn_launcher(window, "com.example"))
+        self.assertFalse(lab.drawn_launcher(window.replace("u0 ", "u0 Starting "), "com.example.home"))
+        self.assertFalse(lab.drawn_launcher(window.replace("HAS_DRAWN", "DRAW_PENDING"), "com.example.home"))
