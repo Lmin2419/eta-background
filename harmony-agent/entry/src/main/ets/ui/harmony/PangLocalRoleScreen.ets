@@ -36,7 +36,7 @@ export struct PangLocalRoleScreen {
   }
   private startEdit(record:LocalRole|null):void{
     if(!this.available||this.busy)return;
-    this.selected=record?{...record}:null;
+    this.selected=record?{id:record.id,name:record.name,description:record.description}:null;
     this.name=record?.name??'';this.description=record?.description??'';
     this.confirmingDelete=false;this.editing=true;this.notice=null;
   }
@@ -89,7 +89,7 @@ export struct PangLocalRoleScreen {
         if(record.description){Text(record.description).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%').maxLines(2).textOverflow({overflow:TextOverflow.Ellipsis})}
       }.width('100%').alignItems(HorizontalAlign.Start)
     }.width('100%').constraintSize({minHeight:S.MinTouchTarget}).padding(S.Lg).borderRadius(R.Lg)
-      .backgroundColor($r('app.color.pang_surface')).enabled(!this.busy).onClick(()=>{this.selected={...record};this.notice=null;})
+      .backgroundColor($r('app.color.pang_surface')).enabled(!this.busy).onClick(()=>{this.selected={id:record.id,name:record.name,description:record.description};this.notice=null;})
   }
   @Builder private editor(){
     Text($r('app.string.pang_role_name')).fontSize(T.Subhead).fontColor($r('app.color.pang_text_secondary')).width('100%')
