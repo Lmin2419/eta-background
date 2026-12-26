@@ -61,9 +61,10 @@
     "08-providers.json": {
       "name": "08-providers",
       "original_sha256": "d1b064f4da76e8eebee6f0b084952bffad95e7fce53bd3154711f7b4de62e95b",
-      "accepted_sha256": "d1b064f4da76e8eebee6f0b084952bffad95e7fce53bd3154711f7b4de62e95b",
+      "accepted_sha256": "06491f0a0da2d12f64889981912cf47b29e5a3ca2d8fb283f6c8632e2252097d",
       "lines": [
-        "model"
+        "model",
+        "shell"
       ]
     },
     "09-provider-edit.json": {
@@ -142,7 +143,7 @@
     "18-narrow.json": {
       "name": "18-narrow",
       "original_sha256": "8aaed7be25bdc8a893187090c245ea6b410b58d4a4e87e699b5131a98ca05868",
-      "accepted_sha256": "8aaed7be25bdc8a893187090c245ea6b410b58d4a4e87e699b5131a98ca05868",
+      "accepted_sha256": "1af8fff559501f8e2d9f527cefcc9cb8ea75e66106fa5cbb65a3589ca2d2ee61",
       "lines": [
         "shell"
       ]
@@ -399,7 +400,7 @@
       "lines": [
         "shell"
       ],
-      "accepted_sha256": "5adbcea6a1a4c8f23f182be197c0cb271c9e74bfa61c5c187162793997fdb679"
+      "accepted_sha256": "cd65b9272d2af6165b49be7fa62c9c008afa4fe5b5082286565a66b027cb1dd7"
     }
   }
 }
