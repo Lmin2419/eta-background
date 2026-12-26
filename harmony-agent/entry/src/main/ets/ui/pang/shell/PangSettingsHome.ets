@@ -1,6 +1,6 @@
 // SettingsHome.kt, SettingsCategory.kt, SettingsCategoryRows.kt @ bc97071646536047e93e2c1f2ca8a19f68e89816.
 // Required Notice: Copyright © 2026 蛮吉 (Mangi-11).
-import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings } from '../../../core/pang/shell/settingsCategories';
+import { PangSettingsCategoryKey, PangSettingsCategory, PangSettingsSection, availableShellSettingRows, availableSettingsCategories, settingsHomeCards, searchSettings, localSettingEntryCategory, localSettingEntryIntent } from '../../../core/pang/shell/settingsCategories';
 import { PangTypography as T, PangSpacing as G, PangShapes as SH } from '../../../core/eta/pangTokens';
 import { FoundationController, ShellState, emptyShellState } from '../../../core/foundation/controller';
 import { EtaComponentSizes as S } from '../../../core/eta/tokens';
@@ -19,6 +19,10 @@ export struct PangSettingsHome {
   @Prop localDiagnosticsAvailable:boolean=false;
   @Prop localRolesAvailable:boolean=false;
   onOpenCategory:((key:PangSettingsCategoryKey)=>void)|undefined=undefined;
+  onOpenLocalImport:(()=>void)|undefined=undefined;
+  onOpenBackupInventory:(()=>void)|undefined=undefined;
+  onOpenLocalDiagnostics:(()=>void)|undefined=undefined;
+  onOpenLocalRoles:(()=>void)|undefined=undefined;
   onBack:(()=>void)|undefined=undefined;
   controller:FoundationController|undefined=undefined;
   @State private localCategory:PangSettingsCategoryKey|''='';
@@ -27,7 +31,11 @@ export struct PangSettingsHome {
   private about:CustomDialogController=new CustomDialogController({builder:ItemDescriptionDialog({title:$r('app.string.eta_port_about_title'),description:$r('app.string.eta_about_details')}),customStyle:true});
   private current():PangSettingsCategoryKey|''{return this.onOpenCategory?this.category:this.localCategory;}
   private available():string[]{
-    return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,localData:this.localDataAvailable&&!!this.controller,localDiagnostics:this.localDiagnosticsAvailable&&!!this.controller,localRoles:this.localRolesAvailable&&!!this.controller?.ports.localRoles});
+    return availableShellSettingRows({memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,
+      localImport:this.state.ready&&!!this.onOpenLocalImport&&!!this.controller?.ports.chats,
+      localBackup:this.state.ready&&!!this.onOpenBackupInventory&&!!this.controller,
+      localDiagnostics:this.state.ready&&!!this.onOpenLocalDiagnostics&&!!this.controller,
+      localRoles:this.state.ready&&!!this.onOpenLocalRoles&&!!this.controller?.ports.localRoles});
   }
   private rowTitle(key:string):ResourceStr{
     switch(key){
@@ -123,6 +131,20 @@ export struct PangSettingsHome {
       if(this.onOpenCategory)this.onOpenCategory(key);else this.localCategory=key;
     }
   }
+  private openLocalEntry(row:string):void{
+    const intent=localSettingEntryIntent(row,this.current(),this.available(),this.state.ready,this.state.busy);
+    if(intent==='openCategory'){
+      const category=localSettingEntryCategory(row);
+      if(category!==null)this.open(category);
+    }else if(intent==='openEntry'){
+      switch(row){
+        case 'pang_backup_inventory_title':this.onOpenBackupInventory?.();break;
+        case 'pang_import_title':this.onOpenLocalImport?.();break;
+        case 'pang_local_diag_title':this.onOpenLocalDiagnostics?.();break;
+        case 'pang_role_title':this.onOpenLocalRoles?.();break;
+      }
+    }
+  }
   private back():void{
     if(this.onBack)this.onBack();
     else if(this.localCategory!==''){this.localCategory='';this.query='';}
@@ -162,13 +184,13 @@ export struct PangSettingsHome {
       EtaDropdownPreference({title:$r('app.string.settings_language'),summary:$r('app.string.eta_language_restart'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_language'))},
         items:[new EtaDropdownItem('default',$r('app.string.settings_language_system')),new EtaDropdownItem('en',$r('app.string.eta_language_english')),new EtaDropdownItem('zh-Hans',$r('app.string.eta_language_hans')),new EtaDropdownItem('zh-Hant',$r('app.string.eta_language_hant'))],selectedIndex:['default','en','zh-Hans','zh-Hant'].indexOf(this.state.language),onSelectedIndexChange:(index:number)=>{void this.controller?.setLanguage(['default','en','zh-Hans','zh-Hant'][index]);}})
     }else if(key==='pang_backup_inventory_title'){
-      EtaArrowPreference({title:$r('app.string.pang_backup_inventory_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.controller?.navigate('backupInventory')})
+      EtaArrowPreference({title:$r('app.string.pang_backup_inventory_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.openLocalEntry('pang_backup_inventory_title')})
     }else if(key==='pang_import_title'){
-      EtaArrowPreference({title:$r('app.string.pang_import_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.controller?.navigate('localImport')})
+      EtaArrowPreference({title:$r('app.string.pang_import_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_description'))},onAction:()=>this.openLocalEntry('pang_import_title')})
     }else if(key==='pang_local_diag_title'){
-      EtaArrowPreference({title:$r('app.string.pang_local_diag_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.controller?.navigate('localDiagnostics')})
+      EtaArrowPreference({title:$r('app.string.pang_local_diag_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_bug_report'))},onAction:()=>this.openLocalEntry('pang_local_diag_title')})
     }else if(key==='pang_role_title'){
-      EtaArrowPreference({title:$r('app.string.pang_role_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.controller?.navigate('localRoles')})
+      EtaArrowPreference({title:$r('app.string.pang_role_title'),hasLeading:true,startAction:()=>{this.glyph($r('app.media.pang_symbol_menu_book'))},onAction:()=>this.openLocalEntry('pang_role_title')})
     }else if(key==='ui_about_version_title'){
       EtaArrowPreference({title:$r('app.string.ui_about_version_title'),summary:this.state.appVersion,hasLeading:true,startAction:()=>{this.glyph($r('app.media.ic_rounded_info'))},onAction:():void=>{this.about.open();}})
     }

@@ -48,11 +48,29 @@ export struct AgentAppShell {
   @State private sheetVisible: boolean = false;
   aboutToAppear(): void { this.sync(); }
   private localPanelsReady():boolean{return this.state.ready&&this.controller!==undefined;}
+  // These four specific callbacks bind only the existing local destinations below.
+  // Each controller entry independently checks actual current Settings/category,
+  // readiness, modal/busy state and the required store. No action inside the
+  // destination (picker, copy, append, delete) is performed by this routing layer.
+  private localImportEntryAction():(()=>void)|undefined{
+    const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready||!c.ports.chats.selectedId)return undefined;
+    return ():void=>{c.openLocalImportFromSettings();};
+  }
+  private backupInventoryEntryAction():(()=>void)|undefined{
+    const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
+    return ():void=>{c.openBackupInventoryFromSettings();};
+  }
+  private localDiagnosticsEntryAction():(()=>void)|undefined{
+    const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready)return undefined;
+    return ():void=>{c.openLocalDiagnosticsFromSettings();};
+  }
+  private localRolesEntryAction():(()=>void)|undefined{
+    const c=this.controller;if(!c||!this.localPanelsReady()||!c.snapshot().ready||!c.ports.localRoles)return undefined;
+    return ():void=>{c.openLocalRolesFromSettings();};
+  }
   private settingAvailability():PangSettingsAvailability{
-    // Do not advertise new data, diagnostic or role integrations in this staging adapter.
-    // Existing native destinations stay intact below; their verified entry adapters are separate.
     return {memory:!!this.controller?.memory,appearance:!!this.controller?.ports.appearance,language:!!this.controller?.ports.setLanguage,
-      localData:false,localDiagnostics:false,localRoles:false};
+      localImport:!!this.localImportEntryAction(),localBackup:!!this.backupInventoryEntryAction(),localDiagnostics:!!this.localDiagnosticsEntryAction(),localRoles:!!this.localRolesEntryAction()};
   }
   private localCategory():PangSettingsCategoryKey|''{const panel=this.state.localPanel;return panel?.kind==='settingsCategory'?panel.category:'';}
   private localPanelDestination():string{
@@ -157,7 +175,9 @@ export struct AgentAppShell {
   }
   @Builder private settingsContent(category:PangSettingsCategoryKey|''){
     SettingsScreen({state:this.state,controller:this.controller,category:category,onOpenCategory:this.localCategoryAction(),
-      onBack:()=>{this.controller?.back();},localDataAvailable:false,localDiagnosticsAvailable:false,localRolesAvailable:false})
+      onBack:()=>{this.controller?.back();},localDataAvailable:false,localDiagnosticsAvailable:false,localRolesAvailable:false,
+      onOpenLocalImport:this.localImportEntryAction(),onOpenBackupInventory:this.backupInventoryEntryAction(),
+      onOpenLocalDiagnostics:this.localDiagnosticsEntryAction(),onOpenLocalRoles:this.localRolesEntryAction()})
   }
   @Builder private destination(name: string) {
     NavDestination() {

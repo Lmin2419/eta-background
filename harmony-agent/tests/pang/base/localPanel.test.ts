@@ -7,16 +7,18 @@ import { FoundationController } from '../../../entry/src/main/ets/core/foundatio
 import { ConversationRepository } from '../../../entry/src/main/ets/core/conversations';
 import { ProfileRepository } from '../../../entry/src/main/ets/core/profiles';
 import { DraftRepository } from '../../../entry/src/main/ets/core/drafts';
+import { PangLocalRoleRepository } from '../../../entry/src/main/ets/core/role/localRoleLibrary';
 
 class Storage {raw='';async read(){return this.raw;}async write(value:string){this.raw=value;}}
-async function fixture(){
+async function fixture(withRoles=false){
   let next=0,calls=0;const id=()=>`local-${++next}`;
   const chats=new ConversationRepository(new Storage(),id);
   const profiles=new ProfileRepository(new Storage(),{get:async()=>'',put:async()=>{},remove:async()=>{}},id);
   const drafts=new DraftRepository(new Storage());
+  const roles=withRoles?new PangLocalRoleRepository(new Storage(),id):undefined;
   const reject=async()=>{calls++;throw new Error('unexpected synthetic request');};
-  const c=new FoundationController({chats,profiles,drafts,load:async()=>{await profiles.load();await chats.load();await drafts.load();},transport:()=>({get:reject,post:reject,cancel:()=>{}}),uuid:id});
-  await c.initialize();return {c,chats,requests:()=>calls};
+  const c=new FoundationController({chats,profiles,drafts,localRoles:roles,load:async()=>{await profiles.load();await chats.load();await drafts.load();},transport:()=>({get:reject,post:reject,cancel:()=>{}}),uuid:id});
+  await c.initialize();return {c,chats,roles,requests:()=>calls};
 }
 test('History/archive returns to original pane or home without adding serialized routes',()=>{
   for(const origin of [false,true]){
@@ -89,4 +91,23 @@ test('A valid typed search setting opens only its category and clears query with
   assert.equal(c.openSettingsCategory('not-a-category' as PangSettingsCategoryKey),false);assert.equal(c.snapshot().search,'appearance');
   assert.equal(c.openSettingsCategory('General'),true);assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'General'});assert.equal(c.snapshot().search,'');
   assert.deepEqual(c.snapshot().runtimePreferences,before);assert.equal(requests(),0);
+});
+
+
+test('Fixed local settings leaf routes require the actual typed category and do not mutate data',async()=>{
+  const {c,chats,roles,requests}=await fixture(true);const before=chats.snapshot();
+  assert.equal(c.openLocalImportFromSettings(),false);assert.equal(c.openBackupInventoryFromSettings(),false);
+  assert.equal(c.openLocalDiagnosticsFromSettings(),false);assert.equal(c.openLocalRolesFromSettings(),false);
+  c.navigate('settings');c.openSettingsCategory('General');assert.equal(c.openLocalImportFromSettings(),false);assert.equal(c.openLocalRolesFromSettings(),false);c.back();
+  c.openSettingsCategory('About');assert.equal(c.openLocalRolesFromSettings(),false);
+  assert.equal(c.openLocalImportFromSettings(),true);assert.equal(c.snapshot().screen,'localImport');c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});
+  assert.equal(c.openBackupInventoryFromSettings(),true);assert.equal(c.snapshot().screen,'backupInventory');c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});
+  assert.equal(c.openLocalDiagnosticsFromSettings(),true);assert.equal(c.snapshot().screen,'localDiagnostics');c.back();c.back();
+  c.openSettingsCategory('Tools');assert.equal(c.openBackupInventoryFromSettings(),false);assert.equal(c.openLocalRolesFromSettings(),true);assert.equal(c.snapshot().screen,'localRoles');c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'Tools'});
+  assert.deepEqual(chats.snapshot(),before);assert.deepEqual(await roles!.list(),[]);assert.equal(requests(),0);
+});
+test('Missing actual role repository and a pending sheet or local mutation cannot open a settings leaf',async()=>{
+  const {c,requests}=await fixture();c.navigate('settings');c.openSettingsCategory('Tools');assert.equal(c.openLocalRolesFromSettings(),false);c.back();c.openSettingsCategory('About');
+  c.navigation.sheet='catalog';assert.equal(c.openLocalImportFromSettings(),false);c.back();
+  c.requestPaneMutation(c.snapshot().chat.id,'delete');assert.equal(c.openBackupInventoryFromSettings(),false);c.back();assert.deepEqual(c.snapshot().localPanel,{kind:'settingsCategory',category:'About'});assert.equal(c.openLocalDiagnosticsFromSettings(),true);assert.equal(requests(),0);
 });

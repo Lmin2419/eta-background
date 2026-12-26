@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PANG_SETTINGS_CATEGORIES, PANG_SETTINGS_HOME_CARDS, availableSettingsCategories, settingsHomeCards, searchSettings } from '../../../entry/src/main/ets/core/pang/shell/settingsCategories';
+import { PANG_SETTINGS_CATEGORIES, PANG_SETTINGS_HOME_CARDS, availableSettingsCategories, settingsHomeCards, searchSettings, availableShellSettingRows, localSettingEntryCategory, localSettingEntryIntent } from '../../../entry/src/main/ets/core/pang/shell/settingsCategories';
 
 test('the pinned Android nine categories and three home cards retain exact order',()=>{
   assert.deepEqual(PANG_SETTINGS_CATEGORIES.map(c=>c.key),['Models','Conversation','Tools','PhoneTasks','Computer','Assistant','Permissions','General','About']);
@@ -34,4 +34,29 @@ test('safe existing local pages occupy only their fixed Android slot until the a
   assert.deepEqual(list[0].sections,[{titleKey:'settings_extensions',rows:['pang_role_title']}]);
   assert.deepEqual(list[1].sections,[{titleKey:'settings_sec_data',rows:['pang_backup_inventory_title','pang_import_title']},{titleKey:'settings_sec_diagnostics',rows:['pang_local_diag_title']}]);
   assert.deepEqual(availableSettingsCategories([...available,'data_backup_title','local_crashes_title','eta_characters']).flatMap(c=>c.sections.flatMap(g=>g.rows)),['eta_characters','data_backup_title','local_crashes_title']);
+});
+
+test('concrete existing local entry availability is independent; broad legacy state never enables a child',()=>{
+  const base={memory:false,appearance:false,language:false};
+  const initial=availableShellSettingRows(base);
+  assert.deepEqual(availableShellSettingRows({...base,localData:true}),initial);
+  assert.deepEqual(availableShellSettingRows({...base,localImport:true}),[...initial,'pang_import_title']);
+  assert.deepEqual(availableShellSettingRows({...base,localBackup:true}),[...initial,'pang_backup_inventory_title']);
+  assert.deepEqual(availableShellSettingRows({...base,localDiagnostics:true}),[...initial,'pang_local_diag_title']);
+  assert.deepEqual(availableShellSettingRows({...base,localRoles:true}),[...initial,'pang_role_title']);
+});
+test('local-entry intent is exact and state guarded, root search only opens parent category',()=>{
+  const rows=['pang_backup_inventory_title','pang_import_title','pang_local_diag_title','pang_role_title'];
+  for(const row of rows){
+    const category=localSettingEntryCategory(row);
+    assert.equal(category,row==='pang_role_title'?'Tools':'About');
+    assert.equal(localSettingEntryIntent(row,'',rows,true,false),'openCategory');
+    assert.equal(localSettingEntryIntent(row,category!,rows,true,false),'openEntry');
+    assert.equal(localSettingEntryIntent(row,category==='Tools'?'About':'Tools',rows,true,false),'none');
+    assert.equal(localSettingEntryIntent(row,category!,rows,false,false),'none');
+    assert.equal(localSettingEntryIntent(row,category!,rows,true,true),'none');
+    assert.equal(localSettingEntryIntent(row,category!,[],true,false),'none');
+  }
+  assert.equal(localSettingEntryCategory('unrecognized'),null);
+  assert.equal(localSettingEntryIntent('unrecognized','',rows,true,false),'none');
 });

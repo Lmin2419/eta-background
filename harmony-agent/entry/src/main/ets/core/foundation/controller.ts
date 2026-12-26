@@ -258,6 +258,28 @@ export class FoundationController {
   openHistory():boolean{if(!this.localPanelAllowed()||!this.navigation.openHistory())return false;this.search='';this.changed();return true;}
   openArchive():boolean{if(!this.localPanelAllowed()||!this.navigation.openArchive())return false;this.search='';this.changed();return true;}
   openSettingsCategory(key:PangSettingsCategoryKey):boolean{const search=this.navigation.localPanel?.kind==='localSearch';if(!this.localPanelAllowed()||!this.navigation.openSettingsCategory(key))return false;if(search)this.search='';this.changed();return true;}
+  // Explicit local Settings leaf navigation only. These do not invoke a picker,
+  // copy, import, restore, role mutation or any remote/platform service.
+  private localSettingsEntryAllowed(category:PangSettingsCategoryKey):boolean{
+    const panel=this.navigation.localPanel;
+    return this.localPanelAllowed()&&this.navigation.sheet==='none'&&this.navigation.screen==='settings'&&panel?.kind==='settingsCategory'&&panel.category===category;
+  }
+  openLocalImportFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('About')||!this.ports.chats.selectedId)return false;
+    this.navigate('localImport');return this.navigation.screen==='localImport';
+  }
+  openBackupInventoryFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('About'))return false;
+    this.navigate('backupInventory');return this.navigation.screen==='backupInventory';
+  }
+  openLocalDiagnosticsFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('About'))return false;
+    this.navigate('localDiagnostics');return this.navigation.screen==='localDiagnostics';
+  }
+  openLocalRolesFromSettings():boolean{
+    if(!this.localSettingsEntryAllowed('Tools')||!this.ports.localRoles)return false;
+    this.navigate('localRoles');return this.navigation.screen==='localRoles';
+  }
   back(): boolean {
     if (this.busy || this.editor.state.working === '保存' || this.editor.state.working === '删除') return true;
     // Back closes the existing local confirmation before it can pop its owning panel.

@@ -69,7 +69,10 @@ export interface PangSettingsAvailability {
   readonly memory: boolean;
   readonly appearance: boolean;
   readonly language: boolean;
+  /** Deprecated broad legacy flag: never enables any concrete child entry. */
   readonly localData?: boolean;
+  readonly localImport?: boolean;
+  readonly localBackup?: boolean;
   readonly localDiagnostics?: boolean;
   readonly localRoles?: boolean;
 }
@@ -78,8 +81,27 @@ export function availableShellSettingRows(value:PangSettingsAvailability):string
   if(value.memory)rows.push('ui_memory_b55ff5');
   if(value.appearance)rows.push('appearance_title');
   if(value.language)rows.push('settings_language');
-  if(value.localData)rows.push('pang_backup_inventory_title','pang_import_title');
+  if(value.localBackup)rows.push('pang_backup_inventory_title');
+  if(value.localImport)rows.push('pang_import_title');
   if(value.localDiagnostics)rows.push('pang_local_diag_title');
   if(value.localRoles)rows.push('pang_role_title');
   return rows;
+}
+
+/** Fixed existing local destinations only; search may open the parent, never
+ * perform a child operation. The actual callback must independently recheck
+ * its own current application state and store. */
+export function localSettingEntryCategory(row:string):PangSettingsCategoryKey|null {
+  switch(row){
+    case 'pang_backup_inventory_title': case 'pang_import_title': case 'pang_local_diag_title':return 'About';
+    case 'pang_role_title':return 'Tools';
+    default:return null;
+  }
+}
+export type LocalSettingEntryIntent='none'|'openCategory'|'openEntry';
+export function localSettingEntryIntent(row:string,current:PangSettingsCategoryKey|'',available:readonly string[],ready:boolean,busy:boolean):LocalSettingEntryIntent{
+  const category=localSettingEntryCategory(row);
+  if(!ready||busy||category===null||!available.includes(row))return 'none';
+  if(current==='')return 'openCategory';
+  return current===category?'openEntry':'none';
 }

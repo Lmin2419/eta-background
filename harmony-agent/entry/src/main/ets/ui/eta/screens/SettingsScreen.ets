@@ -13,6 +13,10 @@ export struct SettingsScreen {
   @Prop localRolesAvailable:boolean=false;
   controller:FoundationController|undefined=undefined;
   onOpenCategory:((key:PangSettingsCategoryKey)=>void)|undefined=undefined;
+  onOpenLocalImport:(()=>void)|undefined=undefined;
+  onOpenBackupInventory:(()=>void)|undefined=undefined;
+  onOpenLocalDiagnostics:(()=>void)|undefined=undefined;
+  onOpenLocalRoles:(()=>void)|undefined=undefined;
   onBack:(()=>void)|undefined=undefined;
-  build(){PangSettingsHome({state:this.state,category:this.category,controller:this.controller,localDataAvailable:this.localDataAvailable,localDiagnosticsAvailable:this.localDiagnosticsAvailable,localRolesAvailable:this.localRolesAvailable,onOpenCategory:this.onOpenCategory,onBack:this.onBack})}
+  build(){PangSettingsHome({state:this.state,category:this.category,controller:this.controller,localDataAvailable:this.localDataAvailable,localDiagnosticsAvailable:this.localDiagnosticsAvailable,localRolesAvailable:this.localRolesAvailable,onOpenCategory:this.onOpenCategory,onOpenLocalImport:this.onOpenLocalImport,onOpenBackupInventory:this.onOpenBackupInventory,onOpenLocalDiagnostics:this.onOpenLocalDiagnostics,onOpenLocalRoles:this.onOpenLocalRoles,onBack:this.onBack})}
 }
